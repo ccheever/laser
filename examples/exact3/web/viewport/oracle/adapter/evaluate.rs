@@ -33,7 +33,14 @@
                     match tag {
                         102=>encode(&Value::str(self.plan.str(exact_plan::StrId(id as u32))),&mut reply),
                         107=>encode(self.derives[i].get(id)?.as_ref()?,&mut reply),
-                        108=>encode(self.resources[i].get(id)?.as_ref()?,&mut reply),
+                        108=>{
+                            let field=(*self.fields.get(id)?)?;
+                            let row=&self.plan.resources[id];
+                            let arity=self.plan.type_(row.ty).fields.len;
+                            reply.resize(usize::try_from(arity).ok()?.checked_add(15)?,0);
+                            let len=k::web_viewport_resource(arity,field.try_into().ok()?,i as u32,&mut reply).unwrap();
+                            reply.truncate(usize::try_from(len).ok()?);
+                        },
                         _=>return None,
                     }
                 }
@@ -45,14 +52,8 @@
 
 fn encode(v:&Value,buf:&mut Vec<u8>){
     match v {
-        Value::Unit=>buf.push(4),
         Value::Number(n)=>{buf.push(0);buf.extend(n.to_le_bytes())},
         Value::Bool(b)=>buf.extend([1,*b as u8]),
-        Value::Record(vs)=>{
-            buf.push(13);
-            buf.extend((vs.len() as u32).to_le_bytes());
-            for x in vs.iter(){encode(x,buf);}
-        }
         v=>{
             let s=v.as_str().unwrap();
             buf.push(2);

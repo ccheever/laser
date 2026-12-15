@@ -1,0 +1,9 @@
+// Append to the publisher join. These distinct typed errors both return
+// -2. Neither the field name nor the reader position is in the result.
+pub fn test_cli_journal_refusal_boundary() -> bool:
+	var rows: FixedArray[u32, 5]=fixed_new()
+	var dst: FixedArray[u8, 32]=fixed_new()
+	var tmp: FixedArray[u8, 32]=fixed_new()
+	let a=cli_publish_decode(s: b"[{}]",edit rows: rows.as_mut_slice(),edit dst: dst.as_mut_slice(),edit scratch: tmp.as_mut_slice())
+	let b=cli_publish_decode(s: b"[{\"path\":\"x\"}]",edit rows: rows.as_mut_slice(),edit dst: dst.as_mut_slice(),edit scratch: tmp.as_mut_slice())
+	return a==-2 and b==-2

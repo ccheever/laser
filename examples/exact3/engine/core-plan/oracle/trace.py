@@ -26,6 +26,10 @@ def suite(data):
             previews.append((int(op),key,ends,args,int(status),results))
             steps+=1
             continue
+        if op == "53":
+            # The native adapter also compares the Debug spelling.
+            assert key and not ends and not args and 0 < len(results) <= 255
+            key = b""
         if op in ("40", "41"):
             assert len(results)==(5 if op=="40" else 9) and not ends and int(status)==0
             ends=[len(key)]

@@ -318,46 +318,46 @@ view.lsrk	199	1	false	true	refused
 view.lsrk	201	1	true	false	refused
 view.lsrk	220	1	true	false	refused
 view.lsrk	225	1	!=	==	refused
-rig.lsrk	14	1	and	or	refused
+rig.lsrk	17	1	or	and	refused
 rig.lsrk	17	1	!=	==	refused
-rig.lsrk	25	1	false	true	refused
+rig.lsrk	30	1	not gc_views_same_vec(a: a.pose.scale, b: b.pose.scale)	false	refused
+rig.lsrk	30	1	not gc_views_same_vec(a: a.pose.scale, b: b.pose.scale)	true	refused
 rig.lsrk	33	1	!=	==	refused
 rig.lsrk	33	1	or	and	refused
-rig.lsrk	33	1	!=	==	refused
+rig.lsrk	33	1	l.x!=r.x or l.y!=r.y or l.z!=r.z or l.w!=r.w	true	refused
+rig.lsrk	38	1	and	or	refused
 rig.lsrk	51	1	!=	==	refused
-rig.lsrk	55	1	and	or	refused
+rig.lsrk	51	1	saved.len!=other.len	false	refused
 rig.lsrk	56	1	!=	==	refused
-rig.lsrk	56	1	reason!=0	false	refused
-rig.lsrk	57	1	not	(removed)	refused
-rig.lsrk	65	1	kept.stepped	false	refused
+rig.lsrk	66	1	kept.published	true	refused
+rig.lsrk	66	1	kept.published	false	refused
 rig.lsrk	67	1	kept.configured	false	refused
-rig.lsrk	68	1	==	!=	refused
-rig.lsrk	69	1	reason!=0	true	refused
+rig.lsrk	67	1	kept.configured	true	refused
 rig.lsrk	69	1	!=	==	refused
-rig.lsrk	69	1	reason!=0	false	refused
-rig.lsrk	84	1	false	true	refused
+rig.lsrk	85	1	false	true	refused
 rig.lsrk	92	1	not	(removed)	refused
+rig.lsrk	92	1	false	true	refused
 rig.lsrk	98	1	!=	==	refused
-rig.lsrk	111	1	fresh.kind==0	true	refused
+rig.lsrk	103	1	false	true	refused
 rig.lsrk	113	1	==	!=	refused
+rig.lsrk	114	1	decision==0	true	refused
 rig.lsrk	114	1	==	!=	refused
 rig.lsrk	115	1	==	!=	refused
-rig.lsrk	138	1	false	true	refused
-rig.lsrk	138	1	a.scale!=b.scale or a.anchor!=b.anchor or a.revision!=b.revision	true	refused
-rig.lsrk	139	1	or	and	refused
+rig.lsrk	117	1	false	true	refused
+rig.lsrk	138	1	!=	==	refused
+rig.lsrk	139	1	a.at.size.width!=b.at.size.width or a.at.size.height!=b.at.size.height	true	refused
 rig.lsrk	142	1	or	and	refused
-rig.lsrk	145	1	p.reduced_motion!=q.reduced_motion or p.increased_contrast!=q.increased_contrast or p.dark!=q.dark	false	refused
-rig.lsrk	146	1	and	or	refused
-rig.lsrk	149	1	or	and	refused
 rig.lsrk	153	1	==	!=	refused
 rig.lsrk	154	1	==	!=	refused
-rig.lsrk	160	1	or	and	refused
-rig.lsrk	164	1	gc_views_collapsed(key) and kept.stepped	true	refused
-rig.lsrk	167	1	true	false	refused
-rig.lsrk	174	1	replace	true	refused
-rig.lsrk	203	1	display==1	true	refused
-rig.lsrk	209	1	display==0	true	refused
+rig.lsrk	162	1	reason!=0	true	refused
+rig.lsrk	184	1	prior==2	false	refused
+rig.lsrk	202	1	and	or	refused
+rig.lsrk	204	1	false	true	refused
+rig.lsrk	205	1	display==2	true	refused
+rig.lsrk	213	1	not	(removed)	refused
 rig.lsrk	214	1	true	false	refused
+rig.lsrk	224	1	!=	==	refused
+rig.lsrk	230	1	!=	==	refused
 presentation.lsrk	27	1	poisoned	false	refused
 presentation.lsrk	28	1	interrupted	true	refused
 presentation.lsrk	28	1	interrupted	false	refused

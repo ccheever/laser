@@ -38,7 +38,7 @@ def integrate(run, section, abi, ws, work):
     import hashlib
     vector_id=hashlib.sha256((examples/"vectors.rs").read_bytes()).hexdigest()
     run("cargo","rustc","--offline","--locked","-p","exact-core-regions",
-        "--features","app-modules","--example","vectors","--","--cfg","regions_adapter_"+vector_id,cwd=ws)
+        "--features","app-modules","--example","vectors","--","--cfg","regions_decisions","--cfg","regions_adapter_"+vector_id,cwd=ws)
     hits=runtime.begin(ws,"app-modules")
     adapted=run(Path(os.environ["CARGO_TARGET_DIR"])/"debug/examples/vectors")
     (work/"adapted.lsrk").write_text(adapted)

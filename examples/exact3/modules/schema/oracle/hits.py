@@ -1,5 +1,5 @@
 """Witness calls made by each independent adapter process after its K call."""
-import os, re, tempfile
+import json, os, re, tempfile
 from pathlib import Path
 
 
@@ -39,12 +39,8 @@ def observed(d, invoke, *args):
 def require_hits(label,hits):
     if not hits:
         raise MissingK(f'{label} returned without executing K')
-    required={
-        "surface": "module_schema_from_toml protocol_schema_from_toml parse_read inspect release assemble_android_manifest",
-        "exact-module-schema": "preflight_offline solve_closure check_ota_containment parse_read interface android_permissions apple_access swift_pins generate_swift6 generate_kotlin generate_rust module_schema_validate target_schema_digest",
-        "exact-module-receipts": "host_support_table_generate host_support_table_lookup target_schema_digest",
-    }
-    missing=set(required[label].split())-set(hits)
+    required=json.loads(Path(__file__).with_name("required.json").read_text())
+    missing=set(required[label])-set(hits)
     if missing:
         raise MissingK(f'{label} skipped K entries {sorted(missing)}')
     print(label,'used',','.join(hits),flush=True)

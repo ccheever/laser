@@ -835,3 +835,97 @@ test alone recorded seven calls with its own thread name. Its first
 accepted tar and two tiny inputs each reached both size checks. The
 oversized tar stopped immediately. The aggregate audit still requires
 the earlier eight cases and now requires this exact trace count too.
+
+### Combined check through 4e87217e2
+
+At 16:51 UTC origin/port/exact3 was unchanged at 74a884c05, with no
+other toolchain group or request. The four-group check on the signing
+changes passed all 96 Unix toolchain tests and logged 63,705 completed
+calls over 68 of 71 bindings. Its CLI passed 166 and failed one with
+five K calls. The five-group run then passed all the isolated checks
+and all 96 original toolchain tests. It reached 76 of 79 bindings in
+69,224 calls. Calls vary between runs, including the polling loops.
+The CLI reached six entries in 23 calls. It passed 166 and failed
+every_cli_id_is_produced_by_its_fixture at cli/tests/fixtures.rs:237.
+The same three missing bindings keep the independent audit red. The
+stale artifact, full bypass and all 79 single omissions were detected.
+
+The repository check passed 22 regression cases and 1,978 references
+in 299 documents with no unchecked references.
+
+### Windows names and decoded manifests
+
+K now selects the host and component errors, Windows path check,
+required entry, bake library, version, commit and optional part pins.
+Rust still decodes the JSON. The filename pass preserves two distinct
+error orders. A malformed name or a collision wins in map order. Only
+if that pass succeeds can a prefix conflict win, in uppercase byte
+order. This uses the vendored grants component validator and the
+unchanged text and map modules from base 006. Building the isolated
+archive now also brings in payload, so the target failure formatter
+is the same as in the joined graph.
+
+A generated short key exposed a bounds trap in the initial BIN/EXACT-
+comparison. The implementation now checks the prefix length before
+comparing bytes. The replay helper initially failed Lean at a quotient
+used as a range end. Naming the bound restored the full Wasm replay.
+The 114 filename and 387 manifest cases bring the archive total to
+890, with one private suite and six million generated comparisons.
+All three builds and Wasm matched. The 83 targeted changes failed by
+wrong result. The first 60 are tied to specific input hashes or the
+private assertion. All 30 sampled edits were refused. Lean approved
+2,506 sites and retained 1,140 in this group. A native joined build
+approved 4,943 and retained 2,409.
+
+An independent Unix overlay passed 96 original tests with 70,514
+calls over 79 of 82 entries. It recorded 154 target checks, 125
+structure checks and 33 Windows table validations. All 82 omission
+controls, the full bypass and the stale executable probe were caught.
+The audit still exited with the same three required paths uncalled.
+There was no native Windows system call comparison.
+
+### Optional parts, bootstrap and application pins
+
+K checks usage, order, all requested pins and core identity before
+any part installation. It selects the app and airgap mode, orders
+calls under a shared deadline and checks the installed component,
+commit and marker size. A failure can leave earlier cache entries.
+The returned collection remains private on failure. The original
+install_parts algorithm and the K driver see the same scripted
+installer observations. A separate comparison calls the unmodified
+export directly for preflight. The 135 traces include 50 pairs of
+transfer logs. Both sides matched on name and byte count. The first
+harvest included variable timings in the vector stream. The harness
+now checks each timing field separately and keeps only deterministic
+data in the vectors.
+
+The bootstrap selector checks every argument before checking the host.
+It accepts the leading or trailing pack verification flag and returns
+both release operand indices. Invalid update flags remain deferred
+until after origin and app checks. The 157 selector inputs compare
+against the selection blocks from the pinned command with external
+operations removed. All command effects remain in the integrated
+run. The pin selector compares decoded application fields and writes
+the hash or complete reason. A sampled guard change survived when an
+unrelated end check also rejected the case. A malformed key end with
+a matching final offset now isolates that guard.
+
+On 9d7587d8, installation passed 1,025 fixed replays and 106 targeted
+edits. The subsequent bootstrap and pin checks matched 1,249 fixed
+replays and nine million generated inputs, with 96 passing crate tests
+and 70,618 calls over 82 of 85 entries. The latter run reached the
+bootstrap 22 times, the installer 82 and the pin selector 27. The new
+compiler arrived before completion of the remaining mutation runs.
+
+### Compiler and checker deployment
+
+The toolchain changed during the combined gate. On the first attempt
+signing mutation 13 and the separate bootstrap mutation 75 failed
+to build the unchanged base number module. At 17:17 UTC the coordinated
+branch reached 0b618a2e6. The new compiler 91ed8193 and the previous
+checker rejected the constant remainder examples in BLOCKERS.md.
+After a fresh merge, all four standalone groups and the joined check
+failed Lean. These failures do not count as mutation refusals. The
+checker changed at 17:20 UTC. Both reductions and the complete base
+number module passed again. The scratch workaround was discarded.
+Rerunning on the matched pair is required for current evidence.
