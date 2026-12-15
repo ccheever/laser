@@ -1270,3 +1270,15 @@ positions. Each comparison retains at most half of the positions,
 rounded up. The suite probes every prefix length from zero through
 33, with 68 queries per length, and also checks repeated zero and
 the largest revision number.
+
+## Initial style comparison
+
+[observed] The [probe](engine/oracle/initial.rs) reads the original
+measure_style and measure_paragraph declarations and the published
+unnamed control constant from the pin. The [four rows](engine/oracle/initial.jsonl)
+combine the original and changed stretch and clamp. The check uses
+the unchanged schema text and control sources with the two edge
+accessors from enums. It compares all scalar fields, empty feature and
+variation spans, and the original style and paragraph equality results.
+The suite is separate from the integrated runtime graph. The original
+Rust tests still exercise the runtime paths in the engine library.

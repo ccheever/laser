@@ -833,3 +833,21 @@ The 3094322dc sample changed the lower bound loop condition from
 to mid-1 also stalled. The new implementation has a 32-step bound
 for u32 indices. The old audit is still in progress. Fresh sampled
 evidence for the revised search is pending.
+
+## Initial defaults
+
+The engine check now also replays four combinations from the first two
+initial_tests cases with the schema's text and control implementation.
+The first comparison stopped at LSR0105 when comparing the u8 numeric
+and ligature flags to the vector's u32 words. Explicit widening fixed
+both. Four tests passed on all native arms and Wasm and all four
+changes were refused. Both targets had 145 approvals and 51 residuals.
+See engine/oracle/initial-comparison.json. The file remains unclaimed.
+The complete list, projection and command path is still missing.
+
+The 121-input combined graph at 1d6071480 built with 9,669 approvals
+and 8,243 residuals per target. The full check is queued at the group
+lock. The prior check passed the fields comparison, then failed on
+the known E0063. Native is running. The 3094322dc measurement sample
+reported 38 refused, two timed out after 600 seconds each and zero
+survivors. Neither timeout counts as a rejection.

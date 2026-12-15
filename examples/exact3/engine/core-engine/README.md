@@ -355,7 +355,7 @@ mode runs the paint and URL comparisons and joined build. Use `engine/check.sh`
 for the engine replay alone and `oracle/mutations.sh` for the additional
 sampled mutation audit.
 
-Scaffolding includes 4,027 lines of lead oracle code, 4,276 lines under
+Scaffolding includes 4,029 lines of lead oracle code, 4,396 lines under
 engine/oracle and 2,628 adapter lines. The lead and engine check.sh scripts add 14 and 10 lines.
 Data files and generated bindings are excluded.
 
@@ -385,3 +385,8 @@ The production lookup table has no Rust or libm build dependency.
 Use `./check.sh joined` for the joined archive, paint and URL suites and scratch
 integration while independent group checks run. The default command
 also runs every landed group check.
+
+When running independent mutation samples set CE_MUTATION_RUN to a
+distinct directory name for each sample. The default is mutations
+under the core-engine target directory. Only letters, digits,
+underscores and hyphens are accepted. Start with a letter or digit.

@@ -16,6 +16,7 @@ import pairs
 import direct
 import retire
 import product
+import initial
 import clock
 import turn
 import resources
@@ -274,6 +275,7 @@ def main():
         return
     c.source_check()
     assert harvest() == text
+    initial.compare(c)
     uses = (base / 'usage.jsonl').read_text()
     assert usage.capture(c) == uses
     queued = (base / 'dispatch.json').read_text()
