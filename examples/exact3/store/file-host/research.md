@@ -772,3 +772,21 @@ Rust outcomes. Two more cases passed explicitly, including 5,459
 injected failures with zero findings. The isolated probe matched 45
 lookup and read observations. This is historical evidence because
 the compiler was replaced during that check.
+
+## Additional freestanding replay on 2f0700f0
+
+The full Unix implementation failed to build for wasm32 because
+LaserArena was undeclared. Excluding the numbered file model and
+the two arena-based provider modules still left a release linker
+failure. The exact error ended in `undefined symbol: __multi3`.
+The original plain `a*b` probe now links. A low product followed by
+the guard `b<=18446744073709551615/a` in the shape of fh_ratio still
+reproduces the error. The lane BLOCKERS.md contains both reductions.
+
+With optimization off, the other 15 production sources ran as a
+freestanding module in Node.js. The additional check passed 543
+tests with 39,071 observations. It asserts both an ABI success and a
+true output byte on every export. The 107 model rows remain mandatory
+in the native replay. No Rust or JavaScript substitute implements
+the missing disk-model behavior in wasm. The extra check ran without
+a Rust tree and is recorded separately in wasm.json.

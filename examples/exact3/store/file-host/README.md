@@ -105,9 +105,10 @@ Scaffolding counts exclude fixtures, manifests, bindings and vendored code.
 | Rust observer, oracle and benchmark | 1,815 |
 | Rust adapter and constant exporter | 1,098 |
 | K replay decoder and tests | 877 |
-| Python capture, replay, integration, measurement and runner | 1,020 |
+| Python capture, replay, integration, measurement and runner | 1,079 |
 | Darwin compiler driver | 8 |
-| Shell entry points | 23 |
+| Node wasm32 test runner | 21 |
+| Shell entry points | 24 |
 
 ## Joined check
 
@@ -147,6 +148,13 @@ toolchain. On macOS it also uses xcrun for the system linker.
   adapter entry and suppresses each K call in turn. It requires both
   the observed result and the underlying call in the positive run.
   See [evidence.json](evidence.json).
+* `./check.sh wasm` runs an additional freestanding replay with
+  Node.js and the compiler's unoptimized wasm32 target. It reads
+  the committed vectors without a Rust tree and records the exact
+  exclusions in [wasm.json](wasm.json). The numbered file model
+  requires arena support. The optimized wasm build of the remaining
+  code fails to link a guarded product. This check supplies no
+  integrated Unix host evidence.
 * `./check.sh bench` validates each admission, prints paired release
   samples and records the process high-water marks in
   [benchmark.json](benchmark.json).
