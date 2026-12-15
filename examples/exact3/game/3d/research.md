@@ -564,3 +564,23 @@ run, and writes and reads all 26 material fields. A second-mesh test
 checks untouched earlier bytes. Overflow tests distinguish checked
 diagnostic counters from release wrapping. A build helper materializes
 only the public part constants for Rust's constant expressions.
+
+### Measuring the numerical tests
+
+Seven of the cases selected by the producer runner implement private
+numerical checks without calling any production function. A native
+trace alone would say nothing about those inputs. The additional
+client reuses both grids from the original glossy tests, compares the
+pair of binary64 values at each point and substitutes K's direct terms
+inside the same quadrature callback for the energy tests. The numerical
+client exercises 6,520 pairs and 288 energy totals. It checks equality
+before any visual tolerance is applied. Shader execution and camera
+sampling remain separate tests.
+
+A second distinction matters for frame transport. The mixed renderer
+produces the scene and the external device codec serializes a frame.
+The K device path checks that encoding and the producer writes the
+header, lengths and payloads. The comparison uses the original Rust
+framing loop over freshly built scenes. The three modes exercise 14
+frames and 789,092 bytes in total. The same client executable runs
+the setup example and the cluster loss inputs through native K.

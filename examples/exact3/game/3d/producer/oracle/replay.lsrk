@@ -586,3 +586,28 @@ pub fn test_g3_solids_batch_bounds() -> bool:
 		let q=g3_solids_batch(key: 0, flags: 0, cls:, shape:, sun:, lit:, colour: true, atlas: false, at: at.as_slice().take(bases), held: held.as_slice().take(run))
 		if (q.op==1)!=(i==0): return false
 	return true
+
+@export_abi
+pub fn test_g3_solids_sparse_schedule() -> bool:
+	facets fuel
+	var s: FixedArray[u32,11]=fixed_new()
+	var ops: FixedArray[u32,48]=fixed_new()
+	var ix: FixedArray[u32,6]=fixed_new()
+	var sky: FixedArray[u8,24]=fixed_new()
+	if not g3_solids_new(edit state: s.as_mut_slice()): return false
+	s[2]=1
+	if g3_solids_register(mask: 0, flags: 0, edit state: s.as_mut_slice(), edit ops: ops.as_mut_slice())!=17: return false
+	if ops[0]!=1 or ops[1]!=2 or ops[2]!=3 or ops[3]!=8 or ops[4]!=15 or ops[5]!=20 or ops[6]!=22 or ops[7]!=24 or ops[16]!=29: return false
+	for i in 0..<8:
+		if ops[8+i]!=32+i: return false
+	s[0]=0
+	if g3_solids_register(mask: 4, flags: 0, edit state: s.as_mut_slice(), edit ops: ops.as_mut_slice())!=19: return false
+	if ops[4]!=12 or ops[5]!=14 or ops[6]!=15: return false
+	if g3_solids_selection(mask: 0, cascades: 1, flags: 0, edit chosen: ops.as_mut_slice().take_mut(2))!=GD_NONE: return false
+	if ops[0]!=1 or ops[1]!=2: return false
+	if g3_solids_geometry(forward: 3, edit indices: ix.as_mut_slice(), edit corners: sky.as_mut_slice().take_mut(23)): return false
+	if g3_solids_geometry(forward: 3, edit indices: ix.as_mut_slice().take_mut(5), edit corners: sky.as_mut_slice()): return false
+	if g3_solids_frame(mask: 0, phase: 1, edit ops: ops.as_mut_slice())!=0: return false
+	if g3_solids_frame(mask: 32, phase: 2, edit ops: ops.as_mut_slice())!=0: return false
+	if g3_solids_frame(mask: 64, phase: 2, edit ops: ops.as_mut_slice())!=1 or ops[0]!=6: return false
+	return g3_solids_frame(mask: 1, phase: 2, edit ops: ops.as_mut_slice())==1 and ops[0]==7

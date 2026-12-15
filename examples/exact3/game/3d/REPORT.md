@@ -1410,3 +1410,26 @@ short index descriptor each have to issue no draw request.
 At the 12:45 merge origin still pointed at b6a8643bd. All 336 provider
 copies were unchanged. There were no group requests. The 55 selected
 development tests passed with the retained K mesh and material banks.
+
+## Combined producer clients
+
+At 12:49 the isolated joined library passed 55 development tests, ten
+release tests and five explicitly ignored cases. Of those 70, two are
+also selected by other measurement filters. A further seven native
+clients passed. The three page comparisons saw eight ordinary frames
+(399,673 bytes), four empty-cluster frames (300,243 bytes) and two
+linked-culling frames (89,176 bytes). The remaining clients matched
+6,520 pairs of glossy coefficients, 288 integrated energy values,
+the acceptance digest of the original setup example and 3,844 loss
+samples over 185 lights. These numbers describe the test inputs. They
+are not extra Cargo cases. Registration failed separately with
+`error: Bun 1.4.2 is older than the pinned Bun 1.4.5` and one failure,
+as in the original workspace.
+
+Schedule mutations initially rejected 29 of 40. The complete and
+failing registration fixtures had left optional commands in the
+successful minimal setup underconstrained. New cases check every
+command in that setup, selection with the default mip bias, short
+corner, index and selection buffers, and the individual retirement
+bits. The 12:49 combined run includes these cases and the earlier
+core and configuration changes.
