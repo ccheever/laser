@@ -133,12 +133,20 @@ def check():
     evidence["rust_vectors"]=len(lines)
     if (harness/"project.py").exists(): project()
     evidence["rejected"]=[]
+    survivors=[]
     for row in (harness/"mutations.tsv").read_text().splitlines():
         label,before,after=row.split("\t")
         assert production.count(before)==1 and code.count(before)==1,(label,before)
-        wasm(code.replace(before,after),True)
+        try:
+            wasm(code.replace(before,after),True)
+        except RuntimeError:
+            if evidence["commands"][-1]["exit"]!=0: raise
+            print("SURVIVED",label,flush=True)
+            survivors.append(label)
+            continue
         evidence["rejected"].append(label)
         print("refused",label,flush=True)
+    assert not survivors,survivors
     (group/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
 if __name__=="__main__": start()
