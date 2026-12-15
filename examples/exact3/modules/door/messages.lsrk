@@ -1,0 +1,187 @@
+// Public wire text is UTF-8. A short loan is a retry, never a partial
+// message. Decimal counts retain all 64 bits, including on Wasm.
+fn door_digits(edit dst: Slice[u8], pos: u32, n: u64) -> u32:
+	facets no_gc, fuel
+	if pos>dst.len: return gr_NONE
+	let size=base_digits(bits: n,is_signed: false,edit dst: dst.tail_mut(pos))
+	if size<0: return gr_NONE
+	return pos+as_u32(size)
+
+@export_abi
+pub fn door_reason(code: u32, n,m: u64, a,b,c: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(a) or not gr_utf8(b) or not gr_utf8(c): return gr_NONE
+	if code==1: return gr_put(edit dst:,p: 0,s: b"a byte buffer is passed only for a bytes argument")
+	if code==2: return gr_put(edit dst:,p: 0,s: b"passed more than once")
+	if code==3 or code==14 or code==12 or code==16:
+		var p: u32=0
+		if code==3 or code==14: p=gr_put(edit dst:,p:,s: b"byte length ")
+		if code==12: p=gr_put(edit dst:,p:,s: b"string length ")
+		if code==16: p=gr_put(edit dst:,p:,s: b"list length ")
+		p=door_digits(edit dst:,pos: p,n:)
+		if code==16:
+			p=gr_put(edit dst:,p:,s: b" exceeds max_len ")
+		else:
+			p=gr_put(edit dst:,p:,s: b" exceeds max_bytes ")
+		return door_digits(edit dst:,pos: p,n: m)
+	if code==4: return gr_put(edit dst:,p: 0,s: b"missing required field")
+	if code==5: return gr_put(edit dst:,p: 0,s: b"expected bool")
+	if code==6: return gr_put(edit dst:,p: 0,s: b"expected integer")
+	if code==9: return gr_put(edit dst:,p: 0,s: b"expected finite number")
+	if code==10: return gr_put(edit dst:,p: 0,s: b"must be finite")
+	if code==11: return gr_put(edit dst:,p: 0,s: b"expected string")
+	if code==13: return gr_put(edit dst:,p: 0,s: b"expected byte array")
+	if code==15: return gr_put(edit dst:,p: 0,s: b"expected list")
+	if code==17: return gr_put(edit dst:,p: 0,s: b"expected handle id")
+	if code==21: return gr_put(edit dst:,p: 0,s: b"missing required argument")
+	if code==22: return gr_put(edit dst:,p: 0,s: b"protocol.violation")
+	if code==23:
+		var p=gr_put(edit dst:,p: 0,s: b"protocol.violation: response predicate `")
+		p=gr_put(edit dst:,p:,s: c)
+		p=gr_put(edit dst:,p:,s: b"` failed for `")
+		p=gr_put(edit dst:,p:,s: a)
+		p=gr_put(edit dst:,p:,s: b".")
+		p=gr_put(edit dst:,p:,s: b)
+		return gr_put(edit dst:,p:,s: b"`")
+	if code==24: return gr_put(edit dst:,p: 0,s: b"target incarnation retired before delivery")
+	if code==25: return gr_put(edit dst:,p: 0,s: b"incarnation retired before mount acknowledgement")
+	if code==26: return gr_put(edit dst:,p: 0,s: b"plan reloaded before delivery")
+	if code==27:
+		var p=gr_put(edit dst:,p: 0,s: a)
+		p=gr_put(edit dst:,p:,s: b":")
+		p=gr_put(edit dst:,p:,s: b)
+		p=gr_put(edit dst:,p:,s: b":")
+		return door_digits(edit dst:,pos: p,n:)
+	if code==28:
+		let p=gr_put(edit dst:,p: 0,s: b"unknown or released handle ")
+		return door_digits(edit dst:,pos: p,n:)
+	if code==29 or code==30:
+		var p=gr_put(edit dst:,p: 0,s: b"handle ")
+		p=door_digits(edit dst:,pos: p,n:)
+		if code==29: return gr_put(edit dst:,p:,s: b" belongs to a different session or generation")
+		return gr_put(edit dst:,p:,s: b" does not exist or was released")
+	if code==31:
+		var p=gr_put(edit dst:,p: 0,s: b"non-real (")
+		if m==0: p=gr_put(edit dst:,p:,s: b"Double")
+		else: p=gr_put(edit dst:,p:,s: b"Fixture")
+		p=gr_put(edit dst:,p:,s: b") handle ")
+		p=door_digits(edit dst:,pos: p,n:)
+		return gr_put(edit dst:,p:,s: b" cannot enter a bound real consumer without an explicit bridge (LLP 1172.008 E12)")
+	if code==32 or code==33:
+		var p=gr_put(edit dst:,p: 0,s: b"handle ")
+		p=door_digits(edit dst:,pos: p,n:)
+		if code==32:
+			p=gr_put(edit dst:,p:,s: b" is stale for session ")
+			p=door_digits(edit dst:,pos: p,n: m)
+			p=gr_put(edit dst:,p:,s: b" gen ")
+			return gr_put(edit dst:,p:,s: a)
+		p=gr_put(edit dst:,p:,s: b" has kind ")
+		p=gr_put(edit dst:,p:,s: a)
+		p=gr_put(edit dst:,p:,s: b", expected ")
+		return gr_put(edit dst:,p:,s: b)
+	if code==34:
+		var p=gr_put(edit dst:,p: 0,s: b"operation ")
+		p=gr_put(edit dst:,p:,s: a)
+		p=gr_put(edit dst:,p:,s: b" is not a declared reentrant edge of lease ")
+		return door_digits(edit dst:,pos: p,n:)
+	if code==35:
+		var p=gr_put(edit dst:,p: 0,s: b"reentrant call ")
+		p=gr_put(edit dst:,p:,s: a)
+		p=gr_put(edit dst:,p:,s: b" requests resources outside lease ")
+		p=door_digits(edit dst:,pos: p,n:)
+		p=gr_put(edit dst:,p:,s: b": ")
+		return gr_put(edit dst:,p:,s: b)
+	if code==36:
+		var p=gr_put(edit dst:,p: 0,s: a)
+		p=gr_put(edit dst:,p:,s: b":")
+		return gr_put(edit dst:,p:,s: b)
+	if code==37: return door_digits(edit dst:,pos: 0,n:)
+	if code==38:
+		let p=gr_put(edit dst:,p: 0,s: b"coordinator:")
+		return gr_put(edit dst:,p:,s: a)
+	if code==7 or code==8:
+		var p=gr_put(edit dst:,p: 0,s: a)
+		if code==7: p=gr_put(edit dst:,p:,s: b" is below minimum ")
+		else: p=gr_put(edit dst:,p:,s: b" is above maximum ")
+		return gr_put(edit dst:,p:,s: b)
+	if code==39:
+		let size=base_digits(bits: n,is_signed: true,edit dst:)
+		if size<0: return gr_NONE
+		return as_u32(size)
+	if code==40:
+		let size=base_display(bits: n,single: false,json: false,edit dst:)
+		if size<0: return gr_NONE
+		return as_u32(size)
+	if code==18:
+		var p=gr_put(edit dst:,p: 0,s: b"expected enum ")
+		p=gr_put(edit dst:,p: p,s: a)
+		return gr_put(edit dst:,p: p,s: b" string")
+	if code==19:
+		var p=gr_put(edit dst:,p: 0,s: a)
+		p=gr_put(edit dst:,p: p,s: b" is not a member of enum ")
+		return gr_put(edit dst:,p: p,s: b)
+	if code==20:
+		var p=gr_put(edit dst:,p: 0,s: b"expected object for shape ")
+		return gr_put(edit dst:,p: p,s: a)
+	if code==41:
+		var p=gr_put(edit dst:,p: 0,s: a)
+		p=gr_put(edit dst:,p: p,s: b".")
+		return gr_put(edit dst:,p: p,s: b)
+	if code==42:
+		return gr_put(edit dst:,p: 0,s: b"expected path string for granted scope check")
+	if code==43:
+		return gr_put(edit dst:,p: 0,s: b"expected URL string for granted scope check")
+	if code==44:
+		return gr_put(edit dst:,p: 0,s: b"package binding is atomic per session and cannot change mid-session")
+	if code==45:
+		var p=gr_put(edit dst:,p: 0,s: b"--bind real refused for unsupported target ")
+		p=gr_put(edit dst:,p: p,s: a)
+		return gr_put(edit dst:,p: p,s: b" without fallback")
+	if code==46:
+		var p=gr_put(edit dst:,p: 0,s: b"unknown slice ")
+		p=gr_put(edit dst:,p: p,s: a)
+		p=gr_put(edit dst:,p: p,s: b" on provider ")
+		return gr_put(edit dst:,p: p,s: b)
+	if code==47:
+		var p=gr_put(edit dst:,p: 0,s: b"unknown operation ")
+		p=gr_put(edit dst:,p: p,s: a)
+		p=gr_put(edit dst:,p: p,s: b" in ")
+		return gr_put(edit dst:,p: p,s: b)
+	if code==48:
+		var p=gr_put(edit dst:,p: 0,s: a)
+		p=gr_put(edit dst:,p: p,s: b" (")
+		p=gr_put(edit dst:,p: p,s: b)
+		p=gr_put(edit dst:,p: p,s: b"/")
+		p=gr_put(edit dst:,p: p,s: c)
+		return gr_put(edit dst:,p: p,s: b")")
+	if code==49:
+		var p=gr_put(edit dst:,p: 0,s: a)
+		p=gr_put(edit dst:,p: p,s: b" is undeclared for target ")
+		return gr_put(edit dst:,p: p,s: b)
+	if code==50:
+		var p=gr_put(edit dst:,p: 0,s: a)
+		p=gr_put(edit dst:,p: p,s: b" is a declared refusal on ")
+		p=gr_put(edit dst:,p: p,s: b)
+		p=gr_put(edit dst:,p: p,s: b": ")
+		return gr_put(edit dst:,p: p,s: c)
+	if code==51:
+		var p=gr_put(edit dst:,p: 0,s: a)
+		p=gr_put(edit dst:,p: p,s: b" on ")
+		p=gr_put(edit dst:,p: p,s: b)
+		p=gr_put(edit dst:,p: p,s: b" refuses option ")
+		return gr_put(edit dst:,p: p,s: c)
+	if code==52:
+		var p=gr_put(edit dst:,p: 0,s: a)
+		p=gr_put(edit dst:,p: p,s: b"=")
+		p=gr_put(edit dst:,p: p,s: b)
+		p=gr_put(edit dst:,p: p,s: b"; allowed: ")
+		return gr_put(edit dst:,p: p,s: c)
+	if code==53:
+		return gr_put(edit dst:,p: 0,s: b"package not bound in session")
+	if code==54:
+		return gr_put(edit dst:,p: 0,s: b"seeded-double-override")
+	if code==55:
+		var p=gr_put(edit dst:,p: 0,s: a)
+		p=gr_put(edit dst:,p: p,s: b", ")
+		return gr_put(edit dst:,p: p,s: b)
+	return gr_NONE

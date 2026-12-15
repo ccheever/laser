@@ -1,0 +1,163 @@
+// chrono-tz's static data is projected by oracle/tzdata.py. Each zone
+// starts with a sentinel before its first transition. No host clock.
+fn intl_transition(db, name: Slice[u8], seconds: i64) -> u32:
+	facets no_gc, fuel
+	if db.len<4: return 0
+	var high=db.read_u32_le(0)
+	if high>(db.len-4)/16: return 0
+	var low: u32=0
+	while low<high:
+		let mid=low+(high-low)/2
+		let row=4+16*mid
+		let start=db.read_u32_le(row)
+		let size=db.read_u32_le(row+4)
+		if start>db.len or size>db.len-start: return 0
+		let cmp=base_compare(a: name, b: db.tail(start).take(size))
+		if cmp==0:
+			let first=db.read_u32_le(row+8)
+			var end=db.read_u32_le(row+12)
+			if first>db.len or end==0 or end>(db.len-first)/16: return 0
+			var i: u32=0
+			while end-i>1:
+				let j=i+(end-i)/2
+				if seconds<as_i64(db.read_u64_le(first+j*16)):
+					end=j
+				else:
+					i=j
+			return first+i*16
+		if cmp<0:
+			high=mid
+		else:
+			low=mid+1
+	return 0
+
+// ASCII ZeroTrie. Values and branch counts have different latent bits.
+// Branch offsets are column-major with the most significant column first.
+fn intl_trie(data, key: Slice[u8], fold: bool) -> u32:
+	facets no_gc, fuel
+	var at: u32=0
+	var stop=data.len
+	var k: u32=0
+	var prefix=fold and base_find(s: key, needle: b"/", start: 0)<0
+	while at<stop:
+		let b=as_u32(data[at])
+		at+=1
+		let leaf=b>=128 and b<160
+		var mask: u32=32
+		if leaf: mask=16
+		var v=b&(mask-1)
+		if b>=128 and (b&mask)!=0:
+			while true:
+				if at>=stop or v>65535: return INTL_NONE
+				let next=as_u32(data[at])
+				at+=1
+				v=(v<<7)+(next&127)+mask
+				if next<128: break
+		if leaf:
+			if k==key.len and not prefix: return v
+			continue
+		if k==key.len: return INTL_NONE
+		var ch=key[k]
+		if prefix:
+			prefix=false
+			ch=95
+		else:
+			k+=1
+		if b<128:
+			var lit=as_u8(b)
+			if fold:
+				lit=intl_upper(lit)
+				ch=intl_upper(ch)
+			if ch!=lit: return INTL_NONE
+			continue
+		if b<192: return INTL_NONE
+		let n=v&255
+		let width=1+(v>>8)
+		if n==0 or width>4 or n>stop-at: return INTL_NONE
+		var i: u32=0
+		while i<n:
+			let edge=data[at+i]
+			if edge==ch or (fold and intl_upper(edge)==intl_upper(ch)): break
+			i+=1
+		if i==n: return INTL_NONE
+		at+=n
+		if (n-1)*width>stop-at: return INTL_NONE
+		var lo: u32=0
+		var hi: u32=0
+		for j in 0..<width:
+			if i!=0: lo=(lo<<8)|as_u32(data[at+i-1])
+			if i+1<n: hi=(hi<<8)|as_u32(data[at+i])
+			at+=n-1
+		if i+1<n:
+			if hi>stop-at: return INTL_NONE
+			stop=at+hi
+		if lo>stop-at: return INTL_NONE
+		at+=lo
+	return INTL_NONE
+
+fn intl_bcp(iana, name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var c=IntlCursor(at: 1, err: 0)
+	if iana.len==0 or iana[0]!=8: return 0
+	let start=intl_span(src: iana, edit c:, text: false)
+	if c.err!=0: return 0
+	let id=intl_trie(data: iana.tail(start).take(c.at-start), key: name, fold: true)
+	let ids=intl_span(src: iana, edit c:, text: false)
+	if c.err!=0 or (id>>1)>=(c.at-ids)/8: return 0
+	return ids+8*(id>>1)
+
+fn intl_metazone(periods, key: Slice[u8], seconds: i64) -> u32:
+	facets no_gc, fuel
+	if periods.len==0 or periods[0]!=0: return 0
+	var c=IntlCursor(at: 1, err: 0)
+	let start=intl_span(src: periods, edit c:, text: false)
+	if c.err!=0: return 0
+	let id=intl_trie(data: periods.tail(start).take(c.at-start), key:, fold: false)
+	let table=intl_span(src: periods, edit c:, text: false)
+	if c.err!=0: return 0
+	let row=intl_row(data: periods.tail(table).take(c.at-table), i: id)
+	let p=table+as_u32(row)
+	let end=table+as_u32(row>>32)
+	if end-p<2: return 0
+	var mz=periods[p+1]
+	var i=p+2
+	while end-i>=5:
+		let q=as_u32(periods.read_u16_le(i))|(as_u32(periods[i+2])<<16)
+		if seconds<as_i64(q)*900: break
+		mz=periods[i+4]
+		i+=5
+	return as_u32(mz)
+
+fn intl_zone_name(names, periods, iana, zone: Slice[u8], seconds: i64, dst: bool, edit result: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let pos=intl_bcp(iana:, name: zone)
+	if pos==0: return 0
+	var len: u32=0
+	while len<8 and iana[pos+len]!=0:
+		len+=1
+	let id=iana.tail(pos).take(len)
+	let mz=intl_metazone(periods:, key: id, seconds:)
+	var c=IntlCursor(at: 0, err: 0)
+	var w=IntlCursor(at: 0, err: 0)
+	var selected: u64=0
+	for group in 0..<2:
+		var width: u32=2
+		if group==1: width=9
+		let p=intl_span(src: names, edit c:, text: false)
+		if c.err!=0: return 0
+		let count=(c.at-p)/width
+		let strings=intl_span(src: names, edit c:, text: false)
+		if c.err!=0: return 0
+		for j in 0..<count:
+			let at=p+j*width
+			if (names[at+width-1]!=0)!=dst: continue
+			if group==0:
+				if mz==0 or as_u32(names[at])!=mz: continue
+			else:
+				if base_compare(a: iana.tail(pos).take(8), b: names.tail(at).take(8))!=0: continue
+			let row=intl_row(data: names.tail(strings).take(c.at-strings), i: j)
+			if row!=0: selected=row+as_u64(strings)+(as_u64(strings)<<32)
+	if selected==0: return 0
+	let begin=as_u32(selected)
+	if not intl_copy(edit dst: result, edit w:, data: names.tail(begin).take(as_u32(selected>>32)-begin)): return -1
+	return as_i64(w.at)

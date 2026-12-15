@@ -1,0 +1,1 @@
+extern "Rust" fn compile(source: Slice[u8]) -> u32

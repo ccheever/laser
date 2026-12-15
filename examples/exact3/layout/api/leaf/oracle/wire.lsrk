@@ -1,0 +1,72 @@
+fn la_leaf_bit(x: bool) -> u64:
+	if x: return 1
+	return 0
+
+fn la_leaf_pack(raw: i32) -> u64:
+	return as_u64(as_u32(raw))
+
+fn la_leaf_raw(bits: u64) -> i32:
+	return as_i32(as_u32(bits))
+
+fn la_leaf_decode(w: Slice[u64]) -> LaLeafReply:
+	if w[0]!=0: return la_leaf_failed(as_u32(w[0])-1)
+	let size=LaUnitPair(first: la_leaf_raw(w[1]), second: la_leaf_raw(w[2]))
+	let a=LaMinMaxSizes(min_content: la_leaf_raw(w[4]), max_content: la_leaf_raw(w[5]))
+	let b=LaMinMaxSizes(min_content: la_leaf_raw(w[6]), max_content: la_leaf_raw(w[7]))
+	let m=LaLeafMetrics(size:, has_natural_size: w[3]!=0, inline_sizes: a, block_sizes: b, has_ratio: w[8]!=0, ratio: f64_from_bits(w[9]), baseline: la_graph_unit(w[10]))
+	return LaLeafReply(ok: true, failure: 0, metrics: m)
+
+fn la_leaf_encode(edit d: Slice[u64], reply: LaLeafReply) -> u32:
+	if not reply.ok:
+		d[0]=as_u64(reply.failure)+1
+		return 1
+	let m=reply.metrics
+	d[0]=0
+	d[1]=la_leaf_pack(m.size.first)
+	d[2]=la_leaf_pack(m.size.second)
+	d[3]=la_leaf_bit(m.has_natural_size)
+	d[4]=la_leaf_pack(m.inline_sizes.min_content)
+	d[5]=la_leaf_pack(m.inline_sizes.max_content)
+	d[6]=la_leaf_pack(m.block_sizes.min_content)
+	d[7]=la_leaf_pack(m.block_sizes.max_content)
+	d[8]=la_leaf_bit(m.has_ratio)
+	d[9]=f64_to_bits(m.ratio)
+	d[10]=la_graph_option(m.baseline)
+	return 11
+
+@export_abi
+pub fn la_leaf_call(w: Slice[u64], edit d: Slice[u64]) -> u32:
+	facets fuel
+	if w.len<14 or d.len<11: return 0
+	if w[0]==9: return la_leaf_wire_intrinsic(w:, edit d:)
+	if w[0]==11:
+		let _=la_leaf_wire_post(w:, edit d:)
+		d[2]=d[2]*%d[3]
+		d[3]=d[4]
+		d[4]=d[10]
+		return 5
+	if w[0]==5: return la_leaf_wire_post(w:, edit d:)
+	if w[0]==6: return la_leaf_wire_offer(w:, edit d:)
+	if w[0]==7 and w.len>=29 and d.len>=17: return la_leaf_wire_cache(w:, edit d:)
+	if w[0]==8 and w.len>=128 and d.len>=32: return la_leaf_wire_frame(w:, edit d:)
+	let known=LaBasis(first: la_graph_unit(w[1]), second: la_graph_unit(w[2]))
+	let m=la_leaf_decode(w.tail(3))
+	if w[0]==1:
+		return la_leaf_encode(edit d:, reply: la_leaf_metrics_measure_leaf_measure(metrics: m.metrics, known:))
+	if w[0]==2:
+		let result=la_leaf_metrics_fixed(m.metrics.size)
+		return la_leaf_encode(edit d:, reply: LaLeafReply(ok: true, failure: 0, metrics: result))
+	if w[0]==3:
+		d[0]=la_leaf_bit(la_leaf_metrics_valid(metrics: m.metrics, first: known.first, second: known.second))
+		return 1
+	if w[0]==4:
+		let s=LaLeafSizing(tag: as_u32(w[1]), em_inline: 0, em_block: 0, ratio_from_host: false)
+		d[0]=la_leaf_bit(la_leaf_sizing_is_replaced(s))
+		return 1
+	return 0
+
+// General style admission asks this question even on products without
+// a measured source. A scalar export lets the linker discard the solver.
+@export_abi
+pub fn la_leaf_replaced_tag(tag: u32) -> bool:
+	return la_leaf_sizing_is_replaced(LaLeafSizing(tag:, em_inline: 0, em_block: 0, ratio_from_host: false))

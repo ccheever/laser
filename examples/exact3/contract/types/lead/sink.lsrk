@@ -1,0 +1,74 @@
+from "shared.lsrk" import CtSpan
+from "text.lsrk" import base_compare
+from "text.lsrk" import base_find
+from "text.lsrk" import base_validate
+
+// Private errors loan: row count, then 10 words per accepted diagnostic.
+// A row holds two UTF-8 ranges (id, message), CtSpan and payload ID.
+// The caller holds the text store through the final read. A failed append
+// leaves the ordered prefix unchanged, including on capacity refusal.
+const CT_MAX_REFUSALS: u32=20
+
+fn ct_sink_span(r: Slice[u32]) -> CtSpan:
+	return CtSpan(line: r[4], col: r[5], end_col: r[6], source_id: r[7], expression: r[8])
+
+fn ct_sink_same_span(a, b: CtSpan) -> bool:
+	return a.line==b.line and a.col==b.col and a.end_col==b.end_col and a.source_id==b.source_id
+
+fn ct_sink_range(text: Slice[u8], start, count: u32) -> bool:
+	facets no_gc, fuel
+	if start>text.len or count>text.len-start: return false
+	return base_validate(text.tail(start).take(count))==as_u64(count)
+
+fn ct_sink_class(id: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_compare(a: id, b: b"type-hole")==0: return 1
+	if base_compare(a: id, b: b"type-missing-prop")==0 or base_compare(a: id, b: b"syntax-missing-prop")==0: return 2
+	if base_compare(a: id, b: b"type-unknown-component")==0 or base_compare(a: id, b: b"syntax-unknown-component")==0: return 3
+	return 0
+
+@export_abi
+pub fn ct_sink_push(edit w: Slice[u32], text: Slice[u8], entry: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if w.len==0 or entry.len!=10: return 3
+	let count=w[0]
+	if count>(w.len-1)/10: return 3
+	if not ct_sink_range(text:, start: entry[0], count: entry[1]): return 3
+	if not ct_sink_range(text:, start: entry[2], count: entry[3]): return 3
+	let id=text.tail(entry[0]).take(entry[1])
+	let kind=ct_sink_class(id)
+	if kind!=1:
+		if count>=CT_MAX_REFUSALS: return 0
+		if count!=0 and base_find(s: text.tail(entry[2]).take(entry[3]), needle: b"`?`", start: 0)>=0: return 0
+	let span=ct_sink_span(entry)
+	for i in 0..<count:
+		let row=w.tail(1+i*10)
+		if not ct_sink_same_span(a: span, b: ct_sink_span(row)): continue
+		if not ct_sink_range(text:, start: row[0], count: row[1]): return 3
+		let old=text.tail(row[0]).take(row[1])
+		if kind!=0 and kind==ct_sink_class(old): return 0
+		if base_compare(a: old, b: id)==0: return 0
+	if count==(w.len-1)/10: return 2
+	let pos=1+count*10
+	for i in 0..<10:
+		w[pos+i]=entry[i]
+	w[0]=count+1
+	return 0
+
+// Result high word is status. Low word is a type ID. On a semantic
+// refusal the caller gets the unknown type even if the error repeats.
+@export_abi
+pub fn ct_sink_keep(edit w: Slice[u32], text: Slice[u8], entry: Slice[u32], ok, ty, unknown: u32) -> u64:
+	facets no_gc, fuel
+	if ok==1: return as_u64(ty)
+	if ok!=0: return (as_u64(3)<<32)|0xffffffff
+	let status=ct_sink_push(edit w:, text:, entry:)
+	if status!=0: return (as_u64(status)<<32)|0xffffffff
+	return as_u64(unknown)
+
+@export_abi
+pub fn ct_sink_keep_unit(edit w: Slice[u32], text: Slice[u8], entry: Slice[u32], ok: u32) -> u32:
+	facets no_gc, fuel
+	if ok==1: return 0
+	if ok!=0: return 3
+	return ct_sink_push(edit w:, text:, entry:)

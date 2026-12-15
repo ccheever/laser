@@ -2,40 +2,220 @@
   "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
-  "source_sha256": "4508b005294f3b1be007757490af89757459bad4348a8e7e88609ccab0f29b90",
   "command": "./check.sh",
+  "source_sha256": "8484132f649f03e75198fda71d44b9510a7d423c786c43e17dfc14bfb7de79b0",
+  "coverage": {
+    "rung": {
+      "3": 24
+    },
+    "status": {
+      "complete": 4,
+      "partial": 10,
+      "replayed": 10
+    }
+  },
   "rungs": {
     "1": {
       "commands": [
         "laser verify audio.lsrk --lean --json",
         "laser build audio.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libaudio.a",
-        "laser build suite.lsrk --lean --release --target=wasm32 -o suite.wasm",
-        "node oracle/wasm.mjs"
+        "laser build suite.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=8388608 -o suite.wasm"
       ],
-      "approved": 15,
-      "residual": 38,
-      "ok": true
+      "approved": 1931,
+      "total": 3401,
+      "residual": 1470,
+      "ok": true,
+      "verified_fns": 239,
+      "total_fns": 409,
+      "diagnostics": 1891,
+      "counterexamples": 0
     },
     "2": {
       "commands": [
-        "cargo build --release --offline --locked -p exact-game-audio",
+        "cargo build --offline --locked --release -p exact-game-audio",
         "oracle > vectors.lsrk",
         "laser test suite.lsrk",
-        "python3 oracle/check.py"
+        "node oracle/wasm.mjs",
+        "python3 oracle/check.py",
+        "laser test mutants.lsrk",
+        "bash oracle/harvest.sh"
       ],
-      "vectors_sha256": "cba11b624c57ef2985bd7dc3611c860cc332b435802d80961a397b242ab5bf57",
-      "wasm": "wasm32 6 passed",
-      "tests": "3-arm parity test /home/ccheever/k-port/lanes/game-audio/scratch/audio/suite.lsrk: 6/6 passed (Native -O3 == ASan/UBSan == Pilot) in 1692.71 ms",
+      "vectors_sha256": "3a28097aba14ee5a787e26b499a2cc88145d482dbaf3e23564415b5ec8bcc7a9",
+      "tests": [
+        "test_ga_domains",
+        "test_ga_math",
+        "test_ga_ledger",
+        "test_ga_retry",
+        "test_ga_receipt",
+        "test_ga_facts",
+        "test_ga_impact_0",
+        "test_ga_impact_1",
+        "test_ga_impact_2",
+        "test_ga_impact_3",
+        "test_ga_impact_4",
+        "test_ga_delivery",
+        "test_ga_builder",
+        "test_ga_distance",
+        "test_ga_malformed",
+        "test_ga_bank",
+        "test_ga_admission",
+        "test_ga_plain",
+        "test_ga_heard",
+        "test_ga_ring_0",
+        "test_ga_ring_1",
+        "test_ga_ring_2",
+        "test_ga_ring_3",
+        "test_ga_ring_4",
+        "test_ga_ring_5"
+      ],
+      "arms": {
+        "Native -O3": 25,
+        "ASan/UBSan": 25,
+        "Pilot": 25
+      },
+      "wasm": [
+        "wasm32 25 passed",
+        "laser_ga_audio_digest 747643874a81c314",
+        "laser_ga_audio_heard_digest 686a4f375328f7fb"
+      ],
       "mutations": [
-        "retention",
-        "wrap",
+        "bad_rate",
+        "bad_tag",
+        "bus",
+        "bus_index",
+        "ceiling",
+        "changed",
         "clear",
-        "stereo"
-      ]
+        "clip",
+        "clock",
+        "crossing",
+        "defaults",
+        "delivery",
+        "diagnostics",
+        "digest",
+        "drop",
+        "exponent",
+        "filter",
+        "history",
+        "linear",
+        "message",
+        "missing",
+        "name",
+        "nested",
+        "no_history",
+        "normalize",
+        "offset",
+        "old",
+        "order",
+        "oscillator",
+        "pcm",
+        "plain_bank",
+        "queue",
+        "ratio",
+        "render_size",
+        "resonance",
+        "retention",
+        "rolloff",
+        "seam",
+        "sequence",
+        "shift",
+        "slot_index",
+        "snapshot",
+        "stereo",
+        "trailing",
+        "truncated_cue",
+        "undo",
+        "version",
+        "wrap",
+        "zero_ceil",
+        "zero_divisor",
+        "zero_hz"
+      ],
+      "refused": 51,
+      "native_only": {
+        "trace_counts": {
+          "case": 114,
+          "new": 556,
+          "push": 4527,
+          "refused": 46,
+          "queued": 4527,
+          "render": 2518,
+          "output": 2517,
+          "ok": 7016,
+          "changes": 1493,
+          "delivery": 1468,
+          "decode": 3224,
+          "shift": 19,
+          "looks": 8,
+          "bank": 123,
+          "decode_into": 3
+        },
+        "traces": {
+          "audio": {
+            "cases": 25,
+            "bytes": 11610764,
+            "sha256": "a8c3ee89318601512a828278e0b0108528c8b28e92963f110d18a7114c9e343f"
+          },
+          "edges": {
+            "cases": 41,
+            "bytes": 5465968,
+            "sha256": "bb539516e8a3d943e2b2bd192ad7963bfe7fe3f8d4b7f7e4ad824cbbbe7d4b4c"
+          },
+          "heard": {
+            "cases": 23,
+            "bytes": 11701924,
+            "sha256": "cd098799e96f330e7789f6de27e87ecbe15b1ac05895ba03ef7ea4cf4de25d34"
+          },
+          "host": {
+            "cases": 10,
+            "bytes": 172248,
+            "sha256": "403065339ab8559a8bd896a791456a3d7aab3cb7f3f7026a5cb0da83b289186a"
+          },
+          "limits": {
+            "cases": 4,
+            "bytes": 55377,
+            "sha256": "ab3439a1ceec630ffc262fa1dbd9da1c321bb6f68e417253715e1354f555cca0"
+          },
+          "work": {
+            "cases": 11,
+            "bytes": 1653517,
+            "sha256": "fa616a65074ffac1260a3a582c9f5aa6a23ed7ee7a79b285c9c59430eddea8f1"
+          }
+        },
+        "probes": 27900,
+        "probe_status": {
+          "E0450": 1444,
+          "ok": 5841,
+          "E0472": 20608,
+          "E0475": 7
+        },
+        "probe_sha256": "98697074343faa02a7e88ab599e0e689203d4098573a2b7de12ac6ffe59adba4",
+        "pcm_f32_words": 384000,
+        "pcm_sha256": "596c0557c4b68f495ef10e0520fe162e7bb17e267a406596b04a0b9244865937"
+      }
     },
     "3": {
-      "commands": [],
-      "passed": 0
+      "commands": [
+        "bash oracle/adapter/run.sh",
+        "cargo test --offline --locked --no-fail-fast -p exact-game-audio -p exact-game-music",
+        "cargo run --offline --locked -p exact-game-audio --example audio_digest",
+        "example"
+      ],
+      "stock_passed": 134,
+      "overlay_passed": 134,
+      "audio": {
+        "unit": 14,
+        "integration": 114,
+        "doc": 2,
+        "passed": 130
+      },
+      "dependent": "exact-game-music",
+      "dependent_passed": 4,
+      "example": "0x747643874a81c314 0x686a4f375328f7fb",
+      "limitations": [
+        "Rust backs borrowed buffers and world views. The facade retains Rust const declarations.",
+        "The full Cargo cases and probes run natively. The three-arm differential uses bounded fixtures."
+      ]
     }
   }
 }

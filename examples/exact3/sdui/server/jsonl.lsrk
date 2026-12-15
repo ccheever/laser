@@ -1,0 +1,168 @@
+// The canonical JSON pass orders keys, keeps the last duplicate and
+// checks all syntax, Unicode and numbers before we publish a node.
+// Each value occupies three words [end, kind, payload]. Strings borrow
+// decoded bytes in pool. Object children alternate keys and values.
+fn ss_json_tree(s: Slice[u8],edit pool: Slice[u8],edit t: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var stack: FixedArray[u32,128]=fixed_new()
+	var depth: u32=0
+	var i: u32=0
+	var n: u32=0
+	var used: u32=0
+	while i<s.len:
+		let ch=s[i]
+		i+=1
+		if ch==44 or ch==58: continue
+		if ch==125 or ch==93:
+			if depth==0: return 1
+			depth-=1
+			t[stack[depth]]=as_u64(n)
+			continue
+		if t.len-n<3: return 8
+		t[n]=as_u64(n+3)
+		t[n+1]=0
+		t[n+2]=0
+		if ch==123 or ch==91:
+			t[n+1]=6
+			if ch==123: t[n+1]=7
+			stack[depth]=n
+			depth+=1
+		else if ch==34:
+			let start=used
+			while i<s.len:
+				let v=base_unit(s:,at: i)
+				if v==0: return 1
+				i=as_u32(v>>32)
+				if as_u32(v)==0: break
+				let end=base_encode_scalar(x: as_u32(v)-1,at: used,edit dst: pool)
+				if end<0: return 8
+				used=as_u32(end)
+			t[n+1]=2
+			t[n+2]=sw_span(p: start,n: used-start)
+		else if ch==110: i+=3
+		else if ch==116 or ch==102:
+			t[n+1]=1
+			i+=3
+			if ch==116:
+				t[n+2]=1
+			else:
+				i+=1
+		else:
+			let start=i-1
+			while i<s.len and s[i]!=44 and s[i]!=93 and s[i]!=125:
+				i+=1
+			let token=s.tail(start).take(i-start)
+			let neg=ch==45
+			var bits: FixedArray[u64,1]=fixed_new()
+			if base_integer(s: token,is_signed: neg,edit dst: bits.as_mut_slice())==0:
+				t[n+1]=3
+				if neg: t[n+1]=4
+			else:
+				if base_float(s: token,single: false,edit dst: bits.as_mut_slice())!=0: return 1
+				t[n+1]=5
+			t[n+2]=bits[0]
+		n+=3
+	if n==0 or depth!=0: return 1
+	if t[1]!=7: return 2
+	return 0
+
+fn ss_key(t: Slice[u64],pool: Slice[u8],at: u32,name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i=at+3
+	while i<as_u32(t[at]):
+		let k=t[i+2]
+		if sw_len(k)==name.len and sw_eq(b: pool,p: as_u32(k),text: name): return i+3
+		i=as_u32(t[i+3])
+	return 0
+
+fn ss_guard(t: Slice[u64],pool: Slice[u8],op: u32) -> u64:
+	facets no_gc, fuel
+	var fields: FixedArray[u8,256]=fixed_new()
+	var c=sw_io()
+	let _=ss_fields(index: op,edit dst: fields.as_mut_slice(),edit c:)
+	var i: u32=3
+	var bad: u32=255
+	var key: u32=0
+	var unknown: u32=0
+	while i<as_u32(t[0]):
+		let k=t[i+2]
+		let name=pool.tail(as_u32(k)).take(sw_len(k))
+		if op==6:
+			var rank=sw_lookup(t: SS_FORBIDDEN_NON_TEXT_SINKS,name:)
+			if base_compare(a: name,b: b"style")==0 and t[i+4]!=7: rank=7
+			if rank<bad:
+				key=i
+				bad=rank
+		if unknown==0 and sw_lookup(t: fields.as_slice().take(c.p),name:)==255: unknown=i
+		i=as_u32(t[i+3])
+	if key!=0: return (as_u64(key)<<32)|5
+	if unknown!=0: return (as_u64(unknown)<<32)|6
+	return 0
+
+// Counts supplied in canonical op order, including total rows at 3.
+@export_abi
+pub fn ss_jsonl_line(s: Slice[u8],done: bool,counts: Slice[u32],edit links: Slice[u32],edit json: Slice[u8],edit pool: Slice[u8],edit t: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return 1
+	if counts.len<7 or links.len<s.len: return 8
+	var i: u32=0
+	var start=s.len
+	var end: u32=0
+	while i<s.len:
+		let next=base_scalar(s:,at: i)
+		if not ss_space(as_u32(next)):
+			if start==s.len: start=i
+			end=as_u32(next>>32)
+		i=as_u32(next>>32)
+	if start==s.len: return 9
+	let size=base_json(s: s.tail(start).take(end-start),edit tape: links,edit dst: json)
+	if size== -1: return 8
+	if size<0: return 1
+	let e=ss_json_tree(s: json.take(as_u32(size)),edit pool:,edit t:)
+	if e!=0: return as_u64(e)
+	let at=ss_key(t:,pool:,at: 0,name: b"op")
+	if at==0 or t[at+1]!=2: return 3
+	let span=t[at+2]
+	let op=sw_lookup(t: SS_CANONICAL_OPS,name: pool.tail(as_u32(span)).take(sw_len(span)))
+	if done and op!=7: return 9
+	if op==255: return 4
+	let guard=ss_guard(t:,pool:,op:)
+	if guard!=0: return guard
+	if (op==1 and counts[1]>=32) or (op==2 and counts[2]>=4) or (op==3 and counts[3]>=256) or (op==4 and counts[4]>=64) or (op==5 and counts[5]>=4) or (op==6 and counts[6]>=512): return 7
+	return as_u64(op)<<32
+
+@export_abi
+pub fn ss_jsonl_cell(pool: Slice[u8],kind: u64,value_tag,value: u64,edit scalar: Slice[u64]) -> u32:
+	if scalar.len<2: return 8
+	var tag: u32=0
+	if kind!=0xffffffffffffffff:
+		if not sw_utf8(b: pool,s: kind): return 1
+		tag=sw_lookup(t: SS_CANONICAL_CELL_KINDS,name: pool.tail(as_u32(kind)).take(sw_len(kind)))
+		if tag==255: return 10
+	scalar[0]=0
+	scalar[1]=0
+	if tag==0:
+		if value_tag==5: scalar[1]=value
+		if value_tag==4 or value_tag==3:
+			var f=i64_to_f64(as_i64(value))
+			if value_tag==3 and (value>>63)!=0: f=i64_to_f64(as_i64((value>>1)|(value&1)))*2.0
+			scalar[1]=f64_to_bits(f)
+	else if tag==3:
+		scalar[0]=2
+		if value_tag==2:
+			if not sw_utf8(b: pool,s: value): return 1
+			scalar[1]=value
+	else:
+		scalar[0]=1
+		if value_tag==1 and value!=0: scalar[1]=1
+	return 0
+
+fn ss_line_init(t: Slice[u64],pool: Slice[u8],edit dst: Slice[u8]) -> u64:
+	let i=ss_key(t:,pool:,at: 0,name: b"id")
+	let j=ss_key(t:,pool:,at: 0,name: b"title")
+	var title: u64=0
+	if j!=0 and t[j+1]==2: title=t[j+2]
+	if i==0 or t[i+1]!=2:
+		return ss_screen_builder_try_encode_init(id: b"w",title: pool.tail(as_u32(title)).take(sw_len(title)),digest: 0,sandbox: true,edit dst:)
+	let id=t[i+2]
+	return ss_screen_builder_try_encode_init(id: pool.tail(as_u32(id)).take(sw_len(id)),title: pool.tail(as_u32(title)).take(sw_len(title)),digest: 0,sandbox: true,edit dst:)

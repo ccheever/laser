@@ -1,0 +1,35 @@
+// The public Rust API cannot lend a short arena or exhaust a serial cursor.
+@export_abi
+pub fn test_wm_capacity() -> u32:
+	facets no_gc, fuel
+	var s: FixedArray[u64,1024]=fixed_new()
+	var b: FixedArray[u64,256]=fixed_new()
+	var a: FixedArray[u64,17]=fixed_new()
+	let made=wm_call(edit s: s.as_mut_slice(),a: a.as_slice(),text: b"",edit b: b.as_mut_slice())
+	if made!=1 or s[1]!=1: return 1
+	a[0]=3
+	a[1]=7
+	a[4]=f64_to_bits(52.0)
+	let short=wm_call(edit s: s.as_mut_slice().take_mut(128),a: a.as_slice(),text: b"",edit b: b.as_mut_slice())
+	if short!=0 or b[0]!=704 or b[1]!=256 or s[0]!=0: return 2
+	let retry=wm_call(edit s: s.as_mut_slice(),a: a.as_slice(),text: b"",edit b: b.as_mut_slice())
+	if retry!=1 or s[0]!=1 or s[1]!=1: return 3
+	s[1]=WM_INVALID
+	a[0]=10
+	a[3]=4
+	let hold=wm_call(edit s: s.as_mut_slice(),a: a.as_slice(),text: b"",edit b: b.as_mut_slice())
+	if hold!=1 or b[0]!=5 or s[1]!=WM_INVALID or s[WM_HEADER+WM_FIRST+4*WM_SLOT+9]!=0: return 4
+	return 0
+
+@export_abi
+pub fn test_wm_short_outputs() -> u32:
+	facets no_gc, fuel
+	var src: FixedArray[u64,12]=fixed_new()
+	var dst: FixedArray[u64,2]=fixed_new()
+	dst[0]=77
+	if wm_encode(events: src.as_slice(),edit dst: dst.as_mut_slice())!=0xffffffff or dst[0]!=77: return 1
+	src[0]=5
+	if wm_encode(events: src.as_slice(),edit dst: dst.as_mut_slice())!=0xffffffff or dst[0]!=77: return 2
+	if wm_status(src.as_slice().take(11))!=0: return 3
+	if wm_decode_hit_chain(a: src.as_slice(),edit dst: dst.as_mut_slice()) or dst[0]!=77: return 4
+	return 0

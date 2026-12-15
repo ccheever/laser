@@ -1,18 +1,21 @@
 """Build both targets from a fixed module order, then compare with the pinned Rust package."""
-import json,os,platform,subprocess,sys,shlex,hashlib,re
+import shutil,json,os,platform,subprocess,sys,shlex,hashlib,re
 from pathlib import Path
+from audit_k import audit
 here=Path.cwd()
 name="audio-player"
-game=Path(os.environ['LANE_ROOT'],'rust/game')
+game=Path(os.getenv('RUST_TREE','.'),'game')
 s=Path(os.environ['S'])
 laser=os.environ['LASER']
 dep=Path(os.environ['CARGO_TARGET_DIR'],'release')
-e=dict(rust='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',laser=Path(os.environ['KPORT'],'COMPILER.md').read_text().split('Current pin: ')[1].split()[0],host=platform.platform(),commands=[])
+e=dict(rust='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',laser=os.getenv('LASER_PIN','dc92ac9bdf9c69cb80b57c2959c232341494323a'),compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),host=platform.platform(),commands=[])
 def run(*args,cwd=here,negative=False):
     args=list(map(str,args))
     cmd=shlex.join(args)
     print(cmd,flush=True)
     result=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    for path, var in [(laser,'$LASER'),(str(here),'$PWD'),(str(s),'$S'),(str(dep.parent),'$CARGO_TARGET_DIR')]:
+        cmd=cmd.replace(path,var)
     e['commands'].append(dict(command=cmd,exit=result.returncode))
     if result.returncode and not negative:
         print(result.stdout[-3000:])
@@ -20,29 +23,48 @@ def run(*args,cwd=here,negative=False):
     return result.stdout
 def rust(source,link=False):
     cmd=['rustc','--edition=2021','-Copt-level=3','-Coverflow-checks=yes',here/'oracle'/f'{source}.rs','-L',f'dependency={dep}/deps','-o',s/source]
-    for folder in dep.glob("build/*/*/out"): cmd.extend(["-L","dependency="+str(folder)])
+    for folder in sorted(dep.glob('build/*/*/out')): cmd.extend(['-L','dependency='+str(folder)])
     for crate in [name.replace('-', '_'),'core','audio','host']:
         lib=dep/f'libexact_game_{crate}.rlib'
         if lib.exists(): cmd.extend(['--extern',f'exact_game_{crate}={lib}'])
     if link: cmd.extend(['-Clink-arg='+str(s/'port.o')])
     run(*cmd,cwd=game)
-run('cargo','build','--offline','--locked','--release','-p','exact-game-'+name,'-p','exact-game-core','-p','exact-game-audio','-p','exact-game-host',cwd=game)
-body='\n'.join(Path(p).read_text() for p in Path('modules').read_text().split())
+# Select whole, unchanged definitions from versioned snapshots. The
+# decimal formatter and the Unicode case table are unrelated to playback.
+def module(path):
+    source=Path(path).read_text()
+    if path=='vendor/base/text.lsrk':
+        return source[source.index('@export_abi\npub fn base_scalar'):source.index('// Case data')]
+    if path=='vendor/data/text.lsrk':
+        return source[source.index('@export_abi\npub fn gd_utf8'):source.index('fn gd_digits')]
+    return source
+body='\n'.join(module(p) for p in Path('modules').read_text().split())
+e['audit']=audit(body)
 e['source_sha256']=hashlib.sha256(body.encode()).hexdigest()
 src=s/'port.lsrk'
 src.write_text(body)
 for target in ['native64','wasm32']:
     report=json.loads(run(laser,'verify',src,'--lean','--target='+target,'--json'))
-    e[target]={k:report[k] for k in ('lean_approved_sites','lean_total_sites')}
+    assert report['lean_certify_ok'] and report['certify_ok']
+    e[target]={k:report[k] for k in ('lean_approved_sites','lean_total_sites','lean_certify_ok')}
     e[target]['residual']=report['lean_total_sites']-report['lean_approved_sites']
 run(laser,'build',src,'--release','--lean','--target=native64','--emit-abi',s/'abi',cwd=s)
 run('clang','-O3','-std=c11','-ffp-contract=off','-c',s/'abi/port.c','-o',s/'port.o')
+if sys.argv[1:]==['build']:
+    run(laser,'build',src,'--release','--lean','--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',s/'port.wasm',cwd=s)
+    sys.exit()
+run('cargo','build','--offline','--locked','--release','-p','exact-game-'+name,'-p','exact-game-core','-p','exact-game-audio','-p','exact-game-host',cwd=game)
 if sys.argv[1:]==['bench']:
     rust('bench',True)
-    samples=run('/usr/bin/time','-l',s/'bench')
+    samples=run(shutil.which('time'),'-l' if sys.platform=='darwin' else '-v',s/'bench')
     print(samples)
     Path('oracle/bench.txt').write_text(samples)
     sys.exit()
+stock=['cargo','test','--offline','--locked','-p','exact-game-'+name]
+if name=='audio-player': stock+=['--features','music']
+result=run(*stock,cwd=game)
+e['reference_passed']=sum(map(int,re.findall(r'test result: ok\. (\d+) passed;',result)))
+assert e['reference_passed']>0
 if Path('oracle/harvest.py').exists(): run('python3','oracle/harvest.py')
 rust('vectors')
 vectors=run(s/'vectors').splitlines()
@@ -55,6 +77,7 @@ for i,expr in enumerate(vectors):
 suite+='@export_abi\npub fn run_vectors() -> u32:\n\tfacets no_gc, fuel\n'
 for i in range(len(vectors)):suite+=f'\tif not test_vector_{i}(): return {i+1}\n'
 suite+='\treturn 0\n'
+e['replay_audit']=audit(body+'\n'+suite)
 tests=s/'suite.lsrk'
 tests.write_text(body+'\n'+suite)
 def test(code,negative=False):
@@ -64,9 +87,11 @@ def test(code,negative=False):
     except ValueError: print(result[:1500]);raise
 r=test(body)
 print(str(r)[:500],flush=True)
-assert r['passed']>=len(vectors)
+assert r['ok'] and r['passed']==len(vectors) and r['failed']==0
+assert set(r['arms'])=={'native-o3','native-asan-ubsan','pilot'}
+e['arms']=r['arms']
 e['three_arm_passed']=r['passed']
-run(laser,'build',tests,'--release','--lean','--target=wasm32','-o',s/'suite.wasm',cwd=s)
+run(laser,'build',tests,'--release','--lean','--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',s/'suite.wasm',cwd=s)
 run('node','oracle/wasm.mjs')
 e['wasm_passed']=len(vectors)
 e['mutations']=[]
@@ -81,4 +106,5 @@ if Path('oracle/adapter/run.py').exists():
     result=run('python3','oracle/adapter/run.py')
     print(result[-1000:])
     e['integration']=json.loads(result.splitlines()[-1])
+    assert e['integration'][name]['passed']==e['reference_passed']
 Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')

@@ -1,0 +1,154 @@
+// The tag is the Rust declaration order, independent of diagnostic grouping.
+// Unused payloads are zero. Packing Before into a u64 preserves tuple order.
+const GC_READ_ROW: u32=0
+const GC_READ_COLUMN: u32=1
+const GC_READ_RESOURCE: u32=2
+const GC_READ_LOOK: u32=3
+const GC_READ_LIFE: u32=4
+const GC_READ_LIVES: u32=5
+const GC_READ_EPOCH: u32=6
+const GC_READ_TICK: u32=7
+const GC_READ_REVISION: u32=8
+const GC_READ_RESET: u32=9
+const GC_READ_BEFORE: u32=10
+const GC_READ_NONE: u32=11
+const GC_READ_FULL: u32=4294967295
+
+record GcDependency:
+	tag: u32
+	a: u64
+	b: u64
+
+fn gc_read_dep(tag: u32, a, b: u64) -> GcDependency:
+	return GcDependency(tag:, a:, b:)
+
+@export_abi
+pub fn gc_read_kind(tag: u32) -> u32:
+	if tag<=GC_READ_RESOURCE: return tag
+	if tag==GC_READ_BEFORE: return 6
+	if tag>GC_READ_RESET: return GC_READ_FULL
+	return tag-1
+
+@export_abi
+pub fn gc_read_column(tag: u32, a: u64) -> u64:
+	if tag==GC_READ_ROW or tag==GC_READ_COLUMN: return a
+	return 18446744073709551615
+
+@export_abi
+pub fn gc_read_compare(tag: u32, a, b: u64, other: u32, x, y: u64) -> i32:
+	if tag<other: return -1
+	if tag>other: return 1
+	if a<x: return -1
+	if a>x: return 1
+	if b<y: return -1
+	if b>y: return 1
+	return 0
+
+// Exact3 store PresentFault bits 10..16. Delivery passes a zero fault mask.
+fn gc_read_misses(tag: u32, faults: u64) -> bool:
+	if faults==0: return false
+	var bit: u32=10
+	if tag==GC_READ_COLUMN: bit=11
+	if tag==GC_READ_RESOURCE or tag==GC_READ_LOOK: bit=12
+	if tag==GC_READ_LIFE or tag==GC_READ_LIVES: bit=13
+	if tag==GC_READ_TICK or tag==GC_READ_BEFORE: bit=14
+	if tag==GC_READ_REVISION: bit=15
+	if tag==GC_READ_EPOCH or tag==GC_READ_RESET: bit=16
+	return ((faults>>bit)&1)!=0
+
+// The first word travels with the recorder. Index zero of the spill loan
+// corresponds to component slot 64. Clear only retires the occupied prefix.
+record GcReadState:
+	first: u64
+	words: u32
+	count: u32
+
+@export_abi
+pub fn gc_read_clear() -> GcReadState:
+	return GcReadState(first: 0, words: 0, count: 0)
+
+@export_abi
+pub fn gc_read_word(first: u64, spill: Slice[u64], index: u32) -> u64:
+	if index==0: return first
+	if index>spill.len: return 0
+	return spill[index-1]
+
+@export_abi
+pub fn gc_read_contains(first: u64, spill: Slice[u64], slot: u32) -> bool:
+	let word=gc_read_word(first:, spill:, index: slot/64)
+	return ((word>>(slot%64))&1)!=0
+
+@export_abi
+pub fn gc_read_words(used, slot: u32) -> u32:
+	if slot/64>used: return slot/64
+	return used
+
+@export_abi
+pub fn gc_read_mark(first: u64, edit spill: Slice[u64], used, slot: u32) -> GcReadState:
+	facets no_gc, fuel
+	let words=gc_read_words(used:, slot:)
+	if words>spill.len: return GcReadState(first:, words: GC_READ_FULL, count: 0)
+	let bit=as_u64(1)<<(slot%64)
+	if slot<64: return GcReadState(first: first|bit, words:, count: 0)
+	for i in used..<words:
+		spill[i]=0
+	let at=slot/64-1
+	spill[at]=spill[at]|bit
+	return GcReadState(first:, words:, count: 0)
+
+// Same contraction rule as store/staging.rs. Return the capacity to keep.
+@export_abi
+pub fn gc_read_contract(capacity, bound: u32) -> u32:
+	var limit=bound
+	if limit==0: limit=1
+	if as_u64(capacity)>as_u64(limit)*4: return bound
+	return capacity
+
+// One record occupies three consecutive u64 cells. A failed reservation
+// leaves even the spare cells untouched. A repeated observation needs no
+// spare cell. Explicit Before dependencies use equality like all other
+// entries. Only the before predicate takes the earliest deadline.
+@export_abi
+pub fn gc_read_record(edit entries: Slice[u64], count, tag: u32, a, b: u64, earliest: bool) -> u32:
+	facets no_gc, fuel
+	let capacity=entries.len/3
+	if count>capacity or tag>=GC_READ_NONE: return GC_READ_FULL
+	for i in 0..<count:
+		let at=i*3
+		if entries[at]!=as_u64(tag): continue
+		if earliest and tag==GC_READ_BEFORE:
+			if a<entries[at+1]: entries[at+1]=a
+			return count
+		if entries[at+1]==a and entries[at+2]==b: return count
+	if count==capacity: return GC_READ_FULL
+	let at=count*3
+	entries[at]=as_u64(tag)
+	entries[at+1]=a
+	entries[at+2]=b
+	return count+1
+
+// Inactive is always the low zero bit. An abort is sticky for this frame.
+@export_abi
+pub fn gc_read_finish(aborted, panicking: bool) -> u32:
+	if aborted or panicking: return 2
+	return 0
+
+fn gc_read_text(edit dst: Slice[u8], name: Slice[u8]) -> u32:
+	if dst.len<name.len: return 0
+	for i in 0..<name.len: dst[i]=name[i]
+	return name.len
+
+@export_abi
+pub fn gc_read_dependency_name(tag: u32, edit dst: Slice[u8]) -> u32:
+	if tag==GC_READ_ROW: return gc_read_text(edit dst:, name: b"Row")
+	if tag==GC_READ_COLUMN: return gc_read_text(edit dst:, name: b"Column")
+	if tag==GC_READ_RESOURCE: return gc_read_text(edit dst:, name: b"Resource")
+	if tag==GC_READ_LOOK: return gc_read_text(edit dst:, name: b"Look")
+	if tag==GC_READ_LIFE: return gc_read_text(edit dst:, name: b"Life")
+	if tag==GC_READ_LIVES: return gc_read_text(edit dst:, name: b"Lives")
+	if tag==GC_READ_EPOCH: return gc_read_text(edit dst:, name: b"Epoch")
+	if tag==GC_READ_TICK: return gc_read_text(edit dst:, name: b"Tick")
+	if tag==GC_READ_REVISION: return gc_read_text(edit dst:, name: b"Revision")
+	if tag==GC_READ_RESET: return gc_read_text(edit dst:, name: b"Reset")
+	if tag==GC_READ_BEFORE: return gc_read_text(edit dst:, name: b"Before")
+	return 0

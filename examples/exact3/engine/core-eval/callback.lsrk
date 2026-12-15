@@ -8,7 +8,7 @@ fn ce_begin(edit f: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit w: Ce
 	if f.fuel>65536:
 		f.pc=mem[c+5]
 		return 14
-	if f.lp+2>f.limit*2: return CE_SPACE
+	if f.lp+2>f.limit*2: return CE_WORDS
 	mem[f.lp]=mem[c+7]
 	mem[f.lp+1]=w.pos
 	if not ce_value_number(edit dst: h, edit w:, raw: f64_to_bits(i64_to_f64(as_i64(mem[c+8])))): return w.err
@@ -21,7 +21,7 @@ fn ce_callback(edit f: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit w:
 	let op=f.op
 	if op==37:
 		if f.sp==f.base: return 2
-		if f.lp>=f.limit*2: return CE_SPACE
+		if f.lp>=f.limit*2: return CE_WORDS
 		f.sp-=1
 		mem[f.lp]=mem[f.sp]
 		f.lp+=1
@@ -45,7 +45,7 @@ fn ce_callback(edit f: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit w:
 	if h.read_u32_le(source+1)==0:
 		f.next=arg
 		return 0
-	if mem.len-c<13: return CE_SPACE
+	if mem.len-c-f.aliases<13: return CE_WORDS
 	f.sp-=1
 	mem[c]=arg
 	mem[c+1]=f.next

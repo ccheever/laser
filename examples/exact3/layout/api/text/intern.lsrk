@@ -1,0 +1,271 @@
+// The store begins with its high water mark. A block holds its size,
+// lifecycle, record count, two reference words, readers and retirement
+// cursor followed by immutable data. No payload moves on poll or release.
+const LA_LINE_META: u32=7
+const LA_LINE_OFFER: u32=1
+const LA_LINE_LIVE: u32=2
+const LA_LINE_READING: u32=3
+const LA_LINE_RETIRED: u32=4
+const LA_LINE_NONE: u32=0xffffffff
+
+fn la_line_valid(data: Slice[u32], count: u32) -> bool:
+	facets fuel
+	var at: u32=0
+	for i in 0..<count:
+		if data.len-at<LA_LINE_HEADER: return false
+		if data[at+9]>1 or data[at+10]>1: return false
+		let end=as_u64(at)+19+as_u64(data[at+16])*%10+as_u64(data[at+17])*%6+as_u64(data[at+18])*%8
+		if end>as_u64(data.len): return false
+		at=as_u32(end)
+	return at==data.len
+
+fn la_line_offer(edit store: Slice[u32], data: Slice[u32], count: u32) -> u32:
+	facets fuel
+	if store.len<=LA_LINE_META or data.len>store.len-LA_LINE_META: return 0
+	if not la_line_valid(data:, count:): return 0
+	let need=data.len+LA_LINE_META
+	var p: u32=1
+	while p<store[0]:
+		if store[p+1]==0 and store[p]>=need: break
+		p=p+store[p]
+	if p>=store[0]:
+		if need>store.len-p: return 0
+		store[p]=need
+		store[0]=p+need
+	for i in 0..<data.len: store[p+LA_LINE_META+i]=data[i]
+	store[p+1]=LA_LINE_OFFER
+	store[p+2]=count
+	for j in 3..<7: store[p+j]=0
+	return p
+
+record LaLineIntern:
+	block: u32
+	hash: u64
+	hashing: bool
+	state: LaLinesHash
+	bound: bool
+	arena: u64
+	first: u32
+	candidate: u32
+	line: u32
+	field: u32
+	at: u32
+	other: u32
+	done: bool
+
+fn la_line_intern_new(block: u32, hash: LaLinesHash) -> LaLineIntern:
+	return LaLineIntern(block:, hash: la_lines_hash_finish(hash), hashing: false, state: la_lines_hash_default(), bound: false, arena: 0, first: 0, candidate: LA_LINE_NONE, line: 0, field: 0, at: block+LA_LINE_META, other: 0, done: false)
+
+fn la_line_intern_of(block: u32) -> LaLineIntern:
+	var job=la_line_intern_new(block:, hash: la_lines_hash_default())
+	job.hashing=true
+	return job
+
+fn la_line_intern_began_in(edit job: LaLineIntern, arena: u64) -> bool:
+	if not job.bound:
+		job.bound=true
+		job.arena=arena
+	return job.arena==arena
+
+fn la_line_intern_into_records(edit job: LaLineIntern) -> u32:
+	let p=job.block
+	job.block=0
+	job.done=true
+	return p
+
+fn la_line_retire(edit store: Slice[u32], p: u32) -> u32:
+	if store[p+2]<=8:
+		store[p+1]=0
+		return 0
+	store[p+1]=LA_LINE_RETIRED
+	store[p+6]=store[p+2]
+	return p
+
+fn la_line_intern_drop(edit job: LaLineIntern, edit store: Slice[u32], arena: u64) -> u32:
+	if job.block==0 or (job.bound and job.arena!=arena): return 0
+	let p=la_line_intern_into_records(edit job:)
+	if not job.bound:
+		store[p+1]=0
+		return 0
+	return la_line_retire(edit store:, p:)
+
+// A successful iterator step requeues even the last value. The next
+// charged step observes exhaustion and returns true to drop the cursor.
+fn la_line_retire_step(edit store: Slice[u32], p: u32) -> bool:
+	if p==0 or store[p+1]!=LA_LINE_RETIRED: return false
+	if store[p+6]!=0:
+		store[p+6]=store[p+6]-1
+		return false
+	store[p+1]=0
+	return true
+
+fn la_line_intern_hash(edit job: LaLineIntern, store: Slice[u32], edit left: u32) -> bool:
+	facets fuel
+	if not job.hashing: return true
+	var state=job.state
+	let count=store[job.block+2]
+	while state.lines<count:
+		if not la_lines_hash_add_part(edit state:, data: store, at: job.at, edit left:):
+			job.state=state
+			return false
+		job.at=la_line_end(data: store, at: job.at)
+	job.state=state
+	job.hash=la_lines_hash_finish(state)
+	job.hashing=false
+	return true
+
+// A header is one comparison. Nested values count separately. Equal
+// headers guarantee the same strides until the following header.
+fn la_line_compare(edit job: LaLineIntern, store: Slice[u32], p: u32, edit left: u32) -> u32:
+	facets fuel
+	let count=store[job.block+2]
+	if count!=store[p+2]: return 1
+	while job.line<count and left>0:
+		let at=job.at
+		let g=store[at+16]
+		let r=store[at+17]
+		let last=g+r+store[at+18]
+		let field=job.field
+		var offset: u32=0
+		var size=LA_LINE_HEADER
+		if field>0:
+			if field<=g:
+				offset=LA_LINE_HEADER+(field-1)*10
+				size=10
+			else:
+				if field<=g+r:
+					offset=LA_LINE_HEADER+g*10+(field-g-1)*6
+					size=6
+				else:
+					offset=LA_LINE_HEADER+g*10+r*6+(field-g-r-1)*8
+					size=8
+		left=left-1
+		let n=size
+		for i in 0..<n:
+			if field==0 and i>=11 and i<=13 and store[at+10]==0: continue
+			if store[at+offset+i]!=store[job.other+offset+i]: return 1
+		if field==last:
+			job.line+=1
+			job.field=0
+			job.at=at+offset+size
+			job.other=job.other+offset+size
+		else:
+			job.field+=1
+	if job.line==count: return 2
+	return 0
+
+fn la_line_add_hold(edit store: Slice[u32], p: u32) -> bool:
+	if store[p+3]==0xffffffff:
+		if store[p+4]==0xffffffff: return false
+		store[p+4]=store[p+4]+1
+	store[p+3]=store[p+3]+%1
+	return true
+
+record LaLinePoll:
+	status: u32
+	id: u32
+
+// 0 pending, 1 transferred, 2 equal, 3 wrong arena, 4 finished,
+// 5 more index storage needed, 6 ID or hold overflow.
+fn la_interned_lines_poll(edit tree: Slice[u32], edit store: Slice[u32], edit job: LaLineIntern, arena: u64, edit budget: LaBudget) -> LaLinePoll:
+	facets fuel
+	let pending=LaLinePoll(status: 0, id: 0)
+	if not la_line_intern_began_in(edit job:, arena:): return LaLinePoll(status: 3, id: 0)
+	if job.done or job.block==0: return LaLinePoll(status: 4, id: 0)
+	if not la_budget_charge(edit budget:, units: 1): return pending
+	var left: u32=256
+	if not la_line_intern_hash(edit job:, store:, edit left:): return pending
+	if tree.len<5: return LaLinePoll(status: 5, id: 0)
+	while left>0:
+		if job.candidate==LA_LINE_NONE:
+			left=left-1
+			let found=la_line_lower(tree:, hash: job.hash, id: job.first)
+			if found==0:
+				if tree[0]==LA_LINE_NONE: return LaLinePoll(status: 6, id: 0)
+				let block=job.block
+				let fresh=la_line_insert(edit tree:, hash: job.hash, block:)
+				if fresh==0: return LaLinePoll(status: 5, id: 0)
+				store[block+1]=LA_LINE_LIVE
+				store[block+3]=1
+				let moved=la_line_intern_into_records(edit job:)
+				return LaLinePoll(status: 1, id: tree[fresh+1])
+			job.candidate=tree[found+1]
+			job.first=job.candidate+1
+			job.at=job.block+LA_LINE_META
+			job.other=tree[found+4]+LA_LINE_META
+			job.line=0
+			job.field=0
+		let leaf=la_line_find(tree:, id: job.candidate)
+		if leaf!=0:
+			let p=tree[leaf+4]
+			let cmp=la_line_compare(edit job:, store:, p:, edit left:)
+			if cmp==0: return pending
+			if cmp==2:
+				if not la_line_add_hold(edit store:, p:): return LaLinePoll(status: 6, id: 0)
+				job.done=true
+				return LaLinePoll(status: 2, id: job.candidate)
+		job.candidate=LA_LINE_NONE
+	return pending
+
+fn la_interned_lines_records(tree, store: Slice[u32], id: u32) -> LaOptionalSpan:
+	let leaf=la_line_find(tree:, id:)
+	if leaf==0: return LaOptionalSpan(present: false, value: LaSpan(start: 0, count: 0))
+	let p=tree[leaf+4]
+	return LaOptionalSpan(present: true, value: LaSpan(start: p+LA_LINE_META, count: store[p+2]))
+
+fn la_interned_lines_read(tree: Slice[u32], edit store: Slice[u32], id: u32) -> u32:
+	let leaf=la_line_find(tree:, id:)
+	if leaf==0: return 0
+	let p=tree[leaf+4]
+	if store[p+5]==0xffffffff: return 0
+	store[p+5]=store[p+5]+1
+	return p
+
+fn la_interned_lines_end_read(edit store: Slice[u32], p: u32) -> bool:
+	if p==0 or store[p+5]==0: return false
+	store[p+5]=store[p+5]-1
+	if store[p+5]==0 and store[p+1]==LA_LINE_READING: store[p+1]=0
+	return true
+
+fn la_interned_lines_retain(tree: Slice[u32], edit store: Slice[u32], id: u32) -> bool:
+	let leaf=la_line_find(tree:, id:)
+	if leaf==0: return false
+	return la_line_add_hold(edit store:, p: tree[leaf+4])
+
+// NONE is an invalid ID. Zero leaves no retirement work. A nonzero
+// block transfers one step per line to graph.
+fn la_interned_lines_release(edit tree: Slice[u32], edit store: Slice[u32], id: u32) -> u32:
+	let leaf=la_line_find(tree:, id:)
+	if leaf==0: return LA_LINE_NONE
+	let p=tree[leaf+4]
+	if store[p+3]==0: store[p+4]=store[p+4]-1
+	store[p+3]=store[p+3]-%1
+	if store[p+3]!=0 or store[p+4]!=0: return 0
+	let hash=la_line_hash_key(tree:, p: leaf)
+	let a=la_line_unlink(edit tree:, root: 1, leaf:, hash: 0, id:)
+	let b=la_line_unlink(edit tree:, root: 2, leaf:, hash:, id:)
+	let c=la_line_free_node(edit tree:, p: leaf)
+	if store[p+5]!=0:
+		store[p+1]=LA_LINE_READING
+		return 0
+	return la_line_retire(edit store:, p:)
+
+record LaInlineCacheTable:
+	kind: u64
+	handle: u32
+record LaInlineCacheSlot:
+	present: bool
+	table: LaInlineCacheTable
+
+fn la_inline_cache_table_as_any_mut(table: LaInlineCacheTable, kind: u64) -> LaOptionalId:
+	return LaOptionalId(present: table.kind==kind, id: table.handle)
+fn la_inline_cache_slot_with_if_present(slot: LaInlineCacheSlot, kind: u64) -> LaOptionalId:
+	if not slot.present: return LaOptionalId(present: false, id: 0)
+	return la_inline_cache_table_as_any_mut(table: slot.table, kind:)
+fn la_inline_cache_slot_with_or_init(edit slot: LaInlineCacheSlot, table: LaInlineCacheTable) -> LaOptionalId:
+	if not slot.present: slot=LaInlineCacheSlot(present: true, table:)
+	return la_inline_cache_slot_with_if_present(slot:, kind: table.kind)
+fn la_inline_cache_table_close(edit slot: LaInlineCacheSlot) -> LaOptionalId:
+	let action=LaOptionalId(present: slot.present, id: slot.table.handle)
+	slot.present=false
+	return action

@@ -6,7 +6,14 @@ fn vl_refs(edit h: Slice[u32],ids: u32) -> u32:
 	if h[2]!=0: return 0
 	let limit5=h[ids]
 	for i in 0..<limit5:
-		h[xs+1+i]=vl_node(h:, id: vl_item(h:, a: ids, i:))
+		let id=vl_item(h:, a: ids, i:)
+		var child=vl_node(h:, id:)
+		if child==0:
+			if h[4]==0: return 0
+			child=vl_alloc(edit h:, n: 6)
+			if h[2]!=0: return 0
+			h[child+4]=id
+		h[xs+1+i]=child
 	return xs
 
 fn vl_map(edit h: Slice[u32],pairs: u32) -> u32:
@@ -65,6 +72,8 @@ fn vl_arena(edit h: Slice[u32],edit d: Slice[u8]) -> u32:
 		var v: u32=0
 		if op==0:
 			let args=vl_refs(edit h:, ids: h[x+3])
+			if h[2]!=0: return 4294967295
+			if args==0: return 4294967294
 			v=vl_mk(edit h:, tag: h[x], x: h[x+1], y: h[x+2], args:)
 		if op==1: v=vl_ternary(edit h:, c: vl_node(h:, id: x), a: vl_node(h:, id: y), b: vl_node(h:, id: z))
 		if op==2: v=vl_and(edit h:, a: vl_node(h:, id: x), b: vl_node(h:, id: y))

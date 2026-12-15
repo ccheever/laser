@@ -1,0 +1,36 @@
+fn g2_check_encode(s: Slice[u8]) -> bool:
+	var uv: FixedArray[u32, 4]=fixed_new()
+	if not g2_uv(x: g2_w(s:, i: 0), y: g2_w(s:, i: 1), w: g2_w(s:, i: 2), h: g2_w(s:, i: 3), aw: g2_w(s:, i: 4), ah: g2_w(s:, i: 5), flip: g2_w(s:, i: 6), edit dst: uv.as_mut_slice()): return false
+	for j in 0..<4:
+		if uv[j]!=g2_w(s:, i: 7+j): return false
+	let b=g2_w(s:, i: 12)
+	if g2_word(kind: g2_w(s:, i: 11), blend: b, by_y: g2_w(s:, i: 13), glyph: g2_w(s:, i: 14), layer: g2_w(s:, i: 15))!=g2_w(s:, i: 16): return false
+	if g2_alpha(blend: b, alpha: g2_w(s:, i: 17))!=g2_w(s:, i: 18): return false
+	var words: FixedArray[u32, 12]=fixed_new()
+	for i in 0..<12: words[i]=g2_w(s:, i: i+19)
+	var dst: FixedArray[u8, 48]=fixed_new()
+	if not g2_encode_payload(words: words.as_slice(), edit dst: dst.as_mut_slice()): return false
+	for i in 0..<48:
+		if dst[i]!=s[124+i]: return false
+	return true
+
+fn g2_check_quad(s: Slice[u8]) -> bool:
+	if g2_payload_size()!=g2_w(s:, i: 12): return false
+	for i in 0..<12:
+		if g2_quad(vertex: i/2, axis: i%2)!=g2_w(s:, i:): return false
+	return true
+
+fn g2_check_kind(s: Slice[u8]) -> bool:
+	for i in 0..<s.len:
+		if i>=8 and (i%4)==0:
+			if g2_kind(index: g2_w(s:, i: 0), builder: g2_w(s:, i: 1), pos: (i-8)/4)!=s[i]: return false
+	return true
+
+@export_abi
+pub fn test_g2_short() -> bool:
+	var dst: FixedArray[u8, 47]=fixed_new()
+	var words: FixedArray[u32, 12]=fixed_new()
+	dst[0]=19
+	if g2_encode_payload(words: words.as_slice(), edit dst: dst.as_mut_slice()): return false
+	if g2_uv(x: 0xffffffff, y: 0, w: 1, h: 1, aw: 1, ah: 1, flip: 0, edit dst: words.as_mut_slice()): return false
+	return dst[0]==19 and words[0]==0

@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/player/src/handoff.rs,202,src,partial,2,handoff.lsrk,Queue admission and music mixing. Host retains VecDeque and scheduler dispatch
+game/player/src/handoff.rs,202,src,complete,3,handoff.lsrk types.lsrk,K owns queue state and music requests. Host lends storage locks and scheduler callbacks
 game/player/src/lib.rs,530,src,partial,2,player.lsrk,Clock and sample loop. Host retains mixer calls and FIFO storage
-game/player/src/output.rs,544,src,partial,2,output.lsrk,Realtime ring and generation policy. Rust locks and callback orchestration
-game/player/tests/handoff_and_music.rs,388,test,untouched,0,,pending
-game/player/tests/player.rs,665,test,untouched,0,,pending
-game/player/tests/realtime_output.rs,646,test,untouched,0,,pending
+game/player/src/output.rs,544,src,partial,2,output.lsrk handoff.lsrk,Realtime ring and generation policy. Rust locks and callback orchestration
+game/player/tests/handoff_and_music.rs,388,test,replayed,3,oracle/adapter/run.py,4 native cases observed calling K in the mixed overlay. See evidence.json
+game/player/tests/player.rs,665,test,replayed,3,oracle/adapter/run.py,23 native cases observed calling K in the mixed overlay. See evidence.json
+game/player/tests/realtime_output.rs,646,test,replayed,3,oracle/adapter/run.py,5 native cases observed calling K in the mixed overlay. See evidence.json

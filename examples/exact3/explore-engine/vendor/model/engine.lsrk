@@ -1,0 +1,263 @@
+// Owner rows contain identity, parent, kind, key and lifecycle.
+
+fn model_new(edit m: Slice[u64], session: u64, press: u32) -> u32:
+	facets no_gc, fuel
+	m[MODEL_PRESS]=as_u64(press)
+	m[MODEL_SESSION]=session
+	m[MODEL_NEXT_OWNER]=1
+	m[MODEL_NEXT_TICKET]=1
+	m[MODEL_NEXT_OP]=1
+	let wrote7=model_initial(edit m:)
+	return model_row(edit m:, head: MODEL_PEOPLE, n: 5)
+
+fn model_create(edit m: Slice[u64], parent: u64, kind: u64, key: u64) -> u32:
+	facets no_gc, fuel
+	let a=model_find(m:, head: MODEL_PEOPLE, key: parent)
+	if a==0 or m[a+5]!=0: return MODEL_INVALID_OWNER
+	let k=m[a+3]
+	if not ((k==0 and kind==1) or (k==1 and kind==2) or (k==2 and (kind==2 or kind==3))): return MODEL_INVALID_OWNER
+	var p=as_u32(m[MODEL_PEOPLE])
+	while p!=0:
+		if m[p+2]==parent and m[p+3]==kind and m[p+4]==key and m[p+5]!=4: return MODEL_ACCEPTED
+		p=as_u32(m[p])
+	if m[MODEL_NEXT_OWNER]==MODEL_MAX: return model_error(edit m:, code: 49)
+	p=model_row(edit m:, head: MODEL_PEOPLE, n: 5)
+	if p==0: return 0
+	m[p+1]=m[MODEL_NEXT_OWNER]
+	m[p+2]=parent
+	m[p+3]=kind
+	m[p+4]=key
+	m[MODEL_NEXT_OWNER]+=1
+	return MODEL_ACCEPTED
+
+fn model_owner_verdict(m: Slice[u64], id: u64) -> u32:
+	facets no_gc, fuel
+	var x=id
+	while x!=0:
+		let p=model_find(m:, head: MODEL_PEOPLE, key: x)
+		if p==0 or m[p+5]==4: return MODEL_OWNER_GONE
+		if m[p+5]==3: return MODEL_OWNER_INACTIVE
+		if m[p+5]==2: return MODEL_OWNER_PAUSED
+		x=m[p+2]
+	return MODEL_ACCEPTED
+
+fn model_under(m: Slice[u64], id: u64, ancestor: u64) -> bool:
+	facets no_gc, fuel
+	var x=id
+	while x!=0:
+		if x==ancestor: return true
+		let p=model_find(m:, head: MODEL_PEOPLE, key: x)
+		if p==0: return false
+		x=m[p+2]
+	return false
+
+fn model_unknown(edit m: Slice[u64], op: u64) -> u32:
+	facets no_gc, fuel
+	let q=model_find(m:, head: MODEL_REQUESTS, key: op)
+	if q!=0 and m[q+8]==0: m[q+8]=1
+	return 0
+
+fn model_cancel_held(edit m: Slice[u64], id: u64, r: u32) -> u32:
+	facets no_gc, fuel
+	var link: u32=MODEL_HELD
+	while m[link]!=0:
+		let h=as_u32(m[link])
+		let e=as_u32(m[h+2])
+		if not model_durable(m:, intent: e) and (id==0 or model_under(m:, id: m[e], ancestor: id)):
+			let wrote54=model_unknown(edit m:, op: m[h+1])
+			if r!=0:
+				let wrote56=model_append(edit m:, head: r+8, value: m[h+1])
+			m[link]=m[h]
+		else:
+			link=h
+	return 0
+
+fn model_life(edit m: Slice[u64], id: u64, state: u64) -> u32:
+	facets no_gc, fuel
+	if id==0: return MODEL_INVALID_OWNER
+	let root=model_find(m:, head: MODEL_PEOPLE, key: id)
+	if root==0 or m[root+5]==4: return MODEL_OWNER_GONE
+	m[root+5]=state
+	if state<3: return MODEL_ACCEPTED
+	var p=as_u32(m[MODEL_PEOPLE])
+	while p!=0:
+		if m[p+5]!=4 and model_under(m:, id: m[p+1], ancestor: id): m[p+5]=state
+		p=as_u32(m[p])
+	var link: u32=MODEL_QUEUE
+	while m[link]!=0:
+		let a=as_u32(m[link])
+		if model_under(m:, id: m[a+1], ancestor: id):
+			m[link]=m[a]
+		else:
+			link=a
+	let wrote78=model_cancel_held(edit m:, id:, r: 0)
+	p=as_u32(m[MODEL_CAPS])
+	while p!=0:
+		let e=as_u32(m[p+8])
+		if not model_durable(m:, intent: e) and model_under(m:, id: m[e], ancestor: id) and m[p+5]==0:
+			m[p+5]=2
+			m[p+6]=0
+			let wrote85=model_unknown(edit m:, op: m[p+4])
+		p=as_u32(m[p])
+	return MODEL_ACCEPTED
+// A send remains a barrier until the transport finishes, even if its
+// continuation has been cancelled. Earlier held sends count as well.
+
+fn model_blocked(m: Slice[u64], op: u64, e: u32) -> bool:
+	facets no_gc, fuel
+	if not model_durable(m:, intent: e) and model_owner_verdict(m:, id: m[e])==MODEL_OWNER_PAUSED: return true
+	if m[e+3]==0: return false
+	let key=m[e+4]
+	var p=as_u32(m[MODEL_CAPS])
+	while p!=0:
+		let a=as_u32(m[p+8])
+		if m[p+7]!=0 and m[p+4]<op and m[a+3]==2 and m[a+4]==key: return true
+		p=as_u32(m[p])
+	p=as_u32(m[MODEL_HELD])
+	while p!=0 and m[p+1]<op:
+		let a=as_u32(m[p+2])
+		if m[a+3]==2 and m[a+4]==key: return true
+		p=as_u32(m[p])
+	return false
+
+fn model_issue(edit m: Slice[u64], r: u32, op: u64, e: u32) -> u32:
+	facets no_gc, fuel
+	let ticket=m[MODEL_NEXT_TICKET]
+	let p=model_row(edit m:, head: MODEL_CAPS, n: 8)
+	if p==0: return 0
+	m[MODEL_NEXT_TICKET]=ticket+%1
+	m[p+1]=ticket
+	m[p+2]=m[MODEL_SESSION]
+	m[p+3]=m[MODEL_GEN]
+	m[p+4]=op
+	m[p+7]=1
+	m[p+8]=as_u64(e)
+	let q=model_find(m:, head: MODEL_REQUESTS, key: op)
+	m[q+2]=m[MODEL_TURN]
+	let wrote119=model_append(edit m:, head: q+6, value: ticket)
+	let wrote120=model_append(edit m:, head: MODEL_OUTBOX, value: as_u64(p))
+	return model_append(edit m:, head: r+6, value: ticket)
+
+fn model_ready(edit m: Slice[u64], r: u32) -> u32:
+	facets no_gc, fuel
+	var link: u32=MODEL_HELD
+	while m[link]!=0 and m[1]==0:
+		let h=as_u32(m[link])
+		let op=m[h+1]
+		let e=as_u32(m[h+2])
+		if model_blocked(m:, op:, e:):
+			link=h
+		else:
+			m[link]=m[h]
+			let wrote132=model_issue(edit m:, r:, op:, e:)
+	return 0
+
+fn model_accept(edit m: Slice[u64], r: u32, e: u32) -> u32:
+	facets no_gc, fuel
+	let op=m[MODEL_NEXT_OP]
+	let q=model_row(edit m:, head: MODEL_REQUESTS, n: 10)
+	if q==0: return 0
+	m[MODEL_NEXT_OP]=op+%1
+	m[q+1]=op
+	m[q+2]=m[MODEL_TURN]
+	for i in 0..<3:
+		m[q+3+i]=m[e+5+i]
+	let wrote144=model_set(edit m:, head: MODEL_HELD, key: op, value: as_u64(e), duplicate: 0)
+	return model_ready(edit m:, r:)
+// Only final writes count toward the revision. Keep intermediate writes
+// in the proposal and all reads in the committed snapshot ledger.
+
+fn model_turn(edit m: Slice[u64], r: u32, owner: u64, action: u32, c: u32, cap: u32) -> u32:
+	facets no_gc, fuel
+	let proposed=model_propose(edit m:, r:, owner:, action:, c:)
+	if m[1]!=0: return 0
+	if proposed!=MODEL_ACCEPTED:
+		m[r+3]=0
+		m[r+4]=0
+		return proposed
+	var p=as_u32(m[r+4])
+	while p!=0:
+		let e=as_u32(m[p+1])
+		if not model_durable(m:, intent: e):
+			let v=model_owner_verdict(m:, id: m[e])
+			if v!=MODEL_ACCEPTED: return v
+		p=as_u32(m[p])
+	if m[MODEL_REFUSE]!=0:
+		m[MODEL_REFUSE]=0
+		return MODEL_COMMIT_REFUSED
+	var changed=false
+	p=as_u32(m[r+3])
+	while p!=0:
+		let key=m[p+1]
+		if model_find(m:, head: p, key:)==0:
+			if model_value(m:, head: MODEL_STATE, key:)!=m[p+2]: changed=true
+			let wrote171=model_set(edit m:, head: MODEL_STATE, key:, value: m[p+2], duplicate: 0)
+		p=as_u32(m[p])
+	if changed: m[MODEL_REV]+=1
+	if cap!=0:
+		let q=model_find(m:, head: MODEL_REQUESTS, key: m[cap+4])
+		let a=model_row(edit m:, head: q+7, n: 3)
+		if a==0: return 0
+		for i in 0..<3:
+			m[a+1+i]=m[c+5+i]
+		let e=as_u32(m[cap+8])
+		if m[e+1]==1:
+			m[cap+6]=m[c+5]+1
+		else:
+			m[cap+5]=1
+			m[cap+6]=0
+			m[cap+7]=0
+			m[q+8]=2
+			m[q+9]=m[c+6]
+			m[q+10]=m[c+7]
+	let wrote190=model_ready(edit m:, r:)
+	p=as_u32(m[r+4])
+	while p!=0 and m[1]==0:
+		let wrote193=model_accept(edit m:, r:, e: as_u32(m[p+1]))
+		p=as_u32(m[p])
+	return MODEL_ACCEPTED
+
+fn model_capability(m: Slice[u64], ticket: u64) -> u32:
+	facets no_gc, fuel
+	return model_find(m:, head: MODEL_CAPS, key: ticket)
+
+fn model_ticket_verdict(m: Slice[u64], p: u32, c: u32) -> u32:
+	facets no_gc, fuel
+	if p==0: return MODEL_UNKNOWN_CAPABILITY
+	if m[p+2]!=m[MODEL_SESSION]: return MODEL_WRONG_SESSION
+	let e=as_u32(m[p+8])
+	if not model_durable(m:, intent: e) and m[p+3]!=m[MODEL_GEN]: return MODEL_STALE_GENERATION
+	if m[MODEL_DEAD]!=0: return MODEL_ENDED
+	if m[MODEL_PAUSED]!=0: return MODEL_SUSPENDED
+	let v=model_owner_verdict(m:, id: m[e])
+	if v!=MODEL_ACCEPTED: return v
+	if m[p+5]==1: return MODEL_CONSUMED
+	if m[p+5]==2: return MODEL_CANCELLED
+	if m[c+1]==2 and m[p+6]!=m[c+5]: return MODEL_OUT_OF_ORDER
+	return MODEL_ACCEPTED
+
+fn model_deliver(edit m: Slice[u64], r: u32, c: u32) -> u32:
+	facets no_gc, fuel
+	let p=model_capability(m:, ticket: m[c+2])
+	let v=model_ticket_verdict(m:, p:, c:)
+	let drop=m[c+1]==5
+	let stale=v==MODEL_STALE_GENERATION or v==MODEL_OWNER_GONE or v==MODEL_OWNER_INACTIVE or v==MODEL_CANCELLED
+	if (drop and v==MODEL_ACCEPTED) or (stale and m[p+7]!=0):
+		m[p+5]=2
+		m[p+6]=0
+		m[p+7]=0
+		let wrote220=model_unknown(edit m:, op: m[p+4])
+		let wrote221=model_ready(edit m:, r:)
+		if v==MODEL_ACCEPTED: return MODEL_DROPPED
+	if v!=MODEL_ACCEPTED: return v
+	let e=as_u32(m[p+8])
+	let cause=model_turn(edit m:, r:, owner: m[e], action: as_u32(m[e+2]), c:, cap: p)
+	if cause!=MODEL_ACCEPTED:
+		m[p+5]=1
+		m[p+6]=0
+		m[p+7]=0
+		let q=model_find(m:, head: MODEL_REQUESTS, key: m[p+4])
+		m[q+8]=3
+		m[q+9]=as_u64(cause)
+		let wrote233=model_ready(edit m:, r:)
+	return cause

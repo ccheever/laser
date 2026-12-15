@@ -6,8 +6,8 @@ fn ga_track(a: Slice[u64], p: u32) -> GaTrack:
 	return GaTrack(value: ga_float(a[p]), goal: ga_float(a[p+1]), start: a[p+2], ticks: as_u32(a[p+3]), curve: as_u32(a[p+4]), phase: as_u32(a[p+5]))
 
 fn ga_at(t: GaTrack, tick: u64, phase: f32) -> f32:
-	let fraction=gm_exact_track_fraction(tick_lo: as_u32(tick), tick_hi: as_u32(tick>>32), phase:, start_lo: as_u32(t.start), start_hi: as_u32(t.start>>32), start_phase: t.phase, ticks: t.ticks, curve: t.curve, full: true)
-	return gm_exact_track_f32(value: t.value, goal: t.goal, fraction:, curve: t.curve)
+	let fraction=gc_sampling_exact_track_fraction(tick_lo: as_u32(tick), tick_hi: as_u32(tick>>32), phase:, start_lo: as_u32(t.start), start_hi: as_u32(t.start>>32), start_phase: t.phase, ticks: t.ticks, curve: t.curve, full: true)
+	return gc_sampling_exact_track_f32(value: t.value, goal: t.goal, fraction:, curve: t.curve)
 
 fn ga_constant(edit a: Slice[u64], p: u32, value: f32) -> unit:
 	a[p]=ga_bits(value)
@@ -294,3 +294,8 @@ fn ga_frames_into(edit m: Slice[u64], bank: Slice[u64], s: u32, data: Slice[u8],
 	let save_l=ga_save_pass(edit m:, p: s+53, pass: l)
 	let save_r=ga_save_pass(edit m:, p: s+56, pass: r)
 	return n
+
+// Core's past predicate takes an already-started track.
+fn ga_track_past(tick_lo, tick_hi, start_lo, start_hi: u32) -> bool:
+	if not gc_sampling_exact_track_started(tick_lo:, tick_hi:, start_lo:, start_hi:): return false
+	return gc_sampling_exact_track_past(tick_lo:, tick_hi:, start_lo:, start_hi:)

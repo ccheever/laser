@@ -27,3 +27,59 @@ fn gd_authored(row: GDRow, previous: u32, name: Slice[u8]) -> bool:
 // its item's classification through the declaration table.
 fn gd_inline(storage: u32) -> bool:
 	return storage!=18 and storage!=19
+
+// Runtime representation of About. Children, names and hints are
+// indices into the declaring module's immutable sidecar.
+@export_abi
+pub fn gd_about(kind, name, cap, child, count, hint: u32) -> GDAbout:
+	var a=gd_plain()
+	if kind==1:
+		a.kind=1
+		a.child=child
+		a.hint=hint
+	if kind==2 or kind==3:
+		a.kind=kind
+		a.child=child
+		if kind==2: a.cap=cap
+	if kind==4 or kind==5:
+		a.kind=kind
+		a.child=child
+		a.count=count
+		a.name=name
+	return a
+
+fn gd_told(fields: GDFields, index: u32) -> u32:
+	if not fields.marked or index>=fields.count: return GD_NONE
+	return fields.first+index
+
+// Declaration order is the callback order. A role conflict refuses
+// the whole listing before the first callback. Each row holds kind,
+// type identity, first key and key count. Bake is shared by all looks.
+@export_abi
+pub fn gd_listing(rows: Slice[u64], keys, bake: u32, edit requests: Slice[u32]) -> GDReader:
+	var r=gd_reader()
+	let n=rows.len/4
+	if rows.len%4!=0 or n>requests.len/3:
+		r.code=8
+		return r
+	var previous: u64=0
+	for i in 0..<n:
+		let p=i*4
+		let kind=rows[p]
+		let first=rows[p+2]
+		let count=rows[p+3]
+		if kind<previous or kind>2 or first+%count<first or first+%count>as_u64(keys) or (kind!=2 and count!=0):
+			let bad=gd_error(edit r:, code: 2, at: i, why: 13)
+			return r
+		if kind!=0:
+			for j in 0..<i:
+				if rows[4*j]!=0 and rows[4*j+1]==rows[p+1]:
+					let bad=gd_schema_error(edit r:, code: 7, ty: rows[p+1], tag: i)
+					return r
+		requests[3*i]=as_u32(kind)
+		requests[3*i+1]=i
+		requests[3*i+2]=GD_NONE
+		if kind==2: requests[3*i+2]=bake
+		previous=kind
+	r.written=n
+	return r

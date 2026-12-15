@@ -1,0 +1,54 @@
+// The host reserves the requested input in its linear memory. Zero
+// means refusal. The body length never includes the opcode or prefix.
+pub fn ch_input(projected: bool, op: u8, length: u64) -> u32:
+	var n: u32=1
+	if op==0 or op==1 or op==4 or op==5: n=5
+	if op==8 or op==9 or (projected and (op==11 or op==12)): n=9
+	if op==10: n=17
+	if length>67108864-as_u64(n): return 0
+	return n+as_u32(length)
+
+pub fn ch_header(projected: bool, op: u8, prefix, base: u64, edit dst: Slice[u8]) -> u32:
+	let n=ch_input(projected:, op:, length: 0)
+	if dst.len<n: return 0
+	dst[0]=op
+	for i in 1..<n:
+		var x=prefix
+		var shift: u32=0
+		if i<=8: shift=(8-i)*8
+		if n==5: shift=(4-i)*8
+		if i>8:
+			x=base
+			shift=(16-i)*8
+		dst[i]=as_u8(x>>shift)
+	return n
+
+// 0 read, 1 write, 2 strict barrier, 7 raw invalid request.
+pub fn ch_kind(projected: bool, data: Slice[u8]) -> u32:
+	if data.len==0: return 7
+	let op=data[0]
+	if op==2: return 1
+	if op==3:
+		if data.len==5 and data.read_u32_le(1)==0: return 2
+		return 7
+	if op<=10 or (op<=12 and projected): return 0
+	return 7
+
+fn ch_template(edit dst: Slice[u8], text: Slice[u8]) -> u32:
+	if dst.len<text.len: return 0
+	for i in 0..<text.len:
+		dst[i]=text[i]
+	return text.len
+
+pub fn ch_refusal(code: u32, edit dst: Slice[u8]) -> u32:
+	if code==1: return ch_template(edit dst:, text: b"{\"kind\":\"KeyOutOfBounds\",\"bytes\":0}")
+	if code==2: return ch_template(edit dst:, text: b"{\"kind\":\"ReservedKey\"}")
+	if code==3: return ch_template(edit dst:, text: b"{\"kind\":\"BatchOutOfBounds\"}")
+	if code==4: return ch_template(edit dst:, text: b"{\"kind\":\"Superseded\",\"requested\":1,\"recorded\":2}")
+	if code==5: return ch_template(edit dst:, text: b"{\"kind\":\"Busy\"}")
+	if code==6: return ch_template(edit dst:, text: b"{\"kind\":\"Full\"}")
+	if code==7: return ch_template(edit dst:, text: b"{\"kind\":\"HostFailure\",\"reason\":3}")
+	if code==8: return ch_template(edit dst:, text: b"{\"kind\":\"NotAByteStore\"}")
+	if code==9: return ch_template(edit dst:, text: b"{\"kind\":\"UnsupportedFormat\",\"version\":0}")
+	if code==10: return ch_template(edit dst:, text: b"{\"kind\":\"CannotRecover\",\"reason\":3}")
+	return ch_template(edit dst:, text: b"{\"kind\":\"HostFailure\",\"reason\":\"publish matching Wasm\"}")
