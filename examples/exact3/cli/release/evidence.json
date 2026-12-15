@@ -12,7 +12,7 @@
       "exit": 0
     },
     {
-      "cmd": "$LASER build manual.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 --wasm-export laser_xcli_replay --wasm-export laser_xcli_verify --wasm-export laser_xcli_wait --json",
+      "cmd": "$LASER build manual.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 --wasm-export laser_xcli_replay --wasm-export laser_xcli_verify --wasm-export laser_xcli_wait --wasm-export laser_xcli_update --json",
       "exit": 0
     },
     {
@@ -52,6 +52,46 @@
       "exit": 0
     },
     {
+      "cmd": "rustc $WORK/update_cases.rs @flags -o stockupdate",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/stockupdate",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/update_cases.rs @flags --cfg typed -L . -lstatic=manual -o kupdate",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/kupdate",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/update_live.rs @flags -L . -lstatic=manual -o update_live",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/update_live",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
       "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
       "exit": 1
     },
@@ -69,13 +109,13 @@
     }
   ],
   "lean": {
-    "approved": 4208,
-    "residual": 2595,
+    "approved": 4294,
+    "residual": 2617,
     "modules": 10
   },
   "tests": {
     "ok": true,
-    "passed": 196,
+    "passed": 352,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -85,12 +125,12 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 28002.641
+    "elapsed_ms": 46421.641
   },
   "wasm32": {
-    "approved": 4208,
-    "residual": 2595,
-    "calls": 1342
+    "approved": 4294,
+    "residual": 2617,
+    "calls": 2278
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "verify_cases": 196,
@@ -98,6 +138,11 @@
     "total": 1000000,
     "accepted": 359447,
     "documents": 32259
+  },
+  "update_cases": 104,
+  "update_live": {
+    "commands": 4,
+    "offline_requests": 1000000
   },
   "mutations": [
     "bare dash",
@@ -131,6 +176,38 @@
     "rollback",
     "claims",
     "properties",
-    "item depth"
+    "item depth",
+    "pages precedence",
+    "explicit root",
+    "read only",
+    "origin",
+    "check",
+    "update",
+    "default anchor",
+    "environment",
+    "explicit beats environment",
+    "all pages",
+    "json flag",
+    "fix title",
+    "trust fix",
+    "missing id",
+    "offline text",
+    "known id",
+    "internal",
+    "default remedy",
+    "own remedy",
+    "remedy separator",
+    "durability",
+    "pending",
+    "saved",
+    "reason",
+    "actual",
+    "empty remedy",
+    "successful check",
+    "age warning",
+    "age document",
+    "app loss",
+    "request completion",
+    "terminal success"
   ]
 }

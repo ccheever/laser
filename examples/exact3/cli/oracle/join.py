@@ -30,7 +30,7 @@ def order(group):
                   if not p.stem.startswith(('test','check')))
 
 
-def stitch(work, rows):
+def stitch(work, rows, root=root):
     # One location per source identity, even when two groups vendor it.
     pending = []
     paths = {}
@@ -97,8 +97,8 @@ def stitch(work, rows):
     return [str(p.relative_to(root)) for p in paths],pending
 
 
-def build(work,rows):
-    files, pending = stitch(work,rows)
+def build(work,rows,source=root):
+    files, pending = stitch(work,rows,source)
     result = dict(sources=files, pending=pending)
     for target, flags in [('native',['--emit-abi','abi','--static-lib','libjoined.a']),
                           ('wasm32',['--target=wasm32','--wasm-export','laser_xcli_word',
@@ -115,6 +115,12 @@ def build(work,rows):
     return result
 
 
+def inputs(folder):
+    # A later group revision may already have newer evidence.
+    return {p.relative_to(folder):p.read_bytes() for p in folder.rglob('*')
+            if p.is_file() and p.suffix in ('.lsrk','.py','.rs','.mjs','.sh','.jsonl','.bin')}
+
+
 def main(mode):
     rows=groups()
     report=dict(compiler=os.environ['K_PIN'],exact3=os.environ['EXACT3_PIN'],groups={})
@@ -122,22 +128,24 @@ def main(mode):
     seen=set()
     work=Path(tempfile.mkdtemp(dir=os.environ['TMPDIR'],prefix='joined_'))
     report['shared']=probe(root,work/'shared')
+    overlay=work/'tree'/'examples'/'exact3'/'cli'
     for row in rows:
         group=row['group']
         deps=set(row['needs'].split(','))-{'-'}
         assert deps<=seen, (group,deps-seen)
         seen.add(group)
-        check=root/group/'check.sh'
-        if group=='manual' or not check.exists() or mode=='join':
+        if group=='manual' or mode=='join':
             continue
-        # A group's own driver may rewrite its evidence. Run a private copy.
-        overlay=work/'tree'/'examples'/'exact3'/'cli'
+        # A check can outlive a merge. Resolve the group checks and
+        # compile the joined library from the same private source tree.
         if not overlay.is_dir():
             shutil.copytree(root,overlay,ignore=shutil.ignore_patterns('.git','__pycache__'))
             for base, actual in [(overlay.parent,root.parent),(overlay.parents[2],root.parents[2])]:
                 for child in actual.iterdir():
                     if child.is_dir() and not (base/child.name).exists() and child.name!='.git':
                         (base/child.name).symlink_to(child, target_is_directory=True)
+        if not (overlay/group/'check.sh').is_file():
+            continue
         args=['./check.sh']+(['k'] if mode=='k' else [])
         run=subprocess.run(args,cwd=overlay/group)
         report['groups'][group]=dict(command=args,exit=run.returncode)
@@ -150,8 +158,11 @@ def main(mode):
             assert summary['compiler']==report['compiler'] and summary['exact3']==report['exact3']
             report['groups'][group]['tests']=summary['tests']['passed']
             report['groups'][group]['faults']=len(summary['mutations'])
-            shutil.copyfile(evidence,root/group/'evidence.json')
-    report['joined']=build(work,rows)
+            current=inputs(overlay/group)==inputs(root/group)
+            report['groups'][group]['inputs_current']=current
+            if current:
+                shutil.copyfile(evidence,root/group/'evidence.json')
+    report['joined']=build(work,rows,overlay if overlay.is_dir() else root)
     print('Shared records:',report['shared']['tests'],'Joined:',report['joined'],flush=True)
     if mode=='all':
         (root/'joined.json').write_text(json.dumps(report,indent=2)+'\n')

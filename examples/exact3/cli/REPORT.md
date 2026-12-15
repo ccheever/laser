@@ -36,7 +36,16 @@ The compiler changed at 11:44 Pacific. Three ongoing runs with mixed
 pins were stopped and retained as scratch/combined12.log through
 combined14.log. The fresh comparison started at 11:50. The shared
 record trial passed all 13 cases with edits and borrowed arenas.
-The 12:32 Pacific merge was current. No other CLI group landed.
+The 12:32 and 12:52 Pacific merges were current. No other CLI group
+landed. At 12:52 the old combined15 group runner reached release,
+which had appeared after its private copy. The first exception was
+FileNotFoundError for tree/examples/exact3/cli/release. See the full
+scratch/combined15.log. Admissions through module passed before the
+exception, with 789 three-arm tests, 12,400 Wasm calls and 108
+directed faults. The separate release driver completed all 352
+three-arm cases, 2,278 Wasm calls and 64 directed faults. The new
+driver checks and joins the same private tree. A simulated late
+arrival and changed driver passed. A fresh full run started at 12:53.
 The independent Update 6 run through verification and the corrected
 hole boundary with RUST_TREE unset passed 4,245 tests on each of the
 three arms, 13 shared layout cases and 33,357 Wasm calls. Both joined
