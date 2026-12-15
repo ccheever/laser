@@ -18,7 +18,7 @@ pub fn at_catalogue_schedule(jobs: u64, names: Slice[u8], ends: Slice[u32], edit
 			var offset: u32=0
 			if head>0: offset=ends[head-1]
 			if ends[head]-offset==stop-begin:
-				if jobs==1 or names.eq_at(offset,names.tail(begin).prefix(stop-begin)):
+				if jobs==1 or names.eq_at(offset,names.tail(begin).take(stop-begin)):
 					group=j
 					break
 		if jobs==1: group=0

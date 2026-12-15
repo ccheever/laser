@@ -23,3 +23,20 @@ no integrated speed claim. Keep Rust.
 makes the signed minimum easy to test. No language change proposed.
 The independent Astra, Fable and Neon seats remain open under the lane
 restriction on reviewers and remote commands.
+
+## Recipes and initial inputs
+
+[observed] The first replay combined 284 observations harvested from the Rust
+bodies, 67 jobs cases and three private state checks. All 354 agreed under
+the optimized build, checked build and Pilot. Revalidation against the
+full crate is separate. The static library links base snapshot 006 text
+and digest unchanged. No compiler or dependency source is generated
+from the Rust reference. The vector portion of vectors.rs is reproduced
+locally to allow a complete SDK list before that provider is available.
+
+[inferred] Sizing before writing keeps refusal atomic. It scans successful
+commands twice and may be slower on long diagnostic output. The SHA-256
+call needs one contiguous input, hence an internal arena for the framed
+key. A streaming library API would avoid this copy without changing K.
+The jobs microbenchmark says nothing about either workload. Keep the
+experiment separate from shipping Rust.

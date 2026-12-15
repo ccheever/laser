@@ -1,0 +1,148 @@
+// Reasons use stable local handles. Zero means no bypass.
+@export_abi
+pub fn at_catalogue_build_environment(name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if base_validate(name)!=as_u64(name.len): return false
+	if at_catalogue_declared(name): return true
+	if at_ci_equal(a: name,b: b"CARGO_TARGET_DIR"): return false
+	if at_ci_equal(a: name,b: b"CARGO_BUILD_JOBS"): return false
+	if at_ci_equal(a: name,b: b"CARGO_BUILD_TARGET_DIR"): return false
+	if at_ci_equal(a: name,b: b"RUSTC"): return true
+	if at_ci_equal(a: name,b: b"CC"): return true
+	if at_ci_equal(a: name,b: b"AR"): return true
+	if at_ci_equal(a: name,b: b"CXX"): return true
+	if at_ci_equal(a: name,b: b"CARGO_INCREMENTAL"): return true
+	if at_ci_prefix(a: name,b: b"CARGO_PROFILE_"): return true
+	if at_ci_prefix(a: name,b: b"CARGO_TARGET_"): return true
+	if at_ci_prefix(a: name,b: b"CARGO_BUILD_"): return true
+	if at_ci_prefix(a: name,b: b"CARGO_CFG_"): return true
+	if at_ci_prefix(a: name,b: b"CARGO_FEATURE_"): return true
+	if at_ci_prefix(a: name,b: b"RUSTC_"): return true
+	if at_ci_prefix(a: name,b: b"RUSTFLAGS"): return true
+	if at_ci_prefix(a: name,b: b"RUSTDOCFLAGS"): return true
+	if at_ci_prefix(a: name,b: b"SOURCE_DATE_EPOCH"): return true
+	if at_ci_prefix(a: name,b: b"CARGO_ENCODED_RUSTFLAGS"): return true
+	if at_ci_prefix(a: name,b: b"SDKROOT"): return true
+	if at_ci_prefix(a: name,b: b"DEVELOPER_DIR"): return true
+	if at_ci_prefix(a: name,b: b"MACOSX_DEPLOYMENT_TARGET"): return true
+	if at_ci_prefix(a: name,b: b"IPHONEOS_DEPLOYMENT_TARGET"): return true
+	if at_ci_prefix(a: name,b: b"CC_"): return true
+	if at_ci_prefix(a: name,b: b"CFLAGS"): return true
+	if at_ci_prefix(a: name,b: b"AR_"): return true
+	if at_ci_prefix(a: name,b: b"CXX_"): return true
+	if at_ci_prefix(a: name,b: b"CXXFLAGS"): return true
+	if at_ci_prefix(a: name,b: b"LDFLAGS"): return true
+	if at_ci_prefix(a: name,b: b"DYLD_"): return true
+	return false
+
+fn at_ci_profile(value: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if base_find(s: value,needle: b"profile-use",start: 0)>=0: return true
+	if base_find(s: value,needle: b"profile-generate",start: 0)>=0: return true
+	if base_find(s: value,needle: b"profile-instr-use",start: 0)>=0: return true
+	if base_find(s: value,needle: b"profile-instr-generate",start: 0)>=0: return true
+	if base_find(s: value,needle: b"profile-sample-use",start: 0)>=0: return true
+	if base_find(s: value,needle: b"sample-profile",start: 0)>=0: return true
+	if base_find(s: value,needle: b"auto-profile",start: 0)>=0: return true
+	if base_find(s: value,needle: b"llvm-profdata",start: 0)>=0: return true
+	return false
+
+fn at_ci_response(value: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	var start=true
+	var pending=false
+	while i<value.len:
+		let decoded=base_scalar(s: value,at: i)
+		let x=as_u32(decoded)
+		let end=as_u32(decoded>>32)
+		let split=x==31 or x==39 or x==34 or x==91 or x==93 or x==44 or x==61 or base_whitespace(x)
+		if pending and not split: return true
+		pending=start and x==64
+		start=split
+		if x==0xffffffff:
+			if end==0: break
+			i+=end
+		else:
+			i=end
+	return false
+
+@export_abi
+pub fn at_catalogue_environment(name, value: Slice[u8], outside: bool) -> u32:
+	facets no_gc, fuel
+	if base_validate(name)!=as_u64(name.len): return 0
+	if at_ci_equal(a: name,b: b"RUSTC_WRAPPER") or at_ci_equal(a: name,b: b"RUSTC_WORKSPACE_WRAPPER"): return 1
+	if at_ci_equal(a: name,b: b"CARGO_BUILD_RUSTC_WRAPPER") or at_ci_equal(a: name,b: b"CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER"): return 1
+	if outside:
+		if at_ci_equal(a: name,b: b"RUSTC") or at_ci_equal(a: name,b: b"CARGO_BUILD_RUSTC"): return 2
+		if at_ci_prefix(a: name,b: b"CARGO_TARGET_") and name.eq_at(name.len-7,b"_LINKER"): return 3
+	if at_ci_equal(a: name,b: b"ICU4X_DATA_DIR"): return 4
+	if at_ci_equal(a: name,b: b"CARGO_BUILD_BUILD_DIR"): return 5
+	if at_catalogue_build_environment(name):
+		if at_ci_response(value): return 6
+		if at_ci_profile(value): return 7
+	return 0
+
+@export_abi
+pub fn at_catalogue_recipe_bypass(data: Slice[u8], ends: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var begin: u32=0
+	var config=false
+	var cargo=true
+	var reason: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<begin or end>data.len: return 0xffffffff
+		let arg=data.tail(begin).take(end-begin)
+		if at_ci_response(arg): return 6
+		if at_ci_equal(a: arg,b: b"--"): cargo=false
+		if cargo:
+			if config and at_ci_prefix(a: arg,b: b"build.build-dir="): reason=5
+			if at_ci_prefix(a: arg,b: b"--config=build.build-dir="): reason=5
+			config=at_ci_equal(a: arg,b: b"--config")
+		if reason==0 and at_ci_profile(arg): reason=7
+		begin=end
+	return reason
+
+// A file observation contains presence, dev/ino, ctime, mtime, size,
+// symlink dev/ino and ctime, and on Linux optional digest bytes.
+// Verification stops before requesting a later observation on mismatch.
+@export_abi
+pub fn at_catalogue_snapshot(before, after: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if before.len!=after.len: return false
+	for i in 0..<before.len:
+		if before[i]!=after[i]: return false
+	return true
+
+@export_abi
+pub fn at_catalogue_recent(regular, watched, digest: bool, changed, now: i64) -> bool:
+	if not regular: return false
+	if watched: return digest
+	return changed>=now-1
+
+@export_abi
+pub fn at_catalogue_covers(common, intersects, present, inside, canonical: bool) -> bool:
+	return common or (intersects and present) or (inside and canonical)
+
+@export_abi
+pub fn at_catalogue_sources(name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if at_ci_equal(a: name,b: b"exact-apple-session"):
+		return at_ci_copy(s: b"apple/canvas/commands.rs\x00apple/canvas/session.rs",edit dst:)
+	if at_ci_equal(a: name,b: b"exact-apple-inputs") or at_ci_equal(a: name,b: b"exact-apple-shown"):
+		return at_ci_copy(s: b"apple/link_table.rs\x00apple/transport/carrier.rs\x00apple/transport/tests/bridge.rs",edit dst:)
+	if at_ci_equal(a: name,b: b"exact-apple-transport"):
+		return at_ci_copy(s: b"apple/link_table.rs\x00apple/transport/tests/bridge.rs",edit dst:)
+	if at_ci_equal(a: name,b: b"exact-apple-images") or at_ci_equal(a: name,b: b"exact-apple-images-shown") or at_ci_equal(a: name,b: b"exact-apple-vectors"):
+		return at_ci_copy(s: b"apple/src/observation.rs\x00apple/src/revision.rs\x00apple/src/snapshot.rs",edit dst:)
+	if at_ci_equal(a: name,b: b"exact-core-plan"):
+		return at_ci_copy(s: b"modules/packages/clipboard/src/identity.rs",edit dst:)
+	if at_ci_equal(a: name,b: b"exact-image-api"):
+		return at_ci_copy(s: b"engine/api/src/images.rs",edit dst:)
+	if at_ci_equal(a: name,b: b"exact-schema"):
+		return at_ci_copy(s: b"kernel/tables/schema.json\x00kernel/tables/scale-measured.md",edit dst:)
+	if at_ci_equal(a: name,b: b"contract-lower") or at_ci_equal(a: name,b: b"exact-scene") or at_ci_equal(a: name,b: b"exact-scene-images"):
+		return at_ci_copy(s: b"kernel/tables/schema.json",edit dst:)
+	if at_ci_equal(a: name,b: b"contract"):
+		return at_ci_copy(s: b"canvas/types.d.ts\x00contract/lib/content.contract\x00contract/lib/motion.contract\x00contract/reference/docs/contract-grammar.md\x00contract/reference/docs/recipes\x00contract/reference/operations.txt\x00kernel/tables/schema.json\x00data/storage.d.ts",edit dst:)
+	return 0

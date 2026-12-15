@@ -1,4 +1,4 @@
-import os,sys,re,subprocess,json,platform
+import replay,shutil,os,sys,re,subprocess,json,platform
 from pathlib import Path
 w=Path(os.environ["W"])
 root=Path.cwd()
@@ -13,20 +13,26 @@ def run(*args,cwd=w,native=False):
     return p.stdout
 
 def source():
-    return ''.join(Path(f).read_text()+'\n' for f in Path('order').read_text().splitlines())
+    for path in Path('vendor/base').glob('*.lsrk'): shutil.copyfile(path,w/path.name)
+    body=''.join(Path(f).read_text()+'\n' for f in Path('order').read_text().splitlines())
+
+    return '\n'.join(sorted(body.splitlines(),key=lambda line:not line.startswith("from ")))+'\n'
 
 def tests():
+    yield from replay.cases()
+    yield Path("oracle/state.lsrk").read_text()
     for i,row in enumerate(Path('oracle/jobs.tsv').read_text().splitlines()):
         c,s,n=row.split('\t')
         yield f'pub fn test_job_{i}() -> bool:\n\treturn at_catalogue_jobs(cores: {c}, value: b"{s}")=={n}\n'
 
 def suite():
     cases=list(tests())
+    count=''.join(cases).count('pub fn test_')
     (w/'replay.lsrk').write_text(source()+''.join(cases))
     log=run(laser,'test','replay.lsrk',native=True)
     print(log[-400:],flush=True)
-    assert f'{len(cases)}/{len(cases)} passed' in log and '3-arm parity' in log
-    return len(cases)
+    assert f'{count}/{count} passed' in log and '3-arm parity' in log
+    return count
 
 def build():
     (w/'catalogue.lsrk').write_text(source())
