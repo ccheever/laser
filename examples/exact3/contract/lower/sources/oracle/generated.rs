@@ -37,10 +37,11 @@ fn as_text(b: &[u8]) -> &str {
 }
 
 fn json(s: &str, used: bool) {
-    let mut dst = [0; 1024];
-    let mut tape = [0; 1024];
+    let len = s.len() + 64;
+    let mut dst = vec![0; 6 * len];
+    let mut tape = vec![0; len];
+    let mut temp = vec![0; len];
     let mut lengths = [0; 2];
-    let mut temp = [0; 1024];
     let mut reference: serde_json::Value = serde_json::from_str(s).unwrap_or_default();
     assert_eq!(
         k::cl_sources_substitute(s.as_bytes(), &mut tape, &mut dst, &mut lengths).unwrap(),
@@ -62,18 +63,93 @@ fn json(s: &str, used: bool) {
     }
     let n =
         k::cl_mark_compiled_effects(s.as_bytes(), used, &mut tape, &mut temp, &mut dst).unwrap();
-    let got = if n == 0 {
-        s
-    } else {
-        as_text(&dst[..n as usize])
-    };
+    assert_ne!(n, u32::MAX, "{s:?}");
     if used && reference["effect"] == true {
         reference["compiledEffect"] = true.into();
-        assert_eq!(got, reference.to_string(), "{s:?}");
+        assert_eq!(as_text(&dst[..n as usize]), reference.to_string(), "{s:?}");
     } else {
-        assert_eq!(got, s, "{s:?}");
+        assert_eq!(n, 0, "{s:?}");
     }
 }
+
+fn json_limits() {
+    for depth in 125..=131 {
+        json(
+            &format!(
+                r#"{{"effect":true,"x":{}0{}}}"#,
+                "[".repeat(depth),
+                "]".repeat(depth)
+            ),
+            true,
+        );
+    }
+    for value in [
+        "18446744073709551615",
+        "18446744073709551616",
+        "-9223372036854775808",
+        "1e-5",
+        "1e20",
+        "-0.0",
+        "1e400",
+        "01",
+        "1e+",
+    ] {
+        json(&format!(r#"{{"effect":true,"x":{value}}}"#), true);
+    }
+    json(
+        &format!(r#"{{"owner":"{}","effect":true}}"#, "東京".repeat(8192)),
+        true,
+    );
+    // Compare both public results first. Report best of three wall times
+    // without imposing a machine-dependent time threshold on a shared host.
+    for count in [1000, 2000, 4000, 8000, 16000] {
+        for descending in [false, true] {
+            use std::{fmt::Write, time::Instant};
+            let mut s = String::from(r#"{"effect":true"#);
+            for j in 0..count {
+                let i = if descending { count - 1 - j } else { j };
+                write!(&mut s, r#","k{i:05}":{i}"#).unwrap();
+            }
+            s.push('}');
+            json(&s, true);
+            let mut dst = vec![0; s.len() + 64];
+            let mut tape = vec![0; dst.len()];
+            let mut temp = vec![0; dst.len()];
+            let mut lengths = [0; 2];
+            let mut best = [u128::MAX; 3];
+            for _ in 0..3 {
+                let start = Instant::now();
+                let mut reference: serde_json::Value = serde_json::from_str(&s).unwrap();
+                reference["compiledEffect"] = true.into();
+                let expected = reference.to_string();
+                best[0] = best[0].min(start.elapsed().as_micros());
+                let start = Instant::now();
+                assert_eq!(
+                    k::cl_sources_substitute(s.as_bytes(), &mut tape, &mut dst, &mut lengths)
+                        .unwrap(),
+                    0
+                );
+                best[1] = best[1].min(start.elapsed().as_micros());
+                assert_eq!(lengths, [u32::MAX; 2]);
+                let start = Instant::now();
+                let n =
+                    k::cl_mark_compiled_effects(s.as_bytes(), true, &mut tape, &mut temp, &mut dst)
+                        .unwrap();
+                best[2] = best[2].min(start.elapsed().as_micros());
+                assert_eq!(&dst[..n as usize], expected.as_bytes());
+            }
+            println!(
+                "json-us {count} {} {} {} {} {}",
+                if descending { "desc" } else { "asc" },
+                s.len(),
+                best[0],
+                best[1],
+                best[2]
+            );
+        }
+    }
+}
+
 fn request(d: &contract_syntax::SourceDecl) {
     let mut p = pack::Pack::default();
     p.lines(d);
@@ -215,6 +291,7 @@ fn request_coverage() {
 
 fn main() {
     request_coverage();
+    json_limits();
     let sentinel = usize::try_from(u32::MAX).unwrap();
     assert_eq!(pack::try_count(sentinel - 1), Some(u32::MAX - 1));
     assert_eq!(pack::try_count(sentinel), None);
@@ -369,6 +446,21 @@ fn main() {
                 r#""owner":"\u6771""#,
                 r#""owner":"""#,
                 r#""owner":null"#,
+                r#""owners":"x""#,
+                r#""own\u0065rs":"x""#,
+                r#""effects":true"#,
+                r#""images":{"schemeAB":"x"}"#,
+                r#""imagesX":{"scheme":"x"}"#,
+                r#""owner":"\u+041""#,
+                r#""images":{"scheme":"\u+000"}"#,
+                r#""\u+06fwner":"x""#,
+                r#""effect":true,"x":"\u+041""#,
+                r#""\u+065ffect":true"#,
+                r#""effect":true,"\u+061":1"#,
+                r#""owner":"\uD800""#,
+                r#""owner":"\u0000""#,
+                r#""effect":true,"x":01"#,
+                r#""effect":true,"x":1e+"#,
                 r#""compiledEffect":false"#,
                 r#""images":{"scheme":"a"}"#,
                 r#""images":{"scheme":""}"#,

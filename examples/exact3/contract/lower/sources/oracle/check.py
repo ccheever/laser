@@ -58,6 +58,21 @@ def parity(code, name='suite', reject=False):
     (work/(name+'.lsrk')).write_text(code)
     return run(laser,'test',name+'.lsrk',log=name,reject=reject)
 
+def base_versions():
+    published=sorted(p for p in (src.parents[2]/'base/snapshot').iterdir() if p.name.isdigit())
+    copies=sorted((src/'vendor/base').glob('*.lsrk'))
+    copies.extend(src.parent/'vendor/base'/(name+'.lsrk') for name in ('fields','text','checksum','radix','cursor'))
+    versions={}
+    for path in copies:
+        data=path.read_bytes()
+        matches=[v.name for v in published if (v/path.name).is_file() and (v/path.name).read_bytes()==data]
+        key=str(path.relative_to(src.parent))
+        print(key, 'base snapshots', ','.join(matches) or 'none', file=sys.stderr)
+        assert matches and matches[-1]==published[-1].name, f'Refresh {key} from {published[-1]}'
+        versions[key]=matches[-1]
+    return versions
+
+snapshots=base_versions()
 code = library()
 (work/'sources.lsrk').write_text(code)
 if not native_only:
@@ -203,7 +218,7 @@ for i,(stem,before,after) in enumerate(mutations):
     assert 'FAIL test_cl_' in output,output[-500:]
     print('Refused',stem,flush=True)
 pins=dict(laser=env.get('K_PIN') or env['LASER_PIN'],exact3=env['EXACT3_PIN'])
-ev=dict(pins=pins,host=platform.platform(),rust=run('rustc','--version',cwd=tree).strip(),
+ev=dict(pins=pins,base=snapshots,release_lto=env["CARGO_PROFILE_RELEASE_LTO"],host=platform.platform(),rust=run('rustc','--version',cwd=tree).strip(),
     compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),source_sha256=digest(code),
     rung1=dict(commands=['laser verify sources.lsrk --lean','laser build sources.lsrk --release --lean --static-lib libsources.a --emit-abi abi'],approved=a,residual=t-a),
     rung2=dict(commands=[' '.join(cargo),'./vectors','laser test suite.lsrk','laser test faultN.lsrk'],vectors=len(raw.splitlines()),sha256=digest(raw),passed=n,mutations=len(mutations),refused=[row[0] for row in mutations],seeds_sha256=digest((oracle/'seeds.tsv').read_text())))
@@ -218,6 +233,10 @@ ev['wasm']=dict(commands=['laser build wasm.lsrk --target=wasm32 --release --lea
 integrated.result()
 pool.shutdown()
 ev['rung2']['generated']=dict(command='./generated',per_entry=generated_count,entries=['pointer','expressions','header_secrets','grant','check','readonly_graphql_document','substitute','compiled_effects'])
+timings=re.findall(r'^json-us (\d+) (asc|desc) (\d+) (\d+) (\d+) (\d+)$',generated,re.M)
+assert len(timings)==10
+ev['rung2']['json_min_us']=[dict(keys=int(n),order=order,bytes=int(size),rust_rewrite=int(rust),
+    k_substitute=int(sub),k_rewrite=int(mark)) for n,order,size,rust,sub,mark in timings]
 ev['rung2']['request_reasons']=list(map(int,re.findall(r'\d+',re.search(r'request reasons (.*)',generated)[1])))
 ev['rung2']['request_orders']=json.loads('['+re.search(r'request orders \{(.*)\}',generated)[1]+']')
 ev['rung2']['sampled_campaign']=dict(command='python3 -B oracle/mutate.py',file='oracle/kmutate.tsv',

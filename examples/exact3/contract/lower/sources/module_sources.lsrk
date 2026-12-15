@@ -180,3 +180,11 @@ fn cl_sources_conflict(data: Slice[u8], modules: Slice[u32], edit work: Slice[u3
         dst[1]=i
         return 1
   return 0
+
+// The caller resolves the resulting record in the checked shape table.
+@export_abi
+pub fn cl_sources_options(name: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name): return CL_NONE
+  let n=cl_put(edit dst:, pos: 0, part: name)
+  return cl_put(edit dst:, pos: n, part: b"__options")
