@@ -1,0 +1,51 @@
+// The frame is private. 0 waits, 1 transferred, 2 refused, 3 polling,
+// 4 dropped. Poll takes the starting handle before yielding to the host.
+// A second poll after transfer cannot publish another session.
+@export_abi
+pub fn ao_attempt(edit state: Slice[u32], event: u32) -> u32:
+	let phase=state[0]
+	if phase==4: return 99
+	if event==4:
+		state[0]=4
+		return 4
+	if event==3:
+		if phase==2: return 2
+		if phase!=0: return 99
+		state[0]=3
+		return 3
+	if phase!=3 or event>2: return 99
+	state[0]=event
+	return event
+
+@export_abi
+pub fn ao_retry(later, busy: bool) -> u32:
+	if not later: return 0
+	if busy: return 2
+	return 1
+
+// Include the C terminator in the capacity. A short loan publishes nothing.
+@export_abi
+pub fn ao_message(text: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if base_validate(text)!=as_u64(text.len): return 0
+	var need=as_u64(text.len)+1
+	for i in 0..<text.len:
+		if text[i]==0: need+=2
+	if need>as_u64(dst.len): return need
+	var pos: u32=0
+	for i in 0..<text.len:
+		if text[i]==0:
+			dst[pos]=239
+			dst[pos+1]=191
+			dst[pos+2]=189
+			pos+=3
+		else:
+			dst[pos]=text[i]
+			pos+=1
+	dst[pos]=0
+	return need
+
+@export_abi
+pub fn ao_remaining(future: bool, seconds: u64, nanos: u32) -> u64:
+	if not future: return 0
+	return (seconds*%1000000000)+%as_u64(nanos)

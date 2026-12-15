@@ -4,7 +4,8 @@ import os, re, shutil, subprocess, tempfile
 with tempfile.TemporaryDirectory() as tmp:
     root=Path(tmp)
     order=Path("order").read_text().split()
-    code='\n'.join(Path(p).read_text() for p in order[:order.index('links.lsrk')+1])
+    from vendor import policy
+    code=policy()+'\n'.join(Path(p).read_text() for p in order[:order.index('links.lsrk')+1])
     (root/'mac.lsrk').write_text(re.sub('^from .* import .*$', '', code, flags=re.M))
     for p in ('links.tsv','link_check.rs'):
         shutil.copyfile(Path('oracle')/p,root/p)

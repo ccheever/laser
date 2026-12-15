@@ -1,26 +1,36 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rung1": {
-    "verified_fns": 54,
-    "total_fns": 76,
-    "lean_approved_sites": 157,
-    "lean_total_sites": 272,
-    "residual": 115
+    "verified_fns": 57,
+    "total_fns": 79,
+    "lean_approved_sites": 159,
+    "lean_total_sites": 274,
+    "residual": 115,
+    "json": {
+      "approved": 547,
+      "total": 951,
+      "residual": 404
+    }
   },
   "rung2": {
     "private_observations": 291,
     "isolated_rust": 50,
-    "three_arm": 302,
-    "wasm": 302
+    "three_arm": 310,
+    "wasm": 310,
+    "json": {
+      "three_arm": 43,
+      "wasm": 43
+    }
   },
   "rung3": null,
   "commands_by_rung": {
     "1": [
       "$LASER verify $BUILD/inputs.lsrk --lean --json",
-      "$LASER build $BUILD/inputs.lsrk --release --lean --emit-abi $BUILD/abi --static-lib $BUILD/libinputs.a"
+      "$LASER build $BUILD/inputs.lsrk --release --lean --emit-abi $BUILD/abi --static-lib $BUILD/libinputs.a",
+      "$LASER build $BUILD/fixture.lsrk --release --lean --emit-abi $BUILD/fixture_abi --static-lib $BUILD/libfixture.a"
     ],
     "2": [
       "rustc --edition=2021 -O $BUILD/arm.rs -o $BUILD/arm",
@@ -30,6 +40,9 @@
       "$LASER test $BUILD/cases.lsrk",
       "$LASER build $BUILD/cases.lsrk --release --lean --target=wasm32 -o $BUILD/cases.wasm",
       "node oracle/wasm.js $BUILD/cases.wasm",
+      "$LASER test $BUILD/fixture_cases.lsrk",
+      "$LASER build $BUILD/fixture_cases.lsrk --target=wasm32 --lean --release -o $BUILD/fixture.wasm",
+      "node oracle/wasm.js $BUILD/fixture.wasm",
       "rustc --version"
     ]
   }

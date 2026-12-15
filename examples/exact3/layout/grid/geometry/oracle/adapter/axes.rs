@@ -62,7 +62,7 @@ fn encode_alignment(value: GridAlignment) -> u32 {
 
 pub(crate) fn item_alignment(p: &BoxStyle,c: &BoxStyle,axis: usize) -> (AlignSelf,bool) {
     let bits=ffi::gd_item_bits(p.writing.mode as u32,p.writing.direction as u32,
-        c.writing.mode as u32,c.writing.direction as u32,axis as u32,
+        c.writing.mode as u32,c.writing.direction as u32,u32::try_from(axis).expect("grid axis overflow"),
         p.align_items as u32,c.align_self as u32,
         encode_alignment(c.grid_item.justify_self),encode_alignment(c.grid_item.align_self),
         encode_alignment(p.grid_container.justify_items),encode_alignment(p.grid_container.align_items)).unwrap();
@@ -78,7 +78,7 @@ impl ItemGeometry {
     pub fn baseline(&self,p: Writing,axis: usize,size: LayoutUnit,lines: Baselines) -> Option<(LayoutUnit,bool)> {
         let c=self.space.writing;
         let mask=lines.first.is_some() as u32 | ((lines.last.is_some() as u32) << 1);
-        let bits=ffi::gd_baseline_bits(axis as u32,self.align[axis] as u32,self.gd_margin_mask(axis),
+        let bits=ffi::gd_baseline_bits(u32::try_from(axis).expect("grid axis overflow"),self.align[axis] as u32,self.gd_margin_mask(axis),
             p.mode as u32,p.direction as u32,c.mode as u32,c.direction as u32,mask,
             lines.first.unwrap_or_default().raw(),lines.last.unwrap_or_default().raw(),size.raw()).unwrap();
         (bits & (1<<32)!=0).then_some((LayoutUnit::from_raw(bits as i32),bits & (1<<33)!=0))
@@ -86,7 +86,7 @@ impl ItemGeometry {
 
     pub fn offset(&self,axis: usize,child_size: LayoutUnit) -> i64 {
         let [a,b]=self.margin[axis];
-        ffi::gd_offset_bits(axis as u32,self.align[axis] as u32,self.safe[axis] as u32,
+        ffi::gd_offset_bits(u32::try_from(axis).expect("grid axis overflow"),self.align[axis] as u32,self.safe[axis] as u32,
             self.gd_margin_mask(axis),a.unwrap_or_default().raw(),b.unwrap_or_default().raw(),
             self.origin[axis],self.size[axis].raw(),child_size.raw()).unwrap() as i64
     }

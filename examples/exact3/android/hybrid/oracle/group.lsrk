@@ -1,0 +1,15 @@
+@export_abi
+pub fn test_ah_GROUP_trace() -> bool:
+	facets fuel
+	var state: FixedArray[u64, 256]=fixed_new()
+	var store: FixedArray[u8, 8192]=fixed_new()
+	var pos: u32=0
+	let s=AH_TRACES
+	while pos<s.len:
+		let tag=s.read_u32_le(pos)
+		let n=s.read_u32_le(pos+4)
+		let m=s.read_u32_le(pos+8)
+		pos+=12
+		if not ah_GROUP_case(tag:, x: s.tail(pos).take(n), want: s.tail(pos+n).take(m), edit st: state.as_mut_slice(), edit store: store.as_mut_slice()): return false
+		pos+=n+m
+	return pos==s.len and pos!=0

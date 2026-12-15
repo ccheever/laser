@@ -12,12 +12,17 @@ cases='\n'.join(fixtures.cases((group/'oracle/messages.txt').read_text(),(group/
 extra=(group/'oracle/fixtures.lsrk').read_text()+'\n'+cases+'\n'
 modules={
     'restarts':'observer summary', 'name_work':'names', 'limit':'limit', 'tracks':'track',
-    'decisions':'ordinal',
+    'decisions':'ordinal', 'directory':'names', 'spare_index':'spare',
     'rows':'hints proof abort retirement', 'transaction':'hints proof abort retirement',
     'proof':'proof abort retirement', 'publish':'projection',
 }
 def join(file):
     base=(group.parent/'types.lsrk').read_text()+(group.parent/'vendor/game/data/text.lsrk').read_text()
+    if file=='spare_index':
+        import spare
+        base='\n'.join(spare.replay((group/'oracle/spare.txt').read_text()))+'\n'
+    if file=='directory':
+        base+=(group/'name_work.lsrk').read_text()+(group/'oracle/name_tests.lsrk').read_text().split('pub fn test_')[0]
     if file=='tracks': base+=(group.parent/'motion/sampling.lsrk').read_text()
     if file in ('rows','transaction','proof'):
         for other in ['decisions','rows','transaction','proof']:

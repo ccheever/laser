@@ -1,0 +1,71 @@
+{
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "failures": [],
+  "rung1": {
+    "commands": [
+      "$LASER verify $TMPDIR/webfacts.lsrk --lean --target=native64 --json",
+      "$LASER build $TMPDIR/webfacts.lsrk --release --lean --static-lib $TMPDIR/libwebfacts.a --emit-abi $TMPDIR",
+      "$LASER verify $TMPDIR/webfacts.lsrk --lean --target=wasm32 --json",
+      "$LASER build $TMPDIR/webfacts.lsrk --release --lean --target=wasm32 -o $TMPDIR/webfacts.wasm"
+    ],
+    "sha256": "2c510e492d6d6b74c28d55ca92759c369b2bb0f38dbd76e441b176dd821889d2",
+    "native64": {
+      "approved": 482,
+      "residual": 172
+    },
+    "wasm32": {
+      "approved": 482,
+      "residual": 172
+    }
+  },
+  "rung2": {
+    "commands": [
+      "rustc --version",
+      "cargo build --offline --locked --release --manifest-path $RUST_TREE/Cargo.toml -p exact-static-web --message-format=json",
+      "rustc --edition=2021 -Cpanic=abort -Awarnings $TMPDIR/src/lib.rs @$TMPDIR/deps.args -o $TMPDIR/original",
+      "$TMPDIR/original",
+      "rustc --edition=2021 -Cpanic=abort -O $TMPDIR/compare.rs @$TMPDIR/deps.args -L $TMPDIR -lstatic=webfacts -o $TMPDIR/compare",
+      "$TMPDIR/compare 2100000",
+      "$LASER test $TMPDIR/testfacts.lsrk --json",
+      "$LASER build $TMPDIR/testfacts.lsrk --release --lean --target=wasm32 -o $TMPDIR/replay.wasm",
+      "node oracle/wasm.mjs $TMPDIR/replay.wasm 58",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json"
+    ],
+    "vectors": 53,
+    "sha256": "0238458a6279eb79053f64d91fa05b9def61268f588eb774fd2e44cc8de47b9b",
+    "generated": {
+      "seed": "7acc98b144ca29d1",
+      "marked": 1064250,
+      "unmarked": 1035750
+    },
+    "passed": 58,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm_calls": 58,
+    "refused": [
+      "arm polarity",
+      "guard spelling",
+      "alias chase",
+      "selected only",
+      "Boolean check",
+      "return suffix",
+      "reuse",
+      "room",
+      "guard body"
+    ]
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

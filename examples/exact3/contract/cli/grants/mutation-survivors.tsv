@@ -1,0 +1,8 @@
+file	line	was	became	reason
+tokens.lsrk	95	<	<=	U+0080 maps to 128 instead of 255. Either byte is outside ASCII, so none of the ASCII-only keyword, cfg or signature predicates changes.
+keywords.lsrk	6	<	<=	An initializer still needs an equals sign after every word. A final matched word at EOF can never complete one.
+literals.lsrk	14	i==s.len	false	A final backslash advances past the loop bound either way. Both exits return the missing-terminator sentinel.
+keys.lsrk	18	>	>=	At zero the byte is the first of a previously validated UTF-8 string and cannot be a continuation byte. The loop still stops.
+keys.lsrk	49	not more	false	Only the empty family at EOF clears more. Reconsidering that same empty suffix can only set the uncertainty flag again and cannot append a key. The byte-bound loop still terminates.
+keys.lsrk	55	prefix==0	true	A nonempty family ends in its first dot. It has no proper nonempty border, so no overlapping occurrence can be found by restarting one scalar after the match start.
+keys.lsrk	57	false	true	Only the EOF match of an empty family changes. Every extra iteration sees the same empty suffix and no key, making the same idempotent uncertainty update.

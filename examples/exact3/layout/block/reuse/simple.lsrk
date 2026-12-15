@@ -55,3 +55,184 @@ fn lb_ru_end(r: Slice[u32]) -> u32:
 	if (r[5]!=0 or r[6]==0) and r[7]==0:
 		cursor=lu_sum(a: cursor,b: lb_sum(s: lb_ru_strut(p: r[3],n: r[4])),subtract: false)
 	return as_u32(lu_narrow(value: lu_sum(a: cursor,b: as_i32(r[8]),subtract: true)))
+
+// Two walks use the same child cursor. Phase zero counts visible and
+// absolutely positioned children. Phase one lends each visible slot.
+fn lb_ru_walk(r: Slice[u32], edit d: Slice[u32]) -> void:
+	d[1]=r[1]
+	d[2]=r[5]
+	d[3]=r[6]
+	if r[1]>=r[2]: return
+	d[1]=r[1]+1
+	if r[3]==LA_DISPLAY_NONE:
+		d[0]=1
+		return
+	if r[7]==0 and r[4]==LA_POSITION_ABSOLUTE:
+		d[0]=2
+		d[3]=r[6]+1
+		return
+	d[0]=3
+	d[2]=r[5]+1
+	d[4]=r[5]
+
+fn lb_ru_serial(r: Slice[u32], edit d: Slice[u32]) -> void:
+	let patch=r[1]!=0 and r[2]==r[3] and r[4]==r[5] and r[6]==r[7]
+	d[0]=lb_ru_bit(v: patch)
+	if r[8]!=0:
+		d[1]=1
+		if patch and r[9]==0 and r[10]!=0 and r[11]!=0 and r[12]!=0: d[1]=2
+		d[2]=lb_ru_bit(v: r[13]!=0)
+
+// Cached, previous and fresh fragment loans all have one release point.
+fn lb_ru_child_route(r: Slice[u32],edit d: Slice[u32]) -> void:
+	if r[1]!=0:
+		d[0]=1
+		return
+	if r[2]!=0:
+		d[0]=2
+		return
+	if r[3]!=0:
+		d[0]=4
+		return
+	if r[4]==0: return
+	if r[5]!=0:
+		if r[6]==LA_DISPLAY_BLOCK:
+			if r[7]==0:
+				d[0]=3
+				d[1]=r[8]+1
+		else if r[6]==LA_DISPLAY_FLEX or r[6]==LA_DISPLAY_GRID or r[6]==LA_DISPLAY_GRID_LANES: d[0]=4
+	else if r[9]!=0: d[0]=5
+	else: d[0]=6
+
+fn lb_ru_decline(r: Slice[u32]) -> u32:
+	if r[2]!=0: return 2
+	if r[1]==0 and r[3]<12 and r[4]==0 and r[5]==0: return 1
+	return 0
+
+fn lb_ru_observe(r: Slice[u32],edit d: Slice[u32]) -> void:
+	d[0]=lb_ru_bit(v: r[1]!=0 and (r[2]==0 or r[3]==0))
+	d[1]=1
+	if r[4]!=0:
+		d[1]=2
+		if r[5]!=0: d[1]=3
+	d[3]=lb_ru_bit(v: r[10]!=0 and r[11]!=0 and r[12]!=0)
+
+fn lb_ru_initial(r: Slice[u32],edit d: Slice[u32]) -> void:
+	let leading=lb_ru_strut(p: r[1],n: r[2])
+	d[0]=as_u32(lb_sum(s: leading))
+	let adjoins=r[3]==0 and r[4]==0
+	d[1]=lb_ru_bit(v: adjoins)
+	if adjoins:
+		d[2]=r[1]
+		d[3]=r[2]
+	d[4]=r[4]
+	if as_i32(r[4])<0: d[5]=0xffffffff
+	d[6]=lb_ru_bit(v: r[5]!=0 and r[6]==0 and r[7]!=0)
+	d[7]=lb_ru_bit(v: r[8]!=0 and r[9]!=0)
+
+fn lb_ru_fold(r: Slice[u32],edit d: Slice[u32]) -> void:
+	let y=as_i32(r[1])
+	d[0]=r[2]
+	d[1]=r[3]
+	if r[2]==0 and r[4]!=0:
+		d[0]=1
+		d[1]=as_u32(lu_add(a: y,b: as_i32(r[5])))
+	d[2]=r[6]
+	d[3]=r[7]
+	if r[8]!=0:
+		d[2]=1
+		d[3]=as_u32(lu_add(a: y,b: as_i32(r[9])))
+	d[4]=r[10]
+	d[5]=r[11]
+	d[6]=r[12]
+	d[7]=r[13]
+	d[8]=r[14]
+	if r[15]!=0:
+		let both=lb_join(a: lb_ru_strut(p: r[16],n: r[17]),b: lb_ru_strut(p: r[18],n: r[19]))
+		let p=lb_margin(a: both,b: as_i32(r[20]))
+		d[9]=as_u32(p.positive)
+		d[10]=as_u32(p.negative)
+		if r[13]!=0:
+			d[4]=d[9]
+			d[5]=d[10]
+			d[6]=as_u32(lb_sum(s: p))
+	else:
+		if r[13]!=0: d[6]=r[21]
+		d[7]=0
+		d[8]=1
+		d[11]=1
+
+fn lb_ru_publish(r: Slice[u32],edit d: Slice[u32]) -> void:
+	let collapse=r[1]==0 and r[2]==0 and r[3]!=0
+	d[0]=lb_ru_bit(v: collapse)
+	if collapse:
+		let s=lb_join(a: lb_ru_strut(p: r[4],n: r[5]),b: lb_ru_strut(p: r[6],n: r[7]))
+		d[1]=as_u32(s.positive)
+		d[2]=as_u32(s.negative)
+	else if r[1]==0 and r[8]!=0 and (r[9]==r[10] or lu_narrow(value: lb_ru_sum(lo: r[11],hi: r[12]))>=as_i32(r[9])):
+		d[1]=r[6]
+		d[2]=r[7]
+	d[3]=r[13]
+	if r[14]!=0: d[3]=r[15]
+	d[4]=lb_ru_bit(v: r[16]!=0 and r[17]==r[18] and r[19]!=0)
+
+fn lb_ru_edges(r: Slice[u32]) -> u32:
+	return as_u32(lu_add(a: lu_add(a: lu_add(a: as_i32(r[1]),b: as_i32(r[2])),b: as_i32(r[3])),b: as_i32(r[4])))
+
+fn lb_ru_content(sizing,edges,value: u32) -> i32:
+	var n=as_i32(value)
+	if sizing==LA_BOX_SIZING_BORDER_BOX: n=lu_sub(a: n,b: as_i32(edges))
+	return lb_max(a: n,b: 0)
+
+fn lb_ru_limits(r: Slice[u32],edit d: Slice[u32]) -> void:
+	var low: i32=0
+	var high: i32=2147483647
+	if r[3]!=0: low=lb_ru_content(sizing: r[1],edges: r[2],value: r[4])
+	if r[5]!=0: high=lb_ru_content(sizing: r[1],edges: r[2],value: r[6])
+	d[0]=as_u32(low)
+	d[1]=as_u32(high)
+	if r[7]==0 and r[9]==0: return
+	var requested=lb_ru_content(sizing: r[1],edges: r[2],value: r[8])
+	if r[9]!=0: requested=lb_ru_content(sizing: LA_BOX_SIZING_BORDER_BOX,edges: r[2],value: r[10])
+	d[2]=1
+	d[3]=as_u32(lb_max(a: low,b: lb_min(a: high,b: requested)))
+
+// A width change needs new natural height. A clamped natural height
+// needs the baseline from a constrained measurement.
+fn lb_ru_measure(r: Slice[u32],edit d: Slice[u32]) -> void:
+	d[1]=r[2]
+	d[2]=r[3]
+	d[3]=r[4]
+	if r[1]==0:
+		d[1]=as_u32(lb_max(a: as_i32(r[5]),b: lb_min(a: as_i32(r[6]),b: as_i32(r[9]))))
+		if d[1]!=r[9]:
+			d[0]=1
+			return
+	if r[3]==0:
+		d[2]=1
+		d[3]=as_u32(lb_max(a: as_i32(r[7]),b: lb_min(a: as_i32(r[8]),b: as_i32(r[10]))))
+		if d[3]!=r[10]: d[0]=2
+
+fn lb_ru_leaf(r: Slice[u32],edit d: Slice[u32]) -> void:
+	d[0]=as_u32(lu_add(a: as_i32(r[1]),b: as_i32(r[3])))
+	d[1]=as_u32(lu_add(a: as_i32(r[2]),b: as_i32(r[4])))
+	if r[5]!=0:
+		d[2]=1
+		d[3]=as_u32(lu_add(a: lu_add(a: as_i32(r[6]),b: as_i32(r[7])),b: as_i32(r[8])))
+	d[4]=r[9]
+
+fn lb_ru_empty(r: Slice[u32],edit d: Slice[u32]) -> void:
+	if r[1]==0 and r[2]!=0:
+		d[0]=1
+		d[1]=r[3]
+		d[2]=r[4]
+	d[3]=as_u32(lb_sum(s: lb_ru_strut(p: r[3],n: r[4])))
+	if r[5]!=0: d[3]=r[6]
+	d[4]=lb_ru_bit(v: r[7]!=0 and r[8]==r[9] and r[10]!=0)
+
+fn lb_ru_services(r: Slice[u32],edit d: Slice[u32]) -> void:
+	d[0]=lb_ru_bit(v: r[1]==0 and r[2]!=0 and r[3]==LA_LEAF_SIZING_BLOCK_TEXT)
+	d[1]=lb_ru_bit(v: r[4]!=0 and r[5]==0 and r[6]==0)
+	d[2]=lb_ru_bit(v: r[7]!=0 or (r[4]!=0 and r[8]!=0))
+	d[3]=lb_ru_bit(v: r[9]==LA_POSITION_RELATIVE and r[10]==0)
+	d[8]=lb_ru_bit(v: r[4]==0)

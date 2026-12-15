@@ -51,9 +51,10 @@ fn page_cases() {
             };
             codecs::case("table", i);
             println!(
-                "\treturn sw_test_table(page: {}, entries: {}, total: {total})",
+                "\treturn sw_test_table(page: {}, entries: {}, total: {total}, rows: {}, key_width: {})",
                 literal(&page),
-                literal(&entries)
+                literal(&entries),
+                if page[0]==0 {list.len()} else {count},list[0].first.len()
             );
             i += 1;
         }
@@ -330,6 +331,7 @@ pub fn traversal() {
 
 #[cfg(test)]
 pub fn paths() {
+    frame_vectors();
     use web::parts::Seed;
     let list = parts(123);
     for (j, (index, moving, whole)) in [
@@ -465,6 +467,7 @@ pub fn estimates() {
             level.unwrap() + 1
         );
     }
+    println!("\tvar projected: u64=0\n\tfor i in 0..<41: projected=sw_table_keys(prior: projected, first: 9, last: 9, inner: false)");
     let at = pending[0].0;
     let child = rawtable::Decoded::written(&t.pages.pages[&at.offset], at.checksum).unwrap();
     for checksum in [at.checksum, at.checksum ^ 1] {
@@ -475,11 +478,10 @@ pub fn estimates() {
         );
     }
     println!(
-        "\treturn sw_tree_resident(base: {}, word: {}, cap: 41, width: {}, keys: {})=={}",
+        "\treturn sw_tree_resident(base: {}, word: {}, cap: 41, width: {}, keys: projected)=={}",
         size_of::<rawtable::Decoded>(),
         size_of::<usize>(),
         size_of::<Part>(),
-        41 * 18,
         child.bytes()
     );
     codecs::case("raise", 0);
@@ -511,3 +513,6 @@ pub fn estimates() {
         );
     }
 }
+
+#[cfg(test)]
+include!("frame_vectors.rs");

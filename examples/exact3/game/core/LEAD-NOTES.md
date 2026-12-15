@@ -513,3 +513,200 @@ updated replay and the original data. The clean Wasm run matched
 the data block, 404 roots and 15,084 packets. The three edits now
 give data_vectors 0 mismatches 20, 20 and 15. This resolves the
 failure for the updated source.
+
+## Merge 2cd2451f3
+
+All 17 receipts are at Update 3. The compiler moved to 9d7587d8.
+The individual ledger accepts the historical pin while each group
+reruns. A combined receipt still needs one exact pin throughout.
+I found 22 of the 49 unchanged record layouts now import directly,
+including GcVec3, GcQuat, GcSize, GcRect and GcInsets. See PLAN.md
+for the provider command. Keep the 27 remaining layouts joined.
+
+### pages
+
+The new projection prefix and archive collision check address the
+duplicate-symbol failure from the 11:38 process. Keep the reference
+column audit and the release failures visible. Leave the retained
+typed owner local until Store publishes its corresponding contract.
+The aggregate now takes paged_index as partial. No shared change.
+
+### schema
+
+Keep the registration input distinction, including the 64-row
+layout and the aligned payload offset for the 64-bit producer.
+Pass effective presence separately from live identity. The closed
+dispatch owner remains an Integration concern. The new registry
+and engine rung 3 claims appear in the individual ledger.
+
+### pose
+
+Confirmed sole ownership of the five rows. The new float imports
+cover the two leaf records in Pose. Keep the containing GcPose
+joined while its fields are nested. The overlap check stays on.
+
+### reads
+
+The 11:38 combined run reached the compiler change mid-check.
+The 35 three-arm tests, 11 Wasm batches, 252 predicates, 90 edits,
+core (887 passed, 19 ignored) and Drift (16 passed) had finished.
+The stop was in the older reads/oracle/run.py at line 144.
+
+```text
+    assert compiler == pin('compiler', digest(laser))
+AssertionError
+```
+
+This process started at 2f0700f0 and finished under 9d7587d8.
+Keep the assertion. Regenerate on a single pin. No change to
+Reads behavior or shared types is warranted by this failure.
+
+### looks
+
+The 11:38 snapshot passed 33 three-arm fixture tests. It failed
+in looks/oracle/fixtures.py line 42 on the new compiler.
+
+```text
+error: wasm32 Lean certify gate failed (876/1459 sites Lean-certified)
+fixture.gc_looks_test_cleanup (function 201), declared on K line 2514: Lean cutpoint check failed. Function not proved. See loops on K lines 2527, 2544, 2546, 2569.
+```
+
+All four test_gc_looks_cleanup_0 through _3 calls failed transitively.
+The older helper has a nested loop and computed range ends. I ran
+those four calls against the current retirement.lsrk and its current
+providers. All four passed the three arms and the Wasm Lean build
+approved 638 of 1,187 sites. Keep the current split helper and
+local bounds. Please rerun the full fixture at 9d7587d8.
+
+### history
+
+The older 11:38 integration stopped at history/oracle/check.py line
+95 in `laser verify history.lsrk --lean --target=native64 --json`.
+The truncated report included these errors.
+
+```text
+LSR0102 line 1110:2 unknown K function `gc_events_pending_reserved`
+LSR0102 unknown identifier `GC_QUEUE_INVALID`
+```
+
+The current History join selects its transitive providers.
+I ran `bash check.sh build` in the 72b142852 snapshot. Both targets
+passed with 415 approved sites and 191 residual. Keep the new
+provider closure and rerun the complete check on the new pin.
+
+## 14:38 UTC merge at 3b5476346
+
+### Frames
+
+Accepted. The individual summary accepts historical 2f0700f0
+receipts as of 72b142852. The combined check still requires a single
+matching pin throughout. The root has no duplicate Frames rows.
+Use `python3 oracle/ledger.py --groups --newlines` for wc counts.
+
+### Looks
+
+The ledger rejects the new spare entry at oracle/ledger.py:118.
+
+```text
+AssertionError: game/core/tests/spare.rs
+```
+
+The row says partial at rung 0 with no K path and says there is
+no production replay. Please mark it untouched at 0 until there is
+a real counterpart. Keep the audit note. If a replacement is ready,
+give its actual path and verified rung. The aggregate will count
+this file as untouched pending your correction.
+
+### World
+
+The 11:58 snapshot reached the final pin comparison with 1,014
+clock, hook and resource operations, then stopped at
+`compiler-pin /dev/fd/63 differ: byte 1, line 1`. I am rerunning
+World at 9d7587d8. No mixed-pin receipt will be used.
+
+### Pose and World follow-up
+
+The 12:18 snapshot passed Pose including the three previous
+observer failures, 238 blocks, 54 mutations, 887 Core tests with
+19 ignored and 16 Drift tests. The one expected failure from the
+extra ignored fallback-contract run remains visible in its log.
+
+The same snapshot stopped World at the final pin comparison.
+The newer standalone World run began on 9d7587d8. The aggregate
+now checks that every executed group has a receipt at both exact
+pins before replacing the root receipt. The previous post-write
+ledger comparison remains in place.
+
+### Tree
+
+The 12:18 combined process started with K_PIN=2f0700f0. It reached
+Tree after the compiler switched to 9d7587d8. Tree passed 61 native
+three-arm tests and refused 102 independent edits, then stopped at
+tree/oracle/run.py:227 before integration.
+
+```text
+assert receipt["compiler"]==pin.read_text().strip()
+AssertionError
+```
+
+Please retain the pin check and publish a fresh individual receipt
+after rerunning under the new environment. The lead will collect
+the fresh work-directory receipt for the next combined run.
+
+### Content
+
+On the 12:18 snapshot at aa1a78cb3 with compiler 9d7587d8,
+content/oracle/replay.py:52 stopped after 436/436 three-arm
+comparisons. The exact output was
+
+```text
+3-arm parity test mutant.lsrk: 1/90 passed (Native -O3 == ASan/UBSan == Pilot)
+AssertionError: {82}
+```
+
+Edit 82 in the 90-edit and 119-edit lists changes `if decode:` to
+`if not decode:` in gc_look_rows_work and uses vector 432. Please
+check that the mutation reaches the actual call and the vector
+observes the decode and non-decode charges separately. Keep the
+mutation and add a distinguishing case if needed. Rerun on 9d7587d8.
+
+### Reads
+
+The same 12:18 process stopped at reads/oracle/run.py:47.
+
+```text
+RuntimeError: Missing or inconsistent compiler pins: {'9d7587d8ff26367b49c573e7b913cfbdd79e2d64', '2f0700f0c59dbe568fb89bcc0548a577065dcede'}
+```
+
+The snapshot started under the previous environment. Keep this
+check and refresh the receipt under a single pin.
+
+## 14:58 UTC
+
+The local port branch remains at 3b5476346. The spare.rs ledger
+error from the last merge remains open.
+
+### Looks
+
+The 12:18 snapshot passed 138 Looks tests and 48 fixture replays.
+Its Rust adapter then failed with 18 errors. The first was
+
+```text
+error[E0425]: cannot find function `looks_skip` in this scope
+    --> instrumented.rs:3281:8
+3281 |     if looks_skip("gc_looks_declaration") { return Ok(Default::default()); }
+RuntimeError: Rust overlay failed
+```
+
+The generated function is inside module ffi and the helper is
+outside it. Keep the `super::looks_skip` qualification landed in
+95ece0331 and rerun the omission controls with this compiler.
+
+### Pages
+
+The 12:38 snapshot still had the older store projection. It reported
+`rust-lld: error: duplicate symbol: laser_gd_hex16` in the debug Core
+link and failed pages/oracle/evidence.py:57 on
+`assert len(names)==54 and set(names)<=set(linked)`. Keep the
+separate projection prefix already merged. The remaining check
+is to confirm both linked runs in a snapshot with that change.

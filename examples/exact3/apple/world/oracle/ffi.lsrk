@@ -36,3 +36,43 @@ pub fn test_aw_audio_loans() -> bool:
 	if aw_planar(left: 20, right: 20, frames: 1) or aw_planar(left: 20, right: 24, frames: 0): return false
 	if aw_planar(left: 16, right: 31, frames: 4) or aw_planar(left: 31, right: 16, frames: 4): return false
 	return aw_planar(left: 16, right: 32, frames: 4) and aw_planar(left: 32, right: 16, frames: 4)
+
+pub fn test_aw_ffi_continuations() -> bool:
+	facets fuel
+	if aw_utf8_part(bytes: b"", more: false)!=0 or aw_utf8_part(bytes: b"", more: true)!= -1: return false
+	if aw_utf8_part(bytes: b"x", more: true)!= -1 or aw_utf8_part(bytes: b"xy", more: true)!=1: return false
+	if aw_utf8_part(bytes: b"\xff", more: false)!= -1 or aw_utf8_part(bytes: b"\x80\x80", more: true)!= -1: return false
+	if aw_utf8_part(bytes: b"a\xf0\x9f\x8d", more: true)!=1 or aw_utf8_part(bytes: b"\xf0\x9f\x8d\x80", more: false)!=4: return false
+	if aw_cut(total: 4, capacity: 2)!=0 or aw_cut(total: 3, capacity: 4)!=0 or aw_cut(total: 4, capacity: 4)!=1 or aw_cut(total: AW_MAX, capacity: 4294967299)!=4294967296: return false
+	if aw_lookup(count: 2, cursor: 2, matched: false)!=0 or aw_lookup(count: 2, cursor: 1, matched: false)!=1 or aw_lookup(count: 2, cursor: 2, matched: true)!=2: return false
+	if aw_audio(stage: 0, observed: false)!=1 or aw_audio(stage: 0, observed: true)!=0: return false
+	if aw_audio(stage: 1, observed: false)!=0 or aw_audio(stage: 1, observed: true)!=2: return false
+	if aw_close_request(previous: 0, live: false, layer: true)!=2 or aw_close_request(previous: 0, live: true, layer: false)!=1: return false
+	if aw_close_request(previous: 1, live: true, layer: true)!=2 or aw_close_request(previous: 2, live: true, layer: true)!=3: return false
+	if aw_close_request(previous: 2, live: false, layer: true)!=0 or aw_close_request(previous: 2, live: true, layer: false)!=0: return false
+	if aw_close_request(previous: 3, live: true, layer: true)!=0: return false
+	if aw_snapshot(destination: true, capacity: 0, bytes: 0) or aw_snapshot(destination: false, capacity: 1, bytes: 1): return false
+	return aw_snapshot(destination: true, capacity: 1, bytes: 1) and not aw_snapshot(destination: true, capacity: 1, bytes: 2)
+
+pub fn test_aw_mount_diagnostics() -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 80]=fixed_new()
+	var short: FixedArray[u8, 79]=fixed_new()
+	if aw_mount_diagnostic(code: 1, edit dst: short.as_mut_slice())!=0: return false
+	if aw_mount_diagnostic(code: 1, edit dst: buf.as_mut_slice())!=45 or not buf.as_slice().eq_at(0,b"world surface name is null or not valid UTF-8"): return false
+	if aw_mount_diagnostic(code: 2, edit dst: buf.as_mut_slice())!=39 or not buf.as_slice().eq_at(0,b"world save directory is not valid UTF-8"): return false
+	if aw_mount_diagnostic(code: 3, edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"world surface name is missing"): return false
+	if aw_mount_diagnostic(code: 4, edit dst: buf.as_mut_slice())!=34 or not buf.as_slice().eq_at(0,b"the world table names no surface \""): return false
+	if aw_mount_diagnostic(code: 5, edit dst: buf.as_mut_slice())!=36 or not buf.as_slice().eq_at(0,b"invalid world drawable size or scale"): return false
+	if aw_mount_diagnostic(code: 6, edit dst: buf.as_mut_slice())!=47 or not buf.as_slice().eq_at(0,b"CAMetalLayer must be mounted on the main thread"): return false
+	if aw_mount_diagnostic(code: 7, edit dst: buf.as_mut_slice())!=31 or not buf.as_slice().eq_at(0,b"Metal host layer setup failed: "): return false
+	if aw_mount_diagnostic(code: 8, edit dst: buf.as_mut_slice())!=56 or not buf.as_slice().eq_at(0,b"CAMetalLayer pointer is unsupported on non-Apple targets"): return false
+	if aw_mount_diagnostic(code: 9, edit dst: buf.as_mut_slice())!=1 or not buf.as_slice().eq_at(0,b"\""): return false
+	return aw_mount_diagnostic(code: 10, edit dst: buf.as_mut_slice())==0
+
+pub fn test_aw_mount_completion() -> bool:
+	if aw_mount_next(previous: 0, retained: true, ok: false)!=4 or aw_mount_next(previous: 0, retained: false, ok: false)!=5: return false
+	if aw_mount_next(previous: 0, retained: true, ok: true)!=1 or aw_mount_next(previous: 0, retained: false, ok: true)!=2: return false
+	if aw_mount_next(previous: 1, retained: true, ok: true)!=2 or aw_mount_next(previous: 1, retained: true, ok: false)!=4: return false
+	if aw_mount_next(previous: 2, retained: true, ok: false)!=4 or aw_mount_next(previous: 2, retained: false, ok: false)!=5: return false
+	return aw_mount_next(previous: 2, retained: true, ok: true)==3 and aw_mount_next(previous: 2, retained: false, ok: true)==3

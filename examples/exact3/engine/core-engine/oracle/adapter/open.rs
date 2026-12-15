@@ -3,7 +3,7 @@
         let mut canonical = match start {
             1 => return Err(Refusal {
                 reason: Reason::UnknownRoute,
-                detail: url.into(),
+                detail: ce_engine_detail(4, url),
                 fix: "open / for a plan without routes",
             }),
             2 => url.into(),
@@ -95,7 +95,7 @@
                     self.record(Cause::Open(canonical.clone()), Verdict::CommitRefused, Vec::new());
                     return Err(Refusal {
                         reason: Reason::Table,
-                        detail: format!("{canonical} launches at a location the table refuses"),
+                        detail: ce_engine_detail(6, &canonical),
                         fix: "open a URL the routes table spells",
                     });
                 }

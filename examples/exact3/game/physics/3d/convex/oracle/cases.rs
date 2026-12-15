@@ -144,6 +144,11 @@ pub(super) fn run() {
         let vs=(0..8).map(|id|a+scale*g.local_point(id)).collect();
         hull(vs,box_faces.clone());
     }
+    let small=vec![z,V::X*0.25,V::Y*0.25,V::Z*0.25,-V::Z*1e-6];
+    hull(small,faces.clone());
+    let mut odd=faces.clone();
+    odd.push(vec![1,2,3]);
+    hull(tetra.clone(),odd);
     for (j,(a,b)) in resting_pairs().into_iter().enumerate() {
         if j%37==0 { sat_row(0,a,b); }
     }
@@ -203,6 +208,7 @@ pub(super) fn run() {
     }
     codec();
     terrain();
+    boundaries();
 }
 
 fn sat_row(mode:u32,a:Geometry,b:Geometry) {
@@ -317,6 +323,8 @@ fn terrain() {
         [V::X,V::Z,V::Y],[V::splat(f32::NEG_INFINITY),z,V::Y],
         [V::splat(f32::MAX*0.75),V::splat(f32::MAX),z],
         [V::new(1.,2.,-3.),V::new(7.,5.,8.),V::new(-4.,0.1,0.75)],
+        [z,V::new(1.,0.,1.),z],[z,V::new(0.,1.,1.),z],[z,V::new(1.,1.,0.),z],
+        [V::splat(-f32::MAX),V::splat(f32::MAX),z],
         [z,V::X*1e-35,V::Y*1e-30],[z,V::X*1e30,V::Y*1e20],
     ];
     for (i,[a,b,c]) in triples.into_iter().enumerate() {
@@ -357,6 +365,162 @@ fn terrain() {
                 Err(e)=>panic!("{e:?}"),
             }
             emit("material",row);
+        }
+    }
+}
+fn point_row(row:&mut Vec<u32>,p:Witness){
+    put(row,p.a);put(row,p.b);row.extend(p.feature);
+}
+fn boundaries(){
+    let (x,y,z,o)=(V::X,V::Y,V::Z,V::ZERO);
+    let mut seed=0x2caf47b9u32;
+    let mut draw=||{seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);(seed as i32 as f32)/2147483648.};
+    for (a,b,lo,hi) in [(-1f32,9.,0.8,1.),(9.,-1.,0.,0.2),(-1.,1.,f32::NAN,1.),(1.,-1.,0.,f32::NAN),(0.,-1.,0.,-0.),(-0.,-1.,0.,0.),(-f32::MIN_POSITIVE,f32::MAX,-0.,1.),(1.,0.,0.,2.)]{
+        let mut span=[lo,hi];
+        rounded::clip_interval(&mut span,[a,b]);
+        let mut w=vec![0];
+        w.extend([lo,hi,a,b,span[0],span[1]].map(f32::to_bits));
+        emit("clip",w);
+    }
+    for [a,b,c,d] in [[-o,-o,x,y],[o,x,o,x*1e-30],[-o,x,-o,-o],[-o,x,-o,y],
+                      [o,x*1e-25,y,z],[x,y,-o,-o],[o,x*1e-20,y,y+z*1e-10]]{
+        let mut w=vec![1];
+        let (p,q)=rounded::segments([a,b],[c,d]);
+        for v in [a,b,c,d,rounded::closest(c,[a,b]),p,q]{put(&mut w,v);}
+        w.push(rounded::spans_face(b-a,d) as u32);
+        emit("segments",w);
+    }
+    for (half,n) in [(5e-6f32,x),(5e-6f32.next_up(),x),(1.,V::new(1.,0.01,0.))]{
+        let mut w=vec![3];
+        for p in [o,y,o,y,n]{put(&mut w,p);}
+        w.extend([0.25,half,0.375,half].map(f32::to_bits));
+        put_patch(&mut w,rounded::pair(&capsule(o,y,0.25,half),&capsule(o,y,0.375,half),n));
+        emit("pair",w);
+    }
+    let witness=|a:V,i:usize|Witness{a,b:o,feature:[i as u32,7-i as u32]};
+    for j in 0..40{
+        let coords=match j{
+            0=>vec![x,y,z,-V::ONE],
+            1=>vec![x,y,z,-x],
+            2=>vec![x,x,x,x],
+            3=>vec![o,x,y,z],
+            4=>vec![x,y,z],
+            5=>vec![x,x+y],
+            6=>vec![V::splat(f32::NAN)],
+            _=>(0..1+j%4).map(|_|V::new(draw(),draw(),draw())).collect(),
+        };
+        let input:Vec<_>=coords.iter().enumerate().map(|(i,&p)|witness(p,i)).collect();
+        let (hit,kept)=rounded::probe_simplex(&input);
+        let mut w=vec![14,input.len() as u32];
+        for p in input {point_row(&mut w,p);}
+        w.push(kept.len() as u32);
+        point_row(&mut w,hit);
+        for p in kept {point_row(&mut w,p);}
+        emit("simplex",w);
+    }
+    for g in [-2f32,-1.,0.,0.25,1.,2.]{
+        for score in [-1.,-0.1,0.,1.,2.]{
+            for tol in [0.,0.25]{
+                let mut w=vec![15];
+                w.extend([g,0.,1.,score,tol,0.].map(f32::to_bits));
+                w.push(poly::probe_screen(g,0.,1.,score,tol,0.) as u32);
+                emit("screen",w);
+            }
+        }
+    }
+    for shape in 0..2{
+        let mut g=cube(o,0.,0.);
+        let half=V::new(1e-5,0.25,0.5);
+        if shape==0 {g.kind=Kind::Box(half);}
+        else{
+            g.kind=Kind::Hull(Shared::new(ConvexHull3D::seal(vec![o,x,y,z],
+                vec![vec![0,2,1],vec![0,1,3],vec![0,3,2],vec![1,2,3]]).unwrap()));
+        }
+        for id in 0..g.edges().len(){
+            for (n,p) in [(o,o),(y,o),(x+y,y*0.5+x*1e-5),(z,x*0.5+y*1e-5),(x,y*0.5+z*1e-5)]{
+                let mut w=vec![16,shape,id as u32];
+                for v in [n,p,half]{put(&mut w,v);}
+                w.extend(poly::probe_lookup(&g,id,n,p));
+                emit("lookup",w);
+            }
+        }
+    }
+    for count in 0..=4{
+        let patch=||Patch{n:x,points:core::array::from_fn(|i|witness(y*(i as f32),i)),count,..Default::default()};
+        let mut w=vec![17];put_patch(&mut w,patch());put_patch(&mut w,rounded::probe_flip(patch()));
+        emit("flip",w);
+    }
+    for length in [0f32,1e-5,1e-5f32.next_up(),0.25]{
+        for tilt in [1f32,0.9999,0.9999f32.next_down()]{
+            let g=cube(o,0.,0.);
+            let seg=[x,x+y*length];
+            let base=||Patch::single(-x*tilt,seg[0],seg[1],[3,4]);
+            let mut w=vec![18];for v in seg {put(&mut w,v);}
+            put_patch(&mut w,base());
+            put_patch(&mut w,rounded::probe_span(seg,0.25,&g,base()));
+            emit("span_face",w);
+        }
+    }
+    for (id,vs) in [vec![y,-y],vec![o,x,y*1e-12],vec![o,y*1e-12,x+y*1e-12,x],vec![o,x*2.,x-y,x+y],vec![o,x*2.,x-y,x+y,x],vec![o,x,x*2.,x*3.]].into_iter().enumerate(){
+        let mut v:Vec<_>=vs.iter().enumerate().map(|(i,&a)|Witness{a,b:a,feature:if id==0 {[0,0]}else{[i as u32,1]}}).collect();
+        let mut w=vec![6,v.len() as u32];put(&mut w,z);
+        for p in &v {point_row(&mut w,*p);}
+        put_patch(&mut w,clip::reduce(z,&mut v));
+        emit("reduce",w);
+    }
+    for [a,b,c,d] in [[o,o,o,x*1e-30],[-o,x*1e16,-x*1e-33,y],[o,x*1e-15,y,y+z*1e-15]]{
+        let mut w=vec![1];
+        let (p,q)=rounded::segments([a,b],[c,d]);
+        for v in [a,b,c,d,rounded::closest(c,[a,b]),p,q] {put(&mut w,v);}
+        w.push(rounded::spans_face(b-a,d) as u32);
+        emit("segments",w);
+    }
+    for (id,vs) in [vec![o,x,x*2.,x*3.,o],vec![o,x*2.,x-y,x+y*1e-9],vec![o,x*2.,x-y,x+y*1e-9,x]].into_iter().enumerate(){
+        let mut v:Vec<_>=vs.iter().enumerate().map(|(i,&a)|Witness{a,b:a,feature:[if id==0&&i==4 {0}else{i as u32},1]}).collect();
+        let mut row=vec![6,v.len() as u32];put(&mut row,z);
+        for p in &v {point_row(&mut row,*p);}
+        put_patch(&mut row,clip::reduce(z,&mut v));
+        emit("reduce",row);
+    }
+    let mut g=cube(o,0.,0.);
+    g.kind=Kind::Hull(Shared::new(ConvexHull3D::seal(vec![o,x*2.,y,z],
+        vec![vec![0,2,1],vec![0,1,3],vec![0,3,2],vec![1,2,3]]).unwrap()));
+    let edge=(1e-10f32-1e-5f32*1e-5).sqrt();
+    for (id,n,p) in [(0,z,x*0.5+y*1e-5+z*edge),(1,x,z*0.5+x*1e-5+y*edge)]{
+        let mut w=vec![19,2,id as u32];
+        for v in [n,p,o]{put(&mut w,v);}
+        w.extend(poly::probe_lookup(&g,id,n,p));
+        w.push(poly::probe_reach(&g).to_bits());
+        emit("reach",w);
+    }
+
+
+    for l in [1e-12f32.next_down(),1e-12,1e-12f32.next_up()]{
+        for gap in [-1f32,0.,1.]{
+            for k in 0..2{
+                let (skip,n,score)=poly::probe_axis(l,x,k,gap,0.125);
+                let mut w=vec![20,l.to_bits(),k as u32,gap.to_bits(),0.125f32.to_bits()];
+                put(&mut w,x);
+                w.push(skip as u32);put(&mut w,n);w.push(score.to_bits());
+                emit("axis",w);
+            }
+        }
+    }
+    for d in [1e-5f32.next_down(),1e-5,1e-5f32.next_up(),-1e-5]{
+        let mut w=vec![21,1f32.to_bits(),0];
+        for p in [x*d,o,x]{put(&mut w,p);}
+        w.push(rounded::probe_better(1.,0.,x*d,o,x) as u32);
+        emit("extreme",w);
+    }
+    let pts=[witness(x,0),witness(y,1),witness(z,2)];
+    for count in 1..=pts.len(){
+        for id in 0..4{
+            let next=witness(o,id);
+            let mut w=vec![22,count as u32];
+            for p in &pts[..count]{point_row(&mut w,*p);}
+            point_row(&mut w,next);
+            w.push(rounded::probe_seen(&pts[..count],next) as u32);
+            emit("seen",w);
         }
     }
 }

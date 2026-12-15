@@ -1,0 +1,35 @@
+fn st_emit_number(edit dst: Slice[u8], edit n: u32, x: u64) -> bool:
+	facets no_gc, fuel
+	let j=base_padded(x:, hex: false, upper: false, width: 0, at: n, edit dst:)
+	if j<0: return false
+	n=as_u32(j)
+	return true
+
+@export_abi
+pub fn st_diagnostic(file, id, message, path, expected, nearest, fix: Slice[u8], line, col: u32, suggested: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(file)!=as_u64(file.len) or base_validate(id)!=as_u64(id.len) or base_validate(message)!=as_u64(message.len): return -2
+	if base_validate(path)!=as_u64(path.len) or base_validate(expected)!=as_u64(expected.len) or base_validate(nearest)!=as_u64(nearest.len) or base_validate(fix)!=as_u64(fix.len): return -2
+	var n: u32=0
+	if not st_emit(edit dst:, edit n:, s: file): return -1
+	if not st_emit(edit dst:, edit n:, s: b":"): return -1
+	if not st_emit_number(edit dst:, edit n:, x: as_u64(line)): return -1
+	if not st_emit(edit dst:, edit n:, s: b":"): return -1
+	if not st_emit_number(edit dst:, edit n:, x: as_u64(col)): return -1
+	if not st_emit(edit dst:, edit n:, s: b": "): return -1
+	if not st_emit(edit dst:, edit n:, s: id): return -1
+	if not st_emit(edit dst:, edit n:, s: b": "): return -1
+	if not st_emit(edit dst:, edit n:, s: message): return -1
+	if path.len!=0:
+		if not st_emit(edit dst:, edit n:, s: b"\x0a  at  "): return -1
+		if not st_emit(edit dst:, edit n:, s: path): return -1
+	if expected.len!=0:
+		if not st_emit(edit dst:, edit n:, s: b"\x0a  expected  "): return -1
+		if not st_emit(edit dst:, edit n:, s: expected): return -1
+	if suggested:
+		if not st_emit(edit dst:, edit n:, s: b"\x0a  nearest  \x60"): return -1
+		if not st_emit(edit dst:, edit n:, s: nearest): return -1
+		if not st_emit(edit dst:, edit n:, s: b"\x60"): return -1
+	if not st_emit(edit dst:, edit n:, s: b"\x0a  fix  "): return -1
+	if not st_emit(edit dst:, edit n:, s: fix): return -1
+	return as_i64(n)

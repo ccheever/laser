@@ -1,0 +1,56 @@
+fn cli_m_set(edit d: Slice[u64], id, i, value: u32) -> unit:
+	if i<cli_m_len(d:, id:):
+		d[cli_m_at(d:, id:)+i]=as_u64(value)
+
+fn cli_m_list(edit d: Slice[u64]) -> u32:
+	return cli_m_row(edit d:, kind: 0, tag: 2, n: 0)
+
+fn cli_m_push(edit d: Slice[u64], id, value: u32) -> unit:
+	facets fuel
+	if d[3]!=0 or id==CLI_M_NONE: return
+	let pos=cli_m_slot(d:, id:)
+	let n=cli_m_len(d:, id:)
+	var start=cli_m_at(d:, id:)
+	if d[pos+4]==as_u64(n):
+		let available=d.len-as_u32(d[1])*5-as_u32(d[0])
+		if n>=available or n>=(available-n):
+			d[3]=2
+			return
+		let next=as_u32(d[0])
+		for i in 0..<n:
+			d[next+i]=d[start+i]
+		start=next
+		d[pos+2]=as_u64(start)
+		d[pos+4]=as_u64(2*n+1)
+		d[0]+=d[pos+4]
+	d[start+n]=as_u64(value)
+	d[pos+3]+=1
+
+fn cli_m_pop(edit d: Slice[u64], id: u32) -> u32:
+	let n=cli_m_len(d:, id:)
+	if n==0: return CLI_M_NONE
+	let v=cli_m_get(d:, id:, i: n-1)
+	d[cli_m_slot(d:, id:)+3]-=1
+	return v
+
+fn cli_m_last(d: Slice[u64], id: u32) -> u32:
+	if cli_m_len(d:, id:)==0: return CLI_M_NONE
+	return cli_m_get(d:, id:, i: cli_m_len(d:, id:)-1)
+
+fn cli_m_one(edit d: Slice[u64], kind, tag, a: u32) -> u32:
+	let id=cli_m_row(edit d:, kind:, tag:, n: 1)
+	cli_m_set(edit d:, id:, i: 0, value: a)
+	return id
+
+fn cli_m_two(edit d: Slice[u64], kind, tag, a, c: u32) -> u32:
+	let id=cli_m_row(edit d:, kind:, tag:, n: 2)
+	cli_m_set(edit d:, id:, i: 0, value: a)
+	cli_m_set(edit d:, id:, i: 1, value: c)
+	return id
+
+fn cli_m_three(edit d: Slice[u64], kind, tag, a, c, e: u32) -> u32:
+	let id=cli_m_row(edit d:, kind:, tag:, n: 3)
+	cli_m_set(edit d:, id:, i: 0, value: a)
+	cli_m_set(edit d:, id:, i: 1, value: c)
+	cli_m_set(edit d:, id:, i: 2, value: e)
+	return id

@@ -23,7 +23,9 @@ def replay(lines):
         words=ticks.split(',') if ticks else []
         case=f'pub fn test_gc_content_due_{len(words)}() -> bool:\n'
         case+=arrays(['ticks'],[words or ['0']])
-        for tick,value in zip([0,4,5,6,2**64-1],answers,strict=True):
+        ticks_to_check=[0,4,5,6,2**64-1]
+        assert len(answers)==len(ticks_to_check)
+        for tick,value in zip(ticks_to_check,answers):
             case+=f'	if gc_content_position(ticks: ticks.as_slice().take({len(words)}), tick: {tick})!={value}: return false\n'
         tests.append(case+'	return true\n')
     guard,=[line for line in lines if line.startswith("bake_guard ")]

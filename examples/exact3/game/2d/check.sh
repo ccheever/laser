@@ -12,11 +12,6 @@ case "${1:-check}" in
        export RUST_TREE="$(cd "$RUST_TREE" && pwd)" ;;
 esac
 export TMPDIR="$(mktemp -d "$CARGO_TARGET_DIR/g2.XXXXXXXX")"
-if [[ -n "${BUN:-}" && "${1:-check}" == check ]]; then
-    mkdir "$TMPDIR/bin"
-    ln -s "$(command -v "$BUN")" "$TMPDIR/bin/bun"
-    export PATH="$TMPDIR/bin:$PATH"
-fi
 cd "$(dirname "$0")"
 echo "Logs in $TMPDIR"
 python3 oracle/check.py "${1:-check}"

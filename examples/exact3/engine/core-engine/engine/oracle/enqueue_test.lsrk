@@ -1,0 +1,42 @@
+
+fn ce_enqueue_trace(native, data: bool, bits, size, expected, order: u32) -> bool:
+	facets fuel
+	var secure=native and (bits&1)!=0
+	var scheduled=false
+	var sampled=false
+	var calls: u32=0
+	var prior: u32=0
+	for i in 0..<4:
+		prior=ce_enqueue(prior:,size:,native:,secure:,data:,scheduled:,clock_event:(bits&32)!=0,has_clock:(bits&4)!=0)
+		if prior==1:
+			calls=calls*8+1
+			secure=(bits&2)!=0
+			continue
+		if prior==2:
+			if (bits&8)!=0:
+				calls=calls*8+2
+				scheduled=(bits&16)!=0
+			continue
+		if prior==3:
+			calls=calls*8+3
+			sampled=true
+			continue
+		if calls!=order: return false
+		if prior==5: return expected==0
+		if prior!=4: return false
+		var tag: u32=1
+		if secure: tag=tag|2
+		if sampled: tag=tag|4
+		return tag==expected
+	return false
+
+@export_abi
+fn test_ce_enqueue() -> bool:
+	facets fuel
+	if ce_enqueue(prior:0,size:17,native:true,secure:false,data:true,scheduled:false,clock_event:false,has_clock:false)!=0: return false
+	if ce_enqueue(prior:4,size:0,native:false,secure:true,data:false,scheduled:true,clock_event:false,has_clock:true)!=0: return false
+	let rows=ENQUEUE_VECTORS
+	for i in 0..<1536:
+		let at=i*6
+		if not ce_enqueue_trace(native:rows[at]!=0,data:rows[at+1]!=0,bits:as_u32(rows[at+2]),size:as_u32(rows[at+3]),expected:as_u32(rows[at+4]),order:as_u32(rows[at+5])): return false
+	return true
