@@ -7,12 +7,14 @@ pub fn test_ce_fields_site_sizes() -> bool:
 	var row: FixedArray[u8,70]=fixed_new()
 	var prefix: FixedArray[u8,31]=fixed_new()
 	if ce_fields_digest(data:b"abc",expected:prefix.as_slice()): return false
+	if ce_site_node(data:b"",index:idx.as_slice().take(0),decl:0,edit files:files.as_mut_slice(),edit result:dst.as_mut_slice())!=2: return false
 	idx[0]=1
 	row[9]=1
 	row[13]=97
 	if ce_site_node(data:row.as_slice(),index:idx.as_slice(),decl:0,edit files:files.as_mut_slice(),edit result:tiny.as_mut_slice())!=1: return false
 	if ce_site_node(data:row.as_slice(),index:idx.as_slice(),decl:0,edit files:files.as_mut_slice(),edit result:dst.as_mut_slice())!=0: return false
 	if ce_site_sources(data:row.as_slice(),files:files.as_slice(),file:0)!=55834574849: return false
+	if ce_site_node(data:row.as_slice(),index:idx.as_slice(),decl:0,edit files:files.as_mut_slice(),edit result:dst.as_mut_slice())!=0: return false
 	row[9]=2
 	if ce_site_node(data:row.as_slice(),index:idx.as_slice(),decl:0,edit files:files.as_mut_slice(),edit result:dst.as_mut_slice())!=2: return false
 	row[9]=1

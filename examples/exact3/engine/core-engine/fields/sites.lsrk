@@ -87,7 +87,7 @@ pub fn ce_site_node(data: Slice[u8], index: Slice[u32], decl: u32, edit files: S
 			let q=files[j+1]
 			if q>data.len: return 2
 			let old=data.tail(q)
-			if old.len<13: return 2
+			if old.len<70: return 2
 			if old.read_u32_le(9)==n and n<=old.len-13 and old.eq_at(13,path):
 				file=j
 				break

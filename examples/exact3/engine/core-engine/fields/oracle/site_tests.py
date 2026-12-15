@@ -53,6 +53,7 @@ fn ce_fields_source(data: Slice[u8], files: Slice[u32], file: u32, want: Slice[u
 pub fn test_ce_fields_site_retry() -> bool:
 	let data={lit(h)}
 	var tiny: FixedArray[u32,1]=fixed_new()
+	if ce_site_read(data:,plan:b"abc",edit index:tiny.as_mut_slice().tail_mut(1))!=1: return false
 	if ce_site_read(data:,plan:b"abc",edit index:tiny.as_mut_slice())!=1: return false
 	var index: FixedArray[u32,9]=fixed_new()
 	if ce_site_read(data:,plan:b"abc",edit index:index.as_mut_slice())!=0: return false
