@@ -43,7 +43,7 @@ std::thread_local! { static ENTERED: std::cell::Cell<bool> = const {std::cell::C
 }
 """
 for fn,args,ret in re.findall(r'^pub fn (\w+)\(([^)]*)\) -> (Result<[^\n]+>) \{', (ffi/'port.rs').read_text(),re.M):
-    if not fn.startswith(('idp_','kin_','ply_','game_music_')): continue
+    if not fn.startswith(('idp_','kin_','kinematic_','ply_','game_music_')): continue
     names=','.join(a.split(':')[0].strip() for a in args.split(',') if a)
     wrapper+=f'pub fn {fn}({args})->{ret}{{let r=port::{fn}({names});if r.is_ok(){{entered();static SEEN:std::sync::atomic::AtomicBool=std::sync::atomic::AtomicBool::new(false);if !SEEN.swap(true,std::sync::atomic::Ordering::Relaxed){{eprintln!("K_BODY[{fn}]");}}}}r}}\n'
 (ffi/'lib.rs').write_text(wrapper)
@@ -97,4 +97,12 @@ expected=int(re.search(r'kin_digest\(script: \d+, world: \d+\)==(\d+)',Path('ora
 assert native.startswith(f'{expected:#018x}\n'),native[:500]
 assert 'K_BODY[kin_print]' in native and 'K_BODY[kin_script]' in native
 results['examples']={'kinematic_digest':dict(command=' '.join(cmd),value=expected)}
+import ctypes,sys
+cmd=['cargo','build','--offline','--locked','-p','exact-game-'+pkg,'--example','kinematic_digest_wasm']
+run(*cmd,cwd=game)
+suffix='dylib' if sys.platform=='darwin' else 'so'
+module=ctypes.CDLL(str(Path(os.environ['CARGO_TARGET_DIR'])/'debug/examples'/('libkinematic_digest_wasm.'+suffix)))
+module.kinematic_digest.restype=ctypes.c_uint64
+assert module.kinematic_digest()==expected
+results['examples']['kinematic_digest_wasm']=dict(command=' '.join(cmd),native_export=expected)
 print(json.dumps(results))

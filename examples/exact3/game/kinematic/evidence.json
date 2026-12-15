@@ -117,34 +117,38 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
   ],
   "audit": {
-    "declarations": 303,
+    "declarations": 304,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 20,
     "wasm_stack_bytes": 1048576
   },
-  "source_sha256": "66f8d5dc8cc995fe57201957d640add501f74cc92d00327744464af40651cc71",
+  "source_sha256": "9614c4daafe3cfabf538e1746f52f8bd741ec8a2462531a2ba97754b03b13489",
   "native64": {
-    "lean_approved_sites": 619,
-    "lean_total_sites": 809,
+    "lean_approved_sites": 620,
+    "lean_total_sites": 810,
     "lean_certify_ok": true,
     "residual": 190
   },
   "wasm32": {
-    "lean_approved_sites": 619,
-    "lean_total_sites": 809,
+    "lean_approved_sites": 620,
+    "lean_total_sites": 810,
     "lean_certify_ok": true,
     "residual": 190
   },
   "reference_passed": 116,
-  "vectors": 54,
+  "vectors": 55,
   "replay_audit": {
-    "declarations": 366,
+    "declarations": 368,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 96,
@@ -155,8 +159,8 @@
     "native-asan-ubsan",
     "pilot"
   ],
-  "three_arm_passed": 54,
-  "wasm_passed": 54,
+  "three_arm_passed": 55,
+  "wasm_passed": 55,
   "mutations": [
     [
       "a<b",
@@ -181,7 +185,7 @@
     [
       "word: world",
       "word: script",
-      2
+      3
     ],
     [
       "i%50<25",
@@ -236,6 +240,11 @@
     [
       "argument: 600)",
       "argument: 599)",
+      1
+    ],
+    [
+      "return done.argument",
+      "return done.argument^1",
       1
     ]
   ],
@@ -495,6 +504,10 @@
       "kinematic_digest": {
         "command": "cargo run --offline --locked -p exact-game-physics-kinematic --example kinematic_digest",
         "value": 11507865375826531226
+      },
+      "kinematic_digest_wasm": {
+        "command": "cargo build --offline --locked -p exact-game-physics-kinematic --example kinematic_digest_wasm",
+        "native_export": 11507865375826531226
       }
     }
   }
