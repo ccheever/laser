@@ -47,6 +47,8 @@ for (const line of fs.readFileSync(cases, "utf8").trimEnd().split("\n")) {
         assert.equal(view.getBigUint64(offset + 8 * cap, true), guard);
         const status = view.getUint32(result + 4, true);
         const n = view.getUint32(result, true);
+        // Empty queries return before reserving even the final gap word.
+        if (width <= 0 || top >= bottom) assert.equal(status, 0, line);
         if (status === 0) {
             assert(n <= cap, line);
             assert.equal(n, gaps.length, line);
