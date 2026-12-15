@@ -179,3 +179,5 @@ faults.extend([
 ])
 for word in (1, 3, 5):
     faults.append(([init],f'plan[p+{word}]>0xffffffff',f'plan[p+{word}]>=0xffffffff',443))
+for word in ('defaults[m*2]', 'defaults[m*2+1]', 'members[m*2+1]'):
+    faults.append(([extents],word+'>0xffffffff',word+'>=0xffffffff',444))
