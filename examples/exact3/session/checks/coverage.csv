@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+session/src/request_json.rs,274,src,untouched,0,,Rust parses and matches requests
+session/src/test_faults.rs,312,src,untouched,0,,Rust owns selectors and delivery
+session/src/test_faults_tests.rs,146,test,untouched,0,,Four cases in the Rust oracle
