@@ -1,0 +1,26 @@
+import os,re,sys
+from pathlib import Path
+from overlay import install
+
+
+def tests(run,work,rust,modules):
+    dst=work/"overlay"
+    install(rust,dst)
+    code=""
+    for name in modules:
+        code+=f'#[link(name="{name}",kind="static")] unsafe extern "C" {{}}\n'
+        code+=f'pub mod {name} {{ include!("{work}/{name}.rs"); }}\n'
+    src=work/"delivery_k.rs"
+    src.write_text(code)
+    run("rustc","--edition=2021","--crate-type=rlib","-Lnative="+str(work),src,
+        "-o",work/"libdelivery_k.rlib",cwd=rust)
+    env=dict(os.environ, RUSTC_WORKSPACE_WRAPPER=str(Path(__file__).parent/"wrapper.py"),
+             RUSTDOCFLAGS=f"-Ldependency={work} --extern delivery_k={work}/libdelivery_k.rlib", DELIVERY_LIB=str(work),RUST_TEST_THREADS="3")
+    result=run("cargo","test","--offline","--locked","-p","exact-delivery","-p","exact-apple-delivery",
+               "--","--nocapture",env=env,cwd=dst)
+    result+="\n"
+    (work/"integrated.log").write_text(result)
+    sums = re.findall(r"^test result: ok. (\d+) passed; 0 failed; (\d+) ignored; 0 measured; 0 filtered out;",result,re.M)
+    return dict(passed=sum(int(a) for a,b in sums), ignored=sum(int(b) for a,b in sums),
+                fixture_skips=3 if not env.get("EXACT_CLEAN_MACHINE_VECTORS") else 0,
+                overlay=True,crate_complete=False)

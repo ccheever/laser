@@ -59,6 +59,9 @@ def check(name, sources):
     checks = vectors.splitlines()
     tests = "".join(f"\n@export_abi\npub fn test_del_{name}_{i}() -> bool:\n  facets no_gc, fuel\n  return {expr}\n"
                     for i, expr in enumerate(checks))
+    helpers = root / "oracle" / (name+".lsrk")
+    if helpers.exists():
+        tests = "\n"+helpers.read_text()+tests
     suite = work / (name+"_suite.lsrk")
     suite.write_text(raw+tests)
     verdict = json.loads(run(laser, "test", suite, "--json"))
@@ -85,7 +88,7 @@ def check(name, sources):
           "vectors", len(checks), "mutants", len(diff["rejected"]), flush=True)
 
 
-modules = {"faults": ["faults"]}
+modules = {"faults": ["faults"], "evolution":["wire","evolution"]}
 artifacts = run("cargo", "build", "--release", "--offline", "--locked",
                 "--message-format=json", "-p", "exact-delivery", cwd=rust)
 deps = work / "deps"
@@ -102,9 +105,20 @@ if entry == ["bench"]:
                env=dict(os.environ,BINDINGS=str(work / "faults.rs")))
     print(run(work / "bench"),end="")
 else:
-    compile_rs("vectors")
-    for name in entry or modules:
+    cases = (rust / "delivery/tests/evolution.rs").read_text()
+    names = re.findall(r"#\[test\]\s+fn (\w+)",cases)
+    calls = "".join(name+"();" for name in names)
+    cases = cases.replace("#[test]", "").replace("check_beta_ota_evolution(", "super::beta(").replace("check_ga_ota_evolution(", "super::ga(").replace("SafeModeRefusal::check_embedded(", "super::safe(")
+    (work / "evo.rs").write_text(cases+"\npub fn run_all(){"+calls+"}\n")
+    compile_rs("vectors",env=dict(os.environ,EVOLUTION_CASES=str(work / "evo.rs")))
+    for name in ([] if entry==["integrate"] else entry or modules):
         check(name,modules[name])
+    if not entry or entry==["integrate"]:
+        sys.path.insert(0,str(root / "oracle/adapter"))
+        from integrate import tests
+        commands=evidence["rung3"]["commands"]=[]
+        evidence["rung3"].update(tests(run,work,rust,modules))
+        print("hybrid tests",evidence["rung3"],flush=True)
     assert evidence["compiler_pin"] == pin.read_text().strip()
     if not entry:
         Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

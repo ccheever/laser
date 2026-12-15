@@ -1,3 +1,5 @@
+mod packet { include!("adapter/packet.rs"); }
+mod evolution;
 use std::fmt::Write as _;
 use std::fs;
 
@@ -34,6 +36,7 @@ fn tags() {
 fn main() {
     match std::env::args().nth(1).unwrap().as_str() {
         "faults" => tags(),
+        "evolution" => evolution::replay(),
         _ => panic!(),
     }
 }

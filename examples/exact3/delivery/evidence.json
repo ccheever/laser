@@ -1,6 +1,6 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "modules": {
     "faults": {
@@ -43,11 +43,80 @@
         "vectors_sha256": "fe6a5eaabff54afa36ef6a01bf16388bb67d62698b48bdffd191fab0cf0cb406",
         "wasm32": 33
       }
+    },
+    "evolution": {
+      "rung1": {
+        "commands": [
+          "$LASER verify $LANE_ROOT/scratch/delivery/evolution.lsrk --lean --json",
+          "$LASER build $LANE_ROOT/scratch/delivery/evolution.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/delivery --static-lib $LANE_ROOT/scratch/delivery/libevolution.a"
+        ],
+        "approved": 95,
+        "residual": 70,
+        "sha256": "cd390f5d164bb6876adb9d592f851028fe2838a64adbe8090e899cc43a50f785"
+      },
+      "rung2": {
+        "commands": [
+          "$LANE_ROOT/scratch/delivery/vectors evolution",
+          "$LASER test $LANE_ROOT/scratch/delivery/evolution_suite.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER build $LANE_ROOT/scratch/delivery/evolution_suite.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/delivery/evolution.wasm",
+          "node oracle/wasm.js $LANE_ROOT/scratch/delivery/evolution.wasm"
+        ],
+        "rejected": [
+          [
+            "lo>=1",
+            "lo>=0",
+            7
+          ],
+          [
+            "if beta and",
+            "if false and",
+            2
+          ],
+          [
+            "if r==0 or staged==0: return r",
+            "if r==0 or staged==0: return 0",
+            12
+          ],
+          [
+            "(~admitted[i])",
+            "(admitted[i])",
+            6
+          ],
+          [
+            "disk<=hi",
+            "disk<hi",
+            1
+          ]
+        ],
+        "tests": 44,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "vectors_sha256": "cca948e1ddd8f65e69c3992ae6d24397933d367fb118c9184c9034a3caee966d",
+        "wasm32": 44
+      }
     }
   },
   "setup": [
     "cargo build --release --offline --locked --message-format=json -p exact-delivery",
     "rustc --edition=2021 -Cpanic=abort -Copt-level=3 -Ldependency=$LANE_ROOT/scratch/delivery/deps --extern exact_delivery=$LANE_ROOT/scratch/target/release/libexact_delivery.rlib $LANE_ROOT/laser/examples/exact3/delivery/oracle/vectors.rs -o $LANE_ROOT/scratch/delivery/vectors"
   ],
-  "rung3": {}
+  "rung3": {
+    "commands": [
+      "rustc --edition=2021 --crate-type=rlib -Lnative=$LANE_ROOT/scratch/delivery $LANE_ROOT/scratch/delivery/delivery_k.rs -o $LANE_ROOT/scratch/delivery/libdelivery_k.rlib",
+      "cargo test --offline --locked -p exact-delivery -p exact-apple-delivery -- --nocapture"
+    ],
+    "passed": 126,
+    "ignored": 1,
+    "fixture_skips": 3,
+    "overlay": true,
+    "crate_complete": false
+  }
 }
