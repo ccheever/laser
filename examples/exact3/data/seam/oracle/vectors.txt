@@ -996,7 +996,7 @@ seam_store_presence_message(name: b"key",locked: false,edit dst: buf.as_mut_slic
 seam_store_presence_locked(granted: true,occ: 4)==true
 seam_store_presence_locked(granted: true,occ: 2)==false
 seam_store_presence_locked(granted: false,occ: 0)==false
-seam_store_presence_take(present: false,name: b"key",edit dst: buf.as_mut_slice())==SEAM_NONE
+seam_store_presence_take(present: true,name: b"key",edit dst: buf.as_mut_slice())==3 and gr_eq(a: buf.as_slice().take(3),b: b"key")
 seam_store_presence_take(present: false,name: b"key",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_test_store(spec: b"secret.keep token",name: b"token",value: b"",arg: 0,op: 1,capable: false,expected: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x01\x05\x03\x00\x03\x00\x00\x01\x01\x05\x03\x00\x03\x00\x00\x00\x00\x05\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00")
 seam_test_store(spec: b"secret.keep token",name: b"token",value: b"",arg: 0,op: 1,capable: true,expected: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x01\x05\x03\x00\x03\x00\x00\x01\x01\x05\x03\x00\x03\x00\x00\x00\x00\x05\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00")
@@ -1282,6 +1282,40 @@ seam_source_native_handler(own: 1,hosted: 2)==1
 seam_test_failure(message: b"",code: 6,n: 0,reason: 0)
 seam_test_failure(message: b"hi",code: 6,n: 2,reason: 0)
 seam_test_failure(message: b"\xc3\xa9\x0a",code: 6,n: 3,reason: 0)
+seam_test_auth_next(query: b"",i: 0,name: b"",text: b"",found: false)
+seam_test_auth_next(query: b"&&",i: 0,name: b"",text: b"",found: false)
+seam_test_auth_next(query: b"&&a%2Bb=%FF&b&c=+&=k&z=x=y&&",i: 0,name: b"a+b",text: b"\xef\xbf\xbd",found: true)
+seam_test_auth_next(query: b"&&a%2Bb=%FF&b&c=+&=k&z=x=y&&",i: 1,name: b"b",text: b"",found: true)
+seam_test_auth_next(query: b"&&a%2Bb=%FF&b&c=+&=k&z=x=y&&",i: 2,name: b"c",text: b" ",found: true)
+seam_test_auth_next(query: b"&&a%2Bb=%FF&b&c=+&=k&z=x=y&&",i: 3,name: b"",text: b"k",found: true)
+seam_test_auth_next(query: b"&&a%2Bb=%FF&b&c=+&=k&z=x=y&&",i: 4,name: b"z",text: b"x=y",found: true)
+seam_test_auth_next(query: b"&&a%2Bb=%FF&b&c=+&=k&z=x=y&&",i: 5,name: b"",text: b"",found: false)
+seam_test_auth_next(query: b"a=%F0%90%80%8a",i: 0,name: b"a",text: b"\xf0\x90\x80\x8a",found: true)
+seam_test_auth_next(query: b"a=%F0%90%80%8a",i: 1,name: b"",text: b"",found: false)
+seam_test_auth_callback(spec: b"",i: 0,expected: 0,word: b"")
+seam_test_auth_callback(spec: b"auth.callback x:/cb",i: 0,expected: 14,word: b"x:/cb")
+seam_test_auth_callback(spec: b"auth.callback x:/cb",i: 19,expected: 0,word: b"")
+seam_test_auth_callback(spec: b"other\x0a auth.callback  a:/cb \x0a auth.callback b:/path\x0d\x0afoo",i: 0,expected: 22,word: b"a:/cb")
+seam_test_auth_callback(spec: b"other\x0a auth.callback  a:/cb \x0a auth.callback b:/path\x0d\x0afoo",i: 27,expected: 44,word: b"b:/path")
+seam_test_auth_callback(spec: b"other\x0a auth.callback  a:/cb \x0a auth.callback b:/path\x0d\x0afoo",i: 51,expected: 0,word: b"")
+seam_auth_scheme(s: b"app",edit dst: buf.as_mut_slice())==3 and gr_eq(a: buf.as_slice().take(3),b: b"app")
+seam_auth_authority(scheme: b"app",authority: b"",present: false,edit dst: buf.as_mut_slice())==SEAM_NONE
+seam_test_auth_admit(grant: b"https://here.example",origin: b"")==false
+seam_test_auth_admit(grant: b"https:",origin: b"")==false
+seam_test_auth_admit(grant: b"http://localhost:3000",origin: b"")==false
+seam_test_auth_admit(grant: b"bad",origin: b"")==false
+seam_auth_scheme(s: b"HTTPS",edit dst: buf.as_mut_slice())==5 and gr_eq(a: buf.as_slice().take(5),b: b"https")
+seam_auth_authority(scheme: b"https",authority: b"Me@HERE.Example",present: true,edit dst: buf.as_mut_slice())==20 and gr_eq(a: buf.as_slice().take(20),b: b"https://here.example")
+seam_test_auth_admit(grant: b"https://here.example",origin: b"https://here.example")==true
+seam_test_auth_admit(grant: b"https:",origin: b"https://here.example")==true
+seam_test_auth_admit(grant: b"http://localhost:3000",origin: b"https://here.example")==false
+seam_test_auth_admit(grant: b"bad",origin: b"https://here.example")==false
+seam_auth_scheme(s: b"http",edit dst: buf.as_mut_slice())==4 and gr_eq(a: buf.as_slice().take(4),b: b"http")
+seam_auth_authority(scheme: b"http",authority: b"a:b@user@localhost:3000",present: true,edit dst: buf.as_mut_slice())==21 and gr_eq(a: buf.as_slice().take(21),b: b"http://localhost:3000")
+seam_test_auth_admit(grant: b"https://here.example",origin: b"http://localhost:3000")==false
+seam_test_auth_admit(grant: b"https:",origin: b"http://localhost:3000")==false
+seam_test_auth_admit(grant: b"http://localhost:3000",origin: b"http://localhost:3000")==true
+seam_test_auth_admit(grant: b"bad",origin: b"http://localhost:3000")==false
 seam_test_auth(op: 0,s: b"",b: b"",c: b"",d: b"",e: b"",x: false,y: false,edit dst: buf.as_mut_slice())==0 and gr_eq(a: buf.as_slice().take(0),b: b"")
 seam_test_auth(op: 0,s: b"a+b%20",b: b"",c: b"",d: b"",e: b"",x: false,y: false,edit dst: buf.as_mut_slice())==4 and gr_eq(a: buf.as_slice().take(4),b: b"a b ")
 seam_test_auth(op: 0,s: b"%ff%00",b: b"",c: b"",d: b"",e: b"",x: false,y: false,edit dst: buf.as_mut_slice())==4 and gr_eq(a: buf.as_slice().take(4),b: b"\xef\xbf\xbd\x00")

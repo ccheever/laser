@@ -449,3 +449,12 @@ snapshot inclusion decision. K issues marker and write receipts against
 the surrounding store, including whether an optional backend copy is
 needed. The integrated collector with 177 replacements matched 1,696
 records. Full Store retention and checkpoint storage are separate work.
+
+### Authentication
+
+The refreshed grants vendor supplies origin processing. The adapter
+calls K for URL scheme and authority, query iteration, callback selection
+and origin admission. Only the environment reads and materialization of
+borrowed fields stay on the host. The truncation guard and a cursor test
+address nontermination observed in mutated programs. Neither hang was
+observed in the unchanged implementation.

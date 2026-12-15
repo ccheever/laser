@@ -546,3 +546,33 @@ fn seam_test_presence_select(name: Slice[u8],selected: bool) -> bool:
 	var ends: FixedArray[u32,1]=fixed_new()
 	ends[0]=5
 	return (seam_store_presence_select(mode: 3,name:,names: b"token",ends: ends.as_slice())==1)==selected
+
+fn seam_test_auth_callback(spec: Slice[u8],i,expected: u32,word: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var cursor: FixedArray[u32,1]=fixed_new()
+	cursor[0]=i
+	let v=seam_auth_callback(grants: spec,edit cursor: cursor.as_mut_slice())
+	if v==0: return expected==0
+	return as_u32(v>>32)==expected and gr_eq(a: spec.tail(expected).take(as_u32(v)),b: word)
+
+fn seam_test_auth_next(query: Slice[u8],i: u32,name,text: Slice[u8],found: bool) -> bool:
+	facets no_gc, fuel
+	var cursor: FixedArray[u32,1]=fixed_new()
+	var tmp: FixedArray[u8,128]=fixed_new()
+	var k: FixedArray[u8,128]=fixed_new()
+	var v: FixedArray[u8,128]=fixed_new()
+	var pair: u64=0
+	for j in 0..<i+1:
+		pair=seam_auth_next(query:,edit cursor: cursor.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit key: k.as_mut_slice(),edit value: v.as_mut_slice())
+	if not found: return pair==18446744073709551615
+	if pair>=18446744073709551614: return false
+	return gr_eq(a: k.as_slice().take(as_u32(pair>>32)),b: name) and gr_eq(a: v.as_slice().take(as_u32(pair)),b: text)
+
+fn seam_test_auth_admit(grant,origin: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var spec: FixedArray[u8,256]=fixed_new()
+	var host: FixedArray[u8,256]=fixed_new()
+	var t: FixedArray[u8,256]=fixed_new()
+	var tmp: FixedArray[u8,256]=fixed_new()
+	var error: FixedArray[u8,256]=fixed_new()
+	return seam_auth_admits(grant:,origin:,edit spec: spec.as_mut_slice(),edit host: host.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit error: error.as_mut_slice())

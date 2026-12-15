@@ -209,7 +209,7 @@ pub fn harvest() {
         let occ=vault.occupancy(k).map_or(0,|o|o as u32+1);
         println!("seam_store_presence_locked(granted: {},occ: {occ})=={}",k!="other",vault.locked(k));
     }
-    let _=vault.read("key");
+    let _=vault.get("key");
     for _ in 0..2 {
         let latch=vault.take_locked_read();
         let call=format!("seam_store_presence_take(present: {},name: {},edit dst: buf.as_mut_slice())",latch.is_some(),lit("key"));

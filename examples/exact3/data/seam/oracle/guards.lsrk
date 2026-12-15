@@ -360,3 +360,41 @@ fn seam_guard_presence_adopt() -> bool:
 	var ends: FixedArray[u32,1]=fixed_new()
 	ends[0]=5
 	return seam_store_presence_select(mode: 0,name: b"other",names: b"token",ends: ends.as_slice())==SEAM_NONE
+
+fn seam_guard_auth_variables() -> bool:
+	facets no_gc, fuel
+	var text: FixedArray[u8,18]=fixed_new()
+	if seam_auth_variable(agent: true,edit dst: text.as_mut_slice())!=11 or not gr_eq(a: text.as_slice().take(11),b: b"EXACT_AGENT"): return false
+	if seam_auth_variable(agent: false,edit dst: text.as_mut_slice())!=18 or not gr_eq(a: text.as_slice(),b: b"EXACT_AUTH_FIXTURE"): return false
+	return true
+
+fn seam_guard_auth_lossy() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,2]=fixed_new()
+	var scratch: FixedArray[u8,9]=fixed_new()
+	if seam_auth_decode(s: b"%F0%90%80",edit tmp: scratch.as_mut_slice(),edit dst: dst.as_mut_slice())!=SEAM_NONE: return false
+	return seam_auth_decode(s: b"%20",edit tmp: scratch.as_mut_slice(),edit dst: dst.as_mut_slice())==1 and dst[0]==32
+
+fn seam_guard_auth_capacity() -> bool:
+	facets no_gc, fuel
+	var scratch: FixedArray[u8,64]=fixed_new()
+	var a: FixedArray[u8,2]=fixed_new()
+	var b: FixedArray[u8,2]=fixed_new()
+	var c: FixedArray[u8,2]=fixed_new()
+	var d: FixedArray[u8,2]=fixed_new()
+	var f: FixedArray[u32,4]=fixed_new()
+	if seam_auth_decode(s: b"abc",edit tmp: a.as_mut_slice(),edit dst: scratch.as_mut_slice())!=SEAM_NONE: return false
+	if seam_auth_load(s: b"{}",edit url: a.as_mut_slice(),edit cb: b.as_mut_slice(),edit state: c.as_mut_slice(),edit message: d.as_mut_slice(),edit fields: f.as_mut_slice(),edit dst: scratch.as_mut_slice())!=SEAM_NONE: return false
+	let first=seam_auth_carrier(spec: b"auth.callback https://app.test/cb",web: b"",browser: false,edit dst: scratch.as_mut_slice())
+	if first!=19 or not gr_eq(a: scratch.as_slice().take(first),b: b"https://app.test/cb"): return false
+	let web=seam_auth_carrier(spec: b"",web: b"///",browser: true,edit dst: scratch.as_mut_slice())
+	return web==SEAM_WEB_CALLBACK.len and gr_eq(a: scratch.as_slice().take(web),b: SEAM_WEB_CALLBACK)
+
+fn seam_guard_auth_progress() -> bool:
+	facets no_gc, fuel
+	var pos: FixedArray[u32,1]=fixed_new()
+	var k: FixedArray[u8,4]=fixed_new()
+	var v: FixedArray[u8,4]=fixed_new()
+	var tmp: FixedArray[u8,4]=fixed_new()
+	let n=seam_auth_next(query: b"a&",edit cursor: pos.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit key: k.as_mut_slice(),edit value: v.as_mut_slice())
+	return n==4294967296 and pos[0]==2
