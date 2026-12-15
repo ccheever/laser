@@ -1,0 +1,35 @@
+// The read image supports Rust borrows and cloning. Only this arena accepts
+// writes. The caller drops the session after a failed initialization.
+fn fx_image(h: Arena[u32], edit image: Slice[u32]) -> bool:
+	if image.len!=h.len: return false
+	for i in 0..<image.len:
+		image[i]=h[i]
+	return true
+
+owner FxStore:
+	data: Arena[u32]=arena_new(0)
+
+	fn create_history(life, depth, points, spacing: u32, edit image: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		let n=fx_words(life:, depth:, points:, spacing: f32_from_bits(spacing))
+		if n==0 or n!=image.len or data.len!=0: return false
+		for i in 0..<n:
+			if not data.push(0):
+				while data.len>0:
+					data.pop()
+				return false
+		if not fx_setup(edit h: data, life:, depth:, points:, spacing: f32_from_bits(spacing)): return false
+		return fx_image(h: data, edit image:)
+
+	fn copy_history(src: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		if src.len!=data.len: return false
+		for i in 0..<src.len:
+			data[i]=src[i]
+		return true
+
+	fn change(op: u32, tick: u64, density: u32, broke: bool, src: Slice[u32], edit dst: Slice[u32], edit image: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		let result=fx_change(edit h: data, op:, tick:, density:, broke:, src:, edit dst:)
+		let _=fx_image(h: data, edit image:)
+		return result
