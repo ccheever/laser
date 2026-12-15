@@ -240,12 +240,12 @@ pub fn test_gc_delivery_stop_on_error() -> bool:
 	let array=gd_shape_decode(src: b"\x0d\x02\x00\x00\x00\x00", edit nodes: nodes.as_mut_slice())
 	if array.code!=0: return false
 	var r=gd_reader()
-	if gc_delivery_fields(edit r:, src: b"\x02", nodes: nodes.as_slice()): return false
+	if gc_delivery_fields(edit r:, src: b"\x02", edit nodes: nodes.as_mut_slice()): return false
 	if r.code!=2 or r.at!=0 or r.why!=1 or r.steps!=2: return false
 	let opts=gd_shape_decode(src: b"\x0d\x02\x00\x00\x00\x0e\x01", edit nodes: nodes.as_mut_slice())
 	if opts.code!=0: return false
 	r=gd_reader()
-	if gc_delivery_fields(edit r:, src: b"\x02", nodes: nodes.as_slice()): return false
+	if gc_delivery_fields(edit r:, src: b"\x02", edit nodes: nodes.as_mut_slice()): return false
 	if r.code!=2 or r.at!=0 or r.why!=1 or r.steps!=2: return false
 	var stream: FixedArray[u8, 16]=fixed_new()
 	var rows: FixedArray[u32, 2]=fixed_new()

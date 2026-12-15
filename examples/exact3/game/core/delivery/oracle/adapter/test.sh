@@ -23,6 +23,7 @@ for package in exact-game-core exact-game-drift; do
     }
     grep '^test result:' "$out/$package.log"
 done
+cp "$d/oracle/deep.rs" core/examples/
 cp "$d/oracle/adapter/probe.rs" core/examples/gc_delivery_probe.rs
 cargo run --offline --locked -p exact-game-core --example gc_delivery_probe | tee "$out/probe.log"
 bash "$d/oracle/fixtures.sh" "$out" integrated

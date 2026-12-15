@@ -1,17 +1,45 @@
+// This is a typed declaration, not an untrusted saved Shape. Reuse the
+// data grammar one node at a time without its wire nesting limit.
+// Word 7 holds pending children until the subtree closes, then its cap.
+fn gc_delivery_declaration(src: Slice[u8], edit nodes: Slice[u64]) -> GDReader:
+	facets fuel
+	var r=gd_reader()
+	var parent=GD_NONE
+	var p: u32=0
+	while true:
+		let count=gd_schema_node(edit r:, src:, edit nodes:, p:, parent:, depth: 0)
+		if r.code!=0: return r
+		var q=p
+		p+=8
+		if count!=0:
+			nodes[q+7]=as_u64(count)
+			parent=q
+			continue
+		while true:
+			nodes[q+4]=as_u64(p)
+			let least=gd_least(nodes:, p: q)
+			nodes[q+5]=least
+			if parent==GD_NONE: return r
+			let left=nodes[parent+7]-1
+			if left!=0:
+				nodes[parent+7]=left
+				break
+			q=parent
+			nodes[q+7]=as_u64(GD_NONE)
+			parent=as_u32(nodes[q+6])
+	return r
+
 // A typed Data read checks a variable count before touching any element.
 // An array has no count prefix. Read it in field order so an invalid
 // first field wins over a later truncation. gd_skip's aggregate size
 // preflight is for schema traversal, which has different errors.
-fn gc_delivery_fields(edit r: GDReader, src: Slice[u8], nodes: Slice[u64]) -> bool:
+fn gc_delivery_fields(edit r: GDReader, src: Slice[u8], edit nodes: Slice[u64]) -> bool:
 	facets fuel
-	var stack: FixedArray[u32, 195]=fixed_new()
-	var sp: u32=0
 	var p: u32=0
 	while true:
 		r.steps+=1
 		let kind=as_u32(nodes[p])
 		var n: u32=0
-		var fields: u32=0
 		if kind<11:
 			if not gd_leaf(edit r:, src:, kind:): return false
 		else if kind==11:
@@ -37,23 +65,29 @@ fn gc_delivery_fields(edit r: GDReader, src: Slice[u8], nodes: Slice[u64]) -> bo
 				p=gd_variant(edit r:, src:, nodes:, p:)
 				if r.code!=0: return false
 			n=as_u32(nodes[p+2])
-			fields=1
 		if r.code!=0: return false
 		if n>0:
-			stack[sp]=p+8
-			stack[sp+1]=n
-			stack[sp+2]=fields
-			sp+=3
-		for j in 0..<66:
-			if sp==0: return true
-			let left=stack.at(sp-2)
-			if left==0:
-				sp-=3
-				continue
-			p=stack.at(sp-3)
-			if stack.at(sp-1)==1: stack[sp-3]=as_u32(nodes[p+4])
-			stack[sp-2]=left-1
-			break
+			// A repeat stores its remaining count above its parent link.
+			// Records and variants advance by subtree end instead.
+			if kind==12 or kind==13:
+				let link=nodes[p+6]
+				nodes[p+6]=link|(as_u64(n-1)<<32)
+			p+=8
+			continue
+		while true:
+			let parent=as_u32(nodes[p+6])
+			if parent==GD_NONE: return true
+			let container=nodes[parent]
+			if container==12 or container==13:
+				let link=nodes[parent+6]
+				if (link>>32)!=0:
+					nodes[parent+6]=link-4294967296
+					break
+			else if container==15 or container==17:
+				if nodes[p+4]<nodes[parent+4]:
+					p=as_u32(nodes[p+4])
+					break
+			p=parent
 	return false
 
 // The caller supplies the declaration (game/data Shape encoding).
@@ -61,7 +95,7 @@ fn gc_delivery_fields(edit r: GDReader, src: Slice[u8], nodes: Slice[u64]) -> bo
 // for composite values. Consumers materialize their own typed fields.
 fn gc_delivery_value(shape, payload, caps: Slice[u8], edit nodes: Slice[u64]) -> GDReader:
 	facets fuel
-	var r=gd_shape_decode(src: shape, edit nodes:)
+	var r=gc_delivery_declaration(src: shape, edit nodes:)
 	if not gd_end(edit r:, limit: shape.len): return r
 	// The wire shape omits capacities. A typed declaration supplies one
 	// LE32 per string or sequence in preorder. Empty selects wire defaults.
@@ -81,7 +115,7 @@ fn gc_delivery_value(shape, payload, caps: Slice[u8], edit nodes: Slice[u64]) ->
 		let bits=gd_read(edit r:, src: payload, kind:)
 		r.ty=bits
 	else:
-		let _=gc_delivery_fields(edit r:, src: payload, nodes: nodes.tail(0))
+		let _=gc_delivery_fields(edit r:, src: payload, edit nodes:)
 	if gd_end(edit r:, limit: payload.len): r.written=r.pos
 	return r
 

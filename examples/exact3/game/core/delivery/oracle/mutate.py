@@ -67,7 +67,7 @@ source = Path('delivery.lsrk').read_text()
 tests = Path('replay.lsrk').read_text().split(source, 1)[1]
 tests = re.sub(r'pub fn test_gc_delivery_seed_[1-5]\(\) -> bool:\n[^\n]+\n', '', tests)
 g = Path(__file__).resolve().parents[2]
-prelude = ''.join((g / p).read_text() for p in (g / 'base/join').read_text().splitlines()[:3])
+prelude = ''.join((g / p).read_text() for p in (g / 'base/join').read_text().splitlines())
 code = source[source.index('record GcDeliveryName:'):]
 for name, old, new in edits:
     assert code.count(old) == 1, (name, old, code.count(old))

@@ -85,3 +85,11 @@ pub fn test_gc_delivery_hostile_header() -> bool:
 	var dst: FixedArray[u8, 4]=fixed_new()
 	let bad=gc_section_append(src: hostile, edit store: dst.as_mut_slice(), used: 0, decode: true)
 	return bad.status==GC_BLOCK_INVALID and bad.at==4 and bad.length==0
+
+pub fn test_gc_delivery_loan_bounds() -> bool:
+	if gc_delivery_loan(src: b"\xff\xff\x0f\x00", decode: true, retry: false)!=1048575: return false
+	if gc_delivery_loan(src: b"\x00\x00\x10\x00", decode: true, retry: false)!=1048576: return false
+	if gc_delivery_loan(src: b"\x01\x00\x10\x00", decode: true, retry: false)!=1048576: return false
+	if gc_delivery_loan(src: b"\x01\x00\x10\x00", decode: true, retry: true)!=1048577: return false
+	if gc_delivery_loan(src: b"\x01\x00\x00\x10", decode: true, retry: false)!=0: return false
+	return gc_delivery_loan(src: b"\x00\x00\x00\x10", decode: true, retry: true)==268435456

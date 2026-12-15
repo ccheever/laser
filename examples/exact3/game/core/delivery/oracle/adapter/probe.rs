@@ -4,6 +4,8 @@ use exact_game_core::{data, Cue, CueKey, CueKind, Data, Message, Tick};
 use std::fmt::Debug;
 use std::hint::black_box;
 
+include!("deep.rs");
+
 fn compare<T: Data + Debug + PartialEq>(payload: &[u8]) {
     let want = data::decode::<T>(payload);
     let msg = Message { tick: Tick(5), topic: "t".into(), payload: payload.into() };
@@ -13,11 +15,13 @@ fn compare<T: Data + Debug + PartialEq>(payload: &[u8]) {
     };
     assert_eq!(msg.value::<T>(), want);
     assert_eq!(cue.value::<T>(), want);
+    println!("matched message and cue {}", std::any::type_name::<T>());
 }
 
 fn main() {
     const NAME: CueKind = CueKind::named("鐘\0🎵");
     assert_eq!(CueKind::named(black_box(NAME.name)), NAME);
+    println!("matched runtime name");
     compare::<[bool; 3]>(&[2]);
     compare::<Vec<u8>>(&[2, 0, 0, 0, 1]);
     compare::<Vec<u32>>(&[1, 0, 0, 0, 42]);
@@ -31,5 +35,9 @@ fn main() {
     compare::<data::Seq<(), 2>>(&[2, 0, 0, 0]);
     compare::<data::Str<1>>(&[2, 0, 0, 0, 65, 66]);
     compare::<Vec<data::Str<0>>>(&[1, 0, 0, 0, 1, 0, 0, 0, 65]);
-    println!("27 public runtime comparisons passed");
+    compare::<O64<u8>>(&[0]);
+    compare::<O65<u8>>(&[0]);
+    compare::<O65<u8>>(&[&[1u8; 65][..], &[42]].concat());
+    compare::<O65<u8>>(&[1; 65]);
+    compare::<O65<u8>>(&[&[1u8; 64][..], &[2]].concat());
 }
