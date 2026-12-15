@@ -6,3 +6,7 @@ map.lsrk	return false to true on retain index inconsistency	Unreachable on a val
 projection.lsrk	row==0 to != in flat	Every initialized cursor in row word 9 is zero or one. The other disjunct is always true. Schema 1 errors still use the root span.
 encode.lsrk	size<0 to <=0 or false at scalar render	Only validated scalars reach the inline renderer. All produce positive lengths even with empty output windows.
 encode.lsrk	next<0 to <=0 after positive scalar length in either writer	For legal scalars the accumulated length increases by at least one byte. Negative results indicate invalid fields. Zero is unreachable. The factored position predicate now tests zero explicitly.
+reader.lsrk	n4-ext-aot remove tag==6 in bt_extension	Removed dead branch. Both callers have already routed tag 6 to the last array-of-tables child before reporting conflicts.
+reader.lsrk	first<s.len to <= in bt_decimal_error	bt_number returns on an empty or sign-only token before calling bt_fraction. The first digit position is always inside the token.
+reader.lsrk	parent>=events.len to > in base_toml_get	At equality the next guard finds zero words left and returns 0 before indexing.
+reader.lsrk	result<0 to <= in bt_read	bt_parse returns at least 16 words including the root or a negative error. Zero is impossible.

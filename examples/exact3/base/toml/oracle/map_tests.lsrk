@@ -75,3 +75,9 @@ pub fn test_map_bounds() -> bool:
 	if base_toml_retain(edit events: e.as_mut_slice(), text: t.as_slice(), parent: 32, keep: b""): return false
 	if not base_toml_retain(edit events: e.as_mut_slice(), text: t.as_slice(), parent: 16, keep: b"\x00"): return false
 	return e[24]==0 and e[26]==0
+
+pub fn test_map_boolean_limit() -> bool:
+	var e: FixedArray[u32, 16]=fixed_new()
+	var err: FixedArray[u8, 16]=fixed_new()
+	if base_toml_new(edit events: e.as_mut_slice(), text: b"", node: 0, key: 0, size: 0, kind: 9, low: 1, high: 0, edit error: err.as_mut_slice())!=16: return false
+	return base_toml_new(edit events: e.as_mut_slice(), text: b"", node: 0, key: 0, size: 0, kind: 9, low: 2, high: 0, edit error: err.as_mut_slice())==0 and e[8]==1

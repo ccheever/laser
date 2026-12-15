@@ -12,3 +12,4 @@ map-parent	if old!=0:	if true:
 map-inline	if events[parent]>4:	if events[parent]>=4:
 map-length	keep.len!=events[parent+8]	keep.len==events[parent+8]
 map-root	tag==1: dst[6]=0	tag==1: dst[6]=1
+n12-map-bool	kind==9 and low>1	kind==9 and low>2

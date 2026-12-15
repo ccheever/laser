@@ -228,6 +228,11 @@ fn main() {
         }
         return;
     }
+    let mut root = [0; 16];
+    assert_eq!(k::base_toml_sorted(b"", &mut root, &mut []).unwrap(), 16);
+    for (id, expected) in [(12, 10), (13, 0)] {
+        assert_eq!(k::base_toml_project(b"", &root, b"", id, &mut [0; 10], &mut [0; 512]).unwrap(), expected);
+    }
     for (id, s) in cases() {
         check(id, &s);
     }
