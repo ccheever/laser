@@ -219,3 +219,95 @@ pub fn test_counter_limits() -> bool:
 	if med_step(tag: 3, name: b"pcmTap", id: 0, now: 0, target: b"ios", session: full, durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())!=4294967292: return false
 	let reversed=b"{\"pendingGap\":{\"first\":2,\"last\":1}}"
 	return med_step(tag: 3, name: b"pcmTap", id: 0, now: 0, target: b"ios", session: reversed, durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())==4294967291
+
+pub fn test_media_labels() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if med_text(code: 0, arg: b"x", edit dst: dst.as_mut_slice())!=19: return false
+	if not dst.as_slice().eq_at(0,b"startAudioRecording"): return false
+	if med_text(code: 1, arg: b"x", edit dst: dst.as_mut_slice())!=18: return false
+	if not dst.as_slice().eq_at(0,b"stopAudioRecording"): return false
+	if med_text(code: 2, arg: b"x", edit dst: dst.as_mut_slice())!=9: return false
+	if not dst.as_slice().eq_at(0,b"takePhoto"): return false
+	if med_text(code: 5, arg: b"x", edit dst: dst.as_mut_slice())!=40: return false
+	if not dst.as_slice().eq_at(0,b"no platform audio recording bridge bound"): return false
+	if med_text(code: 6, arg: b"x", edit dst: dst.as_mut_slice())!=39: return false
+	if not dst.as_slice().eq_at(0,b"no platform camera capture bridge bound"): return false
+	if med_text(code: 10, arg: b"x", edit dst: dst.as_mut_slice())!=10: return false
+	if not dst.as_slice().eq_at(0,b"microphone"): return false
+	if med_text(code: 11, arg: b"x", edit dst: dst.as_mut_slice())!=6: return false
+	if not dst.as_slice().eq_at(0,b"camera"): return false
+	if med_text(code: 12, arg: b"x", edit dst: dst.as_mut_slice())!=16: return false
+	if not dst.as_slice().eq_at(0,b"AlreadyRecording"): return false
+	if med_text(code: 13, arg: b"x", edit dst: dst.as_mut_slice())!=11: return false
+	if not dst.as_slice().eq_at(0,b"Unavailable"): return false
+	if med_text(code: 14, arg: b"x", edit dst: dst.as_mut_slice())!=12: return false
+	if not dst.as_slice().eq_at(0,b"NotRecording"): return false
+	if med_text(code: 15, arg: b"x", edit dst: dst.as_mut_slice())!=16: return false
+	if not dst.as_slice().eq_at(0,b"DurationExceeded"): return false
+	if med_text(code: 16, arg: b"x", edit dst: dst.as_mut_slice())!=17: return false
+	if not dst.as_slice().eq_at(0,b"CameraUnavailable"): return false
+	if med_text(code: 17, arg: b"x", edit dst: dst.as_mut_slice())!=10: return false
+	if not dst.as_slice().eq_at(0,b"MediaError"): return false
+	if med_text(code: 20, arg: b"x", edit dst: dst.as_mut_slice())!=33: return false
+	if not dst.as_slice().eq_at(0,b"capture exceeds 67108864 byte cap"): return false
+	if med_text(code: 21, arg: b"x", edit dst: dst.as_mut_slice())!=57: return false
+	if not dst.as_slice().eq_at(0,b"failed to allocate unique capture temp file after retries"): return false
+	if med_text(code: 22, arg: b"x", edit dst: dst.as_mut_slice())!=41: return false
+	if not dst.as_slice().eq_at(0,b"audio recording already active in session"): return false
+	if med_text(code: 23, arg: b"x", edit dst: dst.as_mut_slice())!=36: return false
+	if not dst.as_slice().eq_at(0,b"no active audio recording in session"): return false
+	if med_text(code: 24, arg: b"x", edit dst: dst.as_mut_slice())!=16: return false
+	if not dst.as_slice().eq_at(0,b"doc:/1/photo.jpg"): return false
+	if med_text(code: 25, arg: b"x", edit dst: dst.as_mut_slice())!=8: return false
+	if not dst.as_slice().eq_at(0,b"doc:/1/x"): return false
+	if med_text(code: 26, arg: b"x", edit dst: dst.as_mut_slice())!=17: return false
+	if not dst.as_slice().eq_at(0,b"temp dir error: x"): return false
+	if med_text(code: 27, arg: b"x", edit dst: dst.as_mut_slice())!=20: return false
+	if not dst.as_slice().eq_at(0,b"temp create error: x"): return false
+	if med_text(code: 28, arg: b"x", edit dst: dst.as_mut_slice())!=19: return false
+	if not dst.as_slice().eq_at(0,b"temp write error: x"): return false
+	if med_text(code: 29, arg: b"x", edit dst: dst.as_mut_slice())!=1: return false
+	if not dst.as_slice().eq_at(0,b"x"): return false
+	return true
+
+pub fn test_host_refusals() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	var s: FixedArray[u64,3]=fixed_new()
+	var f: FixedArray[u32,3]=fixed_new()
+	if med_filename(prefix: b"\xff", ext: b"", pid: 1, tag: 1, seq: 0, nanos: 0, attempt: 0, a: 0, b: 0, edit dst: dst.as_mut_slice())!=4294967294: return false
+	if med_filename(prefix: b"", ext: b"\xff", pid: 1, tag: 1, seq: 0, nanos: 0, attempt: 0, a: 0, b: 0, edit dst: dst.as_mut_slice())!=4294967294: return false
+	if med_text(code: 0, arg: b"\xff", edit dst: dst.as_mut_slice())!=4294967294: return false
+	if med_file(edit attempt: s.as_mut_slice(), event: 5, size: 0)!=5: return false
+	if med_file(edit attempt: s.as_mut_slice(), event: 9, size: 0)!=8: return false
+	if med_host(edit s: s.as_mut_slice(), event: 4, op: 0, error: 4, now: 1)!=17: return false
+	if med_message(status: 12, detail: b"d", debug_text: b"e", edit dst: dst.as_mut_slice())!=41: return false
+	if med_message(status: 14, detail: b"d", debug_text: b"e", edit dst: dst.as_mut_slice())!=36: return false
+	if med_message(status: 13, detail: b"d", debug_text: b"e", edit dst: dst.as_mut_slice())!=1 or dst[0]!=100: return false
+	if med_request(edit state: s.as_mut_slice(), edit frame: f.as_mut_slice(), op: 6, completion: 0, error: 0, now: 1)!=0: return false
+	if med_request(edit state: s.as_mut_slice().tail_mut(1), edit frame: f.as_mut_slice(), op: 2, completion: 0, error: 0, now: 1)!=0: return false
+	if med_request(edit state: s.as_mut_slice(), edit frame: f.as_mut_slice().tail_mut(1), op: 2, completion: 0, error: 0, now: 1)!=0: return false
+	f[0]=1
+	return med_request(edit state: s.as_mut_slice(), edit frame: f.as_mut_slice(), op: 2, completion: 2, error: 0, now: 1)==9
+
+pub fn test_capture_bounds() -> bool:
+	var s: FixedArray[u64,19]=fixed_new()
+	var dst: FixedArray[u64,16]=fixed_new()
+	if med_capture(edit s: s.as_mut_slice().tail_mut(7), op: 0, now: 1, audio: 0, video: 0, codec: 0)!=5: return false
+	if med_push(edit s: s.as_mut_slice().tail_mut(7), seq: 0, rate: 1, channels: 1, duration: 0, peak: 0)!=5: return false
+	if med_drain(edit s: s.as_mut_slice(), limit: 1, edit dst: dst.as_mut_slice())!=4294967295: return false
+	if med_capture(edit s: s.as_mut_slice(), op: 0, now: 4294967295, audio: 0, video: 0, codec: 0)!=0: return false
+	if med_push(edit s: s.as_mut_slice(), seq: 7, rate: 1, channels: 1, duration: 0, peak: 0)!=0: return false
+	if med_drain(edit s: s.as_mut_slice(), limit: 1, edit dst: dst.as_mut_slice().tail_mut(9))!=4294967295: return false
+	if s[8]!=1 or s[10]!=1: return false
+	if med_drain(edit s: s.as_mut_slice(), limit: 1, edit dst: dst.as_mut_slice().tail_mut(8))!=1: return false
+	if dst[8]!=1 or dst[11]!=7: return false
+	s[6]=4294967296
+	s[7]=0
+	if med_push(edit s: s.as_mut_slice(), seq: 0, rate: 1, channels: 1, duration: 0, peak: 0)!=5: return false
+	s[6]=1
+	s[7]=1
+	if med_push(edit s: s.as_mut_slice(), seq: 0, rate: 1, channels: 1, duration: 0, peak: 0)!=5: return false
+	s[7]=0
+	s[8]=2
+	if med_push(edit s: s.as_mut_slice(), seq: 0, rate: 1, channels: 1, duration: 0, peak: 0)!=5: return false
+	return s[9]==2 and s[10]==2
