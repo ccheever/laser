@@ -1,0 +1,14 @@
+pub fn test_gp_step_loan() -> bool:
+	facets no_gc, fuel
+	var slab: FixedArray[u32,26]=fixed_new()
+	var row: FixedArray[u32,12]=fixed_new()
+	var n: u32=0
+	row[0]=1
+	for i in 0..<2:
+		if not gp_push_step(edit slab: slab.as_mut_slice(),edit count: n,row: row.as_slice()): return false
+	if n!=1 or slab[12]!=2: return false
+	row[0]=2
+	if not gp_push_step(edit slab: slab.as_mut_slice(),edit count: n,row: row.as_slice()): return false
+	row[0]=1
+	if gp_push_step(edit slab: slab.as_mut_slice(),edit count: n,row: row.as_slice()): return false
+	return n==2 and slab[13]==2 and slab[25]==1

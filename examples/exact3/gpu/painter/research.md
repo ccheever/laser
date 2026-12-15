@@ -342,3 +342,11 @@ The K index points to a parallel completion array. The bitmap belongs to
 the open rasterizer. K commits negative, empty and drawable outcomes and
 refuses double completions. A second lookup of a missing glyph stays
 negative. The adapter only converts keys and performs requested calls.
+
+### Encoder buffers
+
+The driver owns the live prefix of the caller's step slab. It combines
+adjacent draws, handles copy and blur barriers and refuses short buffers
+before publishing. Instance, coverage and uniform uploads all use gp_bytes
+to populate caller-provided storage. The typed Step conversion supplies
+device requests with the original Rust types.
