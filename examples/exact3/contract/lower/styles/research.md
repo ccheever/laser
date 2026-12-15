@@ -579,3 +579,9 @@ and constructing expressions remain in Rust.
 
 The focused suite passed 62 three-arm tests including private probes.
 The style library built with 3,251 of 5,237 sites approved by Lean.
+
+All 28 targeted mutations at indices 268 through 295 were refused on
+the projection checkpoint. The first 48 inputs of each family caught
+22. Two edits first failed with inputs 48 through 239. Four needed
+later windows. The replay in evidence.json records the actual test
+names, with local numbers starting at zero for this batch.
