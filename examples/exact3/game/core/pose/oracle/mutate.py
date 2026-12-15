@@ -2,6 +2,9 @@
 import os, json, subprocess
 from pathlib import Path
 edits = [
+    ('nan-max','if b>a or a!=a: return b','if b>a: return b'),
+    ('origin-threshold','let tiny: f32=1.0e-10','let tiny: f32=1.0e-9'),
+    ('even-yz','s.x==s.y and s.y==s.z','s.x==s.y'),
     ('admission-overflow','debug and count==0xffffffffffffffff','debug and count==0xfffffffffffffffe'),
     ('composition-overflow','if count==0xffffffffffffffff','if count==0xfffffffffffffffe'),
     ('required','if request!=2 or available','if request!=1 or available'),
@@ -57,25 +60,36 @@ edits = [
     ('homogeneous','dst[15]=1.0','dst[15]=0.0'),
     ('product','b: m.t)\n\treturn GcPoseAffine','b: o.t)\n\treturn GcPoseAffine'),
 ]
+# These two edits can leave final words unchanged even if the private
+# guard or the polar iteration count changes. Check the decision directly.
+private = [
+    ('dead-axis-nan', 'return size!=size or size==zero', 'return size==zero'),
+    ('polar-translation', ' and gc_pose_math_v3_eq(a: p.t, b: p.t)', ''),
+]
 source=Path('replay.lsrk').read_text()
 failed=[]
 refused={}
-for name,old,new in edits:
+for name,old,new in edits + private:
+    guard = (name,old,new) in private
     if source.count(old)!=1:
         failed.append((name,source.count(old)))
         continue
-    Path('mutant.lsrk').write_text(source.replace(old,new))
+    code=source.replace(old,new)
+    if guard:
+        code+=Path(__file__).with_name('edges.lsrk').read_text()
+    Path('mutant.lsrk').write_text(code)
     cmd=[os.environ['LASER'],'build','mutant.lsrk','--lean','--release','--target=wasm32','-o','mutant.wasm']
     build=subprocess.run(cmd,capture_output=True,text=True)
     if build.returncode:
         print(build.stderr[:500])
         failed.append((name,'build'))
         continue
-    result=subprocess.run(['node',str(Path(__file__).with_name('wasm.mjs')),'mutant.wasm'],capture_output=True,text=True)
-    if result.returncode==0 or 'Rust mismatch' not in result.stderr:
+    result=subprocess.run(['node',str(Path(__file__).with_name('wasm.mjs')),'mutant.wasm', 'edges' if guard else ''],capture_output=True,text=True)
+    expected='private edge mismatch' if guard else 'Rust mismatch'
+    if result.returncode==0 or expected not in result.stderr:
         failed.append((name,result.stderr[:150]))
     else:
-        refused[name]=result.stderr.splitlines()[0].split()[:3]
+        refused[name]=['private','edge','mismatch'] if guard else result.stderr.splitlines()[0].split()[:3]
     print(name,refused.get(name,'FAILED'),flush=True)
 if failed: raise SystemExit(str(failed))
 Path('mutations.json').write_text(json.dumps(refused,indent=2))

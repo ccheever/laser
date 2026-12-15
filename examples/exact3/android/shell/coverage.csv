@@ -1,36 +1,36 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 android/shell/src/android.rs,250,src,untouched,0,,"JNI registration and Android Boot, AssetManager and Product platform entry points."
-android/shell/src/android/events.rs,285,src,partial,2,events.lsrk,K routes keys and joystick reads. Host obtains events and walks history.
+android/shell/src/android/events.rs,285,src,partial,2,events.lsrk,"K routes keys, motion history and joystick replies. NDK event acquisition, nulls and release lack an Android runtime comparison."
 android/shell/src/android/status.rs,28,src,untouched,0,,JNI weak Activity status callback and thread attachment.
-android/shell/src/android/thermal.rs,352,src,partial,1,platform.lsrk,K initial read and unregister decisions. Host registration and worker untested.
-android/shell/src/android/thermal/tests.rs,1121,test,untouched,0,,"Linux manager, parked frame and callback races excluded on macOS."
+android/shell/src/android/thermal.rs,352,src,partial,1,platform.lsrk worker.lsrk,K controls registration and startup and retries. Real NDK pointer lifetime and panic reports remain host-specific.
+android/shell/src/android/thermal/tests.rs,1121,test,replayed,3,platform.lsrk worker.lsrk crossing.lsrk,Unchanged NDK doubles run as an additional macOS fixture with Darwin clock reads.
 android/shell/src/android/view_reports.rs,79,src,untouched,0,,JNI field access and Java exception delivery. K validation is in handlers.
-android/shell/src/android/view_reports/tests.rs,321,test,untouched,0,,Live JVM exception fixture runs in mixed integration. No independent JNI replay.
+android/shell/src/android/view_reports/tests.rs,321,test,replayed,3,handlers.lsrk boundary.lsrk,The original live JVM exception test calls the K validation and publication paths.
 android/shell/src/android/world_surface.rs,343,src,untouched,0,,"Android JNI native methods, text, haptics and Activity callback bindings."
-android/shell/src/boundary.rs,103,src,complete,2,boundary.lsrk,K supplies declarations and routes plus the registration requests and JNI outcome.
-android/shell/src/boundary/handlers.rs,342,src,partial,2,boundary.lsrk events.lsrk contacts.lsrk,"K token index, extent and inset validation, motion and publication outcomes. Rust retains live handles and report orchestration."
-android/shell/src/boundary/handlers/tests.rs,1375,test,partial,2,boundary.lsrk view.lsrk,"Table, extent and projection vectors. Host callbacks and seeded holder mutations remain in mixed tests."
-android/shell/src/boundary/handlers/tests/events.rs,1278,test,partial,2,events.lsrk post.lsrk,Event doubles and haptics sampled. Integration retains original Java-free doubles.
-android/shell/src/boundary/handlers/tests/holders.rs,699,test,partial,1,contacts.lsrk windows.lsrk,Ordered tokens and overlap exercised. Token vectors compare with BTreeMap. Live owner tests require the mixed build.
-android/shell/src/clock.rs,52,src,complete,2,clock.lsrk,Offset and requests tested. Host reads clocks on Linux or Android.
+android/shell/src/boundary.rs,103,src,complete,3,boundary.lsrk,K generates the constant JNI declarations and hash. The live JVM calls ash_register for registration steps and results.
+android/shell/src/boundary/handlers.rs,342,src,complete,3,handlers.lsrk boundary.lsrk events.lsrk contacts.lsrk,K handles startup and display refusals and commits typed facts through staged and live holder pins.
+android/shell/src/boundary/handlers/tests.rs,1375,test,replayed,3,handlers.lsrk boundary.lsrk view.lsrk,All 34 named cases entered K with the original holder and report fixtures.
+android/shell/src/boundary/handlers/tests/events.rs,1278,test,replayed,3,events.lsrk queue.lsrk post.lsrk,All 33 event and haptic cases use the mixed decoder and queues.
+android/shell/src/boundary/handlers/tests/holders.rs,699,test,replayed,3,handlers.lsrk contacts.lsrk windows.lsrk,All 27 holder cases entered K including the injected callback failures.
+android/shell/src/clock.rs,52,src,complete,3,clock.lsrk,K supplies offset and clock requests. Darwin fixture calls through real clocks. Linux clock fixture excluded.
 android/shell/src/clock/tests.rs,38,test,partial,2,clock.lsrk,Recreation and shared seed replayed. Linux clock test unavailable.
-android/shell/src/crossing.rs,890,src,partial,2,crossing.lsrk lifecycle.lsrk,"K controls focus, wait and input effects. Rust retains snapshots and coordinated drain."
-android/shell/src/crossing/diagnostics.rs,130,src,partial,2,platform.lsrk,K renders diagnostic messages and requests fd operations. Only renderer compared to original. Worker and fd traces require Linux.
+android/shell/src/crossing.rs,890,src,complete,3,crossing.lsrk lifecycle.lsrk deferred.lsrk coordination.lsrk,"K directs admission, publication, drains and teardown. Rust executes atomic requests, pins owners and calls the diagnostic worker."
+android/shell/src/crossing/diagnostics.rs,130,src,partial,2,platform.lsrk,K renders diagnostics and requests each fd operation. Linux fd adapter and SIGPIPE worker have no native run here.
 android/shell/src/crossing/diagnostics/tests.rs,852,test,untouched,0,,"Linux worker, fd replacement and SIGPIPE fixture excluded on macOS."
-android/shell/src/crossing/lifecycle.rs,156,src,complete,2,lifecycle.lsrk,K manages pending and applied slots including overflow and prefix transfers. Host pins immutable typed stamps.
-android/shell/src/crossing/lifecycle/tests.rs,127,test,partial,2,lifecycle.lsrk,Refused losses and seeded mask. Not every private scenario replayed.
-android/shell/src/crossing/publication.rs,204,src,complete,2,publication.lsrk crossing.lsrk,K schedules optimistic attempts and helper exchanges through receipt retirement. Host performs atomic operations and invokes the pinned writer.
-android/shell/src/crossing/tests.rs,1076,test,partial,2,windows.lsrk crossing.lsrk,"Replacement, end stamps, repeated timeout and late completion sampled. Thread schedules stay in the mixed tests."
-android/shell/src/crossing/tests/publication.rs,607,test,partial,1,crossing.lsrk,Helper decisions and stable exchanges tested privately. Simultaneous writers retain Rust ArcSwap.
-android/shell/src/crossing/tests/queues.rs,1433,test,partial,2,input.lsrk moves.lsrk planning.lsrk contacts.lsrk,"Rank, links and key admission vectors. Merge credit, first priority and original injected failures exercised. Shared chain remains Rust."
-android/shell/src/crossing/tests/release_order.rs,221,test,partial,1,crossing.lsrk lifecycle.lsrk,Wait clamp and save policy. Private state manipulation and drain scheduling require the Rust owner.
-android/shell/src/crossing/windows.rs,346,src,complete,2,windows.lsrk,K issues slot and owner transfers including drop before signal. Host pins owners and services atomic requests.
-android/shell/src/input.rs,884,src,partial,2,input.lsrk moves.lsrk contacts.lsrk planning.lsrk,"K owns ranking, links, batch credit, key contacts, pad table and projection. Rust retains shared settled records, samples and cancellation iteration."
+android/shell/src/crossing/lifecycle.rs,156,src,complete,3,lifecycle.lsrk,K manages pending and applied slots including overflow and prefix transfers. Host pins immutable typed stamps.
+android/shell/src/crossing/lifecycle/tests.rs,127,test,replayed,3,lifecycle.lsrk,All three private refusal and loss tests entered K.
+android/shell/src/crossing/publication.rs,204,src,complete,3,publication.lsrk crossing.lsrk,K schedules optimistic attempts and helper exchanges through receipt retirement. Host performs atomic operations and invokes the pinned writer.
+android/shell/src/crossing/tests.rs,1076,test,replayed,3,windows.lsrk crossing.lsrk deferred.lsrk,All 29 direct cases entered K including concurrent owner release and waits.
+android/shell/src/crossing/tests/publication.rs,607,test,partial,2,publication.lsrk crossing.lsrk,All 11 Darwin cases run against K. The Linux terminal-offer test remains excluded.
+android/shell/src/crossing/tests/queues.rs,1433,test,partial,2,input.lsrk moves.lsrk queue.lsrk planning.lsrk contacts.lsrk,30 case threads call K. Six isolated deliberately broken test implementations execute only Rust.
+android/shell/src/crossing/tests/release_order.rs,221,test,replayed,3,crossing.lsrk lifecycle.lsrk deferred.lsrk,All six cases ran against K delivery and loss deferral.
+android/shell/src/crossing/windows.rs,346,src,complete,3,windows.lsrk,K issues slot and owner transfers including drop before signal. Host pins owners and services atomic requests.
+android/shell/src/input.rs,884,src,complete,3,input.lsrk moves.lsrk contacts.lsrk planning.lsrk queue.lsrk,"K controls credit, cancellation, sorted devices, settled slots and move links. Rust pins typed payloads and lends checked slices."
 android/shell/src/lib.rs,44,src,untouched,0,,Platform cfg and Rust reexports only. K exports are in the individual module files.
-android/shell/src/post.rs,369,src,complete,2,post.lsrk,K owns queue credit and timestamps plus lock and notification requests. Host pins boxed strings and wake handles.
+android/shell/src/post.rs,369,src,complete,3,post.lsrk,"K owns queue credit, timestamps, growth, lock and wake requests. Rust pins boxed text and callbacks. Both debug and release misuse paths are compared."
 android/shell/src/view.rs,66,src,complete,3,view.lsrk,"K owns union, extent and projection. Both packages execute ash_derive, including its internal union calls."
 android/shell/tests/boundary.rs,200,test,partial,2,boundary.lsrk,Native declarations and hash compared. Java source checks stay in the JVM suite.
-android/shell/tests/crossing.rs,843,test,partial,2,view.lsrk lifecycle.lsrk,View and focus vectors. Host schedules window races.
-android/shell/tests/diagnostics/mod.rs,98,test,untouched,0,,Unix saturated stderr subprocess runs in mixed tests. No standalone subprocess replay or native Linux writer.
+android/shell/tests/crossing.rs,843,test,replayed,3,view.lsrk lifecycle.lsrk crossing.lsrk queue.lsrk,"All top-level test threads called K, including the expected panic. The gate matches names with the stock suite."
+android/shell/tests/diagnostics/mod.rs,98,test,replayed,3,crossing.lsrk deferred.lsrk,Each saturated-pipe parent ran the holder child through ash_wait. The deliberately blocking inline write stays in Rust.
 android/shell/tests/jvm/jdk.rs,100,test,untouched,0,,JDK and libjvm discovery support for the host fixture.
 android/shell/tests/jvm/mod.rs,633,test,untouched,0,,JVM compilation and Activity fixture. Java and JNI calls stay on the host.

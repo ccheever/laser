@@ -50,6 +50,11 @@ fn gd_row(edit keys: Arena[u8], edit buckets: Arena[u32], edit entries: Arena[Gd
 		col+=1
 	return col
 
+fn gd_valid_bounds(b: GdBounds) -> bool:
+	let area=as_u64(b.bottom-b.top)*as_u64(b.right-b.left)
+	if b.count!=area or b.bottom>=2147483647 or b.right>=2147483647: return false
+	return true
+
 // A name covers a rectangle exactly when the bounding box contains
 // as many cells as its occurrence count. No per-name rescans of the grid.
 fn gd_areas(edit keys: Arena[u8], edit buckets: Arena[u32], edit entries: Arena[GdEntry], edit lines: Arena[GdOccurrence], s: Slice[u8], lengths: Slice[u32], columns: bool) -> u32:
@@ -71,8 +76,7 @@ fn gd_areas(edit keys: Arena[u8], edit buckets: Arena[u32], edit entries: Arena[
 	if at!=s.len: return 0
 	for i in 0..<bounds.len:
 		let b=bounds.at(i)
-		let area=as_u64(b.bottom-b.top)*as_u64(b.right-b.left)
-		if b.count!=area or b.bottom>=2147483647 or b.right>=2147483647: return 0
+		if not gd_valid_bounds(b): return 0
 		let name=s.tail(b.offset).take(b.length)
 		var first=b.top
 		var last=b.bottom

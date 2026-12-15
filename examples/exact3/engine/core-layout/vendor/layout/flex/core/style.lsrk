@@ -1,17 +1,5 @@
 // The API style is borrowed. The conversion outputs a fixed local view.
 // Only the issuing frame interprets the shared slot numbers.
-fn fx_side_array(s: LaLayoutSides, edit dst: Slice[u32]) -> bool:
-	if dst.len<4: return false
-	dst[0]=as_u32(s.top)
-	dst[1]=as_u32(s.right)
-	dst[2]=as_u32(s.bottom)
-	dst[3]=as_u32(s.left)
-	return true
-
-fn fx_outer(src: Slice[u32]) -> LaLayoutSides:
-	requires src.len>=4
-	return LaLayoutSides(top: as_i32(src[0]), right: as_i32(src[1]), bottom: as_i32(src[2]), left: as_i32(src[3]))
-
 fn fx_cross_alignment(parent,item: LaBoxStyle, cross: u32) -> FxAlignment:
 	requires cross<2
 	var mask: u32=0

@@ -24,6 +24,16 @@ record GcFramesDelta:
 @export_abi
 pub fn gc_frames_delta(action, first, left, right, i, j: u32, same, trim: bool) -> GcFramesDelta:
 	var d=GcFramesDelta(action:, first:, left:, right:, i:, j:)
+	// Reject malformed completions before advancing either cursor.
+	if action==7: return d
+	var bad=action>7 or first>left or first>right
+	if action==1 or action==2: bad=bad or first>=left or first>=right
+	if action==3 or action==4: bad=bad or i>=left or j>=right
+	if action==5: bad=bad or i>=left
+	if action==6: bad=bad or j>=right
+	if bad:
+		d.action=8
+		return d
 	if action==0:
 		d.action=1
 		if not trim: d.action=3
@@ -86,7 +96,7 @@ fn gc_frames_intern(edit pool: Slice[u64], value: u64) -> u64:
 			if first==slots and pool[at+2]<4294967295: first=i
 			continue
 		if pool[at]!=value: continue
-		if pool[at+1]==18446744073709551615: return 0
+		if pool[at+2]==0 or pool[at+2]>4294967295 or pool[at+1]==18446744073709551615: return 0
 		pool[at+1]=pool[at+1]+1
 		return gc_looks_pair(a: as_u32(pool[at+2]), b: i)
 	if first==slots: return 0
@@ -97,10 +107,10 @@ fn gc_frames_intern(edit pool: Slice[u64], value: u64) -> u64:
 	return gc_looks_pair(a: as_u32(pool[at+2]), b: first)
 
 fn gc_frames_release(edit pool: Slice[u64], token: u64) -> bool:
-	let slot=as_u32(token)
+	let slot=as_u32(token&4294967295)
 	if slot>=pool.len/3: return false
 	let at=slot*3
-	if pool[at+1]==0 or pool[at+2]!=(token>>32): return false
+	if (token>>32)==0 or pool[at+1]==0 or pool[at+2]!=(token>>32): return false
 	pool[at+1]=pool[at+1]-1
 	if pool[at+1]==0: pool[at]=0
 	return true
@@ -135,6 +145,7 @@ fn gc_frames_publish(edit p: GcPresent, edit s: GcFramesScopes, old, active, run
 	facets fuel
 	if p.status!=0: return false
 	if not s.unfinished or p.active>active.len or p.used>runs.len/7 or looks.slots>rows.len/GC_LOOKS_ROW: return gc_frames_refuse(edit p:, code: 3)
+	if looks.live>order.len or looks.free_count>free_slots.len: return gc_frames_refuse(edit p:, code: 3)
 	if not gc_frames_sleepers(edit p:, s:, old:, active:, edit next:): return false
 	let used=p.used
 	if used>retired.len or used>edits.len/GC_LOOKS_EDIT: return gc_frames_refuse(edit p:, code: 2)

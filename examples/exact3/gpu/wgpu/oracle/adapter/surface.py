@@ -34,7 +34,13 @@ def surfaces(src):
     s=body(s,'attach(','''
         self.surface_edit(surface,false)?;
         match k::wg_target(0,false,0).unwrap(){
-            4=>{self.surfaces.insert(surface,(target,size));self.table.attach(surface);Ok(())}
+            4=>{
+                let mut slot=(target,size);
+                match receipt(&mut slot,0,target,size){
+                    1=>{self.surfaces.insert(surface,slot);self.table.attach(surface);Ok(())}
+                    _=>unreachable!()
+                }
+            }
             _=>unreachable!()
         }''')
     s=body(s,'resize(','''
@@ -43,12 +49,27 @@ def surfaces(src):
             2=>self.configure_window(surface,size),_=>unreachable!()
         };
         match k::wg_target(1,false,if result.is_ok(){2}else{3}).unwrap(){
-            8=>self.surfaces.get_mut(&surface).unwrap().1=size,
+            8=>{
+                let slot=self.surfaces.get_mut(&surface).expect("attached surface");
+                assert_eq!(receipt(slot,1,Handle::new(0,0),size),0);
+            }
             0=>(), _=>unreachable!()
         }
         result''')
+    s=body(s,'present_surface(','''
+        let slot=self.surfaces.get_mut(&surface).expect("validated surface");
+        match receipt(slot,2,texture,Size{width:0,height:0}){
+            2=>self.present_window(surface,texture), _=>unreachable!()
+        }''')
     s+='''
-fn reason(code:u32,id:u32,name:&str)->String {
+#[cfg(not(target_arch="wasm32"))]
+fn receipt(slot:&mut (Target,Size),op:u32,t:Target,size:Size)->u32{
+    let mut words=[slot.0.index,slot.0.generation,slot.1.width,slot.1.height];
+    let request=k::wg_receipt(&mut words,op,t.index,t.generation,size.width,size.height).unwrap();
+    *slot=(Handle::new(words[0],words[1]),Size{width:words[2],height:words[3]});
+    request
+}
+pub(crate) fn reason(code:u32,id:u32,name:&str)->String {
     let write=|dst:&mut [u8]| k::wg_surface_reason(code,id,name.as_bytes(),dst).unwrap() as usize;
     let mut bytes=vec![0;write(&mut [])];
     assert_eq!(write(&mut bytes),bytes.len());
@@ -57,8 +78,25 @@ fn reason(code:u32,id:u32,name:&str)->String {
 '''
     p.write_text(s)
     p=src/'browser.rs'
-    s=replace(p.read_text(),'size.width == 0 || size.height == 0 || size.width > limit || size.height > limit',
-              '!k::wg_canvas_size(size.width,size.height,limit).unwrap()')
+    s=body(p.read_text(),'configure(','''
+        let limit=self.raw.limits().max_texture_dimension_2d;
+        let step=|done|k::wg_config_canvas(size.width,size.height,limit,done).unwrap();
+        match step(0) {
+            1=>(),code=>return Err(surfaces::reason(code,0,""))
+        }
+        let scope=self.raw.push_error_scope(wgpu::ErrorFilter::Validation);
+        surface.configure(&self.raw,&canvas_config(size));
+        let error=scope.pop().await;
+        match step(if error.is_some(){2}else{1}) {
+            0=>Ok(()),code=>Err(surfaces::reason(code,0,&error.unwrap().to_string()))
+        }''')
+    s=replace(s,'format!("canvas refused: {e}; fix: provide an unused WebGPU canvas")','surfaces::reason(5,0,&e.to_string())')
+    s=replace(s,'wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_DST','wgpu::TextureUsages::from_bits_retain(k::wg_canvas_config().unwrap() as u32)')
+    s=replace(s,'desired_maximum_frame_latency: 2','desired_maximum_frame_latency: (k::wg_canvas_config().unwrap()>>32) as u32')
+    s=replace(s,'let got = surfaces::CanvasGot::of(surface.get_current_texture());','let got=match k::wg_canvas_present(false,false,false,false).unwrap(){0=>surfaces::CanvasGot::of(surface.get_current_texture()),_=>unreachable!()};')
+    s=replace(s,'surfaces::CanvasStep::Draw(t) => t,','surfaces::CanvasStep::Draw(t)=>match k::wg_canvas_present(true,true,false,false).unwrap(){1=>t,_=>unreachable!()},')
+    s=replace(s,'if let Some(reason) = fault {','if k::wg_canvas_present(true,false,fault.is_some(),false).unwrap()==4 {let reason=fault.unwrap();')
+    s=replace(s,'self.queue.present(current);','match k::wg_canvas_present(true,true,false,true).unwrap(){2=>self.queue.present(current),_=>unreachable!()};')
     s=replace(s,'let instance = wgpu::Instance::new','assert_eq!(k::wg_target(0,true,0).unwrap(),1);\n        let instance = wgpu::Instance::new')
     s=replace(s,'self.configure(&surface, size).await?;', '''let result=match k::wg_target(0,true,1).unwrap(){
             2=>self.configure(&surface,size).await, _=>unreachable!()

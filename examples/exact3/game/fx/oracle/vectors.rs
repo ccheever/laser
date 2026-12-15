@@ -9,6 +9,8 @@ use exact_game_fx::definition::*;
 use std::io::{self, Write};
 fn main() {
     scalar();
+    std::fs::write("rounding.bin", wide::rounding()).unwrap();
+    std::fs::write("ties.bin", wide::ties()).unwrap();
     content::cases();
     state::histories();
     std::fs::write("wide.bin", wide::cases()).unwrap();

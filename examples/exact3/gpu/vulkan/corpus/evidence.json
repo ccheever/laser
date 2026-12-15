@@ -1,0 +1,51 @@
+{
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Darwin arm64",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "owner": "commands",
+  "lean": {
+    "approved": 19,
+    "total": 26,
+    "residual": 7,
+    "sha256": "c0d2d622b57dae3144e7475ef28d1e5f3cd2803e6383dae78be0e54cc9c10b0b"
+  },
+  "native": {
+    "sequences": 128,
+    "frames": 447,
+    "commands": 13432
+  },
+  "shader_bake": {
+    "blocked": "provide the pinned validator with EXACT_SPIRV_VAL"
+  },
+  "commands": [
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/unit.lsrk --release --lean --emit-abi $S/abi --static-lib $S/libunit.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 --crate-type=rlib --crate-name bridge $S/bridge.rs -L native=$S -lstatic=unit -o $S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test gv_corpus --message-format=json -- --extern bridge=$S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/1bb77d0e4659a2a4/out/gv_corpus-1bb77d0e4659a2a4 --test-threads=1 --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "GV_BYPASS=gv_commands_classify $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/1bb77d0e4659a2a4/out/gv_corpus-1bb77d0e4659a2a4 --test-threads=1 --nocapture",
+      "exit": 101
+    },
+    {
+      "command": "cargo check --offline --locked --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --features corpus",
+      "exit": 101
+    }
+  ]
+}

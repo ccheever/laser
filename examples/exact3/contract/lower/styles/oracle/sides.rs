@@ -5,6 +5,8 @@ include!("side_split.rs");
 include!("literal_functions.rs");
 include!("text_box.rs");
 include!("timeline.rs");
+include!("vertical.rs");
+mod vertical_cases { include!("vertical_cases.rs"); }
 mod timeline_cases { include!("timeline_cases.rs"); }
 include!("check_text_box.rs");
 mod trim_cases { include!("trim_cases.rs"); }
@@ -25,6 +27,7 @@ mod templates { include!("templates.rs"); }
 
 pub fn run() {
     timeline_cases::run();
+    vertical_cases::run();
     trim_cases::run();
     column_cases::run();
     font_cases::run();

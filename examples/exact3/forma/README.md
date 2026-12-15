@@ -319,8 +319,10 @@ K owns the scan, order, status, positions, continuation, accounting and
 publication decisions for these operations. The [values check](values/README.md) builds a second adapter over that
 core, including CSS, motion, typeface, residuals, quantities and shadows.
 The [color check](color/NOTES.md) adds color and icon operations and parameter layout.
-The semantic checker, editor, import, export and file
-operations remain Rust at this checkpoint. Suite credit stays tied to
+The [semantic checker](check/NOTES.md) uses K for selection, inference,
+dependency tracking, value requests, influence, caching and diagnostics.
+The top-level folding API, editor, import, export and file operations
+remain Rust at this checkpoint. Suite credit stays tied to
 the bypass list in each evidence file.
 
 The core runner executes the public Rust oracle and imports the original

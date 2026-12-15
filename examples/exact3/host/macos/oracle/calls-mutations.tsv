@@ -1,0 +1,38 @@
+file	line	class	was	became	result	seconds	source
+calls.lsrk	4	3	0	1	refused	3	var n: u64=0
+calls.lsrk	6	1	or	and	refused	2	let calls=ibex or store
+calls.lsrk	7	1	header	true	refused	3	if header:
+calls.lsrk	7	1	header	false	refused	4	if header:
+calls.lsrk	8	1	worker	false	refused	3	if worker:
+calls.lsrk	8	1	worker	true	refused	3	if worker:
+calls.lsrk	10	1	calls	true	refused	3	if calls:
+calls.lsrk	10	1	calls	false	refused	3	if calls:
+calls.lsrk	12	1	discard	false	refused	3	if discard:
+calls.lsrk	12	1	discard	true	refused	3	if discard:
+calls.lsrk	14	1	calls	true	refused	2	if calls:
+calls.lsrk	14	1	calls	false	refused	3	if calls:
+calls.lsrk	16	1	worker	false	refused	3	if worker:
+calls.lsrk	16	1	worker	true	refused	4	if worker:
+calls.lsrk	21	1	worker	false	refused	4	if worker:
+calls.lsrk	21	1	worker	true	refused	3	if worker:
+calls.lsrk	25	1	store	false	refused	3	if store:
+calls.lsrk	25	1	store	true	refused	3	if store:
+calls.lsrk	29	1	calls	false	refused	3	if calls:
+calls.lsrk	29	1	calls	true	refused	3	if calls:
+calls.lsrk	33	1	discard	false	refused	3	if discard:
+calls.lsrk	33	1	discard	true	refused	3	if discard:
+calls.lsrk	36	1	workspace	true	refused	3	if workspace:
+calls.lsrk	36	1	workspace	false	refused	3	if workspace:
+calls.lsrk	39	1	not	(removed)	refused	3	if not calls:
+calls.lsrk	39	1	not calls	false	refused	4	if not calls:
+calls.lsrk	39	1	not calls	true	refused	3	if not calls:
+calls.lsrk	41	1	modules	false	refused	3	if modules:
+calls.lsrk	41	1	modules	true	refused	3	if modules:
+calls.lsrk	46	1	worker	false	refused	3	if worker:
+calls.lsrk	46	1	worker	true	refused	4	if worker:
+calls.lsrk	51	1	ibex	true	refused	2	if ibex:
+calls.lsrk	51	1	ibex	false	refused	3	if ibex:
+calls.lsrk	55	1	store	false	refused	3	if store:
+calls.lsrk	55	1	store	true	refused	3	if store:
+calls.lsrk	60	1	modules	true	refused	3	if modules:
+calls.lsrk	60	1	modules	false	refused	3	if modules:

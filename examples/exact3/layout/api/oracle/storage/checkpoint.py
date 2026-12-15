@@ -22,17 +22,21 @@ def literal(data):
 
 
 def cases(wasm, table, owner, width):
-    assert len(table)%40==0 and set(table[::40])<={20,22,23,24,25,27,28}
+    assert len(table)%40==0 and set(table[::40])<={20,22,23,24,25,27,28,30}
+    retiring=30 in table[::40]
+    if retiring:
+        assert table[::40].count(30)==1 and table[-40]==30
     commands=OUT/"checkpoint-commands.bin"
     commands.write_bytes(table)
     index,slots=loans(table)
     live=max(row[-1] for row in struct.iter_unpack("<IQQ5I",table))
     index=min(index,81+live*8)
-    # The streaming owners do not retire their pools. Read the high
-    # water mark after the last operation and leave one full resize.
     probe=snapshot(wasm,commands,len(table)//40,index,slots)
-    top=struct.unpack_from("<Q",probe[-1],6*8)[0]
-    slots=min(slots,top+512)
+    # A final retirement resets the high water mark. Keep the whole
+    # pool, including returned pages, through the last comparison.
+    if not retiring:
+        top=struct.unpack_from("<Q",probe[-1],6*8)[0]
+        slots=min(slots,top+512)
     images=snapshot(wasm,commands,width,index,slots)
     assert images[-1]==probe[-1][:len(images[-1])]
     parts=[table[i:i+40*width] for i in range(0,len(table),40*width)]

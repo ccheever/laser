@@ -81,3 +81,21 @@ pub fn ash_motion(kind: i32, flags: u32) -> u32:
 pub fn ash_motion_index(kind: i32, index: u64) -> u64:
 	if kind==0 or kind==1: return 0
 	return index
+
+// Every historical sample must be submitted, even after acceptance.
+// The last item uses the event action. Actions 3 and 4 finish the call.
+@export_abi
+pub fn ash_moment(current_done, history, accepted: bool) -> u32:
+	if current_done:
+		if accepted: return 4
+		return 3
+	if history: return 1
+	return 2
+
+// A null native event is a JNI error. A null device is a disconnection,
+// not a failure of the Java call.
+@export_abi
+pub fn ash_event_object(device, present: bool) -> u32:
+	if present: return 1
+	if device: return 0
+	return 2

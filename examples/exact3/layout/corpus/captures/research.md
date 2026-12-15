@@ -1,0 +1,41 @@
+# Capture and browser boundaries
+
+K receives stored fields as a byte buffer and their exclusive ends. Passing
+ends instead of joining with tabs preserves both zero fields and one empty
+field. Every integer is checked before arity, even trailing values beyond
+the stored ten. Rectangles in the three optional lists occupy the variable
+part of the same frame tape that geometry and the engine publish. A rejected
+record carries the offending byte range until K formats the error. The
+render path for compared inline boxes skips only the rectangle and scroll
+extents. It retains the optional port.
+
+The decoder indexes the whole JSON input with base 006, visits decoded
+object keys in order and uses the last occurrence of a repeated key. It
+checks for unknown keys before decoding the box, port or lists. A wrong
+array length wins over an invalid element. The typed adapter receives an
+existing Rust Value and serializes it. The generated tests give K the source
+bytes directly, including invalid documents and escaped and repeated keys.
+The outer child response and computed-style payload still use serde_json.
+
+K uses the unmodified base SHA-256 implementation. The page scripts and
+host observations are inputs. A generation is over the two original bodies
+separated by a zero byte. K compares both headers before returning offsets
+to either body. Scratch for hashing, keys and rectangles grows with input.
+The original Rust set reader still generates each document to check the
+corresponding row and drives the host filesystem and child operations.
+
+The harness compares every stored development frame and every generated
+document digest, including all three fixture versions. Four seeded streams
+exercise a million inputs each for frame fields, JSON, digest recognition
+and paired headers. For malformed pairs the test calls the stock parse_both
+and compares the full failure text. For synthetic pairs with a matching
+header it checks body identity without requesting a real capture for the
+synthetic row. The private header routine supplies the oracle. The sample
+of stored documents is separate from the original file tests. A bypass of
+the runtime K field parser must fail on a valid nonempty frame.
+
+All six offline capture tests passed in the private adapter workspace. The
+browser rotation test stays ignored as in the original. A successful live
+recapture would need the pinned browser and font. No saved file was changed.
+The browser mutation survivor is a defensive guard after validated JSON.
+See the root mutation-survivors.tsv.

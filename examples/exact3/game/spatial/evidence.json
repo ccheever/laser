@@ -1,7 +1,7 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "host": "Darwin 27.2.0 arm64",
   "crate": "exact-game-spatial",
   "command": "bash check.sh",
@@ -14,29 +14,29 @@
         "node oracle/wasm.mjs"
       ],
       "native64": {
-        "approved": 889,
-        "residual": 617,
-        "total": 1506,
-        "functions": 273
+        "approved": 976,
+        "residual": 723,
+        "total": 1699,
+        "functions": 287
       },
       "wasm_checks": 226,
       "wasm_lean": {
-        "approved": 411,
-        "total": 417,
+        "approved": 412,
+        "total": 418,
         "residual": 6
       },
       "wasm_scope": "Geometry, root streams and order. Dynamic arena batches are native only.",
       "digest_wasm": {
         "checks": 1,
-        "approved": 85,
-        "total": 102,
-        "residual": 17
+        "approved": 94,
+        "total": 116,
+        "residual": 22
       },
       "example_lean": {
-        "approved": 118,
-        "residual": 99,
-        "total": 217,
-        "functions": 30
+        "approved": 129,
+        "residual": 102,
+        "total": 231,
+        "functions": 34
       },
       "members_lean": {
         "approved": 112,
@@ -75,7 +75,9 @@
         "source oracle/policy.sh",
         "source oracle/layer_cases.sh",
         "bash oracle/sqrt.sh",
-        "laser test boundaries.lsrk --target=native64"
+        "laser test boundaries.lsrk --target=native64",
+        "bash oracle/turn.sh spatial",
+        "bash oracle/generated.sh"
       ],
       "harvest_checks": 14,
       "three_arm_tests": 150,
@@ -117,7 +119,7 @@
         "mutations_rejected": 1
       },
       "persistent_graph": {
-        "three_arm_tests": 2,
+        "three_arm_tests": 4,
         "mutations_rejected": 2
       },
       "search": {
@@ -157,13 +159,24 @@
         "debug_cases": 13
       },
       "sqrt": "sqrt, 400000 exact libm matches, 0 platform differences, max 0 ULP",
-      "additional_boundary_tests": 22,
+      "additional_boundary_tests": 34,
       "cycle_mutant_rejected": 1,
-      "total_three_arm_tests_excluding_controls": 668,
-      "total_mutations_rejected": 52
+      "total_three_arm_tests_excluding_controls": 682,
+      "total_mutations_rejected": 52,
+      "libm": "libm v0.2.16",
+      "trig": [
+        "sinf, 1000014 exact libm matches, 59 platform differences, max 1 ULP",
+        "cosf, 1000014 exact libm matches, 105 platform differences, max 1 ULP"
+      ],
+      "generated": [
+        "utf8 1000000 inputs, 753598 successes, 246402 invalid or absent",
+        "find 1000000 inputs, 752303 successes, 247697 invalid or absent",
+        "readout 1000000 inputs, 756144 successes, 243856 invalid or absent"
+      ]
     },
     "3": {
       "commands": [
+        "PORT_SKIP_K=1 capture::graph (expected failure)",
         "bash oracle/integrate.sh",
         "bash oracle/graph_integrate.sh",
         "cargo run --release --offline --locked -p exact-game-spatial --example digest_abi",
@@ -183,6 +196,11 @@
       "spatial": 123,
       "steer": 65,
       "ignored_in_steer": 2,
+      "bypass_rejected": [
+        "game_space_graph_init",
+        "game_space_matrix",
+        "game_space_pose"
+      ],
       "geometry": "300000 box placements, 100000 query and grid inputs. Tie mask 0xee, sign differences 0.",
       "adapters": [
         "oracle/adapter/spatial.patch",

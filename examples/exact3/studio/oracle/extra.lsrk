@@ -47,3 +47,38 @@ pub fn test_fault_launch_and_keep() -> bool:
 	if b[4]!=2 or b[16]!=1: return false
 	if studio_show(edit b: b.as_mut_slice(), index: 1)!=10: return false
 	return b[16]==2
+
+pub fn test_saturated_refreshes() -> bool:
+	var b: FixedArray[u64,34]=fixed_new()
+	b[0]=30
+	b[1]=6
+	b[2]=2
+	b[7]=1
+	if studio_call(edit b: b.as_mut_slice(), x: 0, y: 0, z: 0, w: 0, a: b"", other: b"")!=31: return false
+	if studio_call(edit b: b.as_mut_slice(), x: 0, y: 0, z: 0, w: 0, a: b"", other: b"")!=33: return false
+	if b[4]!=1 or b[20]!=1 or b[28]!=0: return false
+	if studio_call(edit b: b.as_mut_slice(), x: 0, y: 0, z: 0, w: 0, a: b"", other: b"")!=2: return false
+	if studio_call(edit b: b.as_mut_slice(), x: 8, y: 0, z: 0, w: 0, a: b"", other: b"")!=38: return false
+	if studio_call(edit b: b.as_mut_slice(), x: 1, y: 1, z: 0, w: 0, a: b"", other: b"")!=36: return false
+	if studio_call(edit b: b.as_mut_slice(), x: 0, y: 0, z: 0, w: 0, a: b"", other: b"")!=42: return false
+	if studio_call(edit b: b.as_mut_slice(), x: 0, y: 0, z: 0, w: 0, a: b"", other: b"")!=34: return false
+	if studio_call(edit b: b.as_mut_slice(), x: 0, y: 0, z: 0, w: 0, a: b"", other: b"")!=39: return false
+	return b[4]==0 and b[20]==0 and b[23]==1
+
+pub fn test_revision_failure_publication() -> bool:
+	var dst: FixedArray[u8,96]=fixed_new()
+	let why=b"Cannot read app.contract (denied). Restore it."
+	let fix=b"Restore the source and design before declaring the board"
+	let n=studio_io_error(path: b"app.contract", error: b"denied", edit dst: dst.as_mut_slice())
+	if n!=as_i64(why.len) or not dst.as_slice().eq_at(0,why): return false
+	let short=studio_io_error(path: b"app.contract", error: b"denied", edit dst: dst.as_mut_slice().take_mut(why.len-1))
+	if short!= -1: return false
+	let m=studio_text(reason: 5, fix: true, name: b"", host: b"", detail: why, number: 0, edit dst: dst.as_mut_slice())
+	if m!=as_i64(fix.len) or not dst.as_slice().eq_at(0,fix): return false
+	let r=studio_text(reason: 5, fix: false, name: b"", host: b"", detail: why, number: 0, edit dst: dst.as_mut_slice())
+	if r!=as_i64(why.len) or not dst.as_slice().eq_at(0,why): return false
+	if studio_digest(design: b"", source: b"", edit dst: dst.as_mut_slice().take_mut(15)): return false
+	if not studio_digest(design: b"", source: b"", edit dst: dst.as_mut_slice().take_mut(16)): return false
+	if studio_path(manifest: b"", beside: true, edit dst: dst.as_mut_slice().take_mut(8))!= -1: return false
+	if studio_path(manifest: b"", beside: false, edit dst: dst.as_mut_slice())!= -2: return false
+	return studio_path(manifest: b"", beside: true, edit dst: dst.as_mut_slice())==9 and dst.as_slice().eq_at(0,b"app.forma")

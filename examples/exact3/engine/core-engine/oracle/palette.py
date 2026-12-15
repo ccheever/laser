@@ -1,6 +1,7 @@
 """Private vector, raster and diagnostic paths against stock readers."""
 from pathlib import Path
 import json
+import ancestors
 import struct
 import shutil
 from sides import literal
@@ -42,7 +43,7 @@ def harvest(c):
 
 
 def replay(c, src, text):
-    tests = '\n' + Path("oracle/palette_test.lsrk").read_text()
+    tests = '\n' + Path("oracle/palette_test.lsrk").read_text() + ancestors.tests()
     rows = list(map(json.loads, text.splitlines()))
     for i in range(0, len(rows), 8):
         tests += f"\n@export_abi\nfn test_ce_palette_{i}() -> bool:\n\tfacets fuel\n"
@@ -69,6 +70,12 @@ def replay(c, src, text):
                         tests += f"\tif ce_literal_id({params})!=1: return false\n"
         tests += "\treturn true\n"
     entry = c.replay('palette', src, tests, [
+        ('chain site', 'if available: return 2\n\t\treturn 5', 'if available: return 4\n\t\treturn 5'),
+        ('chain advance', 'if available: return 3\n\t\treturn 4', 'if available: return 3\n\t\treturn 5'),
+        ('chain missing', 'if row[6+at]==0 and', 'if row[6+at]!=0 and'),
+        ('chain dark', 'row[8+at]=parent[at+2]', 'row[8+at]=parent[at+1]'),
+        ('chain role', 'number:role)', 'number:role+%1)'),
+        ('chain message', 'b"unknown raster tint role"', 'b"unknown raster role"'),
         ('node order', 'let start=nodes[2*i]', 'let start=0'),
         ('binding cursor', 'cursor[1]=j+1', 'cursor[1]=j'),
         ('binding field', 'style:field>=65536', 'style:field<65536'),
@@ -97,7 +104,11 @@ def replay(c, src, text):
 def test(c, src):
     text = harvest(c)
     assert text == Path('oracle/palette.jsonl').read_text()
+    rows = ancestors.capture(c)
+    assert rows == Path('oracle/ancestors.jsonl').read_text()
     replay(c, src, text)
     entry = c.report['rungs'][2]['palette']
+    entry['ancestor_traces'] = len(rows.splitlines())
+    entry['commands'].append('rustc ancestors.rs with pinned resolve_vector_paint and adapted method')
     entry['adapter_comparisons'] = len(text.splitlines())
     entry['commands'].append('repeat both builds with adapter/border.rs and generated paint bindings')

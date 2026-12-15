@@ -140,3 +140,26 @@ peaked at 26,712 KiB RSS according to wait4. This number can include
 the process launch footprint. It cannot distinguish implementations.
 Other jobs were running on this machine. These samples replace the
 earlier timing file and do not establish integrated performance parity.
+
+## Independent audit follow-up
+
+The Rust comparison now includes 19 host spellings crossed with six
+path, query and port cases. The original trailing-dot redirect returns
+302 and the Location bytes match. The private cases read both grants
+one tick before, at and one tick after the deadline. The overflow
+probe led to a host check for representable clock values. The
+[audit response](AUDIT-RESPONSE.md) details the 64-bit observation
+window and the Rust operations remaining in the partial host row.
+
+The [archived run](evidence.json) covers 341 requests in 46 traces.
+All 92 generated and 44 private cases passed on native O3, native
+ASan/UBSan, Pilot and Wasm. Lean approved 1,066 sites and retained
+911 checks. All 16 fixed mutations failed, including the loopback
+comparison moved to the new host parser. The second mutation sample
+is recorded separately in [oracle/kmutate.tsv](oracle/kmutate.tsv).
+Six CLI checks, 15 provider tests and 109 OAuth tests passed.
+
+Eight [pairs of 20,000 PKCE challenges](oracle/bench.csv) gave
+medians of 2.40 ms for Rust and 8.21 ms for K. K won 0 of eight pairs.
+The paired process peaked at 30,144 KiB RSS including launch overhead.
+The benchmark measures challenge generation in isolation.

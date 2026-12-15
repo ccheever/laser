@@ -1,7 +1,9 @@
 # Sites group report
 
 All four assigned files have K implementations. Stock Rust and the
-adapter each fail the pinned census, so no file earns rung 3.
+adapter each fail the pinned census, so no file earns rung 3. No K
+capability blocks any of the assigned lines. The check used compiler
+2f0700f0 and Rust 1.100.1.
 
 | Highest rung | Rust files | Physical source lines |
 |---|---:|---:|
@@ -16,21 +18,31 @@ visibility.rs (68). This group owns no Rust test files. See
 
 ## Evidence
 
-* The standalone native build verified with 444 Lean-approved sites
-  and 495 residuals. The two test sources had 761 approved and 525
-  residuals, and 498 approved and 516 residuals, respectively.
-* Native optimized K, ASan/UBSan and Pilot agreed on 69 of 69 tests.
-  The same 69 passed on wasm32. The suites contain 113 clock inputs,
-  65 plans with 8,846 ordered replies and three private tests.
+* The standalone native build verified with 446 Lean-approved sites
+  and 497 residuals. The two test sources had 830 approved and 534
+  residuals, and 500 approved and 518 residuals, respectively.
+* Native optimized K, ASan/UBSan and Pilot agreed on 70 of 70 tests.
+  The same 70 passed on wasm32. The suites contain 113 clock inputs,
+  65 plans with 8,846 ordered replies and four private tests.
+* The generated comparison matched Rust on 1,148,576 inputs each
+  for clock text, vocabulary, visibility key lists, diagnostic text,
+  bytecode and progress queries. The total was 6,891,456 comparisons.
+  K now rejects malformed key boundaries splitting a UTF-8 scalar.
+  The original regression returned 17 in all three engines.
+* All 40 entry results matched Rust and each called its expected
+  K function or query. Forcing early returns failed the entry test
+  with all 40 missing calls. The collector verified the exact set.
 * Native K matched 1,452,450 replies on all 2,582 test plans. The
   committed digest excludes the three extra build-script inputs. A
   fresh observer initially counted 2,585 plans and failed its digest
   assertion. Compiling with harvesting disabled before the test run
   yielded exactly the committed digest on the final observer.
-* kmutate refused 33 of 33 deterministic samples. Three additional
+* kmutate refused 33 of 33 deterministic samples. Four additional
   explicit faults were refused. One sample failed syntactically.
 * The full check exits 1. Cargo exits 101 in stock, observer and
-  adapter modes. The observer adds one passing boundary test.
+  adapter modes. The observer adds boundary and entry tests.
+  The adapter adds entry and generated-input tests. Both builds
+  passed their two extra tests. The table excludes these additions.
   The stock and adapter outcomes match by test name and status.
   Their generated census files are byte-identical.
 
@@ -41,7 +53,8 @@ visibility.rs (68). This group owns no Rust test files. See
 
 The pinned census expects 81 apps and 101 plans. Both builds report 83
 and 103. The additional entries are frame and web-fixture/routes/appearance.
-The first failure from both builds is
+Run `python3 -B repro/census.py` to reproduce the first line from the
+pinned directories. Both Cargo builds reported
 
 ```
 test app_and_declared_fixture_plans ... FAILED
@@ -60,17 +73,18 @@ or pinned inputs were edited.
 
 ## Measurements and limitations
 
-The clock-mixed median was 13.835 ms in K, 12.024 ms in Rust and
-1.939 ms in the identical Rust control per 452,000 calls. Joint peak
-RSS was 2,260 KiB. The census reported 243.72 seconds with the adapter
-and 8.04 seconds in stock Rust. These are separate runs on a shared
+The clock-mixed median was 7.288 ms in K, 2.037 ms in Rust and
+3.331 ms in the identical Rust control per 452,000 calls. Joint peak
+RSS was 2,268 KiB. The census reported 156.02 seconds with the adapter
+and 4.49 seconds in stock Rust. These are separate runs on a shared
 machine. The adapter rebuilds projections for graph queries, and the
 native replay validates its plan for every request. Neither measurement
 predicts the cost of a persistent K plan owner.
 
-Run `./check.sh` for the whole gate. The recorded run used the same
-steps in stages, collecting Cargo results from scratch and mutation
-results from the individual logs. The recorded commands, pins, counts
+Run `./check.sh` for the whole gate. The recorded run rebuilt the
+library, both test suites, the three Cargo modes and every mutation
+sample in one invocation. An earlier attempt ended at the collector
+with an import error, documented in research.md. The recorded commands, pins, counts
 and failures are in [evidence.json](evidence.json).
 
 The repository check passed all 22 gate tests and checked 271 LLP

@@ -55,7 +55,7 @@ pub fn check() {
             }
         }
     }
-    println!("{count} admission verdicts and access counts matched, 10002 distinct generations");
+    println!("{count} admission verdicts and access counts matched, {} distinct generations",distinct.len());
 }
 
 pub fn child() -> bool {

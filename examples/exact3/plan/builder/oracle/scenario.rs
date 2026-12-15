@@ -196,5 +196,6 @@ fn main() {
         arm: None,
         order: 4,
     });
+    b.constant(&Value::list(vec![Value::some(Value::Number(1.0)), Value::Unit]));
     std::fs::write("scenario.bin", b.plan().encode()).unwrap();
 }

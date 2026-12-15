@@ -138,6 +138,12 @@ pub fn test_plan_builder_scenario() -> bool:
 	if not actions.push(PlanComponentUseActionsRow(target: action, curried: first)): return false
 	if plan_builder_component_use_frame(edit tables:, edit cells:, edit capacity:, use_id:, actions:, exprs:, slot_arm: arms.start+1)!=0: return false
 	if plan_builder_component_slot(edit tables:, edit cells:, edit capacity:, value: PlanComponentSlotsRow(def:, parent: node, arm: PLAN_NONE, order: 4))!=0: return false
+	var children: Arena[PlanValue]=arena_new(0)
+	let some=plan_value_some(edit slots:, edit cells: values, child: plan_value_number(4607182418800017408))
+	if not children.push(some) or not children.push(plan_value_unit()): return false
+	let nested=plan_value_list(edit slots:, edit cells: values, src: children)
+	let literal=plan_builder_constant(edit pool:, edit spans:, edit text:, edit index:, edit code:, edit bodies:, edit links:, slots:, values:, v: nested)
+	if literal.offset==PLAN_NONE: return false
 	return plan_builder_scenario_image(header:, tables:, cells:, spans:, labels:, text:, bytes:, code:)
 
 fn plan_builder_scenario_image(header: PlanHeader, tables: Arena[PlanTable], cells: Arena[u64], spans: Arena[PlanText], labels, text, bytes, code: Arena[u8]) -> bool:

@@ -1,0 +1,72 @@
+// Copies own separate rows but refer to the same pair of work counters.
+// The caller serializes access to every view through this work arena.
+fn plan_write_sites_from(rows: PlanRange, charged: bool, edit work: Arena[u64]) -> PlanWriteSites:
+	facets no_gc, fuel
+	let slot=work.len
+	if not charged: return PlanWriteSites(rows:, work: PLAN_NONE)
+	if slot<=PLAN_NONE-2 and work.push(0):
+		if work.push(0): return PlanWriteSites(rows:, work: slot)
+		work.pop()
+	return PlanWriteSites(rows: PlanRange(start: PLAN_NONE, len: 0), work: PLAN_NONE)
+
+fn plan_write_sites_len(sites: PlanWriteSites) -> u32:
+	facets no_gc
+	return sites.rows.len
+
+fn plan_write_sites_is_empty(sites: PlanWriteSites) -> bool:
+	facets no_gc
+	return plan_write_sites_len(sites)==0
+
+fn plan_write_sites_visits(sites: PlanWriteSites, work: Arena[u64]) -> u64:
+	facets no_gc
+	if sites.work==PLAN_NONE: return 0
+	return work.at(sites.work)
+
+fn plan_write_sites_encodes(sites: PlanWriteSites, work: Arena[u64]) -> u64:
+	facets no_gc
+	if sites.work==PLAN_NONE: return 0
+	return work.at(sites.work+1)
+
+fn plan_write_sites_charge_encode(sites: PlanWriteSites, edit work: Arena[u64]) -> bool:
+	facets no_gc
+	if sites.work==PLAN_NONE: return true
+	if sites.work>=work.len or work.len-sites.work<2: return false
+	let at=sites.work+1
+	work[at]=work.at(at)+%1
+	return true
+
+// Access includes mutable loans, borrowed iteration and taking the range.
+fn plan_write_sites_access(sites: PlanWriteSites, edit work: Arena[u64]) -> PlanRange:
+	facets no_gc
+	if sites.work!=PLAN_NONE:
+		if sites.work>=work.len or work.len-sites.work<2: return PlanRange(start: PLAN_NONE, len: 0)
+		work[sites.work]=work.at(sites.work)+%as_u64(sites.rows.len)
+	return sites.rows
+
+fn plan_write_sites_clone(sites: PlanWriteSites, edit work: Arena[u64], edit rows: Arena[PlanWriteSite]) -> PlanWriteSites:
+	facets no_gc, fuel
+	let part=plan_write_sites_access(sites:, edit work:)
+	let start=rows.len
+	let failure=PlanWriteSites(rows: PlanRange(start: PLAN_NONE, len: 0), work: PLAN_NONE)
+	if part.start>start or part.len>start-part.start: return failure
+	for i in 0..<part.len:
+		let row=rows.at(part.start+i)
+		if not rows.push(row):
+			while rows.len>start:
+				rows.pop()
+			return failure
+	return PlanWriteSites(rows: PlanRange(start:, len: part.len), work: sites.work)
+
+fn plan_write_sites_equal(a, b: PlanWriteSites, edit work: Arena[u64], rows: Arena[PlanWriteSite]) -> bool:
+	facets no_gc, fuel
+	let x=plan_write_sites_access(sites: a, edit work:)
+	let y=plan_write_sites_access(sites: b, edit work:)
+	if x.len!=y.len or x.start>rows.len or y.start>rows.len: return false
+	if x.len>rows.len-x.start or y.len>rows.len-y.start: return false
+	for i in 0..<x.len:
+		let l=rows.at(x.start+i)
+		let r=rows.at(y.start+i)
+		if l.action!=r.action or l.statement_offset!=r.statement_offset or l.operation!=r.operation: return false
+		if l.argument.offset!=r.argument.offset or l.argument.len!=r.argument.len: return false
+		if l.result!=r.result or l.pending!=r.pending: return false
+	return true

@@ -1,0 +1,34 @@
+{
+  "source": "d7d4179dcef1fe1ef24f0a77bd9c20872df5d562381465587f76e0c52863584c",
+  "mutant_archive": "b43bee5f435c29677b8af35df4de18e74a9e65af82a3e0379adf54bfdc5ec4bd",
+  "removed": "or (faults&16)!=0",
+  "refused_by": "model_limit::seeded_missing_model_limit_is_refused",
+  "unchanged": "model_limit::the_last_model_draws_and_the_next_is_refused_before_mutation",
+  "commands": [
+    {
+      "command": "$LASER build joined.lsrk --release --lean --emit-abi joined-abi --static-lib libjoined.a",
+      "exit": 0,
+      "log": "log0"
+    },
+    {
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_3c8237356658a5fc $work/joined-abi/joined.rs -Lnative=$work -lstatic=joined -o $work/target/rc-ffi/librc_ffi_3c8237356658a5fc.rlib",
+      "exit": 0,
+      "log": "log1"
+    },
+    {
+      "command": "rustc --edition=2021 --extern k=$work/target/rc-ffi/librc_ffi_3c8237356658a5fc.rlib $work/constant.rs -o $work/constant",
+      "exit": 0,
+      "log": "log2"
+    },
+    {
+      "command": "./constant",
+      "exit": 0,
+      "log": "log3"
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-render-core --test suite model_limit:: -- --test-threads=1 --show-output",
+      "exit": 101,
+      "log": "model-limit.log"
+    }
+  ]
+}

@@ -99,8 +99,8 @@ impl Origin<'_> {
             head.unwrap_or_default(),
             catalog.is_some(),
             head.is_some(),
-            get(2).map_or(0, |s| s.len() as u32),
-            values.len() as u32,
+            u32::try_from(get(2).map_or(0, |s| s.len())).map_err(|_| OriginRefusal::Damaged)?,
+            u32::try_from(values.len()).map_err(|_| OriginRefusal::Damaged)?,
             error,
             &mut result,
         )

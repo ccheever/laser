@@ -1,0 +1,26 @@
+@export_abi
+pub fn ab_astc_z1_digest() -> u64:
+	var rgba: FixedArray[u8,256]=fixed_new()
+	for y in 0..<8:
+		for x in 0..<8:
+			let p=(8*y+x)*4
+			rgba[p+3]=255
+			if x<4 and y<4:
+				rgba[p]=200
+				rgba[p+1]=120
+				rgba[p+2]=40
+			else if y<4:
+				rgba[p]=as_u8(x*32)
+				rgba[p+1]=as_u8(255-y*40)
+				rgba[p+2]=64
+			else if x<4:
+				rgba[p]=32
+				rgba[p+1]=as_u8(x*50)
+				rgba[p+2]=as_u8(y*28)
+				rgba[p+3]=as_u8(60+x*48)
+			else:
+				for j in 0..<3: rgba[p+j]=255
+	var blocks: FixedArray[u8,64]=fixed_new()
+	let _=ab_encode_image_4x4(rgba:rgba.as_slice(), width:8, height:8, edit dst:blocks.as_mut_slice())
+	let state=gd_hash_bytes(v:gd_hasher(), data:blocks.as_slice(), rounds:1)
+	return gd_finish(v:state, rounds:1, final_rounds:3)
