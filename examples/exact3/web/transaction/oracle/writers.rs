@@ -3,7 +3,7 @@ struct Switch(bool);
 impl Switch { fn enabled(&self)->bool {self.0} }
 #[derive(Default)]
 struct Facts {
-    drawings:Switch,media:Switch,modules:Switch,tx_split:bool,release_single_session:bool
+    cold_region:Option<()>,drawings:Switch,media:Switch,modules:Switch,tx_split:bool,release_single_session:bool
 }
 mod exact_plan {
     #[derive(PartialEq)]
@@ -37,7 +37,41 @@ mod control {
     pub struct Hooks;
     impl Hooks {pub fn finish_adoption(&self,_:&mut String,_:bool,_:&str){}}
 }
+struct ActivationCache;
+struct Census {
+    development:bool, paint:Option<()>, edit_scripts:Option<()>, sites:Vec<()>,
+    embed:Option<()>, fragment:Option<()>
+}
+type TxRouteFacts=u32;
+fn cache_vectors(){
+    for mask in [0,1,2,4,8,16,32,64,127] {
+        let flags:[bool;7]=std::array::from_fn(|i|mask&(1<<i)!=0);
+        let [development,paint,edits,sites,embed,fragment,cold]=flags;
+        let census=Census{development,paint:paint.then_some(()),edit_scripts:edits.then_some(()),
+            sites:vec![();sites as usize],embed:embed.then_some(()),fragment:fragment.then_some(())};
+        let mut p=Plan::default();
+        p.facts.cold_region=cold.then_some(());
+        let answer=ActivationCache::eligible(&p,&census);
+        println!("{}",serde_json::json!(["cache_gate","",flags,answer,"","",""]));
+    }
+    // Zero is absent. An empty mapping and the same arm with different
+    // selections are distinct. Reconstruct the map before every probe.
+    let mut cache=TxRouteCache::default();
+    let mut trace=Vec::new();
+    let mut answers=Vec::new();
+    for (i,(split,key)) in [(false,0),(true,0),(true,1),(true,2),(true,3),(false,2),
+                            (true,2),(false,0),(true,1),(false,2),(true,3),(true,0)].into_iter().enumerate(){
+        let arms=match key {0=>None,1=>Some(BTreeMap::new()),n=>Some(BTreeMap::from([(7,n)]))};
+        let candidate=i as u32+1;
+        let mut called=false;
+        let handle=cache.get_or_compute(split,arms.as_ref(),||{called=true;candidate});
+        trace.push((split,key,candidate));
+        answers.push((handle,called,cache.by_arms.len()));
+    }
+    println!("{}",serde_json::json!(["route_cache","",trace,answers,"","",""]));
+}
 fn writer_vectors(){
+    cache_vectors();
     use exact_plan::{MutationsRow,MutationMode,Range,Refresh,Id};
     for i in 0..4 {
         let mut p=Plan::default();
@@ -46,6 +80,12 @@ fn writer_vectors(){
         p.mutation_refreshes=vec![Refresh{resource:Id(10)},Refresh{resource:Id(0)}];
         let mode=match i{2=>MutationMode::Queue,3=>MutationMode::Parallel,_=>MutationMode::Newest};
         let r=MutationsRow{mode,refreshes:Range{start:0,len:if i==1{0}else{2}}};
+        let mut q=Plan::default();
+        q.facts.tx_split=true;
+        if i>0 { q.mutations.push(Mutation{mode:if i==1 { MutationMode::Newest } else { MutationMode::Queue }}); }
+        if i==3 { q.resources.push(()); }
+        let flags=[q.mutations.is_empty(),newest_only_no_resources(&q,false),no_resources(&q,false)];
+        println!("{}",serde_json::json!(["apply","",flags,apply_write(&q,false),"","",""]));
         let output=mutation_row(&p,i!=0,&r,42,"null","v");
         println!("{}",serde_json::json!(["row","",[i],output,"","",""]));
         if i<2 {

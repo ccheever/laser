@@ -3,7 +3,7 @@ import os, shutil, hashlib
 from pathlib import Path
 
 root = Path(os.environ['RUST_TREE']).resolve()
-tree = Path(os.environ['CARGO_TARGET_DIR']).resolve()/'transaction-workspace'
+tree = Path(os.environ['CARGO_TARGET_DIR']).resolve()/('transaction-timing' if os.getenv('TX_TIMING') else 'transaction-workspace')
 if not (tree/'Cargo.toml').exists():
     shutil.copytree(root,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'),dirs_exist_ok=True)
 

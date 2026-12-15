@@ -7,6 +7,9 @@ def harvest(src,work):
     def body(module,kind,name):
         return re.search(r'(?ms)^(?:pub(?:\(\w+\))? )?'+kind+' '+name+r'\b.*?^}$',read(module))[0]
     def function(module,name):return body(module,'fn',name)
+    cache=read('activation_cache')
+    eligible=re.search(r'(?ms)^    pub\(crate\) fn eligible\(.*?^    }$',cache)[0]
+    route=re.search(r'(?ms)^impl TxRouteCache .*?^}$',cache)[0]
     lazy=read('tx_lazy')
     wake=read('tx_wake')
     opt=read('tx_opt')
@@ -23,7 +26,9 @@ def harvest(src,work):
     b=region.index("\n}",a)
     weight=region[a:b]
     return '\n'.join([
-        'use std::collections::BTreeMap;',
+        'use std::collections::{BTreeMap,HashMap};',
+        'impl ActivationCache {'+eligible+'}',
+        '#[derive(Default)]',body('activation_cache','struct','TxRouteCache'),route,
         'const TX_COLD_NAV_MARK:&str="/*tx.cold.nav*/";',
         *[function('tx_opt',name) for name in ('mutation_row','emit_cold_boot','cold_nav_core','cold_nav_intercept','build_nav_module','no_delivery_routed')],
         'mod resource {pub mod sources {pub(crate) fn platforms(_: &crate::Plan)->bool{false}}'+function('resource','quote')+'}',
@@ -65,7 +70,26 @@ def tests():
 	return web_transaction_worth_splitting(weights: weights.as_slice(), codes: codes.as_slice())=={str(expected).lower()}
 '''
             continue
-        if kind=='row':
+        if kind=='cache_gate':
+            fields='development paint edits sites embed fragment cold_region'.split()
+            args=', '.join(k+': '+v for k,v in zip(fields,b))
+            yield f"""pub fn test_web_transaction_cache_gate_{i}() -> bool:
+	return web_activation_cache_eligible({args})=={str(expected).lower()}
+"""
+            continue
+        if kind=='route_cache':
+            lines=[f'pub fn test_web_transaction_route_history_{i}() -> bool:', '\tfacets fuel',
+                   '\tvar table: FixedArray[u32,24]=fixed_new()', '\tvar state: FixedArray[u32,1]=fixed_new()']
+            for (split,arms,candidate),(hit,computed,size) in zip(flags,expected):
+                call=f'web_transaction_route_get(edit table: table.as_mut_slice(), edit state: state.as_mut_slice(), split: {str(split).lower()}, arms: {arms}, candidate: '
+                lines.append(f'\tif {call}0)!={0 if computed else hit}: return false')
+                if computed: lines.append(f'\tif {call}{candidate})!={hit}: return false')
+                lines.append(f'\tif state[0]!={size}: return false')
+            yield '\n'.join(lines+['\treturn true',''])
+            continue
+        if kind=='apply':
+            call=f'web_transaction_apply_write(empty: {b[0]},newest: {b[1]},no_resources: {b[2]},edit dst: dst.as_mut_slice())'
+        elif kind=='row':
             setup='\tvar refs: FixedArray[u32,2]=fixed_new()\n\trefs[0]=10\n'
             variant=flags[0]
             call=f'web_transaction_mutation_row(slot: 42,mode: {max(0,variant-1)},compact: {str(variant==0).lower()},dormant: false,refs: refs.as_slice().take({0 if variant==1 else 2}),then_fn: b"null",decoder: b"v",edit dst: dst.as_mut_slice())'

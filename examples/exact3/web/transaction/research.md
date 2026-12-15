@@ -16,7 +16,7 @@ Measure eight alternating pairs after warming each implementation. Time 2,000 co
 
 [observed] The writer corpus compares 35 results from the pinned private functions, including exact HTML, boot module, URL and SRI on either side of the interactive floor. A small Rust plan fixture supplies fields and switch values to private functions. It does not implement the rewrite. The K tests also compare cache refusal, retry, digest-word differences, dynamic capacity and sharing. Separate direct replay compiles the same test expressions under Lean into a native library and wasm32. A long test dispatcher hit a Lean cutpoint limit. Batching ten predicates preserved all cases. The first eligibility mutants survived. Direct one-flag exclusions killed them.
 
-[observed] The [paired sample](baseline.txt) has a K to matched Rust ratio of 1.273× (range 1.021–2.086). The repeated Rust control ratio is 1.143× (range 0.512–1.804). The already-validated Rust ratio is 0.996× (range 0.448–3.554). Both scanners borrow 3,800 bytes and return one u64 with no heap scratch. This is noisy evidence of a possible regression. No integrated cost or parity claim. Keep Rust.
+[observed] The [paired sample](baseline-first.txt) has a K to matched Rust ratio of 1.273× (range 1.021–2.086). The repeated Rust control ratio is 1.143× (range 0.512–1.804). The already-validated Rust ratio is 0.996× (range 0.448–3.554). Both scanners borrow 3,800 bytes and return one u64 with no heap scratch. This is noisy evidence of a possible regression. No integrated cost or parity claim. Keep Rust.
 
 ## Next baseline
 
@@ -32,3 +32,19 @@ adapter path. Report the largest of those reservations and the largest
 Rust returned string capacity. These are observable memory bounds for
 different parts of the call. They exclude temporary Rust replacements,
 allocator overhead and process RSS. Keep Rust on an inconclusive result.
+
+## Publication measurement rule
+
+Use the unchanged bodies of the two tx_split_adoption tests, called
+sequentially by a release runner. One sample creates the storefront and
+the three browser fixtures in the same scratch directories. Include
+process startup, compiling app sources, preparation, writing files and
+the original assertions. Hash every output by relative path between
+samples outside the timer and reject any difference. Warm Rust and
+the mixed K library first. Alternate eight pairs and repeat Rust after
+each pair as a noise control. Record elapsed nanoseconds and process
+peak RSS from wait4. Use the same optimized Rust profile as the
+differential oracle (one codegen unit, LTO off) on each side and the
+unchanged shipping source for Rust. This measures the mixed adapter
+including remaining Rust work. It cannot establish the effect of
+replacing all of web or of enabling distribution ThinLTO.
