@@ -45,3 +45,9 @@ inputs while the original tests run. It links the unmodified reference as
 a separate Cargo dependency to compute answers. Policy inputs track the
 source JSON and module graph by resolved digest. The Rust checkout stays
 read-only. The full fixture, seeded and unit sweep produced 3,037 events.
+
+The first replay covered 2,367 vectors in 87 generated test batches,
+including grant-versus-grant, set unions and operation requests. Typed
+enums are transported via their oracle labels in pack.py. The labels
+in this corpus are unambiguous, but this is not a general wire format.
+The other vectors are retained pending the parsers and resolver.

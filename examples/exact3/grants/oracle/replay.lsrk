@@ -1,0 +1,110 @@
+// The leading answer byte distinguishes a refused input from empty success.
+fn gr_answer(z: Slice[u8],ok: bool,s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return z.len>0 and (z[0]==1)==ok and gr_eq(a: z.tail(1),b: s)
+
+fn gr_check_vector(id: u32,a,b: Slice[u8],num: u32,z: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let yes=z.len>0 and z[0]==1
+	if id==1: return gr_is_service_type(a)==yes
+	if id==2: return gr_is_local_network(s: a,loopback: num!=0)==yes
+	if id==3: return gr_is_cloud_metadata(a)==yes
+	if id==4: return gr_valid_name(a)==yes
+	var x: FixedArray[u8,2048]=fixed_new()
+	var y: FixedArray[u8,2048]=fixed_new()
+	if id==5 or id==6:
+		var result: u64=0
+		if id==5:
+			result=as_u64(gr_windows_component(a))<<32
+		else:
+			result=gr_windows_path(s: a,normalize: num!=0,edit dst: x.as_mut_slice())
+		let code=as_u32(result>>32)
+		if code==1: return gr_answer(z:,ok: false,s: b"not a native filesystem name")
+		if code==2: return gr_answer(z:,ok: false,s: b"filesystem name too long")
+		if code==3: return gr_answer(z:,ok: false,s: b"path must be a fully qualified local drive path")
+		if code==4: return gr_answer(z:,ok: false,s: b"path escapes its drive root")
+		return code==0 and gr_answer(z:,ok: true,s: x.as_slice().take(as_u32(result)))
+	if id==7 or id==8:
+		let n=gr_path(s: a,edit dst: x.as_mut_slice())
+		if id==8:
+			let m=gr_path(s: b,edit dst: y.as_mut_slice())
+			return (n!=gr_NONE and m!=gr_NONE and gr_covers(a: x.as_slice().take(n),b: y.as_slice().take(m)))==yes
+		if n==gr_NONE: return gr_answer(z:,ok: false,s: b"")
+		let m=gr_display(s: x.as_slice().take(n),edit dst: y.as_mut_slice())
+		return gr_answer(z:,ok: true,s: y.as_slice().take(m))
+	if id==9:
+		if not gr_sha256(s: a,edit dst: x.as_mut_slice()): return false
+		if not gr_hex_digest(s: x.as_slice().take(32),edit dst: y.as_mut_slice()): return false
+		return gr_eq(a: y.as_slice().take(64),b: z)
+	if id==10: return gr_process_line(a)==yes
+	if id==11 or id==12:
+		var code: u32=0
+		var p: u32=0
+		var n=a.len
+		if id==11:
+			code=gr_validate(s: a,edit tmp: x.as_mut_slice())
+			if code!=1:
+				let w=gr_words(a)
+				p=w.c
+				n=w.d-w.c
+		else:
+			code=gr_spawn(s: a,edit tmp: x.as_mut_slice())
+		if code==0: return gr_answer(z:,ok: true,s: b"")
+		let m=gr_process_message(s: a.tail(p).take(n),code:,edit dst: y.as_mut_slice())
+		return gr_answer(z:,ok: false,s: y.as_slice().take(m))
+	if id==13: return gr_admits(s: a,program: b,edit tmp: x.as_mut_slice(),edit request: y.as_mut_slice())==yes
+	if id>=14 and id<=16:
+		var mode=num%8
+		if id==14: mode=1
+		if id==16: mode=4
+		let r=gr_process(s: a,program: b,mode:,index: num/8,edit tmp: x.as_mut_slice(),edit request: y.as_mut_slice())
+		if id==14: return (r!=0)==yes
+		if r==0: return gr_answer(z:,ok: false,s: b"")
+		let value=a.tail(as_u32(r>>32)).take(as_u32(r))
+		if id==15: return gr_answer(z:,ok: true,s: value)
+		let n=gr_process_message(s: value,code: 9,edit dst: y.as_mut_slice())
+		return gr_answer(z:,ok: true,s: y.as_slice().take(n))
+	if id==17 or id==18:
+		var r: u64=0
+		var p: u32=0
+		if id==17:
+			r=gr_presence_words(s: a,edit error: x.as_mut_slice())
+			if r==0: return gr_answer(z:,ok: true,s: b"")
+			if (r>>32)!=0: return gr_answer(z:,ok: false,s: x.as_slice().take(as_u32(r>>32)))
+		else:
+			r=gr_line_presence(s: a,edit name: x.as_mut_slice())
+			if r==0: return gr_answer(z:,ok: false,s: b"")
+			p=gr_put(edit dst: y.as_mut_slice(),p: 0,s: x.as_slice().take(as_u32(r>>32)))
+			y[p]=32
+			p+=1
+		let n=gr_line_words(value: as_u32(r),edit dst: y.as_mut_slice().tail_mut(p))
+		return gr_answer(z:,ok: true,s: y.as_slice().take(p+n))
+	if id>=21 and id<=23: return gr_algebra(id:,a:,b:,num:)==yes
+	if id==19: return gr_under(host: a,suffix: b)==yes
+	if id==20:
+		let r=gr_origin_of(s: a,edit dst: x.as_mut_slice())
+		if r==0: return gr_answer(z:,ok: false,s: b"host contains an empty DNS label") and gr_empty_label(a.tail(8))
+		var p=gr_scheme_word(id: as_u32(r>>48),edit dst: y.as_mut_slice(),p: 0)
+		p=gr_format(edit dst: y.as_mut_slice(),p:,fmt: b"://$:",a: x.as_slice().take(as_u32(r)),b: b"")
+		p=gr_number(edit dst: y.as_mut_slice(),p:,v: (r>>32)&65535,radix: 10)
+		return gr_answer(z:,ok: true,s: y.as_slice().take(p))
+	return false
+
+fn gr_replay(id: u32,s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	while p<s.len:
+		let index=s.read_u32_le(p)
+		let num=s.read_u32_le(p+4)
+		let na=s.read_u32_le(p+8)
+		let nb=s.read_u32_le(p+12)
+		let nz=s.read_u32_le(p+16)
+		p+=20
+		let a=s.tail(p).take(na)
+		p+=na
+		let b=s.tail(p).take(nb)
+		p+=nb
+		let z=s.tail(p).take(nz)
+		p+=nz
+		if not gr_check_vector(id:,a:,b:,num:,z:): return index
+	return 0
