@@ -596,7 +596,7 @@ implementation and its counterexample. The following observations
 supersede the earlier dependency, coverage and call totals above.
 
 The new game dependencies are byte copies of the merged tree at
-513a16a27. All four base files match published snapshot 006. The
+7ed7c602a. All four base files match published snapshot 006. The
 full-catalog build needs fields, number and text. Only ordering is
 in the runtime join. The old text table differed on 41 upper or lower
 mappings, including U+0277 to U+A7DD. Exhaustive single-scalar

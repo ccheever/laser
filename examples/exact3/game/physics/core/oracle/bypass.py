@@ -31,7 +31,7 @@ def reject(report,wd,env,out,profile):
                           ('math_operations',('pc_math.',)),('lane_operations',('pc_lanes.',)),
                           ('settings_operations',('pc_settings.',)),('direct_geometry',('pc_nearest','pc_sweep')),
                           ('retained_ids',('pc_retained',))]:
-        expected={api for api in required if api.startswith(prefixes)}
+        expected={api for api in required if any(api==p or (p.endswith(".") and api.startswith(p)) for p in prefixes)}
         got=set(report['entries']['calls'].get(test,[]))
         assert expected and expected<=got,(test,sorted(expected-got))
     path=out/'fault.calls'
