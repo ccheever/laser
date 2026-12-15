@@ -338,6 +338,52 @@ fn main() {
     }
     println!(
         "{}",
-        json!({"per_entry":counts[4],"invalid_utf8":counts[3],"pin_tags":&counts[..3],"seed":"f14dd38a","entries":["parse_launch_pid","start","parse_ios_version","is_booted","is_iphone","os_label","log_predicate","validate","parse_available_simulators","validate_booted","next","native_value","sort_candidates","select_simulator","available_rows","read_pool_udids","read_remembered","simctl_output","lease_json"]})
+        json!({"nested_leases":nested_leases(),"per_entry":counts[4],"invalid_utf8":counts[3],"pin_tags":&counts[..3],"seed":"f14dd38a","entries":["parse_launch_pid","start","parse_ios_version","is_booted","is_iphone","os_label","log_predicate","validate","parse_available_simulators","validate_booted","next","native_value","sort_candidates","select_simulator","available_rows","read_pool_udids","read_remembered","simctl_output","lease_json"]})
     );
+}
+
+fn nested_leases() -> usize {
+    use std::fmt::Write;
+    let mut seed = 5512u64;
+    let mut out = [0; 65536];
+    let mut checked = 0;
+    for n in 0..100000 {
+        let mut raw = String::from("{");
+        for k in 0..=n % 10 {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            if k > 0 {
+                raw.push(',');
+            }
+            let key = seed % 5;
+            write!(
+                raw,
+                r#""k{key}":[true,{{"y":null,"q":{},"x":"\u263a\n"}},{}]"#,
+                f64::from_bits(seed),
+                seed
+            )
+            .unwrap();
+        }
+        raw.push('}');
+        let mut result = k::at_lease_json(raw.as_bytes(), &mut out).unwrap();
+        let expected = match serde_json::from_str::<serde_json::Value>(&raw) {
+            Ok(v) => v.to_string(),
+            Err(e) => {
+                assert_eq!(result >> 32, 1);
+                result = result as u32 as u64;
+                e.to_string()
+            }
+        };
+        assert_eq!(
+            result,
+            expected.len() as u64,
+            "{raw:?} expected {expected:?}"
+        );
+        assert_eq!(
+            std::str::from_utf8(&out[..result as usize]).unwrap(),
+            expected,
+            "{raw:?}"
+        );
+        checked += 1;
+    }
+    checked
 }

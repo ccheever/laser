@@ -12,22 +12,22 @@ the physical child, channel and file handles until release.
 | is_booted, is_iphone, os_label | is_booted, is_iphone, os_label | Borrow one row, caller takes label |
 | Selection {Chosen,Ambiguous,NotFound} | AtSelection | Selection job returns one index and match flag, ordered indices or diagnostic |
 | parse_ios_version | parse_ios_version | Borrow text, publish triple on success |
-| sort_candidates, select_simulator | sort_candidates, select_simulator | Job owns stable index order, borrows installation and memory sets |
-| parse_available_simulators | parse_available_simulators | Inventory job filters before publication, releases parser scratch |
+| sort_candidates, select_simulator | rank_rows, sort_candidates, select_simulator | Job owns stable index order, borrows installation and memory sets |
+| parse_available_simulators | available_rows, parse_available_simulators | Inventory job filters before publication, releases parser scratch |
 | read_remembered, write_remembered | read_remembered, write_remembered | App owns memory after rename |
 | parse_launch_pid, log_predicate | parse_launch_pid, log_predicate | Borrow output, publish positive PID or absent, caller owns predicate bytes |
-| read_pool_udids, list_available, installed_on | read_pool_udids, list_available, installed_on | Discovery job owns deduplicated IDs and probes, pool retains devices |
-| boot_and_raise, launch_interactive, spawn_log_stream | boot_and_raise, launch_interactive, spawn_log_stream | Human retains device and takes returned log child |
+| read_pool_udids, list_available, installed_on | read_pool_udids, pool_merge, list_available, installed_on | Discovery job owns deduplicated IDs and probes, pool retains devices |
+| boot_and_raise, launch_interactive, spawn_log_stream | boot_and_raise, human_args, human_launch, spawn_log_stream | Human retains device and takes returned log child |
 | Seen {App,Refusal,SystemAlert}, Events, next, Drop | AtSeen, AtEvents, events_next, events_close | Stream owns deadline, child and receive queue until kill and wait |
-| simctl | simctl | Command owns captures and child through timeout and reap |
+| simctl | simctl, simctl_output, devices_message | Command owns captures and child through timeout and reap |
 | INVENTORY_ARGS, pin, SimulatorPin {runtime,device_type}, validate | inventory_args, pin, AtSimulatorPin, simulator_pin_validate | Static pin, borrowed inventory, caller takes result |
 | dispose | dispose | Device owner releases after delete |
 | Simulator {id}, create, named, fresh_named, named_for_automation | AtSimulator, simulator_create, simulator_named, simulator_fresh_named, simulator_named_for_automation | Simulator owns only created device |
 | delete, Drop, restart | simulator_delete, simulator_restart | Drain PIDs first, retain installed paths across recovery |
-| install, start, adopt, stop | simulator_install, simulator_start, simulator_adopt, simulator_stop | Simulator owns unique paths and PID list, remove after successful termination |
+| install, start, adopt, stop | simulator_install, simulator_remember, simulator_stored, simulator_start, simulator_adopt, simulator_stop | Simulator owns unique paths and PID list, remove after successful termination |
 | documents, launch, tree, tree_in, free_first | simulator_documents, simulator_launch, simulator_tree, simulator_tree_in, simulator_free_first | Launch owns stale removal and document deadline, evidence survives |
 | content_size, events, open_url, screenshot | simulator_content_size, simulator_events, simulator_open_url, simulator_screenshot | Caller takes stream and evidence path |
-| leases, leases_command, record_lease, claim_lease | leases, leases_command, record_lease, claim_lease | Lease owner takes exclusive file on publication, unlink on failed record |
+| leases, leases_command, record_lease, claim_lease | leases, leases_command, lease_output, record_lease, claim_lease | Lease owner takes exclusive file on publication, unlink on failed record |
 
 ## Running the group
 
@@ -36,7 +36,7 @@ if it is not the lane's rust directory. Run `./check.sh` from this directory.
 The checker builds a Lean-checked archive, compares freshly harvested Rust
 answers to committed vectors, runs the optimized, sanitizer and Pilot arms
 and replays the same tests on Wasm. It seeds single faults, verifies the
-recorded kmutate sweep or regenerates it on changed inputs, then runs
+recorded kmutate sweep, exercises the seeded generator, then runs
 the native integration and stock controls. It writes evidence.json and
 integration.json and exits unsuccessfully if the linked suites fail.
 The scratch tree is CARGO_TARGET_DIR/devices. Set AT_SDKROOT to override
@@ -48,13 +48,15 @@ the macOS 26 SDK selection on a host with newer TAPI stubs.
 | `./check.sh replay` | Use committed inputs without invoking Cargo |
 | `./check.sh harvest` | Refresh vectors deliberately, then run three-arm parity |
 | `./check.sh differential` | Run through explicit mutations, record rungs 1 and 2 only |
-| `./check.sh survey` | Force kmutate sampling on every production file, seed 1, four changes per file |
+| `./check.sh survey` | Sample changed production files with seed 1 and retain original pins for unchanged files |
 | `./check.sh integration` | Link the two module filters, iOS pool and simulator binary |
-| `./check.sh full` | Add both complete library suites to the focused integration run |
+| `./check.sh full` | Add the two library suites with the process exclusion below |
+| `./check.sh generated` | Run the deterministic million-input stream per entry against stock Rust |
+| `python3 -B oracle/repros.py` | Verify the ABI probes and the eight pending or missing native inputs in lane scratch |
 | `./check.sh bench` | Print optimized paired PID timings and peak RSS with a shared checksum |
 
 The build joins the private functions listed in order. Import the unchanged
-AtHumanSimulator declaration from the lead's types.lsrk. Seven modules
+AtHumanSimulator and AtSpan declarations from the lead's types.lsrk. Seven modules
 under vendor/base match snapshot 006. Nothing is generated from Rust for
 the K build. The harness adds examples to a separate scratch copy. Linked
 tests use another copy and Cargo target, with only production bodies
@@ -73,9 +75,10 @@ takes a signed i32. A parsed interactive PID never transfers ownership
 to the session pool.
 
 Inventory parsing takes raw simctl bytes and a set of length-prefixed
-UTF-8 IDs (little-endian u32 length). The returned JSON array contains
-HumanSimulator fields in declaration order. Sorting and selection borrow
-that array, a remembered ID with a separate presence bit, and, for
+UTF-8 IDs (little-endian u32 length). Native rows carry five such
+fields in declaration order. K reads and writes them without serde.
+The original JSON endpoints stay covered by the same vectors. Sorting
+and selection take a remembered ID with a separate presence bit and, for
 selection, a UTF-8 query and installed set. K allocates token, decoded text
 and candidate arenas. All are released at return. Results index the
 original candidates. Tag 0 chooses one, 256 marks a substring choice,
@@ -91,20 +94,60 @@ accounting for these discrete effects. The caller retains buffers and
 handles between requests. See lifecycle.lsrk for the extra ten ownership,
 retry and cleanup cells, and tree.lsrk for checkpoint retention.
 
+## Storage and verification
+
+The retained bundle allocation is a locked byte vector. K compares Unix
+path components and preserves the first spelling for each reinstall.
+K emits the index and length of a loan into this vector. The caller
+keeps it alive through the copy. Pool files use a sorted K arena of
+AtSpan rows with a binary search for the next insertion. The public
+BTreeSet is materialized only on return. Lease JSON is emitted by K.
+A stable merge sort keeps the last value of duplicate object keys.
+
+The native API still returns serde_json::Value. The K parser publishes
+a preorder tape of two u64 cells per token. The first cell contains an
+exclusive subtree end and a tag. The second carries raw numeric bits or
+two decoded text offsets. Rust converts this tape to the public type.
+The pin test bridge serializes its existing Value under cfg(test). The
+runtime passes raw inventory directly to K. Pin constants in static
+storage are checked against K output on each call.
+
+The full check compares public outcomes and ordered xcrun calls to the
+stock example. A probe copy of the generated bindings records successful
+native calls. A committed set of required calls for each scenario makes
+a skipped call fail even when the returned bytes match. Each exercised
+entry is then bypassed separately. One replacement supplies the correct
+PID, 321, and still fails the witness check. Poll counts can vary, so
+the witness set ignores duplicate calls. The normal Rust test binaries
+use the original generated bindings.
+
+Generation uses seed 0xf14dd38a. See evidence.json for entry names,
+input counts and refusal categories. A second stream with seed 5512
+checks 100,000 nested lease objects with repeated keys and generated
+binary64 values. Values passed to a Rust str API
+must be valid UTF-8. Invalid bytes additionally exercise rejection and
+lossy conversion. The launch fixture rotates signed zeros, infinities,
+NaN, the smallest positive subnormal and finite extremes through both
+arms. Comparisons preserve every non-NaN bit. NaN results compare by
+class under R4. The fixture captures arithmetic before JSON serialization
+would replace nonfinite values with null.
+
 ## Limits and size
 
-Both source rows are partial. Rust still enumerates directories and merges
-independent pool files, holds typed collections between calls and converts
-paths, JSON values and errors for the original API. It looks up the
-borrowed device, opens and captures OS processes, drives the log pipe,
-and implements the actual filesystem, sleep, signal and wait operations.
-The simulator and interactive methods still use the surrounding tool's
-build products, command runner, root, SDK and diagnostic interfaces.
-The host fixture exercises requested effects without proving any UIKit
-behavior. See coverage.csv for each live test still outstanding.
+Both sources are partial. Rust issues OS calls, enumerates directories,
+captures processes, owns channel lifetimes, constructs native paths and
+materializes the public types. Host-specific Debug text such as ThreadId
+and Duration crosses the ABI as text. The public tool APIs also require
+the build product, SDK runner and diagnostic types. The ignored device
+tests require external platform observations. See coverage.csv.
 
-The fourteen production K files total 1,412 lines excluding vendor.
-Scaffolding under oracle includes 1,093 Rust adapter lines, 424 other
-Rust lines, 709 Python lines, 11 JavaScript lines and 572 K fixture and
-state-test lines. The shell launcher, generated bindings, vectors and
-vendored dependencies are excluded. No scaffold earns source coverage.
+The Apple library run excludes one test that sends a signal to PID 1.
+The brief permits signals only to processes started by this lane.
+This leaves rung 3 unclaimed independently of the two stock failures.
+The scripted commands run only against the local xcrun fixture.
+
+The 18 production K sources total 1,817 lines excluding vendor. Under
+oracle there are 1,249 Rust adapter lines, 934 other Rust lines, 1,103
+Python lines, 11 JavaScript lines and 917 K test lines. Ten minimal
+probes under repro add 49 K lines. The launcher, generated bindings,
+vectors and vendor copies are excluded. Scaffolding earns no credit.

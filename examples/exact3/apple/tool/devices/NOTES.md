@@ -1,6 +1,6 @@
 # Devices
 
-Join the files in order. They import the lead's AtHumanSimulator and
+Join the files in order. They import the lead's AtHumanSimulator and AtSpan plus
 seven unchanged base 006 modules. No dependency group is needed.
 Keep the raw inventory and framed sets alive for the whole call. Output
 indices refer to original candidates. See README.md for the result tags.
@@ -17,7 +17,15 @@ Seen, 3 for a skipped line and 4 for a terminal error.
 
 ## For the lead
 
-No shared record change requested. The Apple Swift line ratchet fails
+No shared record change requested. The native candidate endpoints are
+at_available_rows and at_rank_rows. A row is five little-endian u32
+lengths, each immediately followed by its UTF-8 bytes. Keep the existing
+JSON endpoints for group callers. Only production sources listed in
+order belong in the join. The separate repro directory includes an
+intentionally rejected public callback probe.
+
+The tool library excludes a test that targets PID 1 outside this lane.
+No test body changed. The Apple Swift line ratchet fails
 on the original pin. The iOS dependent rejects the diagnostic for a
 missing captured design. Keep both failures visible in integration.
 External simulator qualification needs an isolated CoreSimulator service
