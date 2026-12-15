@@ -34,9 +34,9 @@ motion/src/math.rs,74,src,complete,3,math.lsrk vendor/color/common.lsrk vendor/c
 motion/src/parse.rs,705,src,untouched,0,,Group 08 transitions
 motion/src/path.rs,151,src,untouched,0,,Group 07 paths
 motion/src/property.rs,527,src,untouched,0,,Group 06 paint
-motion/src/spring.rs,363,src,untouched,0,,Group 05 springs
+motion/src/spring.rs,363,src,complete,3,spring.lsrk types.lsrk math.lsrk,Validation sample rest and lowering into caller buffers
 motion/src/transition.rs,529,src,untouched,0,,Group 08 transitions
-motion/src/uikit.rs,374,src,untouched,0,,Group 05 springs
+motion/src/uikit.rs,374,src,complete,3,uikit.lsrk types.lsrk spring.lsrk,All three resolvers both sampling branches and measured settle behavior
 motion/src/velocity.rs,88,src,complete,3,types.lsrk velocity.lsrk,Inline K ring and fit. Both Rust suites pass via adapter
 motion/src/word.rs,132,src,complete,3,types.lsrk word.lsrk vendor/num,UTF-8 and numeric grammar. Scratch adapter packs borrowed keyword tables
 motion/tests/bounded_motion_1209.rs,38,test,untouched,0,,Group 08 transitions
@@ -62,6 +62,6 @@ motion/tests/it/path.rs,142,test,untouched,0,,Group 07 paths
 motion/tests/it/played.rs,198,test,untouched,0,,Group 12 tracks
 motion/tests/it/presence.rs,239,test,untouched,0,,Group 10 engine
 motion/tests/it/schedule.rs,177,test,untouched,0,,Group 11 playback
-motion/tests/it/spring.rs,465,test,untouched,0,,Group 05 springs
+motion/tests/it/spring.rs,465,test,partial,0,oracle/spring.rs oracle/spring.lsrk,All direct sampling and frame calls harvested. Engine lowering still Rust
 motion/tests/it/transform_hold.rs,462,test,untouched,0,,Group 13 holds
-motion/tests/it/uikit.rs,475,test,untouched,0,,Group 05 springs
+motion/tests/it/uikit.rs,475,test,replayed,3,oracle/uikit.rs oracle/uikit.lsrk,All 14 cases including measured fixture against both integrated K modules

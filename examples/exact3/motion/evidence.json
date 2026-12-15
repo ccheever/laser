@@ -4,17 +4,17 @@
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "command": "./check.sh",
   "rung1": {
-    "sha256": "beec4bfaa0a7ef7b7613936e184ab78f8f2fa244a3f996fd71242344d3998705",
+    "sha256": "66baf1ba80b5c32eeaab9de2e3310c9bc17b32e60c626aab723b1cd23e3a367b",
     "commands": [
       "$LASER verify $LANE_ROOT/scratch/motion/motion.lsrk --target=native64 --lean --json",
       "$LASER build $LANE_ROOT/scratch/motion/motion.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/motion/abi --static-lib $LANE_ROOT/scratch/motion/abi/libmotion.a --json",
       "rustc -O --edition=2021 --crate-name laser_motion --crate-type rlib $LANE_ROOT/scratch/motion/abi/motion.rs -Lnative=$LANE_ROOT/scratch/motion/abi -lstatic=motion --out-dir $LANE_ROOT/scratch/motion/abi"
     ],
     "native64": {
-      "approved": 526,
-      "residual": 247,
-      "functions": 134,
-      "fully_verified": 80
+      "approved": 656,
+      "residual": 262,
+      "functions": 169,
+      "fully_verified": 113
     }
   },
   "rung2": {
@@ -28,6 +28,10 @@
       "$LANE_ROOT/scratch/motion/harvest_easing",
       "rustc --edition=2021 $LANE_ROOT/scratch/motion/math.rs --extern stock=$LANE_ROOT/scratch/target/motion/stock/debug/libexact_motion.rlib -L dependency=$LANE_ROOT/scratch/target/motion/stock/debug/deps -o $LANE_ROOT/scratch/motion/harvest_math",
       "$LANE_ROOT/scratch/motion/harvest_math",
+      "rustc --edition=2021 $LANE_ROOT/scratch/motion/spring.rs --extern libm=$LANE_ROOT/scratch/target/motion/stock/debug/deps/liblibm-e05bdfbc56f1c9e1.rlib --extern stock=$LANE_ROOT/scratch/target/motion/stock/debug/libexact_motion.rlib -L dependency=$LANE_ROOT/scratch/target/motion/stock/debug/deps -o $LANE_ROOT/scratch/motion/harvest_spring",
+      "$LANE_ROOT/scratch/motion/harvest_spring",
+      "rustc --edition=2021 $LANE_ROOT/scratch/motion/uikit.rs --extern libm=$LANE_ROOT/scratch/target/motion/stock/debug/deps/liblibm-e05bdfbc56f1c9e1.rlib --extern stock=$LANE_ROOT/scratch/target/motion/stock/debug/libexact_motion.rlib -L dependency=$LANE_ROOT/scratch/target/motion/stock/debug/deps -o $LANE_ROOT/scratch/motion/harvest_uikit",
+      "$LANE_ROOT/scratch/motion/harvest_uikit",
       "$LASER test $LANE_ROOT/scratch/motion/replay.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_velocity_window.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_velocity_order.lsrk --json",
@@ -57,21 +61,41 @@
       "$LASER test $LANE_ROOT/scratch/motion/mutant_easing_limit.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_easing_order.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/motion/mutant_easing_css.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/motion/mutant_easing_diagnostic.lsrk --json"
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_easing_diagnostic.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_spring_stiffness.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_spring_rest.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_spring_under.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_spring_critical.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_spring_over.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_spring_overflow.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_spring_frames.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_spring_easing.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_uikit_iterations.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_uikit_residual.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_uikit_bounce_error.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_uikit_band.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_uikit_branch.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_uikit_end_limit.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_uikit_response.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_uikit_bracket.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_uikit_settle.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_uikit_duration_error.lsrk --json"
     ],
     "harvest_tests": 22,
     "vectors": {
       "velocity": 171,
       "word": 132,
       "easing": 317,
-      "math": 509
+      "math": 509,
+      "spring": 14049,
+      "uikit": 22755
     },
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 6,
+    "passed": 9,
     "refused": [
       "velocity/window",
       "velocity/order",
@@ -101,7 +125,25 @@
       "easing/limit",
       "easing/order",
       "easing/css",
-      "easing/diagnostic"
+      "easing/diagnostic",
+      "spring/stiffness",
+      "spring/rest",
+      "spring/under",
+      "spring/critical",
+      "spring/over",
+      "spring/overflow",
+      "spring/frames",
+      "spring/easing",
+      "uikit/iterations",
+      "uikit/residual",
+      "uikit/bounce_error",
+      "uikit/band",
+      "uikit/branch",
+      "uikit/end_limit",
+      "uikit/response",
+      "uikit/bracket",
+      "uikit/settle",
+      "uikit/duration_error"
     ]
   },
   "rung3": {
@@ -109,7 +151,9 @@
       "motion/src/velocity.rs",
       "motion/src/word.rs",
       "motion/src/easing.rs",
-      "motion/src/math.rs"
+      "motion/src/math.rs",
+      "motion/src/spring.rs",
+      "motion/src/uikit.rs"
     ],
     "commands": [
       "RUSTFLAGS=-Ldependency=$LANE_ROOT/scratch/motion/abi --extern=laser_motion=$LANE_ROOT/scratch/motion/abi/liblaser_motion.rlib RUSTDOCFLAGS=-Ldependency=$LANE_ROOT/scratch/motion/abi --extern=laser_motion=$LANE_ROOT/scratch/motion/abi/liblaser_motion.rlib cargo test --locked --offline --manifest-path $LANE_ROOT/scratch/motion/integrated/Cargo.toml --target-dir $LANE_ROOT/scratch/target/motion/integrated -p exact-motion -- --test-threads=4",
@@ -128,20 +172,23 @@
       "node oracle/wasm.mjs $LANE_ROOT/scratch/motion/replay.wasm"
     ],
     "wasm32": {
-      "approved": 526,
-      "residual": 247,
-      "functions": 134,
-      "fully_verified": 80
+      "approved": 656,
+      "residual": 262,
+      "functions": 169,
+      "fully_verified": 113
     },
-    "motion_bytes": 71752,
-    "replay_bytes": 154764,
+    "motion_bytes": 89270,
+    "replay_bytes": 2894858,
     "tests": [
       "laser_test_motion_velocity",
       "laser_test_motion_word",
       "laser_test_motion_word_bad_input",
       "laser_test_motion_easing",
       "laser_test_motion_easing_retry",
-      "laser_test_motion_math"
+      "laser_test_motion_math",
+      "laser_test_motion_spring",
+      "laser_test_motion_spring_refuse",
+      "laser_test_motion_uikit"
     ],
     "wide_products": 1024
   },
