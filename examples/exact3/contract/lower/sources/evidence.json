@@ -6,32 +6,32 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
-  "source_sha256": "f50da4b291f31742d43d9d47e8d95352742751946f713a2dc6cc7332b3344326",
+  "source_sha256": "042d115a0b6c75b52c7e748361a6f08d2390dec3ec70276195dbe584d44ae550",
   "rung1": {
     "commands": [
       "laser verify sources.lsrk --lean",
       "laser build sources.lsrk --release --lean --static-lib libsources.a --emit-abi abi"
     ],
-    "approved": 288,
-    "residual": 143
+    "approved": 428,
+    "residual": 197
   },
   "rung2": {
     "commands": [
-      "cargo build --offline --locked --release -p contract-lower",
+      "cargo build --offline --locked --release -p contract-lower -p contract-syntax -p contract-types -p exact-plan",
       "./vectors",
       "laser test suite.lsrk",
       "laser test faultN.lsrk"
     ],
-    "vectors": 47,
-    "sha256": "4bee1cdea2eff2691c157ff867445530b1d2209dff7ffac74c1515091c6ebaf3",
-    "passed": 5,
-    "mutations": 1
+    "vectors": 69,
+    "sha256": "c1e6b74217f904421d4b80a831f142611545d819583f0e10da5cd7298c718fb9",
+    "passed": 8,
+    "mutations": 2
   },
   "wasm": {
     "commands": [
       "laser build wasm.lsrk --target=wasm32 --release --lean with all test exports",
-      "node oracle/wasm.js 5"
+      "node oracle/wasm.js 8"
     ],
-    "passed": 5
+    "passed": 8
   }
 }

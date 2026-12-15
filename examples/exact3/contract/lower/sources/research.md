@@ -18,3 +18,12 @@ with 1,536 KiB joint process peak RSS. The original build failed with
 The harness now includes release/build/*/*/out from pinned Cargo.
 The first evidence writer read a nonexistent laser-pin. It now reads
 compiler-pin and hashes the executable.
+
+## Root names
+
+base 004 table uses byte comparison on collisions. The caller lends a
+zeroable table and dense index list. The Rust adapter projects that list
+back to the required HashMap type. 22 oracle cases include every split
+of duplicate, empty and Unicode names. The group vendors Ct shared and URL
+from contract/types and base 004 table unchanged. Foundation provides the
+other base imports. Use one copy of each on assembly.

@@ -39,10 +39,13 @@ def literal(h):
 def replay(raw):
     tests = []
     for line in raw.splitlines():
-        kind, data, want = line.split('\t')
+        kind, data, *fields, want = line.split('\t')
+        if kind=='roots':
+            tests.append(f'  if not cl_sources_replay_roots(data: {literal(data)}, raw: {literal(fields[0])}, states: {fields[1]}, want: {literal(want)}): return false\n')
+            continue
         assert kind=='pointer'
         tests.append(f'  if cl_sources_pointer_ok({literal(data)})!={want}: return false\n')
-    return ''.join(f'\npub fn test_cl_sources_{i}() -> bool:\n  facets no_gc, fuel\n'+
+    return (oracle/'replay.lsrk').read_text()+''.join(f'\npub fn test_cl_sources_{i}() -> bool:\n  facets no_gc, fuel\n'+
                    ''.join(tests[i:i+10])+'  return true\n' for i in range(0,len(tests),10))
 
 def parity(code, name='suite', reject=False):
@@ -67,11 +70,15 @@ else:
         print(run('/usr/bin/time','-f','peak_rss_kib=%M','./bench',log='bench'))
         sys.exit(0)
 
-cargo=['cargo','build','--offline','--locked','--release','-p','contract-lower']
+cargo=['cargo','build','--offline','--locked','--release','-p','contract-lower','-p','contract-syntax','-p','contract-types','-p','exact-plan']
 run(*cargo,cwd=tree,log='reference')
 deps=['-L',f'dependency={target}/release/deps','--extern',f'contract_lower={target}/release/libcontract_lower.rlib']
 for d in sorted(target.glob('release/build/*/*/out')):
     deps.extend(['-L', f'dependency={d}'])
+for crate in ['contract_syntax','contract_types','exact_plan']:
+    deps.extend(['--extern',f'{crate}={target}/release/lib{crate}.rlib'])
+shutil.copyfile(tree/'contract/lower/src/root_names.rs',work/'root_names.rs')
+shutil.copyfile(oracle/'roots.rs',work/'roots.rs')
 driver('vectors',*deps)
 raw=run('./vectors',log='vectors')
 if sys.argv[1:]==['harvest']:
@@ -83,7 +90,7 @@ result=parity(code+tests)
 print(result[-320:],flush=True)
 n,m=map(int,re.search(r'(\d+)/(\d+) passed',result).groups())
 assert n==m and n and '3-arm parity' in result
-mutations=[('escape!=49','escape!=50')]
+mutations=[('escape!=49','escape!=50'),('position<states','position<=states')]
 for i,(before,after) in enumerate(mutations):
     assert code.count(before)==1
     assert 'FAIL test_cl_' in parity(code.replace(before,after)+tests,'fault'+str(i),True)

@@ -1,0 +1,42 @@
+fn cl_sources_unpack(raw: Slice[u8], edit dst: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let size=raw.len/4
+  if size>dst.len or raw.len%4!=0: return false
+  for i in 0..<size:
+    dst[i]=raw.read_u32_le(i*4)
+  return true
+
+fn cl_sources_replay_roots(data, raw: Slice[u8], states: u32, want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var map: FixedArray[u64,32]=fixed_new()
+  var ends: FixedArray[u32,16]=fixed_new()
+  var ids: FixedArray[u32,16]=fixed_new()
+  let n=raw.len/4
+  if not cl_sources_unpack(raw:, edit dst: ends.as_mut_slice()): return false
+  for mode in 0..<2:
+    var count: u32=0
+    if mode==0:
+      count=cl_root_names_first(data:, ends: ends.as_slice().take(n), edit slots: map.as_mut_slice(), edit firsts: ids.as_mut_slice())
+    else:
+      count=cl_root_names_slots(data:, ends: ends.as_slice().take(n), states:, edit slots: map.as_mut_slice(), edit firsts: ids.as_mut_slice())
+    if count!=want.len/12: return false
+    for i in 0..<count:
+      if want.read_u32_le(i*4)!=ids[i]: return false
+      let v=cl_sources_slot(position: ids[i], states:)
+      let at=count*4+i*8
+      if want.read_u32_le(at)!=as_u32(v>>32) or want.read_u32_le(at+4)!=as_u32(v): return false
+  return true
+
+pub fn test_cl_sources_bad_names() -> bool:
+  facets no_gc, fuel
+  var map: FixedArray[u64,2]=fixed_new()
+  var ends: FixedArray[u32,1]=fixed_new()
+  var ids: FixedArray[u32,1]=fixed_new()
+  ends[0]=1
+  if cl_root_names_first(data: b"\xff", ends: ends.as_slice(), edit slots: map.as_mut_slice(), edit firsts: ids.as_mut_slice())!=CL_NONE: return false
+  if cl_root_names_first(data: b"", ends: ends.as_slice(), edit slots: map.as_mut_slice(), edit firsts: ids.as_mut_slice())!=CL_NONE: return false
+  if cl_root_names_first(data: b"ab", ends: ends.as_slice(), edit slots: map.as_mut_slice(), edit firsts: ids.as_mut_slice())!=CL_NONE: return false
+  if cl_root_names_first(data: b"a", ends: ends.as_slice(), edit slots: map.as_mut_slice().take_mut(0), edit firsts: ids.as_mut_slice())!=CL_NONE: return false
+  if cl_root_names_first(data: b"a", ends: ends.as_slice(), edit slots: map.as_mut_slice().take_mut(1), edit firsts: ids.as_mut_slice())!=CL_NONE: return false
+  if cl_root_names_slots(data: b"a", ends: ends.as_slice(), states: 2, edit slots: map.as_mut_slice(), edit firsts: ids.as_mut_slice())!=CL_NONE: return false
+  return cl_root_names_first(data: b"a", ends: ends.as_slice(), edit slots: map.as_mut_slice(), edit firsts: ids.as_mut_slice().take_mut(0))==CL_NONE

@@ -3,7 +3,10 @@ include!("private.rs");
 fn hex(data: &[u8]) -> String {
     data.iter().map(|b| format!("{b:02x}")).collect()
 }
+include!("roots.rs");
+fn words(xs: &[u32])->String {hex(&xs.iter().flat_map(|x|x.to_le_bytes()).collect::<Vec<_>>())}
 fn main() {
+    roots();
     // Keep the reference crate linked even for the private helper slice.
     std::hint::black_box(std::mem::size_of::<LowerError>());
     let mut cases = vec!["/", "~", "/~", "/~~", "/~01", "/~11", "/~9", "/a~0/", "/東", "/\0"];
