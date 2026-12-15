@@ -147,3 +147,73 @@ pub fn test_cd_batch_without_repeat() -> bool:
 	var dst: FixedArray[u8, 32]=fixed_new()
 	if not cd_account_seal(a: 0, b: 0xf000000000000000, edit dst: dst.as_mut_slice()): return false
 	return dst.as_slice().eq_at(0, b"0000000000000000f000000000000000")
+
+pub fn test_cd_latest_producer_first() -> bool:
+	var roots: Arena[CdRoot]=arena_new(0)
+	var sweeps: Arena[CdSweep]=arena_new(0)
+	var producers: Arena[u32]=arena_new(0)
+	for i in 0..<2:
+		if not roots.push(CdRoot(kind: 0, index: i, cell: i, first: 0, count: 0, join_first: 0, join_count: 0, after_alias: false, family: false, appends: false)): return false
+		if not sweeps.push(CdSweep(needed: true, join: 0, settled: 3-i)): return false
+		if not producers.push(i): return false
+	return cd_earliest(roots:, sweeps:, producers:, first: 0, count: 2, kind: 1, index: 0)==3
+
+pub fn test_cd_root_after_table() -> bool:
+	var t: FixedArray[u32, 6]=fixed_new()
+	t[0]=3
+	t[2]=CD_NONE
+	let types=t.as_slice()
+	let fields=types.take(0)
+	let names=b"\x00\x00\x00\x00"
+	if not cd_conforms(s: b"\x03", types:, fields:, names:, root: 0): return false
+	return not cd_conforms(s: b"\x03", types:, fields:, names:, root: 1)
+
+// Version 1, two one-letter names and 32-byte keys. The first string
+// occupies exactly 256 KiB on the wire. Size the second to fill the image.
+pub fn test_cd_image_at_capacity() -> bool:
+	var s: Arena[u8]=arena_new(0)
+	var rows: FixedArray[u32, 10]=fixed_new()
+	if not s.fill(524289, 0): return false
+	s[0]=69
+	s[1]=88
+	s[2]=75
+	s[3]=80
+	s[4]=1
+	s[6]=2
+	s[8]=1
+	s[10]=97
+	s[45]=4
+	s[47]=2
+	s[48]=251
+	s[49]=255
+	s[50]=3
+	s[262191]=1
+	s[262193]=98
+	s[262226]=170
+	s[262227]=255
+	s[262228]=3
+	s[262230]=2
+	s[262231]=165
+	s[262232]=255
+	s[262233]=3
+	if cd_kept_decode(s: s.as_slice().take(524288), account: b"", scoped: false, edit rows: rows.as_mut_slice())!=2: return false
+	if rows[4]!=43 or rows[9]!=262226: return false
+	s[262226]=171
+	s[262231]=166
+	return cd_kept_decode(s: s.as_slice(), account: b"", scoped: false, edit rows: rows.as_mut_slice())==CD_NONE
+
+pub fn test_cd_segment_width_and_short_view() -> bool:
+	var v: FixedArray[u32, 34]=fixed_new()
+	var meta: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u8, 19]=fixed_new()
+	let schema=b"\x00\x00\x00\x00"
+	if cd_viewport_project(v: v.as_slice().take(33), meta: meta.as_slice(), schema:, shape: b"", ios: false, edit dst: dst.as_mut_slice())!=0: return false
+	if cd_viewport_project(v: v.as_slice(), meta: meta.as_slice(), schema: b"", shape: b"", ios: false, edit dst: dst.as_mut_slice())!=0: return false
+	v[12]=1
+	v[15]=1065353216
+	meta[0]=1
+	meta[1]=6
+	let shape=b"\x01\x00\x00\x00\x00\x05\x00\x00\x00width\x00\x00\x00\x00"
+	var w=ce_writer(19)
+	if not cd_segments(v: v.as_slice(), meta: meta.as_slice(), shape:, edit dst: dst.as_mut_slice(), edit w:): return false
+	return w.pos==19 and dst.as_slice().eq_at(10, b"\x00\x00\x00\x00\x00\x00\x00\xf0\x3f")

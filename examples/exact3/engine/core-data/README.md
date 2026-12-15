@@ -157,7 +157,7 @@ oracle/audit.txt for the fixed observations required of both builds.
 
 ## Mutation audit
 
-The check includes the 73 hand-seeded edits in oracle/mutations.tsv.
+The check includes the 74 hand-seeded edits in oracle/mutations.tsv.
 The separate kmutate sample uses the copied working directory and the
 committed inputs. Run this in a sourced lane with a scratch TMPDIR.
 
@@ -185,15 +185,16 @@ collected while tests were being added. Rerunning kmutate with the
 expanded suite can reject more changes immediately. The recheck command
 applies each initially surviving edit at every matching token position.
 Its output corresponds to oracle/mutation-replay.tsv without the header.
-See mutation-survivors.tsv for the remaining equivalence arguments.
+See mutation-survivors.tsv for the remaining equivalence arguments,
+including the independent NM11 poll edit.
 The owner sample left no survivors. Types contains declarations only.
 
 ## Inventory
 
-There are 3,303 lines in 29 local implementation and shared type files.
-The 178 vendored K files are separate. Scaffolding includes 1,809 Rust,
-659 Python and 11 JavaScript lines directly in oracle/, plus 878 Rust
-and 322 Python lines under oracle/adapter/. The 12-line shell driver,
-3,939 K test and helper lines (including 1,890 generated public vector
-lines), 96 private trace lines and 23 audit observations also earn no
+There are 3,365 lines in 29 local implementation and shared type files.
+The 178 vendored K files are separate. Scaffolding includes 1,976 Rust,
+709 Python and 12 JavaScript lines directly in oracle/, plus 878 Rust
+and 383 Python lines under oracle/adapter/. The 12-line shell driver,
+4,159 K test and helper lines (including 1,890 generated public vector
+lines), 96 private trace lines and 38 audit observations also earn no
 port credit. Counts use wc -l and exclude generated bindings.

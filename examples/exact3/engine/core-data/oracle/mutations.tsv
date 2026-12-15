@@ -71,3 +71,4 @@ if task.depth>32: return 0	if task.depth>=32: return 0
 (conform or not absent_node)	(not absent_node)
 if not window and types[root*6]!=6: return 0	if types[root*6]!=6: return 0
 maximum==0 or limit<maximum	maximum==0 or limit>maximum
+as_u64(s.len)>CD_KEPT_IMAGE_BYTES	as_u64(s.len)>=CD_KEPT_IMAGE_BYTES
