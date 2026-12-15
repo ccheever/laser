@@ -789,7 +789,7 @@ the four embedded pool cases through the pinned source file because its
 decoder has crate visibility. The other drivers link the release crate.
 Temporary streams and K test literals stay in scratch. Their hashes are
 in evidence.json. Run `./check.sh bench` separately for paired entry
-timings. Scaffolding totals 3,218 lines of oracle and gate code outside
+timings. Scaffolding totals 3,226 lines of oracle and gate code outside
 the adapter, plus 10 in check.sh. oracle/adapter/ has 464 Rust, 220 K
 and 40 Python lines. Counts exclude raw samples and generated bindings.
 These files earn no port coverage.
@@ -1071,3 +1071,9 @@ These are observations at selected calls. The encoded plan omits the
 builder's private indices, pending theme strings and body cache. Preserve
 the original construction and resume sequence when replaying the tests.
 Tag 7 captures the assembled pool input after label resolution.
+
+The full gate normally checks one group at a time. With capacity for
+two independent group checks, use `PLAN_GROUP_JOBS=2 ./check.sh`.
+Each may run Cargo with the environment's job count. The joined builds
+finish first. The lead replays and combined ledger follow both workers.
+Each writer has its own log in the root scratch directory.

@@ -1,4 +1,5 @@
 """One production source list, separate scratch checkouts for writers' checks."""
+from concurrent.futures import ThreadPoolExecutor
 import csv
 import hashlib
 import json
@@ -87,14 +88,12 @@ def checks(work):
     env = dict(os.environ,LANE_ROOT=str(shadow))
     env.setdefault('EXACT3_PIN',(Path(env['KPORT'])/'exact3-pin').read_text().strip())
     (shadow/'scratch').mkdir()
-    result = {}
     pin = Path(os.environ['KPORT'])/'compiler-pin'
     binary = Path(shutil.which(os.environ['LASER']))
-    for group in landed():
+    def check_group(group):
         check = root/group/'check.sh'
         if not check.is_file():
-            result[group] = dict(pending='no check.sh landed')
-            continue
+            return dict(pending='no check.sh landed')
         if group=='semantics':
             frozen=(src/'semantics/oracle/typed.lsrk').read_bytes()
             assert frozen.rstrip(b'\n')==(src/'generated/typed.lsrk').read_bytes().rstrip(b'\n')
@@ -108,7 +107,6 @@ def checks(work):
         record = dict(command='bash '+group+'/check.sh',exit=test.returncode)
         assert before==pin.read_text().strip() and digest==hashlib.sha256(binary.read_bytes()).hexdigest(),group
         record.update(compiler_pin=before, compiler_sha256=digest, rustc=os.environ['PLAN_TOOLCHAIN'])
-        result[group]=record
         if receipt.is_file():
             body = receipt.read_text().replace(str(shadow),'$GROUP_LANE').replace(str(work),'$WORK')
             for key in ['PLAN_RUSTC','LASER','RUST_TREE','CARGO_TARGET_DIR','LASER_CACHE_DIR','TMPDIR']:
@@ -133,7 +131,17 @@ def checks(work):
         if test.returncode or not record.get('evidence',{}).get('ok'):
             record['failure'] = test.stdout[-1800:]
             print(group,record['failure'],flush=True)
-    return result
+        print('Finished',group,'exit',test.returncode,flush=True)
+        return record
+
+    # The writers keep separate scratch directories and receipts.
+    # Preserve source order in the report even when the checks overlap.
+    workers=int(env.get('PLAN_GROUP_JOBS','1'))
+    if workers not in (1,2):
+        raise ValueError('PLAN_GROUP_JOBS must be 1 or 2')
+    names=landed()
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        return dict(zip(names,pool.map(check_group,names)))
 
 def supported_files(name, receipt):
     if name!='semantics' or 'files' in receipt:
