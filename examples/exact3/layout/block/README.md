@@ -109,13 +109,13 @@ Rust, Clang, ar and Node. The native measurements use /usr/bin/time and report R
 
 | Command | Scope |
 |---|---|
-| `./check.sh build` | Check assignments and all 34 record imports, build the combined native library and bounded Wasm replay without Rust source |
+| `./check.sh build` | Check assignments and all 34 cross-module record round trips on native and Wasm, build the combined native library and bounded Wasm replay without Rust source |
 | `./check.sh` | Run the stock suite, collect and replay traces, mutate, verify, run Wasm and exercise the block, columns, flex and parity suites through the adapter |
 | `./check.sh bench` | Run the paired band-index sweep and write raw samples |
 | `./check.sh paragraph` | Reproduce two known paragraph corpus failures on both implementations. Returns nonzero. |
 | `./check.sh corpus` | Run the additional full corpus comparison, including the same failures. Returns nonzero. |
 
-The differential, build and measurement harness under oracle has 1,542 source lines
+The differential, build and measurement harness under oracle has 1,570 source lines
 excluding data and generated bindings. The forwarding adapter has 89.
 None count as K ownership. See [research](research.md) for the results,
 limits and the separate corpus failure.

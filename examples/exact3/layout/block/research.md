@@ -543,3 +543,37 @@ band queries, margin edges, metric and frame calls, placement and overflow.
 These are additional fault probes and do not increase the Rust suite counts.
 The adapter uses no serde derives. The private byte loans carry typed
 in-process layout fields. There is no text parser in the geometry group.
+
+## Compiler 2f0700f0
+
+The compiler changed while two reruns were in flight. The first finished
+its suites and then refused to write evidence at
+`assert pin==(Path(os.environ["KPORT"])/"compiler-pin").read_text().strip()`
+with `AssertionError`. I interrupted the second stale run during the
+geometry check. Neither report was used. On the old pin, separate
+paragraph and corpus comparisons at 57ddbe47c gave the same eight
+differences as before. Each full comparison had 320 passes, 2 failures,
+130 ignored and the integrated run made 689,214 index calls.
+
+On the new compiler the schema-only limitation has narrowed. All 34
+frozen records went to another module and back by value. The test sets
+a distinct value in each field and compares every returned field. It
+passes on native O3, ASan/UBSan, Pilot and the exported Wasm test. Both
+consumer and producer must import the type even when the caller infers
+the return type. Edited record and arena arguments, nested public
+records and a multi-module owner export still fail. The current errors
+and earlier reproducer files are in the lane's BLOCKERS.md.
+
+The band packer now takes an LbBandEdges record directly on both targets.
+The Wasm build imports both real siblings. The original and revised
+single-file versions each approved 183/280 Lean sites on this compiler.
+The module build reports 180/277. The difference follows the module
+split. All three builds kept 97 runtime checks and matched the same
+stock and extended traces. Both release and forced builds with imports
+matched. The three seeded capacity changes still failed.
+
+The [new compiler measurement](oracle/baseline-2f0700f0.csv) produced
+the original checksum in every sample. Rust had a median 17.620 ms and
+K 28.275 ms. Median paired change was +103.5%, ranging from -48.3%
+to +242.4%. Median RSS was 2,949,120 bytes and 3,047,424 bytes,
+respectively. The wide spread again limits any timing inference.

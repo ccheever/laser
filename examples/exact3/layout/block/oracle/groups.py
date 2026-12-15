@@ -44,30 +44,40 @@ def schema():
     digest = hashlib.sha256(src.read_bytes()).hexdigest()
     assert digest in Path("PLAN.md").read_text()
     shutil.copyfile(src, directory/src.name)
-    names, body = [], []
+    names, echoes, body = [], [], []
     for block in src.read_text().split("pub record ")[1:]:
         name, fields = block.split(":",1)
         keys = re.findall(r"^\t(\w+): (?:u8|u32|u64|i32|i64)$", fields, re.M)
         assert keys
         names.append(name)
         var = "v"+str(len(names))
-        body.append(f"\tlet {var}={name}("+", ".join(k+": 1" for k in keys)+")")
-        body.extend(f"\tif {var}.{key}!=1: return false" for key in keys)
+        fn = "lb_echo_"+str(len(names))
+        echoes.append(f"pub fn {fn}(v: {name}) -> {name}:\n\treturn v")
+        fields = ", ".join(f"{key}: {i}" for i,key in enumerate(keys,1))
+        body.append(f"\tlet {var}={fn}({name}({fields}))")
+        body.extend(f"\tif {var}.{key}!={i}: return false" for i,key in enumerate(keys,1))
     probe = ['from "shared.lsrk" import '+", ".join(names),
              "pub fn lb_schema_probe() -> bool:", *body, "\treturn true"]
+    (directory/"echo.lsrk").write_text("\n".join([probe[0],*echoes])+"\n")
+    probe.insert(1,'from "echo.lsrk" import '+", ".join("lb_echo_"+str(i) for i in range(1,len(names)+1)))
     (directory/"probe.lsrk").write_text("\n".join(probe)+"\n")
     r = json.loads(run(laser,"build","probe.lsrk","--release","--lean","--static-lib",
                        tmp/"libschema.a","--json",cwd=directory))
-    assert r["ok"] and r["modules"]==2
+    assert r["ok"] and r["modules"]==3
     shutil.copyfile("bands/edges.lsrk",directory/"edges.lsrk")
     tests = [probe[0], 'from "edges.lsrk" import lb_band_pack', *probe[1:],
              "pub fn test_lb_imports() -> bool:", "\tif not lb_schema_probe(): return false",
              "\tlet v=LbBandEdges(left: 3,right: 4)",
-             "\treturn lb_band_pack(left: v.left,right: v.right)==12884901892"]
+             "\treturn lb_band_pack(v)==12884901892"]
     (directory/"check.lsrk").write_text("\n".join(tests)+"\n")
     result = json.loads(run(laser,"test","check.lsrk","--json",cwd=directory))
     assert result["passed"]==1 and result["failed"]==0 and len(result["arms"])==3
-    return dict(imported_records=len(names), sha256=digest, passed=result["passed"], arms=result["arms"])
+    wasm = directory/"check.wasm"
+    w = json.loads(run(laser,"build","check.lsrk","--target=wasm32","--release","--lean","-o",wasm,"--json",cwd=directory))
+    assert w["ok"]
+    run("node","oracle/schema.mjs",wasm)
+    return dict(imported_records=len(names), roundtrips=len(echoes), sha256=digest,
+                passed=result["passed"], arms=result["arms"], wasm_bytes=wasm.stat().st_size)
 
 
 def production_paths(folder):
