@@ -590,3 +590,25 @@ targets. In a fresh kmutate sweep of the three changed bands files, all
 four edge edits and 40 index edits failed. The 20 projection edits had
 the same three equivalent survivors at lines 14 and 16 as before.
 There were no timeouts.
+
+## Combined evidence on 2f0700f0
+
+Full runs passed on the dependency snapshots from 57ddbe47c and
+9a723f226. The latter produced the committed evidence. I verified its
+input digest, joined source digest, group report digest, each fixture
+digest and the regenerated coverage table against the checkout. The
+geometry run passed 1,770 three-arm batches plus two private checks
+and refused all 186 seeded faults. The band run passed 43 tests and
+rejected 28 K mutations and three Wasm changes. The schema round trip
+passed separately. The unmodified suites passed 192 block, 161 parity,
+17 columns and 66 flex cases, with zero failures and 67 ignored.
+The additional vertical trace matched all 1,004 answers. Each of the
+14 adapter bypasses produced an answer different from stock Rust.
+
+On this pin the separate corpus comparison on the 57ddbe47c dependency
+snapshot again had 320 passes, 130 ignored and two failures in each
+implementation. Both the filtered and full commands exited 1 with
+`Two paragraph-edge failures on both stock Rust and K adapter`. The
+filtered run had no band operations. The full run made 689,214 native
+index calls. See [the diff](oracle/corpus-failure.txt). This suite is
+excluded from the passing count.
