@@ -16,6 +16,8 @@ def build():
     if base.exists():
         print(run([sys.executable, str(base), "vendor/base"], Path.cwd()))
     shutil.copyfile("vendor/base/text.lsrk", work/"text.lsrk")
+    shutil.copyfile("vendor/base/radix.lsrk",work/"radix.lsrk")
+    shutil.copyfile(os.getenv("SYMBOL_TYPES","../types.lsrk"),work/"types.lsrk")
     source = "\n".join(Path(p).read_text() for p in Path("order").read_text().splitlines())
     (work/"symbols.lsrk").write_text(source)
     args = ["build","symbols.lsrk","--release","--lean","--static-lib","libsymbols.a","--emit-abi","abi"]
@@ -46,6 +48,18 @@ def names(flags):
 def literal(data):
     return 'b"'+''.join('\\x%02x'%x for x in data)+'"'
 
+def vectors(flags):
+    src=tree/"apple/tool/src"
+    for name in ["vectors.rs","common.rs"]:
+        shutil.copyfile(Path("oracle")/name,work/name)
+    shutil.copyfile(src/"ledger/v0.rs",work/"v0.rs")
+    shutil.copyfile(src/"ledger_tests.rs",work/"ledger_tests.rs")
+    run(["rustc","--test","--edition=2021","vectors.rs",*flags,"-o","vectors"])
+    (work/"actual.tsv").write_text("")
+    log=run(["./vectors","--test-threads=1"])
+    print(log[-150:])
+    return (work/"actual.tsv").read_text()
+
 def main():
     source, lean = build()
     if sys.argv[1:]==["build"]: return
@@ -54,19 +68,31 @@ def main():
         return bench(run,work,tree,rust())
     file = Path("oracle/names.tsv")
     if sys.argv[1:]!=["replay"]:
-        actual = names(rust())
+        flags=rust()
+        actual = names(flags)
+        rows=vectors(flags)
+        path=Path("oracle/vectors.tsv")
+        if sys.argv[1:]==["harvest"]: path.write_text(rows)
+        assert path.read_text()==rows
         if sys.argv[1:]==["harvest"]: file.write_text(actual)
         assert file.read_text()==actual
     tests = []
     for i,line in enumerate(file.read_text().splitlines()):
         expected,s=line.split("\t")
         tests.append(f"pub fn test_root_{i}() -> bool:\n\treturn at_ledger_rust_crate({literal(s.encode())})=={expected}\n")
-    (work/"replay.lsrk").write_text(source+"\n"+"\n".join(tests))
+    for i,line in enumerate(Path("oracle/vectors.tsv").read_text().splitlines()):
+        op,x,y,data,expected=line.split("\t")
+        tests.append(f"pub fn test_vector_{i}() -> bool:\n\treturn at_symbols_replay(op: {op},s: {literal(bytes.fromhex(data))},x: {x},y: {y},expected: {literal(bytes.fromhex(expected))})\n")
+    source+="\n"+Path("oracle/replay.lsrk").read_text()
+    (work/"replay.lsrk").write_text(source+"\n"+"\n".join("@export_abi\n"+t for t in tests))
     log = run([laser,"test","replay.lsrk"])
     print(log[-300:])
     assert f"{len(tests)}/{len(tests)} passed" in log and "3-arm parity" in log
     if sys.argv[1:]==["replay"]: return
-    record = dict(compiler_pin=os.environ["K_PIN"],exact3_pin=os.environ["EXACT3_PIN"],
+    wasm=["build","replay.lsrk","--release","--lean","--target=wasm32","-o","suite.wasm"]
+    print(run([laser,*wasm])[:350])
+    print(run(["node",str(Path("oracle/wasm.js").resolve()),str(len(tests))]))
+    record = dict(wasm=dict(command="laser "+" ".join(wasm),passed=len(tests)),compiler_pin=os.environ["K_PIN"],exact3_pin=os.environ["EXACT3_PIN"],
                   host=platform.platform(),rustc=run(["rustc","--version"]).strip(),
                   rung1=lean,differential=dict(command="laser test replay.lsrk",passed=len(tests)))
     Path("evidence.json").write_text(json.dumps(record,indent=2)+"\n")

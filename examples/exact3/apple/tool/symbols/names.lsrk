@@ -1,4 +1,6 @@
-from "text.lsrk" import base_validate
+from "text.lsrk" import base_validate, base_scalar, base_whitespace
+from "radix.lsrk" import base_padded
+from "types.lsrk" import AtSpan
 
 fn at_symbols_starts(s, word: Slice[u8]) -> bool:
 	return s.len>=word.len and s.eq_at(0, word)
