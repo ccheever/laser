@@ -16,3 +16,11 @@ Measure alternating paired elapsed nanoseconds and per-process peak RSS
 after one warmup pair. Timing includes the generated ABI on the K path.
 The device and manifest snapshots in vendor are unmodified. Neither is
 needed for the arithmetic. No stand-in for an Exact3 dependency is used.
+
+On arm64 the 273-case corpus took a median 8.84 ms in K and 4.74 ms
+in Rust for 2,730,000 calls per sample. Median peak process RSS was
+6,946,816 and 6,963,200 bytes respectively. The [raw samples](oracle/initial-baseline.csv)
+include the Cargo test harness and code for both paths in each process.
+This measures a small scalar ABI path, with no isolation of boundary cost.
+K was slower. Keep shipping Rust. The subsequent mutation audit added
+three more input tuples for zero GPU delta, end-sentinel and near-MAX.

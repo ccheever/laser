@@ -133,6 +133,13 @@ if mode == "replay":
     test()
     sys.exit()
 lean = build(files)
+if mode == "bench":
+    if mac:
+        from bench import benchmark
+        benchmark(S, workspace("bench"), cargo, run, add_module)
+    else:
+        print("not run (Apple-only Metal)")
+    sys.exit()
 if mode == "build":
     sys.exit()
 oracle = harvest() if mac else "not run (Apple-only Metal)"
