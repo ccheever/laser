@@ -1270,3 +1270,20 @@ expression gave 20 semantic failures from 20 edits.
 with one ignored. Each of 45 skipped calls failed a control,
 including gc_scratch_busy. The native join approved 910 of 1,724
 checks with 814 residual. The full World receipt is still pending.
+
+[observed] The 17:18 merge at 228042409 collected 196 sources.
+The first native run approved 6,622/12,230 and failed a cutpoint
+in gc_twins_math_large_angle. The compiler binary changed at
+17:17:50 and the checker at 17:19:45. The ordinary World ordinal
+mutation failed at 247/591 during that interval. With both updates
+the same input built on Wasm with 363/591 sites approved. The
+angle-only case approved 16/16 on each target.
+
+[observed] The receipt ledger initially rejected the prior Delivery
+pin. The individual report now recognizes 9d7587d8 as a historical
+build. A combined run still checks a single revision. To catch a
+binary replacement independently of the declared revision, World
+and the parent record both executable hashes and compare them
+before publication. The first conditional test revealed a masked
+pin comparison. An explicit return on mismatch fixed it. The
+negative tests now refuse a changed revision, compiler or checker.

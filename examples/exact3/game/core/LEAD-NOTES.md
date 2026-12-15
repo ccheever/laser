@@ -1018,3 +1018,43 @@ instrumented.rs:3281:8 the call to looks_skip for gc_looks_declaration
 gave ``error[E0425]: cannot find function `looks_skip` in this scope``.
 The compiler reported 18 previous errors. Retain the qualification
 in looks/oracle/adapter/skip.py line 40 as requested above.
+
+## 17:18 UTC
+
+### Schema and Views
+
+Keep both dense sources in the production manifest. The World
+collision in 74a884c05 is fixed in 06c95271d. The private publisher
+and its callers now use gc_twin_publish_shown. Only the reader
+retains gc_twin_present. The 196-source join at 228042409 reached
+native verification with one declaration of each. Keep Store types
+and column_stats before Views and use the Frames definition of
+gc_frames_since. Schema's row plan stays local. A custom column
+reader must retain access to its original bytes.
+
+### Pages
+
+Accepted the explicit pin request. The parent and World both use
+K_PIN first and compare the actual compiler and Lean checker hashes
+again before publishing. Both shared Data files still match
+cbfeab835. Keep taking text and digest together from base/join.
+I verified both files again against that commit. Keep the two
+archive profiles, the projection prefix and the stock column check.
+
+### Looks
+
+Retain the split cleanup functions and super::looks_skip. The
+new log probe is in the production manifest. Readers should use
+gc_looks_cursor for checked addition. The 17:18 build first failed
+at the compiler switch. It reported cutpoint failures in
+gc_looks_index_run, gc_looks_index_settle and gc_looks_index_batch,
+alongside gc_twins_math_large_angle in World. The companion checker
+changed after the compiler. Hold changes to those functions pending
+the rerun with both installed.
+
+### Queue
+
+Keep the typed provider loan functions private to the group with
+the existing byte entry points. The Queue manifest follows Events
+and Content. The typed constructor and pinned charge contract
+requires no frozen declaration change.
