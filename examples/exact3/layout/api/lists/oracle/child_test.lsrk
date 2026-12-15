@@ -481,3 +481,24 @@ pub fn test_la_lists_child_short_shared() -> bool:
 	if r.status!=0 or r.events!=5: return false
 	if la_child_list_get(a: a.as_slice(), list:, index: 0).value.offset.y!=0: return false
 	return la_child_list_get(a: a.as_slice(), list: reader, index: 0).value.offset.y==1
+
+pub fn test_la_lists_child_debug() -> bool:
+	facets fuel
+	var a: FixedArray[u64, 140]=fixed_new()
+	var dst: FixedArray[u8, 320]=fixed_new()
+	var list=la_child_list_default()
+	if la_child_list_debug_write(a: a.as_slice(), list:, index: 0, pretty: true, edit dst: dst.as_mut_slice())!=2: return false
+	if not dst.as_slice().eq_at(0, b"[]"): return false
+	if la_child_list_debug_write(a: a.as_slice(), list:, index: 1, pretty: false, edit dst: dst.as_mut_slice())!=0: return false
+	let v=LaPlacedChild(offset: LaLayoutPoint(x: as_i32(0x80000000), y: 2147483647), fragment: 0xffffffff)
+	for i in 0..<5:
+		if not la_child_list_from_iterator_from_iter(edit a: a.as_mut_slice(), edit list:, item: v): return false
+	if la_child_list_debug_write(a: a.as_slice(), list:, index: 0, pretty: false, edit dst: dst.as_mut_slice().take_mut(319))!=0: return false
+	let n=la_child_list_debug_write(a: a.as_slice(), list:, index: 0, pretty: false, edit dst: dst.as_mut_slice())
+	if n<100 or not dst.as_slice().eq_at(0, b"[PlacedChild { offset: LayoutPoint { x: LayoutUnit(-2147483648), y: LayoutUnit(2147483647) }, fragment: FragmentId(4294967295) }"): return false
+	let j=la_child_list_debug_write(a: a.as_slice(), list:, index: 1, pretty: false, edit dst: dst.as_mut_slice())
+	if j!=n+1 or not dst.as_slice().eq_at(0, b", PlacedChild"): return false
+	let k=la_child_list_debug_write(a: a.as_slice(), list:, index: 4, pretty: true, edit dst: dst.as_mut_slice())
+	if k<=j or not dst.as_slice().eq_at(0, b"\x0a    PlacedChild {\x0a        offset: LayoutPoint {"): return false
+	let end=la_child_list_debug_write(a: a.as_slice(), list:, index: 5, pretty: true, edit dst: dst.as_mut_slice())
+	return end==2 and dst.as_slice().eq_at(0, b"\x0a]")
