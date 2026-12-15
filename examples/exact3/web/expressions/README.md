@@ -124,6 +124,6 @@ including both signed zeros. The controls first require the unchanged
 bindings to pass, then return success without writing output at each
 tested binding and require a failing result from that same comparison.
 
-The scaffold contains 278 Rust adapter lines and 2,582 harness lines
+The scaffold contains 278 Rust adapter lines and 2,594 harness lines
 including check.sh, Python, Rust, Node and K replay source. Counts exclude
 test data, generated bindings, evidence and diagnostics.

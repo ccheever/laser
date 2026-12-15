@@ -14,9 +14,9 @@ startup costs and cannot attribute allocations by implementation.
 K validates UTF-8 before scanning every byte for the hook and has a
 separate output reservation. These costs warrant profiling. Keep Rust.
 
-The archive with shared frames and input traversal measured 13.100 ms
-in K and 0.677 ms in Rust per 500 rewrites by median, a factor of 19.3.
-The Rust control was 0.685 ms. Combined peak RSS was 12,208 KiB.
+The archive with shared frames and input traversal measured 11.896 ms
+in K and 0.622 ms in Rust per 500 rewrites by median, a factor of 19.1.
+The Rust control was 0.618 ms. Combined peak RSS was 12,296 KiB.
 baseline.json contains all seven raw triples. The shared machine and
 isolated helper make the comparison unsuitable as a whole-page estimate.
 
@@ -264,3 +264,16 @@ the compiler update to repeat every stage with the corrected adapter.
 The new check runs the publication matrix separately alongside batches
 of up to four test targets. Cargo still uses two build jobs. The matrix
 has one test thread. The mutation sweep has one worker.
+
+
+## Compiler update 6
+
+The new compiler built the same K. The original test harness now also
+compiles the generated comparisons through Cargo against the complete
+five-group library. It reproduced every committed corpus and all 17
+million generated comparisons. The controls caught all 27 skipped
+bindings. No local copy of a shared web record was needed. Owner
+algorithms and the mapping from the compiled plan to value handles
+are still missing. A new function parameter cannot capture or retain
+the plan and the action draft. The K layer already keeps its local
+state in value records, private arenas and indexed scratch.
