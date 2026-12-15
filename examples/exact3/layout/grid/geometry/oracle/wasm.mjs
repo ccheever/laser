@@ -1,5 +1,5 @@
 import {readFileSync} from "node:fs"
-const [wasm, wire] = process.argv.slice(2)
+const [wasm, wire, mutation] = process.argv.slice(2)
 const {instance} = await WebAssembly.instantiate(readFileSync(wasm))
 const {memory, laser_gd_geometry_call: probe, __heap_base} = instance.exports
 memory.grow(1)
@@ -14,6 +14,7 @@ for(let off=0;off<data.length;count++){
     off+=n
     const dst=data.subarray(off,off+m)
     off+=m
+    if (mutation && src[0]!==Number(mutation)) continue
     buf.set([base+32,n,base+32+n*4,48,0])
     buf.set(src,8)
     buf.fill(0xdeadbeef,8+n,8+n+48)
@@ -21,7 +22,8 @@ for(let off=0;off<data.length;count++){
     const got=buf.slice(8+n,8+n+buf[4])
     if(code || got.length!==m || dst.some((x,i)=>got[i]!==x)){
         if(bad++<6) console.log("mismatch",count,code,[...src].slice(0,20),[...dst].flatMap((x,i)=>got[i]===x?[]:[[i,x,got[i]]]).slice(0,5))
+        if (mutation) break
     }
 }
 console.log({count,bad})
-if(bad)process.exit(1)
+if(bad && !mutation)process.exit(1)

@@ -6,7 +6,7 @@ fn gd_geometry_replay(data: Slice[u8]) -> u32:
 		let n=data.read_u32_le(offset)
 		let m=data.read_u32_le(offset+4)
 		offset+=8
-		var src: FixedArray[u32, 1024]=fixed_new()
+		var src: FixedArray[u32, 4096]=fixed_new()
 		var dst: FixedArray[u32, 48]=fixed_new()
 		for i in 0..<n:
 			src[i]=data.read_u32_le(offset)

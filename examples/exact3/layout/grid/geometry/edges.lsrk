@@ -121,9 +121,15 @@ fn gd_limit(style: GdGeometryStyle, axis: u32, v: LaLengthValue, basis: LaOption
 	if not length.present: return fallback
 	return gd_border_size(style:, value: length.raw, axis:, edges:)
 
+fn gd_minimum_is_edge(v: LaLengthValue) -> bool:
+	return v.tag==LA_LENGTH_VALUE_AUTO or (v.tag==LA_LENGTH_VALUE_PX and (v.word&0x7fffffff)==0)
+
 fn gd_clamp_stretch(style: GdGeometryStyle, axis: u32, size: i32, basis, inline: LaOptionalUnit, calc: Slice[u32], edit err: GdDiagnostic) -> i32:
 	let edges=gd_pick(pair: gd_box_edges(style:, inline:, calc:, edit err:), axis:)
-	let low=gd_limit(style:, axis:, v: gd_by_axis(pair: style.min_size, axis:), basis:, edges:, fallback: edges, calc:, edit err:)
+	let minimum=gd_by_axis(pair: style.min_size, axis:)
+	var low=edges
+	if not gd_minimum_is_edge(minimum):
+		low=gd_limit(style:, axis:, v: minimum, basis:, edges:, fallback: edges, calc:, edit err:)
 	let high=gd_limit(style:, axis:, v: gd_by_axis(pair: style.max_size, axis:), basis:, edges:, fallback: LU_MAX, calc:, edit err:)
 	return gd_upper(a: low, b: gd_lower(a: size, b: high))
 
@@ -134,7 +140,9 @@ fn gd_fit_limit(style: GdGeometryStyle, v: LaLengthValue, basis: LaOptionalUnit,
 fn gd_resolve_fit_inline_width(style: GdGeometryStyle, offer_u: i32, basis: LaOptionalUnit, sizes: LaMinMaxSizes, calc: Slice[u32], edit err: GdDiagnostic) -> i32:
 	let pair=gd_box_edges(style:, inline: basis, calc:, edit err:)
 	let edges=pair.first
-	let low=gd_fit_limit(style:, v: style.min_size.first, basis:, sizes:, offer: offer_u, edges:, fallback: edges, calc:, edit err:)
+	var low=edges
+	if not gd_minimum_is_edge(style.min_size.first):
+		low=gd_fit_limit(style:, v: style.min_size.first, basis:, sizes:, offer: offer_u, edges:, fallback: edges, calc:, edit err:)
 	let high=gd_fit_limit(style:, v: style.max_size.first, basis:, sizes:, offer: offer_u, edges:, fallback: LU_MAX, calc:, edit err:)
 	let fit=gd_upper(a: sizes.min_content, b: gd_lower(a: sizes.max_content, b: offer_u))
 	let preferred=gd_fit_limit(style:, v: style.size.first, basis:, sizes:, offer: offer_u, edges:, fallback: fit, calc:, edit err:)

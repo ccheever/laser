@@ -1,0 +1,149 @@
+fn gd_read_sides(src: Slice[u32], p: u32) -> LaLayoutSides:
+	return gd_sides(top: as_i32(src[p]), right: as_i32(src[p+1]), bottom: as_i32(src[p+2]), left: as_i32(src[p+3]))
+
+fn gd_read_pair(src: Slice[u32], p: u32) -> LaUnitPair:
+	return LaUnitPair(first: as_i32(src[p]), second: as_i32(src[p+1]))
+
+fn gd_read_rect(src: Slice[u32], p: u32) -> LaLayoutRect:
+	return LaLayoutRect(x: as_i32(src[p]), y: as_i32(src[p+1]), width: as_i32(src[p+2]), height: as_i32(src[p+3]))
+
+fn gd_read_optional(src: Slice[u32], p: u32) -> LaOptionalUnit:
+	return gd_optional(present: src[p]!=0, raw: as_i32(src[p+1]))
+
+fn gd_read_lengths(src: Slice[u32], p: u32) -> LaLengthPair:
+	return LaLengthPair(first: gd_length_at(data: src, p:), second: gd_length_at(data: src, p: p+5))
+
+fn gd_read_four(src: Slice[u32], p: u32) -> LaLengthSides:
+	return LaLengthSides(top: gd_length_at(data: src, p:), right: gd_length_at(data: src, p: p+5), bottom: gd_length_at(data: src, p: p+10), left: gd_length_at(data: src, p: p+15))
+
+fn gd_read_alignment_style(src: Slice[u32], p: u32) -> GdAlignStyle:
+	return GdAlignStyle(writing: gd_read_writing(src:, p:), justify: gd_read_align(src:, p: p+2), align: gd_read_align(src:, p: p+5), fallback: src[p+8])
+
+fn gd_read_style(v: Slice[u32]) -> GdGeometryStyle:
+	let writing=gd_read_writing(src: v, p: 0)
+	let item=GdAlignStyle(writing:, justify: gd_read_align(src: v, p: 92), align: gd_read_align(src: v, p: 95), fallback: v[98])
+	let overflow=LaIndexPair(first: v[9], second: v[10])
+	let physical=LaForwardStyle(position: v[99], writing:, border: gd_read_sides(src: v, p: 11), gutter: gd_read_sides(src: v, p: 15), overflow:)
+	let ratio=LaAspectRatio(width: v[7], height: v[8])
+	let size=gd_read_lengths(src: v, p: 22)
+	let min_size=gd_read_lengths(src: v, p: 32)
+	let max_size=gd_read_lengths(src: v, p: 42)
+	return GdGeometryStyle(item:, display: v[2], leaf: v[3], box_sizing: v[4], ratio_content: v[5]!=0, has_ratio: v[6]!=0, ratio:, physical:, trim: v[19], justify_content: v[20], align_content: v[21], size:, min_size:, max_size:, margin: gd_read_four(src: v, p: 52), padding: gd_read_four(src: v, p: 72))
+
+fn gd_read_available(src: Slice[u32], p: u32) -> LaAvailable:
+	return LaAvailable(tag: src[p], raw: as_i32(src[p+1]))
+
+fn gd_read_fixed(src: Slice[u32], p: u32) -> LaFixed:
+	return LaFixed(present: src[p]!=0, raw: as_i32(src[p+1]), definite: src[p+2]!=0)
+
+fn gd_read_input(v: Slice[u32]) -> GdBoxInput:
+	let available=LaOffer(first: gd_read_available(src: v, p: 5), second: gd_read_available(src: v, p: 7))
+	let basis=LaBasis(first: gd_read_optional(src: v, p: 15), second: gd_read_optional(src: v, p: 17))
+	let ignore_size=LaAxes(x: v[19]!=0, y: v[20]!=0)
+	let ignore_bounds=LaAxes(x: v[21]!=0, y: v[22]!=0)
+	return GdBoxInput(intrinsic: v[0]==2, writing: gd_read_writing(src: v, p: 1), env: gd_words(data: v, p: 3), available:, fixed_inline: gd_read_fixed(src: v, p: 9), fixed_block: gd_read_fixed(src: v, p: 12), basis:, ignore_size:, ignore_bounds:)
+
+fn gd_read_box(v: Slice[u32]) -> GdBoxGeometry:
+	return GdBoxGeometry(writing: 0, padding: 0, border: 1, start_inline: as_i32(v[10]), start_block: as_i32(v[11]), edges_inline: as_i32(v[12]), edges_block: as_i32(v[13]), basis_inline: as_i32(v[14]), basis_block: as_i32(v[15]), has_basis: as_u8(v[16]), definite_block: as_u8(v[17]), ratio_minimum: as_u8(v[18]), has_ratio: as_u8(v[19]), ratio: 0, ignore_own_size: as_u8(v[20]), ratio_edges_inline: as_i32(v[21]), ratio_edges_block: as_i32(v[22]), min_inline: as_i32(v[23]), max_inline: as_i32(v[24]), min_block: as_i32(v[25]), max_block: as_i32(v[26]), available_inline: 0, available_block: 1, env: gd_words(data: v, p: 31), align_inline: v[33], align_block: v[34])
+
+fn gd_write_box(v: GdBoxDraft, edit dst: Slice[u32]) -> u32:
+	let g=v.geometry
+	dst[0]=0
+	dst[1]=v.writing.mode
+	dst[2]=v.writing.direction
+	dst[3]=as_u32(v.padding.top)
+	dst[4]=as_u32(v.padding.right)
+	dst[5]=as_u32(v.padding.bottom)
+	dst[6]=as_u32(v.padding.left)
+	dst[7]=as_u32(v.border.top)
+	dst[8]=as_u32(v.border.right)
+	dst[9]=as_u32(v.border.bottom)
+	dst[10]=as_u32(v.border.left)
+	dst[11]=as_u32(g.start_inline)
+	dst[12]=as_u32(g.start_block)
+	dst[13]=as_u32(g.edges_inline)
+	dst[14]=as_u32(g.edges_block)
+	dst[15]=as_u32(g.basis_inline)
+	dst[16]=as_u32(g.basis_block)
+	dst[17]=as_u32(g.has_basis)
+	dst[18]=as_u32(g.definite_block)
+	dst[19]=as_u32(g.ratio_minimum)
+	dst[20]=as_u32(g.has_ratio)
+	dst[21]=as_u32(g.ignore_own_size)
+	dst[22]=as_u32(g.ratio_edges_inline)
+	dst[23]=as_u32(g.ratio_edges_block)
+	dst[24]=as_u32(g.min_inline)
+	dst[25]=as_u32(g.max_inline)
+	dst[26]=as_u32(g.min_block)
+	dst[27]=as_u32(g.max_block)
+	dst[28]=v.available.first.tag
+	dst[29]=as_u32(v.available.first.raw)
+	dst[30]=v.available.second.tag
+	dst[31]=as_u32(v.available.second.raw)
+	dst[32]=as_u32(g.env)
+	dst[33]=as_u32(g.env>>32)
+	dst[34]=g.align_inline
+	dst[35]=g.align_block
+	if g.has_ratio!=0:
+		dst[36]=v.ratio.width
+		dst[37]=v.ratio.height
+	else:
+		dst[36]=0
+		dst[37]=0
+	return 38
+
+fn gd_read_item(v: Slice[u32]) -> GdItemGeometry:
+	return GdItemGeometry(align_inline: v[0], align_block: v[1], safe: as_u8(v[2]), margin_inline_start: as_i32(v[3]), margin_inline_end: as_i32(v[4]), margin_block_start: as_i32(v[5]), margin_block_end: as_i32(v[6]), has_margin: as_u8(v[7]), space: 0, origin_inline: as_i64(gd_words(data: v, p: 8)), origin_block: as_i64(gd_words(data: v, p: 10)), size_inline: as_i32(v[12]), size_block: as_i32(v[13]), fit_inline: as_u8(v[14]))
+
+fn gd_write_item(v: GdItemDraft, edit dst: Slice[u32]) -> u32:
+	let g=v.geometry
+	let s=v.space
+	dst[0]=0
+	dst[1]=g.align_inline
+	dst[2]=g.align_block
+	dst[3]=as_u32(g.safe)
+	dst[4]=as_u32(g.margin_inline_start)
+	dst[5]=as_u32(g.margin_inline_end)
+	dst[6]=as_u32(g.margin_block_start)
+	dst[7]=as_u32(g.margin_block_end)
+	dst[8]=as_u32(g.has_margin)
+	dst[9]=as_u32(g.origin_inline)
+	dst[10]=as_u32(as_u64(g.origin_inline)>>32)
+	dst[11]=as_u32(g.origin_block)
+	dst[12]=as_u32(as_u64(g.origin_block)>>32)
+	dst[13]=as_u32(g.size_inline)
+	dst[14]=as_u32(g.size_block)
+	dst[15]=as_u32(g.fit_inline)
+	dst[16]=s.writing.mode
+	dst[17]=s.writing.direction
+	dst[18]=as_u32(s.env)
+	dst[19]=as_u32(s.env>>32)
+	dst[20]=s.available.first.tag
+	dst[21]=as_u32(s.available.first.raw)
+	dst[22]=s.available.second.tag
+	dst[23]=as_u32(s.available.second.raw)
+	dst[24]=as_u32(gd_flag(s.fixed_inline.present))
+	dst[25]=as_u32(s.fixed_inline.raw)
+	dst[26]=as_u32(gd_flag(s.fixed_inline.definite))
+	dst[27]=as_u32(gd_flag(s.fixed_block.present))
+	dst[28]=as_u32(s.fixed_block.raw)
+	dst[29]=as_u32(gd_flag(s.fixed_block.definite))
+	dst[30]=as_u32(gd_flag(s.percent_basis.first.present))
+	dst[31]=as_u32(s.percent_basis.first.raw)
+	dst[32]=as_u32(gd_flag(s.percent_basis.second.present))
+	dst[33]=as_u32(s.percent_basis.second.raw)
+	dst[34]=as_u32(gd_flag(s.new_formatting_context))
+	return 35
+
+fn gd_read_lines(src: Slice[u32], p: u32) -> LaBaselines:
+	return LaBaselines(first: gd_read_optional(src:, p:), last: gd_read_optional(src:, p: p+2))
+
+fn gd_error(err: GdDiagnostic, edit dst: Slice[u32]) -> u32:
+	dst[0]=err.code
+	return 1
+
+fn gd_number(err: GdDiagnostic, value: i32, edit dst: Slice[u32]) -> u32:
+	if err.code!=0: return gd_error(err:, edit dst:)
+	dst[0]=0
+	dst[1]=as_u32(value)
+	return 2
