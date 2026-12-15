@@ -1,0 +1,37 @@
+# K file, line, branch taken, branch skipped. See the respective libm reductions.
+# exp2/exp2f overflow, small argument and underflow cutoffs.
+binary	82	0x4090000000000000	0x408fffffffffffff
+binary	84	0x3c8fffffffffffff	0x3c90000000000000
+binary	105	0xc3160000	0xc315ffff
+# CORE-MATH cbrt refinement and exact cube repair.
+cube	56	0x4009b78223aa307c	0x3ff0000000000000
+cube	61	0x4009b78223aa307c	0x3ff143b6c42e94b2
+cube	67	0x3ff0000000000003	0x3ff0000000000006
+cube	69	0x3ff0000000000000	0x3ff0000000000003
+# cbrtf normal/subnormal scaling.
+cube	84	0x007fffff	0x00800000
+# Classify the NaN before arithmetic, handle infinity at the documented side.
+cube	81	0x7f800001	0x7f7fffff
+elementary	5	0x7ff0000000000001	0x7ff0000000000000
+elementary	10	0x7ff0000000000001	0x7ff0000000000000
+elementary	65	0x7ff0000000000001	0x7ff0000000000000
+elementary	70	0x7ff0000000000001	0x7ff0000000000000
+elementary	101	0x7f800000	0x7f7fffff;0x80000000
+elementary	102	0xff800001	0xff800000
+elementary	107	0x7f800000	0x7f7fffff;0x80000000
+elementary	108	0xff800001	0xff800000
+elementary	113	0x7f800000	0x7f7fffff;0x80000000
+elementary	120	0xff800001	0xff800000
+elementary	143	x: 0x7f800001,cosine: false	x: 0x7f800000,cosine: false
+elementary	155	0x7f800001	0x7f800000
+elementary	160	0x7f800001	0x7f800000
+elementary	165	0x7f800001	0x7f800000
+# Separate signaling NaNs from the first quiet encoding before product arithmetic.
+fused	73	x: 0x7ff7ffffffffffff,y: 0,z: 0,p: 52,bias: 1023,mask: 0x8000000000000000,inf: 0x7ff0000000000000	x: 0x7ff8000000000000,y: 0,z: 0,p: 52,bias: 1023,mask: 0x8000000000000000,inf: 0x7ff0000000000000
+fused	74	x: 0,y: 0x7ff7ffffffffffff,z: 0,p: 52,bias: 1023,mask: 0x8000000000000000,inf: 0x7ff0000000000000	x: 0,y: 0x7ff8000000000000,z: 0,p: 52,bias: 1023,mask: 0x8000000000000000,inf: 0x7ff0000000000000
+# Preserve the direct n=1 path and classify special words before converting.
+integral	56	0x7ff0000000000001	0x7ff0000000000000
+integral	80	x: 0x3ff0000000000000,n: 1	x: 0x3ff0000000000000,n: 2
+integral	116	0x7f800001	0x7f800000
+integral	125	0x7f800001	0x7f800000
+integral	150	x: 0x7f800001,n: 2	x: 0x7f800000,n: 2

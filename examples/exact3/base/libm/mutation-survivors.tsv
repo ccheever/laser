@@ -1,0 +1,6 @@
+file	line	was	became	reason
+binary.lsrk	70	<	<=	The only caller passes i & 15. Indices 0 through 15 always take the table lookup.
+binary.lsrk	70	i<32	true	The only caller passes i & 15. The fallback is unreachable.
+integral.lsrk	9	>=	>	At e=bias+p the step is one, the fractional mask is zero and the tail==0 branch returns the identical input word.
+integral.lsrk	83	<	<=	The only additional case n=0 already returned one at line 79.
+integral.lsrk	91	<	<=	The only additional case n=0 already returned one at line 79.

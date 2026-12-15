@@ -1,0 +1,27 @@
+// The cbrt refinement bands exclude both endpoints (libm cbrt.rs).
+@export_abi
+pub fn test_probe_close() -> bool:
+	let t=f64_from_bits(0x3b40000000000000)
+	let half=f64_from_bits(0x3ca0000000000000)
+	let next=f64_from_bits(0x3cb8000000000000)
+	if base_m_close(dy: half+t,t:) or base_m_close(dy: next+t,t:): return false
+	return base_m_close(dy: half,t:) and base_m_close(dy: next,t:)
+
+// Keep sticky information when the low limb would otherwise become zero.
+@export_abi
+pub fn test_probe_sticky() -> bool:
+	let a=BaseMathWide(hi: 0,lo: 9)
+	let b=BaseMathWide(hi: 0,lo: 8)
+	let r=base_m_sticky(a:,d: 2)
+	let t=base_m_sticky(a: b,d: 2)
+	return r.lo==3 and t.lo==2
+
+// A 54-bit significand in the low limb has a one-bit rounding field.
+// The even midpoint rounds down. The odd midpoint rounds up.
+@export_abi
+pub fn test_probe_pack() -> bool:
+	let a=BaseMathWide(hi: 0,lo: 0x20000000000001)
+	let b=BaseMathWide(hi: 0,lo: 0x20000000000003)
+	let down=base_m_pack(a:,e: 71,sign: 0,inf: 0x7ff0000000000000,p: 52,bias: 1023)
+	let up=base_m_pack(a: b,e: 71,sign: 0,inf: 0x7ff0000000000000,p: 52,bias: 1023)
+	return down==0x3ff0000000000000 and up==0x3ff0000000000002

@@ -1,0 +1,42 @@
+file	line	was	became	occurrence
+binary.lsrk	82	>=	>	0
+binary.lsrk	84	<	<=	0
+binary.lsrk	105	>=	>	0
+cube.lsrk	19	<	<=	0
+cube.lsrk	19	<	<=	1
+cube.lsrk	56	base_m_close(dy:,t: f64_from_bits(0x3b40000000000000))	true	0
+cube.lsrk	61	base_m_close(dy:,t: f64_from_bits(0x39d0000000000000))	true	0
+cube.lsrk	67	<=	<	0
+cube.lsrk	67	(m^(m>>63))<=1073741824	true	0
+cube.lsrk	69	<	<=	0
+cube.lsrk	69	base_m_abs((f64_from_bits(near)-y1)-dy)<f64_from_bits(0x3c30000000000000) or base_m_abs(zz)==1.0	true	0
+cube.lsrk	69	or	and	0
+cube.lsrk	69	base_m_abs((f64_from_bits(near)-y1)-dy)<f64_from_bits(0x3c30000000000000) or base_m_abs(zz)==1.0	false	0
+cube.lsrk	81	a>0x7f800000	false	0
+cube.lsrk	84	<	<=	0
+elementary.lsrk	5	(x&0x7fffffffffffffff)>0x7ff0000000000000	false	0
+elementary.lsrk	10	(x&0x7fffffffffffffff)>0x7ff0000000000000	false	0
+elementary.lsrk	65	(x&0x7fffffffffffffff)>0x7ff0000000000000	false	0
+elementary.lsrk	70	>	>=	0
+elementary.lsrk	101	>=	>	0
+elementary.lsrk	102	>	>=	0
+elementary.lsrk	107	<	<=	0
+elementary.lsrk	108	>	>=	0
+elementary.lsrk	113	x>=0x7f800000 and x<0x80000000	false	0
+elementary.lsrk	120	>	>=	0
+elementary.lsrk	143	>	>=	0
+elementary.lsrk	155	(x&0x7fffffff)>0x7f800000	false	0
+elementary.lsrk	160	(x&0x7fffffff)>0x7f800000	false	0
+elementary.lsrk	165	(x&0x7fffffff)>0x7f800000	false	0
+fused.lsrk	40	(a.lo<<t)!=0	false	0
+fused.lsrk	55	shift==1	false	0
+fused.lsrk	57	==	!=	0
+fused.lsrk	57	(a.lo&3)==3	true	0
+fused.lsrk	73	<	<=	0
+fused.lsrk	74	b>inf and b<inf+%quiet	false	0
+fused.lsrk	101	<	<=	0
+integral.lsrk	56	>	>=	0
+integral.lsrk	80	n==1	false	0
+integral.lsrk	116	(x&0x7fffffff)>0x7f800000	false	0
+integral.lsrk	125	(x&0x7fffffff)>0x7f800000	false	0
+integral.lsrk	150	(x&0x7fffffff)>0x7f800000	false	0
