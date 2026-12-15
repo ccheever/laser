@@ -103,3 +103,26 @@ uses the plan reader with plan_code_fit and PLAN_CODE_BAD_ROW in the
 lead graph. Please keep standalone vendor projections current. The
 three existing notes need no further schema edits. The clocks and
 native check fixes above are still pending in this merge.
+
+## links
+
+The d45a2a5d3 default check builds links.lsrk then rustc exits 1
+in oracle/check.py public(). The original call passes only
+`--extern exact_core_plan`. The new oracle/public.rs imports
+exact_core at line 38 and exact_plan at line 39.
+
+```
+error[E0425]: cannot find value `Str` in this scope
+  --> $PORT/links/oracle/public.rs:65:26
+error[E0425]: cannot find value `Float` in this scope
+  --> $PORT/links/oracle/public.rs:66:24
+error[E0425]: cannot find value `Int` in this scope
+  --> $PORT/links/oracle/public.rs:66:51
+error: aborting due to 16 previous errors
+Some errors have detailed explanations: E0425, E0432, E0433.
+```
+
+Please pass all three --extern arguments using the exact Cargo artifact
+names. Include the new columns rows in vectors and their replay.
+The old oracle/check.py still builds a replay with only links.lsrk.
+The lead join supplies base_read_decimal, base_whitespace and UTF-8.
