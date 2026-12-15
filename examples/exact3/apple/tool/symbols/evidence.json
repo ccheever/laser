@@ -1,40 +1,41 @@
 {
   "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "k_sha256": "81b20c42fc89d709e2ec551050f237e64a15b0e58f1daae8ef27519251b37b19",
+  "k_sha256": "ead03a714af4d9695d04196bb57d0157a1464910abbffad9a83b2a3d86ca9612",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_sha256": "122816b1e206e7da1fedcc1f1015ed3a0a9bab4695333bfe52cd548db607bc79",
+  "compiler_sha256": "9e21113d8a883303b0af5120ce55ecf7e53561ade28538378c91621f38dc7ff4",
   "invocation": "./check.sh",
   "base": "006",
   "rung1": {
     "command": "laser build symbols.lsrk --release --lean --static-lib libsymbols.a --emit-abi abi",
-    "approved": 586,
-    "residual": 338
+    "approved": 589,
+    "residual": 342
   },
   "rung2": {
     "commands": [
-      "cargo build --offline --locked --lib -p exact-apple-tool",
+      "cargo build --offline --locked --lib -p exact-apple-tool --config profile.dev.package.exact-apple-tool.opt-level=3 --config profile.dev.package.exact-apple-tool.overflow-checks=false --message-format=json",
       "rustc --test --edition=2021 vectors.rs + pinned Cargo artifacts",
       "./vectors --test-threads=1",
       "compare oracle/names.tsv and oracle/vectors.tsv",
       "rustc -O oracle/debug.rs and compare escape.lsrk",
       "laser test replay.lsrk",
       "laser build replay.lsrk --release --lean --target=wasm32 -o suite.wasm",
-      "node oracle/wasm.js 571",
+      "node oracle/wasm.js 620",
       "rustc -O generated.rs + pinned Cargo artifacts + K archive",
       "./generated",
       "rustc --test probe.rs + K archive",
       "./probe --test-threads=1",
       "laser build fault.lsrk --release --lean --target=wasm32 -o fault.wasm and node oracle/wasm.js"
     ],
-    "oracle_tests": 24,
+    "oracle_tests": 27,
     "original_tests": 19,
-    "vectors": 561,
-    "native_per_arm": 571,
-    "wasm": 571,
-    "wasm_approved": 1218,
-    "wasm_residual": 347,
+    "vectors": 605,
+    "native_sdk": "MacOSX26.5.sdk",
+    "native_per_arm": 620,
+    "wasm": 620,
+    "wasm_approved": 1297,
+    "wasm_residual": 352,
     "generated_per_entry": 1000000,
     "generated_entries": [
       "check",
@@ -78,6 +79,7 @@
       "full byte arena",
       "Unicode range start",
       "legacy prefix",
+      "base62 final increment",
       "argument role",
       "suffix",
       "constant",
@@ -88,6 +90,9 @@
       "debug quoting",
       "resource",
       "swift",
+      "recorded tail",
+      "duplicate keys",
+      "reversed keys",
       "ceiling",
       "forbidden hash",
       "sentinel",
@@ -97,10 +102,25 @@
       "product path",
       "resource walk",
       "completion identity",
-      "publication"
+      "publication",
+      "M5 identifier boundary",
+      "M7 scalar padding",
+      "wrap M6 live bytes",
+      "wrap group bytes",
+      "wrap bundle total",
+      "wrap executable total",
+      "wrap executable bytes",
+      "wrap unread bytes",
+      "wrap owned bytes",
+      "wrap inlined bytes",
+      "wrap named bytes",
+      "wrap owned column",
+      "wrap inlined column",
+      "wrap named column"
     ],
     "automatic": {
       "command": "./check.sh mutate",
+      "ran_in_invocation": false,
       "seeded": 136,
       "refused": 134,
       "details": "mutations.json"
@@ -110,6 +130,7 @@
     "command": "./check.sh integrate",
     "claimed": false,
     "details": "integration.json",
+    "ran_in_invocation": false,
     "ledger": {
       "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 ledger::tests::",
       "exit": 0,
@@ -118,6 +139,15 @@
       "ignored": 0,
       "measured": 0,
       "filtered": 449
+    },
+    "consumers": {
+      "command": "cargo test --offline --locked -p exact-apple-tool --no-fail-fast --test account_origin --test native_input_links --test ratchets --test sign_in -- --test-threads=1",
+      "exit": 0,
+      "passed": 12,
+      "failed": 0,
+      "ignored": 9,
+      "measured": 0,
+      "filtered": 0
     },
     "library": {
       "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
@@ -138,5 +168,8 @@
       "filtered": 0
     }
   },
-  "joined_build": "joined.json"
+  "joined_build": {
+    "details": "joined.json",
+    "ran_in_invocation": false
+  }
 }

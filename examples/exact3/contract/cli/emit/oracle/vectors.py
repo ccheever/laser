@@ -51,3 +51,8 @@ pub fn test_cli_emit_table_{table}_{col}() -> bool:
 	facets fuel
 	return not cli_emit_valid({lit(bad)})
 '''
+
+def diagnostics():
+    for i,line in enumerate(Path('oracle/errors.tsv').read_text().splitlines()):
+        payload,expected=line.split('\t',1)
+        yield ['plan_error_'+str(i),21,list(bytes.fromhex(payload)),0,expected]

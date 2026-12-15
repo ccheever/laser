@@ -1,0 +1,3 @@
+file	line	was	became	reason
+palette.lsrk	9	>	>=	When both complete row counts agree assigning the destination count again leaves n unchanged.
+upload.lsrk	15	>	>=	The size is 20 times a whole vertex count plus four. The 128 MiB limit has remainder eight modulo twenty, so equality is impossible.

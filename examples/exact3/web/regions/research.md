@@ -47,6 +47,30 @@ and Neon seats were left open. No independent review was performed.
    unsigned limits, finite binary64, script delimiters and invalid
    spans. An invalid container or partial row refuses the whole prefix.
 
+6. Compiler update 4 removed the need for borrowed arena copies. On
+   this pin an explicit comparison also makes the offset and remaining
+   capacity checks visible. A mismatch at the last byte, end-of-input
+   empty needle and maximum offset all have witnesses. The new staging
+   scan caught a second definition of web_regions_press during the
+   draft work. Both meanings now have distinct names.
+7. The guard cache uses indices and tags instead of stored loans. K
+   issues a direct recognition request and, only when necessary, an
+   indirect walk. The VM completion distinguishes failure from a valid
+   non-Boolean. Snapshot handles provide LIFO scalar view scheduling.
+   Indexed gates follow shared derive bodies at most once. A name
+   projection can skip an alias at one use without losing a different
+   use that consumes the whole entry. All of these tests still depend
+   on accurate host facts. The seven [small examples](BLOCKERS.md)
+   isolate the missing inputs.
+8. Eligibility now projects frame ancestry, stack subjects, resource
+   reads and validation writes. The first adapter passed all private
+   observations but failed an unchanged data-split test. Applying
+   the request exclusion twice masked the test's injected address
+   decision. The fixed adapter honors the returned fact. The original
+   seeded test and a direct K regression exercise that distinction.
+   The cold module and roots now take string pairs. K emits and escapes
+   the JSON. The adapter no longer turns these tables into JSON values.
+
 ## Dependencies and ownership
 
 The shared WebSpan is imported from the unmodified web types module.
@@ -88,17 +112,20 @@ coordinate those boundaries before an end-to-end replacement.
 The 104 substitution rows include the original authored marker text,
 missing and repeated slots and seeded order permutations. The private
 harness appends a test to a scratch copy of the original module. It
-records 562 observations. Three plan summaries are integration controls.
-The other 559 rows generate 573 K comparisons because each SRI row
-also checks verification and declaration. Two scalar rows compare the
-writer suffix from the lowered fixture expressions. The complete
-adapter comparison covers all 562 observations, including the plan
-summaries. The [evidence](evidence.json) records the independent K
+records 565 observations, including three plan summaries and three
+guard-cache snapshots. Two snapshots have regions to replay directly.
+The adapter compares all three, including capture and own-selection
+results. Two scalar rows compare the writer suffix from the lowered
+fixture expressions. The [evidence](evidence.json) records the independent K
 checks, Lean accounting and generated comparisons. A residual site
 retains a runtime check. This is not a proof of the entire application.
 
 An additional seeded native program compares one million inputs each
-for loader substitution, template offsets, SRI and overlap. Its Rust
+for loader substitution, ordered template alternatives, template
+offsets, SRI and overlap. The alternatives include nested choices and
+malformed endings. A Rust panic on a malformed choice maps to the
+K refusal class -3. The panic itself is private. Numeric JSON cells
+cannot carry NaN or infinity, so there is no NaN equality oracle. Its Rust
 functions are extracted unchanged except for visibility. It does not
 certify a million plans or a million browser sessions. Full client
 behavior needs the browser. The ignored typed navigation test published
@@ -108,7 +135,23 @@ modes, 16 stock builds and 31 accepted route fixtures out of 32. The
 remaining fixture, visit-resource.contract, produced a credential-field
 diagnostic. This is recorded without classifying its expectedness.
 
-Sampling with kmutate used seed 41 and two sites per mutable source.
+[Two route predicates](paths.json) each have a further million generated
+comparisons. The harness slices out the pinned Rust path predicate
+and parameter scan, supplying the borrowed strings and notfound flag.
+It adds one test-only K export that calls the private pattern scan.
+The corpus includes long segments, reserved paths, digits in initial
+and later positions, control characters, repeated slashes and Unicode.
+The raw single-byte checks include invalid UTF-8 only at the K byte
+boundary. Rust str cannot represent those inputs.
+
+The isolated build uses the unchanged sanitize snapshot from
+74a884c05. The later integration merge changes a token comparison
+outside web_escape_inline_script. The separate combined check used
+the merged sibling and the extended frozen declarations. The count
+of approved sites remained 3,373 and residual checks fell by one to
+1,598. All 66 region exports were present on both targets.
+
+The initial kmutate pass used seed 41 and two sites per mutable source.
 The JS constant file had no candidate operators. Nine surviving sites
 in the wider pass led to focused tests for continuation tails, semicolon
 copy, paths, projection boundaries, access, press shapes, direct guards
@@ -119,6 +162,17 @@ marker. The deterministic suite repeats the inversion and requires an
 actual test failure. A timeout, compiler error or exhausted fuel cannot
 count as a witness. The sample does not cover every possible mutation.
 
+The new loader pass sampled twelve changes each in bytes, loader and
+loader_values. The script constants offered no operators. The first
+byte sample motivated explicit checks for allocation budget, failed
+push and negative quote length. After factoring those decisions the
+next sample exposed a missing decimal buffer refusal. The compact
+whitespace and partial value-cell changes have focused witnesses too.
+The recorded 36-site sample is the latest pre-witness run for each
+file. See the three [equivalent changes](mutation-survivors.tsv)
+and the named refusals in the deterministic suite. The sample alone
+does not establish exhaustive boundary coverage.
+
 ## Paired timing and memory
 
 The primary microbenchmark is loader-five in [oracle/bench.rs](oracle/bench.rs).
@@ -126,15 +180,15 @@ One batch contains 10,000 calls. Both paths construct and return an
 owned UTF-8 string from the same five-slot input. Verify equality before
 measuring. Drop the first pair, alternate which path goes first, repeat
 Rust as a noise control and retain every measured pair in
-[baseline.csv](baseline.csv). This baseline predates the wider build.
+[baseline.csv](baseline.csv). The rerun used the expanded production library.
 Rust uses the shipping loader body compiled with rustc -O. K uses the
 release static library with a caller-owned zeroed vector and checked
 UTF-8 conversion. The latter adds initialization, ABI and validation
 work. The comparison measures that boundary together with the algorithm.
 
-Across eleven pairs the median batch was 10.086 ms in Rust, 22.623 ms
-in K and 10.101 ms for the Rust control. Median paired K/Rust was
-1.918. The second and tenth ordered ratios were 1.148 and 2.465.
+Across eleven pairs the median batch was 10.094 ms in Rust, 18.567 ms
+in K and 11.218 ms for the Rust control. Median paired K/Rust was
+1.611. The second and tenth ordered ratios were 1.268 and 2.560.
 That interval has 98.8% nominal coverage for an independent continuous
 median. Shared-machine contention and serial dependence weaken that
 interpretation. K took longer in ten pairs. Output length was 293
@@ -163,7 +217,7 @@ array (LSR1003). Initializing first made the loan valid. Stable insertion
 can take quadratic time on reverse-ordered edits. Neither this case nor
 the wider cost of the activation owner has been profiled.
 
-## Integration record
+## Earlier integration record
 
 [Integration results](integration.json) separate the earlier broad runs
 from the final adapter. The 43 failed static-web cases and 74 failed
@@ -180,7 +234,7 @@ data slot. Restoring the original library restored the passing test.
 The first broad Rust runs failed to link documentation tests. Passing
 both the library search path and the regions_k extern to rustdoc fixed
 the separate reruns. The full crate and session-dependent test results
-remain failures. The recorded full runs used the earlier partial
+remain failures. Those recorded full runs used the earlier partial
 adapter. The narrower reruns cover the final loader, region unit tests,
 reference harvest and routes dependent. The all-in-one command rebuilds
 from the present sources.

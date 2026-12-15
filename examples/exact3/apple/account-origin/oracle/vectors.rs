@@ -27,7 +27,8 @@ fn main() {
                     p.then_some(epoch + Duration::from_nanos(at)),
                     epoch + Duration::from_nanos(now),
                 );
-                println!("pub fn test_ao_wait_{delta}_{at}_{now}_{s}_{p}() -> bool:\n\treturn ao_wait(settled: {s},present: {p},at: {at},now: {now})=={answer}");
+                let duration = Duration::from_nanos(at.saturating_sub(now));
+                println!("pub fn test_ao_wait_{delta}_{at}_{now}_{s}_{p}() -> bool:\n\tif ao_delay(settled: {s},present: {p},future: {},seconds: {},nanos: {})!={answer}: return false\n\treturn ao_wait(settled: {s},present: {p},at: {at},now: {now})=={answer}",p && at>=now,duration.as_secs(),duration.subsec_nanos());
             }
             if delta == 0 {
                 break;
@@ -115,6 +116,12 @@ fn records() {
         format!("{good}\nnotes.key\nother.key\nnotes.key"),
         good.replace("openid profile", "openid openid"),
         good.replace("openid profile", "openid custom"),
+        good.replace("openid profile", "a\u{a0}b"),
+        good.replace("openid profile", "a\u{a0}b")
+            .replace("auth.access_token", ".bad"),
+        good.replace("auth.access_token", ".bad"),
+        good.replace("openid profile", "a b c d e f g h i j"),
+        format!("{good}\na\nb\nc\nd\ne\nf\ng\nh\ni"),
         good.replace("/authorize", "/authorize?aa=1&bb=2"),
         good.replace("/authorize", "/authorize?aa=1&aa=2"),
         good.replace("https://id.example/token", "ftp://id.example/token"),
@@ -124,6 +131,13 @@ fn records() {
         format!("{good}\n../invalid grant"),
         format!("{good}\nnotes.key\nnotes.key\nauth.access_token"),
         good.replace("openid profile", "  openid  profile  "),
+        format!("{good}\n.x"),
+        format!("{good}\nx"),
+        format!("{good}\nx.y"),
+        format!("{good}\n{}", "x".repeat(64)),
+        format!("{good}\n{}", "x".repeat(65)),
+        good.replace("id.example", "bücher.example"),
+        good.replace("id.example", "xn--bcher-kva.example"),
     ];
     for i in 0..7 {
         let mut parts: Vec<_> = good.split('\n').collect();
@@ -355,7 +369,7 @@ fn view() {
             let mut n = 0;
             let ptr = exact_account_view_error(v, &mut n);
             let msg = std::slice::from_raw_parts(ptr, n);
-            println!("pub fn test_ao_view_text_{i}() -> bool:\n\tvar buf: FixedArray[u8,{n}]=fixed_new()\n\tif ao_view_text(s: {},edit msg: buf.as_mut_slice())!={n}: return false\n\treturn buf.as_slice().eq_at(0,{})",literal(raw),literal(msg));
+            println!("pub fn test_ao_view_text_{i}() -> bool:\n\tvar buf: FixedArray[u8,{n}]=fixed_new()\n\tif ao_view_text(s: {},offset: 0,edit msg: buf.as_mut_slice())!={n}: return false\n\treturn buf.as_slice().eq_at(0,{})",literal(raw),literal(msg));
             exact_account_view_error(v, &mut n);
             assert_eq!(n, 0);
             exact_account_view_free(v);

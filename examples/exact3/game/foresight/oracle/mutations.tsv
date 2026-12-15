@@ -38,3 +38,19 @@ if n>65535: n=65535	if n>65535: n=65534
 if n>65535: n=65535	if n>65534: n=65534
 n!=as_u64(data.len-34)	n>as_u64(data.len-34)
 a!=logic or b!=content	a!=logic
+pixels>0x3fffffffffffffff	pixels>=0x3fffffffffffffff
+if save>4194270:	if save>=4194270:
+if n>left-12:	if n>=left-12:
+if n>4194304:	if n>=4194304:
+if col==stride:	if col>stride:
+if dst.len<20:	if dst.len<=20:
+if fs_known(key:,keys: known):	if false:
+if used[i]==0:	if used[i]!=0:
+if keys.len<=1: return as_u64(fs_match	if keys.len<1: return as_u64(fs_match
+if keys.len<=1: return as_u64(fs_match	if false: return as_u64(fs_match
+other.len!=used.len or count>keys.len or count>ticks.len	other.len!=used.len or count>=keys.len or count>ticks.len
+other.len!=used.len or count>keys.len or count>ticks.len	other.len!=used.len or count>keys.len or count>=ticks.len
+other.len!=used.len or count>keys.len or count>ticks.len	other.len!=used.len and count>keys.len or count>ticks.len
+other.len!=used.len or count>keys.len or count>ticks.len	other.len!=used.len or count>keys.len and count>ticks.len
+if n==0xffffffff: return n	if true: return n
+if n==0xffffffff: return n	if n!=0xffffffff: return n

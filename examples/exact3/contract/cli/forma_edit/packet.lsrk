@@ -87,13 +87,13 @@ fn cli_fe_get(s: Slice[u8], p: u32, key: Slice[u8]) -> u32:
 	while i<end:
 		let n=cli_fe_read(s:, i:)
 		i+=4
-		if n==key.len and s.eq_at(i,key): return i+n
+		if n==key.len and cli_fe_window(s:, offset: i, needle: key): return i+n
 		i=cli_fe_end(s:, p: i+n)
 	return CLI_FE_NONE
 
 fn cli_fe_is(s: Slice[u8], p: u32, name: Slice[u8]) -> bool:
 	if p==CLI_FE_NONE or s[p]!=1: return false
-	return cli_fe_read(s:, i: p+1)==name.len and s.eq_at(p+5,name)
+	return cli_fe_read(s:, i: p+1)==name.len and cli_fe_window(s:, offset: p+5, needle: name)
 
 fn cli_fe_error(edit w: CliFeWriter, edit dst: Slice[u8], a,b,c: Slice[u8]) -> bool:
 	if w.status!=0: return false

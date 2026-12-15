@@ -1,0 +1,81 @@
+pub(crate) fn border(name: &str, text: &str, span: Span) -> Result<[String; 3], crate::LowerError> {
+    use exact_kernel_style::{
+        StyleId, StyleProps, StyleValue,
+        style::{scale, theme},
+    };
+    let mut dst = vec![0; text.len() * 3 + name.len() * 2 + 512];
+    let mut offsets = vec![0; text.len() + 2];
+    let mut replies = vec![0; text.len() + 1];
+    let mut lead = String::new();
+    loop {
+        let code = cl_ffi::cl_styles_border(
+            name.as_bytes(),
+            text.as_bytes(),
+            &replies,
+            lead.as_bytes(),
+            &mut offsets,
+            &mut dst,
+        )
+        .unwrap();
+        assert_ne!(code, u64::MAX);
+        record("border");
+        let p = code as u32 as usize;
+        let word = || &text[offsets[2 * p] as usize..offsets[2 * p + 1] as usize];
+        match code >> 32 {
+            0 => {
+                let mut bytes = &dst[..p];
+                let result = std::array::from_fn(|_| {
+                    let n = u32::from_le_bytes(bytes[..4].try_into().unwrap()) as usize;
+                    let field = std::str::from_utf8(&bytes[4..4 + n]).unwrap().to_string();
+                    bytes = &bytes[4 + n..];
+                    field
+                });
+                assert!(bytes.is_empty());
+                return Ok(result);
+            }
+            1 => {
+                let (id, detail) = std::str::from_utf8(&dst[..p])
+                    .unwrap()
+                    .split_once('\0')
+                    .unwrap();
+                let id = match id {
+                    "lower-css-shorthand" => "lower-css-shorthand",
+                    "forma-unknown-token" => "forma-unknown-token",
+                    _ => panic!("invalid border diagnostic"),
+                };
+                return crate::err(id, detail, span);
+            }
+            2 => {
+                let mut probe = StyleProps::default();
+                replies[p] = match probe
+                    .set_dynamic(StyleId::BorderColorTop, &StyleValue::Text(word().into()))
+                {
+                    Ok(_) => 1,
+                    Err(_) => 2,
+                }
+            }
+            3 => {
+                let start = u32::from_le_bytes(dst[..4].try_into().unwrap()) as usize;
+                replies[p] = match crate::edits::role_hint(word(), true) {
+                    Some(edit) => {
+                        lead = edit.shifted(start).lead(name, text);
+                        if dst.len() < lead.len() + 24 {
+                            dst.resize(lead.len() + 24, 0);
+                        }
+                        3
+                    }
+                    None => 4,
+                }
+            }
+            4 => {
+                let w = word();
+                replies[p] = 8
+                    + u8::from(theme::bound())
+                    + 2 * u8::from(theme::names(w))
+                    + 4 * u8::from(scale::is_base(w))
+                    + 8 * u8::from(theme::measure(w, |k, _| k == theme::Kind::Length).is_some());
+            }
+            _ => panic!("invalid border service"),
+        }
+    }
+}

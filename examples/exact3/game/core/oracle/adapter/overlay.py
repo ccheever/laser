@@ -162,6 +162,9 @@ if joined:
     start = s.index('            for _ in 0..ticks {')
     end = s.index('\n        }', start)
     s = s[:start] + (here / 'proof.rs').read_text().rstrip() + s[end:]
+    # The release Wasm expansion still passes E0460 to the host.
+    assert s.count('panic!($message);') == 1
+    s = s.replace('panic!($message);', 'scratch_busy($arg);')
     p.write_text(s)
 for file in (root / 'game').rglob('*.rs'):
     if 'tests' in file.parts or file.name.endswith('_tests.rs'):

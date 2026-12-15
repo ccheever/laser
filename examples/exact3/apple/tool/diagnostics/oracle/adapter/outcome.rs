@@ -6,23 +6,16 @@ fn from_artifact(v: &serde_json::Value) -> Artifact {
     }
 }
 pub fn qualification_outcome(evidence: serde_json::Value, artifacts: Vec<Artifact>) -> Outcome {
-    let (result, text, findings, _, files): (
-        serde_json::Value,
-        String,
-        Vec<exact_diag::Diagnostic>,
-        (),
-        Vec<serde_json::Value>,
-    ) = {
-        let (r, s, f, _n, a): (_, _, _, Vec<serde_json::Value>, _) =
-            diag_call(21, serde_json::to_vec(&(evidence, artifacts)).unwrap());
-        (r, s, f, (), a)
-    };
+    let mut w = Loan::tuple(2);
+    w.value(&evidence);
+    w.array(&artifacts, Loan::artifact);
+    let mut reply = w.call(21);
     Outcome {
-        result,
-        text,
-        findings,
+        result: reply[0].take(),
+        text: word(&reply[1]),
+        findings: list(&reply[2], finding),
         next: vec![],
-        artifacts: files.iter().map(from_artifact).collect(),
+        artifacts: list(&reply[4], from_artifact),
     }
 }
 
@@ -42,18 +35,18 @@ pub fn envelope_of(
 ) -> Envelope {
     use exact_op::{Next, Verdict};
     let (wire, text) = diag_envelope(verb, argv, started, result);
-    let mut v: serde_json::Value = serde_json::from_slice(&wire).unwrap();
+    let mut v = project(&wire);
     let r = &v["receipt"];
     let receipt = Receipt {
         tool: r["tool"].as_str().unwrap().into(),
         version: r["version"].as_str().unwrap().into(),
-        argv: serde_json::from_value(r["argv"].clone()).unwrap(),
+        argv: list(&r["argv"], word),
         input: r["input"].clone(),
         elapsed_ms: r["elapsed_ms"].as_u64().unwrap(),
     };
     Envelope {
         envelope: v["envelope"].as_u64().unwrap() as u32,
-        verb: serde_json::from_value(v["verb"].take()).unwrap(),
+        verb: optional(&v["verb"], word),
         verdict: match v["verdict"].as_str().unwrap() {
             "pass" => Verdict::Pass,
             "findings" => Verdict::Findings,
@@ -64,15 +57,15 @@ pub fn envelope_of(
         },
         exit_code: v["exit_code"].as_i64().unwrap() as i32,
         result: v["result"].take(),
-        findings: serde_json::from_value(v["findings"].take()).unwrap(),
+        findings: list(&v["findings"], finding),
         next: v["next"]
             .as_array()
             .unwrap()
             .iter()
             .map(|n| Next {
-                argv: serde_json::from_value(n["argv"].clone()).unwrap(),
+                argv: list(&n["argv"], word),
                 why: n["why"].as_str().unwrap().into(),
-                applicability: serde_json::from_value(n["applicability"].clone()).unwrap(),
+                applicability: applicability(&n["applicability"]),
             })
             .collect(),
         artifacts: v["artifacts"]
@@ -94,20 +87,19 @@ pub fn diag_envelope(
     result: Result<Outcome>,
 ) -> (Vec<u8>, String) {
     let o = result.unwrap_or_else(|e| e.outcome_of(argv.clone()));
-    let receipt = (
-        &argv,
-        env!("CARGO_PKG_VERSION"),
+    let mut w = Loan::tuple(7);
+    w.string(verb);
+    w.value(&o.result);
+    w.string(&o.text);
+    w.array(&o.findings, Loan::finding);
+    w.array(&o.next, Loan::next);
+    w.array(&o.artifacts, Loan::artifact);
+    w.row(6, 3);
+    w.strings(&argv);
+    w.string(env!("CARGO_PKG_VERSION"));
+    w.row(
+        2,
         DiagEffects::once(4, 25, || started.elapsed().as_millis() as u64),
     );
-    let bytes = serde_json::to_vec(&(
-        verb,
-        o.result,
-        &o.text,
-        o.findings,
-        o.next,
-        o.artifacts,
-        receipt,
-    ))
-    .unwrap();
-    (diag_bytes(22, &bytes), o.text)
+    (diag_bytes(22, &w.encode()), o.text)
 }
