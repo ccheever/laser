@@ -54,6 +54,8 @@ def records_probe(w,oracle,env,entry):
         name='probe_'+group
         args=(w/'native.args').read_text().replace('native.rs\n-o\nnative\n',
                 str((folder/'records_probe.rs').relative_to(w))+'\n-o\n'+name+'\n')
+        if group=='installed':
+            args+='--cfg\ncheck_adapter\n'
         (w/(name+'.args')).write_text(args)
         cmd=['rustc','@'+name+'.args']
         subprocess.run(cmd,cwd=w,env=env,check=True)

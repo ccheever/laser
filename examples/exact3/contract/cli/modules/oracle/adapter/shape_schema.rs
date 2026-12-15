@@ -1,11 +1,14 @@
 #[cfg(test)]
 use serde_json::json;
-// Copy typed rows into the value indexed by the original assertion.
+#[cfg(test)]
+use crate::modules::store::Doc;
+#[cfg(test)]
+include!("modules/ordered.rs");
 #[cfg(test)]
 fn schema(
     name: &str,
     shapes: &std::collections::HashMap<String, contract_syntax::ShapeDecl>,
-) -> Result<serde_json::Value, String> {
+) -> Result<OrderedSchema, String> {
     let mut d = crate::modules::store::Doc::default();
     let key = d.text(name);
     let list = d.map(&shapes.values().collect::<Vec<_>>(), |d, s| d.shape(s));

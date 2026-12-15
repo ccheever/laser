@@ -10,6 +10,7 @@ def compile_native(w,oracle,rust,run):
     cases=re.findall(r'#\[test\]\s*fn (\w+)\(\)',cycles)
     cycles=cycles.replace('#[test]','').replace('contract::compile(', 'crate::capture(')
     (w/'cycles.rs').write_text(cycles+'\npub fn run(){' + ''.join(c+'();' for c in cases)+'}\n')
+    (w/'ordered.rs').write_bytes((oracle/'adapter/ordered.rs').read_bytes())
     (w/'native.rs').write_bytes((oracle/'native.rs').read_bytes())
     (w/'output.rs').write_bytes((oracle/'adapter/output.rs').read_bytes())
     args=(w/'rust.args').read_text().replace('harvest','native')
@@ -18,7 +19,10 @@ def compile_native(w,oracle,rust,run):
     binding=(w/'abi/modules.rs').read_text()
     def trace(m):
         op={'desugar':'0','bind':'1','module_query':'op'}[m[1]]
-        return m[0]+'\n    if out_ret <= 1 { crate::record_call('+op+'); }'
+        code=m[0]+'\n    if out_ret <= 1 { crate::record_call('+op+'); }'
+        if op=='op':
+            code+='\n    if op == 3 && out_ret == 0 { crate::returned_text(b, directory, reply); }'
+        return code
     binding,n=re.subn(r'let st = unsafe \{ laser_cli_(desugar|bind|module_query)\(.*?\};\s*LaserError::from_status\(st\)\?;',trace,binding)
     assert n==3
     (w/'traced.rs').write_text(binding+'\n'+(oracle/'trace.rs').read_text())
@@ -33,7 +37,7 @@ def adapter_vectors(w,oracle,run):
     run(2,'compile_verified',['rustc','@verified.args'])
     output=run(2,'verified',['./verified'])
     assert output==(oracle/'vectors.tsv').read_text()
-    return sum(not line.startswith(('same\t','missing_scope\t')) for line in output.splitlines())
+    return sum(not line.startswith(('same\t','missing_scope\t','invalid_sub\t')) for line in output.splitlines())
 
 def wasm(w,oracle,laser,run):
     code=(w/'tests.lsrk').read_text()
@@ -78,6 +82,23 @@ def bypass(w,oracle,run):
     for name,args in [('native',['./native','probe']),('verified',['./verified'])]:
         run(2,'build_substitute_'+name,['rustc','@'+name+'.args'])
         out=run(2,'substitute_'+name,args,substitute=True)
+        if name=='verified':
+            rows=''.join(line for line in out.splitlines(keepends=True) if line.count('\t')==5)
+            assert rows==(oracle/'vectors.tsv').read_text()
+    # Call K normally, then overwrite the returned text in place with
+    # the Rust original. Both the call count and normal answers agree.
+    marker='            out.original = std::mem::take(&mut self.original);'
+    assert source.count(marker)==1
+    (w/'output.rs').write_text(source.replace(marker,"""
+            if op == 3 {
+                let text = crate::modules::written(&self.type_at(root));
+                let range = out.range(r[1]);
+                out.bytes[range].copy_from_slice(text.as_bytes());
+            }
+"""+marker))
+    for name,args in [('native',['./native','probe']),('verified',['./verified'])]:
+        run(2,'build_discard_'+name,['rustc','@'+name+'.args'])
+        out=run(2,'discard_'+name,args,discard=True)
         if name=='verified':
             rows=''.join(line for line in out.splitlines(keepends=True) if line.count('\t')==5)
             assert rows==(oracle/'vectors.tsv').read_text()

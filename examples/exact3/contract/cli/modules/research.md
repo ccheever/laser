@@ -41,21 +41,22 @@ fixture including its sixteen runs, the bounded list input and the dotted
 keyword input. It supplies a matching geolocation declaration for the
 dotted call. The formatter and its assertions remain in Rust.
 
-The 241 reference rows cover 73 type comparisons, 30 written types,
-27 schemas, ten schema errors, 80 expansions, twelve event bindings,
-two missing scope panics and seven outer name lists. The replay compares
+The 260 reference rows cover 73 type comparisons, 30 written types,
+28 schemas, ten schema errors, 94 expansions, twelve event bindings,
+two missing scope panics, four invalid declaration target panics
+and seven outer name lists. The replay compares
 reachable syntax, spans, ordered refusals and generated metadata
-independent of allocation IDs. The missing-scope rows record a verified
-Rust bounds panic and require malformed status in K. The type comparisons
-call the private K helper directly. For 166 other vectors the adapter
+independent of allocation IDs. The panic cases check the specific Rust
+panic and require malformed status in K. The type comparisons
+call the private K helper directly. For 181 other vectors the adapter
 reconstructs the Rust types and compares whole files, ordered errors,
 record lists, names or text. Every schema vector runs through the text
 and typed native paths.
 
-Twelve private checks cover exhaustion, malformed input, arities,
+Thirteen private checks cover exhaustion, malformed input, arities,
 capacity and retry, word boundaries, scalar limits, schema rows, byte
 windows, JSON ordering, directory and comparison boundaries, query
-guards and list growth. The signed-zero tests exercise direct equality
+guards, list growth and the actual order published by operation 6. The signed-zero tests exercise direct equality
 on nested values. For a duplicated platform word with different enum
 constraints the first declaration controls membership. Event modules
 with the same name resolve to the last declaration.
@@ -88,13 +89,15 @@ invalid leading byte sets the high bits of the validator result. A
 truncated multibyte sequence can instead return a short prefix. Adding
 a lone byte 0xc3 to the malformed input test caught the mutation on
 all three arms, leaving `194/195 passed` in the faulty build. The
-30 targeted K faults include both dispatch and the original empty-string
+38 targeted K faults include both dispatch and the original empty-string
 fault so moving a sampled mutation cannot hide either regression.
 
 [The independent audit response](AUDIT-RESPONSE.md) describes the
 additional cases, the six samples per file and the equivalence table.
-The native harness now tests three skipped calls and the stronger
-substitution of Rust's written answer. The integration run also
+The native harness tests three skipped calls and substitution of
+Rust's written answer both before and after the K call. The test
+binding perturbs a single byte on an additional known input to verify
+that the K output reaches the caller. The integration run also
 observes completed calls inside the installed adapter.
 
 ## Compiler audit
@@ -116,15 +119,15 @@ K cannot put borrowed slices in a record. The traversal helpers pass
 the cell and byte loans explicitly. The Lean cutpoint check refused
 a counted loop whose upper bound read through a helper from a store
 edited inside the loop. Binding the bound once before the loop passed.
-The release build approved 1,948 of 2,515 sites. The remaining 567
+The release build approved 1,952 of 2,523 sites. The remaining 571
 keep runtime checks. These numbers include selected dependencies.
 
 ## Baseline
 
 [Seven pairs](baseline.txt) time 10,000 calls per arm to write a nested
 option, list and enum with a newline and Unicode. Ordering alternates.
-Both return the same 39 bytes. Median elapsed time was 8.53 ms for
-optimized Rust and 25.40 ms for release K including projection and copy
+Both return the same 39 bytes. Median elapsed time was 16.15 ms for
+optimized Rust and 62.23 ms for release K including projection and copy
 back. The K adapter's output loans occupied 2,176 bytes. The Rust result
 string had capacity 76 bytes. These are retained buffer sizes. They omit
 input loans and transient allocations and cannot establish peak memory.

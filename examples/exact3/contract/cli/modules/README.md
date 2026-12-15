@@ -34,8 +34,10 @@ provides these additional operations.
 
 Op 6 represents strings as UTF-8 rows, arrays as lists, objects as
 tuples of key/value pairs and unsigned array limits as boxed scalars.
-The original inline assertion indexes an ordinary Rust value. Its
-adapter copies these rows directly, without a Rust JSON parser.
+The original inline assertion indexes an ordered view of the output rows.
+The test adapter preserves each key and its position, rejects duplicates
+or descending keys and compares pairs with the Rust reference in order.
+Only the expected side uses a serde_json map.
 
 The caller pins a typed syntax projection for the call. Use the syntax
 declaration order, zero-based row IDs, absent ID `0xffffffff`, UTF-8 byte
@@ -47,6 +49,9 @@ UTF-8, edge ranges and selected scalar domains. It relies on the syntax
 owner for correctly typed child IDs and finite syntax trees. Named shape
 cycles are legal inputs to the schema walk. Missing event scope IDs
 produce malformed status 3. Rust panics for that invalid projection.
+During declaration write-back, malformed substitute text and JSON null
+become objects. Indexing any other non-object as a declaration target
+panics in Rust and gives status 3 in K.
 
 K reserves eight header words, grows payloads from the front and a
 five-word private directory from the back of the cell loan. IDs survive
@@ -93,8 +98,8 @@ The oracle compares projected number bits including signed zero.
 No operation returns a computed floating-point value. Numeric literals
 in an ordinary Rust syntax file are finite.
 
-The group implementation has 1,747 K lines. Scaffolding excluded from
-coverage includes 2,313 oracle lines (Rust, K, Python and JavaScript)
-and 817 adapter lines (779 Rust and 38 Python), counted with `wc -l`
+The group implementation has 1,758 K lines. Scaffolding excluded from
+coverage includes 2,516 oracle lines (Rust, K, Python and JavaScript)
+and 866 adapter lines (828 Rust and 38 Python), counted with `wc -l`
 without vectors, generated bindings, the shell entry point or shared
 lead helpers. See the [study](research.md) and [report](REPORT.md).
