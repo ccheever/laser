@@ -641,6 +641,8 @@ fn gr_check_queued(row: Slice[u8]) -> bool:
 	return gr_queued(state: q, tick: 0, queued: 1, tag: 21).code==963
 
 fn gr_check_log(row: Slice[u8]) -> bool:
+	if gr_log(attach: true, world: true, same: true, retained: true, active: true)!=5: return false
+	if gr_log(attach: false, world: true, same: true, retained: true, active: false)!=5: return false
 	let world=row[0]==0
 	let same=row[8]==0
 	let leave=gr_log(attach: false, world:, same: true, retained: true, active: true)

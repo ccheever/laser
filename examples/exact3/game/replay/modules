@@ -13,6 +13,7 @@ vendor/data/shape.lsrk
 vendor/data/refusal.lsrk
 vendor/core/events/wire.lsrk
 vendor/core/events/development.lsrk
+vendor/core/queue/input_recording.lsrk
 capsule.lsrk
 events.lsrk
 codec.lsrk

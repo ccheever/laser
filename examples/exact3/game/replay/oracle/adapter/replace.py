@@ -464,10 +464,12 @@ def apply(src):
             if let Err(e)=self.take(sim.unwrap()){self.full.get_or_insert(e);}
         }
         if action==3 {self.recording=None;}
-        else if let Some(log)=&mut self.recording {log.detach();}
+        else if action==4 {self.recording.as_mut().unwrap().detach();}
 ''')
-    region('recorder','        if *sim.lifetime() != self.lifetime {', '                self.recording = Some(', '''        match grbindings::ffi::gr_log(true,true,*sim.lifetime()==self.lifetime,self.recording.is_some(),false).unwrap(){
+    region('recorder','        if *sim.lifetime() != self.lifetime {', '                self.recording = Some(', '''        match grbindings::ffi::gr_log(true,true,*sim.lifetime()==self.lifetime,self.recording.is_some(),
+            self.recording.as_ref().is_some_and(InputRecording::is_attached)).unwrap(){
             960=>return Err(refusal::recorder_history()),
+            5=>{},
             1=>self.recording.as_mut().unwrap().attach(),
             _=>{
 ''')
