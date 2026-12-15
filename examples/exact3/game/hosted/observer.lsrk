@@ -18,3 +18,76 @@ pub fn hw_timing(edit log: Slice[u64], clear: bool) -> u32:
 		return 1
 	log[0]+=1
 	return 0
+
+// Sort into caller storage, retaining only the first copy of each tick.
+@export_abi
+pub fn hw_names(src: Slice[u64], edit order: Slice[u32], edit dst: Slice[u64]) -> u32:
+	facets fuel
+	if dst.len<src.len or not base_sort64(keys: src, edit p: order): return 0
+	var n: u32=0
+	for i in 0..<src.len:
+		let v=src[order[i]]
+		if n==0 or dst[n-1]!=v:
+			dst[n]=v
+			n+=1
+	return n
+
+// Cursor, visit count. Match the probes of Rust slice.partition_point,
+// including the last comparison when a cold start skips the whole list.
+@export_abi
+pub fn hw_observe(named: Slice[u64], tick: u64, linear: bool, edit stats: Slice[u64]) -> bool:
+	facets fuel
+	var at=as_u32(stats[0])
+	var visits: u64=1
+	if at<named.len and named[at]<tick:
+		if linear:
+			while at<named.len:
+				visits+=1
+				if named[at]>=tick: break
+				at+=1
+		else:
+			var size=named.len-at
+			while size>1:
+				let half=size/2
+				visits+=1
+				if named[at+half]<tick: at+=half
+				size-=half
+			visits+=1
+			if named[at]<tick: at+=1
+	let hit=at<named.len and named[at]==tick
+	if hit: at+=1
+	stats[0]=as_u64(at)
+	stats[1]=visits
+	return hit
+
+@export_abi
+pub fn hw_count(previous, add: u64) -> u64:
+	return previous+add
+
+@export_abi
+pub fn hw_report(ticks, entries: u64, fault: bool, edit saved: Slice[u64]) -> u64:
+	if ticks==0: return entries
+	if fault: return hw_sat(a: entries, b: saved[0])
+	saved[0]=0
+	return entries
+
+// Request 1 detach, 2 downcast, 3 encode, 4 attach. Failures 5..8.
+// An encoding failure leaves the enabled marker until the next detach.
+@export_abi
+pub fn hw_tape(edit enabled: Slice[u64], step: u32, ok: bool) -> u32:
+	if step==0:
+		if enabled[0]==0: return 5
+		return 1
+	if step==1:
+		if ok: return 2
+		enabled[0]=0
+		return 6
+	if step==2:
+		if ok: return 3
+		return 7
+	if step==3:
+		if ok: return 4
+		return 8
+	if ok: enabled[0]=1
+	else: enabled[0]=0
+	return 0
