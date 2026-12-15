@@ -669,3 +669,19 @@ syntax-unquoted-length. The result extends the span through the
 adjacent identifier. A different line, gap or token kind leaves the
 span alone. Retry CS_TEXT_FULL with more message space. CS_NONE
 denotes an invalid loan.
+
+## Literal lines
+
+cs_p_literal_step reads an owner name and the token, text and
+attribute loans. Pass head=CS_NONE to request the next value. On
+status zero use the returned name token and state[0] as the start
+of the expression. Status 27 ends the row. Submit the expression
+handle, tag and six words giving the number's low and high bits,
+line, column, end column and source ID. A successful submission
+returns the new count of triples (key, handle, exclusive token end).
+
+Status 28 is a malformed attribute, 30 a nonconstant expression and
+31 a number followed by an unquoted unit. The value is the message
+length. For 31 extend the number through state[1]. CS_NONE leaves
+both state words unchanged. The caller can replace a short message
+or row loan and repeat the step.

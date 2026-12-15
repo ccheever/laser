@@ -1219,3 +1219,17 @@ imported production graph uses eleven. The lexical run at aea779b74
 finished 52 shards, 25 mutations and native and Wasm replay. The
 last pin comparison detected the change and refused publication.
 See lead-evidence.json for the group statuses on that snapshot.
+
+## Literal line adapter
+
+The native parser now drives style and keyframe lines through
+cs_p_literal_step. The token loan carries decoded strings so a CSS
+rewrite can quote newlines, quotes and Unicode exactly. K selects
+the name token, terminator, timeline exception, refusal and published
+rows. Rust runs the expression and physical-unit parsers, records
+extents and translates handles to typed attributes.
+
+Original and installed parsers matched all 126 lines byte for byte.
+Wasm matched 76 accepted rows and 114 short loans on those same
+lines. Native and Wasm approved 1,736 of 2,855 sites, leaving 1,119.
+All 76 parity tests, eight new mutations and 168 integrations passed.

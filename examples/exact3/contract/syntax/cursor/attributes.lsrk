@@ -150,3 +150,33 @@ pub fn cs_p_attr_unit(attr: Slice[u8], low, high, line, end_col: u32, tokens: Sl
   let r=cs_p_unquoted_unit(attr:, bits:, at:, next:, text:, edit error:, edit dst:)
   if r.status==CS_OK and r.value!=0: end[0]=error.end_col
   return r
+
+// Request the next literal with head=CS_NONE, then submit its child.
+// On success return the name token or the new number of published rows.
+// The position and error end column are committed only after all loans fit.
+@export_abi
+pub fn cs_p_literal_step(start, head, tag, value, index: u32, context: Slice[u8], tokens: Slice[u32], text: Slice[u8], child: Slice[u32], edit state, edit attrs: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  facets no_gc, fuel
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  let count=tokens.len/11
+  if tokens.len%11!=0 or start>=count or state.len<2: return invalid
+  if tokens[(count-1)*11]!=CS_T_EOF: return invalid
+  var p=cs_p_init(count)
+  p.pos=start
+  var error=cs_span_point(line: 0, col: 0)
+  var r=invalid
+  if head==CS_NONE:
+    r=cs_p_literal_next(edit p:, tokens:, text:)
+    if r.status==CS_P_ATTR_FORM or r.status==CS_P_ATTR_CSS:
+      let n=cs_p_literal_expected(p:, tokens:, text:, context:, status: r.status, edit dst:)
+      if n==CS_NONE: return invalid
+      r=CsResult(status: CS_P_ATTR_FORM, value: n)
+  else:
+    if child.len<6 or head>=start or start-head<3: return invalid
+    let at=cs_span_at(line: child[2], col: child[3], end_col: child[4], source_id: child[5])
+    let bits=as_u64(child[0])|(as_u64(child[1])<<32)
+    r=cs_p_literal_resume(p:, tokens:, text:, context:, head:, tag:, value:, index:, bits:, at:, edit error:, edit dst:, edit attrs:)
+    if r.status==CS_TEXT_FULL or r.status==CS_TOKEN_FULL: return invalid
+  state[0]=p.pos
+  state[1]=error.end_col
+  return r

@@ -351,5 +351,13 @@ seeds=[
     ('numeric_output', 'if r.status==CS_OK and r.value!=0: end[0]', 'if r.status==CS_OK: end[0]', 'cursor_attr_number'),
     ('numeric_range', 'next.text.start>next.text.end or next.text.end>text.len', 'next.text.start>next.text.end or next.text.end>=text.len', 'cursor_attr_number'),
     ('numeric_bits', 'let bits=as_u64(low)|(as_u64(high)<<32)\n  let r=cs_p_unquoted_unit', 'let bits=as_u64(low)\n  let r=cs_p_unquoted_unit', 'cursor_attr_number'),
+    ('lit_step_status', 'r=CsResult(status: CS_P_ATTR_FORM, value: n)', 'r=CsResult(status: CS_P_ATTR_CSS, value: n)', 'literals'),
+    ('lit_step_pos', 'state[0]=p.pos\n  state[1]=error.end_col', 'state[0]=start\n  state[1]=error.end_col', 'literals'),
+    ('lit_step_end', 'state[1]=error.end_col', 'state[1]=error.col', 'literals'),
+    ('lit_step_slot', 'head:, tag:, value:, index:, bits:, at:', 'head:, tag:, value:, index: 0, bits:, at:', 'literals'),
+    ('lit_step_child', 'as_u64(child[0])|(as_u64(child[1])<<32)', 'as_u64(child[0])', 'literals'),
+    ('lit_step_span', 'end_col: child[4], source_id: child[5]', 'end_col: child[3], source_id: child[5]', 'literals'),
+    ('lit_step_retry', 'if r.status==CS_TEXT_FULL or r.status==CS_TOKEN_FULL: return invalid', 'if r.status==CS_TEXT_FULL: return invalid', 'literals'),
+    ('lit_step_diag', 'if r.status==CS_TEXT_FULL or r.status==CS_TOKEN_FULL: return invalid', 'if r.status==CS_TOKEN_FULL: return invalid', 'literals'),
 ]
 run(tests,seeds)

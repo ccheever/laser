@@ -885,3 +885,63 @@ console.log(calls,"Wasm argument lists,",completedArgs,"arguments,",shortCalls,"
   }
   console.log(folds,"Wasm numeric folds,",probes,"unit checks,",short,"short loans matched")
 }
+
+let literalRows=0, literalShort=0
+const literalCases=repairCases("literals",(u32,bytes,span)=>{
+  const src=bytes(), context=bytes(), end=u32(), want=u32()
+  mem.set(src,source)
+  mem.set(context,source+1024)
+  assert.equal(api.laser_cs_lex(pair(0,source,src.length),1,1,51,0,
+    pair(1,raw,8192),pair(2,leaves,8192),pair(3,nodes,140),
+    pair(4,order,65536),pair(5,stack,8192),out),0)
+  assert.equal(words[24],0)
+  assert.equal(words[28],0)
+  const rows=pair(0,leaves,11*words[27]), text=pair(1,order,words[29])
+  const tokens=new Uint32Array(mem.buffer,leaves,11*words[27])
+  const tokenSpan=i=>[...tokens.slice(i*11+1,i*11+5)]
+  const state=new Uint32Array(mem.buffer,events,2)
+  const child=new Uint32Array(mem.buffer,events+16,6)
+  const attrs=new Uint32Array(mem.buffer,stack,32)
+  let pos=0, count=0, status=0, diagnostic
+  const step=(head,tag,cap,width)=>{
+    assert.equal(api.laser_cs_p_literal_step(pos,head,tag,tag,count,pair(2,source+1024,context.length),
+      rows,text,pair(3,events+16,6),pair(4,events,2),pair(5,stack,cap),pair(6,addr,width),out),0)
+    return [words[24],words[25]]
+  }
+  while(pos<tokens.length/11) {
+    const [request,head]=step(-1,0,32,2048)
+    diagnostic=tokenSpan(pos)
+    pos=state[0]
+    if(request===27) break
+    if(request!==0) { status=request; break }
+    const off=11*pos, kind=tokens[off]
+    const word=mem.toString("utf8",order+tokens[off+6],order+tokens[off+7])
+    const tag=kind===1 ? 0 : kind===3 ? 1 : word==="true" || word==="false" ? 3 : word==="none" ? 4 : 7
+    const at=tokenSpan(pos)
+    child.set([tokens[off+8],tokens[off+9],...at])
+    pos++
+    state.set([92,93])
+    assert.equal(step(head,tag,count*3,0)[0],0xffffffff)
+    assert.deepEqual([...state],[92,93])
+    literalShort++
+    const [code,size]=step(head,tag,32,2048)
+    assert.equal(pos,state[0])
+    if(code!==0) {
+      status=code
+      if(code===31) diagnostic=[at[0],at[1],state[1],at[3]]
+      break
+    }
+    assert.equal(size,++count)
+    literalRows++
+  }
+  assert.equal(pos,end)
+  assert.equal(status,want)
+  if(status===0) {
+    assert.equal(count,u32())
+    for(let i=0;i<3*count;i++) assert.equal(attrs[i],u32())
+  } else {
+    assert.deepEqual(diagnostic,span())
+    assert(mem.subarray(addr,addr+words[25]).equals(bytes()))
+  }
+})
+console.log(literalCases,"Wasm literal lines,",literalRows,"rows,",literalShort,"short loans matched")

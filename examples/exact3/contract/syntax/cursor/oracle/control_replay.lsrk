@@ -447,6 +447,10 @@ fn cs_verify_literals(data: Slice[u8]) -> bool:
   var bytes: FixedArray[u8, 100]=fixed_new()
   var msg: FixedArray[u8, 320]=fixed_new()
   var rows: FixedArray[u32, 9]=fixed_new()
+  var again: FixedArray[u8, 320]=fixed_new()
+  var loan: FixedArray[u32, 6]=fixed_new()
+  var state: FixedArray[u32, 2]=fixed_new()
+  var published: FixedArray[u32, 9]=fixed_new()
   var pos: u32=0
   while pos<data.len:
     let size=data.read_u32_le(pos)
@@ -468,14 +472,22 @@ fn cs_verify_literals(data: Slice[u8]) -> bool:
     var n: u32=0
     var error=cs_span_point(line: 0, col: 0)
     while p.pos<p.tokens:
+      let start=p.pos
+      let fetch=cs_p_literal_step(start:, head: CS_NONE, tag: 0, value: 0, index: count, context:, tokens: tokens.take(r.count*11), text:, child: loan.as_slice(), edit state: state.as_mut_slice(), edit attrs: published.as_mut_slice(), edit dst: again.as_mut_slice())
       let req=cs_p_literal_next(edit p:, tokens:, text:)
-      if req.status==CS_P_ATTR_END: break
+      if state[0]!=p.pos: return false
+      if req.status==CS_P_ATTR_END:
+        if fetch.status!=CS_P_ATTR_END: return false
+        break
       if req.status!=0:
         status=CS_P_ATTR_FORM
         let first=cs_p_peek(p:, tokens:)
         error=first.span
         n=cs_p_literal_expected(p:, tokens:, text:, context:, status: req.status, edit dst: msg.as_mut_slice())
+        if fetch.status!=status or fetch.value!=n or n>320: return false
+        if not cs_matches(data: again.as_slice(), pos: 0, word: msg.as_slice().take(n)): return false
         break
+      if fetch.status!=0 or fetch.value!=req.value: return false
       let child=cs_p_next(edit p:, tokens:)
       var tag: u32=0
       if child.kind==CS_T_STR: tag=1
@@ -484,7 +496,21 @@ fn cs_verify_literals(data: Slice[u8]) -> bool:
         if cs_token_word(t: child, text:, word: b"true") or cs_token_word(t: child, text:, word: b"false"): tag=3
         if cs_token_word(t: child, text:, word: b"none"): tag=4
       let res=cs_p_literal_resume(p:, tokens:, text:, context:, head: req.value, tag:, value: tag, index: count, bits: child.bits, at: child.span, edit error:, edit dst: msg.as_mut_slice(), edit attrs: rows.as_mut_slice())
+      loan[0]=as_u32(child.bits&4294967295)
+      loan[1]=as_u32(child.bits>>32)
+      loan[2]=child.span.line
+      loan[3]=child.span.col
+      loan[4]=child.span.end_col
+      loan[5]=child.span.source_id
+      state[0]=92
+      state[1]=93
+      let retry=cs_p_literal_step(start: p.pos, head: fetch.value, tag:, value: tag, index: count, context:, tokens: tokens.take(r.count*11), text:, child: loan.as_slice(), edit state: state.as_mut_slice(), edit attrs: published.as_mut_slice().take_mut(0), edit dst: again.as_mut_slice().take_mut(0))
+      if retry.status!=CS_NONE or state[0]!=92 or state[1]!=93: return false
+      let commit=cs_p_literal_step(start: p.pos, head: fetch.value, tag:, value: tag, index: count, context:, tokens: tokens.take(r.count*11), text:, child: loan.as_slice(), edit state: state.as_mut_slice(), edit attrs: published.as_mut_slice(), edit dst: again.as_mut_slice())
+      if commit.status!=res.status or commit.value!=res.value or state[0]!=p.pos: return false
       if res.status!=0:
+        if state[1]!=error.end_col or res.value>320: return false
+        if not cs_matches(data: again.as_slice(), pos: 0, word: msg.as_slice().take(res.value)): return false
         status=res.status
         n=res.value
         break
@@ -496,7 +522,7 @@ fn cs_verify_literals(data: Slice[u8]) -> bool:
       pos+=4
       let words=count*3
       for i in 0..<words:
-        if rows[i]!=data.read_u32_le(pos): return false
+        if rows[i]!=data.read_u32_le(pos) or published[i]!=rows[i]: return false
         pos+=4
     else:
       if not cs_check_span(data:, pos:, at: error): return false
