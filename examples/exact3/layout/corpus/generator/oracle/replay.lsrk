@@ -46,3 +46,14 @@ fn lcg_check_variety(f: u32, reason, keys, ends: Slice[u8], expected: i64) -> bo
 	var slots: FixedArray[u64, 10]=fixed_new()
 	for i in 0..<5: offsets[i]=ends.read_u32_le(i*4)
 	return lc_generate_variety(keys:, ends: offsets.as_slice(), edit slots: slots.as_mut_slice())==expected
+
+pub fn test_lc_truncated_probe() -> bool:
+	facets fuel
+	return lcg_check_probe(data: b"\x00\x00\x00\x00", result: -2)
+
+pub fn test_lc_variety_trailing_bytes() -> bool:
+	facets fuel
+	var ends: FixedArray[u32, 1]=fixed_new()
+	var slots: FixedArray[u64, 4]=fixed_new()
+	ends[0]=1
+	return lc_generate_variety(keys: b"ab", ends: ends.as_slice(), edit slots: slots.as_mut_slice())== -2
