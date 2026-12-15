@@ -83,7 +83,7 @@ shrink	prev==3 and hit	prev==3 and not hit
 protocol	life[1]=6	life[1]=5
 protocol	b"shrink input refused: "	b"input refused: "
 buffer	st[3]=value	st[3]=value+1
-protocol	if phase==2: return 2	if phase==2: return 0
+protocol	if phase==2: return 3	if phase==2: return 0
 protocol	phase==0 or phase==4	phase==0 or phase==9
 example	size>68 or at>=size	size>68 or at>=size-1
 example	return as_u32(buf[at])	return as_u32(buf[0])

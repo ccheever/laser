@@ -204,7 +204,9 @@ pub fn test_sc_protocol_session() -> bool:
 		let cmd=sc_session(edit st: bad.as_mut_slice(),op: i,value: SC_NONE,ok: false,edit reason: reason.as_mut_slice())
 		if i==1:
 			if cmd!=0: return false
-		else if cmd!=2: return false
+		else if i==0:
+			if cmd!=2: return false
+		else if cmd!=3: return false
 	return bad[2]==0 and bad[4]>0 and reason[4]==100
 
 @export_abi
