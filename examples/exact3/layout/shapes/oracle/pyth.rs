@@ -2,7 +2,7 @@
 // exact right reach is x+margin*(c-a)/b, integral when margin=k*b.
 // Mirror and reverse to stress both endpoints and winding directions.
 use super::{same, unit, LayoutPoint, PlacedShape, ShapeOutside, LOG};
-pub fn run() {
+pub fn run(near: bool) {
     let mut seed = 12u64;
     let mut draw = |limit: i32| {
         seed ^= seed << 13;
@@ -40,7 +40,8 @@ pub fn run() {
             points,
             even_odd: i & 8 != 0,
         });
-        s.origin.x = unit(400000 + draw(50000));
+        let shifted = 400000 + draw(50000);
+        s.origin.x = unit(if near { 0 } else { shifted });
         s.shape_margin = unit(k * b);
         let top = y + k * b;
         same(900000, top, top + 1 + draw(250), &[s]);

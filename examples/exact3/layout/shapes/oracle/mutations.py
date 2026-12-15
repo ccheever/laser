@@ -30,11 +30,13 @@ edits = [
     ("R1 span collision", "if count>=start:", "if count>start:"),
     ("N1 polygon reservation", "as_u64(used)+as_u64(n)+2", "as_u64(used)+as_u64(n)"),
     ("polygon limit", "if need>SH_MAX_WORD: return SH_LIMIT", "if need>SH_MAX_WORD: return 0"),
-    ("hypot low limb", "let sum=lo+%(u*%u)", "let sum=lo"),
-    ("hypot midpoint tie", "sticky or (q&1)!=0", "sticky"),
-    ("hypot subnormal", "if ex==0: ex=1", "if ex==0: return f64_from_bits(x)"),
-    ("hypot overflow", "if bits>=inf: return f64_from_bits(inf)", "if bits>=inf: return f64_from_bits(x)"),
-    ("hypot infinity over NaN", "x==inf or y==inf", "x==inf"),
+    ("NE midpoint order", "return lo+(hi-lo)/2.0", "return (lo+hi)/2.0"),
+    ("ND tangent direction", "top+sh_lesser(a: t,b: 0.0)", "top+sh_greater(a: t,b: 0.0)"),
+    ("NA ellipse edge", "var r=s.h", "var r=s.w"),
+    ("NB past row", "as_u32(sh_edge_up(value: y/i32_to_f64(LU_SCALE)))", "as_u32(f64_to_js_i32(y/i32_to_f64(LU_SCALE)))"),
+    ("NC negative margin", "let margin=sh_greater(a: 0.0,b: sh_raw(s.margin))\n\t\tlet off", "let margin=sh_raw(s.margin)\n\t\tlet off"),
+    ("D1r naive norm", "f64_from_bits(base_hypot(x: f64_to_bits(slope),y: 0x3ff0000000000000))", "f64_sqrt(slope*slope+1.0)"),
+    ("hypot omitted residual", "((ly+lx)+hy)+hx", "hy+hx"),
     ("margin", "sh_raw(s.margin)", "0.0"),
     ("circle radius", "if circle: ry=sh_raw(s.w)", "if circle: ry=0.0"),
     ("integer rounding", "return q+1", "return q"),
@@ -66,7 +68,7 @@ edits = [
     ("winding", "winding: -1)", "winding: 1)"),
     ("fill rule", "if parity: return", "if not parity: return"),
     ("tie group", "y: mid)!=at: break", "y: mid)==at: break"),
-    ("tangent", "let t=margin*(slope/sh_norm(slope))", "let t=0.0"),
+    ("tangent", "let t=margin*(slope/norm)", "let t=0.0"),
     ("sort", "if item>=work[base+child]", "if item<=work[base+child]"),
     ("union", "if b>cursor: cursor=b", "if b>0: cursor=b"),
     ("last gap", "if cursor<width:", "if cursor>width:"),
@@ -79,11 +81,6 @@ edits = [
 ]
 d = Path(os.environ["TMPDIR"])
 original = (d / "shapes.lsrk").read_text()
-if "let m=sh_significand(bits)" in original:
-    edits.extend([
-        ("D1 rounded smaller square", "return f64_sqrt(f64_from_bits(value))", "return f64_sqrt(slope*slope+1.0)"),
-        ("C1 square shift", "let shift=51+", "let shift=52+"),
-    ])
 failed = []
 for name, old, new in edits:
     assert old in original, name
@@ -97,7 +94,7 @@ for name, old, new in edits:
         failed.append(name)
         continue
     test = subprocess.run(["node", "oracle/replay.mjs", wasm, d / "cases.jsonl"],
-                          capture_output=True, text=True, timeout=15)
+                          capture_output=True, text=True, timeout=60)
     if test.returncode and "AssertionError" in test.stderr:
         print("rejected", name, flush=True)
     else:

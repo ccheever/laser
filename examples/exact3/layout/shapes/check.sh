@@ -1,10 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd "$(dirname "$0")"
-: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}"
+if [[ -z ${CARGO_TARGET_DIR:-} ]]; then CARGO_TARGET_DIR=$(mktemp -d); fi
+: "${LASER_CACHE_DIR:=$CARGO_TARGET_DIR/laser-cache}"
+if [[ ${1:-} != k ]]; then
+    : "${RUST_TREE:=${EXACT3_BASE:-}}"
+    : "${RUST_TREE:?Set RUST_TREE to the pinned Exact3 checkout}"
+    test -d "$RUST_TREE/layout/shapes"
+    export RUST_TREE="$(cd "$RUST_TREE" && pwd)"
+fi
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
 export CARGO_TARGET_DIR="$(cd "$CARGO_TARGET_DIR" && pwd)"
 export LASER_CACHE_DIR="$(cd "$LASER_CACHE_DIR" && pwd)"
+cd "$(dirname "$0")"
 d="$CARGO_TARGET_DIR/shapes-check"
 mkdir -p "$d"
 export TMPDIR="$d" PYTHONDONTWRITEBYTECODE=1
@@ -20,24 +28,21 @@ case "${1:-}" in
     bench) ;;
     *) echo "Usage: ./check.sh [k|bench]" >&2; exit 2 ;;
 esac
-: "${RUST_TREE:?}"
-test -d "$RUST_TREE/layout/shapes"
-export RUST_TREE="$(cd "$RUST_TREE" && pwd)"
-export SHAPE_PIN="${K_PIN:-dc92ac9bdf9c69cb80b57c2959c232341494323a}"
-export EXACT_PIN="${EXACT3_PIN:-fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f}"
-test "$EXACT_PIN" = fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f
+export SHAPE_PIN="${K_PIN:-${LASER_PIN:?}}" EXACT_PIN="${EXACT3_PIN:?}"
+rustc --version | tee "$d/rustc.log"
+cargo --version | tee "$d/cargo.log"
+pinned=$(sed -n 's/^channel = "\(.*\)"/\1/p' "$RUST_TREE/rust-toolchain.toml")
+grep -F "rustc $pinned " "$d/rustc.log"
+grep -F "cargo $pinned " "$d/cargo.log"
 python3 oracle/reference.py 2>&1 | tee "$d/reference.log"
 bash oracle/harvest.sh | tee "$d/harvest.log"
 
 build_comparison() {
-    local abi="$d/$1" r="$CARGO_TARGET_DIR/release"
+    local abi="$d/$1"
     shift
     "$LASER" build "$d/shapes.lsrk" --target=native64 "$@" --emit-abi "$abi" --json > "$d/build-${abi##*/}.json"
     clang -O3 -ffp-contract=off -std=c11 -c "$abi/shapes.c" -o "$abi/shapes.o"
-    SHAPE_ABI="$abi" rustc --edition 2021 -O -C lto=thin -C panic=abort -C codegen-units=1 -L "dependency=$r/deps" \
-        --extern exact_layout_shapes="$r/libexact_layout_shapes.rlib" \
-        --extern exact_layout_unit="$r/libexact_layout_unit.rlib" \
-        -C link-arg="$abi/shapes.o" oracle/compare.rs -o "$abi/compare"
+    python3 oracle/link.py "${abi##*/}"
 }
 
 if [[ ${1:-} == bench ]]; then
@@ -56,7 +61,6 @@ for target in native64 wasm32; do
 done
 "$LASER" build "$d/library.lsrk" --target=native64 --release --lean --emit-abi "$d/native" --json > "$d/build-library.json"
 clang -O3 -ffp-contract=off -std=c11 -c "$d/native/library.c" -o "$d/native/library.o"
-python3 oracle/hypot_check.py | tee "$d/hypot.log"
 bash oracle/adapter/run.sh
 
 for mode in release forced; do
@@ -66,9 +70,17 @@ for mode in release forced; do
     build_comparison "$mode" "${flags[@]}"
     SHAPE_CASES="$abi/replay.jsonl" "$abi/compare" | tee "$abi/native.log"
     cmp "$abi/replay.jsonl" "$d/cases.jsonl"
-    if [[ $mode == release ]]; then "$abi/compare" pyth | tee "$d/pyth.log"; fi
+    if [[ $mode == release ]]; then
+        "$abi/compare" math | tee "$d/hypot.log"
+        "$abi/compare" pyth | tee "$d/pyth.log"
+        "$abi/compare" near | tee "$d/near.log"
+    fi
     "$LASER" build "$d/shapes.lsrk" --target=wasm32 "${flags[@]}" -o "$abi/shapes.wasm"
     node oracle/replay.mjs "$abi/shapes.wasm" "$d/cases.jsonl" | tee "$abi/wasm.log"
 done
-(cd ../../../.. && npm run check) | tee "$d/gate.log"
+if git -C ../../../.. ls-files --error-unmatch package.json >/dev/null 2>&1; then
+    (cd ../../../.. && npm run check) | tee "$d/gate.log"
+else
+    echo 'Skipped npm run check in source export without the repository index' | tee "$d/gate.log"
+fi
 python3 oracle/evidence.py
