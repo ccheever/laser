@@ -409,3 +409,23 @@ for 32 passes over 419 UTF-16 inputs was 3.34 ms in Rust and 23.01 ms
 in K, a factor of 6.9. Buffer capacities were 56,960 and 50,116 bytes
 respectively. This excludes Rust's u16 narrowing copy, K owner storage
 and the rest of the application. The machine was shared during the run.
+
+## Update 6 integration result
+
+[observed] A clean archive at 00c45f702 passed 103 ordinary replays
+and 21 compiled negative controls in native O3, ASan/UBSan, Pilot and
+Wasm. The ordinary native build had 1,218 of 2,330 sites approved by
+Lean. Wasm with tests had 3,018 of 4,624. Both owner builds passed
+the Lean gate but printed no separate site counts. The Apple run
+observed all 47 cases in seven replayed files. Including the custom
+catalogue, all 105 individual bypasses failed with the skip marker.
+The two selected Apple plans completed 40 and 37 distinct K entries.
+
+[observed] The full gate exited 1. Each backend passed 57 Core Text
+tests and failed one source audit. Each passed 73 Apple tests and
+failed two source checks. All six ignored tests passed in release
+runs. Both generic dynamic builds passed 11 library tests and failed
+two window tests. The boot test could not resolve on_interim. Each
+backend passed the two plan-specific window tests. See the current
+[evidence](evidence.json) for diagnostics and the [ledger](coverage.csv)
+for the exact scope of each row. The five partial rows stay partial.
