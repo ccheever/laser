@@ -49,6 +49,8 @@ pub fn test_core_fonts_extension_budget() -> bool:
 	var b: Arena[CoreStyleEntry]=arena_new(0)
 	if core_set_extension(edit tokens: a, p: 62, v: core_style_keyword(1))!=0: return false
 	if core_set_extension(edit tokens: b, p: 62, v: core_style_keyword(3))!=0: return false
+	if core_finish_typography(edit tokens: a, parent: b, decorate: false)!=0 or a.len!=1: return false
+	if core_finish_typography(edit tokens: b, parent: a, decorate: true)!=0 or b.len!=1: return false
 	if not core_typography_changes(tokens: a, other: b, decorate: true): return false
 	if core_finish_typography(edit tokens: a, parent: b, decorate: true)!=0: return false
 	if core_effective_decoration(a)!=3 or core_typography_keyword(tokens: a, p: 0x7ffc)!=2: return false
@@ -56,4 +58,15 @@ pub fn test_core_fonts_extension_budget() -> bool:
 	if core_set_extension(edit tokens: a, p: 68, v: core_style_none())!=0: return false
 	if core_set_extension(edit tokens: b, p: 68, v: core_style_keyword(2))!=0: return false
 	if core_finish_typography(edit tokens: a, parent: b, decorate: false)!=0: return false
-	return core_typography_keyword(tokens: a, p: 68)==2
+	if core_typography_keyword(tokens: a, p: 68)!=2: return false
+	// Compare every payload word independently. This helper also
+	// accepts a candidate before property-specific validation.
+	for i in 0..<4:
+		var v=CoreStyleValue(tag: 12, a: 2, b: 0, c: 0)
+		if i==0: v.tag=13
+		if i==1: v.a=1
+		if i==2: v.b=1
+		if i==3: v.c=1
+		if core_set_extension(edit tokens: a, p: 68, v:)!=0: return false
+		if not core_typography_changes(tokens: a, other: b, decorate: false): return false
+	return true

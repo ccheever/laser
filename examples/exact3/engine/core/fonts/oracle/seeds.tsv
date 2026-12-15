@@ -69,3 +69,8 @@ mark_budget	while marks.len>start:	while marks.len>=start:
 mark_budget	while pages.len>start:	while pages.len>=start:
 visit	while visit.remaining==0:	while visit.remaining!=0:
 mark_budget	while j<held.listed:	while j<=held.listed:
+extension_budget	if decorate:	if true:
+extension_budget	if ancestor!=0:	if true:
+extension_budget	a.tag!=b.tag or a.a!=b.a	a.tag!=b.tag and a.a!=b.a
+extension_budget	a.a!=b.a or a.b!=b.b	a.a!=b.a and a.b!=b.b
+extension_budget	a.b!=b.b or a.c!=b.c	a.b!=b.b and a.c!=b.c
