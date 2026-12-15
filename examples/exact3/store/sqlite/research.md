@@ -174,3 +174,23 @@ The adapter checks host-sized key and value lengths before converting
 them for the ABI. If either endpoint exceeds the ABI width, the same
 low-then-high validation order applies. A preceding reserved key still
 wins over a later length error.
+
+## Fourth compiler update
+
+The new name vectors use real Rust directory probes, including a valid
+inner log. In both paths the adjacent characters f and g separate an
+incarnation from an unrelated directory. The old replay accepted both
+under the injected fault. The new one rejects that fault. It checks all
+serial width transitions separately. See AUDIT-RESPONSE.md for the
+remaining findings and the second sample of 200 seeded mutations.
+
+The new caller checks need the numeric results of sq_space and sq_lease.
+Stock and adapted probes independently observe the byte total and the
+lease transitions. Both probes run in the test module where the private
+state is available. The host still owns the live connection, the lease
+descriptor and calls to SQLite. Four more decisions now run in K,
+covering delete draining, scan direction, cell errors and busy checkpoints.
+
+Nine paired placement samples on 9d7587d8 are in oracle/paired-9d7587d8.csv.
+The medians were 4.545 ms for Rust and 5.777 ms for K. Each reported
+zero allocated bytes. These measurements cover cell placement only.

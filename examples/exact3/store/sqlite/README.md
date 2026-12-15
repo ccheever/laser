@@ -89,4 +89,5 @@ A second runtime probe lets each call finish, then changes its successful
 return. The check requires a failing caller or a mismatch with the Rust
 transcript. See `AUDIT-RESPONSE.md` for the individual findings and
 the coverage of these probes. The seed 1 sample is retained in
-`oracle/kmutate.tsv`. The expanded sample uses seed 5.
+`oracle/kmutate.tsv`. The expanded sample uses seed 5 and is recorded in
+`oracle/kmutate-5.tsv`.
