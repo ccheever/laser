@@ -31,12 +31,18 @@ def join():
     # Its manifest also consumes selected.lsrk, checked against our vendors.
     paths = Path("join.txt").read_text().splitlines()
     assert Path(paths[0]).read_text() == providers()
-    return (TYPES.read_text() +
+    source = (TYPES.read_text() +
             project("vendor/core-eval/strings.lsrk", "CE_BAD CE_SPACE") +
             project("vendor/core-eval/wire.lsrk", "CE_WIDTH ce_instruction") +
             project("vendor/base/text.lsrk", "base_compare base_scalar base_validate") +
             providers().removeprefix(project("vendor/base/text.lsrk", "base_compare")) +
             "\n" + "".join(Path(name).read_text() + "\n" for name in paths[1:]))
+
+    names = re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)", source, re.M)
+    duplicates = sorted({name for name in names if names.count(name) > 1})
+    if duplicates:
+        raise ValueError(f"duplicate declarations in bytecode join: {duplicates}")
+    return source
 
 
 def native(work):

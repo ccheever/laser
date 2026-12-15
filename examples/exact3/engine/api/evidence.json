@@ -1,6 +1,7 @@
 {
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
   "command": "bash check.sh",
   "rungs": {
@@ -8,19 +9,19 @@
       "command": "bash oracle/check.sh",
       "lean": {
         "native64": {
-          "approved": 1561,
-          "residual": 730
+          "approved": 2179,
+          "residual": 763
         },
         "wasm32": {
-          "approved": 1561,
-          "residual": 730
+          "approved": 2179,
+          "residual": 763
         },
         "matrix_native64": {
-          "approved": 148,
+          "approved": 157,
           "residual": 30
         },
         "matrix_wasm32": {
-          "approved": 148,
+          "approved": 157,
           "residual": 30
         }
       },
@@ -29,8 +30,8 @@
         "wasm32 --release --lean"
       ],
       "wasm_with_vectors": {
-        "approved": 2036,
-        "residual": 923
+        "approved": 2654,
+        "residual": 956
       }
     },
     "2": {
@@ -111,13 +112,13 @@
           "selected": 38
         },
         "drawing_selections": 2,
-        "passed": 68,
+        "passed": 69,
         "mutations_refused": 3
       },
       "supplementary": 602,
       "chunks": 284,
-      "three_arm_passed": 366,
-      "wasm_passed": 366,
+      "three_arm_passed": 398,
+      "wasm_passed": 398,
       "mutations_refused": 69,
       "native_comparisons": {
         "admission": 3072,

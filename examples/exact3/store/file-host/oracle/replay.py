@@ -1,8 +1,8 @@
 from pathlib import Path
 import struct
 
-tags = "unit light constant options record admit service match fault tally draw latch publish transfer account".split()
-widths = [1, 3, 2, 2, 3, 10, 38, 4, 9, 9, 4, 9, 17, 20, 14]
+tags = "unit light constant options record admit service match fault tally draw latch publish transfer account stream metadata read_event".split()
+widths = [1, 3, 2, 2, 3, 10, 38, 4, 9, 9, 4, 9, 17, 20, 14, 12, 4, 7]
 
 
 def encode(n):
@@ -23,6 +23,8 @@ def tests(rows):
     code = [Path("core/oracle/replay.lsrk").read_text()+"\n"+Path("core/oracle/publication.lsrk").read_text()+"\n"+Path("oracle/replay.lsrk").read_text()]
     code.append(Path("core/oracle/made.lsrk").read_text())
     code.append(Path("core/oracle/model.lsrk").read_text())
+    code.append(Path("core/oracle/read.lsrk").read_text())
+    code.append(Path("core/oracle/metadata.lsrk").read_text())
     cases = []
     equal = []
     for row in rows:

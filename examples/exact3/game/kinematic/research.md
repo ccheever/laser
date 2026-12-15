@@ -2,7 +2,7 @@
 
 ## Results
 
-All 87 differential vectors and 22 private checks passed on optimized native, combined ASan/UBSan, Pilot and Node Wasm. The harness rejected 33 manually seeded mutations. A separate kmutate run rejected 395 of 402 changes, sampling up to 40 per implementation file. Build failures count as rejections. The 7 equivalent changes are explained in `mutation-survivors.tsv`. See `oracle/kmutate.tsv` for every sampled change.
+All 87 differential vectors and 24 private checks passed on optimized native, combined ASan/UBSan, Pilot and Node Wasm. The harness rejected 33 manually seeded mutations. A separate kmutate run rejected 395 of 402 changes, sampling up to 40 per implementation file. Build failures count as rejections. The 7 equivalent changes are explained in `mutation-survivors.tsv`. See `oracle/kmutate.tsv` for every sampled change.
 
 Lean verification passed with 1010/1472 approved and 462 residual sites on native64 and 1010/1472 approved and 462 residual sites on wasm32 for the production unit in `modules`. The standalone build passed with RUST_TREE unset.
 
@@ -20,10 +20,12 @@ The three-arm cases include script outputs, movement, component and refusal byte
 
 The math shader expansion is checked in. Its reproduction tool is optional. Scalar and vector math and their data definitions are unchanged vendor code. World, spatial and Collide snapshots are present for comparison. They do not expose the full typed service surface the Rust tests require.
 
+The replay checks missing character, invalid character, nonfinite motion, parent and missing transform in their original precedence order. The binding checks change counts and source ranks before conversion. The benchmark observer counts actual raycast, sweep and walk requests.
+
 ## Reproduction limits
 
-The dependency snapshots come from integration 95645d51. Only selected definitions are joined. The portable build needs record arguments, nested values or floats beyond the integer-only import surface. The source audit checks the actual joins for duplicate and unresolved declarations, dynamic byte comparisons, i64 slices and large fixed locals. The Wasm linker reserves a 1 MiB stack. This check cannot bound all transitive stack use. The native host supplies storage and typed services. A portable build does not run the entire host stack.
+The dependency snapshots come from integration d45a2a5d. Only selected definitions are joined. The portable build needs record arguments, nested values or floats beyond the integer-only import surface. The source audit checks the actual joins for duplicate and unresolved declarations, dynamic byte comparisons, i64 slices and large fixed locals. The Wasm linker reserves a 1 MiB stack. This check cannot bound all transitive stack use. The native host supplies storage and typed services. A portable build does not run the entire host stack.
 
 ## Paired baseline
 
-In 11 paired runs of 100,000 Pair::of calls, Rust took a median 45,083 ns and K including the ABI took 77,000 ns (1.71 times Rust). Every checksum matched. Maximum resident size was 1,949,696 bytes for the shared process. This scalar measurement cannot isolate each arm’s memory cost or predict end-to-end throughput. See oracle/bench.txt for raw samples.
+In 11 paired runs of 100,000 Pair::of calls, Rust took a median 45,334 ns and K including the ABI took 77,791 ns (1.72 times Rust). Every checksum matched. Maximum resident size was 1,966,080 bytes for the shared process. This scalar measurement cannot isolate each arm’s memory cost or predict end-to-end throughput. See oracle/bench.txt for raw samples.

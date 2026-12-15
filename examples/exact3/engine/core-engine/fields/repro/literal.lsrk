@@ -1,0 +1,6 @@
+fn ce_fields_message(name: Slice[u8], edit dst: Slice[u8]) -> u32:
+	let prefix=b"published scene: "
+	if dst.len<prefix.len or dst.len-prefix.len<name.len: return 0
+	for j in 0..<prefix.len: dst[j]=prefix[j]
+	for k in 0..<name.len: dst[prefix.len+k]=name[k]
+	return prefix.len+name.len

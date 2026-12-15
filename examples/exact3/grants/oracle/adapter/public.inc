@@ -2,6 +2,7 @@
 use exact_grants::{policy::*, Grant, GrantSet, Policy, Presence};
 fn main() {
     origins();
+    audit_cases();
     let budgets = [None, Some(0), Some(1), Some(u64::MAX)];
     for v in budgets {
         for w in budgets {
@@ -93,6 +94,40 @@ fn origins() {
     for case in data.as_array().unwrap() {
         if let Some(s) = case.get("input").and_then(|v| v.as_str()) {
             writeln!(output, "{:?}", exact_grants::origin_of(s)).unwrap();
+        }
+    }
+}
+
+fn audit_cases() {
+    use exact_grants::{origin_of, FetchTarget, HttpMethod, Operation};
+    for (spec, url) in [
+        ("net.fetch https:", "https://\u{ad}xn--a/"),
+        ("net.fetch https://xn--bcher-kvafi.com", "https://xn--bcher-kva\u{fb01}.com"),
+    ] {
+        let grants = GrantSet::parse(spec).unwrap();
+        println!("{:?}", origin_of(url).map(|origin| [
+            grants.permits(&Operation::Fetch {origin:origin.clone()}),
+            grants.permits(&Operation::FetchMethod {origin, method:HttpMethod::Get}),
+        ]));
+    }
+    let mut graph = ModuleGraphInput::default();
+    graph.packages.insert("b".into(), "h1".into());
+    graph.edges.insert("b".into(), ["app".into()].into());
+    let mut p = AppGrantPolicy::empty();
+    p.app = GrantSet::none().with(Grant::EnvRead("X".into()));
+    p.packages.insert("app".into(), PackageGrantConfig {grants:p.app.clone(), ..Default::default()});
+    println!("{:?}", p.resolve(&graph));
+    graph.edges.clear();
+    let empty = AppGrantPolicy::empty().resolve(&graph).unwrap();
+    for g in [
+        Grant::NativeModule {module:"m".into(),ops:Some(Default::default())},
+        Grant::FetchMethods {target:FetchTarget::Scheme("https".into()),methods:Default::default()},
+    ] {
+        let mut p = AppGrantPolicy::empty();
+        p.packages.insert("b".into(), PackageGrantConfig {grants:GrantSet::none().with(g), ..Default::default()});
+        let full = p.resolve(&graph).unwrap();
+        for d in [diff_resolved(&empty,&full),diff_resolved(&full,&empty)] {
+            println!("{d:?} {} {}", d.is_empty(),d.requires_human_approval());
         }
     }
 }

@@ -1,0 +1,90 @@
+// The map's poison window belongs to the operation, including the
+// time spent waiting for a typed key, predicate, or row loan.
+record GcPagesControl:
+	poison: u32
+	fault: u32
+	unit: u32
+
+@export_abi
+pub fn gc_pages_control(set_only: bool) -> GcPagesControl:
+	var unit: u32=0
+	if set_only: unit=1
+	return GcPagesControl(poison: 0, fault: 0, unit:)
+
+@export_abi
+pub fn gc_paged_map_inject(state: GcPagesControl, fault: u32) -> GcPagesControl:
+	var s=state
+	if fault<=10: s.fault=fault+1
+	return s
+
+@export_abi
+pub fn gc_pages_allowed(state: GcPagesControl) -> bool:
+	return state.poison==0 or state.fault==1
+
+@export_abi
+pub fn gc_pages_window(state: GcPagesControl, active: bool) -> GcPagesControl:
+	var s=state
+	s.poison=0
+	if active: s.poison=1
+	return s
+
+// Typed row actions after a directory edit. Allocation faults occur
+// after editing the directory and before publishing the replacement.
+@export_abi
+pub fn gc_pages_row_action(state: GcPagesControl, remove, found: bool) -> u32:
+	if remove:
+		if not found: return 0
+		if state.unit==1: return 1
+		if state.fault==3: return 2
+		if state.fault==2: return 3
+		return 4
+	if found:
+		if state.unit==1: return 5
+		return 6
+	if state.fault==3: return 2
+	if state.unit==1: return 7
+	return 8
+
+@export_abi
+pub fn gc_pages_changed(state: GcPagesControl, now, was: Slice[u8]) -> bool:
+	facets fuel
+	if state.fault==5 or state.fault==7: return true
+	if now.len!=was.len: return true
+	for i in 0..<now.len:
+		if now[i]!=was[i]: return true
+	return false
+
+@export_abi
+pub fn gc_pages_skip(state: GcPagesControl, depth, previous: u32) -> bool:
+	if state.fault==8: return false
+	if state.fault==11 and depth!=previous: return false
+	return true
+
+@export_abi
+pub fn gc_pages_strict(previous: bool, order: u32) -> bool:
+	return not previous or order==1
+
+@export_abi
+pub fn gc_pages_fault(state: GcPagesControl, tag: u32) -> bool:
+	return tag<=10 and state.fault==tag+1
+
+@export_abi
+pub fn gc_pages_equivalence(state: GcPagesControl, count, other: u32) -> u32:
+	if state.fault==6: return 2
+	if count!=other: return 0
+	return 1
+
+@export_abi
+pub fn gc_paged_map_pop_first_if(present, accepted: bool) -> u32:
+	if not present: return 0
+	if accepted: return 2
+	return 1
+
+@export_abi
+pub fn gc_pages_upsert_action(found: bool) -> u32:
+	if found: return 0
+	return 1
+
+@export_abi
+pub fn gc_pages_pruned(before, after: u32) -> u32:
+	return before-after

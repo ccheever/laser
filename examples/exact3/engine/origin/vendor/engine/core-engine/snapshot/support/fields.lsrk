@@ -1,0 +1,141 @@
+// Fixed-width columns in oracle/adapter/plan.rs. Slots 0, 22 and 23
+// contain router, extent and argument. Other slots index counted rows.
+const PA_WIDTH: Slice[u8]=b"\x00\x00\x14\x08\x1c\x08\x0c\x10\x10\x04\x1c\x08\x24\x04\x08\x08\x04\x01\x01\x08\x04\x04"
+fn pa_count(s: Slice[u8], t: u32) -> u32:
+	return s.read_u32_le(s.read_u32_le(t*4))
+
+fn pa_row(s: Slice[u8], t, i: u32) -> u32:
+	return s.read_u32_le(t*4)+4+i*as_u32(PA_WIDTH[t])
+
+fn pa_str(s: Slice[u8], i: u32) -> PlanBytes:
+	return pa_item(s:, pos: s.read_u32_le(4)+4, id: i)
+
+fn pa_named(s: Slice[u8], id: u32, edit d: Slice[u8], p: u32) -> u32:
+	let t=pa_str(s:, i: id)
+	return pa_string(edit d:, p:, s: s.tail(t.offset).take(t.len))
+
+fn pa_default(s: Slice[u8], r, kind: u32, edit d: Slice[u8], p: u32) -> u32:
+	if kind==0: return pa_number(edit d:, p:, v: 0.0)
+	if kind==1: return pa_bool(edit d:, p:, v: false)
+	if kind==2:
+		if s.read_u32_le(r+12)==0: return pa_string(edit d:, p:, s: b"")
+		let f=pa_row(s:, t: 3, i: s.read_u32_le(r+8))
+		return pa_named(s:, id: s.read_u32_le(f), edit d:, p:)
+	if kind==3 or kind==4: return pa_byte(edit d:, p:, v: kind)
+	let q=pa_byte(edit d:, p:, v: 6)
+	return pa_word(edit d:, p: q, v: 0)
+
+// The stack holds the next field and remaining siblings at every level.
+fn pa_zero(s: Slice[u8], id: u32, edit d: Slice[u8], edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var ty=id
+	var depth: u32=0
+	var p: u32=0
+	while true:
+		if ty>=pa_count(s:, t: 2): return 0
+		let r=pa_row(s:, t: 2, i: ty)
+		let kind=s.read_u32_le(r)
+		if kind==6:
+			let a=s.read_u32_le(r+8)
+			let n=s.read_u32_le(r+12)
+			let count=pa_count(s:, t: 3)
+			if a>count or n>count-a: return 0
+			p=pa_byte(edit d:, p:, v: 7)
+			p=pa_word(edit d:, p:, v: n)
+			if w.len-depth<2: return PA_FULL
+			w[depth]=a
+			w[depth+1]=n
+			depth+=2
+		else:
+			p=pa_default(s:, r:, kind:, edit d:, p:)
+		if p==PA_FULL: return p
+		while depth>0 and w[depth-1]==0: depth-=2
+		if depth==0: return p
+		let field=pa_row(s:, t: 3, i: w[depth-2])
+		ty=s.read_u32_le(field+4)
+		w[depth-2]=w[depth-2]+1
+		w[depth-1]=w[depth-1]-1
+	return p
+
+// Reparse a placeholder value before publication. Nonzero boolean
+// bytes canonicalize to one, and trailing data invalidates the value.
+fn pa_value_bytes(s: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if d.len<s.len: return PA_FULL
+	let copied=pa_add(edit d:, p: 0, s:)
+	var stack: FixedArray[u32, 66]=fixed_new()
+	stack[0]=1
+	var depth: u32=0
+	var p: u32=0
+	while p<s.len:
+		if depth>PLAN_MAX_VALUE_DEPTH or stack[depth]==0: return 0
+		stack[depth]=stack[depth]-1
+		let tag=s[p]
+		p+=1
+		if tag>7: return 0
+		if tag==0:
+			if s.len-p<8 or ((s.read_u64_le(p)>>52)&2047)==2047: return 0
+			p+=8
+		if tag==1:
+			if p==s.len: return 0
+			d[p]=as_u8(pa_flag(s[p]!=0))
+			p+=1
+		if tag==5:
+			depth+=1
+			stack[depth]=1
+		if tag==2 or tag>=6:
+			var r=plan_reader_new()
+			r.pos=p
+			if tag==2:
+				let text=plan_reader_str(edit r:, data: s)
+			else:
+				depth+=1
+				stack[depth]=plan_reader_count(edit r:, data: s)
+			if plan_sticky_failed(r): return 0
+			p=r.pos
+		while depth>0 and stack[depth]==0: depth-=1
+	if depth!=0 or stack[0]!=0: return 0
+	return copied
+
+const PA_VIEWPORT_SOURCE: Slice[u8]=b"exactViewport"
+const PA_VIEWPORT_FIELDS: Slice[u8]=b"width|height|devicePixelRatio|safeAreaTop|safeAreaRight|safeAreaBottom|safeAreaLeft|segments|keyboardHeight|prefersReducedMotion|prefersReducedTransparency|prefersContrast|prefersColorScheme|colorGamut|dynamicRange|displayMode|devicePosture|horizontalViewportSegments|verticalViewportSegments|pointer|hover|gpuTier|accessibilityTextSize|update"
+const PA_CONTRAST: Slice[u8]=b"no-preference|more|less|custom"
+const PA_POINTER: Slice[u8]=b"fine|coarse|none"
+const PA_HOVER: Slice[u8]=b"hover|none"
+const PA_DISPLAY: Slice[u8]=b"standalone|browser|fullscreen|minimal-ui|window-controls-overlay|picture-in-picture|tabbed"
+const PA_POSTURE: Slice[u8]=b"continuous|folded"
+const PA_SHIFTS: Slice[u8]=b"\x00\x01\x02\x04\x05\x07\x08\x0a\x0b\x0e\x0f"
+const PA_MASKS: Slice[u8]=b"\x01\x01\x03\x01\x03\x01\x03\x01\x07\x01\x03"
+
+fn pa_preferences(bits, id: u32) -> u32:
+	let x=(bits>>as_u32(PA_SHIFTS[id]))&as_u32(PA_MASKS[id])
+	if id==8 and x==7: return 0
+	if id!=2 and id!=8 and x==3: return 2
+	return x
+
+fn pa_keyword(edit d: Slice[u8], id, x: u32) -> u32:
+	if id==11: return pa_pick(edit d:, p: 0, s: PA_CONTRAST, id: x)
+	if id==12: return pa_pick(edit d:, p: 0, s: b"light|dark", id: x)
+	if id==13: return pa_pick(edit d:, p: 0, s: b"srgb|p3|rec2020", id: x)
+	if id==14: return pa_pick(edit d:, p: 0, s: b"standard|high", id: x)
+	if id==15: return pa_pick(edit d:, p: 0, s: PA_DISPLAY, id: x)
+	if id==16: return pa_pick(edit d:, p: 0, s: PA_POSTURE, id: x)
+	if id==19: return pa_pick(edit d:, p: 0, s: PA_POINTER, id: x)
+	if id==20: return pa_pick(edit d:, p: 0, s: PA_HOVER, id: x)
+	if id==23: return pa_pick(edit d:, p: 0, s: b"fast|slow|none", id: x)
+	return 0
+
+fn pa_field(s: Slice[u8], id: u32, edit d: Slice[u8]) -> u32:
+	if id<2: return pa_number(edit d:, p: 0, v: f64_from_bits(s.read_u64_le(id*8)))
+	if id==2:
+		if s[32]==0: return pa_byte(edit d:, p: 0, v: 4)
+		let p=pa_byte(edit d:, p: 0, v: 5)
+		return pa_number(edit d:, p:, v: f64_from_bits(s.read_u64_le(16)))
+	if id==8: return pa_number(edit d:, p: 0, v: f64_from_bits(s.read_u64_le(24)))
+	let bits=s.read_u32_le(33)
+	if id==9 or id==10: return pa_bool(edit d:, p: 0, v: pa_preferences(bits:, id: id-9)!=0)
+	if id==16: return pa_keyword(edit d:, id:, x: as_u32(s[37]))
+	if id==17 or id==18: return pa_number(edit d:, p: 0, v: u32_to_f64(s.read_u32_le(38+(id-17)*4)))
+	if id<11 or id>23: return 0
+	let map=b"\x02\x03\x06\x07\x08\x00\x00\x00\x04\x05\x00\x00\x0a"
+	return pa_keyword(edit d:, id:, x: pa_preferences(bits:, id: as_u32(map[id-11])))

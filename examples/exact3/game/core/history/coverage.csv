@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/core/examples/physics_baseline.rs,19,example,untouched,0,,history
-game/core/src/checkpoints.rs,293,src,untouched,0,,history
-game/core/src/sim.rs,869,src,untouched,0,,history
-game/core/src/sim/types.rs,182,src,untouched,0,,history
-game/core/tests/edges.rs,1018,test,untouched,0,,history
-game/core/tests/poison.rs,629,test,untouched,0,,history
+game/core/examples/physics_baseline.rs,18,example,complete,2,history/physics.lsrk,Closed Scene with unit arguments and no hooks
+game/core/src/checkpoints.rs,292,src,partial,2,history/control.lsrk,Restore admission and fork cost
+game/core/src/sim.rs,868,src,partial,2,history/control.lsrk,Confirmation and frame scheduling
+game/core/src/sim/types.rs,181,src,partial,2,history/types.lsrk,Diagnostic rendering and identity stamps
+game/core/tests/edges.rs,1017,test,untouched,0,,history
+game/core/tests/poison.rs,628,test,untouched,0,,history
