@@ -32,13 +32,15 @@ pub fn test_plan_schema_refusal() -> bool:
 	facets no_gc, fuel
 	var tape: FixedArray[u32, 30]=fixed_new()
 	var cleaned: FixedArray[u8, 30]=fixed_new()
-	var tmp: FixedArray[u8, 50]=fixed_new()
+	var tmp: FixedArray[u8, 67]=fixed_new()
 	var answer: FixedArray[u64,1]=fixed_new()
 	answer[0]=42
 	let malformed=plan_schema_digest(input: b"{},", mode: 1, id: 0, edit ends: tape.as_mut_slice(), edit canonical: cleaned.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit result: answer.as_mut_slice())
 	if malformed!=2 or answer[0]!=42: return false
 	let short=plan_schema_digest(input: b"{}", mode: 1, id: 0, edit ends: tape.as_mut_slice(), edit canonical: cleaned.as_mut_slice(), edit tmp: tmp.as_mut_slice().take_mut(1), edit result: answer.as_mut_slice())
 	if short!=1 or answer[0]!=42: return false
+	let one_short=plan_schema_digest(input: b"{}", mode: 1, id: 0, edit ends: tape.as_mut_slice(), edit canonical: cleaned.as_mut_slice(), edit tmp: tmp.as_mut_slice().take_mut(66), edit result: answer.as_mut_slice())
+	if one_short!=1 or answer[0]!=42: return false
 	let retry=plan_schema_digest(input: b"{}", mode: 1, id: 0, edit ends: tape.as_mut_slice(), edit canonical: cleaned.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit result: answer.as_mut_slice())
 	return retry==0 and answer[0]!=42
 
