@@ -1,0 +1,20 @@
+{
+  "compiler": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "commands": [
+    "$LASER verify scope.lsrk --lean",
+    "cargo build --offline --locked --release -p contract-syntax --message-format=json",
+    "rustc --edition=2024 -O -Cpanic=abort clock.rs -L dependency=/home/ccheever/k-port/lanes/contract-syntax-g-scope/scratch/target/release -L dependency=/home/ccheever/k-port/lanes/contract-syntax-g-scope/scratch/target/release/build/exact-color/fc2bb55b0a2600f7/out -L dependency=/home/ccheever/k-port/lanes/contract-syntax-g-scope/scratch/target/release/build/exact-motion/d9c718a271a91af7/out -L dependency=/home/ccheever/k-port/lanes/contract-syntax-g-scope/scratch/target/release/build/exact-num/ce37a458ea4fdb8e/out -L dependency=/home/ccheever/k-port/lanes/contract-syntax-g-scope/scratch/target/release/build/libm/e905c6e56b32fe70/out --extern contract_syntax=/home/ccheever/k-port/lanes/contract-syntax-g-scope/scratch/target/release/libcontract_syntax.rlib",
+    "./clock",
+    "$LASER test cases.lsrk",
+    "$LASER --version",
+    "rustc --version"
+  ],
+  "lean": "verify scope.lsrk: CHECKED (no entry certify claims or postconditions) (15.45 ms)\n  Tier-1 verified 2/3 fns, score=0.633\n  Tier-1 fn cs_scope_same: 0/1 checks deleted, 0 farkas certs, 1 residuals\n  Tier-1 fn cs_clock_keyword: 4/4 checks deleted, 0 farkas certs, 0 residuals\n  Tier-1 fn cs_clock_decide: 0/0 checks deleted, 0 farkas certs, 0 residuals\n  LEAN CHECKED (9.67 ms, 12/13 sites Lean-certified, fail-closed mask applied)\n    [LEAN_CERT_MISSING] cs_scope_same (line 2:3 (44..80)) site #0 [slice_take]: cannot prove `-a.len + b.len <= 0` from cutpoint facts: a.len >= 0, b.len >= 0\n      hint: Establish `-a.len + b.len <= 0` via a `requires:`, loop `invariant`, or linear guard before this access.",
+  "clock_vectors": 16,
+  "refused": [
+    "clock shadow"
+  ]
+}

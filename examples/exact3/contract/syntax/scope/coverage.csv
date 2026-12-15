@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/syntax/src/clock.rs,220,src,untouched,0,,Clock resolution
+contract/syntax/src/clock.rs,220,src,partial,2,scope/clock.lsrk,Keyword and visibility decision only
 contract/syntax/src/notfound.rs,168,src,untouched,0,,Route synthesis
 contract/syntax/src/scope.rs,1498,src,untouched,0,,Scope rewrite
 contract/syntax/src/scope/motion.rs,155,src,untouched,0,,Slot analysis

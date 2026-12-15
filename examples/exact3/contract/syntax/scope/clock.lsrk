@@ -1,0 +1,21 @@
+fn cs_scope_same(a,b: Slice[u8]) -> bool:
+  return a.len==b.len and a.eq_at(0,b)
+
+fn cs_clock_keyword(name: Slice[u8]) -> bool:
+  facets fuel
+  var lower: FixedArray[u8,12]=fixed_new()
+  if name.len>lower.len: return false
+  for i in 0..<name.len:
+    var c=name[i]
+    if c>=65 and c<=90: c+=32
+    lower[i]=c
+  let s=lower.as_slice().take(name.len)
+  return cs_scope_same(a:s,b:b"auto") or cs_scope_same(a:s,b:b"none") or cs_scope_same(a:s,b:b"inherit") or cs_scope_same(a:s,b:b"initial") or cs_scope_same(a:s,b:b"unset") or cs_scope_same(a:s,b:b"revert") or cs_scope_same(a:s,b:b"revert-layer")
+
+// A quoted keyword is CSS even when a timeline has that name.
+@export_abi
+fn cs_clock_decide(name: Slice[u8], quoted,visible,shadowed: bool) -> u32:
+  if not visible or shadowed: return 0
+  if not quoted: return 1
+  if cs_clock_keyword(name): return 0
+  return 2
