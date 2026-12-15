@@ -24,11 +24,11 @@ fn input(layout: u32, i: usize, next: &mut impl FnMut() -> u64) -> Vec<u8> {
             6 => u32::MAX - count + j,
             _ => start.wrapping_add(j),
         };
-        if layout == 1 {
+        if layout % 3 == 1 {
             word ^= 1 << 31
         }
         bytes.extend(word.to_le_bytes());
-        if layout == 2 {
+        if layout % 3 == 2 {
             let generation = if mode == 3 {
                 (next() % 3) as u32
             } else {
@@ -36,7 +36,7 @@ fn input(layout: u32, i: usize, next: &mut impl FnMut() -> u64) -> Vec<u8> {
             };
             bytes.extend(generation.to_le_bytes());
         }
-        if layout != 3 {
+        if layout < 3 {
             bytes.extend((next() as u32).to_le_bytes());
         }
     }
@@ -64,7 +64,7 @@ fn run<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static>(layout: u32) {
         let b = input(layout, i, &mut next);
         let mut reader = Reader::new(&b);
         let expected = PagedMap::<K, V>::decode(&mut reader);
-        let result = gc_paged_map_decode(&mut p, &b, layout % 3, layout == 3);
+        let result = gc_paged_map_decode(&mut p, &b, layout % 3, layout >= 3);
         macro_rules! same {
             ($a:expr,$b:expr) => {
                 assert_eq!($a, $b, "layout={layout} seed={seed:x} i={i} bytes={b:?}")
@@ -128,4 +128,6 @@ fn main() {
     run::<i32, u32>(1);
     run::<Entity, u32>(2);
     run::<u32, ()>(3);
+    run::<i32, ()>(4);
+    run::<Entity, ()>(5);
 }

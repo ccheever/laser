@@ -77,6 +77,7 @@ node "$g/oracle/block_wasm.mjs" | tee block-wasm.log
 cmp registration.txt "$g/oracle/registration.txt"
 cmp index.bin "$g/oracle/index.bin"
 python3 "$g/oracle/generate.py" > vectors.lsrk
+cmp vectors.lsrk "$g/oracle/vectors.lsrk"
 cat pages.lsrk "$g/oracle/replay.lsrk" "$g/oracle/map_replay.lsrk" "$g/oracle/edges.lsrk" "$g/oracle/order.lsrk" "$g/oracle/boundaries.lsrk" vectors.lsrk > tests.lsrk
 python3 "$g/oracle/audit.py" tests.lsrk | tee -a audit.log
 "$LASER" test tests.lsrk | tee tests.log
