@@ -7,6 +7,14 @@ with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as d:
     src=P(d)/'mutant.lsrk'
     if name=='packet':
         code=providers.route()+P('oracle/packet_cases.lsrk').read_text().expandtabs(2)
+        src=P(d)/'route.lsrk'
+        src.write_text(code.replace('pub fn test_ce_routes_', '@export_abi\npub fn test_ce_routes_'))
+        probe=P('oracle/packet_probe.rs').read_text().replace('fn main() {', 'fn main() { assert!(test_ce_routes_direct().unwrap()); assert!(test_ce_routes_verbs().unwrap());')
+        (P(d)/'probe.rs').write_text(probe)
+        subprocess.run([os.environ['LASER'],'build',src,'--lean','--target=native64','--release','--emit-abi','abi','--static-lib','abi/libprovider.a'],cwd=d,check=True)
+        subprocess.run(['rustc','--edition=2021','probe.rs','-L','abi','-lstatic=provider'],cwd=d,check=True)
+        subprocess.run(['./probe'],cwd=d,check=True)
+        sys.exit(0)
     elif name=='visits':
         src=P(d)/'routes.lsrk'
         src.write_text(providers.deps().replace('  ','\t')+providers.join(['routing.lsrk','rows.lsrk','visits.lsrk','oracle/visits_test.lsrk']))
@@ -18,6 +26,8 @@ with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as d:
         sys.exit(0)
     elif name=='actions':
         code=providers.take('vendor/windows/window.lsrk','ce_broadcast_auth_fence_if_attached').replace('  ','\t')+providers.join(['navigation.lsrk','actions.lsrk','oracle/actions_test.lsrk'])
+    elif name in ('mounts','cursor'):
+        code=providers.take('vendor/base/007/number.lsrk','base_integer').replace('  ','\t')+providers.join(['cache.lsrk',name+'.lsrk','oracle/'+name+'_test.lsrk'])
     elif name=='cache':
         code=providers.take('vendor/base/007/number.lsrk','base_integer').replace('  ','\t')+P('cache.lsrk').read_text()+P('oracle/tests.lsrk').read_text()
     elif name=='routing':

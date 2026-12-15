@@ -70,7 +70,24 @@ def replay():
         body+='\treturn true\n'
     return body
 
+def live(stage):
+    text=(rust/pkg/'src/covered.rs').read_text()
+    stock=text[text.index('fn number('):text.index('/// The nodes of the entries')]
+    adapter=P('oracle/adapter/held.rs').read_text()
+    def expose(s):
+        return s.replace('struct Covered(', 'struct Covered(pub(super) ').replace('    fn ','    pub(super) fn ').replace('fn number(', 'pub(super) fn number(')
+    src=P('oracle/live.rs').read_text().replace('// STOCK',expose(stock)).replace('// ADAPTER',expose(adapter))
+    start=text.index("fn covered<'a>")
+    selector=P('oracle/standalone.rs').read_text()+text[start:text.index('\n}',start)+2]+'\n'+P('oracle/coverage.rs').read_text().split('#[cfg(not(bench))]')[0]
+    (work/'live.rs').write_text(src.replace('// SELECTOR',selector))
+    run('rustc','--edition=2021','-O','--cfg','test','live.rs','-L','abi','-lstatic=routes')
+    counts=list(map(int,run('./live').split()))
+    stage['selectors']=dict(seed=1209,count=1000000,covered_nodes=counts.pop(0))
+    stage['live_cache']=dict(seed=1209,count=1000000,**dict(zip(['clear','forget','unavailable','refresh','hit'],counts)))
+    assert sum(counts[2:])==1000000 and len(counts)==5
+
 def compare(stage):
+    live(stage)
     import harvest
     (work/'keys.rs').write_text(P('oracle/keys.rs').read_text())
     run('rustc','--edition=2021','-O','keys.rs','-L','abi','-lstatic=routes')
@@ -165,6 +182,9 @@ def main():
     compare(stage)
     import campaign
     stage['campaign']=campaign.compare()
+    (work/'packet_probe.rs').write_text(P('oracle/packet_probe.rs').read_text())
+    run('rustc','--edition=2021','packet_probe.rs','-L','abi','-lstatic=provider')
+    run('./packet_probe')
     (work/'book.rs').write_text(P('oracle/book.rs').read_text())
     run('rustc','--edition=2021','-O','book.rs','-L','abi','-lstatic=routes')
     run('./book')

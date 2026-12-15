@@ -1,3 +1,4 @@
+from collections import Counter
 import re,csv,hashlib,os
 from pathlib import Path as P
 
@@ -5,6 +6,8 @@ def verify(src):
     # Rebuild deterministic changes in one test graph. Each private
     # clone has the same inputs as its unchanged control.
     changes=[
+        ('cursor.lsrk','cursor[0]=outlet','cursor[0]=0'),
+        ('mounts.lsrk','if not available: return 1','if not available: return 0'),
         ('visits.lsrk','or start>end-2','or start>=end-2'),
         ('actions.lsrk','if intent==2','if intent==1'),
         ('names.lsrk','ends[count]=start+name.len','ends[count]=start'),
@@ -24,7 +27,7 @@ def verify(src):
 def results():
     summary={}
     with open('mutation-survivors.tsv') as stream:
-        known={(r['file'],r['line']) for r in csv.DictReader(stream,delimiter='\t')}
+        known=Counter((r['file'],r['line']) for r in csv.DictReader(stream,delimiter='\t'))
     for file in P('join.list').read_text().splitlines()+['packet.lsrk']:
         if file=='rows.lsrk': continue  # declarations only
         path=P('oracle',P(file).stem+'.tsv')
@@ -36,9 +39,9 @@ def results():
             assert lines[int(row['line'])-1].strip()==row['source'].strip(),row
             if row['result']=='refused':continue
             key=(file,row['line'])
-            assert row['result'].lower()=='survived' and key in known,row
-            known.remove(key)
+            assert row['result'].lower()=='survived' and known[key]>0,row
+            known[key]-=1
         summary[file]=dict(compiler='335a4d4504eec71fe52b2eec6c4cfcbad0c7b039' if file in ('names.lsrk','covered.lsrk','cache.lsrk','routing.lsrk','navigation.lsrk','dialogs.lsrk','guards.lsrk','diagnostic.lsrk') else os.environ.get('K_PIN',os.getenv('LASER_PIN')),seeded=len(rows),refused=sum(r['result']=='refused' for r in rows),
             sha256=hashlib.sha256(P(file).read_bytes()).hexdigest())
-    assert not known
+    assert not +known
     return summary

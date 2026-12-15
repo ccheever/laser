@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-engine/src/covered.rs,402,src,partial,2,covered.lsrk cache.lsrk,K chooses mounts and controls movement and cache. Rust retains Cell Vec SlotId set and reader traversal
+engine/core-engine/src/covered.rs,402,src,partial,2,covered.lsrk cache.lsrk mounts.lsrk cursor.lsrk,K owns interval storage sorted live slots cache refresh ancestor matching lazy entry requests movement and mount selection. The bridge loans Cell bytes and calls Session and publication readers
 engine/core-engine/src/dialogs.rs,366,src,partial,2,dialogs.lsrk guards.lsrk names.lsrk,K owns names lookup batches guards and acknowledgement decisions. Rust lends reader rows and holds buffers flight and session dispatch
 engine/core-engine/src/routing.rs,883,src,partial,2,routing.lsrk navigation.lsrk diagnostic.lsrk names.lsrk rows.lsrk visits.lsrk actions.lsrk packet.lsrk,K edits the sorted visit map and inspector state and owns command dispatch queue fences and direct router payloads. Rust mirrors Rows<Entry> and pushed for publication.rs and calls session and journal services
 engine/core-engine/src/routing_tests.rs,1468,test,replayed,2,oracle/replay.lsrk oracle/links.lsrk oracle/captured.json,23 cases across portable and native including the two product admission probes
