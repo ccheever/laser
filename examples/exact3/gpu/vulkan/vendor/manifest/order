@@ -18,4 +18,5 @@ library
 metal
 file
 values
+stream
 api
