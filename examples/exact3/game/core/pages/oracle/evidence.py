@@ -9,12 +9,11 @@ import hashlib
 
 group = Path(sys.argv[1])
 def pin(name):
-    path = Path(os.environ.get("KPORT", ".")) / (name+"-pin")
-    if path.exists():
-        return path.read_text().strip()
-    if name == "compiler":
-        return os.environ.get("K_PIN") or os.environ.get("LASER_PIN") or os.environ["COMPILER_PIN"]
-    return os.environ["EXACT3_PIN"]
+    keys = ("K_PIN", "LASER_PIN", "COMPILER_PIN") if name == "compiler" else ("EXACT3_PIN",)
+    for key in keys:
+        if os.environ.get(key):
+            return os.environ[key]
+    return (Path(os.environ["KPORT"]) / (name+"-pin")).read_text().strip()
 
 def lean(target):
     x = json.loads(Path(target+'.json').read_text())
@@ -23,7 +22,7 @@ def lean(target):
     return dict(approved=approved, residual=x["lean_total_sites"]-approved)
 
 a,b = re.search(r'3-arm parity test [^:]+: (\d+)/(\d+) passed',Path("tests.log").read_text()).groups()
-assert int(a)==int(b)==len(re.findall(r"^pub fn test_gc_pages_",Path("tests.lsrk").read_text(),re.M))>=53
+assert int(a)==int(b)==len(re.findall(r"^pub fn test_gc_pages_",Path("tests.lsrk").read_text(),re.M))>=67
 compiler=Path("compiler.log").read_text().strip()
 assert compiler==pin("compiler") and re.fullmatch("[a-f0-9]{40}",compiler)
 rustc=Path("rustc.log").read_text().strip()
@@ -40,6 +39,9 @@ receipt = dict(host=platform.platform(), compiler=compiler, rustc=rustc,
                           tests=int(a), test_sha256=hashlib.sha256(Path("tests.lsrk").read_bytes()).hexdigest(),
                           declarations=Path("registration.txt").read_text().splitlines(),
                           mutations=Path("mutations.log").read_text().splitlines(), index_steps=int(Path("wasm.log").read_text().split()[0])))
+assert receipt["binary"]==Path("compiler.sha256").read_text().strip()
+assert re.fullmatch("[a-f0-9]{40}",receipt["exact3"])
+receipt["release_lto"]=os.environ["CARGO_PROFILE_RELEASE_LTO"]
 def results(name):
     s=Path(name+".log").read_text()
     groups=re.findall(r"test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored;",s)
@@ -60,8 +62,9 @@ assert len(reg)==2
 trace=Path('order.bin').read_bytes()
 assert trace.count(255)==101 and len(trace)==101+2*685
 seeds=receipt['rung2']['mutations']
-assert len(set(seeds))==len(seeds)>=52
+assert len(set(seeds))==len(seeds)>=58
 assert {'refused root_serial','refused empty_decode','refused short_header','refused short_word'}<=set(seeds)
+assert {'refused '+name for name in ('dead_hint','guard_alias','probe_init','guard_open','changed_address','retire_ticket','reuse')}<=set(seeds)
 assert all(m.startswith('refused ') for m in receipt['rung2']['mutations'])
 receipt['rung2'].update(comparisons=(len(trace)-101)//2,map_traces=Path("vectors.lsrk").read_text().count("pub fn test_gc_pages_map_"),wasm=Path('wasm.log').read_text().strip(),
                          oracle_cases=results('cases'),inputs=Path('inputs.txt').read_text().splitlines())
@@ -89,7 +92,10 @@ assert set(layouts)==set('012345')
 receipt['rung2']['decode']=layouts
 receipt['rung2']['typed_rows']=Path('blocks.log').read_text().strip()
 assert receipt['rung2']['typed_rows']=='36876 typed row edits matched across both page widths'
-receipt['rung2']['native_numeric']=Path('numeric.log').read_text().strip()
+numeric, hinted=Path('numeric.log').read_text().splitlines()
+receipt['rung2']['native_numeric']=numeric
+receipt['rung2']['hinted']=hinted
+assert hinted=='3072 hinted batches 39936 edits 396288 probes matched'
 assert receipt['rung2']['native_numeric']=='34815 numeric operations and signed boundary round trip matched'
 assert receipt['rung2']['wasm']=='672 wasm32 edits matched'
 receipt['rung2']['wasm_rows']=Path('block-wasm.log').read_text().strip()

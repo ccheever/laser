@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Reproduce the column audit on stock Rust, independent of the adapter.
 set -euo pipefail
+export CARGO_PROFILE_RELEASE_LTO=false
 g=$(cd "$(dirname "$0")" && pwd -P)
 mkdir -p "${CARGO_TARGET_DIR:?}"
 export CARGO_TARGET_DIR=$(realpath "$CARGO_TARGET_DIR")
