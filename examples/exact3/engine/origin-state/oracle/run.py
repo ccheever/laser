@@ -32,7 +32,10 @@ def provenance():
     if not pin and os.getenv('KPORT'):
         candidate=Path(os.environ['KPORT'])/'compiler-pin'
         if candidate.is_file(): pin=str(candidate)
-    if pin:
+    if os.getenv('K_PIN'):
+        revision=subprocess.check_output(['printenv','K_PIN'],text=True).strip()
+        source='K_PIN'
+    elif pin:
         revision=subprocess.check_output(['cat',pin],text=True).strip()
         source='compiler-pin file'
     elif any((p/'.git').exists() for p in compiler.parents):
@@ -171,6 +174,14 @@ def integrated():
 
 def main():
     global R, folds, integrate, locales, mutate, traces
+    snapshots=Path('../../base/snapshot')
+    latest=max(p for p in snapshots.iterdir() if p.is_dir() and p.name.isdigit())
+    evidence['base']={}
+    for path in sorted(Path('vendor/base').glob('*/*.lsrk')):
+        if path.read_bytes()!=(latest/path.name).read_bytes():
+            raise RuntimeError(f'{path} must match {latest}')
+        print(path,'matches',latest,flush=True)
+        evidence['base'][path.name]=latest.name
     verify('time',join.time_src())
     build('time','--symbol-prefix ostime')
     if sys.argv[1:]==['k']:

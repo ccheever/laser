@@ -586,6 +586,52 @@ pub fn all() {
     }
     trace(0, &[30, 31, 33, 30, 31, 34, 20, 21]);
 }
+fn growth(n: usize) {
+    fixture(0, |_, _, mut s| {
+        s.set_limit(256);
+        send(&mut s, OriginAnswer::Opened(Ok(head(0))));
+        for round in 1..=n {
+            if round != 1 {
+                s.force_demand_read();
+            }
+            let read = u64::try_from(round).unwrap();
+            assert!(
+                matches!(s.take_work().last(),Some(OriginWork::Read{read:r,limit:256}) if *r==read)
+            );
+            let title = format!("{round:01000}");
+            let rows = (0..256).map(|i| row(&format!("{i:03}"), &title)).collect();
+            send(
+                &mut s,
+                OriginAnswer::Window {
+                    read,
+                    rows: Ok((head(0), rows)),
+                },
+            );
+            let w = s.begin_publish();
+            let Value::List(items) = &w.iter().find(|x| x.0 == SlotsId(0)).unwrap().1 else {
+                panic!()
+            };
+            assert_eq!(items.len(), 256);
+            let Value::Record(r) = &items[255] else {
+                panic!()
+            };
+            assert_eq!(r[1].as_str(), Some(title.as_str()));
+            s.conclude_publish(w, true, true);
+            let counts = s.counts();
+            assert_eq!(counts.changed, 256 * (round - 1));
+            if [10, 100, 400].contains(&round) {
+                println!(
+                    "{round} {} {} {} {}",
+                    counts.reads, counts.changed, counts.diffed, counts.copied
+                );
+            }
+        }
+    })
+}
 fn main() {
+    if let Some(n) = std::env::args().nth(1) {
+        growth(n.parse().unwrap());
+        return;
+    }
     all()
 }
