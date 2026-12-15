@@ -155,10 +155,31 @@ impl<'a> SourceLease<'a> {
         self.unit(span.source_id).0
     }
     pub(crate) fn resolve(&self, mut e: CompileError) -> CompileError {
-        e.file = Some(self.path(e.span).into());
-        for item in &mut e.related {
-            item.file
-                .get_or_insert_with(|| self.path(item.span).to_path_buf());
+        let mut paths: Vec<_> = self.src.paths().iter().map(|p| p.as_path()).collect();
+        let mut locations = Vec::new();
+        for (span, file) in std::iter::once((e.span, e.file.as_deref()))
+            .chain(e.related.iter().map(|r| (r.span, r.file.as_deref())))
+        {
+            let slot = file.map_or(u32::MAX, |p| {
+                paths.push(p);
+                u32::try_from(paths.len() - 1).unwrap()
+            });
+            locations.extend([span.line, span.col, span.end_col, span.source_id, slot]);
+        }
+        let mut words = vec![u32::MAX; 1 + e.related.len()];
+        assert_eq!(
+            cli_k::cli_reach_resolve(&self.columns, &locations, &mut words).unwrap(),
+            1
+        );
+        assert!(words.iter().all(|&i| (i as usize) < paths.len()));
+        let resolved: Vec<_> = words
+            .iter()
+            .map(|&i| paths[i as usize].to_path_buf())
+            .collect();
+        let mut files = resolved.into_iter();
+        e.file = Some(files.next().unwrap().into_boxed_path());
+        for (item, path) in e.related.iter_mut().zip(files) {
+            item.file = Some(path);
         }
         e
     }

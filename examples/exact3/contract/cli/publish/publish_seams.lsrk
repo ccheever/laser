@@ -1,7 +1,7 @@
-from "shared.lsrk" import CliCompileError, CliSourceMap, CliPublicationDeclarations
+from "shared.lsrk" import CliCompileError, CliRange, CliRelatedLocation, CliSpan, CliSourceMap, CliPublicationDeclarations
 from "source_map.lsrk" import cli_map_create, cli_map_find
 from "declarations.lsrk" import CliDeclarationTurn, cli_declarations_begin, cli_declarations_admit, cli_declarations_publish, cli_declarations_get
-from "source_table.lsrk" import CliSourceUnit, CliSourceTable, cli_source_table, cli_source_append, cli_source_unit
+from "source_table.lsrk" import CliSourceUnit, CliSourceTable, cli_source_table, cli_source_append, cli_source_unit, cli_source_resolve
 from "diagnostics.lsrk" import CliDiagnosticBatch, cli_diagnostics, cli_diagnostic, cli_diagnostic_push, cli_diagnostic_write
 
 // One invocation leases a default span, an empty related list and one
@@ -50,16 +50,22 @@ pub fn cli_publish_failure(op, kind: u32, cause, stage, recovery: Slice[u8], fai
 
 // The caller leases the path, origin, home, digest and text dictionaries
 // together. All five are indexed by the source ordinal. Only home is optional.
-@export_abi
-pub fn cli_reach_source(columns: Slice[u32], source: u32, edit words: Slice[u32]) -> u32:
+fn cli_pub_units(columns: Slice[u32], edit units: Arena[CliSourceUnit], edit table: CliSourceTable) -> bool:
 	facets no_gc, fuel
-	if columns.len%5!=0 or source>=columns.len/5 or words.len<2: return 0
-	var units: Arena[CliSourceUnit]=arena_new(0)
-	var table=cli_source_table(units)
+	if columns.len%5!=0: return false
 	for i in 0..<columns.len/5:
 		let a=5*i
 		let unit=CliSourceUnit(path: columns[a],origin: columns[a+1],home: columns[a+2],digest: columns[a+3],text: columns[a+4])
-		if not cli_source_append(edit units:,edit table:,unit:): return 0
+		if not cli_source_append(edit units:,edit table:,unit:): return false
+	return true
+
+@export_abi
+pub fn cli_reach_source(columns: Slice[u32], source: u32, edit words: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if source>=columns.len/5 or words.len<2: return 0
+	var units: Arena[CliSourceUnit]=arena_new(0)
+	var table=cli_source_table(units)
+	if not cli_pub_units(columns:,edit units:,edit table:): return 0
 	let found=cli_source_unit(units:,table:,id: source)
 	words[0]=found.path
 	words[1]=found.origin
@@ -146,3 +152,28 @@ pub fn cli_surface_declarations(fields: Slice[u32], sites, graph, plan, exports:
 	words[1]=as_u32(rows.at(turn.result).replay)
 	words[2]=rows.at(turn.result).widget_sources
 	return 4
+
+// Location projection of an existing provider error. Private expression
+// IDs and payloads stay on the original spans. Explicit related paths
+// occupy slots after the source path dictionary.
+@export_abi
+pub fn cli_reach_resolve(columns, locations: Slice[u32], edit words: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if locations.len==0 or locations.len%5!=0 or words.len<locations.len/5: return 0
+	var units: Arena[CliSourceUnit]=arena_new(0)
+	var table=cli_source_table(units)
+	if not cli_pub_units(columns:,edit units:,edit table:): return 0
+	var spans: Arena[CliSpan]=arena_new(0)
+	var lists: Arena[CliRange]=arena_new(0)
+	var related: Arena[CliRelatedLocation]=arena_new(0)
+	for i in 0..<locations.len/5:
+		let a=5*i
+		if not spans.push(CliSpan(line: locations[a],col: locations[a+1],end_col: locations[a+2],source_id: locations[a+3],expression: 0)): return 0
+		if i!=0:
+			if not related.push(CliRelatedLocation(span: i,file: locations[a+4],note: i-1)): return 0
+	if not lists.push(CliRange(start: 0,end: related.len)): return 0
+	var error=cli_diagnostic(phase: 1,id: 0,message: 0,span: 0,file: locations[4],related: 0)
+	if not cli_source_resolve(units:,table:,spans:,lists:,edit related:,edit error:): return 0
+	words[0]=error.file
+	for i in 0..<related.len: words[i+1]=related.at(i).file
+	return 1

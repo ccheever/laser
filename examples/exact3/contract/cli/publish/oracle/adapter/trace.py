@@ -29,7 +29,7 @@ def traced(root,work):
         guard=f'    if std::env::var("PUBLISH_SEAM_FAULT").as_deref()==Ok("id_{name}") {{words[1]^=1;}}\n'
         if name=='cli_surface_declarations':
             guard=guard.replace('words[1]^=1;', 'if out_ret==4 { words[1]^=1; }')
-        if name=='cli_reach_source':
+        if name in ('cli_reach_source','cli_reach_resolve'):
             guard=guard.replace('words[1]^=1;', 'words[0]^=1;')
         seam=seam[:point]+guard+seam[point:]
     (work/'seam_controls.rs').write_text(seam)

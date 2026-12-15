@@ -23,6 +23,13 @@ def entries(root,work,tree,run,results,adapted):
     let (path,origin)=lease.unit(0);
     assert_eq!(path,sources.paths()[0]);
     assert!(std::ptr::eq(origin,&sources.origins[0]));
+    let mut diagnostic=errors[0].clone();
+    diagnostic.file=Some(decl.as_path().into());
+    diagnostic.related=vec![
+        crate::RelatedLocation { span:diagnostic.span, file:None, note:"missing".into() },
+        crate::RelatedLocation { span:diagnostic.span, file:Some(decl.clone()), note:"explicit".into() }
+    ].into_boxed_slice();
+    assert_eq!(lease.resolve(diagnostic.clone()), sources.resolve(diagnostic));
     ''')
         files['lib'].write_text(original['lib']+'\n'+probe)
         if adapted:
@@ -65,7 +72,7 @@ def entries(root,work,tree,run,results,adapted):
                 example.write_text((root/'oracle/adapter/wide.rs').read_text()+'\nmod publication { pub mod diagnostic {\n'+diagnostic+'\n}}\n'+helpers+body)
                 run(2,'wide_build',['cargo','rustc','--locked','--offline','-p','contract','--example','publish_wide','--',
                     '--extern','cli_k='+str(work/'libcli_k.rlib'),'-L','native='+str(work),'-l','static=publisher','-l','static=seams'],tree)
-                result=run(2,'wide_mapping',[tree/'target/debug/examples/publish_wide'])
+                result=run(2,'wide_mapping',[Path(os.environ['CARGO_TARGET_DIR'])/'debug/examples/publish_wide'])
                 assert 'checked 4294967296 bytes' in result
                 results['rungs']['2'][-1]['output']=result.strip()
             finally:
