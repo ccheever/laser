@@ -49,8 +49,11 @@ mod word {
 mod timing {
     include!("timing.rs");
     mod k {
+        use super::{Expr, Named, Span, TemplatePart};
         use crate::cl_ffi;
         include!(concat!(env!("CL_ADAPTER"), "/motion.rs"));
+        include!(concat!(env!("CL_ADAPTER"), "/template.rs"));
+        include!("timing_k.rs");
         pub fn compare(
             s: &str,
             g: (bool, bool),
@@ -64,6 +67,28 @@ mod timing {
                 (super::text(s, t, g, &mut b), b),
                 "{s:?} {g:?} {q:?}"
             );
+            assert_eq!(folded(key, s, t), super::folded(key, s, t), "{s:?} {key:?}");
+            let mut e = Expr::Template(
+                vec![
+                    TemplatePart::Text(s.into()),
+                    TemplatePart::Expr(Expr::Str("duration.fast".into(), Span::at(1, 2, 3, 4))),
+                    TemplatePart::Text(
+                        if g.0 {
+                            " easing.out duration.fast"
+                        } else {
+                            "duration.fast"
+                        }
+                        .into(),
+                    ),
+                    TemplatePart::Text(s.into()),
+                ],
+                Span::default(),
+            );
+            let mut other = e.clone();
+            let (mut left, mut right) = (vec![], vec![]);
+            rewrite(&mut e, t, &mut left);
+            super::rewrite(&mut other, t, &mut right);
+            assert_eq!((e, left), (other, right), "{s:?} {g:?}");
             assert_eq!(row(key), super::row(key), "{key:?}");
             assert_eq!(
                 layout_property_refusal(key, s),
@@ -339,7 +364,7 @@ fn main() {
         count += 1;
     }
     println!("invalid_utf8 {invalid}");
-    for entry in "found written grouped scoped source symbolic motion_text row layout var_text whole_var reads_owner host_property completed values px token_name full_name shown shown_index resolve names_a_param number range byte_tag".split_whitespace(){
+    for entry in "found written grouped scoped source symbolic motion_text motion_template folded row layout var_text whole_var reads_owner host_property completed values px token_name full_name shown shown_index resolve names_a_param number range byte_tag".split_whitespace(){
  println!("{entry} {count}");
  }
 }

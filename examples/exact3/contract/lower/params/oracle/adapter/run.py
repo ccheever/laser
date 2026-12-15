@@ -80,6 +80,11 @@ with (lower/'scale.rs').open('a') as f:
 # selections cross this adapter.
 path=lower/'motion.rs'
 s=path.read_text()
+a=s.index('        Expr::Template',s.index('fn rewrite('))
+b=s.index('        Expr::Ternary',a)
+s=s[:a]+'        Expr::Template(parts,span)=>template(parts,*span,tokens,sites),\n'+s[b:]
+s=s.replace('#[cfg(test)]',(adapter/'template.rs').read_text()+'\n#[cfg(test)]',1)
+replaced.append('motion::rewrite template')
 begin=s.index('    let mut folded_for_motion:')
 end=s.index('    let var_tokens =',begin)
 s=s[:begin]+"""

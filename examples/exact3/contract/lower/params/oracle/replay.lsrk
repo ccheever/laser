@@ -360,3 +360,18 @@ pub fn test_cl_params_owner_order() -> bool:
   if not cl_params_symbolic(tag: 2, first: b"symbol:x"): return false
   if cl_params_source(tag: b"image", name: b"srcx", positional: false): return false
   return cl_params_source(tag: b"image", name: b"src", positional: false)
+
+pub fn test_cl_params_motion_parts() -> bool:
+  facets no_gc, fuel
+  let t=b"\x03\x00\x00\x00\x02\x00\x00\x00a.b1s"
+  let parts=b"\x01\x00\x00\x00\x04\x00\x00\x00ta.b \x01\x00\x00\x00\x00\x00\x00\x00e\x01\x00\x00\x00\x05\x00\x00\x00t a.b'"
+  var rows: FixedArray[u32,9]=fixed_new()
+  var site: FixedArray[u32,2]=fixed_new()
+  var used: FixedArray[u32,1]=fixed_new()
+  var dst: FixedArray[u8,7]=fixed_new()
+  if cl_motion_template(parts:, tokens: t, edit rows: rows.as_mut_slice(), edit site: site.as_mut_slice(), edit used: used.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(6))!=CL_NONE: return false
+  if cl_motion_template(parts:, tokens: t, edit rows: rows.as_mut_slice(), edit site: site.as_mut_slice(), edit used: used.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+  if rows[0]!=1 or rows[2]!=3 or rows[3]!=2 or rows[6]!=1 or rows[8]!=7: return false
+  if site[0]!=39 or not dst.as_slice().eq_at(0,b"1s  1s'"): return false
+  if cl_motion_folded(name: b"other", value: b"a.b", tokens: t, edit dst: dst.as_mut_slice(), edit site: site.as_mut_slice())!=0: return false
+  return cl_motion_folded(name: b"animation", value: b"a.b", tokens: t, edit dst: dst.as_mut_slice(), edit site: site.as_mut_slice())==4294967298
