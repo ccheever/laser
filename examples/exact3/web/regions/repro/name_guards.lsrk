@@ -1,0 +1,4 @@
+// VM completion for the same subject. A failed view evaluation
+// requests root evaluation. A non-boolean result suppresses it.
+pub fn test_web_regions_repro_name_guards() -> bool:
+	return web_regions_complete_guard(view: 1, value: 2)==2 and web_regions_complete_guard(view: 1, value: 3)==-1

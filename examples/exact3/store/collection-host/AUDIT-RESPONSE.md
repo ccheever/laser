@@ -33,7 +33,9 @@ I reproduced the five stock substitutions in scratch copies.
 | F5 | coverage | ch_source |
 
 All five traces were empty on the substituted call. The control
-observed successful calls on all 23 paths.
+observed successful calls on all 23 paths. Because F3 stops on
+coverage, I also replaced begin_page and cancel_page separately.
+Both failed at the missing ch_source call for the replaced method.
 
 ### 2. Queue service conditions
 
@@ -61,7 +63,7 @@ all bytes and length, so a row can never equal an upper cut. The
 check reverses the upper comparison to test the reachable branches.
 The equality edit has a separate line in mutation-survivors.tsv.
 
-The stale collection files were replaced from 49a000de2. All 146
+The stale collection files were replaced from 74a884c05. All 153
 vendored K files match their upstream copies. The base text file
 matches both 005 and the current 006. The check disables Cargo LTO
 for portable linking of the adapter test executables.
@@ -83,6 +85,22 @@ buffer initialization and transfer. Eighteen Rust observations cover
 consecutive inputs across both roots. Caller-owned storage and the
 synchronous browser import and export boundary remain external.
 The worker stays partial.
+
+### Clean verification after the second review
+
+At 121c399d4 a clean archive passed ./check.sh in 17 minutes
+17 seconds on 9d7587d8 and Rust 1.100.1. All 65 three-build tests
+passed, all 108 seeded mutations failed, and K matched 14 million
+native inputs and two million Wasm submissions. The check rejected
+21 adapter bypasses, detected all ten changed K results and verified
+23 paths through the generated bindings. It also rejected ten
+named faults with the original Rust diagnostics. The earlier Wasm
+test loop proof failure and its resolution are in research.md.
+
+A separate build from that archive with RUST_TREE unset produced
+four native libraries and four freestanding Wasm modules. All
+implementation joins were byte-identical to the previous standalone
+build at 9b4c84852. The test generator changed after that build.
 
 ## First review of aa1a78cb3
 

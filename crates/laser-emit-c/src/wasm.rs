@@ -245,18 +245,24 @@ fn compile_graph(
     if opts.strip {
         cmd.arg("-Wl,--strip-all");
     }
-    let mut scratch = None;
+    let dir = Units::new()?;
     cmd.arg("-");
-    if !dependencies.is_empty() {
-        let dir = Units::new()?;
-        for (i, text) in dependencies.iter().enumerate() {
-            let path = dir.0.join(format!("unit{i}.c"));
-            std::fs::write(&path, text).map_err(|e| format!("write {}: {e}", path.display()))?;
-            cmd.arg(path);
-        }
-        scratch = Some(dir);
+    for (i, text) in dependencies.iter().enumerate() {
+        let path = dir.0.join(format!("unit{i}.c"));
+        std::fs::write(&path, text).map_err(|e| format!("write {}: {e}", path.display()))?;
+        cmd.arg(path);
     }
-    cmd.arg("-o").arg(out_wasm);
+    // @ref LLP 0043.015.000#link-one-definition — even an optimized
+    // sibling may need the wide product. Offer one lazy object after
+    // all regular definitions, including any caller-supplied shim.
+    let helper = dir.0.join("wide.c");
+    std::fs::write(&helper, include_str!("wasm_mul.c.in"))
+        .map_err(|e| format!("write {}: {e}", helper.display()))?;
+    cmd.arg("-Wl,--fatal-warnings,--start-lib")
+        .arg(helper)
+        .arg("-Wl,--end-lib")
+        .arg("-o")
+        .arg(out_wasm);
     let mut child = cmd
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -271,7 +277,7 @@ fn compile_graph(
     let output = child
         .wait_with_output()
         .map_err(|e| format!("failed waiting for `{cc}`: {e}"))?;
-    drop(scratch);
+    drop(dir);
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         let hint = if stderr.contains("frame-larger-than") {

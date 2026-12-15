@@ -35,12 +35,14 @@ def report(paths):
                 errors.append(key(row))
         results[src]=dict(Counter(row['result'] for row in rows))
         (out/tsv.name).write_text(tsv.read_text())
-    verdict=dict(command='./oracle/audit.sh *.lsrk',seed=41,by_source=results,
+    from survivors import additional
+    control,caught=additional(survivors-classified)
+    verdict=dict(supplement=control,refused_by_supplement=caught,command='./oracle/audit.sh *.lsrk',seed=41,by_source=results,
                  sampled=sum(sum(x.values()) for x in results.values()),
                  refused=sum(x.get('refused',0) for x in results.values()),
-                 equivalent=len(classified & survivors),unexpected=sorted(survivors-classified),errors=errors)
+                 equivalent=len(classified & survivors),unexpected=sorted(survivors-classified-set(caught)),errors=errors)
     Path('audit.json').write_text(json.dumps(verdict,indent=2)+'\n')
-    if errors or survivors-classified or classified-survivors:
+    if errors or verdict['unexpected'] or classified-survivors:
         raise ValueError('Audit results do not match mutation-survivors.tsv. See audit.json')
     return verdict
 

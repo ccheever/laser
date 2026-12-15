@@ -30,6 +30,10 @@ fn web_routing_same(nodes: Arena[WebRoutingTerm], text: Slice[u8], a, b: WebRout
 		if hi==0 and a.a==0: return (b.b&2147483647)==0 and b.a==0
 		if hi>2146435072 or (hi==2146435072 and a.a!=0): return false
 		return a.a==b.a and a.b==b.b
+	if a.tag==17 or a.tag==19 or a.tag==20 or a.tag==21:
+		if nodes.at(a.a).id!=nodes.at(b.a).id: return false
+		if a.tag==19: return nodes.at(a.b).id==nodes.at(b.b).id
+		return true
 	if a.tag==6: return a.a==b.a
 	if a.tag==8 or a.tag==9 or a.tag==10 or a.tag==12 or a.tag==13:
 		if nodes.at(a.a).id!=nodes.at(b.a).id: return false
@@ -59,7 +63,7 @@ fn web_routing_terms(words: Slice[u32], text, name: Slice[u8], fold: bool, own: 
 		let a=words[pos+1]
 		let b=words[pos+2]
 		let c=words[pos+3]
-		if t<1 or t>14: return -3
+		if t<1 or t>21: return -3
 		var row=WebRoutingTerm(tag: t, a:, b:, c:, id: i, value: 0)
 		if t==1 or t==2: row.value=t
 		if t==3 or t==7 or t==14:
@@ -69,7 +73,10 @@ fn web_routing_terms(words: Slice[u32], text, name: Slice[u8], fold: bool, own: 
 			if t==3:
 				if b==0: row.value=3
 				else if b==name.len and text.eq_at(a,name): row.value=4
-		if t==4: row.value=i+5
+		if t==17 or t==19 or t==20 or t==21:
+			if a>=i: return -3
+			if t==19 and b>=i: return -3
+		if t==4 or t>=15: row.value=i+5
 		if t==5:
 			row.value=4
 			if name.len==0: row.value=3

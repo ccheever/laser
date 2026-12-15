@@ -8,6 +8,7 @@
       "events/bytes.lsrk",
       "events/commands.lsrk",
       "events/destructive.lsrk",
+      "events/diagnostic.lsrk",
       "events/edits.lsrk",
       "events/encoding.lsrk",
       "events/events.lsrk",
@@ -31,15 +32,15 @@
       "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
       "types.lsrk": "c82d3a0e6779e812da2435a622b517ecb7e20b72a37228e659cbd14056fe8f6a",
       "web_events_location.lsrk": "bed130baf68887c3b77fc16928458f98ec85198e9edbb34bfc95b9c80be1beac",
-      "webjoined.lsrk": "c2155cb18b760fc8275b4e3d8ff56a6e3e1b21ef9e30d07fc2f46aabcd45bd31"
+      "webjoined.lsrk": "a1ce3695bc85806229905428c59e73d6907432a09d7448d80314a980ba070e53"
     },
     "native64": {
-      "approved": 702,
-      "residual": 236
+      "approved": 943,
+      "residual": 321
     },
     "wasm32": {
-      "approved": 702,
-      "residual": 236
+      "approved": 943,
+      "residual": 321
     }
   },
   "lead": {
@@ -72,6 +73,7 @@
       "events/bytes.lsrk",
       "events/commands.lsrk",
       "events/destructive.lsrk",
+      "events/diagnostic.lsrk",
       "events/edits.lsrk",
       "events/encoding.lsrk",
       "events/events.lsrk",
@@ -93,15 +95,15 @@
       "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
       "types.lsrk": "c82d3a0e6779e812da2435a622b517ecb7e20b72a37228e659cbd14056fe8f6a",
       "web_events_location.lsrk": "bed130baf68887c3b77fc16928458f98ec85198e9edbb34bfc95b9c80be1beac",
-      "webjoined.lsrk": "4fc2a214527f39f9ab0fd8a43e2e2597359ce37550d90cea8c7ae40dc378760f"
+      "webjoined.lsrk": "fec3a9ac10674b759fc2dda5a27a9eb283655244387f37439bdb9e2bbdd8fb5e"
     },
     "native64": {
-      "approved": 1776,
-      "residual": 783
+      "approved": 2020,
+      "residual": 868
     },
     "wasm32": {
-      "approved": 1776,
-      "residual": 783
+      "approved": 2020,
+      "residual": 868
     }
   },
   "all": {

@@ -40,6 +40,12 @@ def sample(adapter=None,skip=False):
     module=(harness/"module").read_text().split("/")[0].split(".")[0]
     with (src/"lib.rs").open("a") as f:
         f.write('\npub fn run_observer() { '+module+'::observe_for_k() }\n')
+    if name=="terrain":
+        with (src/"mesh_windows.rs").open("a") as f:
+            f.write("\n"+(harness/"windows_probe.rs").read_text())
+        for module,child in (("mod","mesh"),("mesh","source_mesh")):
+            with (src/"geometry"/(module+".rs")).open("a") as f:
+                f.write("\npub(crate) fn observe_for_k() {"+child+"::observe_for_k()}\n")
     if name=="broad":
         phase=src/"broadphase.rs"
         source=phase.read_text()

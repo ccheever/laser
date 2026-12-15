@@ -7,9 +7,9 @@ evidence.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 19 | 12,466 |
-| 1 | 1 | 879 |
-| 2 | 3 | 505 |
+| 0 | 18 | 11,884 |
+| 1 | 1 | 582 |
+| 2 | 4 | 1,384 |
 | 3 | 44 | 12,873 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
@@ -792,3 +792,22 @@ The refinement overlay passed 78 type tests and two analyzer
 tests. Wasm matched 6,481 observations and the adapter detected
 all 18 suppressions in 5,135 application observations. The K
 build approved 684 sites with 807 residual checks.
+
+All 1,088 call tests passed on the three native test arms and Wasm.
+All 99 directed changes were detected. Four binding mutations and
+four traversal mutations initially survived. Added exact-capacity
+frames, short refresh workspace, pending provider, call-marker and
+truncated-window probes. Replaying the eight edits rejected all eight.
+
+Action development caught `LSR1002 … second-class view without
+exactly one project root` on a label helper, `E0603 … site is private`
+in the harvester and `LSR0105 … expected MutSlice[u32], found Slice[u32]`
+in the publication test. Offsets into the fixed role table, crate
+visibility for the test constructor and a separate small workspace
+fixed the three builds. Declaration mutations all failed. Two
+span-order mutations survived until the tied-position test was
+added. Disabling the empty-later fast path was equivalent on valid
+inputs. The action overlay approved 764 sites with 953 residual
+checks, passed 78 type tests and two analyzer tests and detected
+all 26 suppressed exports over 5,303 application observations.
+The additional 39 directed edits were all detected separately.

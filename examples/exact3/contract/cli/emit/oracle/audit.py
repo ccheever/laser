@@ -1,7 +1,7 @@
 from pathlib import Path
 import os,sys,shutil,subprocess,gzip
 from join import assemble
-from vectors import tests,read,invalid
+from vectors import diagnostics, tests,read,invalid
 
 def stage(work,folder):
     d=work/folder
@@ -12,6 +12,7 @@ def stage(work,folder):
     (d/'header').write_text(prelude)
     (d/'order').write_text(' '.join(files))
     cases=read(gzip.decompress(Path('oracle/vectors.jsonl.gz').read_bytes()))
+    cases.extend(diagnostics())
     (d/'tests').write_text(Path('oracle/protocol.lsrk').read_text()+''.join(tests(cases))+''.join(invalid(cases)))
     return d,files
 

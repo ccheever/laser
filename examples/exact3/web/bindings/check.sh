@@ -7,5 +7,6 @@ if [[ -z "${RUST_TREE:-}" && -n "${LANE_ROOT:-}" && -f "$LANE_ROOT/rust/Cargo.to
 fi
 export TMPDIR="$CARGO_TARGET_DIR/webbindings" CARGO_NET_OFFLINE=true CARGO_PROFILE_TEST_DEBUG=0
 export CARGO_PROFILE_RELEASE_LTO=false
+if [[ "${1:-check}" == constant-bench ]]; then export TMPDIR="$TMPDIR/constant-trial"; fi
 mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
 exec python3 -B oracle/check.py "${1:-check}"

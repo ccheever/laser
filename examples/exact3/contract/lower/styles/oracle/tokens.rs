@@ -1,5 +1,6 @@
 use super::*;
 pub(crate) mod theme {
+    pub(crate) mod scan {include!("dotted.rs");}
     use contract_syntax::Span;
     use exact_forma as forma;
     include!("entry.rs");
