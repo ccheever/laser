@@ -8,7 +8,7 @@ import re
 import subprocess
 import sys
 from assemble import assemble, here, scratch
-from workspace import prepare
+from workspace import prepare, dependency_paths
 from integrate import integrate
 import line_cases
 import parts
@@ -37,6 +37,7 @@ def run(*args, cwd=scratch, failure=False, env=None, probe=False):
     cmd = list(map(str, args))
     shown = " ".join(cmd).replace(str(here), "$ENGINE").replace(str(scratch), "$TMPDIR")
     shown = shown.replace(laser, "$LASER")
+    shown = shown.replace(os.environ["CARGO_TARGET_DIR"], "$CARGO_TARGET_DIR")
     if cwd != scratch:
         shown = f"(cd $TMPDIR/{cwd.relative_to(scratch)} && {shown})"
     if env is not None and "engine_k=" in env.get("RUSTFLAGS", ""):
@@ -55,9 +56,8 @@ def run(*args, cwd=scratch, failure=False, env=None, probe=False):
 
 def record():
     stock = prepare("stock")
-    run("cargo", "build", "--release", "--offline", "--locked", "-p", "exact-text",
-        "-p", "exact-text-tables", "-p", "exact-layout", cwd=stock)
-    run("rustc", "--edition=2021", "-O", "-C", "panic=abort", "-C", "lto=thin", "-C", "codegen-units=1", "-L", f"dependency={release}/deps",
+    deps = dependency_paths(run, stock)
+    run("rustc", "--edition=2021", "-O", "-C", "panic=abort", "-C", "lto=thin", "-C", "codegen-units=1", *deps,
         "--extern", f"exact_text={release}/libexact_text.rlib",  "--extern", f"exact_text_tables={release}/libexact_text_tables.rlib", oracle / "record.rs", "-o", "record")
     lb = (stock / "text/engine/src/linebreak.rs").read_text()
     private = lb[:lb.index("#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]")]
@@ -65,7 +65,7 @@ def record():
     (scratch / "collections.rs").write_bytes((oracle / "collections.rs").read_bytes())
     (scratch / "schedule.rs").write_bytes((oracle / "schedule.rs").read_bytes())
     run("rustc", "--edition=2021", "-O", "-C", "panic=abort", "-C", "lto=thin", "-C", "codegen-units=1",
-        "-L", f"dependency={release}/deps", "--extern", f"exact_text={release}/libexact_text.rlib",
+        *deps, "--extern", f"exact_text={release}/libexact_text.rlib",
         "--extern", f"exact_text_tables={release}/libexact_text_tables.rlib",
         "--extern", f"exact_layout={release}/libexact_layout.rlib", "schedule.rs", "-o", "schedule")
     lines = run("./record").splitlines() + run("./schedule").splitlines()

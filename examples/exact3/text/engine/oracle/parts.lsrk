@@ -34,12 +34,14 @@ fn te_replay_one_part(data: Slice[u8], start: u32) -> bool:
 		if expected!=0xffffffff and got!=as_i64(expected): return false
 		pos+=4
 	if parts.count!=size or rows.len!=size: return false
-	if parts.tail!=0:
-		if not te_parts_set(edit rows:, index: size-1, value: 0xffffffff): return false
+	let tail=te_parts_last_index(parts)
+	if tail!=-1:
+		if tail!=as_i64(size)-1 or last==-1: return false
+		if not te_parts_set(edit rows:, index: as_u32(tail), value: 0xffffffff): return false
 	if size>1:
 		if not te_parts_set(edit rows:, index: 1, value: 0xabcd): return false
-	if parts.tail==0 and last!=-1: return false
-	if parts.tail!=0 and te_parts_get(rows:, index: size-1)!=last: return false
+	if tail==-1 and last!=-1: return false
+	if tail!=-1 and te_parts_get(rows:, index: size-1)!=last: return false
 	if te_parts_index(parts:, index: size)!=-1: return false
 	for i in 0..<size:
 		let where=te_parts_index(parts:, index: i)
@@ -53,6 +55,7 @@ fn te_replay_one_part(data: Slice[u8], start: u32) -> bool:
 		else:
 			if discard and status!=0: return false
 			if not discard and status!=as_i64(size): return false
+	if te_parts_last_index(parts)!=-1: return false
 	if as_u32(work.steps)!=credit or parts.first!=size or drain.mode!=3: return false
 	if not discard:
 		for i in 0..<size:

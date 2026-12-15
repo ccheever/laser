@@ -61,6 +61,7 @@ def binding(run):
 
 def suites(assembled, counts, literal):
     yield "partcases", source()+vectors("parts", literal, counts["parts"]), [
+        ("page_last", "if parts.tail==0 or parts.first!=0:", "if parts.count==0 or parts.first!=0:"),
         ("page_boundary", "if parts.tail==256:", "if parts.tail==255:"),
         ("page_borrow", "parts.full-=1", "parts.full=0"),
         ("page_offset", "as_i64(index%256)", "as_i64(index%255)"),

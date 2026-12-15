@@ -10,7 +10,7 @@ open. No independent assessments or production adoption.
 ## Predeclared comparisons
 
 Compare the full ordered grapheme offsets of the nonempty text rows in
-tests/breaks.txt and a 256-byte ASCII line crossing CRLF. Measure the scan
+tests/breaks.txt and a 257-byte ASCII line crossing CRLF. Measure the scan
 against an equivalent Rust writer using GraphemeState and preallocated u32
 offsets, and the caller including allocation and Vec conversion against
 shipping Rust. Check every offset before timing. Alternate order across
@@ -278,3 +278,76 @@ mutations of handoff, authority and progress failed as intended.
 The original trial of a generic record failed with "K line 1: expected
 fn or pub fn". Keep explicit IDs until the typed producers are present.
 No placeholder layout helper or external library routine is used.
+
+### Final paired results
+
+[observed] In the [final samples](bench.json) each timing row is stock,
+K and a second stock measurement. Use the median of the ratios within
+pairs. Dividing the two separate median durations can give a different
+answer. The release decision case uses the same exact upper bound
+and eight-page limit on both sides, including the out-of-domain check.
+It isolates the decision. The three cancellation cases construct and
+drop a real Preparation before its first poll and drain the queue with
+one step per call. They include item collection, eight repetitions per
+timing and one per memory measurement. The 2,048-mark case releases
+inline. The larger cases observed 33 and 257 steps on both paths.
+
+| Workload | K change, 5th / median / 17th (%) | Control median (%) | Rust bytes | Hybrid bytes |
+|---|---|---|---|---|
+| Retirement decision | 46.16 / 46.45 / 47.06 | 0.14 | 0 | 0 |
+| Cancel 2,048 | -2.85 / 14.70 / 42.82 | -2.35 | 179276 | 179268 |
+| Cancel 8,192 | 11.03 / 16.11 / 36.02 | -1.53 | 696020 | 695988 |
+| Cancel 65,536 | 5.82 / 16.14 / 20.58 | -6.00 | 5518292 | 5518260 |
+| Prepare and lay out | 4.64 / 19.92 / 39.63 | -2.91 | 292348 | 317644 |
+
+[observed] The 2,194 formatted lines matched again, including the
+earlier checksum. The Rust duplicate layout control ranged from -16.64
+to +33.20 percent across its 5th and 17th samples. The shared host had
+a one-minute load average of 35.81 before timing and 56.05 afterwards.
+The largest isolated regression remained ASCII grapheme publication,
+at +2,414.85 percent. The matching borrowed writer was +44.36 percent.
+Even the two allocated mixed-corpus cases, with their lower peak heap,
+took longer at the median (+31.37 percent grapheme, +18.05 percent line).
+All sixteen cases and their ordered bands remain in the raw file.
+
+[observed] The native ID harness initially used the recorded presence
+of a last element when deciding whether to replace it. The final
+version asks K, then compares the actual last value with Rust. Popping
+the only member of the tail leaves no last element even when earlier
+pages are full. Testing total count instead of tail occupancy fails the
+new mutation. The adapter also takes this decision from K.
+
+[observed] A benchmark rebuild failed with E0463, "can't find crate for
+exact_text". Cargo placed transitive rlibs in per-package build output
+directories. Both the recorder and benchmark now select dependency
+directories from the active build's JSON artifact list. The rerun
+completed. The integration gate compares each test name and status
+across stock and hybrid builds as well as the suite counts.
+
+[inferred] There is no parity result. The cancellation deltas include
+host tasks and payload destruction, so they cannot isolate the FIFO
+cost. Keep the Rust implementation. In a separate pass after the other
+groups integrate, profile repeated ABI calls, UTF-8 validation and
+session creation, then repeat both the isolated and public comparisons.
+No compiler or syntax change is required for the two scans. Keep the
+existing record import proposal separate from the implementation defects
+reported to the coordinator. All reasoning here is the author's.
+
+## Verification at handoff
+
+[observed] The [core check](evidence.json) recorded 1,918 inputs in
+ten streams. The fresh checkout-style run and final run produced
+identical input and answer digests. All 45 tests passed in each of
+optimized native, ASan/UBSan and Pilot. The suite caught 64 mutations.
+Node executed 15 Wasm tests. Native and Wasm each recorded 249 approved
+and 171 residual checks for the main unit, plus 43 and 19 for retirement.
+The scan owner had 299 approved and 180 residual, the ID owner 41 and
+27, and the sibling build 2 and 2. Residual checks remain live.
+The raw tiny-budget probe still failed. It has no coverage credit.
+
+[observed] Both builds passed 81 default engine cases, three normally
+ignored release cases, three balance cases and twelve typeset cases.
+The unmodified Rust tests agree by name and outcome. Full-crate rung 3
+requires the other eleven groups in [the plan](PLAN.md). No other
+engine group was present at the last local merge. Keep the module
+root and the two test shapers with their Rust consumers until that join.

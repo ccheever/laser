@@ -30,6 +30,11 @@ def suite(run, workspace, package, integrated=False, hourly=False):
     (workspace / f"{package}{suffix}.log").write_text(log)
     rows = re.findall(r"test result: ok\. (\d+) passed; 0 failed; (\d+) ignored", log)
     assert rows
+    names = sorted(re.findall(r"^test (\S+) \.\.\. (ok|ignored)", log, re.M))
+    assert len(names) == sum(sum(map(int, row)) for row in rows)
+    if integrated:
+        baseline = (scratch / "stock" / f"{package}{suffix}.log").read_text()
+        assert names == sorted(re.findall(r"^test (\S+) \.\.\. (ok|ignored)", baseline, re.M))
     return dict(zip(("passed", "ignored"), (sum(map(int, col)) for col in zip(*rows))))
 
 

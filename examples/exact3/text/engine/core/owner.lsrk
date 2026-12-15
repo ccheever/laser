@@ -32,6 +32,13 @@ owner TePartsOwner:
 		if drain.mode!=0: return -1
 		return te_parts_get(rows:, index:)
 
+	fn last() -> i64:
+		facets no_gc
+		if drain.mode!=0: return -1
+		let index=te_parts_last_index(parts)
+		if index<0: return -1
+		return te_parts_get(rows:, index: as_u32(index))
+
 	fn replace(index, value: u32) -> bool:
 		facets no_gc
 		if drain.mode!=0: return false

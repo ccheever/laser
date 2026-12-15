@@ -13,19 +13,19 @@
       "ok": false,
       "output": [
         "FAIL test_te_tiny: pilot=Ok(1) arm1=`test_te_tiny 0 0` arm2=`test_te_tiny 0 0`",
-        "3-arm parity test tiny.lsrk: 0/1 passed (Native -O3 == ASan/UBSan == Pilot) in 669.30 ms"
+        "3-arm parity test tiny.lsrk: 0/1 passed (Native -O3 == ASan/UBSan == Pilot) in 579.27 ms"
       ]
     }
   },
   "rungs": {
     "1": {
       "native64": {
-        "approved": 248,
-        "residual": 170
+        "approved": 249,
+        "residual": 171
       },
       "wasm32": {
-        "approved": 248,
-        "residual": 170
+        "approved": 249,
+        "residual": 171
       },
       "wasm_tests": {
         "replay": 4,
@@ -44,16 +44,16 @@
         }
       },
       "owner": {
-        "approved": 36,
-        "residual": 26
+        "approved": 41,
+        "residual": 27
       },
       "sibling": {
         "approved": 2,
         "residual": 2
       },
       "scan_owner": {
-        "approved": 298,
-        "residual": 179
+        "approved": 299,
+        "residual": 180
       },
       "commands": [
         "$LASER verify engine.lsrk --target=native64 --lean --json",
@@ -79,9 +79,9 @@
     },
     "2": {
       "commands": [
-        "(cd $TMPDIR/stock && cargo build --release --offline --locked -p exact-text -p exact-text-tables -p exact-layout)",
-        "rustc --edition=2021 -O -C panic=abort -C lto=thin -C codegen-units=1 -L dependency=/Users/ccheever/k-port/lanes/text-engine-lead/scratch/rebuild/release/deps --extern exact_text=/Users/ccheever/k-port/lanes/text-engine-lead/scratch/rebuild/release/libexact_text.rlib --extern exact_text_tables=/Users/ccheever/k-port/lanes/text-engine-lead/scratch/rebuild/release/libexact_text_tables.rlib $ENGINE/oracle/record.rs -o record",
-        "rustc --edition=2021 -O -C panic=abort -C lto=thin -C codegen-units=1 -L dependency=/Users/ccheever/k-port/lanes/text-engine-lead/scratch/rebuild/release/deps --extern exact_text=/Users/ccheever/k-port/lanes/text-engine-lead/scratch/rebuild/release/libexact_text.rlib --extern exact_text_tables=/Users/ccheever/k-port/lanes/text-engine-lead/scratch/rebuild/release/libexact_text_tables.rlib --extern exact_layout=/Users/ccheever/k-port/lanes/text-engine-lead/scratch/rebuild/release/libexact_layout.rlib schedule.rs -o schedule",
+        "(cd $TMPDIR/stock && cargo build --release --offline --locked -p exact-text -p exact-layout -p exact-text-tables --message-format=json)",
+        "rustc --edition=2021 -O -C panic=abort -C lto=thin -C codegen-units=1 -L dependency=$TMPDIR/target/release -L dependency=$TMPDIR/target/release/build/exact-layout/117d58a1bd606e96/out -L dependency=$TMPDIR/target/release/build/exact-layout-unit/8115c832df757362/out -L dependency=$TMPDIR/target/release/build/exact-text/c959bc5f2a5b9ded/out -L dependency=$TMPDIR/target/release/build/exact-text-tables/0e2e626bbb585e59/out -L dependency=$TMPDIR/target/release/build/foldhash/e6c3994fefb0873d/out -L dependency=$TMPDIR/target/release/build/hashbrown/f1900028538c59f7/out --extern exact_text=$TMPDIR/target/release/libexact_text.rlib --extern exact_text_tables=$TMPDIR/target/release/libexact_text_tables.rlib $ENGINE/oracle/record.rs -o record",
+        "rustc --edition=2021 -O -C panic=abort -C lto=thin -C codegen-units=1 -L dependency=$TMPDIR/target/release -L dependency=$TMPDIR/target/release/build/exact-layout/117d58a1bd606e96/out -L dependency=$TMPDIR/target/release/build/exact-layout-unit/8115c832df757362/out -L dependency=$TMPDIR/target/release/build/exact-text/c959bc5f2a5b9ded/out -L dependency=$TMPDIR/target/release/build/exact-text-tables/0e2e626bbb585e59/out -L dependency=$TMPDIR/target/release/build/foldhash/e6c3994fefb0873d/out -L dependency=$TMPDIR/target/release/build/hashbrown/f1900028538c59f7/out --extern exact_text=$TMPDIR/target/release/libexact_text.rlib --extern exact_text_tables=$TMPDIR/target/release/libexact_text_tables.rlib --extern exact_layout=$TMPDIR/target/release/libexact_layout.rlib schedule.rs -o schedule",
         "./record",
         "./schedule",
         "$LASER test replay.lsrk --target=native64 --json",
@@ -113,6 +113,7 @@
         "$LASER test scan_copy.lsrk --target=native64 --json",
         "$LASER test scan_fence.lsrk --target=native64 --json",
         "$LASER test partcases.lsrk --target=native64 --json",
+        "$LASER test page_last.lsrk --target=native64 --json",
         "$LASER test page_boundary.lsrk --target=native64 --json",
         "$LASER test page_borrow.lsrk --target=native64 --json",
         "$LASER test page_offset.lsrk --target=native64 --json",
@@ -196,6 +197,7 @@
         "scan_rollback": 1,
         "scan_copy": 1,
         "scan_fence": 2,
+        "page_last": 1,
         "page_boundary": 1,
         "page_borrow": 1,
         "page_offset": 1,

@@ -1,7 +1,7 @@
 """Keep paired raw times and peak live allocation measurements."""
 import json
 import os
-from workspace import prepare
+from workspace import prepare, dependency_paths
 import parts
 import scan
 import retire
@@ -13,7 +13,7 @@ from assemble import scratch, here, assemble
 
 def bench(run, release):
     stock = prepare("stock")
-    run("cargo", "build", "--release", "--offline", "--locked", "-p", "exact-text", "-p", "exact-layout", "-p", "exact-text-tables", cwd=stock)
+    deps = dependency_paths(run, stock)
     engine = assemble()
     run(os.environ["LASER"], "build", "engine.lsrk", "--lean", "--release",
         "--target=native64", "--emit-abi", "native")
@@ -39,7 +39,7 @@ def bench(run, release):
         extra = (["--cfg", "meter", "-l", "static=measured"] if kind == "peak_bytes"
                  else ["-l", "static=parts", "-l", "static=scan"])
         run("rustc", "--edition=2021", "-O", "-C", "panic=abort", "-C", "lto=thin", "-C", "codegen-units=1",
-            "-L", f"dependency={release}/deps", "-L", "native=.", "--extern", "engine_k=libengine_k.rlib",
+            *deps, "-L", "native=.", "--extern", "engine_k=libengine_k.rlib",
             "--extern", "scan_k=libscan_bench.rlib", "--extern", "release_k=librelease_k.rlib",
             "--extern", f"exact_layout={release}/libexact_layout.rlib",
             "--extern", f"exact_text={release}/libexact_text.rlib", "--extern",
@@ -53,7 +53,7 @@ def bench(run, release):
             rows = result["cases"].setdefault(name, {}).setdefault(kind, [])
             assert int(i) == len(rows)
             rows.append(list(map(int, row)))
-    result["cases"].update(layout(run, release))
+    result["cases"].update(layout(run, release, deps))
     for name, case in result["cases"].items():
         assert len(case["ns"]) == len(case["peak_bytes"]) == 21
         for column, label in ((1,"k"),(2,"noise")):
