@@ -148,7 +148,8 @@ fn ce_native_space(c: u32) -> bool:
 	return c==32 or c==9 or c==10 or c==13
 
 // Bidi controls survive and are transparent to edge and ZWSP tests.
-fn ce_native_collapse(pool: Slice[u8],h,pos: u32,edit dst: Slice[u8]) -> u32:
+@export_abi
+pub fn ce_native_collapse(pool: Slice[u8],h,pos: u32,edit dst: Slice[u8]) -> u32:
 	facets fuel
 	let span=ce_native_span(pool:,h:)
 	let s=pool.tail(span.first).take(span.count)

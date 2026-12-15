@@ -458,3 +458,92 @@ fn test_ce_native_tab_visibility() -> bool:
 	r[67]=1
 	if ce_native_badge(r:r.as_slice(),e:e.as_slice(),pool:,root:64,edit work:work.as_mut_slice())!=0: return false
 	return ce_native_tab_spec(r:r.as_slice(),e:e.as_slice(),pool:,i:32,pos:0,edit work:work.as_mut_slice(),edit buf:buf.as_mut_slice())==11 and buf.as_slice().eq_at(0,b"1:B4:star0:")
+
+@export_abi
+fn test_ce_native_carry() -> bool:
+	if ce_native_pixel(tag:2,raw:0x1fffffefffffffff)!=0x5dffffff: return false
+	if ce_native_pixel(tag:2,raw:0x1ffffff000000000)!=0x5e000000: return false
+	if ce_native_pixel(tag:2,raw:0x1fffffffffffffff)!=0x5e000000: return false
+	if ce_native_pixel(tag:2,raw:0xe000000000000001)!=0xde000000: return false
+	if ce_native_pixel(tag:2,raw:0x1ffffffffff)!=0x54000000: return false
+	if ce_native_pixel(tag:2,raw:0x7ffffffffff)!=0x55000000: return false
+	if ce_native_pixel(tag:2,raw:0x7fffffffffff)!=0x57000000: return false
+	return ce_native_pixel(tag:2,raw:0x1fffffffffffff)==0x5a000000
+
+@export_abi
+fn test_ce_native_key_order() -> bool:
+	var r: FixedArray[u32,64]=fixed_new()
+	var keys: FixedArray[u64,1]=fixed_new()
+	r[44]=1
+	r[45]=0x12345678
+	r[46]=0x90abcdef
+	keys[0]=0x1234567890abcdef
+	if not ce_native_pushed(r:r.as_slice(),root:32,pushed:keys.as_slice()): return false
+	keys[0]=0x90abcdef12345678
+	return not ce_native_pushed(r:r.as_slice(),root:32,pushed:keys.as_slice())
+
+@export_abi
+fn test_ce_native_scroll_names() -> bool:
+	let pool=b"xx\x01\x00\x00\x00x\x01\x00\x00\x00x"
+	var r: FixedArray[u32,128]=fixed_new()
+	r[34]=1
+	r[48]=2
+	r[64]=8
+	r[65]=32
+	r[66]=1
+	if ce_native_scroll(r:r.as_slice(),pool:,root:32)!=0: return false
+	r[71]=7
+	if ce_native_scroll(r:r.as_slice(),pool:,root:32)!=0x20000000b: return false
+	r[68]=1
+	if ce_native_scroll(r:r.as_slice(),pool:,root:32)!=0x800000000: return false
+	r[96]=9
+	r[97]=32
+	r[98]=1
+	r[103]=2
+	if ce_native_scroll(r:r.as_slice(),pool:,root:32)!=0x20000000a: return false
+	r[98]=0
+	return ce_native_scroll(r:r.as_slice(),pool:,root:32)==0x800000000
+
+@export_abi
+fn test_ce_native_last_stop() -> bool:
+	var style: FixedArray[u32,11]=fixed_new()
+	var effects: FixedArray[u32,10]=fixed_new()
+	var row: FixedArray[u32,94]=fixed_new()
+	var buf: FixedArray[u8,1]=fixed_new()
+	var light: FixedArray[u32,32]=fixed_new()
+	var dark: FixedArray[u32,32]=fixed_new()
+	effects[3]=1
+	effects[4]=0x3f800000
+	effects[5]=0x3f800000
+	effects[6]=0x3f800000
+	light[31]=0x12345678
+	dark[31]=0x87654321
+	for n in 15..<17:
+		if ce_native_present(select:0,flags:0,depth:0,photo:false,dataset:b"",style:style.as_slice(),effects:effects.as_slice(),light:light.as_slice().take(n*2),dark:dark.as_slice().take(n*2),edit dst:row.as_mut_slice(),edit buf:buf.as_mut_slice())!=0: return false
+		if row[18]!=n or row[51]!=n: return false
+		if n==15 and (row[50]!=0 or row[83]!=0): return false
+	return row[50]==0x12345678 and row[83]==0x87654321
+
+@export_abi
+fn test_ce_native_arabic_mark() -> bool:
+	let pool=b"xx\x04\x00\x00\x00\xd8\x9c b\x04\x00\x00\x00\xd8\x9d b"
+	var buf: FixedArray[u8,4]=fixed_new()
+	if ce_native_collapse(pool:,h:2,pos:0,edit dst:buf.as_mut_slice())!=3 or not buf.as_slice().eq_at(0,b"\xd8\x9cb"): return false
+	return ce_native_collapse(pool:,h:10,pos:0,edit dst:buf.as_mut_slice())==4 and buf.as_slice().eq_at(0,b"\xd8\x9d b")
+
+@export_abi
+fn test_ce_native_password() -> bool:
+	let pool=b"xx\x08\x00\x00\x00Password\x08\x00\x00\x00textarea"
+	var a: FixedArray[u32,20]=fixed_new()
+	var dst: FixedArray[u32,16]=fixed_new()
+	a[1]=4
+	a[2]=2
+	if ce_native_field(a:a.as_slice(),pool:,edit dst:dst.as_mut_slice())!=0 or dst[4]!=11 or dst[11]!=1: return false
+	a[3]=14
+	return ce_native_field(a:a.as_slice(),pool:,edit dst:dst.as_mut_slice())==0 and dst[4]==0 and dst[11]==0
+
+@export_abi
+fn test_ce_native_section() -> bool:
+	var dst: FixedArray[u32,16]=fixed_new()
+	if ce_native_auto(s:b"section- email",edit dst:dst.as_mut_slice())!=6: return false
+	return ce_native_auto(s:b"section-x email",edit dst:dst.as_mut_slice())==0 and dst[4]==37
