@@ -26,8 +26,13 @@ def run(*args, fail=False, **kw):
 
 def stage_k():
     shutil.copy('../types.lsrk',w)
-    for f in Path('vendor/base/006').glob('*.lsrk'):
-        assert f.read_bytes()==(Path('../../base/snapshot/006')/f.name).read_bytes()
+    snapshots=sorted(p for p in Path('../../base/snapshot').iterdir() if p.name.isdigit())
+    stage['base']={}
+    for f in sorted(Path('vendor/base').rglob('*.lsrk')):
+        matches=[s.name for s in snapshots if (s/f.name).exists() and (s/f.name).read_bytes()==f.read_bytes()]
+        print(f,'matches',matches,flush=True)
+        assert snapshots[-1].name in matches, f
+        stage['base'][f.name]=matches[-1]
         shutil.copy(f,w)
     imports, lines = [], []
     for name in sorted(Path('.').glob('*.lsrk')):
@@ -162,6 +167,9 @@ def main():
     if mode!='integration':
         from fixtures import collect
         collect(w,rust,run,mode)
+        from generate import compare
+        compare(w,src,run,stage)
+        if mode=='generated': return
         replay(k)
         replay(k,True)
         stage['wasm']=int(run('node','oracle/wasm.mjs',w/'webrouting.wasm'))

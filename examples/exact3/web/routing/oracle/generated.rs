@@ -1,0 +1,116 @@
+use exact_plan::{Value,TypeKind,launch_set::Launch as Term};
+use exact_static_web::sanitize;
+use serde_json::json;
+use std::collections::BTreeMap;
+include!("reference.rs");
+include!("terms_ref.rs");
+include!("grammar.rs");
+mod k {include!("adapter.rs");}
+mod adapter {
+    use super::{Term,TypeKind,Value,k,requests::Transport};
+    include!("driver.rs");
+}
+static SKIP:std::sync::OnceLock<String>=std::sync::OnceLock::new();
+fn skip(name:&str)->bool {SKIP.get().is_some_and(|key|key==name)}
+const WIRE:&str="/*request.factory*//*request.encode*//*request.transport*//*request.startup*//*request.grant*//*request.send*//*request.decode*/entry.controller/*request.retire*/.abort();entry.controller/*request.retire*/.abort();";
+// Compare the folded tree by its tagged representation. A NaN literal
+// would make Rust PartialEq reject even an unchanged clone of the input.
+fn folded((tree,value):(Term,Option<Value>))->(Vec<u32>,Vec<u8>,Option<Value>) {
+    let mut packet=Terms::default();
+    packet.encode(&tree);
+    (packet.words,packet.text,value)
+}
+fn main(){
+    let fault=std::env::args().nth(1);
+    let count=if let Some(key)=fault {SKIP.set(key).unwrap();512} else {1_000_000};
+    let mut seed=1212u32;
+    let mut counts=BTreeMap::new();
+    let mut dst=vec![0;131072];
+    let mut spans=vec![0;131072];
+    let ws=[""," ","\t","\r\n","\u{85}","\u{2003}","\u{b}","\u{3000}"];
+    let prefixes=["/","\\","//","\\/"," /","https:","?","/a\\b?\\q#","",":","/:","/:x/:x/:"];
+    let mut raw=String::new();
+    let mut special=vec![];
+    for i in 0..count {
+        seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let f=seed;
+        let bit=|m:u32| f&m!=0;
+        let piece=ws[(f>>29) as usize];
+        raw.clear();
+        raw.push_str(prefixes[((f>>13) as usize)%prefixes.len()]);
+        if i%65536==0 {raw.push_str(&"a".repeat(32768))}
+        if bit(256){raw.push_str(&format!("{f:x}"));}
+        raw.push(char::from(i as u8));
+        raw.push_str(piece);
+        if bit(512){raw.push_str("/雪#💡")}
+        if i%31==0{raw.clear()}
+        macro_rules! check {
+            ($op:literal,$input:expr,$got:expr,$want:expr)=>{{
+                match ($got,$want) { (got,want)=>{
+                if got!=want {
+                    println!("mismatch {} i={i} seed={seed} input={:?} K={got:?} Rust={want:?}",$op,$input);
+                    std::process::exit(1)
+                }
+                }} *counts.entry($op).or_insert(0u32)+=1;
+            }}
+        }
+        let s=raw.as_str();
+        let mut bytes=s.as_bytes();
+        if i%9==0 {
+            special.clear();special.extend(bytes);special.push((i/9) as u8);
+            bytes=&special;
+        }
+        let valid=std::str::from_utf8(bytes);
+        check!("routing_path",bytes,k::web_routing_path(bytes).unwrap(),valid.map(|p|is_path_href(p) as i64).unwrap_or(-2));
+        let mut meta=[0;2];
+        let n=k::web_routing_href(bytes,bit(1) as u8,&mut meta,&mut dst).unwrap();
+        let result=if n<0 {Err(n)}else{
+            Ok(format!("{}{}{}",["","C","A"][meta[0] as usize],std::str::from_utf8(&dst[..n as usize]).unwrap(),&valid.unwrap()[meta[1] as usize..]))
+        };
+        check!("routing_href",bytes,result,valid.map_err(|_|-2).and_then(|p|href(bit(1),p).map_err(|_|-3)));
+        let n=k::web_routing_names(bytes,&[bytes.len() as u32],u32::MAX,&mut spans,&mut [0]).unwrap();
+        let names=if n<0 {Err(n)} else {Ok(spans[..3*n as usize].chunks_exact(3).map(|r|&valid.unwrap()[r[0] as usize..][..r[1] as usize]).collect::<Vec<_>>())};
+        check!("routing_names",bytes,names,valid.map(params).map_err(|_|-2));
+        let n=k::web_routing_publication(9,0,bytes,&[],&[0],&mut meta,&mut dst).unwrap();
+        let actual=if n<0{Err(n)}else{Ok(&dst[..n as usize])};
+        let expected=valid.map_err(|_|-2).and_then(|p|if invalid(p){Err(-5)}else if p=="/"{Ok("/index.html".to_owned())}else{Ok(format!("{p}{}/index.html",p.trim_matches('/')))});
+        check!("routing_publication",bytes,actual,expected.as_ref().map(|p|p.as_bytes()).map_err(|e|*e));
+        let n=k::web_routing_manifest(0,0,s.as_bytes(),b"x",&[],&mut dst).unwrap();
+        check!("routing_manifest",s,&dst[..n as usize],json!({"pattern":s,"document":"x"}).to_string().as_bytes());
+        let name=["","a","ab","💡"][(f>>30) as usize];
+        let nested=if bit(1) {"/*child{*/x/*}else{*/y/*}child*/"}else{""};
+        let text=format!("{s}/*{name}{{*/{nested}{piece}/*}}else{{*/{s}/*}}{name}*/");
+        let n=k::web_routing_select(text.as_bytes(),name.as_bytes(),bit(2) as u8,&mut dst).unwrap();
+        check!("routing_select",(&text,name),&dst[..n as usize],select_template(&text,name,bit(2)).as_bytes());
+        let key=if bit(4) {"/*}else{*/"}else{name};
+        let n=k::web_routing_hook(text.as_bytes(),key.as_bytes(),s.as_bytes(),&mut dst).unwrap();
+        check!("routing_hook",(&text,key),if n<0{Err(n)}else{Ok(&dst[..n as usize])},active::events::replace_once(&text,key,s).as_ref().map(|v|v.as_bytes()).map_err(|_|-3));
+        let cond=Term::Eq(Box::new(Term::RouteName),Box::new(Term::Literal(Value::str(s))));
+        let inner=if bit(2){Term::Param((f>>16) as u16)}else{Term::Query(s.into())};
+        let t=if bit(4096) {
+            let record=|n|Box::new(Term::Literal(Value::record(vec![Value::list(vec![Value::some(Value::Number(n)),Value::Unit]),Value::NONE])));
+            Term::Eq(record(-0.0),record(if bit(8192){0.0}else{f64::NAN}))
+        }else{Term::If(Box::new(if bit(1){Term::Not(Box::new(cond))}else{cond}),Box::new(inner),Box::new(Term::Literal(Value::Bool(bit(4)))))};
+        let own=if bit(16){Some(&[0,1][..])}else{None};
+        let ty=[TypeKind::String,TypeKind::Number,TypeKind::Bool][(f%3) as usize];
+        check!("routing_js",&t,adapter::js_for_kind(&t,ty),js_for_kind(&t,ty));
+        check!("routing_decide",&t,folded(adapter::decide(&t,own,"a")),folded(decide(&t,own,"a")));
+        let mut boot=format!("{piece}{s}\n{}{}{}", "/*work{*/a/*}else{*/b/*}work*/".repeat(8),"/*args{*/c/*}else{*/d/*}args*/".repeat(2),piece);
+        let mut sender=format!("{s}/*request.options*//*request.dispatch*//*request.finish*/{} {piece}/*keep-headers{{*/keep/*}}keep-headers*/{piece}","/*reply{*/a/*}else{*/b/*}reply*/".repeat(4));
+        let mut wire=format!("{s}{WIRE}");
+        if bit(32) {
+            let break_marker=|body:&mut String,markers:&[&str]|{
+                let key=markers[((f>>8) as usize)%markers.len()];
+                *body=body.replacen(key,&key.repeat(if bit(64){2}else{0}),1);
+            };
+            break_marker(&mut boot,&["/*work{*/","/*}work*/","/*args{*/","/*}args*/","/*}else{*/"]);
+            break_marker(&mut sender,&["/*reply{*/","/*}else{*/","/*}reply*/","/*keep-headers{*/","/*}keep-headers*/","/*request.finish*/","/*request.dispatch*/","/*request.options*/"]);
+            break_marker(&mut wire,&["/*request.factory*/","/*request.encode*/","/*request.transport*/","/*request.startup*/","/*request.grant*/","/*request.send*/","/*request.decode*/","/*request.retire*/"]);
+        }
+        check!("routing_boot_checked",&boot,adapter::launch_template(&boot,bit(1),bit(2)),requests::launch_template(&boot,bit(1),bit(2)));
+        check!("routing_sender_checked",&sender,adapter::transport_with_headers(&sender,bit(1),bit(2),bit(4),bit(8)),requests::transport_with_headers(&sender,bit(1),bit(2),bit(4),bit(8)));
+        let t=requests::Transport{startup:bit(1),development:bit(2),keyed:bit(4),mutations:bit(8),app_mutations:bit(16),modules:bit(2048)};
+        check!("route_requests_emit",&wire,adapter::wire_transport(&wire,bit(128),t,bit(256),bit(512)),requests::wire_transport(&wire,bit(128),t,bit(256),bit(512)));
+    }
+    println!("{}",serde_json::to_string(&counts).unwrap());
+}

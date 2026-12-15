@@ -164,3 +164,65 @@ pub fn test_web_routing_script_seams() -> bool:
 	if web_routing_patch_runtime(s:, each: 0, edit dst: dst.as_mut_slice())!=-3: return false
 	let n=web_routing_patch_runtime(s:, each: 1, edit dst: dst.as_mut_slice())
 	return n==18 and dst.as_slice().eq_at(0,b"function each(x){}")
+
+pub fn test_web_routing_dynamic_needles() -> bool:
+	facets no_gc, fuel
+	let s=b".start:state"
+	let key=s.tail(7)
+	if s.eq_at(1,key) or web_routing_find(s:, key:, start: 8)!=s.len or not s.eq_at(7,key): return false
+	if web_routing_find(s:, key:, start: 0)!=7: return false
+	var buf: Arena[u8]=arena_new(5)
+	for i in 0..<key.len:
+		if not buf.push(key[i]): return false
+	if not buf.as_slice().eq_at(0,key): return false
+	if buf.push(33): return false
+	return buf.as_slice().eq_at(0,b"state")
+
+pub fn test_web_routing_whitespace() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,32]=fixed_new()
+	let s=b"\xc2\xa0a\x0b\r\n b\xe3\x80\x80"
+	let n=web_routing_put(edit dst: buf.as_mut_slice(), p: 0, s:)
+	if web_routing_trim_end(s)!=8: return false
+	if web_routing_trim(edit dst: buf.as_mut_slice(), n:)!=2: return false
+	if not buf.as_slice().eq_at(0,b"ab"): return false
+	return web_routing_hook(s: b"", key: b"", value: b"empty", edit dst: buf.as_mut_slice())==5
+
+pub fn test_web_routing_requests() -> bool:
+	facets no_gc, fuel
+	if web_routing_top(flags: 7, stage: 0, initial: 0)!=1 or web_routing_top(flags: 15, stage: 0, initial: 0)!=0: return false
+	if web_routing_top(flags: 7, stage: 1, initial: 0)!=-4 or web_routing_top(flags: 7, stage: 2, initial: 0)!=-5: return false
+	if web_routing_top(flags: 3, stage: 2, initial: 1)!=0 or web_routing_top(flags: 3, stage: 3, initial: 1)!=2: return false
+	if web_routing_controls(26)!=7 or web_routing_controls(282)!=2 or web_routing_controls(8)!=1: return false
+	var rows: FixedArray[u32,3]=fixed_new()
+	var ends: FixedArray[u32,3]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u32,2]=fixed_new()
+	rows[1]=1
+	ends[0]=1
+	ends[1]=1
+	ends[2]=2
+	ids[0]=4
+	ids[1]=7
+	if web_routing_guards(route: 0, routes: rows.as_slice(), ends: ends.as_slice(), ids: ids.as_slice(), edit allowed: dst.as_mut_slice())!=3: return false
+	if dst[0]!=4 or dst[1]!=7: return false
+	if web_routing_guards(route: 0, routes: rows.as_slice(), ends: ends.as_slice(), ids: ids.as_slice(), edit allowed: dst.as_mut_slice().take_mut(1))!=-1: return false
+	if web_routing_guards(route: 1, routes: rows.as_slice(), ends: ends.as_slice(), ids: ids.as_slice(), edit allowed: dst.as_mut_slice())!=0: return false
+	return web_routing_guards(route: 2, routes: rows.as_slice(), ends: ends.as_slice(), ids: ids.as_slice(), edit allowed: dst.as_mut_slice())==1
+
+pub fn test_web_routing_nested_literal() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32,20]=fixed_new()
+	var tags: FixedArray[u32,5]=fixed_new()
+	words[0]=4
+	words[2]=2147483648
+	words[4]=17
+	words[8]=4
+	words[12]=17
+	words[13]=2
+	words[16]=8
+	words[17]=1
+	words[18]=3
+	if web_routing_decide(words: words.as_slice(), text: b"", name: b"", fold: 0, own: words.as_slice().take(0), held: words.as_slice().take(0), edit tags: tags.as_mut_slice())!=2: return false
+	words[10]=2146959360
+	return web_routing_decide(words: words.as_slice(), text: b"", name: b"", fold: 0, own: words.as_slice().take(0), held: words.as_slice().take(0), edit tags: tags.as_mut_slice())==1
