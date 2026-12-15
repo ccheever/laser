@@ -34,7 +34,13 @@ def surfaces(src):
     s=body(s,'attach(','''
         self.surface_edit(surface,false)?;
         match k::wg_target(0,false,0).unwrap(){
-            4=>{self.surfaces.insert(surface,(target,size));self.table.attach(surface);Ok(())}
+            4=>{
+                let mut slot=(target,size);
+                match receipt(&mut slot,0,target,size){
+                    1=>{self.surfaces.insert(surface,slot);self.table.attach(surface);Ok(())}
+                    _=>unreachable!()
+                }
+            }
             _=>unreachable!()
         }''')
     s=body(s,'resize(','''
@@ -43,12 +49,27 @@ def surfaces(src):
             2=>self.configure_window(surface,size),_=>unreachable!()
         };
         match k::wg_target(1,false,if result.is_ok(){2}else{3}).unwrap(){
-            8=>self.surfaces.get_mut(&surface).unwrap().1=size,
+            8=>{
+                let slot=self.surfaces.get_mut(&surface).expect("attached surface");
+                assert_eq!(receipt(slot,1,Handle::new(0,0),size),0);
+            }
             0=>(), _=>unreachable!()
         }
         result''')
+    s=body(s,'present_surface(','''
+        let slot=self.surfaces.get_mut(&surface).expect("validated surface");
+        match receipt(slot,2,texture,Size{width:0,height:0}){
+            2=>self.present_window(surface,texture), _=>unreachable!()
+        }''')
     s+='''
-fn reason(code:u32,id:u32,name:&str)->String {
+#[cfg(not(target_arch="wasm32"))]
+fn receipt(slot:&mut (Target,Size),op:u32,t:Target,size:Size)->u32{
+    let mut words=[slot.0.index,slot.0.generation,slot.1.width,slot.1.height];
+    let request=k::wg_receipt(&mut words,op,t.index,t.generation,size.width,size.height).unwrap();
+    *slot=(Handle::new(words[0],words[1]),Size{width:words[2],height:words[3]});
+    request
+}
+pub(crate) fn reason(code:u32,id:u32,name:&str)->String {
     let write=|dst:&mut [u8]| k::wg_surface_reason(code,id,name.as_bytes(),dst).unwrap() as usize;
     let mut bytes=vec![0;write(&mut [])];
     assert_eq!(write(&mut bytes),bytes.len());

@@ -6,7 +6,7 @@ gpu/wgpu/src/convert.rs,259,src,complete,2,convert.lsrk,K maps every enum field 
 gpu/wgpu/src/execute.rs,1000,src,partial,2,execute.lsrk directory.lsrk diagnostic.lsrk escape_data.lsrk,Timing layout unpadding and shader diagnostic bytes. Host owns pipelines encoders and mapping callbacks.
 gpu/wgpu/src/lib.rs,604,src,partial,2,lib.lsrk directory.lsrk,K session identity loss recovery FIFO pending and feature decisions. Host holds resources sources and channels.
 gpu/wgpu/src/submit.rs,591,src,partial,2,submit.lsrk lib.lsrk directory.lsrk,K controls limits grouping barriers query slots readiness and rollback. Host retains scopes and workers.
-gpu/wgpu/src/surfaces.rs,137,src,partial,2,surfaces.lsrk attachments.lsrk directory.lsrk,Canvas actions edit gate publication requests and exact messages. Host retains typed targets and device table.
+gpu/wgpu/src/surfaces.rs,137,src,complete,2,surfaces.lsrk attachments.lsrk directory.lsrk,K controls slot lookup edits receipt payloads canvas outcomes and refusal bytes. Shim projects handles and performs requested table and window calls.
 gpu/wgpu/src/surfaces_tests.rs,95,test,replayed,2,surfaces.lsrk,Four Rust cases and canvas answer vectors.
 gpu/wgpu/src/upload.rs,190,src,partial,2,upload.lsrk,K directs writes flush mapping credits and trim. Typed buffer loans channel and physical capacities stay in Rust.
 gpu/wgpu/src/window.rs,1160,src,partial,2,window.lsrk attachments.lsrk directory.lsrk,K chooses setup actions report and key slots. Host owns window objects transfer and blit.

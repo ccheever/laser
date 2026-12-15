@@ -338,3 +338,12 @@ pub fn test_wg_flush() -> bool:
 		if action==5 and c[3]!=as_u64(i)-3: return false
 	if c[2]!=2 or c[4]!=2 or belt[0]!=0 or belt[1]!=0 or belt[2]!=0: return false
 	return belt[3]==4 and belt[4]==1 and belt[5]==1 and belt[6]==2097156
+
+pub fn test_wg_receipt() -> bool:
+	var slot: FixedArray[u32,4]=fixed_new()
+	if wg_receipt(edit slot: slot.as_mut_slice(), op: 0, index: 4, generation: 9, width: 5, height: 6)!=1: return false
+	if slot[0]!=4 or slot[1]!=9 or slot[2]!=5 or slot[3]!=6: return false
+	if wg_receipt(edit slot: slot.as_mut_slice(), op: 1, index: 0, generation: 0, width: 12, height: 8)!=0: return false
+	if slot[0]!=4 or slot[1]!=9 or slot[2]!=12 or slot[3]!=8: return false
+	if wg_receipt(edit slot: slot.as_mut_slice(), op: 2, index: 4294967295, generation: 1, width: 0, height: 0)!=2: return false
+	return slot[0]==4294967295 and slot[1]==1 and slot[2]==12 and slot[3]==8
