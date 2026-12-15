@@ -37,12 +37,13 @@ if 'dev' in sys.argv:
     print(run(laser,'verify',src,'--lean',expect=None)[:900])
     sys.exit()
 def stock():
-    log=run('cargo','build','--release','--offline','--locked','--message-format=json','-p',pkg,cwd=rust)
+    log=run('cargo','build','--release','--offline','--locked','--message-format=json','-p',pkg,'-p','exact-core-layout',cwd=rust)
     names={}; paths=set()
     for l in log.splitlines():
         if not l.startswith('{'): continue
         item=json.loads(l)
         for f in item.get('filenames',[]):
+            if f.endswith(".dylib"): paths.add(str(Path(f).parent))
             if f.endswith('.rlib'): names[item['target']['name']]=f; paths.add(str(Path(f).parent))
     return ['-Cpanic=abort','-Clto=thin']+['-Ldependency='+p for p in sorted(paths)]+[x for n,f in names.items() if n.startswith('exact_') for x in ['--extern',n+'='+f]]
 deps=stock()
@@ -56,17 +57,20 @@ def bench():
     log=run(d/'bench')
     print(log)
     Path('oracle/bench.csv').write_text(log)
-if 'bench' in sys.argv and (d/'port.c').exists():
+if 'bench' in sys.argv:
+    run(laser,'build',src,'--target=native64','--lean','--release','--emit-abi',d)
     bench()
     sys.exit()
 compile_rs('main')
 vectors=run(d/'main')
 Path('oracle/vectors.txt').write_text(vectors)
+if "harvest" in sys.argv: sys.exit()
 tests='\n'.join(replay.replay(vectors.splitlines()))
 test=d/'suite.lsrk'
 test.write_text(code+'\n'+tests)
 log=run(laser,'test',test)
 print(log[-400:])
+if "trial" in sys.argv: sys.exit()
 lean={}
 for target in ['native64','wasm32']:
     v=json.loads(run(laser,'verify',src,'--target='+target,'--lean','--json'))

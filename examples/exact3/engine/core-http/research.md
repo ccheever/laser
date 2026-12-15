@@ -40,3 +40,24 @@ and includes the original module once. The Rust side still transports
 requests, allocates backing Vecs, maps typed values, assembles receipts
 and drives core's index and order APIs. Keep Rust. No panel was convened.
 Astra, Fable and Neon remain open. No language change proposed.
+
+[observed] The second pass added the session-seeded hash and byte index
+from core/src/codec.rs as index.lsrk. It uses queue ranks, owned key
+bytes and insertion-order collision links. This replaces the first
+bridge's KeyedIndex. Core still supplies collection membership and row
+reads through its public interface. The first-pass prefetch is gone.
+Fetch ranks lazily on K request, retain their packed IDs and pass the
+borrow back. The upper bound on allocated words is still linear in old
+row count. The adapter grows byte capacity when K returns the sentinel
+and retries the same insertion without double charging.
+
+[observed] The 127 additional vectors use streaming.rs's ROWS mount.
+Rust records the prior slots, new keys, input consumed, fault and
+ordered tentative edits. Replay supplies normalized field completions
+for these uniform records and compares every move, anchor, deletion and
+insert in order. It does not replay the entire tokenizer in that trial.
+The fixtures include 120 successive seeded transitions and three
+budget refusals. The unmodified tests supply the complete byte stream.
+All 223 three-arm checks and wasm checks pass, six mutations fail.
+Debug retains the same failing move assertion. Fetch passes all 32.
+Release passes seven and runs the decoder-size example.

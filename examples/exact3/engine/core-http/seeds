@@ -1,2 +1,6 @@
 if held==63:@if held==62:
 if kind==2 and (x>4294967295@if kind==2 and (x>4294967296
+if cost[0]==0: return false@if cost[0]==0: return true
+if sorted: return 0@if not sorted: return 0
+if hashes[id]!=hash: continue@if hashes[id]==hash: continue
+if state[3]<state[4]:@if state[3]>state[4]:

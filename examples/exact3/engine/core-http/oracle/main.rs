@@ -1,3 +1,4 @@
+mod matching;
 use exact_core::CoreFault;
 use exact_core_http::Tokens;
 fn hex(b: &[u8]) -> String {
@@ -5,6 +6,7 @@ fn hex(b: &[u8]) -> String {
 }
 fn main() {
     numbers();
+    matching::harvest();
     let mut cases = vec![
         br#""\uD83D\uDE80\n\"\\""#.to_vec(),
         b" \"hello\"".to_vec(),
