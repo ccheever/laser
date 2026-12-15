@@ -151,3 +151,25 @@ caused the client to exit on an invalid result. The first instrumented
 build had failed with Rust E0463. Using the crate's expected rlib
 filename fixed downstream lookup. The integration and evidence steps
 then ran again against the same built K module and captured inputs.
+
+## Pre-audit checks
+
+The public Fixed variant accepts arbitrary byte endpoints. In Rust the
+forward path indexes before incrementing. The reverse path decrements
+before indexing. The original adapter incremented front even when it
+was about to panic. The K fixed-window operation now tests exhaustion
+first, returns the invalid index as a refusal and reproduces both
+cursor states. The probe compares the original panic messages in
+separate processes. K replay tests the cursor after refusal.
+
+The wire conversion also checks start and exclusive end before adding
+a row, range, string, edge list or payload. The endpoint vectors cover
+zero, exactly u32::MAX, crossing that limit, a start above it and
+machine-word overflow. Actual allocations remain bounded by the
+machine and the checked-document representation.
+
+The [entry probe results](oracle/reach.txt) cover all 34 production K
+functions. The control passed. For each changed function the same
+native replay failed on an inserted checked access beyond the end of
+a slice. This establishes that each entry ran. The Rust comparisons
+and individual mutations give separate evidence about results.

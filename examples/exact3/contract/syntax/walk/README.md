@@ -49,6 +49,11 @@ EXACT3_PIN. The lane environment supplies the tools and pins.
   scratch directory contains the logs. On success the last line names
   the new evidence.json there. The checkout stays unchanged. The tracked
   evidence is a snapshot from the last recorded run.
+- To check which functions the native replay reaches, run
+  `python3 -B oracle/reach.py RUN` with the scratch directory printed
+  by the full check. Each trial inserts a checked out-of-bounds read
+  at one function entry. The script requires a successful control,
+  a successful build for each trial and an executable failure.
 - For the additional mutation sweep after a build, run
   `bash oracle/mutate.sh walk.lsrk binds.lsrk` and
   `bash oracle/span_mutate.sh`. Each command prints its scratch path.
@@ -67,7 +72,7 @@ allocate and eagerly materialize an iterator even where Rust streams it.
 Only the two group files are replaced in these runs.
 
 There are 534 production K lines in this directory. Excluded scaffolding
-comprises 72 lines of check.sh, 1,662 lines of test and oracle code
+comprises 72 lines of check.sh, 1,699 lines of test and oracle code
 (tests.lsrk and the source files directly under oracle), and 942 lines
 under oracle/adapter. Counts exclude data, generated source and bindings.
 
