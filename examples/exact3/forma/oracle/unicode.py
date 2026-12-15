@@ -10,13 +10,14 @@ def verify():
     assert points == sorted(set(points)) and points
     base = Path("vendor/base/004/text.lsrk").read_text()
     part = base[base.index("pub fn base_whitespace"):].split("\n\n")[0]
+    part = part.replace("base_whitespace(", "forma_previous_white(")
     check = """
 pub fn main() -> u32:
     var n: u32=0
     for i in 0..<0x110000:
         if i>=0xd800 and i<=0xdfff: continue
         let white=forma_white(i)
-        if base_whitespace(i)!=white: return i+1
+        if forma_previous_white(i)!=white: return i+1
         if white:
             n+=1
             if n>COUNT or POINTS.read_u32_le(4*(n-1))!=i: return i+1
@@ -27,4 +28,4 @@ pub fn main() -> u32:
     data = core.blob("WHITE_POINTS", b"".join(x.to_bytes(4,"little") for x in points))
     core.write(path, core.library()+"\n"+part+"\n"+data+check)
     assert core.run(core.laser,"run",path,"--entry","main","--release").strip()=="0"
-    core.stage["whitespace"] = {"scalars":0x110000-2048,"matched":len(points),"snapshot":"004"}
+    core.stage["whitespace"] = {"scalars":0x110000-2048,"matched":len(points),"snapshots":["004","005"]}

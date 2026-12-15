@@ -1,0 +1,80 @@
+pub fn p2_planar(p: GMPose) -> u32:
+	let zero: f32=0.0
+	let one: f32=1.0
+	let tolerance: f32=0.0001
+	if not gm_finite3(p.t): return 1
+	let q=p.q
+	if not (gm_finite(q.w) and gm_finite(q.x) and gm_finite(q.y) and gm_finite(q.z)): return 2
+	if not gm_finite3(p.s): return 1
+	if not gm_v3_eq(a: p.s, b: gm_v3_one()): return 3
+	if q.x!=zero or q.y!=zero or gm_abs(gm_q_length(q)-one)>tolerance: return 3
+	return 0
+
+pub fn p2_basis(q: GMQuat) -> GMV2:
+	let one: f32=1.0
+	let two: f32=2.0
+	return GMV2(x: one-two*q.z*q.z, y: two*q.z*q.w)
+
+pub fn p2_awake(kind, flags: u32, force: GMV2, torque: f32, target: bool) -> bool:
+	let zero: f32=0.0
+	return target or (kind==2 and ((flags&1)==0 or torque!=zero or not gm_v2_eq(a: force, b: gm_v2_zero())))
+
+pub fn p2_moving(target: bool, prescribed: GMV2, spin: f32) -> bool:
+	let zero: f32=0.0
+	return target and (spin!=zero or not gm_v2_eq(a: prescribed, b: gm_v2_zero()))
+
+pub fn p2_sweep_motion(target: bool, prescribed, v, centre: GMV2, radius: f32) -> P2Sweep:
+	if target: return P2Sweep(v: prescribed, radius: radius+gm_v2_length(centre))
+	return P2Sweep(v:, radius:)
+
+pub fn p2_accelerate(kind: u32, vel: P2Velocity, g: GMV2, scale: f32, force: GMV2, torque, mass, inertia, linear, angular, h: f32) -> P2Velocity:
+	if kind!=2: return vel
+	let one: f32=1.0
+	let a=p2_add_scaled(a: gm_v2_scale(a: g, k: scale), b: force, h: mass)
+	let v=gm_v2_div(a: p2_add_scaled(a: vel.v, b: a, h:), k: one+h*linear)
+	return P2Velocity(v:, spin: (vel.spin+h*inertia*torque)/(one+h*angular))
+
+pub fn p2_sync(origin: GMV2, q: GMQuat, centre, linear: GMV2, angular: f32, dynamic, turns: bool) -> P2Motion:
+	let one: f32=1.0
+	var m: f32=0.0
+	var i: f32=0.0
+	if dynamic: m=one
+	if turns: i=one
+	let rot=p2_basis(pc_orthonormal(q))
+	let p=gm_v2_add(a: origin, b: p2_rotate(r: rot, v: centre))
+	return P2Motion(origin:, q:, p:, rot:, v: gm_v2_scale(a: linear, k: m), spin: angular*i)
+
+pub fn p2_drift(b: P2Motion, centre: GMV2, target: bool, prescribed: GMV2, swept: bool, h: f32) -> P2Motion:
+	facets fuel
+	let zero: f32=0.0
+	let local=p2_zero(centre)
+	let previous=gm_v2_sub(a: b.p, b: p2_rotate(r: b.rot, v: local))
+	var q=b.q
+	var rot=b.rot
+	if b.spin!=zero:
+		let delta=pc_rotation_about_axis(axis: gm_v3_z(), angle: b.spin*h)
+		q=pc_canonical_quat(gm_q_normalize(gm_q_mul(a: delta, b: q)))
+		rot=p2_basis(q)
+	let offset=p2_rotate(r: rot, v: local)
+	var v=b.v
+	if target: v=p2_add_scaled(a: prescribed, b: pc_tangent_2d(offset), h: b.spin)
+	var p=b.p
+	var origin=b.origin
+	// Swept paths anchor the authored root. Discrete paths integrate the centre.
+	if swept:
+		if target:
+			origin=p2_add_scaled(a: b.origin, b: p2_zero(prescribed), h:)
+		else:
+			let start=GMPose(t: p2_space(b.origin), q: b.q, s: gm_v3_one())
+			origin=p2_xy(pc_advance_origin(start:, end: q, centre: p2_space(local), v: p2_space(v), h:))
+		p=gm_v2_add(a: origin, b: offset)
+	else:
+		if target:
+			p=gm_v2_add(a: p2_add_scaled(a: previous, b: prescribed, h:), b: offset)
+		else:
+			p=p2_add_scaled(a: p, b: v, h:)
+		origin=gm_v2_sub(a: p, b: offset)
+	return P2Motion(origin: p2_zero(origin), q:, p:, rot:, v:, spin: b.spin)
+
+pub fn p2_canonical(q: GMQuat) -> GMQuat:
+	return pc_canonical_quat(q)

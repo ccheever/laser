@@ -459,3 +459,70 @@ library built for both targets. Wasm approved 692 of 1,253 sites.
 The earlier 85-test World count omitted two separate order controls
 that also passed. Future receipts derive the total from each parity
 log including order/control.log and record those counts separately.
+
+## Liveness after index reuse
+
+A live generation zero and an absent slot must differ in the table
+lent to Pages. An entity key in the directory orders the index first
+and generation second. The liveness table uses the index as a subscript
+and stores a tagged generation. A fresh loan must also clear the old
+tail because the preceding use could have been on a larger history.
+
+The original Rust case and a seed gave six worlds with 27 spawns,
+11 despawns, 36 inserts, six saves, loads, prunes and final comparisons.
+The K fixture uses 278 u32 World words, eight u64 live entries, a
+1,156-word page pool and 16 rejected keys. Each loaded root and its
+source release all pages. All seven tests passed the three arms. Wasm
+matched all 104 events, with 579 of 1,340 sites approved on the driver.
+The save comparison covers the map bytes only. No timing result.
+
+All ten targeted edits for the EntityMap replay failed tests, including
+an index-only match, admission of an out-of-range key and exchanged
+encoding words. The liveness loan also has separate short storage,
+truncated header, exact capacity and stale suffix controls.
+
+The separate kmutate run of proof.lsrk exited 1, with 135 of 137
+edits refused and no timeouts. Both survivors at line 34 change
+only an argument copied to an unused return field. gc_proof_finish
+reads the discrepancy flag and count from gc_sim_prove_scratch.
+The report reads the pre-step tick from state[2] and never overwrites
+it from that result. Both cases are in mutation-survivors.tsv.
+
+Capability lookup now runs through K in the joined adapter. Four
+Rust cases (three original boundary tests and one seed) produced
+102 lookups, 62 misses, 150 shared type probes and 19 exclusive
+accesses. Two three-arm tests and the Wasm replay matched. All ten
+targeted edits failed. The isolated World adapter passed the four
+cases with byte-identical logs and 19 broader tests with one ignore.
+The current receipt predates this extension.
+
+[observed] On 2f0700f0 the new resource guard paths passed seven
+three-arm tests. Wasm and the adapter matched all 1,014 observed
+clock, hook and resource operations. A sixth Rust probe unwound
+two nested readers and a writer and reacquired the same slot after
+each panic. All six cases passed through both the stock and replaced
+implementations. The new post-suite check also repeats the four
+capability cases against the joined archive.
+
+[observed] On 2f0700f0 the separate kmutate audit of
+capabilities.lsrk seeded 34 changes and the public replay and guard
+controls refused all 34, with zero timeouts.
+
+[observed] The first owning-row kmutate sweep crossed the Update 3
+rollout and exited 1. Of 262 edits, 243 failed tests, none timed out
+and 19 survived. Two new controls cover the physical stride, a missing
+page, one byte short of a second page, copying row 63, a shared Loose
+release, the second snapshot index, manual and automatic accounting,
+invalid edits on occupied short rows, a column overlapping the counters
+and a corrupt length that would read the next tag. All five tests
+passed on Update 3. All 19 surviving changes then failed tests when
+applied individually to the same input.
+
+[observed] The 2,000-entry Rust map and a 35-entry high-word seed
+matched the Wasm replay. The first fixed local placed a 344,048-byte
+frame on a 65,536-byte stack. The host now lends the 43,000 words
+to the K owner. The two shorter native parity cases passed, covering
+the seed, a zero-sized set and three callback failures. Twelve
+targeted changes each returned a mismatch on Wasm. A zero high word
+changed only the seed's first digest. The large three-arm test is
+still running and has no receipt yet.

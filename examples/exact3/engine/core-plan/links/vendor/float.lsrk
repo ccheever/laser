@@ -1,6 +1,0 @@
-@export_abi
-pub fn base_float(s: Slice[u8], single: bool, edit dst: Slice[u64]) -> u32:
-	if dst.len==0: return 5
-	let parsed=base_read_decimal(s:, single:)
-	if parsed.status==0: dst[0]=parsed.bits
-	return parsed.status

@@ -38,6 +38,10 @@ mod coverage {
     pub(crate) use super::{spans::Spans, SpanKeys};
 }
 fn main() {
+    reader::cases();
+    run_cases::cases();
+    engine_cases::cases();
+    lease::cases();
     notice::cases();
     reap::cases();
     marks::cases();
@@ -550,3 +554,7 @@ mod batch_cases {include!("batch.inc");}
 mod marks{include!("marks.inc");}
 mod reap{include!("reap.inc");}
 mod notice{include!("notice.inc");}
+mod lease{include!("lease.inc");}
+mod reader{include!("reader.inc");}
+mod run_cases { include!("run.inc"); }
+mod engine_cases{include!("engine_cases.inc");}

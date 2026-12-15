@@ -1,0 +1,15 @@
+@export_abi
+pub fn test_name_identity() -> bool:
+	facets no_gc, fuel
+	if gr_eq(a: b"aa",b: b"ab") or not gr_eq(a: b"ab",b: b"ab"): return false
+	if gr_utf8(b"\xff") or not gr_utf8(b"\xc3\xa9"): return false
+	var text: Arena[DoorChar]=arena_new(0)
+	if door_name(edit text:,data: b"\xff")!=0: return false
+	if door_name(edit text:,data: b"a")!=1: return false
+	if door_name(edit text:,data: b"ab")!=3: return false
+	if door_name(edit text:,data: b"ac")!=6: return false
+	if door_name(edit text:,data: b"ab")!=3: return false
+	if door_name(edit text:,data: b"\xc3\xa9")!=9: return false
+	if door_name(edit text:,data: b"\xc3\xa9")!=9: return false
+	if door_name(edit text:,data: b"")!=12: return false
+	return text.len==12

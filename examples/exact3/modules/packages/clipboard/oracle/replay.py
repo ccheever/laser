@@ -4,6 +4,89 @@ def literal(b):
     return 'b"'+''.join(chr(x) if 32<=x<127 and x not in (34,92) else '\\x%02x'%x for x in b)+'"'
 
 def case(op,args):
+    if op=="scenario":
+        text,html,destroyed=args
+        return f"""var tmp: FixedArray[u8, 256]=fixed_new()
+var link: FixedArray[u8, 128]=fixed_new()
+if clip_scenario(step: 0, edit dst: buf.as_mut_slice())!=2 or not buf.as_slice().eq_at(0, {literal(text)}): return false
+if clip_scenario(step: 1, edit dst: buf.as_mut_slice())!=1: return false
+if clip_scenario(step: 2, edit dst: tmp.as_mut_slice())!=3: return false
+var n: u32=0
+while n<256 and tmp[n]!=0: n+=1
+let r=clip_html(s: tmp.as_slice().take(n), edit dst: buf.as_mut_slice(), edit link: link.as_mut_slice())
+if r!={len(html)} or not buf.as_slice().eq_at(0, {literal(html)}): return false
+return (clip_scenario(step: 3, edit dst: buf.as_mut_slice())==4)=={boolean(destroyed)}"""
+    if op=="queue":
+        a,b,lease,pending,replace,cancelled,html,left,text=args
+        lines=['var ids: FixedArray[u64, 2]=fixed_new()']
+        def queue(enq,req,actual,want,gen,now,expect):
+            lines.append(f'if clip_queue(edit ids: ids.as_mut_slice(), enqueue: {boolean(enq)}, request: {req}, pending: true, actual: {actual}, expected: {want}, generation: {gen}, current: {now})!={expect}: return false')
+        queue(True,a,0,0,1,1,5<<32)
+        queue(True,b,0,0,1,1,(5<<32)+1)
+        queue(False,b,0,lease,1,1,0)
+        lines.append(f'if clip_count(ids.as_slice())!={pending}: return false')
+        queue(False,a,lease,lease,1,1+int(replace),(3 if cancelled else 4)<<32)
+        queue(False,b,lease+1,lease+1,1+int(replace),1+int(replace),(4<<32)+1)
+        lines.append(f'if clip_count(ids.as_slice())!={left}: return false')
+        lines.append(case('html',['<b onclick=x>b</b>',html,text]))
+        return '\n'.join(lines)
+    if op=="edge":
+        text,ok,read,html=args
+        assert text==read and html is None
+        return f"""var edge: FixedArray[u64, 5]=fixed_new()
+if clip_admit(op: 2, size: {len(text.encode())}, cap: 67108864, activation: false)!=1: return false
+return (clip_edge(edit edge: edge.as_mut_slice(), event: 2)==2)=={boolean(ok)} and edge[1]==2"""
+    if op in ("spill","retry"):
+        requests=[1,2,3,4,5,6,0]
+        lines=['var edge: FixedArray[u64, 5]=fixed_new()']
+        def effect(code,completion=0):
+            lines.append(f'if clip_spill(edit edge: edge.as_mut_slice(), completion: {completion})!={code}: return false')
+        if op=="retry":
+            failed,suffix,count=args
+            assert failed and count==1
+            effect(1);effect(11,2)
+            names=[suffix]
+        else:
+            a,b,expired,destroyed,error=args
+            assert expired==destroyed==1 and error=="SESSION_DESTROYED"
+            names=[a,b]
+        for name in names:
+            for req in requests: effect(req)
+            expected='exact-clipboard-same-'+name
+            lines.append(f'if clip_filename(tag: b"same", seq: edge[2], edit dst: buf.as_mut_slice())!={len(expected)} or not buf.as_slice().eq_at(0, {literal(expected)}): return false')
+        lines.append('if clip_edge(edit edge: edge.as_mut_slice(), event: 5)!=5: return false')
+        effect(10)
+        return '\n'.join(lines+['return true'])
+    if op=="initial":
+        s=args[0]
+        return f'return clip_initial(edit dst: buf.as_mut_slice())=={len(s)} and buf.as_slice().eq_at(0, {literal(s)})'
+    if op=="reduce":
+        name,text,values,status,clean,plain=args
+        steps=['var nums: FixedArray[u64, 512]=fixed_new()', 'var tmp: FixedArray[u8, 512]=fixed_new()', 'var alt: FixedArray[u8, 512]=fixed_new()', 'var sizes: FixedArray[u32, 2]=fixed_new()']
+        for i,n in enumerate(values or []): steps.append(f'nums[{i}]={n}')
+        steps.append(f'let tag=clip_op({literal(name)})')
+        steps.append(f'let action=clip_reduce(op: tag, text: {literal(text)}, array: {boolean(values is not None)}, numbers: nums.as_slice().take({len(values or [])}), edit scratch: tmp.as_mut_slice(), edit clean: buf.as_mut_slice(), edit plain: alt.as_mut_slice(), edit lengths: sizes.as_mut_slice())')
+        if status==3:
+            steps.append(f'if sizes[0]!={len(clean.encode())} or not buf.as_slice().eq_at(0, {literal(clean)}): return false')
+            steps.append(f'if sizes[1]!={len(plain.encode())} or not alt.as_slice().eq_at(0, {literal(plain)}): return false')
+        steps.append(f'if action!={status}: return false')
+        steps.append('var slots: FixedArray[u64, 5]=fixed_new()')
+        steps.append(f'let publish=clip_publish(action: action, request: 37, edit fields: slots.as_mut_slice())')
+        if not status: steps.append('return not publish')
+        else:
+            session,src,markup,result={1:(0,0,0,1),2:(1,1,0,0),3:(1,2,3,2),4:(1,0,0,0),5:(0,0,0,3),6:(0,0,0,4)}[status]
+            steps.append(f'return publish and slots[0]==37 and slots[1]=={session} and slots[2]=={src} and slots[3]=={markup} and slots[4]=={result}')
+        return '\n'.join(steps)
+    if op=="tracker":
+        steps=['var rows: FixedArray[u64, 16]=fixed_new()']
+        for action,time,key,before,after,removed in args[0]:
+            keys=b''.join(len(k).to_bytes(4,"little")+k.encode() for k in before)
+            if action==1: result=(3 if key in before else 2)<<32|after.index(key)
+            elif removed: result=4<<32|before.index(removed[0])
+            else: result=0
+            steps.append(f'if clip_tracker(edit rows: rows.as_mut_slice(), keys: {literal(keys)}, key: {literal(key)}, op: {action}, time: {time})!={result}: return false')
+            steps.append(f'if rows[0]!={len(after)}: return false')
+        return '\n'.join(steps+['return true'])
     if op=="writer":
         target,grant,opened,results=args
         lines=['var state: FixedArray[u64, 6]=fixed_new()',f'let opened=clip_writer_open(session: 1, generation: 2, tv: {boolean(target=="tvos")}, granted: {boolean(grant)}, edit state: state.as_mut_slice())']

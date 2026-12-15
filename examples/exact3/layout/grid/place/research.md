@@ -14,7 +14,7 @@ They compare the presence and value of both edges and in-flow start and
 span. Both equality mutations failed. The first paired run took about
 10 ms in Rust and 24 ms via K per 992,000 calls. The mixed process peaked
 at 2,240 KiB. No per-call allocation is needed in either arm. See
-[raw pairs](oracle/bench.csv). The adapter and compiler costs are combined.
+[raw pairs](../oracle/baselines/before-record-calls/place/oracle/bench.csv). The adapter and compiler costs are combined.
 
 ## Repeat
 
@@ -86,7 +86,7 @@ use the same K implementations as the joined owner. The Lean checker
 rejected a heap loop using heap.len/2 directly. Binding the end and
 child indices before the read resolved the cutpoint diagnostic.
 
-The [paired placement run](oracle/placement.csv) alternates the same
+The [paired placement run](../oracle/baselines/before-record-calls/place/oracle/placement.csv) alternates the same
 48-child tree with row and column flow, dense and sparse packing,
 mixed order, positioned children and coverage on both axes. Each arm
 includes the child walk, step loop, range and coverage reads and retirement.
@@ -97,7 +97,7 @@ median. Median process peak RSS over three launches per arm was 3,096,576
 bytes for Rust and 3,031,040 for K. The line-only microbenchmark changed
 by +142.25% over ten pairs. The shared machine and the cost of crossing
 the adapter at every step limit the interpretation. See the [raw memory
-measurements](oracle/placement.json). Keep the shipping Rust solver.
+measurements](../oracle/baselines/before-record-calls/place/oracle/placement.json). Keep the shipping Rust solver.
 
 ## Independent placement stress run
 
@@ -113,3 +113,11 @@ The [run](oracle/stress.json) matched through 478,914 charged steps with
 3,637 completed placements and 459 matching refusals. Constructor
 refusals contribute no steps. Every successfully constructed placement
 is retired on both paths.
+
+### Record-call compiler rerun
+
+On 2f0700f0 [the full phase](oracle/placement.csv) took 71.75% longer
+at the median of 15 pairs. Ranks 4 and 12 were +63.13% and +91.03%.
+Median peak RSS was 3,063,808 bytes for Rust and 3,031,040 for K.
+[Line placement](oracle/bench.csv) took 144.06% longer over ten pairs.
+The [stress run](oracle/stress.json) matched all 478,914 calls.

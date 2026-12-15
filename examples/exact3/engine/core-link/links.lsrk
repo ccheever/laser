@@ -1,0 +1,21 @@
+// Materialize the selected Rust path. Grid, row-only flex and button
+// support vary independently, except that the full combination is "all".
+@export_abi
+pub fn cl_layout_link(layout, flex, grid, columns, buttons, tier2: bool, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if not layout: return cp_display_append(edit dst:, pos: 0, s: b"None")
+	var p=cp_display_append(edit dst:, pos: 0, s: b"Some(exact_core_layout::driver_")
+	if flex and columns and grid and buttons:
+		p=cp_display_append(edit dst:, pos: p, s: b"all")
+	else:
+		if grid:
+			p=cp_display_append(edit dst:, pos: p, s: b"grid")
+			if flex: p=cp_display_append(edit dst:, pos: p, s: b"_")
+		if flex:
+			if columns: p=cp_display_append(edit dst:, pos: p, s: b"flex")
+			else: p=cp_display_append(edit dst:, pos: p, s: b"rows")
+		else if not grid:
+			p=cp_display_append(edit dst:, pos: p, s: b"block")
+		if buttons: p=cp_display_append(edit dst:, pos: p, s: b"_buttons")
+	if tier2: return cp_display_append(edit dst:, pos: p, s: b"_tier2)")
+	return cp_display_append(edit dst:, pos: p, s: b"_without_inline)")

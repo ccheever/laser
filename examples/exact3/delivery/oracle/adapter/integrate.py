@@ -3,10 +3,27 @@ from pathlib import Path
 from overlay import install
 
 
+def workspace_wrapper(work):
+    # Cargo cannot see the extra --extern injected by a wrapper. It does
+    # fingerprint the path of RUSTC_WORKSPACE_WRAPPER. Give each binding
+    # and projection a distinct identity even if the build cache is shared.
+    import hashlib,shutil
+    key=hashlib.sha256((work/"libdelivery_k.rlib").read_bytes())
+    for name in ("trust","delivery"):
+        for path in sorted((work/"overlay"/name/"src").rglob("*.rs")):
+            key.update(path.read_bytes())
+    source=Path(__file__).with_name("wrapper.py")
+    key.update(source.read_bytes())
+    wrapper=work/("wrapper_"+key.hexdigest()+".py")
+    shutil.copy(source,wrapper)
+    return str(wrapper)
+
+
 def tests(run,work,rust,modules):
     dst=work/"overlay"
     install(rust,dst)
-    from hits import bindings,compare
+    from hits import bindings,compare,MissingCall
+    os.environ["TMPDIR"]=str(Path(os.environ["TMPDIR"]).resolve())
     baseline=run("cargo","test","--offline","--locked","-p","exact-delivery","-p","exact-apple-delivery",
                "--","--nocapture",env=dict(os.environ,RUST_TEST_THREADS="3"),cwd=rust)
     (work/"baseline.log").write_text(baseline)
@@ -14,12 +31,51 @@ def tests(run,work,rust,modules):
     hits.mkdir(exist_ok=True)
     for old in hits.iterdir():
         old.unlink()
+    # Negative control. A complete stock run with no K at all must be rejected.
+    try:
+        compare(work,rust,baseline,baseline)
+    except MissingCall:
+        print("stock substitution rejected",flush=True)
+    else:
+        raise AssertionError("stock substitution accepted")
     code=bindings(work,modules)
     src=work/"delivery_k.rs"
     src.write_text(code)
     run("rustc","--edition=2021","--crate-type=rlib","-Lnative="+str(work),src,
         "-o",work/"libdelivery_k.rlib",cwd=rust)
-    env=dict(os.environ, DELIVERY_HITS=str(hits), RUSTC_WORKSPACE_WRAPPER=str(Path(__file__).parent/"wrapper.py"),
+    import json
+    # Harvest the two private reference bodies verbatim, omitting file setup.
+    lib=(rust/"delivery/src/lib.rs").read_text()
+    boot=(rust/"delivery/src/boot.rs").read_text()
+    start=lib.index("fn check_asset_path(")
+    flag=boot.index("Ok((bytes[..8] == id.0.to_le_bytes())")
+    path=work/"private_oracle.rs"
+    path.write_text(lib[start:lib.index("\n}",start)+2]+
+        "\nfn marker(bytes:[u8;17], id:BootId)->Result<Option<Option<u64>>> {\n"+
+        boot[flag:boot.index("\n    }",flag)]+"\n}\n")
+    # Exercise the actual admission adapter including refusal rendering.
+    source=Path(__file__).parent
+    evolution=(source/"evolution.rs").read_text()
+    packet=(source/"evolution_packet.rs").read_text()
+    with path.open("a") as out:
+        out.write("mod admission { use exact_delivery::{PlanFormatContract,PlanTableRequirements};\n")
+        out.write((source/"packet.rs").read_text())
+        out.write(packet[packet.index("fn contract("):])
+        out.write(evolution[evolution.index("pub fn check_plan_format_contract"):evolution.index("fn verdict(")])
+        out.write("}\n")
+    probe=work/"generated"
+    run("rustc","--edition=2021","-Cpanic=abort","-Copt-level=3",
+        "-Ldependency="+str(work/"deps"),"-Lnative="+str(work),
+        "--extern","exact_delivery="+str(work.parent/"release/libexact_delivery.rlib"),
+        "--extern","delivery_k="+str(work/"libdelivery_k.rlib"),
+        Path(__file__).with_name("generated.rs"),"-o",probe,cwd=rust,env=dict(os.environ,PRIVATE_ORACLE=str(path)))
+    counts,accepted=map(json.loads,run(probe).splitlines())
+    assert min(counts)>=1_000_000 and all(0<a<n for a,n in zip(accepted,counts[1:]))
+    generated=dict(zip(("encode_hex","decode_hex","validate_origin_url","validate_telemetry_tag_key",
+                        "check_asset_path","marker","directory_entry","check_plan_format_contract","receipt_length"),counts,strict=True))
+    accepted=dict(zip(list(generated)[1:-1],accepted,strict=True))
+    print("generated",generated,accepted,flush=True)
+    env=dict(os.environ, DELIVERY_HITS=str(hits), RUSTC_WORKSPACE_WRAPPER=workspace_wrapper(work),
              RUSTDOCFLAGS=f"-Ldependency={work} --extern delivery_k={work}/libdelivery_k.rlib", DELIVERY_LIB=str(work),RUST_TEST_THREADS="3")
     result=run("cargo","test","--offline","--locked","-p","exact-delivery","-p","exact-apple-delivery",
                "--","--nocapture",env=env,cwd=dst)
@@ -28,8 +84,8 @@ def tests(run,work,rust,modules):
     sums = re.findall(r"^test result: ok. (\d+) passed; 0 failed; (\d+) ignored; 0 measured; 0 filtered out;",result,re.M)
     counts=compare(work,rust,baseline,result)
     return dict(tests_by_file=counts,passed=sum(int(a) for a,b in sums), ignored=sum(int(b) for a,b in sums),
-                fixture_skips=3 if not env.get("EXACT_CLEAN_MACHINE_VECTORS") else 0,
-                overlay=True,crate_complete=False)
+                fixture_skips=counts["delivery/tests/clean_machine.rs"]["passed"] if not env.get("EXACT_CLEAN_MACHINE_VECTORS") else 0,
+                generated=generated,accepted=accepted,stock_substitution_rejected=True,overlay=True,crate_complete=False)
 
 
 def build_journeys(run,work,rust,release=False):
@@ -45,7 +101,7 @@ def build_journeys(run,work,rust,release=False):
         env=dict(os.environ)
         if release: env.update(CARGO_PROFILE_RELEASE_STRIP="none")
         if mode=="hybrid":
-            env.update(RUSTC_WORKSPACE_WRAPPER=str(Path(__file__).parent/"wrapper.py"),
+            env.update(RUSTC_WORKSPACE_WRAPPER=workspace_wrapper(work),
                        DELIVERY_LIB=str(work))
         log=run("cargo","build",*(["--release"] if release else []),"--offline","--locked","-p","exact-delivery","--example","journey",
                 "--message-format=json",env=env,cwd=dst)

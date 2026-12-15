@@ -126,6 +126,10 @@ fn id_tokens(edit m: Slice[u64], edit d: Slice[u8], edit outbuf: Slice[u8], reco
 	let second=id_opaque(src: random.tail(32).take(32), edit dst: refresh.as_mut_slice())
 	var seconds=m[7]
 	if (flags&32)!=0: seconds=0
+	// Host bit 13 reports Instant::checked_add failure on its clock.
+	if seconds!=0 and (seconds>=0x8000000000000000 or (flags&8192)!=0):
+		m[16]=5
+		return 0
 	var until: u64=0xffffffffffffffff
 	if seconds<=18446744073: until=id_until(now:, lifetime: seconds*1000000000)
 	if not id_insert(edit m:, edit d:, kind: 2, until:, key: access.as_slice(), client: b"", subject:, uri: b"", challenge: b""): return 0
@@ -261,6 +265,7 @@ pub fn id_respond(edit m: Slice[u64], edit d: Slice[u8], edit outbuf: Slice[u8],
 	if id_equal(s: method, value: b"GET") and id_equal(s: path, value: b"/fixture/log"): return as_i64(id_log(m:, edit outbuf:))
 	let count=id_route(edit m:, edit d:, edit outbuf:, edit saved:, cfg:, method:, path:, query: target.tail(start), bearer:, form:, random:, status:, body:, flags:, now:)
 	if m[16]==4: return -3
+	if m[16]==5: return -4
 	let longest=as_u64(cfg.len)+as_u64(target.len)*3+256
 	if longest>m[17]: m[17]=longest
 	if not direct:

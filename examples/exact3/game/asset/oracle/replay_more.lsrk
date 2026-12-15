@@ -322,6 +322,11 @@ fn ga_catalogue_edges() -> bool:
 	e[15]=1
 	e[16]=2
 	if ga_rect(b: rs.as_slice(), base: 0, available: 2, e: e.as_slice(), mode: 0, key: 2, seed: 0, edit r: r.as_mut_slice())!=0: return false
+	e[8]=8
+	if ga_rect(b: rs.as_slice(), base: 0, available: 2, e: e.as_slice(), mode: 0, key: 0, seed: 0, edit r: r.as_mut_slice())!=1 or r[5]!=0: return false
+	e[8]=9
+	if ga_rect(b: rs.as_slice(), base: 0, available: 2, e: e.as_slice(), mode: 0, key: 0, seed: 0, edit r: r.as_mut_slice())!=0: return false
+	e[8]=0
 	e[7]=1
 	e[15]=0
 	rs[0]=7
@@ -329,6 +334,7 @@ fn ga_catalogue_edges() -> bool:
 	if ga_rect(b: rs.as_slice(), base: 0, available: 2, e: e.as_slice(), mode: 1, key: 9, seed: 0, edit r: r.as_mut_slice())!=1 or r[0]!=9: return false
 	if ga_rect(b: rs.as_slice(), base: 0, available: 2, e: e.as_slice(), mode: 2, key: 2147483657, seed: 0, edit r: r.as_mut_slice())!=1 or r[0]!=9: return false
 	if ga_rect(b: rs.as_slice(), base: 0, available: 1, e: e.as_slice(), mode: 0, key: 1, seed: 3, edit r: r.as_mut_slice())!=2: return false
+	if ga_rect(b: rs.as_slice(), base: 0, available: 1, e: e.as_slice(), mode: 0, key: 1, seed: 0, edit r: r.as_mut_slice())!=0: return false
 	var keys: FixedArray[u64,3]=fixed_new()
 	if ga_insert(edit keys: keys.as_mut_slice(), n: 0, key: 5)!=1: return false
 	if ga_insert(edit keys: keys.as_mut_slice(), n: 1, key: 6)!=2 or keys[1]!=6: return false
@@ -336,10 +342,14 @@ fn ga_catalogue_edges() -> bool:
 	if ga_variant_error(b: rs.as_slice(), start: 0, p: 24)!=831: return false
 	var info: FixedArray[u32,7]=fixed_new()
 	if ga_catalogue(b: b"", seed: 0, tail: false, edit info: info.as_mut_slice())!=820: return false
-	var buf: FixedArray[u8,29]=fixed_new()
+	var buf: FixedArray[u8,40]=fixed_new()
 	let empty=e.as_slice().take(0)
+	buf[28]=91
 	if ga_write_catalogue(layer: 0, near: 0, linear: 0, entries: empty, rects: r.as_slice().take(0), variants: empty, edit dst: buf.as_mut_slice())!=28: return false
+	if buf[28]!=91: return false
 	if ga_catalogue(b: buf.as_slice(), seed: 4, tail: false, edit info: info.as_mut_slice())!=0: return false
+	let _=ga_copy(edit dst: buf.as_mut_slice(), p: 28, src: b"EXCV1")
+	if ga_variants(b: buf.as_slice(), supported: 1, digest: true, edit dst: rs.as_mut_slice(), edit keys: keys.as_mut_slice(), edit count: r.as_mut_slice())!=825: return false
 	return ga_variants(b: buf.as_slice().take(28), supported: 1, digest: true, edit dst: rs.as_mut_slice(), edit keys: keys.as_mut_slice(), edit count: r.as_mut_slice())==0
 
 fn ga_row_edges() -> bool:
@@ -396,7 +406,10 @@ fn ga_record_edges() -> bool:
 	var encoded: FixedArray[u8,37]=fixed_new()
 	if ga_write_picture(w: 1, h: 1, sampling: 0, border: 0, form: 0, a: 1, rows: 1, rects: info.as_slice().take(0), src: pixels.as_slice().take(4), edit dst: encoded.as_mut_slice().take_mut(36))!=37 or encoded[0]!=0: return false
 	if ga_write_picture(w: 1, h: 1, sampling: 0, border: 0, form: 0, a: 1, rows: 1, rects: info.as_slice().take(0), src: pixels.as_slice().take(4), edit dst: encoded.as_mut_slice())!=37 or encoded[0]!=69: return false
+	if ga_write_sound(rate: 0, channels: 1, packed: 0, src: b"ab", edit dst: encoded.as_mut_slice())!=825: return false
+	if ga_write_sound(rate: 1, channels: 1, packed: 0, src: b"", edit dst: encoded.as_mut_slice())!=825: return false
 	var colours: FixedArray[u32,257]=fixed_new()
+	if ga_palette(src: b"abcdabcdwxyzabcd", edit colours: colours.as_mut_slice())!=2: return false
 	var data: FixedArray[u8,1028]=fixed_new()
 	for i in 0..<257:
 		let _=ga_put(edit b: data.as_mut_slice(), p: i*4, v: i+1)

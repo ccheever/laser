@@ -52,6 +52,10 @@ fn main() {
         }
         count
     };
+    let settings=|direction|Settings {width:LayoutUnit::from_f64(320.,Rounding::Trunc).unwrap(),direction,..Default::default()};
+    let make=|items:&Items,direction|Prepared::new(items,&styles,settings(direction),&mut DeterministicShaper::default()).unwrap();
+    let prepared:Vec<_>=inputs.iter().map(|(items,direction)|make(items,*direction)).collect();
+    let offer=exact_text::lines::LineOffer::width(prepared[0].settings.width);
     if let Some(path) = std::env::args().nth(1) {
         let mut flow = std::io::BufWriter::new(std::fs::File::create(format!("{path}.flow")).unwrap());
         for ((items, _), dirty) in inputs.iter().zip(&decorated) {
@@ -60,6 +64,18 @@ fn main() {
             writeln!(flow, "{:?}", Items::plain(dirty).items()).unwrap();
         }
         flow.flush().unwrap();
+        let mut detail=std::io::BufWriter::new(std::fs::File::create(format!("{path}.detail")).unwrap());
+        let mut sh=DeterministicShaper::default();
+        for p in &prepared {
+            let b=exact_text::bidi::resolve(&p.flow.text,Some(p.bidi.base));
+            let items=exact_text::itemize::itemize(&p.flow,&styles,&p.bidi,&mut sh).unwrap();
+            let min=p.min_content_width(&mut sh);
+            let metrics=p.measure_block(offer,Some(&mut sh));
+            writeln!(detail,"{:?}",(b,items,&p.breaks,p.estimated_bytes(),min,metrics)).unwrap();
+        }
+        let edits=edit_trace();
+        writeln!(detail,"{:?}",(edits.text(),edits.epoch(),edits.lines())).unwrap();
+        detail.flush().unwrap();
         let mut file = std::io::BufWriter::new(std::fs::File::create(path).unwrap());
         println!("{}", execute(Some(&mut file)));
         file.flush().unwrap();
@@ -75,7 +91,7 @@ fn main() {
         start.elapsed().as_nanos()
     };
     println!(
-        "{result} {} {} {} {} {} {}",
+        "{result} {} {} {} {} {} {} {} {} {} {} {} {} {}",
         cancellation(2048, 0),
         cancellation(8192, 33),
         cancellation(65536, 257),
@@ -87,7 +103,26 @@ fn main() {
         }),
         section(|| for input in &decorated {
             black_box(Items::plain(black_box(input)));
-        })
+        }),
+        section(|| for p in &prepared {
+            black_box(exact_text::bidi::resolve(black_box(&p.flow.text),Some(p.bidi.base)));
+        }),
+        section(|| for p in &prepared {
+            black_box(exact_text::itemize::itemize(black_box(&p.flow),&styles,&p.bidi,&mut DeterministicShaper::default()).unwrap());
+        }),
+        section(|| for (items,direction) in &inputs {
+            black_box(make(black_box(items),*direction));
+        }),
+        section(|| for p in &prepared {
+            black_box(black_box(p).layout(&mut DeterministicShaper::default(),None));
+        }),
+        section(|| for p in &prepared {
+            black_box(black_box(p).min_content_width(&mut DeterministicShaper::default()));
+        }),
+        section(|| for p in &prepared {
+            black_box(black_box(p).measure_block(offer,Some(&mut DeterministicShaper::default())));
+        }),
+        section(|| { black_box(edit_trace()); })
     );
 }
 
@@ -142,4 +177,28 @@ fn section(task: impl Fn()) -> usize {
         for _ in 0..4 { task(); }
         start.elapsed().as_nanos() as usize
     }
+}
+
+// Build the same styled source, then edit both ends and the middle.
+// All source offsets are valid UTF-8 boundaries on this ASCII fixture.
+fn edit_trace() -> exact_text::edit::ParagraphState {
+    use exact_text::edit::{EditReceipt,ParagraphState};
+    let text="green blue red blue ".repeat(8);
+    let mut items=Items::default();
+    for (i,part) in text.as_bytes().chunks(10).enumerate(){
+        items.push_text(std::str::from_utf8(part).unwrap(),i*10,i%2);
+    }
+    let mut shaper=DeterministicShaper {em: 10.};
+    let styles=vec![TextStyle::default();2];
+    let settings=Settings{width:LayoutUnit::from_raw(8192),..Settings::default()};
+    let mut state=ParagraphState::with_items(text,&items,styles,settings,Epoch(0),&mut shaper,None).unwrap();
+    for i in 1..=32 {
+        let len=state.text().len();
+        let (range,s)=match i%4 {
+            0=>(0..1,"G"),1=>(len..len,"red "),2=>(len/2..len/2+2,"ix"),_=>(len-4..len,"")
+        };
+        let change=EditReceipt{range,new_text:s.into(),epoch:Epoch(i)};
+        black_box(state.apply(change,&mut shaper,None).unwrap());
+    }
+    state
 }

@@ -2,8 +2,13 @@ use super::viewport::{view, Viewport, FIELDS};
 use exact_plan::{Code, HandlersId, Opcode, Plan};
 include!("read_wire.rs");
 
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct Reads(Vec<u8>);
+impl Default for Reads {
+    fn default() -> Self {
+        Self(super::call(super::pa_reads, 2, &[]))
+    }
+}
 
 // Preserve derived trait behavior at the Rust boundary. Comparing raw
 // comparison bytes would distinguish negative zero from positive zero.
@@ -29,7 +34,7 @@ mod presentation {
                 0 => None,
                 1 => {
                     let mut items = Vec::new();
-                    while pairs.first() == Some(&(i as u8)) {
+                    while pairs.first() == Some(&(u8::try_from(i).unwrap())) {
                         let c = comparison(&mut pairs);
                         items.push((c.op, c.constant));
                     }

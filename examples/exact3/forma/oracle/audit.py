@@ -14,7 +14,7 @@ def digest():
     paths = modules + [Path("types.lsrk"), Path("oracle/production.py"),
                        Path("oracle/design.py"), Path("oracle/mutate.py")]
     paths += sorted(Path("oracle").glob("*.lsrk")) + sorted(Path("oracle").glob("*.txt"))
-    paths += sorted(Path("vendor/base").glob("*.lsrk"))
+    paths += sorted(Path("vendor/base").rglob("*.lsrk"))
     h = hashlib.sha256()
     for p in paths:
         h.update(str(p).encode() + b"\0" + hashlib.sha256(p.read_bytes()).digest())
@@ -37,10 +37,13 @@ def collect(directory):
             row.pop("seconds")
             outcomes.append(row)
             if row["result"] == "timeout":
-                # The end-of-input mutant enters an empty loop forever.
-                # All other timeouts need separate investigation.
-                assert (src.name, row["source"].strip(), row["was"], row["became"]) == (
-                    "fmt.lsrk", "while at<src.len:", "<", "<="), row
+                # Removing the skip in forma_words repeats the same space.
+                # The formatter mutant loops at EOF. No other timeouts
+                # have been diagnosed.
+                assert (src.name, row["source"].strip(), row["was"], row["became"]) in {
+                    ("fmt.lsrk", "while at<src.len:", "<", "<="),
+                    ("lex.lsrk", "if s[at]==32:", "s[at]==32", "false"),
+                }, row
             if row["result"] == "SURVIVED":
                 survivors[(row["file"], row["line"], row["was"], row["became"])] += 1
         summary[str(src)] = dict(seeded=40, refused=counts["refused"], equivalent=counts["SURVIVED"], timeout=counts["timeout"])

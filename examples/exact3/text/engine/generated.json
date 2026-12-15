@@ -1,0 +1,20 @@
+{
+  "ok": true,
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "sha256": "71ab860e973ce76ff81053f1f5eb3da394de390b9f2da98e6938ab8a41ecbd56",
+  "commands": [
+    "rustc --version",
+    "(cd $TMPDIR/generated_stock && cargo build --release --offline --locked -p exact-text -p exact-layout -p exact-text-tables --message-format=json)",
+    "$LASER build engine.lsrk --lean --target=native64 --release --emit-abi generated_abi",
+    "clang -std=c11 -O3 -ffp-contract=off -c generated_abi/engine.c -o generated.o",
+    "llvm-ar rcsD libgenerated.a generated.o",
+    "rustc --crate-type=rlib --crate-name engine_k --edition=2021 -O -L native=. -l static=generated generated_abi/engine.rs -o libgenerated.rlib",
+    "rustc --edition=2021 -O -C panic=abort -C lto=thin -C codegen-units=1 -L dependency=$TMPDIR/target/release -L dependency=$TMPDIR/target/release/build/exact-layout/117d58a1bd606e96/out -L dependency=$TMPDIR/target/release/build/exact-layout-unit/8115c832df757362/out -L dependency=$TMPDIR/target/release/build/exact-text/c959bc5f2a5b9ded/out -L dependency=$TMPDIR/target/release/build/exact-text-tables/0e2e626bbb585e59/out -L dependency=$TMPDIR/target/release/build/foldhash/e6c3994fefb0873d/out -L dependency=$TMPDIR/target/release/build/hashbrown/f1900028538c59f7/out --extern engine_k=libgenerated.rlib --extern exact_text=$TMPDIR/target/release/libexact_text.rlib --cfg generated --extern exact_text_tables=$TMPDIR/target/release/libexact_text_tables.rlib $ENGINE/oracle/record.rs -o generated_cases",
+    "./generated_cases"
+  ],
+  "seed": 1403501953,
+  "valid": 1000137,
+  "invalid": 31378
+}

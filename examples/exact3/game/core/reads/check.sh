@@ -3,13 +3,19 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd -P)
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
 case ${1:-check} in
-    check|bench) export RUST_TREE="$(realpath "${RUST_TREE:?}")" ;;
+    check|bench) RUST_TREE=$(cd "${RUST_TREE:?}" && pwd -P)
+        export RUST_TREE ;;
     build) ;;
     *) echo "usage: ./check.sh [build|bench]" >&2; exit 2 ;;
 esac
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
-export CARGO_TARGET_DIR="$(realpath "$CARGO_TARGET_DIR")" LASER_CACHE_DIR="$(realpath "$LASER_CACHE_DIR")"
-export TMPDIR=$(mktemp -d "$CARGO_TARGET_DIR/reads.XXXXXXXX")
+CARGO_TARGET_DIR=$(cd "$CARGO_TARGET_DIR" && pwd -P)
+LASER_CACHE_DIR=$(cd "$LASER_CACHE_DIR" && pwd -P)
+LASER=$(command -v "$LASER")
+LASER_LEAN_CHECK=$(command -v "$LASER_LEAN_CHECK")
+export CARGO_TARGET_DIR LASER_CACHE_DIR LASER LASER_LEAN_CHECK
+TMPDIR=$(mktemp -d "$CARGO_TARGET_DIR/reads.XXXXXXXX")
+export TMPDIR
 cd "$TMPDIR"
 echo "Read check in $PWD"
 exec python3 -B "$here/oracle/run.py" "${1:-check}"

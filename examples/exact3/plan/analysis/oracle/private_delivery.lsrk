@@ -1,0 +1,12 @@
+pub fn test_pa_delivery_members() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8, 30]=fixed_new()
+	var w: FixedArray[u32, 1]=fixed_new()
+	if pa_delimiter(s: b"\"a,b\",", at: 0)!=5: return false
+	let m=pa_member(s: b"{\"a\"!0}", key: b"a", strict: true)
+	if m.count!=0: return false
+	if pa_executors(s: b"x]", edit d: d.as_mut_slice(), pos: 0)!=0: return false
+	if pa_executors(s: b"[ ", edit d: d.as_mut_slice(), pos: 0)!=0: return false
+	d[0]=42
+	if pa_delivery(op: 3, s: b"", edit d: d.as_mut_slice(), edit w: w.as_mut_slice())!=PA_FULL: return false
+	return d[0]==0
