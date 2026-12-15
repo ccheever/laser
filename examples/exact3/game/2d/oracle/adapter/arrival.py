@@ -11,7 +11,7 @@ def arrival(run,work,overlay,native):
     probe.write_text(f'extern crate {native} as k;\nconst DIGEST:u64={digest};\n'+'''#[path="../examples/picture_wait_wasm.rs"]
 mod example;
 #[test]
-fn arrival() { assert_eq!(example::picture_arrived(),1); }
+fn arrival() { let expected=example::picture_arrived(); assert_eq!(expected,1); assert_eq!(picture::run(),expected); }
 #[test]
 fn hash_line() {
     let mut bytes=[0;19];
@@ -28,6 +28,7 @@ fn hash_export() {
 ''')
     pages=Path(__file__).with_name('pages.rs').read_text()
     with probe.open('a') as f: f.write('#[path="."] mod pages {\n'+pages+'\n}\n')
+    with probe.open('a') as f: f.write('mod picture {\n'+Path(__file__).with_name('picture.rs').read_text()+'\n}\n')
     results={}
     try:
         for waiting in [False,True]:
@@ -45,7 +46,7 @@ fn hash_export() {
             assert f'{3+pages.count("#[test]")} passed; 0 failed' in output
             visited=sorted({row.split('\t')[2] for path in trace.iterdir() for row in path.read_text().splitlines()})
             assert visited and ('g2_wait' in visited)==waiting and ('g2_arrived' in visited)==waiting,visited
-            assert {'g2_hash_line','g2_text_layout_hash','g2_text_layout_digest'} <= set(visited)
+            assert {'g2_picture_page','g2_picture_next','g2_picture_result','g2_hash_line','g2_text_layout_hash','g2_text_layout_digest'} <= set(visited)
             assert {'g2_packet_size','g2_frame_packet','g2_lantern','g2_layered','g2_particle_page'} <= set(visited)
             results[name]=visited
     finally:
