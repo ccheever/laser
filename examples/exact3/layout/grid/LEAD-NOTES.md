@@ -274,3 +274,21 @@ AspectRatio with both original f32 words. The Rust API does not expose
 either component. The bounded natural walk needs the live tree and row
 loans. The standalone fixture projection copies the entire tree and
 would defeat the live walk's work limit.
+
+## Integration at d45a2a5d3, next assignment
+
+All twelve published path sets remain fixed. The support directory was
+absent on the integration branch. The lead reserved it at 00835e5b2 for
+lane_updates, patch, simple and frame. Keep GdPlacedGridItem, GdColPlace,
+GdChildFragments and GdPrebuilt unchanged.
+
+## tracks
+
+The request and spread protocols are unchanged. No new schema request.
+The root compares all 7,543 results after staging the missing 63 inputs.
+
+## sizing
+
+The five production paths still use the shared track math. No layout
+changes requested. The latest joined overlay passes 65 grid tests and
+192 enabled block tests.
