@@ -1,10 +1,3 @@
-record srPage:
-	key: u32
-	n: u32
-	at: u32
-	size: u32
-	info: u32
-
 // Breadth first. Each frontier must tile the region below its parents.
 fn sr_index(b: Arena[u8], base, footer, index, depth, root, longest: u32, empty, summed: bool, edit pages: Arena[srPage], edit begin: u32) -> u32:
 	facets no_gc, fuel

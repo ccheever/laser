@@ -19,26 +19,6 @@ const SR_INVALID: u32=22
 const SR_UNSUPPORTED: u32=65536
 const SR_BATCH: u32=4194304
 
-record srFile:
-	id: u32
-	base: u32
-	size: u32
-	kind: u32
-
-record srRow:
-	key: u32
-	n: u32
-	value: u32
-	size: u32
-	pointer: bool
-
-record srStore:
-	epoch: u64
-	last: u64
-	reserved: u32
-	runs: u32
-	logs: u32
-
 fn sr16(b: Arena[u8], p: u32) -> u32:
 	facets no_gc
 	return as_u32(b.at(p))|(as_u32(b.at(p+1))<<8)

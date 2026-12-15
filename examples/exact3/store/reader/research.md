@@ -9,3 +9,9 @@ variants. The initial build refused function 29 and 32 cutpoints. Hoisting
 row lengths before the output loops let Lean verify 201/391 sites. The other
 190 keep runtime checks. Input is copied to K storage once. Gathering each
 record by appending bytes costs memory until the entire read ends.
+
+The replacement vector harvester records all sound reads, including damage
+rounds. The adapter substitutes only read in a disposable build. The
+unmodified reader tests and web dependent passed with this substitution.
+Private seeded readers and native entry points still use Rust in that run.
+This is evidence for read only. A 4 MiB CRC exceeds Pilot's fixed fuel.

@@ -37,30 +37,35 @@ pub fn expected(outcome:&Outcome)->(u32,Vec<u8>){
     (code,v)
 }
 pub fn read(files:&Files)->Outcome{
+    use std::{io::Write, sync::{Mutex,OnceLock},fs::File};
+    static STREAM:OnceLock<Mutex<File>>=OnceLock::new();
     let answer=crate::read(files);
     let (input,dir)=packed(files);
-    let (code,mut bytes)=expected(&answer);
-    bytes.push(0xbe);
-    let mut output=std::vec![0xbe;bytes.len()];
-    let got=kchecks::sr_read(&input,&dir,&mut output);
-    assert_eq!(got,Ok(code),"directory {dir:?}");
-    let difference=bytes.iter().zip(&output).position(|(a,b)|a!=b);
-    assert_eq!(difference,None,"directory {dir:?}");
+    let (code,bytes)=expected(&answer);
+    let mut dst=STREAM.get_or_init(||Mutex::new(File::create(std::env::var("VECTORS").unwrap()).unwrap())).lock().unwrap();
+    for word in [dir.len() as u32,input.len() as u32,code,bytes.len() as u32].into_iter().chain(dir){
+        dst.write_all(&word.to_le_bytes()).unwrap();
+    }
+    dst.write_all(&input).unwrap();
+    dst.write_all(&bytes).unwrap();
     answer
 }
 
 #[test]
 fn all_images(){
     for case in crate::cases_tests::cases().iter().chain(&crate::cases_tests::bounds()){
-        std::println!("checking {}",case.name);
-        let files=case.files();
-        assert_eq!(read(&files),case.want);
-        if let Outcome::Store(_)=case.want{
-            let (input,dir)=packed(&files);
-            let mut dst=[99;35];
-            assert_eq!(kchecks::sr_read(&input,&dir,&mut dst),Ok(21));
-            assert_eq!(dst,[99;35]);
+        assert_eq!(read(&case.files()),case.want);
+    }
+    let mut x=0x5154deadu32;
+    for n in [0,1,7,8,15,16,35,36,183,184,185,4095,4096,4097]{
+        for id in [0,1,2,u32::MAX] {
+            let mut bytes=std::vec![0;n];
+            read(&Files::from([(id,bytes.clone())]));
+            for v in &mut bytes {
+                x^=x<<13; x^=x>>17; x^=x<<5;
+                *v=x as u8;
+            }
+            read(&Files::from([(id,bytes)]));
         }
     }
-    std::println!("{} cases plus bounds",crate::cases_tests::cases().len());
 }

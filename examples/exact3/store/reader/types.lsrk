@@ -1,0 +1,37 @@
+record srPage:
+	key: u32
+	n: u32
+	at: u32
+	size: u32
+	info: u32
+
+record srFile:
+	id: u32
+	base: u32
+	size: u32
+	kind: u32
+
+record srRow:
+	key: u32
+	n: u32
+	value: u32
+	size: u32
+	pointer: bool
+
+record srStore:
+	epoch: u64
+	last: u64
+	reserved: u32
+	runs: u32
+	logs: u32
+
+record srRecord:
+	num: u64
+	flushed: u64
+	before: u32
+	sum: u32
+	body: u32
+	size: u32
+	end: u32
+	padding: bool
+
