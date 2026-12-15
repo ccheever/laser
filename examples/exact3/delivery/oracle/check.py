@@ -3,7 +3,7 @@ import hashlib, json, os, platform, re, shlex, subprocess, sys
 
 root = Path.cwd()
 rust = Path(os.environ.get("RUST_TREE", ".")).resolve()
-work = Path(os.environ["CARGO_TARGET_DIR"]).resolve() / "delivery"
+work = Path(os.environ["CARGO_TARGET_DIR"]).resolve() / "delivery-check"
 work.mkdir(parents=True,exist_ok=True)
 laser = os.environ["LASER"]
 entry = sys.argv[1:]
@@ -12,7 +12,7 @@ if entry==["bench"]:
     work.mkdir(exist_ok=True)
 evidence = dict(host=platform.platform(), modules={}, setup=[], rung3={})
 commands = evidence["setup"]
-profile = Path(os.environ["CARGO_TARGET_DIR"]) / "release"
+profile = Path(os.environ["CARGO_TARGET_DIR"]).resolve() / "release"
 
 
 def run(*args, cwd=root, mutant=False, env=None):
@@ -52,7 +52,7 @@ def materialize(name,stem,text):
     if name in ("transfer","trust"):
         beam = run(laser,"lower-k",src)
         src=src.with_suffix(".lsr")
-        std=root.parents[2]/"std"
+        std=Path(os.environ["LASER_STD"]) if "LASER_STD" in os.environ else root.parents[2]/"std"
         src.write_text((std/"sha256.lsr").read_text()+"\n"+((std/"utf8.lsr").read_text() if name=="trust" else "")+"\n"+beam)
     return src
 
@@ -143,7 +143,7 @@ for old in deps.iterdir():
     old.unlink()
 for msg in map(json.loads, artifacts.splitlines()):
     for path in msg.get("filenames", []):
-        if path.endswith((".rlib", ".so")):
+        if path.endswith((".rlib", ".so", ".dylib")):
             (deps / Path(path).name).symlink_to(path)
 if entry == ["bench"]:
     sys.path.insert(0,str(root / "oracle/adapter"))
@@ -172,6 +172,17 @@ else:
           ("--extern",lib+"="+str(next(deps.glob("lib"+lib+"-*.rlib"))))]
     compile_rs("vectors",*libs,env=dict(os.environ,DIRECTORY=str(rust/"delivery/src/directory.rs"),MAX_BOOT=str(work/"max_boot.rs"),FAULT_CASES=str(work/"fault_cases.rs"),EVOLUTION_CASES=str(work / "evo.rs"),
                                        COMMON=str(rust / "delivery/tests/common/mod.rs")))
+    # Only a full check creates proof data. Retain the completed module
+    # run for diagnosing a failure in the later native integration.
+    stage=work/"modules.json"
+    def fingerprint():
+        digest=hashlib.sha256()
+        for path in sorted([*root.rglob("*.lsrk"), *Path("oracle").glob("*.rs"),
+                            *Path("oracle").glob("*.vectors"),Path("oracle/check.py"),
+                            Path("oracle/mutations.tsv"), Path("oracle/max_boot.py"),
+                            *work.glob("lib*.a"), *(work/(m+".rs") for m in modules)]):
+            digest.update(path.read_bytes())
+        return digest.hexdigest()
     if not entry:
         import multiprocessing
         def verify_module(name):
@@ -180,6 +191,14 @@ else:
         with multiprocessing.get_context("fork").Pool(2) as pool:
             checked=dict(pool.imap_unordered(verify_module, modules))
         evidence["modules"]={name:checked[name] for name in modules}
+        stage.write_text(json.dumps(dict(fingerprint=fingerprint(), evidence=evidence)))
+    elif entry==["resume"]:
+        saved=json.loads(stage.read_text())
+        assert saved["fingerprint"]==fingerprint()
+        for k in ("compiler_pin","rust_pin","rustc","host"):
+            assert evidence[k]==saved["evidence"][k]
+        evidence=saved["evidence"]
+        entry=[]
     elif entry!=["integrate"]:
         for name in entry:
             check(name,modules[name])
@@ -198,4 +217,5 @@ else:
             evidence["rung3"]["journey"]={"not_run":"Linux strace injection"}
     assert evidence["compiler_pin"] == compiler_pin()
     if not entry:
+        assert fingerprint()==json.loads(stage.read_text())["fingerprint"]
         Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
