@@ -46,3 +46,12 @@ for kind,group,hits,args in [(0,'within','found','q.center,Vec3::ZERO,Some(q.rad
     method=['within','in_box','nearest','ray','ray_first'][kind]
     after('dense',f'view.{method}_each(&{group}, &mut {hits});',
           f'for (q,r) in {group}.iter().zip(&{hits}){{capture::request({kind},{args},&Made::ALL,r.as_slice());}}')
+# Record the grid width with each extreme request, including panicking calls.
+p=dst/'spatial/extremes.rs'
+s=p.read_text()
+a=s.index('fn nearest_overflow(')
+b=s.index('let mut sim = bare::<Tiny>',a)
+c=s.index('fn refusals(',b)
+def observe(body,grid):
+    return body.replace('spatial::of(w).',f'capture::Narrow(spatial::of(w),{grid}::CELL).')
+p.write_text(s[:a]+observe(s[a:b],'Two')+observe(s[b:c],'Tiny')+s[c:])
