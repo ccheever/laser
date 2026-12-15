@@ -1,0 +1,8 @@
+@export_abi
+pub fn test_ibx_register_listener() -> bool:
+	if ibx_receiver(group: 0,bits: 0) or ibx_receiver(group: 4,bits: 0) or ibx_receiver(group: 4,bits: 4611686018427387904): return false
+	if ibx_registration(size: 999999,searched: false,found: true)!=1: return false
+	if ibx_registration(size: 1000000,searched: true,found: true)!=0: return false
+	if ibx_registration(size: 1000001,searched: false,found: false)!=0: return false
+	if ibx_registration(size: 0,searched: true,found: true)!=2: return false
+	return ibx_registration(size: 3,searched: true,found: false)==3

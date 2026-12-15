@@ -92,6 +92,10 @@ def replace_bodies(stem):
 def extra_harvest(names):
     for name in names:
         extra = Path('oracle',name+'.rs').read_text()
+        if name=='bindings':
+            with (src/'web_events.rs').open('a') as f:
+                print('#[cfg(test)] mod bindings_harvest {',extra,'}',file=f)
+            continue
         if name=='telemetry':
             with (src/'lib.rs').open('a') as f:
                 print('#[cfg(test)] mod meter_harvest {',extra,'}',file=f)
@@ -293,6 +297,7 @@ def dispatch():
          'let digits=crate::k::ibx_fraction(n.to_bits()).unwrap(); if digits==256 {'),
         ('Ok(Some(n as u8))','Ok(Some(u8::try_from(digits).expect("validated fraction digits")))')])
     replace_bodies('web_events')
+    event_receivers()
     with (src/'web_events.rs').open('a') as f:
         print(Path('oracle/adapter/visit.rs').read_text(),file=f)
     change('web_events',[
@@ -405,6 +410,12 @@ pub(crate) fn ibx_has_location(name: &str) -> bool {
     find_header(&[(name.into(),String::new())], "location").is_some()
 }
 """,file=f)
+    with (src/'web_events.rs').open('a') as f:
+        predicate = "kinds.iter().any(|&kind| f64::from(kind) == k)"
+        assert predicate in (src/'web_events.rs').read_text()
+        print("#[cfg(test)] pub(crate) fn ibx_stock_receiver(group:u32,k:f64)->bool {",
+              "let kinds:&[i32]=match group {1=>&[KIND_TARGET,KIND_SIGNAL],2=>&[KIND_SIGNAL],3=>&[KIND_CONTROLLER],_=>unreachable!()};",
+              predicate, "}",file=f)
     wire=Path('oracle/adapter/wire.rs').read_text().split('\nfn charge(')[0]
     wire+=Path('oracle/adapter/read_helper.rs').read_text().split("impl PlanBytesReader")[0]
     typed=Path('oracle/adapter/typed.rs').read_text().replace('fn validate_plan_args_bytes()', 'fn validate_plan_args_bytes(bytes: &[u8],plan: &Plan,params: &[TypesId]) -> Result<(),RuntimeFault>')
@@ -418,6 +429,7 @@ pub(crate) fn ibx_has_location(name: &str) -> bool {
         print('mod projection {use super::*;',projections,'}',file=f)
         print(Path("oracle/reader.rs").read_text().split("use super::*;")[0],
               Path("oracle/generated_reader.rs").read_text(),file=f)
+        print(Path("oracle/generated_numeric.rs").read_text(),file=f)
         print(Path("oracle/generated.rs").read_text(), Path("oracle/generated_names.rs").read_text(),'}',file=f)
 
 
@@ -495,3 +507,19 @@ def budget_storage():
         (".entry(family.to_string())\n                        .or_default()", ".account(family)"),
         (".entry((principal.to_string(), family.to_string()))\n                            .or_default()",
          ".account(principal).account(family)")])
+
+
+def event_receivers():
+    change('web_events',[
+        ('kinds: &[i32], what: &str','group: u32, what: &str'),
+        ('&[KIND_TARGET, KIND_SIGNAL], "EventTarget"', '1, "EventTarget"'),
+        ('&[KIND_SIGNAL], "AbortSignal"', '2, "AbortSignal"'),
+        ('&[KIND_CONTROLLER], "AbortController"', '3, "AbortController"'),
+        ('kinds.iter().any(|&kind| f64::from(kind) == k)',
+         'crate::k::ibx_receiver(group,k.to_bits()).unwrap()'),
+        ('if stored_array_len(vm, list) >= 1_000_000 {',
+         '''let size=stored_array_len(vm,list) as u64;
+    if crate::k::ibx_registration(size,false,false).unwrap()==0 {'''),
+        ('if find_listener(vm, list, &ev_type, vm.root_at(r_a1))?.is_some() {',
+         '''let duplicate=find_listener(vm, list, &ev_type, vm.root_at(r_a1))?.is_some();
+    if crate::k::ibx_registration(size,true,duplicate).unwrap()==2 {''')])

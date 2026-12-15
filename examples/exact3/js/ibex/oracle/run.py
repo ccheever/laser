@@ -179,7 +179,7 @@ def generated():
     compared = {name:dict(success=int(ok),refused=int(err)) for name,ok,err in observations}
     assert set(compared)=={"message","reply_fault","latin1","utf16","list","typed","origin","section_end",
                              "sensitive","app_source","signature","local_op","name_table","location",
-                             "read_byte","read_count","read_number","read_str","read_list","read_tag"}
+                             "read_byte","read_count","read_number","read_str","read_list","read_tag","receiver","fraction_digits"}
     assert all(sum(item.values())>=1_000_000 for item in compared.values())
     granted, denied = map(int, re.search(r"IBX_ORIGIN_GRANTS (\d+) (\d+)",log).groups())
     assert granted+denied==sum(compared["origin"].values())
@@ -190,6 +190,7 @@ def generated():
         grant_decisions=dict(granted=granted,denied=denied),
         header_refusals_before_k=int(re.search(r"IBX_HEADER_REFUSALS (\d+)",log)[1]),
         generator_sha256=sha(Path("oracle/generated.rs").read_bytes()),
+        numeric_generator_sha256=sha(Path("oracle/generated_numeric.rs").read_bytes()),
         reader_generator_sha256=sha(Path("oracle/generated_reader.rs").read_bytes()),
         name_generator_sha256=sha(Path("oracle/generated_names.rs").read_bytes()),
         local_generator_sha256=sha(Path("oracle/generated_local.rs").read_bytes()))
@@ -251,7 +252,7 @@ def integration():
 body = Path("strings.lsrk").read_text()
 combined = Path("vendor/base/text.lsrk").read_text()+body+Path("wire.lsrk").read_text()
 core=combined
-extra=["actor","lib","host","capsec","capsec_carriers","turn_host","runtime","carrier","local","intl","web_events","typed","response","origins","names","reader","telemetry"]
+extra=["actor","lib","host","capsec","capsec_carriers","turn_host","runtime","carrier","local","intl","web_events","typed","response","origins","names","reader","telemetry","bindings"]
 components = {name:Path(name+".lsrk").read_text() for name in extra}
 components["host"] = deps.crypto()+components["host"]
 components["origins"]=deps.origins()+components["origins"]

@@ -1,0 +1,18 @@
+// Receiver tests compare the numeric kind of a rooted VM object.
+// Group 1 accepts targets and signals, 2 only signals, 3 only controllers.
+@export_abi
+pub fn ibx_receiver(group: u32, bits: u64) -> bool:
+	let k=f64_from_bits(bits)
+	if group==1: return k==0.0 or k==1.0
+	if group==2: return k==1.0
+	if group==3: return k==2.0
+	return false
+
+// Stop before a duplicate search when the listener store is full.
+// Return 1 to search, 2 to ignore an existing callback, 3 to append.
+@export_abi
+pub fn ibx_registration(size: u64, searched, found: bool) -> u32:
+	if size>=1000000: return 0
+	if not searched: return 1
+	if found: return 2
+	return 3

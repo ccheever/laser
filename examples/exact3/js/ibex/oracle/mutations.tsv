@@ -137,3 +137,10 @@ telemetry	after.reused=0	after.reused=1
 telemetry	after.pumps=0	after.pumps=a
 telemetry	after.pumps=a	after.pumps=b
 telemetry	after.charged=b	after.charged=a
+bindings	k==0.0	k==2.0
+bindings	k==1.0	k==0.0
+bindings	group==2	group==3
+bindings	group==3	group==4
+bindings	size>=1000000	size>1000000
+bindings	not searched	searched
+bindings	if found	if not found
