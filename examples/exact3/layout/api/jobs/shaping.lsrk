@@ -340,3 +340,18 @@ fn la_job_key_fits(key: Slice[u64]) -> bool:
 	for i in 1..<11:
 		if key[i]>0xffffffff: return false
 	return key[8]<=255
+
+// Only the current job may publish another batch. Serials never wrap.
+// Older jobs keep their tickets in the directory for late replies, but
+// those replies must not decrement the current batch's outstanding count.
+fn la_job_ticket_batch(edit batch: Slice[u64], serial: u64, count: u32, publish: bool) -> bool:
+	if publish:
+		if count==0: return true
+		if batch[0]==serial and batch[1]!=0: return false
+		batch[0]=serial
+		batch[1]=as_u64(count)
+	else:
+		if batch[0]!=serial: return true
+		if batch[1]==0: return false
+		batch[1]=batch[1]-1
+	return true

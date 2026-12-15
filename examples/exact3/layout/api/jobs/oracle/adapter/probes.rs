@@ -112,10 +112,28 @@ mod jobs_audit {
             .unwrap();
         assert_eq!(j.with_lines(id, |lines| lines.len()), 1);
         j.arena().release_lines(id);
+        j.start_post(&mut w, vec![(n, input.clone())]);
+        assert_eq!(j.post(&mut w).unwrap().requests.len(), 1);
+        j.start_post(&mut w, vec![(n, input.clone())]);
+        let duplicate = catch_unwind(AssertUnwindSafe(|| j.post(&mut w)))
+            .err()
+            .unwrap();
+        let message = duplicate
+            .downcast_ref::<String>()
+            .map(String::as_str)
+            .or_else(|| duplicate.downcast_ref::<&str>().copied());
+        assert_eq!(
+            message,
+            Some("assertion failed: tables.pending.insert(job_id, self.tickets).is_none()")
+        );
         w.next_run = u32::MAX;
         j.start_post(&mut w, vec![(n, input)]);
-        let err = catch_unwind(AssertUnwindSafe(|| j.post(&mut w))).err().unwrap();
-        let message = err.downcast_ref::<String>().map(String::as_str)
+        let err = catch_unwind(AssertUnwindSafe(|| j.post(&mut w)))
+            .err()
+            .unwrap();
+        let message = err
+            .downcast_ref::<String>()
+            .map(String::as_str)
             .or_else(|| err.downcast_ref::<&str>().copied());
         assert_eq!(message, Some("job run index exhausted"));
         assert_eq!(w.next_run, u32::MAX);

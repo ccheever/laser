@@ -258,3 +258,16 @@ pub fn test_la_jobs_key_width() -> bool:
 		if la_job_key_fits(key.as_slice()): return false
 		key[i]=0
 	return true
+
+pub fn test_la_jobs_outstanding_batch() -> bool:
+	var b: FixedArray[u64, 2]=fixed_new()
+	if not la_job_ticket_batch(edit batch: b.as_mut_slice(), serial: 9, count: 2, publish: true): return false
+	if b[0]!=9 or b[1]!=2: return false
+	if not la_job_ticket_batch(edit batch: b.as_mut_slice(), serial: 9, count: 0, publish: true): return false
+	if la_job_ticket_batch(edit batch: b.as_mut_slice(), serial: 9, count: 1, publish: true) or b[1]!=2: return false
+	if not la_job_ticket_batch(edit batch: b.as_mut_slice(), serial: 9, count: 0, publish: false) or b[1]!=1: return false
+	if not la_job_ticket_batch(edit batch: b.as_mut_slice(), serial: 10, count: 1, publish: true): return false
+	if not la_job_ticket_batch(edit batch: b.as_mut_slice(), serial: 9, count: 0, publish: false) or b[1]!=1: return false
+	if not la_job_ticket_batch(edit batch: b.as_mut_slice(), serial: 10, count: 0, publish: false) or b[1]!=0: return false
+	if la_job_ticket_batch(edit batch: b.as_mut_slice(), serial: 10, count: 0, publish: false): return false
+	return la_job_ticket_batch(edit batch: b.as_mut_slice(), serial: 10, count: 1, publish: true) and b[1]==1

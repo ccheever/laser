@@ -337,3 +337,6 @@ pub fn la_jobs_pop(edit stack: Slice[u64], edit depth: Slice[u32]) -> u32:
 	let _=la_job_frame_pop(edit job: j, edit stack:, provisional: LaOptionalRevision(present: false, value: 0))
 	depth[0]=j.depth
 	return handle+1
+
+pub fn la_jobs_ticket_batch(edit batch: Slice[u64], serial: u64, count: u32, publish: bool) -> bool:
+	return la_job_ticket_batch(edit batch:, serial:, count:, publish:)
