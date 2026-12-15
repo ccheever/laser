@@ -1,5 +1,5 @@
-from "types.lsrk" import AppleLabel, AppleMetrics
-from "labels.lsrk" import apple_shared_label_insert, apple_shared_label_find
+from "types.lsrk" import AppleLabel, AppleMetrics, AppleMeasure, AppleSpan
+from "labels.lsrk" import apple_shared_label_insert, apple_shared_label_find, apple_shared_measure_append
 
 @export_abi
 pub fn test_apple_labels() -> bool:
@@ -54,3 +54,23 @@ pub fn test_apple_label_refusal() -> bool:
 	if data.len!=0 or tiny.len!=0 or answers.len!=0: return false
 	if apple_shared_label_insert(edit rows:, edit data:, edit answers: full, text: b"x", paragraph: 1, offer: 0, width: 0, answer: m): return false
 	return data.len==0 and rows.len==0 and full.len==0
+
+@export_abi
+pub fn test_apple_measure_slab() -> bool:
+	facets fuel
+	var req=AppleMeasure(callback: 9, runs: 0, count: 0, width_kind: 1, width: 0, height_kind: 2, height: 0, paragraph: 3)
+	var spans: Arena[AppleSpan]=arena_new(0)
+	var tiny: Arena[AppleSpan]=arena_new(1)
+	var bytes: Arena[u8]=arena_new(0)
+	var short: Arena[u8]=arena_new(2)
+	if apple_shared_measure_append(edit request: req, edit spans: tiny, edit bytes:, text: b"abc") or bytes.len!=0: return false
+	if apple_shared_measure_append(edit request: req, edit spans:, edit bytes: short, text: b"abc") or short.len!=0: return false
+	if not apple_shared_measure_append(edit request: req, edit spans:, edit bytes:, text: b"ab"): return false
+	if not apple_shared_measure_append(edit request: req, edit spans:, edit bytes:, text: b""): return false
+	if not apple_shared_measure_append(edit request: req, edit spans:, edit bytes:, text: b"c"): return false
+	if req.count!=3 or spans.len!=3 or bytes.len!=3 or bytes.at(2)!=99 or bytes.at(0)!=97: return false
+	if spans.at(1).start!=2 or spans.at(1).len!=0 or spans.at(2).start!=2 or spans.at(2).len!=1: return false
+	req.runs=1
+	if apple_shared_measure_append(edit request: req, edit spans:, edit bytes:, text: b""): return false
+	req.runs=4
+	return not apple_shared_measure_append(edit request: req, edit spans:, edit bytes:, text: b"")

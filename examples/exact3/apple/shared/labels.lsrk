@@ -1,4 +1,4 @@
-from "types.lsrk" import AppleLabel, AppleMetrics
+from "types.lsrk" import AppleLabel, AppleMetrics, AppleMeasure, AppleSpan
 
 // One of Labels' 128 buckets. The host hash selects a bucket only.
 // paragraph is an interned, equality-preserving key, never the hash.
@@ -53,4 +53,20 @@ pub fn apple_shared_label_insert(edit rows: Arena[AppleLabel], edit data: Arena[
 		rows[pos]=prior
 		pos-=1
 	rows[0]=AppleLabel(start:, len: text.len, paragraph:, offer:, width:, answer: slot)
+	return true
+
+// Each run owns a text span in the call's UTF-8 slab. Display styles
+// and the paragraph are borrowed from the scene for this call only.
+pub fn apple_shared_measure_append(edit request: AppleMeasure, edit spans: Arena[AppleSpan], edit bytes: Arena[u8], text: Slice[u8]) -> bool:
+	facets fuel
+	if request.runs>spans.len or request.count!=spans.len-request.runs: return false
+	let start=bytes.len
+	for i in 0..<text.len:
+		if not bytes.push(text[i]):
+			for j in start..<bytes.len: bytes.pop()
+			return false
+	if not spans.push(AppleSpan(start:, len: text.len)):
+		for j in start..<bytes.len: bytes.pop()
+		return false
+	request.count+=1
 	return true

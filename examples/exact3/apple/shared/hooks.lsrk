@@ -8,6 +8,10 @@ pub fn apple_shared_hook_clipboard() -> u32:
 	return 102
 pub fn apple_shared_hook_haptic() -> u32:
 	return 103
+pub fn apple_shared_hook_settle() -> u32:
+	return 104
+pub fn apple_shared_hook_row_pairs() -> u32:
+	return 105
 pub fn apple_shared_hook_reorder_visit() -> u32:
 	return 310
 pub fn apple_shared_hook_measure() -> u32:

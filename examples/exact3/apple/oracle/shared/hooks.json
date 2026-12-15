@@ -1,8 +1,8 @@
 {
   "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "inputs": {
-    "client.lsrk": "6f10481c7d0197267744301ea2dc448bd8fda7ae376483c71b74b39dbac22da3",
-    "hooks.lsrk": "a80582907ec7129018ca31ff766ac5bd52b9b03c4e6f0ddc5f2cc59e69428396",
+    "client.lsrk": "2ac5a3d9163379a669c5e8ea0a4509684d712f07926216b2e9fd8632e3a9df63",
+    "hooks.lsrk": "513a9ac67f5e6f6052993caa62d8f8f6c0b0483b461e519544caaa15cdbbe760",
     "mutant.py": "8a92726b777783623d053038f760fc86b2ba12c377cb3f8c08e1ac47d110cc26",
     "types.lsrk": "96f666f4c62673accb81910ef88f517fb07a6f63b431f5a3259ae024b58126f2",
     "wasm.js": "16dd439500bed4a81b1061b51a2fec6e62efc924f2a06e871f7c267366919684"
@@ -11,7 +11,7 @@
   "trials": [
     {
       "file": "hooks.lsrk",
-      "line": "29",
+      "line": "33",
       "class": "1",
       "was": "false",
       "became": "true",
@@ -21,7 +21,7 @@
     },
     {
       "file": "hooks.lsrk",
-      "line": "29",
+      "line": "33",
       "class": "1",
       "was": "or",
       "became": "and",
@@ -31,7 +31,7 @@
     },
     {
       "file": "hooks.lsrk",
-      "line": "29",
+      "line": "33",
       "class": "1",
       "was": "or",
       "became": "and",
@@ -41,7 +41,7 @@
     },
     {
       "file": "hooks.lsrk",
-      "line": "29",
+      "line": "33",
       "class": "1",
       "was": "==",
       "became": "!=",
@@ -51,7 +51,7 @@
     },
     {
       "file": "hooks.lsrk",
-      "line": "30",
+      "line": "34",
       "class": "1",
       "was": ">",
       "became": ">=",
@@ -61,7 +61,7 @@
     },
     {
       "file": "hooks.lsrk",
-      "line": "37",
+      "line": "41",
       "class": "1",
       "was": "pending.operation==0 or reply.operation!=pending.operation",
       "became": "true",
@@ -71,17 +71,17 @@
     },
     {
       "file": "hooks.lsrk",
-      "line": "37",
+      "line": "41",
       "class": "1",
       "was": "!=",
       "became": "==",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if pending.operation==0 or reply.operation!=pending.operation: return false"
     },
     {
       "file": "hooks.lsrk",
-      "line": "37",
+      "line": "41",
       "class": "1",
       "was": "false",
       "became": "true",
@@ -91,7 +91,7 @@
     },
     {
       "file": "hooks.lsrk",
-      "line": "38",
+      "line": "42",
       "class": "1",
       "was": "reply.session!=pending.session or reply.generation!=pending.generation",
       "became": "true",
@@ -101,17 +101,17 @@
     },
     {
       "file": "hooks.lsrk",
-      "line": "38",
+      "line": "42",
       "class": "1",
       "was": "!=",
       "became": "==",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if reply.session!=pending.session or reply.generation!=pending.generation: return false"
     },
     {
       "file": "hooks.lsrk",
-      "line": "39",
+      "line": "43",
       "class": "1",
       "was": "!=",
       "became": "==",
@@ -121,7 +121,7 @@
     },
     {
       "file": "hooks.lsrk",
-      "line": "44",
+      "line": "48",
       "class": "1",
       "was": "true",
       "became": "false",

@@ -24,6 +24,7 @@ to reconstruct a provider's value. Keep the provider's declaration.
 The CFPreferences objects, libc allocation effects, native callbacks,
 clock, OS thread scheduling and Swift source files remain host inputs.
 An Apple session owns the timing of each request and its result. The
-host owns the physical resources. The Swift source tests and the no_std
-runtime have no new cross-group type to import. See the lane's
+host owns the physical resources. Five files have no new Apple cross-group type to import. These are
+the Swift source and ASCII glyph tests, the isolated preference codec
+test, the Markdown editor binding and the no_std runtime. See the lane's
 BLOCKERS.md for their separate constraints.

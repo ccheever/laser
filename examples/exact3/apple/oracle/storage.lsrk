@@ -24,7 +24,7 @@ pub fn apple_trace_intent(url, target: Slice[u8], edit dst: Slice[u8]) -> u64:
 	facets fuel
 	var io=AppleWindowIo(url: 0, target: 0, navigation: 0, wake: 0)
 	var data: Arena[u8]=arena_new(0)
-	if not apple_shared_window_intent(edit io:, edit data:, url:, target:): return 18446744073709551615
+	if not apple_shared_window_intent(edit io:, edit data:, url:, target:, limit: 4294967295): return 18446744073709551615
 	if data.len>dst.len: return 18446744073709551615
 	let first=apple_shared_window_span(io:, target: false)
 	let second=apple_shared_window_span(io:, target: true)

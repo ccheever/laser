@@ -30,7 +30,9 @@ def inventory():
         assert len(names) == len(set(names))
         for name in names:
             counts[name].append(paths[path][1])
-    assert set(paths)-seen == {'apple/tests/source_contract.rs','apple/src/no_std_rt.rs'}
+    external = {'apple/tests/source_contract.rs','apple/src/no_std_rt.rs','apple/tests/ascii_measure.rs',
+                'apple/src/mac_markdown.rs','apple/src/settings/tests.rs'}
+    assert set(paths)-seen == external
     for s in seams:
         sizes = counts[s['seam']]
         assert (len(sizes), sum(sizes)) == (int(s['rows_waiting']), int(s['lines_waiting']))

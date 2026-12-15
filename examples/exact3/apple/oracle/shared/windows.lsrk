@@ -1,5 +1,5 @@
-from "types.lsrk" import AppleWindowIo, AppleSpan
-from "windows.lsrk" import apple_shared_window_intent, apple_shared_window_span, apple_shared_window_nav
+from "types.lsrk" import AppleWindowIo, AppleSpan, AppleApp
+from "windows.lsrk" import apple_shared_window_intent, apple_shared_window_span, apple_shared_window_nav, apple_shared_app_open, apple_shared_app_retain, apple_shared_app_release
 
 @export_abi
 pub fn test_apple_windows() -> bool:
@@ -7,16 +7,21 @@ pub fn test_apple_windows() -> bool:
 	var io=AppleWindowIo(url: 0, target: 0, navigation: 0, wake: 12)
 	var pair: Arena[u8]=arena_new(0)
 	var nav: Arena[u8]=arena_new(0)
-	if not apple_shared_window_intent(edit io:, edit data: pair, url: b"abc", target: b"de"): return false
+	if not apple_shared_window_intent(edit io:, edit data: pair, url: b"abc", target: b"de", limit: 4294967295): return false
+	if apple_shared_window_intent(edit io:, edit data: pair, url: b"abc", target: b"de", limit: 4): return false
+	if apple_shared_window_intent(edit io:, edit data: pair, url: b"abc", target: b"", limit: 2): return false
+	if not apple_shared_window_intent(edit io:, edit data: pair, url: b"abc", target: b"de", limit: 5): return false
+	if not apple_shared_window_intent(edit io:, edit data: pair, url: b"abc", target: b"", limit: 3): return false
+	if not apple_shared_window_intent(edit io:, edit data: pair, url: b"abc", target: b"de", limit: 5): return false
 	let url=apple_shared_window_span(io:, target: false)
 	let target=apple_shared_window_span(io:, target: true)
 	if url.start!=0 or url.len!=3 or target.start!=3 or target.len!=2: return false
 	if pair.len!=5 or pair.at(0)!=97 or pair.at(2)!=99 or pair.at(3)!=100 or pair.at(4)!=101: return false
 	if not apple_shared_window_nav(edit io:, edit data: nav, bytes: b"xy"): return false
 	if apple_shared_window_nav(edit io:, edit data: nav, bytes: b"") or io.navigation!=2 or nav.len!=2: return false
-	if not apple_shared_window_intent(edit io:, edit data: pair, url: b"z", target: b""): return false
+	if not apple_shared_window_intent(edit io:, edit data: pair, url: b"z", target: b"", limit: 4294967295): return false
 	if io.url!=1 or io.target!=0 or pair.len!=1 or pair.at(0)!=122 or nav.at(1)!=121: return false
-	if not apple_shared_window_intent(edit io:, edit data: pair, url: b"", target: b""): return false
+	if not apple_shared_window_intent(edit io:, edit data: pair, url: b"", target: b"", limit: 4294967295): return false
 	return pair.len==0 and io.url==0 and io.target==0 and io.wake==12 and io.navigation==2
 
 @export_abi
@@ -25,8 +30,28 @@ pub fn test_apple_windows_refusal() -> bool:
 	var io=AppleWindowIo(url: 0, target: 0, navigation: 0, wake: 0)
 	var buf: Arena[u8]=arena_new(64)
 	var huge: FixedArray[u8, 65]=fixed_new()
-	if not apple_shared_window_intent(edit io:, edit data: buf, url: b"a", target: b"b"): return false
-	if apple_shared_window_intent(edit io:, edit data: buf, url: b"c", target: huge.as_slice()): return false
+	if not apple_shared_window_intent(edit io:, edit data: buf, url: b"a", target: b"b", limit: 4294967295): return false
+	if apple_shared_window_intent(edit io:, edit data: buf, url: b"c", target: huge.as_slice(), limit: 4294967295): return false
 	if buf.len!=2 or buf.at(0)!=97 or buf.at(1)!=98 or io.url!=1 or io.target!=1: return false
 	var nav: Arena[u8]=arena_new(1)
 	return not apple_shared_window_nav(edit io:, edit data: nav, bytes: b"xy") and io.navigation==0 and nav.len==0
+
+@export_abi
+pub fn test_apple_window_app() -> bool:
+	var app=apple_shared_app_open(plan: 9, epoch: 7)
+	if app.plan!=9 or app.epoch!=7 or app.holds!=1 or app.windows!=0: return false
+	if apple_shared_app_release(edit app:, window: true)!=0: return false
+	if not apple_shared_app_retain(edit app:, window: false): return false
+	if not apple_shared_app_retain(edit app:, window: true) or app.windows!=1 or app.holds!=3: return false
+	if apple_shared_app_release(edit app:, window: false)!=1 or app.holds!=2: return false
+	if apple_shared_app_release(edit app:, window: false)!=1 or app.holds!=1: return false
+	if apple_shared_app_release(edit app:, window: false)!=0 or app.plan!=9: return false
+	if apple_shared_app_release(edit app:, window: true)!=2 or app.windows!=0 or app.plan!=0: return false
+	if apple_shared_app_release(edit app:, window: false)!=0 or apple_shared_app_retain(edit app:, window: false): return false
+	app.holds=4294967295
+	if apple_shared_app_retain(edit app:, window: true): return false
+	app.holds=4294967294
+	if not apple_shared_app_retain(edit app:, window: true) or app.holds!=4294967295: return false
+	app.holds=1
+	app.windows=2
+	return not apple_shared_app_retain(edit app:, window: true) and apple_shared_app_release(edit app:, window: true)==0
