@@ -519,7 +519,11 @@ pub fn test_svg_tree_edges() -> bool:
 	facets no_gc, fuel
 	if svg_node(tag: b"title",nested: true)!=0 or svg_node(tag: b"metadata",nested: true)!=0: return false
 	if svg_node(tag: b"desc",nested: true)!=0 or svg_node(tag: b"style",nested: true)!=0: return false
+	if svg_node(tag: b"unknown",nested: true)!=262 or svg_node(tag: b"glyph",nested: true)!=261: return false
 	if svg_conditional(24): return false
+	if not svg_conditional(7) or not svg_conditional(14) or not svg_conditional(23): return false
+	if not svg_conditional(27) or not svg_conditional(28) or not svg_conditional(30): return false
+	if not svg_conditional(31) or not svg_conditional(33) or not svg_conditional(34): return false
 	var rows: FixedArray[u32,36]=fixed_new()
 	var ops: FixedArray[u32,12]=fixed_new()
 	var dst: FixedArray[u8,32]=fixed_new()
@@ -551,7 +555,12 @@ pub fn test_svg_island_absence() -> bool:
 	if svg_islands(ops: ops.as_slice(),edit slots: slots.as_mut_slice()): return false
 	ops[2]=14
 	ops[5]=0
-	return not svg_islands(ops: ops.as_slice(),edit slots: slots.as_mut_slice())
+	if svg_islands(ops: ops.as_slice(),edit slots: slots.as_mut_slice()): return false
+	var empty: FixedArray[u64,8]=fixed_new()
+	ops[5]=1
+	if not svg_islands(ops: ops.as_slice(),edit slots: empty.as_mut_slice()): return false
+	ops[2]=33
+	return svg_islands(ops: ops.as_slice().take(3),edit slots: slots.as_mut_slice())
 
 @export_abi
 pub fn test_svg_css_edges() -> bool:
