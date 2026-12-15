@@ -1718,3 +1718,15 @@ with the middle half from −45.19% to −27.07%. Repeated Rust
 had a median of +7.99% with the middle half from −10.05% to
 +44.13%. These timings cover the roll loop. The noisy repeat
 limits comparisons across compiler revisions.
+
+[observed] On 335a4d45 Schema reached the Rust vector equality
+check and failed to compile its private wire fixture with
+LSR0102 unknown K function gd_traverse. Game Data at 8bb64ec04a
+introduced that entry with a caller-provided traversal stack.
+The [shared reader manifest](base/data.join) now includes the
+unchanged [traversal](vendor/game/data/traverse.lsrk) from that
+commit after Delivery's earlier shape operations. All 186 cases
+passed on three native arms. The regenerated source matched
+the repaired replay byte for byte. Wasm passed 186 cases with
+3,663/4,507 approvals and 844 residual, 391,137 module bytes.
+This helper belongs to the Game Data dependency.

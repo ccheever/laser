@@ -1542,3 +1542,28 @@ The 19:58 integrated run on 335a4d45 at 8400fc740e passed
 62 lead adapter omissions and 69 Delivery skips. That result
 predates the native page owner in 1654fdb3cb. The new World
 check is running at that revision.
+
+## 20:18 UTC merge at b6a8643bd7
+
+### Schema and Delivery
+
+No new shared requests. The Update 6 run starting at 874a07a84f
+passed Delivery with 60 tests, 129,318 folds, 63 rejected edits
+and 69 skipped calls rejected. Schema matched the Rust vectors,
+then failed at schema/oracle/check.py line 94.
+
+```text
+laser test replay.lsrk --target=native64
+[LSR0102] unknown K function `gd_traverse`
+```
+
+Game Data changed gd_field_bytes in 8bb64ec04a to use a caller
+stack. The shape snapshot supplied by base/data.join only had
+the older fixed-depth gd_skip. I added the upstream gd_traverse
+to the shared manifest immediately after the existing shape
+definitions. The failed replay with that one function added
+passed 186/186 on all three arms. Regenerating the replay from
+the updated manifest produced identical source. Keep using the
+shared manifest. If Delivery refreshes its shape snapshot to
+include gd_traverse, tell me so I can remove the additional
+provider in the same merge.

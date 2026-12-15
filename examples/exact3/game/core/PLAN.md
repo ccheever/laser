@@ -50,7 +50,10 @@ boundaries follow [PORTING](../../PORTING.md).
 The root check starts with [base/join](base/join) including types.lsrk
 and the vendored data files once. Append [base/data.join](base/data.join)
 for the shared reader, codec and shape operations used by Delivery,
-Schema, Events and Tree. Both manifests use paths relative to core.
+Schema, Events and Tree. This includes the caller-stack version
+of gd_traverse needed by Game Data's wire fixture. Its sibling
+gd_skip still uses Delivery's bounded stack. Both manifests use
+paths relative to core.
 Skip those exact paths when reading Delivery's standalone manifest.
 All other duplicates are errors. Append group libraries in GROUPS.tsv
 order, then test functions only in their own test builds. List production
