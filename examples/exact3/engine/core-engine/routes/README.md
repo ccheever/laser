@@ -34,3 +34,61 @@ dialog transfer. Clearing an open session drops both pending and flight data.
 
 Other module-visible functions are internal steps of these operations.
 Slot identity uses generation high. Option tags preserve visit zero.
+
+## Current boundary
+
+The eight files in join.list contain 685 lines of production K. The
+table above names the intended owner and each public method's entry
+point. The backing descriptors in types.lsrk are the lead's interface.
+The present ABI passes scalars and slices into the individual operations.
+All three production rows are partial.
+
+| File | Work executed in K | Work still executed or retained in Rust |
+|---|---|---|
+| covered.rs | Stable ordering, selection by outlet and modal group, tab interval, slot identity, cache layout, lookup, live versus published decision, movement and invalidation from the delta | Cell and Vec storage, construction of the live projection, traversal through reader and snapshot ancestors, the resolved SlotId set and miss handling |
+| routing.rs | Entry fields and push history, tab names, geometry, inspector pairing and placement, admission, diagnostic bytes, turn and fence decisions. The route and core-route K providers compute router changes, stack layout and canonical URLs. | Typed Entries map, inspector and queue payloads, thread-local diagnostic transport, session and journal calls, selected visit reads and publication. Rust serde_json transports Table, Router, steps, stack presentations, splits, geometry, projected entries and refusals across the route provider ABI. |
+| dialogs.rs | Command recognition, identifier allocation and interning, root traversal, last numbered match, filtering and ordering, guard search and precedence, acknowledgement matching, retention and release masks | DialogState buffer allocation and lifetimes, selected and presented fields shared with other groups, flight and acknowledgement transport, mapping reader slots to dense positions, draining the session and delivering the chosen action |
+
+K retains strings as bytes and end offsets. Index zero denotes a missing
+name. The adapter lends growable storage until resolution, then drops the
+name table. Resolved commands use the high word for the action and the low
+word for the target. A matching acknowledgement transfers the flight once.
+Back guards borrow reader rows for one dispatch. No reader pointer escapes
+to the cache or an outstanding command. The storage and service handoffs
+above prevent a claim of fully replaced Rust bodies.
+
+## Running and reviewing the evidence
+
+Set RUST_TREE to the pinned Exact3 root. The other inputs are LASER,
+LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, K_PIN or LASER_PIN,
+EXACT3_PIN and the pinned Rust toolchain. Cargo uses offline locked builds.
+Use a fresh target directory when changing the Rust checkout.
+
+* `./check.sh` verifies and builds both targets, replays the vectors and
+  runs the eight targeted mutations. It checks recorded sweep results,
+  regenerates the observed Rust data in scratch, compares the original
+  tests under the adapter and runs the extended native comparisons.
+  evidence.json records the highest verified rung and the separate
+  integration result. A matching stock and adapted E0063 leaves the
+  integration result false. Other unexpected errors fail the command.
+* `./check.sh k` builds and runs the K suite without Rust source.
+  `./check.sh refresh` rewrites the two vector files from the pin.
+  Run the normal check after inspecting any vector change.
+* `./oracle/mutations.sh covered cache routing navigation dialogs guards diagnostic names`
+  regenerates the per-source TSVs. Each trial uses a private copy.
+* `./check.sh bench` runs the live entry selector. See research.md for
+  the paired measurements and limitations.
+
+The original tests stay Rust. The portable and native cargo filters
+include two local_drag cases assigned to input. The coverage ledger
+only counts the 23 tests in routing_tests.rs, two in its heading
+submodule and nine in declarative_scene_1209.rs. The brief treats
+heading.rs as kind src even though it contains only tests.
+
+Scaffolding counts use newline counts. The top-level files in oracle
+with extensions py, rs, lsrk, js or sh contain 1,532 lines, plus nine
+in check.sh. Direct files in oracle/adapter contain 874 lines. The route
+adapter source copies contribute another 539 and the two copied core-route
+adapter files 540. These counts exclude vectors, measurements, mutation
+logs, vendored production sources, ABI output and build artifacts. None
+of the scaffolding is counted as ported code.
