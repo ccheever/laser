@@ -431,6 +431,14 @@ relocation walk. Preserve every column until the last consumer returns.
 
 ## bake
 
+For src/bake/mod.rs import `shared/bake_catalog.lsrk` with the bake
+wire module used below. Store a `CliCatalogSession` at the revised kind
+9 boundary. `cli_catalog_session` preserves resources and eval and takes
+a single catalog ID. Replace construction of the four flag arrays with
+`cli_catalog_publish` into a fresh kind 0 binary loan. On success retain
+only the returned prefix, then use `cli_catalog_find` for the session
+and `cli_catalog_flags` by resource ID. No changes to the v1 layouts.
+
 For src/bake/mod.rs and src/bake/tree.rs, stage bake_wire.lsrk and
 text.lsrk as in shared/oracle/stage_bake.py and import
 `shared/bake_memo.lsrk`. Put `cli_memo_pair(table:,values:)` on the
@@ -825,4 +833,7 @@ The `ts_nodes.lsrk` join on 3214567e passed 88 cases on each target.
 The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.
 
 The `bake_memo.lsrk` join on 3214567e passed 90 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `bake_catalog.lsrk` join on 3214567e passed 92 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.

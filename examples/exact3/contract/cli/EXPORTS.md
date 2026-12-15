@@ -577,3 +577,14 @@ and clears the list. `cli_memo_find` returns the leased Value ID or
 0xffffffff. `cli_memo_save` retains one Value per assigned handle and
 updates existing slots in place. A refused write leaves both loans
 unchanged. Stage the bake group via shared/oracle/stage_bake.py.
+
+## bake_catalog.lsrk
+
+`CliCatalogSession` replaces the four flag handles in the original
+BakedSession with one catalog ID. `cli_catalog_session` preserves the
+other handles and settings. `cli_catalog_find` selects by Plan and
+evaluator. `cli_catalog_publish` writes operation zero to a fresh loan
+and publishes its ID only after success. Return values are a byte
+count, -1 for capacity and -2 for invalid input. Use `cli_catalog_flags`
+on the published prefix for the placeholder, store, entropy and pending
+bits from low to high. An absent row returns 0xffffffff.

@@ -22,7 +22,7 @@ PureAssertScope::derive_cache	map	contract/cli/src/route_pages.rs,contract/cli/s
 map::PublicationDeclarations	payload	contract/cli/src/map.rs,contract/cli/src/surface.rs	1603	published
 BakeScope	callback	contract/cli/src/bake/mod.rs	1422	published
 BakedSession	object	contract/cli/src/bake/mod.rs	1422	published
-BakedSession::catalog	storage	contract/cli/src/bake/mod.rs	1422	open
+BakedSession::catalog	storage	contract/cli/src/bake/mod.rs	1422	published
 PureScenario	object	contract/cli/src/assert_scenarios.rs	1420	published
 PureScope	callback	contract/cli/src/assert_scenarios.rs	1420	published
 map::DevelopmentTable	payload	contract/cli/src/map.rs	1420	published
