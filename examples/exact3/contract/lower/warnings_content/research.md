@@ -71,3 +71,80 @@ The language now supports borrowed arenas across modules. The group
 still joins functions because the parent requires private helper access.
 No new language change is proposed. The largest timing uncertainty
 is the projection of a whole view for each call to keys.
+
+## Final matcher baseline
+
+[observed] At 335a4d45, the [paired samples](oracle/bench-current.txt)
+ran 344,000 comparisons per arm per pair on the 172 prepared masks. Both
+implementations counted 106,000 matches in each of 11 pairs. The K call
+includes the generated Rust ABI wrapper. The Rust call uses the original
+private function. Both iterate over the same prepared cases, alternating
+the first two arms and repeating the Rust arm as a noise control.
+
+The median of the within-pair K/Rust changes was −39.11%, with a range
+of −59.55% to −12.77%. Rust repeat/Rust moved +0.91% at the median,
+ranging from −35.38% to +51.24%. An [independent invocation](oracle/bench-repeat.txt)
+of the same executable under Darwin time -l peaked at 2,719,744 bytes
+for the shared process. Its median change was −44.71%. These RSS figures
+include both input sets and the runtime. The match loop uses borrowed
+data without per-comparison allocation. They do not measure the memory
+of building a projection, collecting diagnostics or retaining style keys.
+
+[inferred] The raw timing range and noise control justify keeping the
+performance question open. The matcher may benefit from consecutive
+literal bytes in one mask. Rust has a sequence of Piece values, and
+this benchmark excludes the cost of assembling both representations.
+Measure equivalent and shipping Rust against the integrated lowering
+pass before making an adoption decision. Keep projection reuse and
+binary-search insertion cost in the performance follow-up.
+
+## Visitor ownership and syntax
+
+[observed] Base 006 supplies Unicode and numeric helpers and the K libm
+implementation. The vendor set includes the available contract/syntax,
+color, num, kernel/style and schema sources. The local paths in sounds
+and wire_names implement the two different template matching rules.
+The UTF-8 sentinel representation needs no host regexp. The map uses
+a sorted flat index and stable payload slots. K tri-state fields
+preserve absent, false and true. An empty layout still has a live
+handle. The elements producer supplies its reuse callback.
+
+The typed expression payload originally included type locations.
+Preserving the nested type structure without source locations, carrying
+enum outcome identity and using numeric equality for signed zero and
+NaN resolved this. The new identity cases exercise each distinction.
+A scratch attempt emitted the same helper at multiple impl blocks
+(E0428, “the name `type_fields` is defined multiple times”). One
+module-level helper replaced them. For fixed record fields the shared
+type import works across both targets. The first pruned mutation copy
+omitted that import and kmutate refused the unchanged baseline. The
+probe now keeps live imports and stages the original shared declaration.
+
+[inferred] K lets these passes use one private output cursor and borrowed
+buffers. Using named record fields for the style payload keeps its
+meaning visible. Positional projection offsets remain easy to confuse,
+especially when a byte offset, coordinate class and occurrence differ.
+Keep the projection format documented and preserve the typed caller's
+arity invariant. No language change is proposed. The lane instructions
+exclude reviewers, so Astra 6.3, Fable and Neon remain unfilled.
+
+## Differential coverage
+
+[observed] 172 prepared paths and 3,719 distinct whole visitor calls
+passed 326 groups across optimized native, checked sanitizer and Pilot.
+Wasm ran the 324 exported groups. Two private vendor tests contribute
+to the native count. The static library accepted 2,264 of 3,601 sites
+under Lean with 1,337 residual checks. Direct calls through the generated
+ABI compared all 3,719 visitor answers and retried nonempty diagnostics
+after a one-byte short output. The style probe checked insertion into
+a full index, replacements, optional payload publication and bad keys.
+
+The deliberate path fault failed seven groups. All 22 individual
+visitor faults were caught. Skipping any of 25 traced entry or dispatch
+choices failed a positive ABI probe. The first dialog fault escaped
+until the fixture included the real dialog element. The separate
+[kmutate sample](oracle/km-sample.tsv) used seed 813, one fault per
+implementation file. SVG shapes below a button, compatible template
+suffixes of differing lengths and truncated style keys caught the
+three sampled survivors on rerun. All 14 were refused. The sample
+leaves the rest of the fault space unmeasured.

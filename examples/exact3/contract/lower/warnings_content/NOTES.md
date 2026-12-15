@@ -54,3 +54,9 @@ must remain distinct for the width visitor. After the producer callback,
 publish all four words with cl_warnings_style_store before exposing the
 insertion. Discard unpublished work on any failure. Use cl_warnings_style_value
 for ABI projection. The typed K consumer can read cl_wc_style_row directly.
+
+The parent inventory projector accepts all ten paths, including the
+assignment line counts. At b6a8643bd its separate completion audit stops
+at contract/lower/src/termination.rs. The term group is marked done,
+while that path's ledger says partial at rung 2. Please reconcile the
+two records at integration. No shared files changed here.
