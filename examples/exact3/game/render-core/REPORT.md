@@ -18,6 +18,12 @@ shipping Rust. The whole renderer is incomplete.
 | 4 | 0 | 0 | 0 | 0 |
 | Total | 53 | 75 | 128 | 41,416 |
 
+All 128 paths and counts match BRIEF.md. Its rust_lines entries
+include the empty row after each final newline. This adds one per
+file compared with wc -l (41,288 physical lines). Keep the dispatch
+counts for comparison with the coordinator’s ledger. The separate
+code-only counts in the brief exclude comments and blank lines.
+
 The completed sources are schedule.rs, depth_fit.rs and mirror.rs.
 The four lit_scheduled and three post_baseline cases ran through the
 adapter. The three baseline cases were also rerun with visible output
@@ -43,7 +49,7 @@ moves. Poses still retains taken owners, callback transport and
 borrowed payloads. Both files remain partial. No coverage is claimed
 for the surrounding applications or groups.
 
-The last complete combined evidence before this overlay has 41
+The prior complete combined evidence before this overlay has 41
 storage tests, 139 targeted storage mutations, ten schedule tests,
 54 targeted schedule mutations and a 719/796 joined verification.
 The latest storage replay passed 46/46 on all three test arms and
@@ -56,6 +62,17 @@ than shipping. Owner churn cost 18.36% more. The hostless frame
 regressed 28.50%. The control and both Rust comparisons, memory
 and uncertainty are in research.md and storage/research.md.
 Keep shipping Rust.
+
+## Record imports and standalone build
+
+The 98 schema tests exercised 484 fields on all three test arms.
+The native binding and the separate Wasm execution each copied
+98 records and refused 196 short loans. The standalone probe
+verified 392/392 sites per target. The Wasm replay is recorded
+in oracle/record-loans.json. An independent clean build under
+d45a2a5d3 used an empty compiler cache and no lane, Rust tree or
+coordinator variables. The joined K source, native archive, Wasm
+and record-loan Wasm matched the combined build byte for byte.
 
 ## Supplemental device checks
 
