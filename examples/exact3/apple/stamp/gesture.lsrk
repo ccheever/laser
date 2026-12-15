@@ -1,0 +1,25 @@
+// The dependency computes per-node gesture presence. Event and binding IDs
+// retain their wire values. A binding is [kind, id low byte, id high byte].
+const AST_REORDER_GROUP: u32=241
+
+@export_abi
+pub fn ast_bridge(nodes, events, bindings: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<nodes.len:
+		if nodes[i]!=0: return true
+	for i in 0..<events.len:
+		if as_u32(events[i])==KH_EventKind_Reorderdrop: return true
+	let n=bindings.len/3
+	for i in 0..<n:
+		if bindings[i*3]!=0: continue
+		let id=bindings.read_u16_le(i*3+1)
+		if id==KH_PropId_ReorderFor or id==AST_REORDER_GROUP or id==KH_PropId_TransformDragFor or id==KH_PropId_HeightDragFor: return true
+	return false
+
+// Request the one applicable core-plan query. Zero is a final refusal.
+@export_abi
+pub fn ast_presentation(id: u32, gesture: bool) -> u32:
+	if gesture:
+		if id==KH_StyleId_Rotate or id==KH_StyleId_RotateAxis: return 1
+		if id==KH_StyleId_LayoutTransition: return 0
+	return 2

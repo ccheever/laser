@@ -1,0 +1,26 @@
+"""Run the original fixture builders and assertions in an observational harness.
+The independent integration step always compiles the untouched test files.
+"""
+import os, re
+from pathlib import Path
+
+def fixtures(rust,work):
+    parts=[]
+    for mod in ['stamp_tests','template_icons']:
+        s=(rust/f'apple/stamp/tests/{mod}.rs').read_text().replace('//!','//')
+        cases=re.findall(r'#\[test\]\nfn (\w+)\(\)',s)
+        assert len(cases)==(18 if mod=='stamp_tests' else 3)
+        s=s.replace('#[test]\n','')
+        if mod=='stamp_tests':
+            for name in ['classify','stamp','stamp_with_signer','render_info_plist','minimum_os']:
+                s=re.sub(r'(?<![\w:])'+name+r'\(', 'crate::cases::'+name+'(',s)
+            s=s.replace('exact_apple_stamp::gesture::needs_gesture_bridge(', 'crate::cases::gesture(')
+        else:
+            s=s.replace('needed(&p)','crate::cases::needed(&p)').replace('bake(&p)','crate::cases::bake(&p)')
+        calls=''.join(f'crate::cases::trace("case", "{name}"); {name}();\n' for name in cases)
+        parts.append('mod '+mod+' {\n'+s+'\npub fn run(){\n'+calls+'}\n}\n')
+    path=work/'fixtures.rs'
+    path.write_text(''.join(parts))
+    os.environ['AST_FIXTURES']=str(path)
+    os.environ['CARGO_MANIFEST_DIR']=str(rust/'apple/stamp')
+    os.environ['AST_TRACE']=str(work/'trace.jsonl')

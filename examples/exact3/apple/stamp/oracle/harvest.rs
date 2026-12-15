@@ -15,7 +15,7 @@ fn lit(data: impl AsRef<[u8]>) -> String {
 }
 
 fn vector(group: &str, check: String) {
-    println!("{group}\t{check}");
+    println!("V\t{group}\t{check}");
 }
 
 fn lookup(scope: u32, key: &str) -> u32 {
@@ -90,6 +90,12 @@ fn bench(arm: &str) {
 }
 
 fn main() {
+    if std::env::args().len() == 1 {
+        stamp_tests::run();
+        template_icons::run();
+        extra::harvest();
+        cases::path_vectors();
+    }
     if let Some(arm) = std::env::args().nth(1) {
         return bench(&arm);
     }
@@ -139,3 +145,9 @@ fn main() {
         );
     }
 }
+
+mod cases;
+mod extra;
+#[path = "adapter/wire.rs"]
+mod wire;
+include!(env!("AST_FIXTURES"));

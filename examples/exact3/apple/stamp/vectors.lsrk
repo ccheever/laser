@@ -1,0 +1,78 @@
+@export_abi
+pub fn ast_icon(sf, svg, path: Slice[u8]) -> u32:
+	facets fuel
+	if sf.len!=0 or svg.len==0 or path.len==0: return 0
+	if base_validate(svg)!=as_u64(svg.len): return 0
+	return kh_icon_of(path)
+
+@export_abi
+pub fn ast_needed(nodes, templates: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<nodes.len:
+		if as_u32(nodes[i])==KH_NodeType_Svg: return true
+	for i in 0..<templates.len:
+		if templates[i]!=0: return true
+	return false
+
+// Each visible template contributes a name, path (including fill rule)
+// and view box. Keep (offset, original ordinal) pairs. Negative results
+// encode the second index in an unequal pair as -1-index.
+@export_abi
+pub fn ast_order(data: Slice[u8], edit rows: Slice[u32]) -> i64:
+	facets fuel
+	if not ast_fields(data): return -4294967296
+	var at: u32=0
+	var count: u32=0
+	var id: u32=0
+	while at<data.len:
+		let end=ast_field(data:,tag: 1,start: ast_after(data:,i: at))
+		let key=data.tail(at+5).take(data.read_u32_le(at+1))
+		var slot: u32=0
+		var same=false
+		while slot<count:
+			let old=rows[slot*2]
+			let cmp=base_compare(a: key,b: data.tail(old+5).take(data.read_u32_le(old+1)))
+			if cmp==0:
+				let stop=ast_field(data:,tag: 1,start: ast_after(data:,i: old))
+				if not ast_eq(a: data.tail(at).take(end-at),b: data.tail(old).take(stop-old)): return -1-as_i64(id)
+				same=true
+				break
+			if cmp<0: break
+			slot+=1
+		if not same:
+			if count>=rows.len/2: return -4294967296
+			var j=count*2
+			while j>slot*2:
+				j-=1
+				rows[j+2]=rows[j]
+			rows[slot*2]=at
+			rows[slot*2+1]=id
+			count+=1
+		at=end
+		id+=1
+	return as_i64(count)
+
+// The vector dependency supplies the site catalogue and per-template records.
+// Verify all frames before publishing even the count.
+@export_abi
+pub fn ast_catalogue(sites, pairs: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var at: u32=0
+	var fields: u32=0
+	while at<pairs.len:
+		if pairs.len-at<4: return -1
+		let n=pairs.read_u32_le(at)
+		at+=4
+		if n>pairs.len-at: return -1
+		if fields%2==0 and base_validate(pairs.tail(at).take(n))!=as_u64(n): return -1
+		fields+=1
+		at+=n
+	if fields%2!=0: return -1
+	var len=as_u64(sites.len)+as_u64(pairs.len)
+	if fields!=0: len+=4
+	if len>as_u64(dst.len): return as_i64(len)
+	let pos=vector_copy(edit dst:,pos: 0,s: sites)
+	if fields!=0:
+		let _=vector_store32(edit dst:,p: pos,v: fields/2)
+		let _=vector_copy(edit dst:,pos: pos+4,s: pairs)
+	return as_i64(len)

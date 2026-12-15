@@ -1,0 +1,86 @@
+@export_abi
+pub fn ast_style(s: Slice[u8]) -> u32:
+	facets fuel
+	if base_ascii_eq(a: s,b: b"web"): return 1
+	if base_ascii_eq(a: s,b: b"ios"): return 2
+	if base_ascii_eq(a: s,b: b"mac"): return 3
+	if base_ascii_eq(a: s,b: b"neutral"): return 4
+	if base_ascii_eq(a: s,b: b"material"): return 5
+	if base_ascii_eq(a: s,b: b"terminal"): return 6
+	return 0
+
+@export_abi
+pub fn ast_sha(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var digest: FixedArray[u8,32]=fixed_new()
+	if base_sha256(s:, edit dst: digest.as_mut_slice())!=32: return -1
+	return base_hex(s: digest.as_slice(), edit dst:)
+
+@export_abi
+pub fn ast_commit(actual, expected: Slice[u8], pinned, allow: bool) -> u32:
+	if not pinned or ast_eq(a: actual,b: expected): return 0
+	if allow: return 1
+	return 2
+
+@export_abi
+pub fn ast_target(target: Slice[u8], simulator: bool) -> bool:
+	if simulator: return ast_eq(a: target,b: b"aarch64-apple-ios-sim")
+	return ast_eq(a: target,b: b"aarch64-apple-ios")
+
+@export_abi
+pub fn ast_select(ids: Slice[u8], simulator: bool) -> i64:
+	facets fuel
+	var i: u32=0
+	var index: i64=0
+	var found: i64=-1
+	while i<ids.len:
+		if ids.len-i<4: return -2
+		let n=ids.read_u32_le(i)
+		i+=4
+		if n>ids.len-i: return -2
+		let id=ids.tail(i).take(n)
+		if base_validate(id)!=as_u64(n): return -2
+		if found<0:
+			if simulator and ast_eq(a: id,b: b"dev-sim"): found=index
+			if not simulator and ast_eq(a: id,b: b"dev-device"): found=index
+		i+=n
+		index+=1
+	if found<0 and index>0: return 0
+	return found
+
+@export_abi
+pub fn ast_validate(schema, version, expected: u32, contract_ok: bool, kernel, wanted: Slice[u8], empty: bool) -> u32:
+	if schema!=1: return 1
+	if version!=expected: return 2
+	if not contract_ok: return 3
+	if not ast_eq(a: kernel,b: wanted): return 4
+	if empty: return 5
+	return 0
+
+@export_abi
+pub fn ast_template(flavor, column, engine, digest: Slice[u8]) -> u32:
+	facets fuel
+	if not ast_eq(a: flavor,b: b"development"): return 1
+	if ast_style(column)==0: return 2
+	if ast_eq(a: engine,b: b"core") and not ast_eq(a: digest,b: AST_CORE_ADMISSION_DIGEST): return 3
+	return 0
+
+// Result -2 invalid mask, -1 admitted, otherwise lowest missing table ID.
+@export_abi
+pub fn ast_admit(mask: Slice[u8], low, high: u64) -> i64:
+	facets fuel
+	var lo: u64=0
+	var hi: u64=0
+	var start: u32=0
+	if mask.len>0 and mask[0]==43: start=1
+	if mask.len==start: return -2
+	for i in start..<mask.len:
+		let digit=base_nibble(as_u32(mask[i]))
+		if digit==16 or (hi>>60)!=0: return -2
+		hi=(hi<<4)|(lo>>60)
+		lo=(lo<<4)|as_u64(digit)
+	for i in 0..<64:
+		if (((low&(~lo))>>i)&1)!=0: return as_i64(i)
+	for i in 0..<64:
+		if (((high&(~hi))>>i)&1)!=0: return as_i64(i)+64
+	return -1

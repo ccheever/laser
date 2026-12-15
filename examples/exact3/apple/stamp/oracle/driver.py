@@ -1,4 +1,4 @@
-import json, os, platform, subprocess, sys, tempfile
+import gzip, re, json, os, platform, subprocess, sys, tempfile
 from pathlib import Path
 from collections import Counter
 
@@ -40,7 +40,13 @@ if mode!='portable':
     rust=Path(env['RUST_TREE']).resolve()
     env['AST_CASES']=str(rust/'apple/stamp/tests/stamp_tests.rs')
     cargo=['cargo','rustc','--offline','--locked','-p','exact-apple-stamp','--lib','--message-format=json','--','-Copt-level=3']
+    from fixtures import fixtures
+    fixtures(rust,work)
+    # Keep the two graphs independent even when package IDs are identical.
+    target=env['CARGO_TARGET_DIR']
+    env['CARGO_TARGET_DIR']=str((Path(target)/'ast-reference').resolve())
     artifacts=run(*cargo,cwd=rust,capture=True)
+    env['CARGO_TARGET_DIR']=target
     libs={}
     dirs=set()
     for line in artifacts.splitlines():
@@ -53,10 +59,10 @@ if mode!='portable':
             if path.suffix=='.rlib':
                 libs[msg['target']['name']]=path
     deps=[f'-Ldependency={d}' for d in sorted(dirs)]
-    for name in ['exact_apple_stamp']:
+    for name in 'exact_apple_stamp exact_vector exact_plan exact_core_plan exact_schema exact_module_schema exact_toolchain_api contract tempfile serde_json sha2 exact_plan_kernel_helpers'.split():
         deps+=['--extern',f'{name}={libs[name]}']
     exe=work/'harvest'
-    run('rustc','--edition=2021','-O',*deps,'--extern',f'ast={work}/libast.rlib','oracle/harvest.rs','-o',exe)
+    run('rustc','--edition=2021','-Aunused_imports',*(['-O'] if mode=='bench' else []),*deps,'--extern',f'ast={work}/libast.rlib','oracle/harvest.rs','-o',exe)
     if mode=='bench':
         import resource
         pairs=[]
@@ -78,10 +84,17 @@ if mode!='portable':
         (root/'baseline.json').write_text(json.dumps(dict(host=platform.platform(),pairs=pairs),indent=2)+'\n')
         sys.exit()
     
-    actual=run(exe,capture=True)
+    trace=Path(env['AST_TRACE'])
+    trace.unlink(missing_ok=True)
+    stdout=run(exe,capture=True)
+    actual=''.join(line[2:] for line in stdout.splitlines(keepends=True) if line.startswith('V\t'))
+    trace_rows=Counter(json.loads(row)[0] for row in trace.read_text().splitlines())
+    assert trace_rows['case']==21
+    evidence['harvest']=trace_rows
     (work/'vectors.tsv').write_text(actual)
     if mode=='harvest':
         sys.exit()
+    assert trace.read_bytes()==gzip.decompress((root/'oracle/trace.jsonl.gz').read_bytes()), 'trace differs'
     assert actual==vectors.read_text(), 'Rust vectors differ, compare with ast_work/vectors.tsv'
     counts=Counter(line.split('\t')[0] for line in actual.splitlines())
     evidence['checks'].append(dict(rung=2,commands=[' '.join(cargo),'rustc -O oracle/harvest.rs','harvest | cmp - oracle/vectors.tsv'],vectors=counts))
