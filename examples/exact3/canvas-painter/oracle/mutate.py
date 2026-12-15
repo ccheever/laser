@@ -42,7 +42,10 @@ def run(s):
     src=src.replace('\nfn cp_replay(', '\n@export_abi\npub fn cp_replay(')
     tests=re.findall(r'pub fn (test_cp_\w+)\(\)',src)
     cases=replay.cases()
-    assert len(cases)>=305 and len(tests)>=124
+    names=tests+re.findall(r'pub fn (test_cp_\w+)\(\)', ''.join(cases))
+    assert cases and tests and len(names)==len(set(names))==len(tests)+len(cases)
+    for row in Path('oracle/mutations.tsv').read_text().splitlines():
+        assert 'test_cp_'+row.split('\t')[1] in names,row
     src+='\n@export_abi\npub fn cp_suite() -> u32:\n\tfacets no_gc, fuel\n'
     for i,name in enumerate(tests,1):
         src+=f'\tif not {name}(): return {i}\n'

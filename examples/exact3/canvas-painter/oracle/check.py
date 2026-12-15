@@ -43,6 +43,9 @@ def test(name,src,reject=False):
     path.write_text(src)
     log=run(laser,'test',path,reject=reject)
     result=re.search(r'(\d+)/(\d+) passed',log)
+    arms=int(re.search(r'(\d+)-arm parity test',log).group(1))
+    assert arms>=3
+    e['runs'][-1]['arms']=arms
     passed,total=map(int,result.groups())
     assert (passed<total if reject else passed==total) and total==src.count('pub fn test_cp_'), log[-500:]
     e['runs'][-1].update(passed=passed,total=total,expect_failure=reject)
@@ -104,7 +107,7 @@ seeds=[('byte<255','byte<254'),('c*a+128','c*a+1'),('op!=16','op!=15'),('op<22',
 for i,(src,dst) in enumerate(seeds):
     assert solid.count(src)==1
     test('seed'+str(i),solid.replace(src,dst)+tests,True)
-e['rung2']=dict(float_regression=next(row['passed'] for row in e['runs'] if 'float_regression.lsrk' in row['command']),solid=len(data.splitlines()),mutations=len(seeds),arms=3)
+e['rung2']=dict(float_regression=next(row['passed'] for row in e['runs'] if 'float_regression.lsrk' in row['command']),solid=len(data.splitlines()),mutations=len(seeds),arms=min(row["arms"] for row in e["runs"] if "arms" in row))
 import harvest, replay, integrate, limits
 run("rustc","oracle/scenes.rs",*flags,"-o",s/"scenes")
 os.environ['CP_TRACE']=str(s/'scenes.bin')
