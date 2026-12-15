@@ -10,7 +10,7 @@ game/audio/src/mixer.rs,1014,src,partial,3,mixer.lsrk clock.lsrk,Host reserves v
 game/audio/src/mixer/admit.rs,212,src,complete,3,admit.lsrk clock.lsrk,Admission and pending order in K
 game/audio/src/modal.rs,334,src,partial,3,modal.lsrk,K resonators and normalized PCM. Host scratch allocation and const preset slices
 game/audio/src/refusal.rs,325,src,partial,3,refusal.lsrk,K formatting argument tags and receipt encoding. Rust static strings and shared Refusal view
-game/audio/src/reverse.rs,108,src,partial,3,reverse.lsrk,K retention and size requests. Host allocates and releases PCM backing
+game/audio/src/reverse.rs,108,src,complete,3,reverse.lsrk,K requests and validates both PCM loans before publishing state. Host supplies storage
 game/audio/src/sound.rs,716,src,partial,3,sound.lsrk,K validates and writes bank. Host owns backing bytes and public Arc samples
 game/audio/src/voice.rs,640,src,complete,3,voice.lsrk,Per slot source state and synthesis in K
 game/audio/src/wire.rs,323,src,partial,3,wire.lsrk,K reads and writes wire and failure offsets. Host lends byte and row buffers

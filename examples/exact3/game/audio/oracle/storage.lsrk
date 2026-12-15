@@ -11,3 +11,18 @@ pub fn test_ga_precision() -> bool:
 	if f32_sqrt(4.0)!=ga_real(2) or f64_sqrt(9.0)!=3.0: return false
 	if clz32(1)!=31 or clz64(1)!=63: return false
 	return ga_bits(ga_float(0x3f800001))==0x3f800001
+
+@export_abi
+pub fn test_ga_ring_storage() -> bool:
+	var m: FixedArray[u32,3]=fixed_new()
+	var r: FixedArray[u32,2]=fixed_new()
+	var pcm: FixedArray[f32,4]=fixed_new()
+	var dst: FixedArray[f32,1]=fixed_new()
+	if ga_ring_request(0)!=2 or ga_ring_request(2147483648)!=0: return false
+	if not ga_ring_bind(edit ring: m.as_mut_slice(), pcm: pcm.as_slice(), frames: 2): return false
+	if ga_ring_bind(edit ring: m.as_mut_slice(), pcm: pcm.as_slice(), frames: 3): return false
+	if m[0]!=2: return false
+	m[2]=2
+	if ga_ring_output(ring: m.as_slice(), back: GA_MAX, count: GA_MAX, edit request: r.as_mut_slice())!=0: return false
+	if ga_ring_output(ring: m.as_slice(), back: 1, count: GA_MAX, edit request: r.as_mut_slice())!=2: return false
+	return ga_ring_read(ring: m.as_slice(), pcm: pcm.as_slice(), back: r[0], count: r[1], edit dst: dst.as_mut_slice())==GD_NONE
