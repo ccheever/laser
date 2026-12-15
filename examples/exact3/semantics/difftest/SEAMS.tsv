@@ -46,7 +46,7 @@ observe::Stepped	payload	semantics/difftest/src/observe.rs	1268	published
 receipt::Delivery	payload	semantics/difftest/src/receipt.rs,semantics/difftest/src/verify.rs	1231	published
 receipt::Identity	payload	semantics/difftest/src/receipt.rs,semantics/difftest/src/verify.rs	1231	published
 receipt::Receipt	payload	semantics/difftest/src/receipt.rs,semantics/difftest/src/verify.rs	1231	published
-receipt::Semantics	payload	semantics/difftest/src/receipt.rs,semantics/difftest/src/verify.rs	1231	open
+receipt::Semantics	payload	semantics/difftest/src/receipt.rs,semantics/difftest/src/verify.rs	1231	published
 Inputs.authored	map	semantics/difftest/src/verify.rs,semantics/difftest/src/walk.rs	1193	open
 walk::Walk	payload	semantics/difftest/src/verify.rs,semantics/difftest/src/walk.rs	1193	open
 property::slots	map	semantics/difftest/src/property.rs,semantics/difftest/src/suggest.rs	1186	open

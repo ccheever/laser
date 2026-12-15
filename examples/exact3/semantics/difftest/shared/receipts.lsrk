@@ -120,3 +120,35 @@ pub fn dt_receipt_row_set(edit rows: Arena[DtReceipt], id: u32, value: DtReceipt
 	requires id<rows.len
 	rows[id]=value
 	return true
+
+// receipt::Semantics. Keep opt-out reason, counts, outside cases and trace disagreement.
+pub record DtReceiptSemantics:
+	reason: u32
+	run: u64
+	agreed: u64
+	outside: u32
+	trace_disagreed: u8
+	seconds_bits: u64
+	candidates: u64
+
+pub fn dt_receipt_semantics_find(rows: Arena[DtReceiptSemantics], reason: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.reason==reason: return i
+	return 0xffffffff
+
+pub fn dt_receipt_semantics_add(edit rows: Arena[DtReceiptSemantics], value: DtReceiptSemantics, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.trace_disagreed>1: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_receipt_semantics_set(edit rows: Arena[DtReceiptSemantics], id: u32, value: DtReceiptSemantics) -> bool:
+	requires id<rows.len
+	if value.trace_disagreed>1: return false
+	rows[id]=value
+	return true

@@ -167,6 +167,7 @@ Import `shared/strings.lsrk` for `walk.rs`, `receipt.rs`, `verify.rs`. Use push 
 * For `receipt.rs`, `verify.rs`, replace `receipt::Delivery` with `DtReceiptDelivery` via `shared/receipts.lsrk`. Use `dt_receipt_delivery_` with add, find, set. Keep delivery counts and ordered partial and skipped details.
 * For `receipt.rs`, `verify.rs`, replace `receipt::Identity` with `DtIdentity` via `shared/receipts.lsrk`. Use `dt_receipt_identity_` with add, find, set. Retain the app, tests, embedding and commit digests independently.
 * For `receipt.rs`, `verify.rs`, replace `receipt::Receipt` with `DtReceipt` via `shared/receipts.lsrk`. Use `dt_receipt_row_` with add, find, set. Group the full replay inputs and summary handles with original elapsed time bits.
+* For `receipt.rs`, `verify.rs`, replace `receipt::Semantics` with `DtReceiptSemantics` via `shared/receipts.lsrk`. Use `dt_receipt_semantics_` with add, find, set. Keep opt-out reason, counts, outside cases and trace disagreement.
 
 ### commands
 
