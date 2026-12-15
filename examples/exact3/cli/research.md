@@ -250,3 +250,27 @@ dispatch, rendering, process startup and teardown are charged. Use
 and the original paired interval rule. This is a whole-program cost
 comparison for the two sections. Other operations still require
 separate coverage and measurement.
+
+## Manual and parser in the shipping process
+
+[observed] The [raw release comparison](oracle/process-baseline.json)
+was built from the manual and parser at b4d2fe947. It predates the
+later support for editing public command-line fields. No catalog
+handlers were redirected in this pair. Each call ran the complete
+binary. All 188 outcomes including the two preflight calls per workload
+agreed after normalizing elapsed_ms. The misspelling exited 2 and
+the other requests exited 0. The binaries used 58,092,624 bytes
+for stock and 58,323,456 bytes with K linked.
+
+| Arguments before --json | Rust / adapter median ms | Rust / adapter peak RSS in bytes | Paired time change with 95% interval | Repeated Rust control |
+|---|---:|---:|---:|---:|
+| help | 43.97 / 27.25 | 8,880,128 / 8,978,432 | −17.11% [−46.71, +1.90] | −39.68% [−45.86, +21.79] |
+| help build | 30.03 / 25.52 | 8,781,824 / 8,863,744 | −16.63% [−27.32, +89.13] | −5.04% [−33.53, +28.02] |
+| --version | 31.11 / 30.39 | 8,634,368 / 8,978,432 | −14.17% [−48.02, +10.59] | −17.26% [−52.75, +2.26] |
+| hepl | 20.81 / 18.60 | 8,732,672 / 8,945,664 | +4.03% [−46.11, +63.28] | +12.53% [−39.27, +74.65] |
+
+[inferred] Every interval includes slowdowns. The second Rust control
+often varies as much as the adapter. Startup and host scheduling can
+obscure a change to a short handler. These 15 pairs do not establish
+parity or a speedup. Keep shipping Rust. Additional handlers and
+the revised parser require a new pair of release builds.
