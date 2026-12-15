@@ -205,3 +205,13 @@ time executable from PATH, the final seven pairs in oracle/baseline.json
 gave a Rust median of 37,006,663 ns and K median of 120,455,856 ns
 (3.25 times as long). Median peak process RSS was 2,330,624 bytes Rust
 and 2,363,392 bytes K. The host was shared with other builds.
+
+The independent pre-review survey command completed in one invocation
+on the updated checkout. All ten local implementation files were
+examined. The record file had zero choices. Of 360 edits, 354 failed
+and six survived with zero kmutate timeouts. The output matched the
+previous per-file counts and the exact six rows in mutation-survivors.tsv.
+Those edits leave the return values and published state unchanged. This
+is a default seed-1 sample. It does not rule out other missing cases.
+The repository gate also passed offline, including 22 caps tests,
+issue format and 1,429 references in 271 LLP documents.
