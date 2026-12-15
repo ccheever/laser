@@ -155,7 +155,28 @@ component App:
     // PERSIST
     fn sample_tabs(plan:&Plan) {
         let selection=crate::tab_keys::select(plan);
-        let input=Input::tab(plan);
+        use crate::{expr,projection::props};
+        use exact_plan::{RegionKind,Value};
+        // GUARDS
+        let mut requests=Input::guards(plan);
+        let role=plan.bindings.iter().any(|b|b.kind==exact_plan::BindingKind::Prop && b.id==exact_kernel_style::PropId::AccessibilityRole as u16);
+        let mut expected=vec![role as u8];
+        for (id,r) in plan.regions.iter().enumerate() {
+            let known=plan.facts.route_arms.as_ref().is_some_and(|arms|arms.contains_key(&(id as u32)));
+            expected.push((role && r.kind==RegionKind::When && !known) as u8);
+        }
+        requests.record("tab_guards",&expected);
+        for (id,&request) in expected.clone()[1..].iter().enumerate(){
+            if request==0{continue}
+            let r=&plan.regions[id];
+            let scope=props::site_scope(&guarded,r.parent,r.arm);
+            let tag=match expr::constant(&guarded,r.subject,&scope){
+                Some(Value::Bool(true))=>2,Some(Value::Bool(false))=>3,_=>1};
+            requests.m[4+2*plan.bindings.len()+id*3]=tag;
+            expected[id+1]=guarded.facts.route_arms.as_ref().and_then(|a|a.get(&(id as u32))).map_or(0,|&i|i as u8+2);
+        }
+        requests.record("tab_guards",&expected);
+        let input=Input::tab(plan,&guarded);
         let mut flags=vec![selection.enabled as u8];
         flags.extend((0..plan.nodes.len()+plan.arms.len()).map(|i|selection.authored.contains(&(i as u32)) as u8));
         input.record("tab_select",&flags);

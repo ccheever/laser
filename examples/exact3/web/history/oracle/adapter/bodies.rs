@@ -80,7 +80,23 @@ Ok(input.string(ffi::web_route_scroll_emit,"route_scroll_emit"))
 // @route_fragments fragment_link
 Input::fragments(plan,code).bytes(ffi::web_fragment_link,"fragment_link")[0]!=0
 // @tab_keys select
-let flags=Input::tab(plan).bytes(ffi::web_tab_select,"tab_select");
+let mut input=Input::guards(plan);
+let requests=input.bytes(ffi::web_tab_guards,"tab_requests");
+if requests[0]==0{return Selection::default()}
+let mut guarded=Plan::new(plan);
+let mut arms=plan.facts.route_arms.clone().unwrap_or_default();
+for (id,region) in plan.regions.iter().enumerate() {
+    if requests[id+1]!=1{continue}
+    let scope=props::site_scope(&guarded,region.parent,region.arm);
+    input.m[4+2*plan.bindings.len()+id*3]=match expr::constant(&guarded,region.subject,&scope) {
+        Some(Value::Bool(true))=>2,Some(Value::Bool(false))=>3,_=>1
+    };
+}
+for (id,&tag) in input.bytes(ffi::web_tab_guards,"tab_guards")[1..].iter().enumerate(){
+    if tag>=2 {arms.insert(id as u32,(tag-2) as usize);}
+}
+guarded.facts.route_arms=(!arms.is_empty()).then_some(arms);
+let flags=Input::tab(plan,&guarded).bytes(ffi::web_tab_select,"tab_select");
 Selection{enabled:flags[0]!=0,authored:flags.iter().skip(1).enumerate().filter_map(|(i,&b)|(b!=0).then_some(i as u32)).collect()}
 // @route_split style_for
 Input::style(plan,embed).string(ffi::web_split_style,"split_style")

@@ -17,7 +17,7 @@ groups=dict(
     route_scroll='scroll_selector route_scroll_emit',
     route_scroll_facts='scroll_frames scroll_client',
     route_split='route_split_emit split_site split_style',
-    tab_keys='tab_emit tab_install tab_select',
+    tab_keys='tab_emit tab_install tab_select tab_guards',
 )
 
 def audit(names):

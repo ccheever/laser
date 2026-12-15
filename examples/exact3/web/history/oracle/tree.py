@@ -30,7 +30,9 @@ def collect(run):
     depth=raw[raw.index('    let reached ='):raw.index('    if !plan.facts.flat_view.get()')]
     locals_=raw[raw.index('    let locals ='):raw.index('    if locals {')]
     add('route_instances.rs',Path('oracle/instances.rs').read_text().replace('// DEPTH',depth).replace('// LOCALS',locals_))
-    add('routes.rs',Path('oracle/probe.rs').read_text().replace('// PERSIST',Path('oracle/persist.rs').read_text()))
+    tab=(rust/'web/src/tab_keys.rs').read_text()
+    guards=tab[tab.index('    let mut guarded ='):tab.index('    for (id, node)')]
+    add('routes.rs',Path('oracle/probe.rs').read_text().replace('// GUARDS',guards).replace('// PERSIST',Path('oracle/persist.rs').read_text()))
     trace=work/'calls.tsv'
     trace.write_text('')
     log=run('cargo','test','--offline','--locked','-p','exact-static-web','--lib','history_vectors','--','--nocapture',

@@ -111,3 +111,26 @@ pub fn web_tab_select(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i6
 			p+=2
 		if not rows.push(parent) or not rows.push(mask) or not rows.push(keys): return -1
 	return web_history_tab_select(m: rows, edit dst:)
+
+// Request constant evaluation only for an unselected When with role bindings.
+// 0 leaves the supplied map alone, 1 requests a subject, 2 and 3 add arms.
+@export_abi
+pub fn web_tab_guards(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if data.len!=0 or m.len<2 or m[1]>(m.len-2)/2: return -3
+	let start=2+2*m[1]
+	if (m.len-start)%3!=0: return -3
+	let count=(m.len-start)/3
+	if dst.len<=count: return -1
+	dst[0]=0
+	for i in 0..<m[1]:
+		if m[2+i*2]==1 and m[3+i*2]==m[0]: dst[0]=1
+	for j in 0..<count:
+		let at=start+j*3
+		if m[at]>1 or m[at+1]>1 or m[at+2]>3: return -3
+		dst[1+j]=0
+		if dst[0]!=0 and m[at]==1 and m[at+1]==0:
+			let tag=m[at+2]
+			if tag==0: dst[1+j]=1
+			if tag>=2: dst[1+j]=as_u8(tag)
+	return as_i64(count)+1

@@ -172,21 +172,20 @@ impl Input {
 // Borrow finite role values and admitted DOM events from projection.
 // The parent graph preserves arm hops when the node has no direct parent.
 impl Input {
-    pub fn tab(plan:&crate::plan::Plan)->Self {
-        use crate::{expr,plan::Plan,projection::props};
-        use exact_kernel_style::PropId;
-        use exact_plan::{RegionKind,Value};
-        let mut guarded=Plan::new(plan);
-        let mut arms=plan.facts.route_arms.clone().unwrap_or_default();
-        for (id,region) in plan.regions.iter().enumerate() {
-            if region.kind==RegionKind::When && !arms.contains_key(&(id as u32)) {
-                let scope=props::site_scope(&guarded,region.parent,region.arm);
-                if let Some(Value::Bool(yes))=expr::constant(&guarded,region.subject,&scope) {
-                    arms.insert(id as u32,usize::from(!yes));
-                }
-            }
+    pub fn guards(plan:&crate::plan::Plan)->Self {
+        let mut a=Self::new(&[exact_kernel_style::PropId::AccessibilityRole as u32,plan.bindings.len() as u32]);
+        for b in plan.bindings.iter() {
+            a.m.extend([(b.kind==exact_plan::BindingKind::Prop) as u32,b.id as u32]);
         }
-        guarded.facts.route_arms=(!arms.is_empty()).then_some(arms);
+        for (id,r) in plan.regions.iter().enumerate() {
+            a.m.extend([(r.kind==exact_plan::RegionKind::When) as u32,
+                plan.facts.route_arms.as_ref().is_some_and(|arms|arms.contains_key(&(id as u32))) as u32,0]);
+        }
+        a
+    }
+    pub fn tab(plan:&crate::plan::Plan,guarded:&crate::plan::Plan)->Self {
+        use crate::{expr,projection::props};
+        use exact_kernel_style::PropId;
         let parent=|n:Option<exact_plan::NodesId>,a:Option<exact_plan::ArmsId>| {
             n.map(|n|n.0+1).or_else(||a.map(|a|plan.nodes.len() as u32+a.0+1)).unwrap_or(0)
         };

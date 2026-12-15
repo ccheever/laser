@@ -46,3 +46,18 @@ pub fn test_web_route_instances_9001() -> bool:
 	if web_history_matches(s: text, at: 2, word: b"slot0"): return false
 	if web_history_matches(s: text, at: 7, word: b""): return false
 	return web_history_matches(s: text, at: 6, word: b"")
+
+pub fn test_web_tab_guards_9000() -> bool:
+	var a: FixedArray[u32,19]=fixed_new()
+	a[0]=23
+	a[1]=1
+	a[2]=1
+	a[3]=23
+	for i in 0..<5:
+		a[4+3*i]=1
+		a[6+3*i]=i%4
+	a[17]=1
+	var d: FixedArray[u8,6]=fixed_new()
+	if web_tab_guards(m: a.as_slice(), data: b"", edit dst: d.as_mut_slice())!=6: return false
+	let result=d.as_slice()
+	return result.eq_at(0,b"\x01\x01\x00\x02\x03\x00")
