@@ -526,3 +526,24 @@ the three-arm corpus and add no distinct inputs to the ledger.
 The first isolated run found an ambiguous string in a mutation selector.
 The reader and projection now have separate publication mutations. The
 exact diagnostics and results are in [the failure log](BLOCKERS.md).
+
+### Shared build and ownership checks
+
+[observed] The [flow evidence](flow/evidence.json) records 762 inputs
+in nine streams and 223 tests per native arm. All nine recordings
+matched the separate Rust oracle run byte for byte. The 65 targeted
+mutations failed their tests. Node ran 33 portable Wasm tests. Lean
+approved 102 sites and left 55 runtime checks for each portable build,
+249 and 138 for the paragraph owner, 188 and 84 for the item owner,
+and 62 and 35 for the sibling build. The session tests also covered
+11 cancellation points and six item queue sizes through 65,536.
+
+[observed] The isolated combined build and the assembly without a Rust
+tree produced the same source digest for 1,049 names. The joined unit
+had 606 approved and 344 residual checks and no counterexamples.
+This counts checked sites on the compiler's entry assumptions. It does
+not prove cancellation safety, termination or native equivalence.
+The 78 public records kept their original names and fields.
+All 33 vendored files match the merged sources at 95645d51d. The
+last merge changed layout's hash and marks helpers. These two files
+are available for downstream groups and are outside the current join.

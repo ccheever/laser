@@ -21,6 +21,8 @@
         "./store_test",
         "rustc --edition=2021 -O -L native=. -l static=paragraph $ENGINE/flow/oracle/owner.rs -o flow_owner",
         "./flow_owner",
+        "rustc --edition=2021 -O -L native=. -l static=paragraph $ENGINE/flow/oracle/pages.rs -o project_pages",
+        "./project_pages",
         "$LASER build flow_tests.lsrk --target=wasm32 --lean --release -o replay.wasm",
         "node $ENGINE/oracle/wasm.mjs",
         "$LASER build index_cases.lsrk --target=wasm32 --lean --release -o replay.wasm",
@@ -41,15 +43,25 @@
         },
         "byte_queries": 9668,
         "owner": {
-          "approved": 227,
-          "residual": 135
+          "approved": 249,
+          "residual": 138
         },
         "store": {
           "approved": 188,
           "residual": 84,
           "retirement_traces": 6
         },
-        "cancellations": 11
+        "cancellations": 11,
+        "page_replays": [
+          "paragraph page=1 cases=406 cells=42272 yields=373",
+          "paragraph page=7 cases=406 cells=42272 yields=373",
+          "paragraph page=128 cases=406 cells=42272 yields=373",
+          "paragraph page=257 cases=406 cells=42272 yields=373",
+          "views page=1 cases=25 cells=1219 yields=30",
+          "views page=7 cases=25 cells=1219 yields=30",
+          "views page=128 cases=25 cells=1219 yields=30",
+          "views page=257 cases=25 cells=1219 yields=30"
+        ]
       },
       "wasm": 33
     },
@@ -57,7 +69,7 @@
       "commands": [
         "rustc --version",
         "(cd $TMPDIR/stock && cargo build --release --offline --locked -p exact-text -p exact-layout -p exact-text-tables --message-format=json)",
-        "rustc --edition=2021 -O -C panic=abort -C lto=thin -C codegen-units=1 -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-text/c959bc5f2a5b9ded/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-text-tables/0e2e626bbb585e59/out -L dependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -L dependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern exact_text=$CARGO_TARGET_DIR/release/libexact_text.rlib --extern exact_layout=$CARGO_TARGET_DIR/release/libexact_layout.rlib record.rs -o record",
+        "rustc --edition=2021 -O -C panic=abort -C lto=thin -C codegen-units=1 -L dependency=$TMPDIR/target/release -L dependency=$TMPDIR/target/release/build/exact-layout/117d58a1bd606e96/out -L dependency=$TMPDIR/target/release/build/exact-layout-unit/8115c832df757362/out -L dependency=$TMPDIR/target/release/build/exact-text/c959bc5f2a5b9ded/out -L dependency=$TMPDIR/target/release/build/exact-text-tables/0e2e626bbb585e59/out -L dependency=$TMPDIR/target/release/build/foldhash/e6c3994fefb0873d/out -L dependency=$TMPDIR/target/release/build/hashbrown/f1900028538c59f7/out --extern exact_text=$TMPDIR/target/release/libexact_text.rlib --extern exact_layout=$TMPDIR/target/release/libexact_layout.rlib record.rs -o record",
         "./record",
         "$LASER test flow_tests.lsrk --target=native64 --json",
         "$LASER test index_cases.lsrk --target=native64 --json",
@@ -103,6 +115,11 @@
         "$LASER test store_empty.lsrk --target=native64 --json",
         "$LASER test store_room.lsrk --target=native64 --json",
         "$LASER test store_fail.lsrk --target=native64 --json",
+        "$LASER test view_publish.lsrk --target=native64 --json",
+        "$LASER test view_index.lsrk --target=native64 --json",
+        "$LASER test view_shape.lsrk --target=native64 --json",
+        "$LASER test view_bounds.lsrk --target=native64 --json",
+        "$LASER test view_payload.lsrk --target=native64 --json",
         "$LASER test view_open.lsrk --target=native64 --json",
         "$LASER test view_item.lsrk --target=native64 --json",
         "$LASER test view_decor.lsrk --target=native64 --json",
@@ -135,9 +152,9 @@
         "indices": 7,
         "paragraph": 406,
         "publication": 6,
-        "views": 24
+        "views": 25
       },
-      "passed_per_arm": 221,
+      "passed_per_arm": 223,
       "mutations_refused": {
         "normal_lead": 2,
         "normal_tail": 3,
@@ -177,14 +194,19 @@
         "store_empty": 1,
         "store_room": 17,
         "store_fail": 1,
-        "view_open": 4,
-        "view_item": 4,
-        "view_decor": 4,
-        "view_atomic": 4,
-        "view_copy": 4,
-        "view_source": 4,
+        "view_publish": 5,
+        "view_index": 1,
+        "view_shape": 5,
+        "view_bounds": 5,
+        "view_payload": 5,
+        "view_open": 5,
+        "view_item": 5,
+        "view_decor": 5,
+        "view_atomic": 5,
+        "view_copy": 5,
+        "view_source": 5,
         "view_optional": 3,
-        "view_cell": 4,
+        "view_cell": 5,
         "layout_capacity": 6,
         "layout_scalar": 7,
         "flow_yield": 17,
@@ -209,7 +231,7 @@
         "indices": "a957d82044621136e443f53c48347fd3ea0675a54d81c1543bb85f08fe816465",
         "paragraph": "a301e68724b81d365b0502afffc2afe0eba458e78a637cccae3ccb1ef6bbca45",
         "publication": "95367500a6a32f2c324dc7eaf46a46e494a6c3623795d7386536f036838e6e0e",
-        "views": "02a2706f32867af3eb7ace8404373e687116cfdb14e677bf7e431945bb084793"
+        "views": "3731894546b728853dd6f278f1acd900ec754d197e5026d6e65d8df333ccb85b"
       }
     }
   }
