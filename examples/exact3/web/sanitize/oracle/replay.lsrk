@@ -348,3 +348,33 @@ pub fn test_web_sanitize_value_parts() -> bool:
 	if web_admit_dynamic_svg_value_part(value: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\xe2", last: 0, edit state: state.as_mut_slice())!=31: return false
 	if web_admit_dynamic_svg_value_part(value: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\xff", last: 0, edit state: state.as_mut_slice())!= -2: return false
 	return web_admit_dynamic_svg_value_part(value: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", last: 0, edit state: state.as_mut_slice())== -3
+
+// Survivors of the kmutate sweep on the part API, each refused here.
+pub fn test_web_sanitize_part_edges() -> bool:
+	facets fuel
+	var d: FixedArray[u8, 512]=fixed_new()
+	var words: FixedArray[u32, 2]=fixed_new()
+	// An empty last part still finishes: the hook writer appends the wrapper.
+	if web_wrap_fragment_href(source: b"", edit dst: d.as_mut_slice())!= -10: return false
+	words[1]=1
+	if web_wrap_fragment_href_part(source: b"", last: 1, edit state: words.as_mut_slice(), edit dst: d.as_mut_slice())!=164: return false
+	// It also records that it consumed nothing.
+	words[0]=5
+	words[1]=0
+	if web_escape_inline_style_part(raw: b"", last: 1, edit state: words.as_mut_slice(), edit dst: d.as_mut_slice())!=0 or words[0]!=0: return false
+	words[0]=5
+	if web_escape_inline_script_part(raw: b"", last: 1, edit state: words.as_mut_slice(), edit dst: d.as_mut_slice())!=0 or words[0]!=0: return false
+	var state: FixedArray[u8, 88]=fixed_new()
+	if web_admit_dynamic_svg_value_part(value: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaurl(", last: 0, edit state: state.as_mut_slice())!=32: return false
+	if web_admit_dynamic_svg_value_part(value: b"", last: 1, edit state: state.as_mut_slice())!= -7: return false
+	// The kept tail of a hook part backs up over 0x80 and 0xBF but not over DEL.
+	if not web_sanitize_expect(op: 7, input: b"aaaaaaaaaaaaa\xe2\x80\xa8bbbbbbbbbbbbbbbbfunction routeHref(c", expected: b"aaaaaaaaaaaaa\xe2\x80\xa8bbbbbbbbbbbbbbbbfunction routeHrefBase(cfunction routeHref(r){let i;if(typeof r!=='string'||/\\p{Cc}/u.test(r)||(i=r.indexOf('#'))<=0)return routeHrefBase(r);return routeHrefBase(r.slice(0,i))+r.slice(i);}", size: 32): return false
+	if not web_sanitize_expect(op: 7, input: b"aaaaaaaaaaaaa\xc2\xbfbbbbbbbbbbbbbbbbbfunction routeHref(c", expected: b"aaaaaaaaaaaaa\xc2\xbfbbbbbbbbbbbbbbbbbfunction routeHrefBase(cfunction routeHref(r){let i;if(typeof r!=='string'||/\\p{Cc}/u.test(r)||(i=r.indexOf('#'))<=0)return routeHrefBase(r);return routeHrefBase(r.slice(0,i))+r.slice(i);}", size: 32): return false
+	if not web_sanitize_expect(op: 7, input: b"\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7ffunction routeHref(", expected: b"\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7ffunction routeHrefBase(function routeHref(r){let i;if(typeof r!=='string'||/\\p{Cc}/u.test(r)||(i=r.indexOf('#'))<=0)return routeHrefBase(r);return routeHrefBase(r.slice(0,i))+r.slice(i);}", size: 32): return false
+	// The reference is the whole trimmed value, however long. Were the count
+	// of 263 bytes to wrap, it would read as the 7 bytes at 256, "url(#a)".
+	if web_sanitize_admits(name: b"fill", value: b"url(#aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa)x", size: 32)!= -7: return false
+	if web_sanitize_admits(name: b"fill", value: b"url(#x)                                                                                                                                                                                                                                                         url(#a)", size: 32)!= -7: return false
+	if web_sanitize_admits(name: b"fill", value: b"url(#ab) x", size: 32)!= -7: return false
+	if web_sanitize_admits(name: b"fill", value: b"url(#ab)", size: 32)!=0: return false
+	return web_sanitize_admits(name: b"fill", value: b"a:b", size: 32)==0

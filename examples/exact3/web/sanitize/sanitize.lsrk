@@ -27,8 +27,9 @@ fn web_sanitize_cut(s: Slice[u8], last: u8) -> i64:
 	if last>1 or (last==0 and s.len<WEB_SANITIZE_PART): return -3
 	let valid=base_validate(s)
 	if valid==as_u64(s.len): return as_i64(valid)
-	// base_validate puts zero in the high word only for a scalar cut short by the end.
-	if last==1 or (valid>>32)!=0: return -2
+	// base_validate returns the start of a scalar cut short by the end, and
+	// adds a nonzero high word, so more than the length, for malformed bytes.
+	if last==1 or valid>as_u64(s.len): return -2
 	return as_i64(valid)
 
 // state[1] carries the run of '-' bytes, capped at two, that ends the input
@@ -181,8 +182,9 @@ pub fn web_fragment_href_runtime_js(custom: Slice[u8], ends: Slice[u32], edit ds
 	return as_i64(n)
 
 // state[1] counts the hooks consumed so far. A part that is not the last
-// keeps its final bytes, where a hook may begin, for the next part. The
-// hook cannot overlap itself, so each match starts in exactly one part.
+// keeps its final bytes, where a hook may begin, for the next part. A whole
+// hook found in the part starts before them, and the hook cannot overlap
+// itself, so each hook is counted in exactly one part.
 // Both hooks in a part are found before any byte is written, so a repeated
 // hook is reported ahead of a short loan as in a single call.
 @export_abi
@@ -199,12 +201,12 @@ pub fn web_wrap_fragment_href_part(source: Slice[u8], last: u8, edit state: Slic
 		while s[stop]>=128 and s[stop]<192: stop-=1
 	var count=state[1]
 	let at=base_find(s:, needle: WEB_SANITIZE_ROUTE, start: 0)
-	if at>=0 and as_u32(at)<stop:
+	if at>=0:
 		if count==1: return -10
 		count=1
 		let end=as_u32(at)+WEB_SANITIZE_ROUTE.len
 		let again=base_find(s:, needle: WEB_SANITIZE_ROUTE, start: end)
-		if again>=0 and as_u32(again)<stop: return -10
+		if again>=0: return -10
 	if last==1 and count==0: return -10
 	var n: u32=0
 	var i: u32=0

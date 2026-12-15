@@ -18,7 +18,7 @@ FAULTS = [
     ('href','href needs','href wants'),
     ('route','Unsafe href','unsafe href'),
     ('fragment','routeHrefBase(r.slice(0,i))','routeHrefBase(r.slice(0,0))'),
-    ('hook count','again>=0 and','again<0 and'),
+    ('hook count','if again>=0: return -10','if again<0: return -10'),
     ('hook message','restore the DOM','repair the DOM'),
     ('equal length impostor','base_compare(a: token, b: name)==0','token.len==name.len'),
     ('SVG core','circle,ellipse','circle,oval'),
@@ -42,7 +42,7 @@ FAULTS = [
     ('compacted ring','for k in 0..<10:','for k in 0..<9:'),
     ('head length','total<=as_u64(4294967295)','total<as_u64(4294967295)'),
     ('part minimum','s.len<WEB_SANITIZE_PART','s.len<=WEB_SANITIZE_PART'),
-    ('cut scalar','(valid>>32)!=0: return -2','(valid>>32)>1: return -2'),
+    ('cut scalar','valid>as_u64(s.len): return -2','valid>as_u64(s.len)+1: return -2'),
 ]
 
 
