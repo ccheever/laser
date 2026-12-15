@@ -156,3 +156,34 @@ keys. All 5,000 entry modifications or insertions, 10,000 point lookups
 and 5,000 complete range comparisons matched. The workload exercises
 unknown values, native flags and empty layouts. Attribute lifetime
 remains the caller's responsibility.
+
+## Corpus provenance and attribution
+
+[observed] The reference run passed 216 contract-lower tests including
+11 additional fixture functions and 177 exact-engine-origin tests.
+It recorded 6,948 whole calls. Removing byte-identical duplicates yielded
+3,719 records. A check already in flight when expression_identity landed
+reported "AssertionError: visitor oracle drift, see canonical.tsv". Its
+3,697 records were a strict subset. The missing 22 were six expression
+identities and sixteen suffix pairs. A new harvest with the final fixture
+set exactly matched the committed TSV without updating either file.
+
+The template matcher has a separate set of 172 calls, including the
+eight assertions harvested from the inline sound test. An isolated
+Cargo build links the unmodified crate. The scratch test overlay
+observes the private Rust calls and retains their results. Its second
+mode replaces the Rust warning bodies and uses generated bindings.
+The reference checkout never receives adapter files.
+
+[observed] Integration tests do not naturally trigger every operation.
+In particular the extra fixtures exercise route keys, image source
+checks and raw role lookup. The direct ABI replay and skipped-call
+probes cover these paths. Read the operation trace under rung3 in
+evidence.json for the actual reach of the two Cargo suites. A successful
+adapter run checks compatibility of the count visitor but leaves the
+typed scope producer in Rust. Keep that file partial.
+
+When the style table acquired its shared record, the standalone contrast
+probe initially failed with "types.lsrk: No such file or directory".
+The generator now stages the very same shared declarations beside its
+instrumented K source. The production join already staged that file.

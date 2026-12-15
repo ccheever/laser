@@ -1,10 +1,11 @@
 from pathlib import Path
-import json
+import json,shutil
 def compare(run,tree,work,source,laser,oracle):
     # Test-only export permits a bitwise comparison without adding a public
     # function to the library consumed by the lead.
     d=work/'random'
     d.mkdir(exist_ok=True)
+    shutil.copyfile(work/'types.lsrk',d/'types.lsrk')
     (d/'content.lsrk').write_text(source+"""
 pub fn cl_wc_test_channel(x:u32) -> u32:
   return f32_to_bits(cl_wc_channel(x))
