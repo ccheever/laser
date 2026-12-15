@@ -6972,5 +6972,99 @@
       "bypasses_refused": 106
     },
     "initial_join_failure": "ValueError: substring not found at selection.index(\"macro_rules! presenter\")"
+  },
+  "targeted_early_sweep6": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "compiler_sha256": "0952ace380d7d1cd688b3b02f40d45a9dbcdac2e7be4bc9d91c0b1dce7d13af2",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "vectors_sha256": "5106be914ee33902827e3809d45e060c00e72e81a5d7db1fbe6181ef1b9cc978",
+    "vectors": 4599,
+    "files": {
+      "queries.lsrk": {
+        "attempted": 44,
+        "refused": 44,
+        "survived": 0,
+        "source_sha256": "46b203b11f6013685dbefd53632c355347a918a4f0faf136faf130506e6a97cc",
+        "entries_sha256": "ebcec96e3d48ea2614192cb72ba3da471e949e5ecef1efbb93807130909f66a7"
+      },
+      "fields.lsrk": {
+        "attempted": 94,
+        "refused": 94,
+        "survived": 0,
+        "source_sha256": "4ae8567bf90091406347ed739208e83ed2d30b25a420e586c031a06a2796910e",
+        "entries_sha256": "1711276c05576a985fe5d3c3d68f8be7e70131ede5381f1c076fade7c3f534d6"
+      },
+      "literals.lsrk": {
+        "attempted": 42,
+        "refused": 42,
+        "survived": 0,
+        "source_sha256": "467ee787a4d2d0c1bd817f72f3a2e4f231be6b632440c7d11bce67fc8e9bd1ba",
+        "entries_sha256": "ab68e84f8899b34f6e0d6dd5661434949f59272a5451ef059d534c4556511e04"
+      },
+      "editor.lsrk": {
+        "attempted": 151,
+        "refused": 151,
+        "survived": 0,
+        "source_sha256": "0471e5cd4b2d191de62e67a2abc8970e58879f23f98cf1dcadef6d8473ea3134",
+        "entries_sha256": "2532d45b2c342eac6b7d444f181d238f5b2a7b16645a346aab264118842dc1c2"
+      },
+      "properties.lsrk": {
+        "attempted": 95,
+        "refused": 95,
+        "survived": 0,
+        "source_sha256": "2025608a684e5e0ca1b749051bb1df9d2884657ab347b7697399493e1cecff87",
+        "entries_sha256": "73fa52c205d7c5eef0ba3d150088e44693598a1c54a4d835dfd630225dfcec8d"
+      },
+      "native.lsrk": {
+        "attempted": 115,
+        "refused": 115,
+        "survived": 0,
+        "source_sha256": "aaa112e8cca810a91cc145a354afeaf1609a65f335da8d13b021c6d3f7785a32",
+        "entries_sha256": "6d8d2bb70a69eceacd6224f71a0a4aba66b69858b2530b774d659cf792ca8417"
+      },
+      "hit.lsrk": {
+        "attempted": 46,
+        "refused": 46,
+        "survived": 0,
+        "source_sha256": "3e1136df4a4ba98f34b3f02ca678e4c6cdb69601f4d18cfce0591097d8b8ee43",
+        "entries_sha256": "4fb48816724b2390a910ea16c49158b034c99235982ab59fa188dde2182cb3d7"
+      },
+      "roots.lsrk": {
+        "attempted": 68,
+        "refused": 68,
+        "survived": 0,
+        "source_sha256": "a4aa67ebd58e990b8550095caf6e18a2609ef42b6b6573de0a4f2200fca870a5",
+        "entries_sha256": "d5b8cf569d7ed9499d6e41e9f723d5863942a096eddab3d21a3226bb437f5ccf"
+      },
+      "canvas.lsrk": {
+        "attempted": 88,
+        "refused": 84,
+        "survived": 4,
+        "source_sha256": "ea85afbaee30eabf18e1fa37b382e21439ff8764a91a6e2b46f4712b51befd33",
+        "entries_sha256": "96beaa786deaaceac7260577e972631072a9b8eaf5ed6f37839bbe8764aa8295"
+      },
+      "widgets.lsrk": {
+        "attempted": 18,
+        "refused": 18,
+        "survived": 0,
+        "source_sha256": "1ebb4221562ad76221682eccc8e489d3f80ab27846e6d03a2249296e2bf5cf8c",
+        "entries_sha256": "b9fd131342d16b1c6999212bc44515d445c374878cd03c33e0fe820fbd4ff84b"
+      }
+    },
+    "directed": {
+      "timer": 382,
+      "list": 131,
+      "reports": 1,
+      "submit": 3,
+      "input": 2,
+      "change": 2,
+      "edges": 4,
+      "field": 13,
+      "node": 206
+    },
+    "scope": "First ten completed selection files only. Frozen 4,604-assertion run. All four Canvas survivors match mutation-survivors.tsv.",
+    "invocation": "./check.sh",
+    "native": 4604,
+    "wasm": 4604
   }
 }

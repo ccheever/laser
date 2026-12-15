@@ -603,3 +603,11 @@ linked runs. The platform tests retain their previous status.
 
 At 37f0442c4 the repository check passed 22 tests, issue format and all
 2,172 references across 328 LLP documents, with no unchecked entries.
+
+The first ten selection files completed under 335a4d45 on the frozen
+4,604-check snapshot. All nine directed changes failed. The automatic
+sweep rejected 757 of 761 changes. Four Canvas changes matched the
+documented equivalents exactly, including occurrence counts. Two
+increase unused array capacity. The other two change uppercase and
+minimum width for a nonempty decimal number. See targeted_early_sweep6
+in selection/evidence.json. Later files are outside this receipt.
