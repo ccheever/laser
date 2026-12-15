@@ -81,16 +81,27 @@ impl SizeIndex {
         ends: &[u32],
         mut m: Message,
     ) -> Result<Message, IndexError> {
+        self.exchange(op, key, ends, &mut m)?;
+        Ok(m)
+    }
+
+    fn exchange(
+        &self,
+        op: u32,
+        key: &[u8],
+        ends: &[u32],
+        m: &mut Message,
+    ) -> Result<(), IndexError> {
         use IndexError::*;
         let result = self
             .owner
             .borrow_mut()
-            .send(0, op, key, ends, &mut m)
+            .send(0, op, key, ends, m)
             .expect("K index trapped");
         #[cfg(test)]
         work::count(m[9]);
         match result {
-            0 => Ok(m),
+            0 => Ok(()),
             1 => Err(InvalidHeight),
             2 => Err(InvalidGeometry),
             3 => {
@@ -154,11 +165,14 @@ impl SizeIndex {
                     .map_err(|_| IndexError::CapacityOverflow)?,
             );
         }
-        let m = anchor.as_ref().map_or_else(|| word(NONE), |a| a.0);
-        let reply = self.send(4, &bytes, &ends, m)?;
+        let mut m = anchor.as_ref().map_or_else(|| word(NONE), |a| a.0);
+        let result = self.exchange(4, &bytes, &ends, &mut m);
+        // Retargeting precedes the extent check. A rejected rebuild can
+        // change the caller's anchor while leaving membership untouched.
         if let Some(a) = anchor {
-            a.0 = reply;
+            a.0[..6].copy_from_slice(&m[..6]);
         }
+        result?;
         self.keys.take();
         Ok(())
     }

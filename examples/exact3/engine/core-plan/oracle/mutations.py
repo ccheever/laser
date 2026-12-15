@@ -100,7 +100,19 @@ EDITS.update({
     'map_stride': ('stride=2\n', 'stride=1\n'),
     'map_total': ('next.entries+=as_u64(n)*2+1', 'next.entries+=as_u64(n)*2'),
     'map_end_rows': ('old>=s.front and old<s.length-s.back', 'old<s.length'),
-    'map_prefix': ('if not indexed: s.entries+=as_u64(i)+1', 'if false: s.entries+=as_u64(i)+1'),
+    'map_prefix': ('if not indexed: prefix=as_u64(i)+1', 'if false: prefix=as_u64(i)+1'),
     'splice_slices': ('as_u64(kept_total)*2+as_u64(n)+1', 'as_u64(kept_total)+as_u64(n)+1'),
     'splice_copy': ('s.entries+=cost\n', 's.entries+=0\n'),
+})
+
+EDITS.update({
+    "splice_reject_prefix": ("s.entries=next.entries+as_u64(start)", "s.entries=next.entries"),
+    "splice_reject_order": ("s.entries=next.entries-as_u64(kept_total)", "s.entries=next.entries"),
+    "splice_reject_undo": ("s.entries+=as_u64(s.length)+4*as_u64(s.base-1)", "s.entries+=as_u64(s.length)"),
+})
+
+EDITS.update({
+    "replace_reject_prefix": ("next.entries+=prefix", "s.entries+=prefix\n\tnext.entries+=prefix"),
+    "replace_reject_work": ("s.entries=next.entries\n\t\treturn 5", "s.entries=0\n\t\treturn 5"),
+    "replace_anchor_prefix": ("next.entries+=s.entries-before", "next.entries+=0"),
 })

@@ -128,3 +128,13 @@ the rebuilt total, reads of surviving central rows, slice lengths
 on either side of a splice, and the whole checkpoint copy when armed.
 The end buffers are ordinary vectors outside the Rust observer. K's
 byte compaction is extra physical work outside that observer as well.
+
+On a repeated splice key the observer charges the prefix and any
+middle rows already reused. An overflowing splice does not copy the
+final order. If Rust reused the old capacity, it also refills the old
+tree. K charges these reads even though it can discard its candidate.
+For ordered replacement, duplicate detection precedes the second
+prefix comparison. Extent validation follows anchor retargeting. An
+overflow can therefore change the caller's anchor even when the keys
+and their measurements remain unchanged. Preserve output words 0–5
+on that status. Word 9 is valid on both duplicate and extent refusals.

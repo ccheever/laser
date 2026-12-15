@@ -38,6 +38,8 @@ fn cp_index_splice_rows(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], ed
 				let known=nodes.at(s.start+s.base+s.head+old)
 				if known.count!=key.len or not cp_index_equal(bytes:, first: known.first, key:): return 8
 			if (old!=CP_MISS and (old<start or old>=end)) or cp_index_lookup(s: next, nodes:, bytes:, key:, hash:)!=CP_MISS:
+				// Only the prefix and already reused middle rows were read.
+				s.entries=next.entries+as_u64(start)
 				msg[8]=as_u64(j)
 				return 3
 			if old==CP_MISS:
@@ -63,7 +65,13 @@ fn cp_index_splice_rows(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], ed
 	// length. Filling the tree reads n more rows and checks its root.
 	let kept_total=s.length-(end-start)
 	next.entries+=as_u64(kept_total)*2+as_u64(n)+1
-	if not cp_index_rebuild(edit s: next, edit nodes:): return 5
+	if not cp_index_rebuild(edit s: next, edit nodes:):
+		// Rust copies the key slices only after a successful rebuild.
+		// Reusing the old capacity requires a second fill to restore it.
+		s.entries=next.entries-as_u64(kept_total)
+		if next.base==s.base:
+			s.entries+=as_u64(s.length)+4*as_u64(s.base-1)
+		return 5
 	s=next
 	return 0
 

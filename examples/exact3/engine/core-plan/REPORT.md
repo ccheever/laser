@@ -10,7 +10,7 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,383 and 1,161 production K lines respectively. All twenty
+and session, 1,397 and 1,161 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Eight collaborator directories have landed through aa1a78cb3. The
 lead answered their notes without changing the shared layout. All
@@ -29,8 +29,8 @@ Run `python3 -B oracle/ledger.py --all` for all physical counts at the pin.
 The Rust line totals include the unported portions of every partial
 file. The K index owns its tree, keys, generations, edit journal,
 window calculations, previews, anchors and work counts. The caller can interleave sparse preview loans over a
-read-only tree. Host preview handles, test-only accounting across owners, slice
-charges on refused calls and allocation refusal parity remain open.
+read-only tree. Host preview handles, test-only accounting across owners, some other
+refusal charges and allocation refusal parity remain open.
 The session owner stores clocks, attachments, modal order, command
 and journal queues, host frames and dense or sparse root tables. K can stage direct
 writes, evaluate numeric actions and check one candidate derive.
@@ -40,10 +40,11 @@ layout turns still use Rust. See the two group READMEs.
 
 ## Checks
 
-The index compares 54 scalar vectors and 1,433 operations over 20
+The index compares 54 scalar vectors and 1,500 operations over 21
 traces. Scalar replay passed 1/1 on the three arms and in wasm32 under
-Node. All 22 stateful and private tests passed. The latest 40 sampled
-changes failed after adding collision, splice and partial-spread cases.
+Node. All 23 stateful and private tests passed. The two native error
+cases matched. Lean certified 487 of 1,007 index sites. Earlier checks
+caught 40 seeded changes for collision, splice and partial-spread cases.
 Session passed 52/52 with 1,281 operations in 36 traces and 16
 private tests. Lean certified 972/1,557 sites. This slice includes
 dialog checks, router reset detection, last action write sites, change time storage, timer views, root name lookup, frame storage, journal selection, batch restoration, command partitioning
@@ -57,6 +58,13 @@ passed four and ignored one, holding 153,984 bytes for one row.
 A new Cargo harvest matched all 1,081 operations after linking the
 pinned artifacts directly for the first probe. The last-write overlay matched
 1,174/1,174 stock operations, including all 98 write-position reads.
+The next mounted session matched
+1,211/1,211 and observed six dialog queries and six router checks.
+The preceding 1,059-call command slice rejected all 87 mutations.
+The new batch overlay matched 1,281/1,281 with ten predicate and seven
+named or full drains. The bytecode group at 9a723f226 passed 482 and
+ignored six across both packages on each side. Its only failure on
+each side was the same census. The files and test results matched.
 The separate session evidence file is older than these focused runs.
 The new graph at aa1a78cb3 passed all nine joined stages including
 both owner builds and the native link. Lean certified 4,598 of 9,081

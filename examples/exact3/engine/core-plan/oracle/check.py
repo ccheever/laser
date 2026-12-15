@@ -124,6 +124,11 @@ def index(data):
     result=evidence["rungs"]["2"][-1]
     if result.get("passed")!=traces+extra or result.get("tests")!=traces+extra:
         raise ValueError("missing index replay results")
+    run(2,'env',f'OUT_DIR={WORK}/abi','rustc','--cfg','test','--edition=2024',
+        '-Adead_code',ROOT/'oracle/anchor_probe.rs','-Lnative=abi','-lstatic=cpindex','-o','anchor_probe')
+    output=run(2,'./anchor_probe')
+    cases,=re.findall(r'^(\d+) refused replacements matched$',output,re.M)
+    evidence['rungs']['2'][-1]['cases']=int(cases)
     return base, tests
 
 

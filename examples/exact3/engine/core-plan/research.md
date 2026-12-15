@@ -595,3 +595,32 @@ test total and passes with the number of Rust traces plus the private
 test declarations, and require the verifier's Lean result. The replay
 command writes separately labeled evidence to avoid overwriting the
 full run during a long mutation pass.
+
+## Refused splice and replacement work
+
+The stock probe records logical entries on duplicate keys and on
+overflow. A replacement creating a two-leaf tree from one leaf costs
+eight entries when the total overflows. Keeping the same tree size
+with an armed snapshot costs 26 here. That includes the refill of
+the original rows and internal sums. K can discard its own candidate
+but must expose the same count. A failed duplicate only visits the
+prefix and previously reused middle rows. An ordered duplicate never
+reaches the indexed replacement's second prefix scan.
+
+The first overflow anchor experiment at zero offset observed no anchor.
+With a one-point surviving measurement and offset 0.5, the old row 0
+anchor retargets to row 1 before the extent check. The new prefix is 1
+and the within value is −0.5. The old membership stays live. The first
+native adapter returned the error before copying the six updated anchor
+words. Now it copies them on either result. The first native probe
+indexed non-trace lines and panicked. Filtering by trace first and
+using the same central splice made both native cases match. The
+21 Rust traces carry 1,500 operations. All 23 tests passed, with
+487/1,007 Lean approvals. See replay-evidence.json.
+
+The batch command overlay matched all 1,281 operations on the mounted
+session. K selected all ten predicate drains and seven named or whole
+drains. The previous checkpoint with only the dialog and reset additions
+matched 1,211, with six target requests and six router comparisons.
+The earlier 1,059-operation snapshot finished all 87 mutation checks
+and detected every one. These counts refer to separate builds.

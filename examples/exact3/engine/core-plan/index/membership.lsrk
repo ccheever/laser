@@ -42,6 +42,7 @@ fn cp_index_replace_rows(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], e
 		if base_validate(key)!=as_u64(key.len): return 8
 		previous=end
 	if previous!=key_data.len: return 8
+	var prefix: u64=0
 	var same=n==s.length
 	if same:
 		for i in 0..<n:
@@ -53,11 +54,12 @@ fn cp_index_replace_rows(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], e
 			if old.count!=key.len or not cp_index_equal(bytes:, first: old.first, key:):
 				// Ordered replacement repeats the prefix comparison
 				// when it hands its new position map to the rebuild.
-				if not indexed: s.entries+=as_u64(i)+1
+				if not indexed: prefix=as_u64(i)+1
 				same=false
 				break
 	if same: return 0
 	var next=s
+	next.entries+=prefix
 	if not cp_index_allocate(edit s: next, edit nodes:, n: n): return 6
 	next.front=0
 	next.back=0
@@ -109,8 +111,12 @@ fn cp_index_replace_rows(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], e
 			let prior=nodes.at(s.start+s.base+s.head+j)
 			next.entries+=1
 			if cp_index_survives(s: next, nodes:, bytes:, prior:): survivor=j
+		let before=s.entries
 		let done=cp_index_retarget(edit s:, nodes:, edit msg:, next: survivor)
-	if not cp_index_rebuild(edit s: next, edit nodes:): return 5
+		next.entries+=s.entries-before
+	if not cp_index_rebuild(edit s: next, edit nodes:):
+		s.entries=next.entries
+		return 5
 	if s.armed: next.journal_work+=cp_index_copy_cost(s)
 	s=next
 	return 0
