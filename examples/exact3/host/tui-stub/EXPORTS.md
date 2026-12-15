@@ -104,3 +104,4 @@ The VM or platform supplies the actual completion.
 | digest_cache.lsrk | TuiDigestCacheRow | tui_digest_cache_create, tui_digest_cache_find, tui_digest_cache_edit | path, modified_secs, modified_nanos, known, size, digest |
 | kernel_actor_cmd.lsrk | TuiKernelActorCmdRow | tui_kernel_actor_cmd_create, tui_kernel_actor_cmd_find, tui_kernel_actor_cmd_edit | kind, source, params, out_len, deadline, reply |
 | kernel_vm_state.lsrk | TuiKernelVmStateRow | tui_kernel_vm_state_create, tui_kernel_vm_state_find, tui_kernel_vm_state_edit | vm, function, source_root, source_capacity, result_root, result_capacity |
+| budget_guard.lsrk | TuiBudgetGuardRow | tui_budget_guard_create, tui_budget_guard_find, tui_budget_guard_edit | counter, bytes, released |

@@ -144,6 +144,7 @@ not free the rest of a source file.
 | PendingRequest | pending_request.lsrk | tui_pending_request | serve_js.rs |
 | ServeHandler | serve_handler.lsrk | tui_serve_handler | serve_js.rs |
 | ServeJsContext | serve_js_context.lsrk | tui_serve_js_context | serve_js.rs |
+| BudgetGuard | budget_guard.lsrk | tui_budget_guard | serve_js/net_rt.rs |
 
 ### kernel
 
