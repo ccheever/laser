@@ -28,3 +28,13 @@ assert gzip.decompress(pin.read_bytes())==(scratch/'vectors.bin').read_bytes()
 for name,rows in groups.items():
  (scratch/(name+'.bin')).write_bytes(b''.join(rows))
 (scratch/'counts.json').write_text(__import__('json').dumps(dict(cases=records,groups={k:len(v) for k,v in groups.items()})))
+with (scratch/'replay.lsrk').open('w') as f:
+ for name,rows in groups.items():
+    if name in ['graph','math']:continue
+    batch=40
+    func='rows'
+    if name=='stream':batch=len(rows);func=name
+    for i in range(0,len(rows),batch):
+        part=rows[i:i+batch]
+        enc=''.join(f'\\x{x:02x}' for x in b''.join(part))
+        print(f'pub fn test_sw_{name}_{i}() -> bool:\n\treturn sw_replay_{func}(data: b"{enc}", count: {len(part)})',file=f)

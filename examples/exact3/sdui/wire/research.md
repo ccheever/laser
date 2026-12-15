@@ -36,3 +36,14 @@ No numbered snapshot was present at merge ede7efbc. Vendored its text
 and engine budget sources unchanged, using base_validate, wire_limits
 and wire_check. The base numeric writer switches notation at a different
 exponent, so decimal.lsrk keeps SDUI's JSON contract.
+
+One negative control initially survived. Replacing the checked string
+cap with five let all ten tests in that mutation run pass. Added checked
+WidgetEvent encodes with 5, 63, 64 and 65 byte actions and kept the edit.
+
+K stream state owns the partial header and the live payload length. The
+first replay included the million-byte ping call, byte splits, three-byte
+splits, reset and the finite flood. A revised run refused the same string
+mutation and eight others. 669 observations replayed across eight groups
+plus seven tests from the vendored sources. The graph observations still
+need their replay driver. libm.lsrk adapts libm 0.2.16 for graph arithmetic.

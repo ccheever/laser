@@ -34,3 +34,42 @@ record SwDecimal:
 	n: u32
 	e: i32
 
+record SwVector:
+	op: u32
+	arg: u64
+	src: u32
+	n: u32
+	t: u32
+	err: u32
+	b: u32
+	m: u32
+	w: u32
+record SwStream:
+	mode: u32
+	max_frame: u32
+	max_stream: u64
+	charged: u64
+	frames: u64
+	pings: u64
+	done: bool
+	err: u32
+	header: u32
+	used: u32
+	expected: u32
+	filled: u32
+	bytes: u64
+	items: u32
+	alloc: u64
+	strings: u64
+
+record SwChunk:
+	err: u32
+	consumed: u32
+	pings: u32
+	frames: u32
+	words: u32
+	bytes: u32
+
+record SwSplit:
+	hi: f64
+	lo: f64
