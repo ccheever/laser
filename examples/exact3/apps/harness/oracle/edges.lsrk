@@ -39,6 +39,7 @@ pub fn test_ha_publication() -> bool:
 	var b: FixedArray[u8,64]=fixed_new()
 	var w=HaWriter(pos: 0,failed: false)
 	if not ha_num(edit b: b.as_mut_slice(),edit w:,n: 1.0): return false
+	if w.pos!=9 or b[0]!=2 or b[7]!=0xf0 or b[8]!=0x3f: return false
 	if not ha_str(edit b: b.as_mut_slice(),edit w:,s: b"xyz"): return false
 	w.failed=true
 	if ha_end(edit b: b.as_mut_slice(),w:,p: 10): return false
