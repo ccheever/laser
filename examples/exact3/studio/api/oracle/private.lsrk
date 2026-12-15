@@ -33,3 +33,53 @@ pub fn test_st_short_null() -> bool:
 		if st_codec(root: 10, s:, edit dst: d.as_mut_slice().take_mut(i))!= -1: return false
 	if st_codec(root: 10, s:, edit dst: d.as_mut_slice().take_mut(s.len))!=as_i64(s.len): return false
 	return st_call(phase: 0, src: b"{\x22declare\x22:\x22]\x22}", edit dst: d.as_mut_slice())== -2
+
+pub fn test_st_pair_overrun() -> bool:
+	let s=b"{\x22edited\x22:{\x22design\x22:\x22a\x22,\x22copies\x22:[[\x22a\x22,\x22kept\x22,\x22x\x22]]}}"
+	var dst: FixedArray[u8, 80]=fixed_new()
+	// Leave exactly the space through the forbidden third comma.
+	return st_codec(root: 35, s:, edit dst: dst.as_mut_slice().take_mut(s.len-7))== -2
+
+pub fn test_st_ordinal_bridge() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let wire=b"{\x22input\x22:{\x22scenario\x22:\x22s\x22,\x22input\x22:\x22back\x22}}"
+	let fields=b"[3,[\x22s\x22,[2]]]"
+	for i in 0..<wire.len:
+		if st_transform(root: 34, mode: 1, s: fields, edit dst: dst.as_mut_slice().take_mut(i))!= -1: return false
+	if st_transform(root: 34, mode: 1, s: fields, edit dst: dst.as_mut_slice())!=as_i64(wire.len): return false
+	if base_compare(a: dst.as_slice().take(wire.len), b: wire)!=0: return false
+	for i in 0..<fields.len:
+		if st_transform(root: 34, mode: 2, s: wire, edit dst: dst.as_mut_slice().take_mut(i))!= -1: return false
+	if st_transform(root: 34, mode: 2, s: wire, edit dst: dst.as_mut_slice())!=as_i64(fields.len): return false
+	return base_compare(a: dst.as_slice().take(fields.len), b: fields)==0
+
+pub fn test_st_invalid_ordinal() -> bool:
+	var d: FixedArray[u8, 32]=fixed_new()
+	if st_transform(root: 34, mode: 3, s: b"[]", edit dst: d.as_mut_slice())!= -2: return false
+	if st_transform(root: 34, mode: 1, s: b"[7]", edit dst: d.as_mut_slice())!= -2: return false
+	if st_transform(root: 34, mode: 1, s: b"[8]", edit dst: d.as_mut_slice())!= -2: return false
+	if st_transform(root: 34, mode: 1, s: b"[10]", edit dst: d.as_mut_slice())!= -2: return false
+	if st_transform(root: 34, mode: 1, s: b"[1]", edit dst: d.as_mut_slice())!= -2: return false
+	if st_transform(root: 34, mode: 1, s: b"[6,0]", edit dst: d.as_mut_slice())!= -2: return false
+	if st_transform(root: 34, mode: 1, s: b"[1,1,2]", edit dst: d.as_mut_slice())!= -2: return false
+	if st_transform(root: 34, mode: 1, s: b"{}", edit dst: d.as_mut_slice())!= -2: return false
+	return st_transform(root: 34, mode: 1, s: b"[6]", edit dst: d.as_mut_slice())==6 and d.as_slice().eq_at(0,b"\x22read\x22")
+
+pub fn test_st_deep_prefix() -> bool:
+	// The prefix owner must not read a token after the supplied end.
+	let s=b"[\x22{\x22,{}]"
+	if st_parent(s:, end: 5, level: 2)!=0: return false
+	if st_parent(s:, end: 6, level: 2)!=123: return false
+	let q=b"[\x22[\x22,{}]"
+	if st_parent(s: q, end: 6, level: 2)!=123: return false
+	return not st_valid(b"\xff") and not st_valid(b"{\x22x\x22:\x22\xfe\x22}")
+
+pub fn test_st_missing_optional() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let s=b"{\x22name\x22:\x22\x22,\x22host\x22:\x22\x22,\x22url\x22:\x22\x22,\x22prefix\x22:[],\x22fixture\x22:[],\x22reads\x22:[]}"
+	let n=st_codec(root: 10, s:, edit dst: dst.as_mut_slice())
+	if n!=as_i64(s.len)+14: return false
+	let end=as_u32(n)
+	for i in 0..<end:
+		if st_codec(root: 10, s:, edit dst: dst.as_mut_slice().take_mut(i))!= -1: return false
+	return true

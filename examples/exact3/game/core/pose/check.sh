@@ -37,13 +37,6 @@ if [[ ${1:-check} != build ]]; then
     rustc --edition 2021 "$TMPDIR/roots.rs" --extern exact_game_core="$CARGO_TARGET_DIR/debug/libexact_game_core.rlib" "${libs[@]}" -o "$TMPDIR/roots"
     cd "$TMPDIR"
     ./roots > roots.bin
-    if [[ ${1:-check} == check ]]; then
-        bash "$POSE/oracle/harvest.sh"
-        python3 "$POSE/oracle/replay.py"
-        "$LASER" build replay.lsrk --lean --release --target=native64 --emit-abi full --static-lib libreplay.a > full.log
-        (cd "$RUST_TREE/game" && POSE_REPLAY_ABI="$TMPDIR/full/replay.rs" rustc --edition 2021 -O "$POSE/oracle/complete.rs" -Lnative="$TMPDIR" -lstatic=replay -o "$TMPDIR/compare")
-        ./compare | tee complete.log
-    fi
 fi
 for target in native64 wasm32; do
     "$LASER" verify pose.lsrk --lean --target="$target" --json > "$target.json"
@@ -56,12 +49,31 @@ case ${1:-check} in
     check) ;;
     *) echo 'usage: ./check.sh [build|bench]' >&2; exit 2 ;;
 esac
+adapter_pid=
+# The two disposable trees and Cargo targets are disjoint. With the
+# two-job toolchain, overlap the suites and keep both results mandatory.
+if [[ ${CARGO_BUILD_JOBS:-} == 2 ]]; then
+    bash "$POSE/oracle/adapter/check.sh" > adapter.log 2>&1 &
+    adapter_pid=$!
+    trap 'wait "$adapter_pid" || tail -50 adapter.log' EXIT
+fi
+bash "$POSE/oracle/harvest.sh"
+python3 "$POSE/oracle/replay.py"
+"$LASER" build replay.lsrk --lean --release --target=native64 --emit-abi full --static-lib libreplay.a > full.log
+(cd "$RUST_TREE/game" && POSE_REPLAY_ABI="$TMPDIR/full/replay.rs" rustc --edition 2021 -O "$POSE/oracle/complete.rs" -Lnative="$TMPDIR" -lstatic=replay -o "$TMPDIR/compare")
+./compare | tee complete.log
 "$LASER" build replay.lsrk --lean --release --target=wasm32 -o replay.wasm
 node "$POSE/oracle/wasm.mjs" | tee wasm.log
 python3 "$POSE/oracle/probe.py" | tee probe.log
 bash "$POSE/oracle/world.sh"
 python3 "$POSE/oracle/mutate.py" | tee mutations.log
-bash "$POSE/oracle/adapter/check.sh"
+if [[ -n ${adapter_pid:-} ]]; then
+    trap - EXIT
+    if ! wait "$adapter_pid"; then tail -50 adapter.log; exit 1; fi
+    cat adapter.log
+else
+    bash "$POSE/oracle/adapter/check.sh"
+fi
 cmp compiler-pin <(compiler_pin)
 cmp rustc-version <(cd "$TMPDIR/integrated/game" && rustc --version)
 python3 "$POSE/oracle/evidence.py"

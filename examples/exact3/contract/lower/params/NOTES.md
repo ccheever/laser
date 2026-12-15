@@ -8,7 +8,9 @@ Use the original numeric sources only once per aggregate.
 
 No change to the shared records requested. Tested with 378c10b8.
 The group uses ClRange, CL_NONE and the foundation text and number
-helpers. Six unchanged num files precede the group functions. The
+helpers. Six unchanged num files precede the group functions
+in standalone mode. The aggregate supplies them through the shared
+vendor and assets. The two copies compare byte for byte. The
 module currently exports synchronous projections. Please keep the
 full AST, package check and kernel fold calls open until those producers
 publish the generations named in README.md. In particular do not treat
@@ -33,7 +35,7 @@ Its release build stopped at LSR0101, LSR0102, LSR0107 and LSR0105.
 The 13 locations are in locales/intersect, term/code, assets/bundled,
 assets/sounds and sources/root_names. No location is in params.
 
-For the lead, please load the omitted dependencies once. Adding these
+This is historical. The next lead merge added these dependencies. Adding these
 ten paths ahead of types.lsrk in scratch made the same aggregate verify
 with 2,933 of 5,196 sites certified. This list follows those four
 groups' standalone joins. It adds no shared record fields.
@@ -50,3 +52,24 @@ sources/vendor/base/table.lsrk
 sources/vendor/types/shared.lsrk
 sources/vendor/types/url.lsrk
 ```
+
+## Current integration at 3ef372b28
+
+The lead now supplies base 005. The standalone join prepends vendor.txt.
+The aggregate gets all six num modules before params. Its first three
+come from vendor/num and the assets manifest also lists the other three.
+The group no longer emits a second copy in sources.txt or --body.
+
+For the lead, please deduplicate resolved Plan paths before the assertion
+in oracle/groups.py. term/base.txt contributes ../plan/types,
+../plan/reader, ../plan/code/layout and ../plan/code/decode under base.
+These resolve to the four paths that vendor_deps also adds. The assets
+manifest independently repeats plan/types, plan/paths and num/{records,
+decimal,lib}. Use vendor/plan/semantics/paths for the second Plan file.
+The two path sources differ only by a final blank line.
+
+The unmodified assemble() raised AssertionError on the path count.
+The scratch join kept the first instance of each source after stripping
+imports, expanding tabs and ignoring the final blank line. The resulting
+118 of 127 inputs verified and built as a release library, 5,932 of
+10,170 sites certified. No production file was edited outside params.

@@ -7,7 +7,9 @@ for group in sys.argv[1:]:
     # For damaged allocation metadata, stop at the very first allocation.
     # Following the corrupted chain in a later test can loop indefinitely.
     os.environ["GRAPH_FOCUS"]="growth" if group=="lifetime" else group
-    with tempfile.TemporaryDirectory(dir=os.environ["TMPDIR"]) as td:
+    out=Path(os.environ["CARGO_TARGET_DIR"])/"graph"
+    out.mkdir(exist_ok=True,parents=True)
+    with tempfile.TemporaryDirectory(dir=out) as td:
         root=Path(td)/"graph"
         shutil.copytree(".",root)
         def run():
@@ -17,9 +19,9 @@ for group in sys.argv[1:]:
             print(data)
             return p
         assert run().returncode==0
-        with (Path(os.environ["TMPDIR"])/f"{group}.tsv").open() as f:
+        with Path("oracle/km.tsv").open() as f:
             for row in csv.DictReader(f,delimiter="\t"):
-                if row["result"]=="refused": continue
+                if row["file"]!=group+".lsrk" or row["result"]=="refused": continue
                 path=root/row["file"]
                 lines=Path(row["file"]).read_text().splitlines(True)
                 n=int(row["line"])-1

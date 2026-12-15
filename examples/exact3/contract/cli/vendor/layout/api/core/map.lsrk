@@ -143,3 +143,31 @@ fn la_map_reserve(meta: Slice[u64], additional: u64) -> u64:
 		if next==LA_MAP_BAD or as_u32(next)<=cap: return LA_MAP_BAD
 		cap=as_u32(next)
 	return LA_MAP_GROW|as_u64(cap)
+
+// A consuming iterator cannot lend a token twice. Pack the number still
+// owned above the previous token so an exhausted cursor stays exhausted.
+@export_abi
+fn la_map_pairs_start(meta: Slice[u64]) -> u64:
+	facets no_gc
+	return as_u64(la_map_len(meta))<<32
+
+@export_abi
+fn la_map_pairs_next(meta: Slice[u64], cursor: u64) -> u64:
+	facets no_gc, fuel
+	let left=cursor>>32
+	if left==0: return 0
+	let next=la_map_next(meta:, after: as_u32(cursor))
+	if next==0: return 0
+	return ((left-1)<<32)|as_u64(next)
+
+// Begin with after zero. For each requested token the caller performs
+// the borrowed-key lookup on the other map and supplies value equality.
+// Return 0 for different, 1 for equal, or a tagged token to compare.
+@export_abi
+fn la_map_equal(meta: Slice[u64], other, after, matched: u32) -> u64:
+	facets no_gc, fuel
+	if la_map_len(meta)!=other: return 0
+	if after!=0 and matched==0: return 0
+	let token=la_map_next(meta:, after:)
+	if token==0: return 1
+	return LA_MAP_COMPARE|as_u64(token)

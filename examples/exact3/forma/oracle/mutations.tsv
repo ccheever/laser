@@ -18,7 +18,7 @@ lex	separator	else if c==sep:	else if c==sep+1:
 lex	words	mode: 1, sep: 32	mode: 1, sep: 31
 lex	indent	if src[start]==9: tag=1	if src[start]==8: tag=1
 lex	line_position	rows[slot+5]=(start-raw)+1	rows[slot+5]=(start-raw)+0
-lex	whitespace	c==12288	c==12289
+lex	whitespace	return base_whitespace(c)	return c!=12288 and base_whitespace(c)
 lex	tight	dst[kept]=61	dst[kept]=62
 lex	decode	if b==110: b=10	if b==110: b=11
 lex	invalid_escape	unknown escape	unknown Escape
@@ -76,3 +76,5 @@ fmt	header_layout	s: b"forma ")	s: b"forma  ")
 fmt	validate_first	(parsed>>32)==1	(parsed>>32)==2
 fmt	line_endings	n=forma_add(edit dst:, pos: n, s: b"\n")	n=forma_add(edit dst:, pos: n, s: b"\r")
 fmt	validate_layout	(checked>>32)==1	(checked>>32)==0
+lex	rewrite_capacity	n>4294967295	n>=4294967295
+lex	last_scalar	while at>0 and (s[at]&192)==128:	while false:

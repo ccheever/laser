@@ -1,15 +1,15 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/core/src/around.rs,24,src,complete,1,views/around.lsrk,K schedules every effect including early stop
-game/core/src/sim/presentation.rs,157,src,partial,1,views/audit.lsrk views/presentation.lsrk,Audit and frame effect selection
-game/core/src/tests/present_reset.rs,46,test,untouched,0,,
-game/core/src/tests/present_transaction.rs,473,test,untouched,0,,
-game/core/src/tests/rig.rs,261,test,untouched,0,,
-game/core/src/view.rs,1217,src,partial,1,views/pixels.lsrk views/lens.lsrk views/view.lsrk views/rig.lsrk views/policy.lsrk,Inline rig specialization and geometry. Pending overlay publication
-game/core/tests/lens_validation.rs,137,test,untouched,0,,
-game/core/tests/render.rs,687,test,untouched,0,,
-game/core/tests/rig.rs,8,test,untouched,0,,
-game/core/tests/rig/rig.rs,169,test,untouched,0,,
-game/core/tests/rig/rig_fixes.rs,465,test,untouched,0,,
-game/core/tests/rig_fixes.rs,8,test,untouched,0,,
-game/core/tests/view_machine.rs,192,test,untouched,0,,
-game/core/tests/view_resize.rs,77,test,untouched,0,,
+game/core/src/around.rs,24,src,complete,3,views/around.lsrk,Effect cursor owns advance order and hook stops using History frame decisions
+game/core/src/sim/presentation.rs,157,src,partial,3,views/audit.lsrk views/presentation.lsrk,Integrated column decisions and proof and view scheduling. Rust executes frame effects and owns scopes and live look stores
+game/core/src/tests/present_reset.rs,46,test,replayed,3,views/presentation.lsrk,Reset and fault cases through integrated K scheduler. Epoch dependencies remain in Rust
+game/core/src/tests/present_transaction.rs,473,test,replayed,3,views/presentation.lsrk,All cases through integrated K present and proof order. Rust executes frame effects
+game/core/src/tests/rig.rs,261,test,replayed,3,views/policy.lsrk views/lens.lsrk views/around.lsrk,Private injection cases through integrated K decisions with original Rust hooks
+game/core/src/view.rs,1217,src,partial,3,views/pixels.lsrk views/lens.lsrk views/view.lsrk views/rig.lsrk views/policy.lsrk views/overlay.lsrk,Integrated lens and geometry calculations and rig and recovery decisions. Inline state and immutable overlays at rung 2. Rust stores live trait objects
+game/core/tests/lens_validation.rs,137,test,replayed,3,views/lens.lsrk views/oracle/replay.lsrk views/oracle/rig.lsrk,All invalid fields through constructor and shift and both publication routes
+game/core/tests/render.rs,687,test,partial,2,views/pixels.lsrk views/oracle/replay.lsrk views/oracle/batches.lsrk,Pixel examples and edges and Chase and host ids. World pose and marked-row cases outside the view replay
+game/core/tests/rig.rs,8,test,replayed,3,views/around.lsrk views/oracle/batches.lsrk,Both module inclusions
+game/core/tests/rig/rig.rs,169,test,replayed,3,views/policy.lsrk views/oracle/batches.lsrk,Cold and warm batches and hand precedence and fallback and sidecar restore
+game/core/tests/rig/rig_fixes.rs,465,test,replayed,3,views/policy.lsrk views/oracle/batches.lsrk,Pause and installation and refusal and both restore branches on both routes
+game/core/tests/rig_fixes.rs,8,test,replayed,3,views/around.lsrk views/oracle/batches.lsrk,Both module inclusions
+game/core/tests/view_machine.rs,192,test,replayed,3,views/policy.lsrk views/oracle/rig.lsrk,Hand and attachment and overlay retry. Actual comparison panic exercised in integration
+game/core/tests/view_resize.rs,77,test,replayed,3,views/pixels.lsrk views/oracle/overlay.lsrk,Resize and reconstruction with anchors and retained row. Integrated checks include pixel conversion

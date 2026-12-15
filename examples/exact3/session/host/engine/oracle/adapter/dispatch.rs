@@ -255,8 +255,7 @@ impl Interim {
                             if k::se_token(self.original.is_some(), 1).unwrap() == 2 {
                                 self.original = initial;
                             }
-                            self.about.design =
-                                exact_session_host::revision(&self.copy).map_err(internal)?;
+                            self.about.design = revision(&self.copy).map_err(internal)?;
                             Answered::TokenSet(Applied::Kept)
                         }
                         Said::Verdict(v) => return Err(refuse(note(11, &format!("{v:?}"), ""))),

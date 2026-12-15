@@ -1,2 +1,4 @@
 file	line	change	reason
 projection.lsrk	14	pos>data.len to pos>=data.len	At equality the other disjunct rejects the zero remaining bytes because a header needs nine.
+formats.lsrk	45	n<=11 to true	All 1110 listed keys have at most 11 bytes. Looking up longer prefixes always returns absent. Only the number of unsuccessful lookups changes.
+formats.lsrk	106	count<0x80000000 to count<=0x80000000	Equality would require a patch with zero entries. The committed data has no such patch and caller data cannot set this count.

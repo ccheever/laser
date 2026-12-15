@@ -113,6 +113,14 @@ fn wire() {
             Value::str(&format!("{seed}")),
         ]))
     }
+    let tiny = f64::from_bits(1);
+    args.push(Value::list(vec![Value::Number(tiny), Value::Number(-tiny)]));
+    args.push(Value::list(vec![
+        Value::Number(1e15 - 1.0),
+        Value::Number(1e15),
+        Value::Number(-1e15),
+        Value::Number(-1e15 + 1.0),
+    ]));
     for (i, x) in args.iter().enumerate() {
         let bytes = x.to_bytes();
         println!(

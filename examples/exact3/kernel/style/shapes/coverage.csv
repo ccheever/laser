@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+kernel/style/src/clip.rs,219,src,untouched,0,,Group shapes
+kernel/style/src/corner.rs,325,src,untouched,0,,Group shapes
+kernel/style/src/corner/tests.rs,136,test,untouched,0,,Group shapes
+kernel/style/src/shape.rs,432,src,untouched,0,,Group shapes

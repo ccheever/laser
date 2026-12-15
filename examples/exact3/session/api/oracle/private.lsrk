@@ -67,3 +67,27 @@ pub fn test_sa_io_progress() -> bool:
 	if sa_write(total: 5, previous: 2, status: 0, count: 3)!=0x100000005: return false
 	if sa_write(total: 5, previous: 0x100000005, status: 1, count: 0)!=0x300000005: return false
 	return sa_write(total: 5, previous: 0x100000005, status: 0, count: 0)==0x200000005
+
+pub fn test_sa_build_loan() -> bool:
+	var dst: FixedArray[u8, 80]=fixed_new()
+	var row: FixedArray[u8, 16]=fixed_new()
+	let s=b"{\"target\":\"x\",\"key\":\"y\",\"steps\":[]}"
+	if sa_build(s:, obj: 0, edit row: row.as_mut_slice().take_mut(15), edit dst: dst.as_mut_slice())!=SA_FAIL: return false
+	return sa_build(s:, obj: 0, edit row: row.as_mut_slice(), edit dst: dst.as_mut_slice())!=SA_FAIL
+
+pub fn test_sa_reused_pool() -> bool:
+	var tape: FixedArray[u32, 1]=fixed_new()
+	var nodes: FixedArray[u64, 64]=fixed_new()
+	var bytes: FixedArray[u8, 24]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	// The zero node is reserved, even after a previous user of these loans.
+	nodes[15]=55
+	if sa_payload(kind: 8, value: b"null", edit tape: tape.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit text: bytes.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	return nodes[15]==0
+
+pub fn test_sa_bad_studio_type() -> bool:
+	var dst: FixedArray[u8, 24]=fixed_new()
+	var v=SaVisit(cursor: 0, child: 0, kind: 0, written: 0)
+	if sa_studio(s: b"{}", p: 0, t: 0, edit v:, edit dst: dst.as_mut_slice())!=2: return false
+	if sa_studio_type(edit row: dst.as_mut_slice(), pos: 23, child: 0)!=SA_FAIL: return false
+	return sa_studio_type(edit row: dst.as_mut_slice(), pos: 22, child: 0)==24

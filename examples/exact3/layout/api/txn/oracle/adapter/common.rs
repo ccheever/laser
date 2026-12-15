@@ -30,6 +30,8 @@ pub fn run(tree: SimpleTree, root: NodeKey, registry: SolverRegistry) {
     let releases = LayoutReleases::default();
     let mut job = None;
     let mut answer = None;
+    let mut start = None;
+    let mut unexpected = None;
     let (mut previous, mut reply) = (0, 0);
     loop {
         let request = txn_k::la_txn_run_request(previous, reply).unwrap();
@@ -43,12 +45,15 @@ pub fn run(tree: SimpleTree, root: NodeKey, registry: SolverRegistry) {
             }
             2 => {
                 assert_eq!(arg, Solver::Block as u32);
-                u32::from(job.as_mut().unwrap().start(root, ConstraintSpace::default(), Solver::Block).is_err())
+                let result=job.as_mut().unwrap().start(root, ConstraintSpace::default(), Solver::Block);
+                let failed=result.is_err();
+                start=Some(result);
+                u32::from(failed)
             }
             3 => match job.as_mut().unwrap().step(&mut Budget::new(arg)) {
                 Poll::Yielded => 0,
                 Poll::Done(a) => { answer = Some(a.root); 1 }
-                _ => 2,
+                poll => { unexpected=Some(poll); 2 }
             },
             4 => {
                 let f = job.as_ref().unwrap().arena().get(answer.take().unwrap());
@@ -58,7 +63,12 @@ pub fn run(tree: SimpleTree, root: NodeKey, registry: SolverRegistry) {
             5 => { drop(job.take().unwrap()); 0 }
             6 => u32::from(releases.step(&mut Budget::new(arg))),
             7 => return,
-            _ => panic!("example job failed with reply {reply}"),
+            8 => {
+                if let Some(poll)=unexpected.take() {panic!("unexpected poll: {poll:?}");}
+                start.take().unwrap().unwrap();
+                unreachable!()
+            }
+            _ => unreachable!(),
         };
     }
 }
