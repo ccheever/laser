@@ -36,3 +36,22 @@ record JvCursor:
 	at: u32
 	back: u32
 
+record JvType:
+	tag: u32
+	elem: u32
+	first: u32
+	count: u32
+	height: u32
+
+record JvField:
+	name: u32
+	size: u32
+	ty: u32
+
+record JvFrame:
+	ty: u32
+	id: u32
+	index: u32
+	child: u32
+	field: u32
+

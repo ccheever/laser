@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 js/value/src/declared.rs,96,src,partial,0,index.lsrk,Pointer and source projection pending
-js/value/src/decode.rs,507,src,untouched,0,,
+js/value/src/decode.rs,507,src,partial,0,decode.lsrk,Rows pending. K decodes through the tree
 js/value/src/json.rs,619,src,partial,0,store.lsrk number.lsrk,Tree parser and writer done. Accessors and shape conversion pending
-js/value/src/lib.rs,449,src,untouched,0,,
+js/value/src/lib.rs,449,src,partial,0,plan.lsrk decode.lsrk,Native conversions and structural equality pending
 js/value/src/parse.rs,648,src,complete,0,parse.lsrk decimal.lsrk store.lsrk,Iterative parser with full error locations
 js/value/src/slab.rs,714,src,untouched,0,,
 js/value/tests/it/decode.rs,424,test,untouched,0,,Harvest in progress

@@ -32,3 +32,14 @@ replaces recursion. Object completion sorts integer handles by key and
 arrival, then keeps the last duplicate. Temporary nodes and erased
 members live to the end of the call. The current tree path materializes
 discarded subtrees, a memory cost relative to Rust's direct visitor.
+
+## Vector conversion
+The revised rules supersede the initial testing plan. The captured
+vectors cover all 32 named cases plus a seeded group. The first 950
+generated batches and two retained K probes passed all three arms in
+99.15 s. Very wide objects were compared separately in native code.
+A postorder type table with numeric references admits the 1,024-deep
+hand-built option shape without permitting that depth in a plan.
+The native run matched 790 decode, 306 envelope and 2 plan vectors.
+Local plan.lsrk and codec.lsrk implement the needed exact-plan subset.
+The shared base tree in the merge has no numbered snapshot yet.

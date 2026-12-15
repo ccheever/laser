@@ -1,24 +1,29 @@
-use exact_js_value::json::{self, Json, Number};
-include!(concat!(env!("LANE_ROOT"), "/scratch/numbers.rs"));
-include!(concat!(env!("LANE_ROOT"), "/scratch/docs.rs"));
-
-fn compared(s: &[u8]) -> Result<Json, json::Error> {
-    let mut buf=vec![0; 1024+s.len()*100];
-    let n=k::jv_json(s,&mut buf).unwrap() as usize;
-    let answer=json::parse(s);
-    let expected=match &answer {Ok(j)=>j.text(),Err(e)=>e.to_string()};
-    assert_eq!(buf[0],answer.is_err() as u8,"{s:?}");
-    assert_eq!(std::str::from_utf8(&buf[1..n]).unwrap(),expected,"{s:?}");
-    answer
+use std::collections::BTreeMap;
+fn part<'a>(s:&mut &'a[u8])->&'a[u8]{
+    let n=u32::from_le_bytes(s[..4].try_into().unwrap())as usize;
+    let a=&s[4..4+n];*s=&s[4+n..];a
 }
-
 fn main() {
-    numbers_are_written_as_the_formatter_wrote_them();
-    println!("60009 numbers");
-    edges_read_as_serde_json_reads_them();
-    members_in_any_order_keep_the_last_of_a_repeated_key_as_serde_json_does();
-    documents_parse_to_their_trees_and_serde_json_agrees_but_for_rounding();
-    damaged_documents_fail_as_serde_json_fails_them();
-    a_wide_object_parses_in_time_independent_of_its_key_order();
-    println!("20000 documents + round trips, 50000 damaged, edges, duplicates and wide objects");
+    let data=std::fs::read(std::env::args().nth(1).unwrap()).unwrap();
+    let mut s=&data[..];
+    let mut name="";
+    let mut counts=BTreeMap::new();
+    let mut missed=BTreeMap::new();
+    let mut failures=0;
+    while !s.is_empty(){
+        let op=s[0] as u32;s=&s[1..];
+        let (a,b,w)=(part(&mut s),part(&mut s),part(&mut s));
+        if op==0 {name=std::str::from_utf8(a).unwrap();continue}
+        if !matches!(op,1..=5|10){*missed.entry(op).or_insert(0)+=1;continue}
+        let n=counts.entry(op).or_insert(0);
+        *n+=1;
+        let result=k::jv_vector(op,a,b,w);
+        if !matches!(result,Ok(true)){
+            failures+=1;
+            if failures<=8{eprintln!("{name} op {op} #{n} {result:?} a={:?} b={:?} expected={:?}", &a[..a.len().min(64)],String::from_utf8_lossy(&b[..b.len().min(80)]),String::from_utf8_lossy(&w[..w.len().min(90)]));}
+        }
+    }
+    eprintln!("pending {missed:?} failures {failures}");
+    println!("{counts:?}");
+    assert_eq!(failures,0);
 }
