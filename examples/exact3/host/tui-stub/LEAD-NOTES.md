@@ -86,3 +86,41 @@ the arena with the worker until all queued deliveries retire.
 Use it for kernel identifiers and overlay text in dev_driver.rs and
 argument strings in bin/exact_tui_stub.rs. Retain the old arena until
 the active swap commits or rolls back.
+
+## Shared row imports
+
+Import the named module from shared/. Each prefix below exposes
+_create, _find and _edit. A callback also exposes _request. The
+field list and tag order are in EXPORTS.md. These replace the listed
+Rust storage and routing operations. Publishing a type alone does
+not free the rest of a source file.
+
+### reload
+
+| Rust owner | Module | Operations prefix | Waiting rows |
+| --- | --- | --- | --- |
+| ArtifactBytes | artifact.lsrk | tui_artifact | reload.rs |
+
+### kernel
+
+| Rust owner | Module | Operations prefix | Waiting rows |
+| --- | --- | --- | --- |
+| ArtifactBytes | artifact.lsrk | tui_artifact | kernel_override.rs |
+
+### build
+
+| Rust owner | Module | Operations prefix | Waiting rows |
+| --- | --- | --- | --- |
+| ArtifactBytes | artifact.lsrk | tui_artifact | ipc.rs, supervisor.rs, bin/exact_tui_build.rs |
+
+### worker
+
+| Rust owner | Module | Operations prefix | Waiting rows |
+| --- | --- | --- | --- |
+| ArtifactBytes | artifact.lsrk | tui_artifact | worker.rs |
+
+### driver
+
+| Rust owner | Module | Operations prefix | Waiting rows |
+| --- | --- | --- | --- |
+| ArtifactBytes | artifact.lsrk | tui_artifact | dev_driver.rs, bin/exact_tui_stub.rs |

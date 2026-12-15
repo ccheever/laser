@@ -85,3 +85,5 @@ for name,files in jobs.items():
                                   approved=wasm["lean_approved"],residual=wasm["lean_total"]-wasm["lean_approved"])
     print(name,n)
 Path("shared/evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+import rows
+rows.verify()

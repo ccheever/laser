@@ -19,3 +19,26 @@ use ./shared/check.sh mutate shared/text.lsrk, serve/policy.lsrk or
 serve/effects.lsrk, specifying the paths as separate arguments. The
 samples for these three files were recorded under compiler update 6.
 The pre-existing implementation samples retain their update 4 results.
+
+## Published row checks
+
+The catalog maps a seam to a file and to the public row and its
+operations. Put each module beside its imported siblings in scratch.
+Run ../check.sh seam from here to check the published modules on native
+O3, ASan/UBSan, Pilot and Node Wasm. That mode uses cached contracts
+only for the identical compiler, Rust pin, host and input hashes.
+The normal crate check rebuilds every published module and exercises
+the linked consumer. ./check.sh rows mutate followed by module names
+renews only those modules' mutation samples.
+
+The sample TSV files retain kmutate's first verdict. If changing a
+precondition from strict to inclusive survived the valid-input suite,
+the check separately invokes the actual out-of-range call on the
+original and changed modules. An equality case must report a contract
+violation before any write. The changed program reports a bounds trap
+instead. The checks record these additional refusals separately.
+
+Roles in text and artifact rows are local. Artifact mask bit 1 denotes
+plan bytes and bit 2 bytecode. A present empty span is distinct from
+an absent one. An artifact edit appends a new byte range and changes
+only that side of the row. Earlier copies remain valid until reset.

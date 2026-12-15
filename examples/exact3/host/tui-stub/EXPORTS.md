@@ -24,3 +24,31 @@ duration of any use of their rows. An index is local to that pair.
 The owner preserves bytes, including NUL. Consumers accepting untrusted
 text validate UTF-8 before publishing. See shared/text_test.lsrk for
 a sibling consumer and for bounded storage refusal.
+
+## Data held across group calls
+
+The following modules are in shared/. Import the named record and
+functions from its module and any nested descriptor from types.lsrk.
+The caller supplies the original frozen types.lsrk unchanged alongside
+the sibling modules. All IDs of strings, artifacts and external handles
+are u32 indices in the caller's session. A sequence of such entries
+uses a list handle. No handle here is a native pointer.
+
+Except for text and artifact, each module owns rows within an arena
+lent by the caller. The owner u64 identifies an arena lifetime, and the
+token u64 identifies an entry for that owner. Use a fresh owner after
+reset. Creating a row appends a version and returns its index or
+0xffffffff. Finding a row searches newest first by both identifiers.
+Editing requires a live slot in the supplied arena. It returns false
+without writing if either identifier differs. Multiple versions of
+one key can coexist. This is a linear search within one transaction.
+
+For callbacks, hook tags are numbered from one in the listed order.
+The request function checks the owner and target, then returns a
+TuiRequest carrying the selected op, handle, epoch, ticket and range.
+An absent target, stale owner or unknown hook returns op zero.
+The VM or platform supplies the actual completion.
+
+| Module | Public record | Functions | Purpose or hook order |
+| --- | --- | --- | --- |
+| artifact.lsrk | TuiArtifact | tui_artifact_create, tui_artifact_find, tui_artifact_edit | Versioned plan and bytecode spans, presence mask and epoch |

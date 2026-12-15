@@ -9,9 +9,10 @@ cd "$(dirname "$0")"
 export TMPDIR="$CARGO_TARGET_DIR/tui/tmp"
 mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
 case "${1:-check}" in
+    seam) exec python3 -E -B shared/oracle/rows.py seam ;;
     mutate) shift; exec python3 -E -B oracle/mutate.py "$@" ;;
     k|replay) ;;
     check|record|bench) : "${RUST_TREE:?point RUST_TREE at the Exact3 checkout}" ;;
-    *) echo "usage: ./check.sh [check|k|replay|record|mutate|bench]" >&2; exit 2 ;;
+    *) echo "usage: ./check.sh [check|k|replay|record|mutate|bench|seam]" >&2; exit 2 ;;
 esac
 exec python3 -E -B oracle/check.py "$@"
