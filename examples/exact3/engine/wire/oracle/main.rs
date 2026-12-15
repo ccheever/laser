@@ -22,6 +22,7 @@ fn main() {
         return;
     }
     progress();
+    frames();
     let mut seed = 719u64;
     for i in 0..10000 {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
@@ -109,4 +110,186 @@ fn progress() {
         }
     }
     println!("30000 charge, refusal and retry snapshots matched");
+}
+
+fn error(e: WireError) -> (u32, u64, u64) {
+    match e {
+        WireError::Budget(b) => (
+            match b.field {
+                "max_bytes" => 1,
+                "max_text" => 2,
+                "max_alloc_bytes" => 3,
+                _ => panic!(),
+            },
+            b.value as u64,
+            b.limit as u64,
+        ),
+        WireError::VersionDisagreement { expected, got } => (7, got as _, expected as _),
+        WireError::Truncated => (8, 0, 0),
+        WireError::TrailingBytes { remaining } => (9, remaining as _, 0),
+        WireError::UnknownMessage(id) => (10, id as _, 0),
+        WireError::InvalidBool(x) => (12, x as _, 0),
+        WireError::InvalidUtf8 => (13, 0, 0),
+        WireError::UnknownVariant { .. } => panic!(),
+    }
+}
+fn frames() {
+    let b = DecodeBudget::default();
+    let limits = ffi::WireLimits {
+        bytes: b.max_bytes as _,
+        text: b.max_text as _,
+        alloc: b.max_alloc_bytes as _,
+        items: b.max_items as _,
+        depth: b.max_depth as _,
+    };
+    let mut seed = 94u64;
+    for group in 0..4 {
+        for n in 0..=255u8 {
+            let r = ffi::wire_variant(group, n.into()).unwrap();
+            let exp = match group {
+                0 => DeliveryVerdictTag::decode(n).map(|e| e as u8),
+                1 => EffectClassTag::decode(n).map(|e| e as u8),
+                2 => OwnerLife::decode(n).map(|e| e as u8),
+                _ => StrictStateTag::decode(n).map(|e| e as u8),
+            };
+            assert_eq!(r.value, n as u64);
+            if let Err(WireError::UnknownVariant { enum_name, value }) = exp {
+                assert_eq!((r.code, r.limit, value), (11, group as u64, n));
+                assert_eq!(
+                    enum_name,
+                    [
+                        "DeliveryVerdictTag",
+                        "EffectClassTag",
+                        "OwnerLife",
+                        "StrictStateTag"
+                    ][group as usize]
+                );
+            } else {
+                assert_eq!(r.code, 0);
+                assert_eq!(exp, Ok(n))
+            }
+        }
+    }
+    let env = Envelope {
+        version: VERSION,
+        correlation: 123,
+        grant_id: 456,
+        stream_id: 789,
+        seq: 1,
+        account_partition_epoch: 2,
+        shape_id: 7,
+        ordering_key: "notes".into(),
+        payload: vec![1, 2, 3, 255],
+    };
+    let grant = Message::GrantCredit(GrantCredit {
+        stream_id: 789,
+        add_items: 8,
+        add_bytes: 4096,
+    });
+    std::fs::write("env.bin", env.encode().unwrap()).unwrap();
+    std::fs::write("msg.bin", grant.encode().unwrap()).unwrap();
+    assert_eq!(
+        PAGE_MODULE,
+        std::fs::read_to_string("../generator/wire.mjs").unwrap()
+    );
+    for i in 0..8000 {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let x = seed;
+        let y = x.rotate_left(19);
+        let z = y as u32;
+        let s = format!("aé😀{x}");
+        let v = x.to_be_bytes().to_vec();
+        let ok = x & 8 != 0;
+        let id = i % 8;
+        let bytes = match id {
+            0 => Envelope {
+                correlation: x,
+                grant_id: y,
+                ordering_key: s,
+                payload: v,
+                ..env.clone()
+            }
+            .encode(),
+            1 => Message::StreamDeltaMsg(StreamDeltaMsg {
+                seq: x,
+                ordering_key: s,
+                shape_id: z,
+                account_partition_epoch: y,
+                payload: v,
+            })
+            .encode(),
+            2 => Message::GrantCredit(GrantCredit {
+                stream_id: x,
+                add_items: z,
+                add_bytes: x as _,
+            })
+            .encode(),
+            3 => Message::RetireCarrier(RetireCarrier {
+                carrier_generation: x,
+            })
+            .encode(),
+            4 => Message::Prepare(Prepare {
+                op_id: x,
+                attempt_id: y,
+                idempotency_key: s,
+            })
+            .encode(),
+            5 => Message::Ack(Ack {
+                op_id: x,
+                attempt_id: y,
+                ok,
+                detail: s,
+            })
+            .encode(),
+            6 => Message::StatelessCall(StatelessCall {
+                correlation: x,
+                grant_id: y,
+                export_name: s,
+                args_bytes: v,
+            })
+            .encode(),
+            _ => Message::StatelessReply(StatelessReply {
+                correlation: x,
+                ok,
+                value_bytes: v,
+                error_text: s,
+            })
+            .encode(),
+        }
+        .unwrap();
+        let mut flip = bytes.clone();
+        flip[y as usize % bytes.len()] ^= 255;
+        let mut trail = bytes.clone();
+        trail.push(1);
+        for frame in [
+            &bytes[..],
+            &bytes[..x as usize % bytes.len()],
+            &flip,
+            &trail,
+        ] {
+            let exp = if id == 0 {
+                Envelope::decode(frame, &b).map(|e| e.encode().unwrap())
+            } else {
+                Message::decode(frame, &b).map(|m| m.encode().unwrap())
+            };
+            let mut f = [77; 9];
+            let mut data = [88; 128];
+            let r = ffi::wire_decode(id != 0, frame, &limits, &mut f, &mut data).unwrap();
+            match exp {
+                Err(e) => {
+                    assert_eq!((r.code, r.value, r.limit), error(e));
+                    assert_eq!(f, [77; 9]);
+                    assert_eq!(data, [88; 128])
+                }
+                Ok(v) => {
+                    assert_eq!(r.code, 0);
+                    let mut dst = [0; 256];
+                    let a = ffi::wire_encode(r.value as _, &f, &data, &mut dst).unwrap();
+                    assert_eq!(a.code, 0);
+                    assert_eq!(&dst[..a.value as usize], v);
+                }
+            }
+        }
+    }
+    println!("32000 frame results and 1024 enum results matched")
 }

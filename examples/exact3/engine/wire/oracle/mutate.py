@@ -3,7 +3,7 @@ root=pathlib.Path(os.environ["LANE_ROOT"])/"scratch"
 src=(root/sys.argv[1]/(sys.argv[1]+".lsrk")).read_text()
 env=dict(os.environ,CCC_OVERRIDE_OPTIONS="x-fuse-ld=lld",TMPDIR=str(root))
 bad=[]
-for pair in pathlib.Path("oracle/mutations.txt").read_text().splitlines():
+for pair in pathlib.Path("oracle/generator.txt" if sys.argv[1]=="generator" else "oracle/mutations.txt").read_text().splitlines():
     a,b=pair.split(" => ")
     assert a in src,a
     f=root/"mutant.lsrk"
