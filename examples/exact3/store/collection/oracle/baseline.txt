@@ -1,0 +1,38 @@
+prefix 0 Rust 3272125 14936260241543366146
+prefix 0 K 3826417 14936260241543366146
+prefix 1 K 3649125 14936260241543366146
+prefix 1 Rust 3143208 14936260241543366146
+prefix 2 Rust 3103709 14936260241543366146
+prefix 2 K 3551459 14936260241543366146
+prefix 3 K 3598625 14936260241543366146
+prefix 3 Rust 3164541 14936260241543366146
+prefix 4 Rust 3156875 14936260241543366146
+prefix 4 K 3689958 14936260241543366146
+prefix 5 K 3529792 14936260241543366146
+prefix 5 Rust 3025458 14936260241543366146
+prefix 6 Rust 3029917 14936260241543366146
+prefix 6 K 3616709 14936260241543366146
+prefix 7 K 3625875 14936260241543366146
+prefix 7 Rust 3306250 14936260241543366146
+prefix 8 Rust 3280292 14936260241543366146
+prefix 8 K 3872042 14936260241543366146
+prefix 9 K 3815500 14936260241543366146
+prefix 9 Rust 3191666 14936260241543366146
+        0.19 real         0.06 user         0.00 sys
+             2048000  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 330  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                  20  involuntary context switches
+           996612022  instructions retired
+           270799597  cycles elapsed
+             1442152  peak memory footprint

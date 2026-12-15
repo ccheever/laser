@@ -135,7 +135,6 @@ pub fn validate_math_ast(node: &MathBox) -> Res<usize> {
     Ok(a.p as usize)
 }
 pub fn encode_math_ast(node: &MathBox) -> Res<Vec<u8>> {
-    validate_math_ast(node)?;
     let mut t = Tape::default();
     t.ast(node);
     t.math_bytes(false)
@@ -194,9 +193,12 @@ pub fn layout_math(
 ) -> MathLayout {
     let mut t = Tape::default();
     t.ast(ast);
-    let mut w = vec![0; 9000];
+    let size = (t.words.len() + 1) * 12;
+    let mut links = vec![0; size];
+    let mut geom = vec![0.0; size];
+    let mut w = vec![0; size];
     let mut text = vec![0; t.data.len()];
-    let a = k::sw_layout(
+    let a = k::sw_layout_in(
         &t.data,
         &mut t.words,
         pt.to_bits(),
@@ -205,6 +207,9 @@ pub fn layout_math(
         &[],
         &mut w,
         &mut text,
+        &mut links,
+        &mut geom,
+        false,
     )
     .unwrap();
     ok(a.err).unwrap();
@@ -214,7 +219,7 @@ pub fn layout_math(
         let m = measurer.measure(s, f32::from_bits(pair[1] as _), bold);
         metrics.extend([m.width, m.ascent, m.descent].map(f32::to_bits))
     }
-    let a = k::sw_layout(
+    let a = k::sw_layout_in(
         &t.data,
         &mut t.words,
         pt.to_bits(),
@@ -223,6 +228,9 @@ pub fn layout_math(
         &metrics,
         &mut w,
         &mut text,
+        &mut links,
+        &mut geom,
+        false,
     )
     .unwrap();
     ok(a.err).unwrap();

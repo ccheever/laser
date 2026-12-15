@@ -39,22 +39,24 @@ fn sw_gaps(n: u32) -> f32:
 // Same stride as links. Width, height, ascent, font, dx, dy,
 // unpadded width, pad/bar ordinate, stroke, radical hook and index.
 fn sw_matrix(i: u32, tr: Slice[u32], edit g: Slice[f32]) -> u32:
-	var cols: FixedArray[f32,256]=fixed_new()
+	// Slot 11 in the geometry array is temporary column storage.
 	let f=g[i+3]
 	let cg=f*0.5
 	let rg=f*0.35
 	let a=tr[i+1]
 	var x=a
 	var n: u32=0
-	for j in 0..<256:
+	for j in 0..<tr.len:
 		if x==0: break
 		let c=tr[x+8]
-		if c>=n: n=c+1
-		cols[c]=sw_max_pt(a: cols[c], b: g[x])
+		if c>=n:
+			n=c+1
+			g[c*12+11]=0.0
+		g[c*12+11]=sw_max_pt(a: g[c*12+11], b: g[x])
 		x=tr[x+2]
 	var width: f32=0.0
 	for c in 0..<n:
-		width+=cols[c]
+		width+=g[c*12+11]
 	let rows=tr[i+9]
 	x=a
 	var h: f32=0.0
@@ -69,9 +71,9 @@ fn sw_matrix(i: u32, tr: Slice[u32], edit g: Slice[f32]) -> u32:
 		var left: f32=0.0
 		for j in 0..<n:
 			if cell==x: break
-			g[cell+4]=left+(cols[j]-g[cell])*0.5
+			g[cell+4]=left+(g[j*12+11]-g[cell])*0.5
 			g[cell+5]=y+(high-g[cell+1])*0.5
-			left+=cols[j]+cg
+			left+=g[j*12+11]+cg
 			cell=tr[cell+2]
 		h+=high
 		y+=high+rg
@@ -98,14 +100,14 @@ fn sw_compose(i: u32, edit tr: Slice[u32], edit g: Slice[f32]) -> u32:
 		var asc: f32=0.0
 		var desc: f32=0.0
 		var x=a
-		for j in 0..<256:
+		for j in 0..<tr.len:
 			if x==0: break
 			asc=sw_max_pt(a: asc, b: g[x+2])
 			desc=sw_max_pt(a: desc, b: g[x+1]-g[x+2])
 			x=tr[x+2]
 		x=a
 		var width: f32=0.0
-		for j in 0..<256:
+		for j in 0..<tr.len:
 			if x==0: break
 			if j!=0: width+=gap*0.5
 			g[x+4]=width
@@ -167,7 +169,7 @@ fn sw_compose(i: u32, edit tr: Slice[u32], edit g: Slice[f32]) -> u32:
 fn sw_shift(tr: Slice[u32], g: Slice[f32], i, axis: u32, start: f32) -> u64:
 	var x=start
 	var j=i
-	for step in 0..<14:
+	for step in 0..<tr.len:
 		if tr[j]==0: break
 		x+=g[j+axis]
 		j=tr[j]
@@ -203,13 +205,23 @@ fn sw_stroke(tr: Slice[u32], g: Slice[f32], i: u32, edit output_words: Slice[u64
 // supply three f32 bits per request or leave empty for proportional metrics.
 @export_abi
 pub fn sw_layout(src: Slice[u8], edit t: Slice[u64], size: u32, bold, requests: bool, metrics: Slice[u32], edit output_words: Slice[u64], edit text: Slice[u8]) -> SwIO:
-	var w=sw_wire(mode: 3, sandbox: false, end: src.len, q: sw_budget(false))
 	var tree: FixedArray[u32,9240]=fixed_new()
-	let tr=tree.as_mut_slice()
+	var geom: FixedArray[f32,9240]=fixed_new()
+	return sw_layout_in(src:, edit t:, size:, bold:, requests:, metrics:, edit output_words:, edit text:, edit tr: tree.as_mut_slice(), edit g: geom.as_mut_slice(), bounded: true)
+
+// A standalone layout need not fit the stricter wire AST limits.
+// Every node including a virtual delimiter needs at most one word of input.
+pub fn sw_layout_in(src: Slice[u8], edit t: Slice[u64], size: u32, bold, requests: bool, metrics: Slice[u32], edit output_words: Slice[u64], edit text: Slice[u8], edit tr: Slice[u32], edit g: Slice[f32], bounded: bool) -> SwIO:
+	var w=sw_wire(mode: 3, sandbox: false, end: src.len, q: sw_budget(false))
+	if g.len<tr.len: return SwIO(p: 0, err: 5)
+	if not bounded:
+		if tr.len/12<=t.len: return SwIO(p: 0, err: 5)
+		w.mode=4
 	let _=sw_walk(src:, edit t:, edit dst: text, edit w:, edit tree: tr)
 	if w.err!=0: return SwIO(p: 0, err: w.err)
-	var geom: FixedArray[f32,9240]=fixed_new()
-	let g=geom.as_mut_slice()
+	let used=w.scans+12
+	for j in 0..<used:
+		g[j]=0.0
 	var root=f32_from_bits(size)
 	if size>=0x7f800000 or root<=1.0: root=17.0
 	let n=w.scans/12

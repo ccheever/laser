@@ -1,0 +1,25 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/kinematic/examples/kinematic_bench.rs,99,example,untouched,0,,pending
+game/kinematic/examples/kinematic_digest.rs,9,example,untouched,0,,pending
+game/kinematic/examples/kinematic_digest_wasm.rs,12,example,untouched,0,,pending
+game/kinematic/src/character.rs,1108,src,untouched,0,,pending
+game/kinematic/src/character/placement.rs,91,src,untouched,0,,pending
+game/kinematic/src/lib.rs,451,src,untouched,0,,pending
+game/kinematic/src/refusal.rs,89,src,untouched,0,,pending
+game/kinematic/src/touching.rs,697,src,partial,2,touching.lsrk,Pair low endpoint only
+game/kinematic/tests/allocations.rs,343,test,untouched,0,,pending
+game/kinematic/tests/common/script.rs,246,test,untouched,0,,pending
+game/kinematic/tests/kinematic/bodies.rs,540,test,untouched,0,,pending
+game/kinematic/tests/kinematic/carry.rs,332,test,untouched,0,,pending
+game/kinematic/tests/kinematic/digest.rs,129,test,untouched,0,,pending
+game/kinematic/tests/kinematic/ground.rs,131,test,untouched,0,,pending
+game/kinematic/tests/kinematic/limits.rs,532,test,untouched,0,,pending
+game/kinematic/tests/kinematic/main.rs,134,test,untouched,0,,pending
+game/kinematic/tests/kinematic/offsets.rs,85,test,untouched,0,,pending
+game/kinematic/tests/kinematic/paged.rs,237,test,untouched,0,,pending
+game/kinematic/tests/kinematic/pairs.rs,306,test,untouched,0,,pending
+game/kinematic/tests/kinematic/riding.rs,230,test,untouched,0,,pending
+game/kinematic/tests/kinematic/skin.rs,287,test,untouched,0,,pending
+game/kinematic/tests/kinematic/sources.rs,629,test,untouched,0,,pending
+game/kinematic/tests/kinematic/triggers.rs,664,test,untouched,0,,pending
+game/kinematic/tests/kinematic/walking.rs,643,test,untouched,0,,pending

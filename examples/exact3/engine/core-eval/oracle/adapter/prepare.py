@@ -24,6 +24,7 @@ with (root/'eval/lib.rs').open('w') as out:
         out.writelines(decl[a-1:z])
     out.write(harvest[harvest.index('fn word'):harvest.index('fn vecrow')])
     out.write(harvest[harvest.index('fn enc('):harvest.index('mod strings_observer')])
+    out.write(Path('oracle/route.rs').read_text())
     out.write((home/'bridge.rs').read_text())
     for mod in ['strings','lists','expressions']:
         out.write('pub mod '+mod+' {\n')
