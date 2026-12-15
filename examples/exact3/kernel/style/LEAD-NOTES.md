@@ -264,3 +264,41 @@ column's substituted text to ks_shadow_link and report the first
 failure with ks_shadow_reason. In style/shadow.rs store the typed
 rows through their final CSS read. In style/wide/marks.rs use
 ks_shadow_find to address the retained color spans.
+
+## StyleProps
+
+Use [the property snapshot](EXPORTS.md#styleprops-snapshots) in
+shared/props.lsrk. Keep a whole snapshot per immutable view of
+KsStyleProps. The shared fields and masks use StyleId bit order.
+
+### rows and storage
+
+Read the declaration ordinal, handle and raw bits via ks_props_find.
+Set the written flag separately when projecting a patch or explicit
+unset. Never substitute the written mask for the set mask. The finite
+scan reserves a pending row per masked ID, requests its value from the
+source and stops at the first refusal. All releases follow that scan.
+
+### environment, lengths, grid and calc
+
+A relative source outlives the projected dimension. Preserve the
+relative, environment and comparison owners alongside the snapshot.
+Use ks_props_clone for a temporary basis and keep mutations local.
+The grid handle retains the typed list including empty or repeated
+tracks. No borrowed reference should survive replacement of its owner.
+
+### colors, roles and svg
+
+Store payload handles to the existing authored color tables. Include
+unmasked defaults when walking color-bearing rows for a sweep.
+Keep the underlying registry entries marked until every snapshot
+using those entries has been released.
+
+### properties_text, wire and tree
+
+Use an independent clone while composing inherited or effective rows.
+An emitter may drop its child clone without touching the parent.
+Wire readers can distinguish explicit unset with flags equal to 2.
+A shared snapshot supplies references to composite values. It leaves
+serialization, reference counting and typed patch application with
+their existing owners.

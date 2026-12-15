@@ -203,7 +203,7 @@ def production(landed):
         provider=directory/"provider.py"
         if provider.exists():
             body+=runpy.run_path(str(provider))["providers"](source)
-    body += source(['shared/records','shared/comparison','shared/color'])
+    body += source(['shared/records','shared/comparison','shared/color','shared/props'])
     body += schema_provider()+source(["build_validate","build_codec","debug_data","debug","build_defaults","build_templates","build_storage","build_sections","build_dynamic","build_driver","generated","error_names","error","error_traits","build_shape","build_value","build_skip","build_input","build_host","masks","transfer","blocks","diff"]+landed+["lib"])
     return runpy.run_path("shared/vendor.py")["extend"](source,body)
 

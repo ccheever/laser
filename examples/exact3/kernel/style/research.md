@@ -1296,3 +1296,18 @@ values. For each one Rust decoded K's CSS to the same row value.
 These four counts exclude the explicit nesting and grammar probes.
 The same comparison is now part of the full check. It does not
 test a consumer crate or cover every generated codec.
+
+## Property snapshots
+
+[observed] Two importing tests exercised the 256-bit set and written
+masks, clone independence, limits, defaults and absent rows on O3,
+ASan with UBSan, Pilot and Node Wasm. Lean approved 14 sites and
+kept 36 checks. The first negative fixture left three imports unused
+(LSR0202). Adding short-buffer probes for set, remove and next made
+all seven misuse cases fail with the required contract violation on
+all four targets. The source retains the original KsStyleProps layout.
+
+[limitation] Storage here covers an indexed snapshot of projections,
+including both kinds of presence. Composite values still borrow the
+original owner. A full port of generated storage also needs to own
+the typed values behind those references.

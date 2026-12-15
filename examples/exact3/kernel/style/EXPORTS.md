@@ -247,3 +247,38 @@ the rows. ks_shadow_css writes the list and returns its required
 length. Retry with that much storage. All ones rejects an invalid
 list. For platform and registered profile references, substitute
 the resolved color before linking.
+
+## StyleProps snapshots
+
+Vendor [shared/props.lsrk](shared/props.lsrk) unchanged. Import
+KsPropertySnapshot, KsStoredProperty, ks_props_new, ks_props_set,
+ks_props_find, ks_props_next, ks_props_remove and ks_props_clone.
+The [importing tests](shared/props_tests.lsrk) show the argument labels.
+The original KsStyleProps in types.lsrk keeps its owner handles.
+
+The snapshot holds width and count as u32. Give new a width of at
+most 256 and an independent u64 buffer of at least 8 + 2 * width
+words. The first four words store set bits, followed by four words
+of written bits. At 8 + 2 * id store the tag below the handle and
+then one u64 of raw bits. KsStoredProperty has fields tag, handle,
+bits and flags, all u32 except the u64 bits. The owner must retain
+each referenced payload until the last copy releases it.
+
+Use the StyleId bit as index. Set inserts or replaces, rejecting
+out-of-range IDs, the absent tag 0xffffffff and flags above 3.
+Find returns the absent tag for a missing or out-of-range row.
+Remove returns false if absent. A live row with no flags projects
+a default. Bit 0 means set and bit 1 means written. Written alone
+denotes an explicit unset. Next starts at the supplied ID, requires
+all requested flags and returns width at the end. Clone copies
+the full snapshot, including default and unset rows, into separate
+storage. Later edits affect only one copy. Release each buffer after
+its readers finish. Clone retains the same immutable payload IDs.
+
+The finite-row reader uses the declaration ordinals of RowValue
+as tags 0 through 36. Tag 37 denotes a pending read. A primitive
+number occupies the raw f64 lane. Vec2 stores x below y as f32 bits.
+A composite handle addresses a borrowed row of the immutable source.
+The finite scan visits only masked rows. Other uses can also retain
+unmasked defaults. Typed payload owners and the generated row getters
+remain external to this snapshot.
