@@ -118,6 +118,8 @@ impl Values {
                     .resize(self.strings.len().max(4) + 4 + s.len(), 0);
                 let key = k::cp_paint_text(&mut self.strings, s.as_bytes(), true).unwrap();
                 assert_ne!(key, u32::MAX);
+                let used = u32::from_le_bytes(self.strings[..4].try_into().unwrap()) as usize;
+                self.strings.truncate(used);
                 [2, key, 0]
             }
             _ => [3, 0, 0],
@@ -267,7 +269,12 @@ fn collect<const SELECT: u32>(p: &Plan, links: Links, dynamic: bool) -> Option<V
         }
     }
     values.table.resize(2 + 18 * (rows.len() / 14), 0);
-    let status = k::cp_baked_prepare_with(&rows, SELECT, &mut values.table).unwrap();
+    let status = match (dynamic, SELECT) {
+        (false, 0) => k::cp_baked_prepare(&rows, &mut values.table),
+        (false, crate::GUARD_CALLS) => k::cp_baked_prepare_guarded(&rows, &mut values.table),
+        _ => k::cp_baked_prepare_with(&rows, SELECT, &mut values.table),
+    }
+    .unwrap();
     assert_ne!(status, 2);
     if status != 0 {
         return None;
@@ -404,4 +411,13 @@ pub(crate) fn mount_operands(
             dynamic,
         }) as _
     })
+}
+#[cfg(cp_adapter)]
+pub(crate) fn check_pool() {
+    let mut values = Values::default();
+    let word = Value::str("background");
+    for _ in 0..10_000 {
+        assert_eq!(values.encode(&word), [2, 4, 0]);
+    }
+    assert_eq!(values.strings.len(), 18);
 }

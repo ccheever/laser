@@ -167,7 +167,7 @@ pub struct PaintRows {
     registry: Vec<u32>,
     views: Payloads,
     dynamic: RefCell<Dynamic>,
-    parse: StyleLink,
+    parse: Option<StyleLink>,
 }
 fn supported(b: &BindingsRow) -> bool {
     matches!(
@@ -312,6 +312,7 @@ fn prepare<const BOUND: bool, const DYNAMIC: bool, const ROWS: u32>(
         store: vec![0],
         views: Payloads::new(views.views.len() as u32),
     });
+    let parse = (rows[3] & 2 != 0).then_some(parse);
     Some(PaintRows {
         rows,
         ops,
@@ -371,7 +372,7 @@ impl PaintRows {
                     d.store.resize(len + 12, 0);
                 }
                 3 => {
-                    let decl = (self.parse)(p, &p.binding(BindingsId(answer[0])), v)?;
+                    let decl = (self.parse?)(p, &p.binding(BindingsId(answer[0])), v)?;
                     parsed = Some(d.views.encode(&decl));
                 }
                 _ => unreachable!(),
@@ -379,6 +380,7 @@ impl PaintRows {
         }
     }
     pub(crate) fn intern_binding(&self, p: &Plan, b: &BindingsRow, v: &Value) -> Option<u32> {
+        self.parse?;
         let mut d = self.dynamic.borrow_mut();
         let [kind, lo, hi] = key(&mut d.pool, v);
         let mut answer = [NONE];
@@ -405,7 +407,7 @@ impl PaintRows {
                     d.store.resize(len + 12, 0);
                 }
                 3 => {
-                    parsed = Some(d.views.encode(&(self.parse)(p, b, v)?));
+                    parsed = Some(d.views.encode(&(self.parse?)(p, b, v)?));
                 }
                 _ => unreachable!(),
             }
@@ -467,7 +469,8 @@ impl PaintRows {
                         data[..5]
                             .copy_from_slice(&[px[0], px[1], pct[0], pct[1], z].map(f32::to_bits));
                         status = 1;
-                    } else if let Some(decl) = (self.parse)(p, b, v) {
+                    } else if let Some(decl) = (self.parse.ok_or(CoreFault::InvalidPlan)?)(p, b, v)
+                    {
                         data = self.dynamic.borrow_mut().views.encode(&decl);
                         status = 2;
                     } else {
@@ -536,14 +539,18 @@ impl crate::BoundStyle for Bound {
         match k::cp_paint_dispatch(
             matches!(field, Field::HostStyle(_)),
             self.keys.is_some(),
-            paint.is_some_and(|t| t.rows[3] & 2 != 0),
+            paint.is_some(),
             ord.into(),
         )
         .unwrap()
         {
             1 => {
                 let [kind, lo, hi] = match v.as_str() {
-                    Some(s) => [2, k::cp_paint_text_find(&self.pool, s.as_bytes()).unwrap(), 0],
+                    Some(s) => [
+                        2,
+                        k::cp_paint_text_find(&self.pool, s.as_bytes()).unwrap(),
+                        0,
+                    ],
                     None => key(&mut Vec::new(), v),
                 };
                 let idx =
@@ -708,7 +715,7 @@ impl<'a> Reader<'a> {
             match i {
                 0 => {
                     if let Declaration::Shadows(s) = t.views.view(4, id) {
-                        out.shadows = s.layers();
+                        (s.read)(s, &mut out);
                     }
                 }
                 1 => {
@@ -718,7 +725,7 @@ impl<'a> Reader<'a> {
                 }
                 2 => {
                     if let Declaration::KeyframeAnims(a) = t.views.view(7, id) {
-                        out.enter_anims = a.entries();
+                        (a.read)(a, &mut out);
                     }
                 }
                 3 => {
@@ -728,7 +735,7 @@ impl<'a> Reader<'a> {
                 }
                 4 => {
                     if let Declaration::KeyframeAnims(a) = t.views.view(7, id) {
-                        out.exit_anims = a.entries();
+                        (a.read)(a, &mut out);
                     }
                 }
                 5 => {
