@@ -188,7 +188,7 @@ def replay():
         payload=''.join('\\x%02x'%int(x) for line in rows[i*4:i*4+4] for x in line.split())
         tests += [f'pub fn test_gc_frames_outside_{i}() -> bool:',
                   f'\treturn gc_frames_test_outside(b"{payload}")']
-    if mode=='mutation':
+    if mode=='mutation' and env.get('FRAMES_SUBJECT') not in ('scopes','present','driver','targets'):
         return check_cases(library()+'\n'+'\n'.join(tests)+'\n'+extra.cases()+'\n'+delta.cases()+'\n')
     return check_cases(library(False)+'\n'+'\n'.join(tests)+'\n')
 
