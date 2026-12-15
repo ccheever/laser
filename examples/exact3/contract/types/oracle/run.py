@@ -160,6 +160,10 @@ def stage_test(test):
     if not directory.exists():
         shutil.copytree(root/"shared",directory)
         shutil.copy(root/"shared.lsrk",directory)
+        for filename in ("document.lsrk","occurrences.lsrk"):
+            path=root/"vendor/contract/syntax/shared"/filename
+            shutil.copy(path,directory/filename)
+            report.setdefault("syntax_inputs",{})[str(path.relative_to(root))]=sha(path)
     return directory/test.name
 
 def check(joined_only=False):

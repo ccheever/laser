@@ -1249,3 +1249,50 @@ Use the same generated branch comparisons and refusal tests.
 The sub-RFC on borrowed result views above addresses the cost of
 holding these values across scope calls. No design panel met under
 the lane's no-reviewer rule.
+
+## Retaining frames and diagnostic stores
+
+A cloned frame must retain the type it had before an edit to
+another branch. The K binding now stores the byte offset of its
+type. The adapter discards the borrowed projection when a branch
+changes. A stale original binding would still pass a test that
+asked only for the index, so the joined harness now substitutes
+a different valid scalar after a successful K call. Both the
+original and changed branches are compared with Rust. The generated
+inputs include bounded lists, nested actions and entity carriers.
+
+The old adapter rebuilt every diagnostic on each call. The new
+store inserts one metadata row after the existing duplicate and
+limit checks. Retain compacts in order. A split leaves a short-lived
+suffix that the adapter publishes before the next edit. Hole sites
+use binary search and a sorted prefix. Test fallback insertion,
+a replacement at full capacity and each field of a span. The
+payload pool retains old bytes until release. Measure workloads
+with repeated edits as well as append-only runs. The risk is
+excess retained memory even when per-call allocations decrease.
+
+The catalog preserves the existing `CtTypes`, `CtShapes` and
+`CtComponentTypes` layouts. The directory holds one generation
+and one row per component. The three signature maps use ordered
+spelling IDs. An action with no arguments must be distinguishable
+from no action. The first source signature survives a second
+runner-owned use. A normal replacement of equal arity reuses the
+same range. A tagged enum keeps declaration order even when
+variant spelling IDs are descending. Type unification remains a
+separate operation. These interfaces still require a driver that
+supplies the correct facts on the same document generation.
+
+### Sub-RFC for record slots
+
+A `Slice[CtComponentTypes]` can cross a call, but a caller using
+a local fixed array must currently redeclare a flat row or use a
+word slice. Experiment with fixed arrays of imported numeric records.
+Require the same initialization and disjoint editing rules as
+local records, including failure before a write out of range.
+Compare the printed record declaration and generated field offsets
+with today's catalog. Test an exactly full directory, a cloned
+branch, a failed replacement and a malformed generation. Measure
+copy cost and memory traffic separately, then include the full
+component check. Reject an implementation that increases retained
+capacity or weakens initialization checks. The review seats stay
+open under the lane brief.

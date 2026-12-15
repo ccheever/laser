@@ -268,3 +268,37 @@ referenced by their handles for this generation.
 
 See [test_catalog.lsrk](shared/test_catalog.lsrk) for mutation,
 capacity, stale-generation and style target cases.
+
+## Source signatures, functions and tagged enums
+
+Vendor [shared/signatures.lsrk](shared/signatures.lsrk) unchanged.
+There are no imports. Give each map its own directory of 4 + 4 ×
+capacity words and its own payload array. Use ordered spelling IDs
+for keys, assigned in lexical order. Enumerate in that order after
+construction. Tags and fields below are u32.
+
+`ct_signatures_create` initializes a generation and kind. Use kind
+0 for `CtComponentTypes.sources`, 1 for `CtShapes.fns` and 2 for
+`CtShapes.tagged_enums`. The third and fourth header words count
+entries and used payload words. Retain both prefixes across growth.
+
+* `ct_signature_edit` inserts or replaces one key. Kinds 0 and 1
+  store parameter type IDs followed logically by a separate result
+  ID. Unify ordinary source uses before publishing a replacement.
+  For account and runner sources, `first_only` retains the first
+  signature. Function declarations never set that flag.
+* For kind 2 pass alternating variant spelling and checked field-shape
+  IDs in declaration order, and all ones for the result. Keep the
+  shape directory alive. `ct_variant_fields` reads the pair at an
+  index and returns `CtVariantFields(status, name, shape)`.
+* An edit returns 0 on success, 1 when retaining the first signature,
+  2 on short storage and 3 on misuse. Failure leaves all live
+  entries intact. A changed arity appends a fresh payload. An edit
+  of the same length replaces the old range in place.
+* `ct_signature_find` looks up a key. `ct_signature_at` reads a slot.
+  Both return `CtSignature(generation, status, kind, name, first,
+  count, result)`. Status 2 is present, 0 absent and 3 invalid.
+  `first` is a word offset, `count` counts parameters or variants.
+
+See [test_signatures.lsrk](shared/test_signatures.lsrk) for the three
+forms and exact-capacity edits.

@@ -227,7 +227,10 @@ pub fn test_ct_sink_empty_hole() -> bool:
 	var wrong: FixedArray[u32, 8]=fixed_new()
 	var entry: FixedArray[u32, 7]=fixed_new()
 	var fields: FixedArray[u32, 4]=fixed_new()
-	if ct_sink_keep(edit w: w.as_mut_slice(), text: b"", entry: entry.as_slice(), ok: 2, ty: 1, unknown: 0)!=0x3ffffffff: return false
+	var token: FixedArray[u32, 10]=fixed_new()
+	var dst: FixedArray[u32, 11]=fixed_new()
+	if ct_sink_keep(edit w: dst.as_mut_slice(), text: b"", entry: token.as_slice(), ok: 2, ty: 1, unknown: 0)!=0x3ffffffff: return false
+	if dst[0]!=0: return false
 	if ct_sink_hole(edit w: w.as_mut_slice(), entry: wrong.as_slice(), fields: fields.as_slice(), text: b"")!=3: return false
 	entry[0]=1
 	entry[1]=1

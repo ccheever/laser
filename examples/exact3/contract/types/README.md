@@ -9,6 +9,10 @@ covers the ten files in lead/. Other writers keep one coverage.csv in
 each group directory. See [REPORT.md](REPORT.md) for aggregate counts.
 Only implemented rows backed by evidence count. Keep shipping Rust.
 
+See [EXPORTS.md](EXPORTS.md) for the files to vendor and the stable
+interfaces for lower and CLI. [NEEDS.md](NEEDS.md) tracks the inputs
+that the driver still needs from other crates.
+
 ## Public API contract
 
 Each row gives the K name reserved for the Rust item and the owner of
@@ -411,6 +415,6 @@ and the shadow Cargo workspace stay separate from the Rust reference.
 | Rust harvesters | 2293 |
 | Rust adapter including 37 lines for constant extraction | 1863 |
 | Rust benchmarks and allocator meter | 796 |
-| Python runners | 1871 |
-| K replay helpers and private state tests | 1000 |
+| Python runners | 1875 |
+| K replay helpers and private state tests | 1003 |
 | Shell entry and Node Wasm runners | 23 + 158 |

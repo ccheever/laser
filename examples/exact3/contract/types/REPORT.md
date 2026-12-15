@@ -1,11 +1,11 @@
 # Contract types integration
 
-**Eleven groups have complete ownership claims.** The lead and
-driver are open. All 67 rows ran through K at rung 3. Of those, 60
-are complete, five are replayed tests and two are partial
-(sink and the driver). The joined application passed the type, analyzer and lower suites. Keep shipping
-Rust until the full port has correctness, ownership and performance
-evidence.
+**The driver is the remaining partial file.** All 67 rows have
+rung 3 results for the behavior claimed. Of those, 61 are complete,
+five are replayed tests and one is partial. The joined application
+passed the type, analyzer and lower suites. The full independent
+group rerun is separate. Keep shipping Rust pending the driver,
+ownership checks and performance parity.
 
 | Highest tested rung | Files | Rust lines |
 |---|---:|---:|
@@ -1699,3 +1699,34 @@ The catalog's public function parameter initially failed with
 by LSR0102 and LSR0203 in the reader. The standard style operation
 now selects a private named K predicate. Its test passed once per
 native arm and once on Wasm with 93 sites approved and 23 retained.
+
+## Persistent diagnostic stores and shared data
+
+On `e9cec2c9c1` the [joined sink](oracle/sink-joined.json) passed.
+Lean approved 8,295 sites and retained 7,378 on both targets. The
+generated comparison covered one million inputs each for the prior
+entries, the cloned frame and the diagnostic stores. It caught all
+49 skipped bindings and both substituted type outputs. The 78 types,
+two analyzer and 205 active lower tests passed with the same three
+ignores. The original test files matched again. This closes
+`sink.rs` at rung 3. Only `lib.rs` remains partial.
+
+The initial catalog sweep refused 35 changes. An empty directory
+added coverage of exact-fit loans and the rerun refused all 40.
+The first signature sweep refused 37 of 40. A changed early range,
+a corrupt arity and the empty map are now exercised. Refusals and
+holes first refused 32 and 38 of 40. The first sink rerun still
+accepted the invalid keep state change because the candidate itself
+was malformed. A valid candidate now isolates that check.
+
+Local merge `27b10b0607` brought in `3dfd1fda9d`. Compiler Update
+6 remains at 335a4d45. The syntax document and occurrence modules
+were copied byte for byte. The existing syntax schema, Plan source
+predicates and route table, API and runner still match the providers.
+See [NEEDS.md](NEEDS.md) for the remaining cross-crate inputs.
+
+The first joined catalog check at `0688b4e4c9` reached 78 types,
+2 analyze and 205 lower tests with 3 ignored. It ended at
+`oracle/run.py:206` with `assert sha(Path(laser))==report["compiler_sha256"]`
+and `AssertionError` during the compiler rollout from `335a4d45` to
+`3214567e`. The runner discarded the mixed result.

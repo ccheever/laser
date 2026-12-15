@@ -557,3 +557,19 @@ shape map handle refers to the ordered shape rows already available
 to lower. Use `ct_style_attr` for the resolved style target. These
 all affect the same `lib.rs` row (1,497). Rust still constructs
 the checker objects in the current driver.
+
+### Driver source and declaration maps
+
+Use `ct_signature_find` and `ct_signature_edit` from
+shared/signatures.lsrk for `ComponentTypes.sources` and `Shapes.fns`.
+Use `ct_variant_fields` to read `Shapes.tagged_enums` in declaration
+order. `lib.rs` (1,497 lines) is common to all three requests.
+The store receives unified type IDs. The driver still needs to
+supply the unification results and the runner-owned classification.
+
+### Lead sink verification
+
+The [joined sink result](oracle/sink-joined.json) includes the new
+ordered error and hole directories. All 49 individual skips and
+two wrong type projections affected the end answer. This closes
+`sink.rs` (59 lines) while the separate driver remains open.

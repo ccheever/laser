@@ -403,11 +403,10 @@ files. See each coverage table for progress.
 
 | Pending group | Files | Rust lines | Needed from the writer |
 |---|---:|---:|---|
-| lead | 1 | 59 | Verify diagnostic and hole storage |
 | driver | 1 | 1,497 | Finish inference, declaration stores and checked file publication |
 
-The driver needs syntax expansion and hygiene and the remaining Plan
-value operations. Syntax now supplies the argument renderer and
+The driver needs syntax expansion and hygiene, stable route table
+access and the remaining Plan signature operations. Syntax now supplies the argument renderer and
 spelling comparisons. Plan searches the checked-in standard-name
 roster. The record and frame helpers share a field index.
 See [NEEDS.md](NEEDS.md) for the requests to the owning crates and
