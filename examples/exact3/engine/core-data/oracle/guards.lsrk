@@ -159,3 +159,180 @@ pub fn test_cd_refresh_precedence() -> bool:
 	if cd_work_begin(edit pending: p, sent: 0, index: 0, source: 0, kind: 0): return false
 	if cd_work_begin(edit pending: p, sent: 0, index: 0, source: 0, kind: 3): return false
 	return not cd_work_begin(edit pending: p, sent: 18446744073709551615, index: 0, source: 0, kind: 1)
+
+pub fn test_cd_charge_boundaries() -> bool:
+	var keys: Arena[CdCharge]=arena_new(48)
+	if cd_charge_get(keys:, region: 0)!=CD_NONE: return false
+	for i in 0..<3:
+		if not cd_charge_record(edit keys:, region: 5-2*i, bytes: 10+as_u64(i)): return false
+	if cd_charge_record(edit keys:, region: 4, bytes: 77): return false
+	if not cd_charge_record(edit keys:, region: 3, bytes: 99): return false
+	if keys.len!=3 or keys.at(1).bytes!=99 or keys.at(2).bytes!=10: return false
+	for i in 0..<7:
+		let pos=cd_charge_get(keys:, region: i)
+		if i%2==0 and pos!=CD_NONE: return false
+		if i%2==1 and pos!=i/2: return false
+	return true
+
+pub fn test_cd_invalid_tickets() -> bool:
+	var t: Arena[CdTicket]=arena_new(0)
+	var r: Arena[CdRefused]=arena_new(1)
+	if cd_stage(edit tickets: t, record_id: 0, target: 3, work: 7, sequence: 5, limit: 1, http: false)!=0: return false
+	if cd_stage(edit tickets: t, record_id: 4, target: 0, work: 7, sequence: 5, limit: 1, http: false)!=0: return false
+	if cd_stage(edit tickets: t, record_id: 4, target: 3, work: 7, sequence: 5, limit: 1, http: false)!=1: return false
+	if cd_discard(edit tickets: t, published: 2): return false
+	if cd_ticket_state(tickets: t, published: 2, ticket: 1, record_id: 4)!=4: return false
+	if cd_ticket_state(tickets: t, published: 1, ticket: 0, record_id: 4)!=4: return false
+	if cd_ticket_state(tickets: t, published: 1, ticket: 2, record_id: 4)!=4: return false
+	if cd_ticket_work(tickets: t, published: 2, ticket: 1)!=0: return false
+	if cd_ticket_work(tickets: t, published: 1, ticket: 2)!=0: return false
+	if cd_ticket_work(tickets: t, published: 1, ticket: 0)!=0: return false
+	if cd_ticket_work(tickets: t, published: 1, ticket: 1)!=7: return false
+	if cd_retire(edit tickets: t, ticket: 0, record_id: 4): return false
+	if cd_retire(edit tickets: t, ticket: 2, record_id: 4): return false
+	if cd_retire(edit tickets: t, ticket: 1, record_id: 3): return false
+	if not cd_retire(edit tickets: t, ticket: 1, record_id: 4): return false
+	if cd_retire(edit tickets: t, ticket: 1, record_id: 4): return false
+	if cd_spent(edit tickets: t, edit refused: r, published: 1, ticket: 1, record_id: 4, cause: 0): return false
+	if not cd_discard(edit tickets: t, published: 1): return false
+	if cd_spent(edit tickets: t, edit refused: r, published: 1, ticket: 1, record_id: 3, cause: 0): return false
+	if cd_spent(edit tickets: t, edit refused: r, published: 1, ticket: 1, record_id: 4, cause: 9): return false
+	if r.len!=0 or t.at(0).status!=1: return false
+	if not cd_spent(edit tickets: t, edit refused: r, published: 1, ticket: 1, record_id: 4, cause: 0): return false
+	if cd_retire(edit tickets: t, ticket: 1, record_id: 4): return false
+	if cd_take_next(edit tickets: t, published: 1, flag: 5)!=0: return false
+	return cd_take_next(edit tickets: t, published: 2, flag: 1)==0
+
+pub fn test_cd_reply_during_prepare() -> bool:
+	var t: Arena[CdTicket]=arena_new(0)
+	var r: Arena[CdRefused]=arena_new(0)
+	for i in 0..<2:
+		if cd_stage(edit tickets: t, record_id: 4, target: 3, work: 7, sequence: 5, limit: 2, http: false)!=as_u64(i)+1: return false
+	if cd_spent(edit tickets: t, edit refused: r, published: 1, ticket: 1, record_id: 4, cause: 0): return false
+	return t.at(0).status==1 and r.len==0
+
+// A closed reset drops the chain. Refresh without a reset keeps the
+// committed prefix while the replacement head is in flight.
+pub fn test_cd_page_replacement() -> bool:
+	var state=cd_pages(3)
+	var chunks: Arena[u64]=arena_new(0)
+	if not chunks.push(91): return false
+	state.generation=18446744073709551615
+	if cd_page_ask(edit state:, changed: true, open: false, demand: 0)!=4 or state.generation!=18446744073709551615: return false
+	state.generation=6
+	if cd_page_ask(edit state:, changed: true, open: false, demand: 0)!=3: return false
+	if state.pending or state.generation!=7 or state.delta!=1: return false
+	if not cd_page_install(edit chunks:, edit state:, page: 0) or chunks.len!=0: return false
+	if cd_page_ask(edit state:, changed: true, open: true, demand: 0)!=1: return false
+	let size=ce_container()
+	var size_error=size
+	size_error.err=2
+	if cd_page_answer(edit state:, size: size_error, next: 0, more: false, valid: true, failure: 0)!=1 or not state.pending: return false
+	if cd_page_answer(edit state:, size:, next: 0, more: false, valid: false, failure: 0)!=1 or not state.pending: return false
+	if cd_page_answer(edit state:, size:, next: 2, more: true, valid: true, failure: 0)!=0: return false
+	if not cd_page_install(edit chunks:, edit state:, page: 9) or state.delta!=0: return false
+	if cd_page_answer(edit state:, size:, next: 3, more: true, valid: true, failure: 0)!=1: return false
+	var cost=ce_container()
+	if cd_page_charge(state:, child: size, edit size: cost)!=1: return false
+	if cd_page_ask(edit state:, changed: false, open: true, demand: 1)!=2 or state.token!=2: return false
+	if cd_page_answer(edit state:, size:, next: 2, more: true, valid: true, failure: 0)!=0 or state.tail_error!=2: return false
+	if cd_page_ask(edit state:, changed: false, open: true, demand: 2)!=2 or state.tail_error!=0: return false
+	if cd_page_answer(edit state:, size: size_error, next: 2, more: true, valid: false, failure: 9)!=0 or state.tail_error!=9: return false
+	if cd_page_ask(edit state:, changed: false, open: true, demand: 4)!=1 or state.count!=1 or state.generation!=9: return false
+	if cd_page_answer(edit state:, size:, next: 2, more: false, valid: true, failure: 0)!=0: return false
+	if not cd_page_install(edit chunks:, edit state:, page: 10): return false
+	return chunks.len==1 and chunks.at(0)==10 and not state.more
+
+pub fn test_cd_lazy_view_guards() -> bool:
+	var view=CdView(live: 3, previous: 2, reads: 3, items: 1)
+	if not cd_invalidate(edit view:, reset: false) or view.previous!=3 or view.live!=0 or view.items!=0: return false
+	if not cd_invalidate(edit view:, reset: false) or view.previous!=3: return false
+	if not cd_invalidate(edit view:, reset: true) or view.previous!=0: return false
+	var chunks: Arena[u64]=arena_new(0)
+	var flat: Arena[u64]=arena_new(8)
+	if not chunks.push(10) or not chunks.push(20): return false
+	if cd_collect_pages(chunks:, edit view:, edit flat:) or flat.len!=0: return false
+	return view.reads==3 and view.live==0
+
+pub fn test_cd_head_costs_and_live_view() -> bool:
+	var state=cd_pages(2)
+	if state.more or state.pending: return false
+	state.nodes=72
+	state.depth=7
+	state.bytes=99
+	state.pending=true
+	var size=ce_container()
+	if cd_page_charge(state:, child: ce_container(), edit size:)!=0: return false
+	if size.nodes!=2 or size.bytes!=0 or size.depth!=1: return false
+	var view=CdView(live: 4, previous: 0, reads: 4, items: 0)
+	var chunks: Arena[u64]=arena_new(0)
+	var flat: Arena[u64]=arena_new(0)
+	if not cd_collect_pages(chunks:, edit view:, edit flat:): return false
+	return view.live==4 and view.reads==4 and flat.len==0
+
+pub fn test_cd_eval_guards() -> bool:
+	var args: Arena[u64]=arena_new(0)
+	var r=cd_begin_eval(gate: false, mounted: false, paged: false, argc: 0)
+	var p=cd_pages(4)
+	if r.stage!=6 or cd_page_resume(edit run: r, edit state: p, prior: 1, demand: 0)!=4: return false
+	if not cd_finish_eval(edit run: r, unmounted: false, closed: false, force: false, sample: false, asked: false, same: false, baked: false, http: true): return false
+	if r.stage!=5: return false
+	if not cd_complete_eval(edit run: r, edit args:, stage: 5, index: 0, tag: 1, error: 0, value: 1, finite: true): return false
+	if r.stage!=6 or r.question!=6: return false
+	r=cd_begin_eval(gate: true, mounted: false, paged: false, argc: 0)
+	if not cd_complete_eval(edit run: r, edit args:, stage: 1, index: 0, tag: 1, error: 0, value: 0, finite: true): return false
+	if not cd_finish_eval(edit run: r, unmounted: false, closed: false, force: false, sample: false, asked: false, same: false, baked: false, http: true): return false
+	if r.stage!=6 or r.question!=4: return false
+	for i in 0..<2:
+		r=cd_begin_eval(gate: true, mounted: false, paged: true, argc: 0)
+		if cd_page_resume(edit run: r, edit state: p, prior: 0, demand: 0)!=4: return false
+		if not cd_complete_eval(edit run: r, edit args:, stage: 1, index: 0, tag: 2, error: i*3, value: 1, finite: true): return false
+		if r.stage!=7 or r.error!=2+i: return false
+	r=cd_begin_eval(gate: false, mounted: false, paged: true, argc: 0)
+	if not cd_complete_eval(edit run: r, edit args:, stage: 3, index: 0, tag: 6, error: 0, value: 1, finite: true): return false
+	p.generation=18446744073709551615
+	if cd_page_resume(edit run: r, edit state: p, prior: 0, demand: 0)!=4: return false
+	return r.stage==7 and r.error==5
+
+pub fn test_cd_argument_ends() -> bool:
+	var bounds: FixedArray[u32, 2]=fixed_new()
+	bounds[0]=1
+	bounds[1]=2
+	if cd_first_invalid(bounds: bounds.as_slice(), pool: b"\x03\x04")!=CD_NONE: return false
+	bounds[1]=3
+	if cd_first_invalid(bounds: bounds.as_slice(), pool: b"\x03\x04")!=1: return false
+	bounds[1]=0
+	return cd_first_invalid(bounds: bounds.as_slice(), pool: b"\x03\x04")==1
+
+pub fn test_cd_failure_buffers() -> bool:
+	var dst: FixedArray[u8, 30]=fixed_new()
+	var tiny: FixedArray[u8, 1]=fixed_new()
+	var writer=ce_writer(30)
+	if cd_str(edit dst: tiny.as_mut_slice(), edit w: writer, text: b""): return false
+	if cd_failure_new(code: b"\xff", message: b"", reason: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if cd_failure_new(code: b"", message: b"\xff", reason: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if cd_failure_new(code: b"", message: b"", reason: b"\xff", edit dst: dst.as_mut_slice())!=0: return false
+	if cd_failure_new(code: b"1234567890", message: b"", reason: b"", edit dst: dst.as_mut_slice())!=30: return false
+	return cd_failure_new(code: b"12345678901", message: b"", reason: b"", edit dst: dst.as_mut_slice())==0
+
+pub fn test_cd_value_framing() -> bool:
+	if cd_finite(b"") or cd_finite(b"\x05"): return false
+	if cd_finite(b"\x00\x00\x00\x00\x00\x00\x00\x00"): return false
+	if cd_finite(b"\x01") or cd_finite(b"\x01\x02"): return false
+	if cd_finite(b"\x02\x01\x00\x00\x00") or cd_finite(b"\x02\x01\x00\x00\x00\xff"): return false
+	if cd_finite(b"\x06\x01\x00\x00\x00") or cd_finite(b"\x03\x03"): return false
+	if cd_finite(b"\x08") or cd_finite(b"\x07\x00\x00\x00"): return false
+	return cd_finite(b"\x05\x01\x01") and cd_finite(b"\x06\x00\x00\x00\x00")
+
+pub fn test_cd_ask_precedence() -> bool:
+	if cd_ask_one(open: false, unmount: true, was_unmounted: false, closed: true, force: true, sample: true, asked: true, same: false, baked: true)!=5: return false
+	if cd_ask_one(open: false, unmount: true, was_unmounted: true, closed: false, force: false, sample: false, asked: false, same: false, baked: false)!=CD_NONE: return false
+	if cd_ask_one(open: false, unmount: false, was_unmounted: false, closed: false, force: false, sample: false, asked: false, same: false, baked: false)!=4: return false
+	if cd_ask_one(open: false, unmount: false, was_unmounted: false, closed: true, force: false, sample: false, asked: false, same: false, baked: false)!=CD_NONE: return false
+	if cd_ask_one(open: true, unmount: false, was_unmounted: false, closed: false, force: false, sample: true, asked: true, same: false, baked: true)!=CD_NONE: return false
+	if cd_ask_one(open: true, unmount: false, was_unmounted: false, closed: false, force: true, sample: true, asked: true, same: true, baked: false)!=0: return false
+	if cd_ask_one(open: true, unmount: false, was_unmounted: false, closed: false, force: false, sample: true, asked: false, same: false, baked: false)!=0: return false
+	if cd_ask_one(open: true, unmount: false, was_unmounted: false, closed: false, force: false, sample: false, asked: false, same: false, baked: true)!=1: return false
+	if cd_ask_one(open: true, unmount: false, was_unmounted: false, closed: false, force: false, sample: false, asked: false, same: false, baked: false)!=8: return false
+	if cd_ask_one(open: true, unmount: false, was_unmounted: false, closed: false, force: false, sample: false, asked: true, same: true, baked: true)!=CD_NONE: return false
+	return cd_ask_one(open: true, unmount: false, was_unmounted: false, closed: false, force: true, sample: false, asked: true, same: true, baked: false)==8
