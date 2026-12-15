@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/foliage/src/lib.rs,456,src,complete,3,field.lsrk producer.lsrk,Engine retains opaque handles and GPU command submission
+game/foliage/src/lib.rs,456,src,complete,3,field.lsrk producer.lsrk shader.lsrk,Engine retains opaque handles and GPU command submission
 game/foliage/tests/foliage.rs,242,test,replayed,3,oracle/vectors.lsrk,Unmodified pixel and work tests use the native adapter

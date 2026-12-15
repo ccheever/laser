@@ -4,3 +4,4 @@ vendor/math/vector.lsrk:gm_finite,gm_valid_length,gm_v3_div,gm_v3_dot,gm_v3_leng
 vendor/base/003/text.lsrk:base_scalar,base_validate
 field.lsrk
 producer.lsrk
+shader.lsrk
