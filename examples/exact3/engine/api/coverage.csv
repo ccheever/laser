@@ -20,4 +20,4 @@ engine/api/tests/completions/native.rs,1466,test,replayed,3,engine.lsrk oracle/r
 engine/api/tests/completions/private_fields.rs,148,test,untouched,0,,Helper for downstream private capability tests. No case registered by this crate
 engine/api/tests/completions/receivers.rs,307,test,untouched,0,,Rust source or compile probe. No runtime K input
 engine/api/tests/completions/replies.rs,716,test,replayed,3,engine.lsrk oracle/replay.lsrk,10 cases with issue and admission or delivery inputs. Application reply bodies remain external
-engine/api/tests/posted.rs,318,test,partial,2,oracle/replay.lsrk,6 cases reach K admission or timing paths. Posted receiver and clock callback remain Rust
+engine/api/tests/posted.rs,318,test,replayed,3,engine.lsrk oracle/replay.lsrk,6 cases with clock callbacks and posted receiver inputs plus both compact wire forms. Rust implements the carrier
