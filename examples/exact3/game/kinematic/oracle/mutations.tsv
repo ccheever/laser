@@ -21,3 +21,5 @@ r.fragment=327	r.fragment=326
 args[8]=as_u64(touches)	args[8]=0
 48+code-320	48+code-319
 args[2]=as_u64(raw.at(9))	args[2]=as_u64(raw.at(10))
+b"physics-kinematic"	b"physics-other"
+dst[i+4]=as_u8(index>>shift)	dst[i+4]=as_u8(generation>>shift)

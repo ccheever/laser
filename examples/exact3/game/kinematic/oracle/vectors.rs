@@ -6,7 +6,7 @@ fn low(a:u64,b:u64)->u64 {
     (e.index as u64)<<32|e.generation as u64
 }
 fn main(){
-    fixtures::run();script_digest();placement();bench();raw_args();
+    fixtures::run();script_digest();placement();bench();raw_args();capability();
     let mut seed=17u64;
     for (a,b) in [(0,1<<32),(2<<32,0),(1,0),(7,7),(u64::MAX,1<<32)]
         .into_iter().chain((0..16).map(|_|{seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);(seed,seed.rotate_left(43))})) {
@@ -132,5 +132,22 @@ fn raw_args(){
     for bits in [0x7f800001,0xffc34567,0x80000000,0x7fc00000] {
         let Argument::Float(stored)=Argument::from(f32::from_bits(bits)) else{unreachable!()};
         println!("kin_raw_case(bits: {bits}, stored: {stored})");
+    }
+}
+
+fn capability(){
+    use exact_game_core::*;
+    use exact_game_physics_kinematic::Kinematic;
+    let mut sim=Sim::new::<script::Crowd>((),7,Identity::default()).unwrap();
+    let name=sim.edit(|w|w.capability::<Kinematic>().name());
+    let raw=name.as_bytes().iter().map(|b|format!("\\x{b:02x}")).collect::<String>();
+    println!("kin_name_case(b\"{raw}\")");
+    for (on,ground) in [(0,0u32),(7,32),(u32::MAX,99)] {
+        use exact_game_physics_kinematic::{Body,Riding};
+        let key=entity((u64::from(ground)<<32)|5);
+        let mut tape=data::encode(&Body{on});
+        tape.extend(data::encode(&Riding{ground:key,local:math::Vec3::new(-0.0,0.25,12.0)}));
+        let bytes=tape.iter().map(|b|format!("\\x{b:02x}")).collect::<String>();
+        println!("kin_component_case(on: {on}, ground: {ground}, expected: b\"{bytes}\")");
     }
 }
