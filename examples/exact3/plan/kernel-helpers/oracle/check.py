@@ -1,6 +1,6 @@
 from source import library
 from mutations import mutants
-import json, os, platform, re, shutil, subprocess, sys
+import collections, hashlib, json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
 
 root = Path.cwd()
@@ -43,7 +43,21 @@ def replay(rows):
         pre=""
         scratch="var j: FixedArray[u32,1536]=fixed_new()\n\tvar d: FixedArray[u8,256]=fixed_new()\n\t"
         dst="var dst: FixedArray[u8,512]=fixed_new()\n\t"
-        if tag=="unset":
+        if tag=="syntax":
+            pre=dst+scratch+f'let n=kh_syntax(s:{literal(data)},edit j:j.as_mut_slice(),edit d:d.as_mut_slice(),edit dst:dst.as_mut_slice())\n\t'
+            call=f'gr_eq(a:dst.as_slice().take(n),b:{literal(expected)})'
+            value="true"
+        elif tag=="paint":
+            pre=dst+scratch.replace("256","1024")+f'let wire={literal(data)}\n\tlet exp={literal(expected)}\n\t'+"""var buf: FixedArray[u8,1024]=fixed_new()
+	var bad: FixedArray[u8,256]=fixed_new()
+	let s=wire.tail(4).take(wire.read_u32_le(0))
+	let p=wire.tail(4+s.len)
+	let r=kh_atom_face_paint(p:,key:p.take(24),saved:b"",s:,tuple:0,edit j:j.as_mut_slice(),edit d:d.as_mut_slice(),edit buf:buf.as_mut_slice(),edit bad:bad.as_mut_slice(),edit dst:dst.as_mut_slice())
+	if as_u32(r)!=exp.read_u32_le(0) or not kh_is(p:exp,a:0,text:dst.as_slice().take(as_u32(r))): return false
+	"""
+            call='gr_eq(a:bad.as_slice().take(as_u32(r>>32)),b:exp.tail(4+as_u32(r)))'
+            value="true"
+        elif tag=="unset":
             call=f'kh_unsets(id:{value},text:{literal(data)},metric:{literal(data)})'
             value=str(expected=="01").lower()
         elif tag=="style":
@@ -375,22 +389,29 @@ def check():
         print(result)
         Path("baseline.csv").write_text(result)
         return
-    suite=src+'\n'+replay(rows)
+    private=Path("oracle/private.lsrk").read_text()
+    suite=src+'\n'+replay(rows)+'\n'+private
+    names=re.findall(r'(?m)^pub fn (test_kh_\w+)\(',suite)
+    assert len(names)==len(rows)+4
+    evidence["vectors"]=dict(collections.Counter(r[0] for r in rows))
+    evidence["private"]=len(names)-len(rows)
+    evidence["library_sha256"]=hashlib.sha256(src.encode()).hexdigest()
     (work/"suite.lsrk").write_text(suite)
     result=run(laser,"test","suite.lsrk")
     print(result,flush=True)
-    assert f"{len(rows)}/{len(rows)} passed" in result
-    evidence['three_arm']=len(rows)
+    assert f"{len(names)}/{len(names)} passed" in result
+    evidence['three_arm']=len(names)
     for old,mutant in mutants(src,rows,replay):
         print('Checking mutation',old,flush=True)
         (work/"mutant.lsrk").write_text(mutant)
         run(laser,'test','mutant.lsrk',reject=True)
         evidence.setdefault("refused",[]).append(old)
-    run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean',*[x for i,r in enumerate(rows) for x in ('--wasm-export',f'laser_test_kh_{r[0]}_{i}')])
-    evidence['wasm']=int(run('node',str(root/'oracle/wasm.js'),str(len(rows))))
-    print(evidence['lean'],evidence['wasm'])
+    run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean',*[x for name in names for x in ('--wasm-export','laser_'+name)])
+    evidence['wasm']=int(run('node',str(root/'oracle/wasm.js'),str(len(names))))
+    print(evidence['lean'],evidence['wasm'],flush=True)
     from integrate import integrate
     evidence["integration"]=integrate(rust,work,run)
+    print(evidence["integration"],flush=True)
 try:
     check()
     evidence['pass']=True

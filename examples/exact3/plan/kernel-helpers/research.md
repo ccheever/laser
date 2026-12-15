@@ -191,3 +191,15 @@ bad opcode, bad string ID, a body inside an operand, profile and plain
 theme values, and seven shape cases passed all three arms. The first
 combined structure function failed Lean cutpoint checking. Splitting
 out the sort and bytecode marking passes cleared the gate.
+
+## Atom paint
+
+K now validates and walks JSON for atom_face_paint. It rewrites strings,
+keeps the rejection journal in color then backgroundColor order, and
+serializes keys in sorted order. The grant parser now supplies syntax
+and position data. Removed its file-specific prefix in K. Thirteen error
+fixtures compare exact wording, including numeric range, trailing comma
+and bad escapes. Ten paint cases check field order, unchanged malformed
+input, nonobject children, deduplication and theme colors. Four private
+tests cover request order, short buffers, invalid UTF-8, rollback, tuple
+replacement and mismatched completions.
