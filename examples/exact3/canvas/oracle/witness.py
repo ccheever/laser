@@ -44,9 +44,12 @@ families = {
 family = {name: k for k, names in families.items() for name in names.split()}
 
 
-def subset(k, kind):
+def subset(k, kind, extras=()):
+    kinds = [kind] if isinstance(kind, str) else kind
+    roots = ['canvas_replay_' + item for item in kinds]
+    kind = '_'.join(kinds)
     calls = [line for line in k.splitlines()
-             if line.startswith('\tif not canvas_replay_' + kind + '(')]
+             if line.startswith(tuple('\tif not ' + root + '(' for root in roots))]
     assert calls, kind
     prefix = k.split('@export_abi\nfn test_canvas_vectors_0()')[0]
     pattern = r'^(?:@export_abi\n)?(?:pub )?(?:fn|record|const) (\w+)'
@@ -57,7 +60,7 @@ def subset(k, kind):
         assert m[1] not in definitions, m[1]
         definitions[m[1]] = prefix[m.start():end]
     needed = set()
-    stack = ['canvas_replay_' + kind]
+    stack = roots + list(extras)
     while stack:
         name = stack.pop()
         if name in needed or name not in definitions:

@@ -16,7 +16,7 @@ sys.dont_write_bytecode=True
 from witness import mutations
 refused=mutations(src,work,k)
 evidence={'crate':crate,'exact3_pin':'fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
- 'compiler_pin':os.environ['PIN'],
+ 'compiler_pin':os.environ['PIN'],'rustc':subprocess.check_output(['rustc','--version'],text=True).strip(),
  'host':platform.platform(),'command':'bash check.sh',
  'rungs':{
  '1':{'commands':['laser verify --lean --target={native64,wasm32}','laser build --release --lean --target={native64,wasm32}'],'sites':sites},

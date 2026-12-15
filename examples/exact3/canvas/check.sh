@@ -23,7 +23,7 @@ k="$work/$crate.lsrk"
 python3 "$src/oracle/join.py" "$crate" "$src" "$work" library
 if [[ ${1:-} == build ]]; then
   "$LASER" build "$k" --release --lean --target=native64 --static-lib "$work/lib$crate.a"
-  "$LASER" build "$k" --release --lean --target=wasm32 -o "$work/$crate.wasm"
+  "$LASER" build "$k" --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o "$work/$crate.wasm"
   exit
 fi
 if [[ -z ${RUST_TREE:-} && -n ${LANE_ROOT:-} ]]; then export RUST_TREE="$LANE_ROOT/rust"; fi
@@ -53,6 +53,7 @@ python3 "$src/oracle/prepare.py" "$CASES"
 rustc --edition 2021 -A dead_code -C opt-level=2 -C panic=abort -C lto=fat "${deps[@]}" "$src/oracle/vectors.rs" -o "$work/harvest"
 "$work/harvest" > "$work/vectors.tsv"
 if [[ ${1:-} == harvest ]]; then exit; fi
+gzip -dc "$src/oracle/vectors.tsv.gz" | cmp - "$work/vectors.tsv"
 python3 "$src/oracle/join.py" "$crate" "$src" "$work"
 k="$work/$crate.lsrk"
 "$LASER" test "$k" --target=native64 2>&1 | tee "$work/test.log"
@@ -60,7 +61,7 @@ for target in native64 wasm32; do
   "$LASER" verify "$k" --target=$target --lean --json > "$work/$target.json"
   python3 -c 'import json,sys; j=json.load(open(sys.argv[1]));print(sys.argv[1],j["lean_approved_sites"],j["lean_total_sites"])' "$work/$target.json"
 done
-"$LASER" build "$k" --release --lean --target=wasm32 -o "$work/test.wasm"
+"$LASER" build "$k" --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o "$work/test.wasm"
 node - "$work/test.wasm" <<'JS' | tee "$work/wasm.log"
 const e=new WebAssembly.Instance(new WebAssembly.Module(require("fs").readFileSync(process.argv[2]))).exports
 const p=e.memory.grow(1)*65536
