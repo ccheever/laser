@@ -163,3 +163,9 @@ The shared silent-findings list flagged a dormant variable-needle `eq_at` call i
 ## Release configuration
 
 [observed] On the retained-table build, an offline locked Cargo release check of store and core succeeded with an unused mutable binding in Work::counters. Only debug builds fill that binding. The adapter now declares it inside the debug branch. A second release check passed without the warning. Both release-enabled cases of tests/hash.rs passed. The fault-injection case is debug-only. The combined driver checks both crates in release configuration before testing the debug workspace. This compile check has no additional coverage claim.
+
+## Ledger handoff rehearsal
+
+[observed] A private fixture split the 61 rows into all eight directories. It reproduced the same status counts and physical input totals by rung after removal of the root inventory. Keeping both copies produced the expected duplicate coverage error. A deliberately failing dummy holds check returned exit 7. The driver captured its failure and ran all seven other dummy checks in their own working directories. This tested the driver only. No group result or coverage was claimed from fixtures.
+
+The combined report now lists by-rung input totals, status counts and contributing ledgers for the crate and each group. Physical line counts are input sizes. Partial rows still claim only the work named in coverage.csv.
