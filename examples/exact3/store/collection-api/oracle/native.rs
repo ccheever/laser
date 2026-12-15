@@ -8,8 +8,13 @@ pub fn run() {
     while at<v.len(){
         let op=v[at];
         let word=|i:usize|u32::from_le_bytes(v[at+i..at+i+4].try_into().unwrap()) as usize;
-        let end=at+13+word(1)+word(9);
-        if op<=32{
+        let mut end=at+13+word(1)+word(9);
+        if op<=32 || (50..=53).contains(&op){
+            while end<v.len() && matches!((op,v[end]), (50,51|52)) {
+                let b=&v[end..];
+                end+=13+u32::from_le_bytes(b[1..5].try_into().unwrap()) as usize+u32::from_le_bytes(b[9..13].try_into().unwrap()) as usize;
+                count+=1;
+            }
             let result=ffi::ca_replay(&v[at..end],&mut h,&mut dst);
             assert_eq!(result,Ok(0),"vector {count} at {at}, op {op} expected {} length {} status {:?} data {:?}",word(5),word(9),&h[..8],&v[at+13..(at+150).min(end)]);
             count+=1;

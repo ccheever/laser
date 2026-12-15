@@ -1,7 +1,7 @@
 from index import s,rows
 from pathlib import Path
 import os,json
-parts=Path("oracle/order").read_text().split()+["oracle/replay.lsrk"]
+parts=Path("oracle/order").read_text().split()+["oracle/ordered.lsrk","oracle/replay.lsrk"]
 body='\n'.join(Path(p).read_text() for p in parts)
 (s/'collection.lsrk').write_text(body)
 ops=set([1,2,3,4,6,7,8,*range(11,33)])
