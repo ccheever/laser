@@ -1,5 +1,4 @@
-use super::{selection_sites::LineStarts, SourceMap};
-use serde_json::{json, Value};
+use super::{SourceMap, selection_sites::SelectionLoan};
 
 impl SourceMap {
     #[doc(hidden)]
@@ -13,8 +12,7 @@ impl SourceMap {
         cli_k::cli_source_map_omitted_style_record_count(&counts).unwrap() as usize
     }
 
-    pub(super) fn omitted_sites(&self, lines: &mut LineStarts) -> Result<Value, String> {
-        let mut records = serde_json::Map::new();
+    pub(super) fn omitted_sites(&self, loan: &mut SelectionLoan) -> Result<(), String> {
         let mut data = vec![];
         let mut tokens = vec![];
         let mut dials = vec![];
@@ -71,28 +69,23 @@ impl SourceMap {
                     &mut result,
                 )
                 .unwrap();
-                let record = match status {
-                    1 => continue,
-                    0 => {
-                        let (id, l, c) = aliases[result[0] as usize];
-                        let d = &decls[result[1] as usize];
-                        let applying = self.selection_range(*applying, lines)?;
-                        let alias = self.declaration_range(id, l, c, lines)?;
-                        let declaration = self.declaration_range(id, d.line, d.col, lines)?;
-                        json!({"token":name,"applying":applying,"alias":alias,"dial":d.value,"declaration":declaration,"kind":"color","value":"inherit"})
-                    }
-                    2 | 3 => {
-                        let kind = if status == 2 { "chain" } else { "when" };
-                        json!({"refused":format!("dial-provenance.{kind}: omitted \x60{name}\x60 needs supported provenance; use one unconditional alias to an inherited dial and rebuild development sites")})
-                    }
-                    4 => {
-                        json!({"refused":format!("dial-provenance.kind: omitted \x60{name}\x60 is not a colour; query an omitted colour, or rebuild after length provenance is supported")})
-                    }
-                    _ => panic!("invalid omitted site input {status}"),
-                };
-                records.insert((((node as u64) << 32) | *row as u64).to_string(), record);
+                if status == 1 {
+                    continue;
+                }
+                let at = loan.raw.len();
+                loan.raw.push(status as u32);
+                loan.name(name);
+                if status == 0 {
+                    let (id, l, c) = aliases[result[0] as usize];
+                    let d = &decls[result[1] as usize];
+                    loan.name(&d.value);
+                    self.loc_extent(loan, *applying);
+                    loan.decl(id, l, c);
+                    loan.decl(id, d.line, d.col);
+                }
+                loan.finish(2, ((node as u64) << 32) | *row as u64, at);
             }
         }
-        Ok(Value::Object(records))
+        Ok(())
     }
 }

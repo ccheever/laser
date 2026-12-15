@@ -1,0 +1,71 @@
+pub fn test_cli_loc_selection_members() -> bool:
+	facets no_gc, fuel
+	var members: Arena[CliLocMember]=arena_new(0)
+	var item=CliLocMember(key: 2,first: 0,last: 1,offset: 0)
+	if not cli_loc_member(row: item,edit rows: members): return false
+	item.key=10
+	if not cli_loc_member(row: item,edit rows: members): return false
+	item.key=1
+	if not cli_loc_member(row: item,edit rows: members): return false
+	item.key=10
+	item.first=1
+	item.last=2
+	if not cli_loc_member(row: item,edit rows: members): return false
+	if members.len!=3: return false
+	var dst: FixedArray[u8,64]=fixed_new()
+	let want=b"{\"1\":0,\"10\":1,\"2\":0}"
+	let rc=cli_loc_object(values: b"01",rows: members,p: 0,edit dst: dst.as_mut_slice())
+	return rc==as_i64(want.len) and dst.as_slice().eq_at(0,want)
+
+pub fn test_cli_loc_arms() -> bool:
+	facets no_gc, fuel
+	var raw: FixedArray[u32,36]=fixed_new()
+	raw[1]=4
+	raw[2]=1
+	raw[4]=1
+	raw[5]=1
+	for i in 0..<5:
+		raw[i*6+7]=1
+		raw[i*6+8]=1
+		raw[i*6+10]=1
+		raw[i*6+11]=4
+	raw[8]=2
+	raw[11]=3
+	var docs: FixedArray[u32,6]=fixed_new()
+	docs[1]=1
+	docs[2]=1
+	docs[3]=3
+	docs[4]=4
+	docs[5]=1
+	var ix: FixedArray[u64,4]=fixed_new()
+	ix[0]=3
+	ix[1]=9
+	ix[3]=36
+	var work: FixedArray[u8,512]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	let n=cli_loc_selections(data: b"x- 2y",docs: docs.as_slice(),raw: raw.as_slice(),index: ix.as_slice(),program: b"",code: b"\x0a",base: 5,edit work: work.as_mut_slice(),edit dst: dst.as_mut_slice())
+	let want=b"{\"arm_program\":{\"code\":\"0a\",\"strings\":[]},\"attribute_rows\":{\"9\":{\"arms\":[{\"attribute\":\"y\",\"conditions\":[{\"leaves\":[0,1],\"literal\":false,\"range\":[0,3]}],\"declaration\":0,\"file\":\"x\",\"leaves\":[{\"guard\":0,\"literal\":true,\"range\":[0,3]},{\"guard\":1,\"literal\":true,\"range\":[0,3]}],\"winner\":[5,1]}]}},\"inputs\":[\"y\"],\"omitted\":{},\"rows\":{},\"tokens\":{}}"
+	if n!=as_i64(want.len) or not dst.as_slice().eq_at(0,want): return false
+	if cli_loc_selections(data: b"x-(2y",docs: docs.as_slice(),raw: raw.as_slice(),index: ix.as_slice(),program: b"",code: b"\x0a",base: 5,edit work: work.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	return cli_loc_selections(data: b"x- 2y",docs: docs.as_slice(),raw: raw.as_slice(),index: ix.as_slice(),program: b"",code: b"",base: 5,edit work: work.as_mut_slice(),edit dst: dst.as_mut_slice())==-2
+
+pub fn test_cli_loc_choice_range() -> bool:
+	facets no_gc, fuel
+	var doc: FixedArray[u32,6]=fixed_new()
+	doc[1]=1
+	doc[2]=1
+	doc[3]=3
+	var r: FixedArray[u32,5]=fixed_new()
+	r[1]=1
+	r[2]=1
+	r[3]=1
+	r[4]=CLI_LOC_NONE
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=cli_loc_range_json(data: b"xa\r\n",docs: doc.as_slice(),r: r.as_slice(),p: 0,edit dst: dst.as_mut_slice())
+	let want=b"{\"col\":1,\"end\":1,\"end_col\":2,\"end_line\":1,\"file\":\"x\",\"line\":1,\"start\":0}"
+	if n!=as_i64(want.len) or not dst.as_slice().eq_at(0,want): return false
+	doc[1]=0
+	if cli_loc_range_json(data: b"xa\r\n",docs: doc.as_slice(),r: r.as_slice(),p: 0,edit dst: dst.as_mut_slice())!=-10: return false
+	doc[1]=1
+	doc[3]=0
+	return cli_loc_range_json(data: b"xa\r\n",docs: doc.as_slice(),r: r.as_slice(),p: 0,edit dst: dst.as_mut_slice())==-11

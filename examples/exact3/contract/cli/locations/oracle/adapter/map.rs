@@ -60,29 +60,6 @@ impl SourceMap {
             })
     }
 
-    fn source_range(
-        &self,
-        span: Span,
-        end: Span,
-        _: &mut std::collections::HashMap<u32, Vec<usize>>,
-    ) -> Result<[u32; 2], String> {
-        let text = &self.sources.texts[span.source_id as usize];
-        let mut dst = [0; 2];
-        let rc = cli_k::cli_source_range(
-            text.as_bytes(),
-            span.line,
-            span.col,
-            end.line,
-            end.end_col,
-            &mut dst,
-        )
-        .unwrap();
-        if rc < 0 {
-            return Err(loc_error(rc));
-        }
-        Ok(dst)
-    }
-
     fn encode_sites(&self, plan: &[u8], uses: bool, revision: bool) -> Result<Vec<u8>, String> {
         let mut sources = vec![];
         let mut data = vec![];

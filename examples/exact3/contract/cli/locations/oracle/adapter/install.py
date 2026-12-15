@@ -41,21 +41,10 @@ body=re.sub(r'(?:^ *///.*\n)+\s*\n(?=})','',body,flags=re.M)
 for name in ('style_sites.rs','component_costs.rs'):
     shutil.copyfile(here/name,dest/name)
 s=(src/'selection_sites.rs').read_text()
-a=s.index('        let first = Span::at')
-b=s.index('        self.selection_range(',a)
-s=s[:a]+'''        let end = cli_k::cli_loc_declaration_end(self.sources.texts[source].as_bytes(),line).unwrap();
-        if end==-4 {return Err("missing declaration line".into())}
-        if end<0 {return Err(super::loc_error(end))}
-'''+s[b:].replace('text.len() as u32 + 1','end as u32',1)
-a=s.index('        let lines = lines.entry(')
-b=s.index('        Ok(Some(json!',a)
-s=s[:a]+'''        let Some([yes,no,condition])=loc_arm(text,source,arm)? else {return Ok(None)};
-'''+s[b:].replace('range(yes)?','yes').replace('range(no)?','no').replace('range(arm.condition)?','condition')
-a=s.index('                        let mut links = vec![];')
-b=s.index('                        sides.push(',a)
-s=s[:a]+'''                        let links=loc_links(&folded,tuple,side,name,&mut range)?;
-'''+s[b:]
-(dest/'selection_sites.rs').write_text(s[:s.rindex('impl SourceMap {')]+(here/'selection.rs').read_text())
+s=s[:s.index('    /// Forma declarations')]+ '}\n'
+s=s.replace('AttributeArms, ','')
+s=s[:s.index('use serde_json')]+s[s.index('impl SourceMap {'):]
+(dest/'selection_sites.rs').write_text(s+(here/'selection.rs').read_text())
 shutil.copyfile(here/'omitted.rs',dest/'omitted_sites.rs')
 for name in ['src/map_tests.rs','tests/it/source_locations.rs','tests/it/source_map.rs']:
     assert (dest.parent/name).read_bytes()==(src.parent/name).read_bytes()

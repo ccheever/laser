@@ -68,3 +68,34 @@ pub fn cli_omitted_site(row, app: u32, name,data: Slice[u8], emitted,tokens,dial
 		dst[1]=i
 		return 0
 	return 2
+
+// Resolve the visible omission text in the same write as the range data.
+fn cli_loc_omission(data: Slice[u8],docs,r: Slice[u32],p: i64,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if r.len<3: return -2
+	if r[0]!=0:
+		if r[0]<2 or r[0]>4: return -2
+		var pos=cli_loc_raw(p:,bytes: b"{\"refused\":\"dial-provenance.",edit dst:)
+		if r[0]==2: pos=cli_loc_raw(p: pos,bytes: b"chain",edit dst:)
+		else if r[0]==3: pos=cli_loc_raw(p: pos,bytes: b"when",edit dst:)
+		else: pos=cli_loc_raw(p: pos,bytes: b"kind",edit dst:)
+		pos=cli_loc_raw(p: pos,bytes: b": omitted ",edit dst:)
+		if pos<0: return pos
+		let end=cli_loc_field(data:,first: r[1],size: r[2],p: pos,edit dst:)
+		if end<0: return end
+		dst[as_u32(pos)]=96
+		dst[as_u32(end)-1]=96
+		if r[0]==4: return cli_loc_raw(p: end,bytes: b" is not a colour; query an omitted colour, or rebuild after length provenance is supported\"}",edit dst:)
+		return cli_loc_raw(p: end,bytes: b" needs supported provenance; use one unconditional alias to an inherited dial and rebuild development sites\"}",edit dst:)
+	if r.len!=20: return -2
+	let a=cli_loc_raw(p:,bytes: b"{\"alias\":",edit dst:)
+	let b=cli_loc_range_json(data:,docs:,r: r.tail(10),p: a,edit dst:)
+	let c=cli_loc_raw(p: b,bytes: b",\"applying\":",edit dst:)
+	let d=cli_loc_range_json(data:,docs:,r: r.tail(5),p: c,edit dst:)
+	let e=cli_loc_raw(p: d,bytes: b",\"declaration\":",edit dst:)
+	let f=cli_loc_range_json(data:,docs:,r: r.tail(15),p: e,edit dst:)
+	let g=cli_loc_raw(p: f,bytes: b",\"dial\":",edit dst:)
+	let h=cli_loc_field(data:,first: r[3],size: r[4],p: g,edit dst:)
+	let i=cli_loc_raw(p: h,bytes: b",\"kind\":\"color\",\"token\":",edit dst:)
+	let j=cli_loc_field(data:,first: r[1],size: r[2],p: i,edit dst:)
+	return cli_loc_raw(p: j,bytes: b",\"value\":\"inherit\"}",edit dst:)

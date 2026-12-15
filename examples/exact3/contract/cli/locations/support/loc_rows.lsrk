@@ -30,3 +30,9 @@ pub record CliLocSpan:
 	line: u32
 	col: u32
 	right: u32
+
+pub record CliLocMember:
+	key: u64
+	first: u32
+	last: u32
+	offset: u32

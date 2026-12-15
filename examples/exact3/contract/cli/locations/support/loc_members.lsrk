@@ -1,0 +1,33 @@
+from "loc_rows.lsrk" import CliLocMember
+from "number.lsrk" import base_digits
+from "text.lsrk" import base_compare
+
+// serde_json's object order is lexical, even for decimal property names.
+fn cli_loc_key_before(a,b: u64) -> bool:
+	facets no_gc, fuel
+	var one: FixedArray[u8,20]=fixed_new()
+	var two: FixedArray[u8,20]=fixed_new()
+	let na=base_digits(bits: a,is_signed: false,edit dst: one.as_mut_slice())
+	let nb=base_digits(bits: b,is_signed: false,edit dst: two.as_mut_slice())
+	return base_compare(a: one.as_slice().take(as_u32(na)),b: two.as_slice().take(as_u32(nb)))<0
+
+pub fn cli_loc_member(row: CliLocMember,edit rows: Arena[CliLocMember]) -> bool:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let other=rows.at(mid).key
+		if row.key==other:
+			rows[mid]=row
+			return true
+		if cli_loc_key_before(a: other,b: row.key): lo=mid+1
+		else: hi=mid
+	var i=rows.len
+	if not rows.push(row): return false
+	while i>lo:
+		let item=rows.at(i-1)
+		rows[i]=item
+		i-=1
+	rows[lo]=row
+	return true

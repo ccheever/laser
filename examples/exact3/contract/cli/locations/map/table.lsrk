@@ -170,6 +170,11 @@ pub fn cli_development_table_get(bytes: Slice[u8],index: Slice[u32],kind: u8,id:
 @export_abi
 pub fn cli_loc_error(code: i64, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
+	if code==-10: return cli_loc_raw(p: 0,bytes: b"selection source needs a public identity",edit dst:)
+	if code==-11: return cli_loc_raw(p: 0,bytes: b"missing declaration line",edit dst:)
+	if code==-12: return cli_loc_raw(p: 0,bytes: b"attribute arm source needs a public identity",edit dst:)
+	if code==-13: return cli_loc_raw(p: 0,bytes: b"invalid signed number range",edit dst:)
+	if code==-14: return cli_loc_raw(p: 0,bytes: b"invalid attribute arm range",edit dst:)
 	if code==-5: return cli_loc_raw(p: 0,bytes: b"development sites: invalid line",edit dst:)
 	if code==-6: return cli_loc_raw(p: 0,bytes: b"development sites: invalid column",edit dst:)
 	if code==-7: return cli_loc_raw(p: 0,bytes: b"development sites: invalid offset",edit dst:)

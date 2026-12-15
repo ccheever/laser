@@ -70,7 +70,7 @@ def join():
     imports+='from "json.lsrk" import base_quote\nfrom "number.lsrk" import base_digits\n'
     for f in Path('support').glob('*.lsrk'):
         shutil.copyfile(f,work/f.name)
-    imports+='from "loc_rows.lsrk" import CliLocStep, CliLocSequence, CliLocBinding, CliLocPart, CliLocSpan\n'
+    imports+='from "loc_rows.lsrk" import CliLocStep, CliLocSequence, CliLocBinding, CliLocPart, CliLocSpan, CliLocMember\nfrom "loc_members.lsrk" import cli_loc_member\n'
     imports+='from "loc_store.lsrk" import cli_loc_span_id, cli_loc_step_id, cli_loc_walk_id, cli_loc_add_part\n'
     return imports+'\n'.join(re.sub('^(  )+',lambda m:'\t'*(len(m[0])//2),f.read_text(),flags=re.M) for f in parts)+'\n'
 
