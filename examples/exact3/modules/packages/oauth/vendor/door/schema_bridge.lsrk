@@ -6,3 +6,56 @@ pub fn door_debug(s: Slice[u8], edit dst: Slice[u8]) -> u32:
 	var n: u32=0
 	if not ms_debug(edit dst:, edit n:, v: s): return MS_NONE
 	return n
+
+// The schema module returns a sequence of typed diagnostics. Keep the
+// display spelling and concatenation on the K side as well.
+@export_abi
+pub fn door_diagnostics(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	var p: u32=5
+	var n: u32=0
+	while p<s.len:
+		if p!=5:
+			if not ms_put(edit dst:, edit n:, v: b"; "): return -1
+		let a=p+5
+		let b=ms_next(s:, p: a)
+		let c=ms_next(s:, p: b)
+		let d=ms_next(s:, p: c)
+		if not ms_fmt(s:, fmt: b"[$0] $1: $2 (fix: $3)", a:, b:, c:, d:, edit dst:, edit n:): return -1
+		p=ms_next(s:, p:)
+	return as_i64(n)
+
+// A typed DoorError projection (variant, first string, second string, id).
+// The trace records Rust's Debug spelling, including quoted UTF-8 fields.
+@export_abi
+pub fn door_error_debug(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	if s[4]!=7 or s.len<33: return -2
+	let tag=ms_num(s:, p: 5)
+	let a=ms_next(s:, p: 5)
+	if a>=s.len: return -2
+	let b=ms_next(s:, p: a)
+	if b>=s.len: return -2
+	let c=ms_next(s:, p: b)
+	if c>=s.len: return -2
+	var n: u32=0
+	var ok=false
+	if tag==1: ok=ms_fmt(s:, fmt: b"DeclaredRefusal { package_id: %0, reason: %1 }", a:, b:, c:, d: c, edit dst:, edit n:)
+	if tag==2: ok=ms_fmt(s:, fmt: b"Unlinked { package_id: %0, slice: %1 }", a:, b:, c:, d: c, edit dst:, edit n:)
+	if tag==3: ok=ms_fmt(s:, fmt: b"GrantDenied { capability: %0 }", a:, b:, c:, d: c, edit dst:, edit n:)
+	if tag==4: ok=ms_fmt(s:, fmt: b"PathScopeDenied { capability: %0, path: %1 }", a:, b:, c:, d: c, edit dst:, edit n:)
+	if tag==5: ok=ms_fmt(s:, fmt: b"UrlScopeDenied { capability: %0, url: %1 }", a:, b:, c:, d: c, edit dst:, edit n:)
+	if tag==6: ok=ms_fmt(s:, fmt: b"UserActivationRequired { operation: %0 }", a:, b:, c:, d: c, edit dst:, edit n:)
+	if tag==7: ok=ms_fmt(s:, fmt: b"ForegroundRequired { operation: %0 }", a:, b:, c:, d: c, edit dst:, edit n:)
+	if tag==8: ok=ms_fmt(s:, fmt: b"InvalidArgument { field: %0, reason: %1 }", a:, b:, c:, d: c, edit dst:, edit n:)
+	if tag==9: ok=ms_fmt(s:, fmt: b"Busy { resource: %0 }", a:, b:, c:, d: c, edit dst:, edit n:)
+	if tag==10: ok=ms_fmt(s:, fmt: b"ReentrancyError { reason: %0 }", a:, b:, c:, d: c, edit dst:, edit n:)
+	if tag==11: ok=ms_fmt(s:, fmt: b"SyncMainCallRefused { operation: %0 }", a:, b:, c:, d: c, edit dst:, edit n:)
+	if tag==12: ok=ms_fmt(s:, fmt: b"Cancelled { request_id: $2 }", a:, b:, c:, d: c, edit dst:, edit n:)
+	if tag==13: ok=ms_fmt(s:, fmt: b"StaleLease { lease_id: $2 }", a:, b:, c:, d: c, edit dst:, edit n:)
+	if tag==14: ok=ms_fmt(s:, fmt: b"SessionDestroyed { session_id: $2 }", a:, b:, c:, d: c, edit dst:, edit n:)
+	if tag<1 or tag>14: return -2
+	if not ok: return -1
+	return as_i64(n)

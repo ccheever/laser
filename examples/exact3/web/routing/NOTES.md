@@ -24,3 +24,17 @@ publication and census owners. No frozen record changes requested.
 Join top-level files lexically. Import WebSpan and WebTransport from
 types.lsrk unchanged and text, json and number from snapshot 006 with
 their transitive imports. No local order file is needed.
+
+The full run now joins history/route_moves.lsrk once, before routing.
+Routing borrows the six-word instruction projection and calls web_stores_live
+twice only for a block that can store the router. The lead already includes
+history. No extra copy is needed in the integrated source.
+
+The two unresolved imports in repro/ are isolated provider probes, outside
+the production join. Routing needs web_mutation_request for each first
+selected fetch and web_route_codec_emit for each missing URL prelude.
+These names come from the groups' published interfaces. The probe argument
+lists are proposals. For mutation the caller needs the selected fetch index,
+a draft plan that records demanded helpers, and a byte writer with refusal.
+For the codec the caller needs a plan generation, an optional retained
+route list, and the same writer contract. No shared record edit requested.

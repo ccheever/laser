@@ -1,0 +1,101 @@
+// Actions on the same ID are idempotent. Low bit is membership, bit
+// one requests a row and bit two retires it. A props change alone
+// never changes membership.
+fn ah_nv_mark(x: Slice[u32],whole: bool,edit work: Slice[u32]) -> bool:
+	facets fuel
+	let n=x[9]
+	let changes=17+12*n+x[10]
+	var changed=whole
+	if whole:
+		for i in 0..<n: work[i]=0
+	else:
+		for i in 0..<x[11]:
+			let j=ah_nv_find(x:,id:x[changes+i])
+			if j==n: continue
+			if ah_nv_present(x:,j:):
+				if (work[j]&1)==0: changed=true
+				work[j]=3
+			else if (work[j]&1)!=0:
+				work[j]=4
+				changed=true
+		let removals=changes+x[11]
+		for i in 0..<x[12]:
+			let t=x[removals+i*2]
+			if t!=x[3] and t!=x[4]: continue
+			let j=ah_nv_find(x:,id:x[removals+i*2+1])
+			if j<n and (work[j]&1)!=0 and not ah_nv_present(x:,j:):
+				work[j]=4
+				changed=true
+	let entries=x.len-x[16]-x[15]
+	for i in 0..<x[15]:
+		let j=ah_nv_find(x:,id:x[entries+i])
+		if j==n or work[j]==3: continue
+		if ah_nv_present(x:,j:):
+			if work[j]!=1:
+				changed=true
+				work[j]=3
+		else if work[j]==1:
+			changed=true
+			work[j]=4
+	return changed
+
+fn ah_nv_copy(s: Slice[u8],p: u32,edit dst: Slice[u8]) -> unit:
+	for i in 0..<s.len: dst[p+i]=s[i]
+
+fn ah_nv_row(s: Slice[u8],id,p: u32,edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let parts=ah_nv_split(s)
+	if parts==0xffffffffffffffff: return AH_NV_SHORT
+	let tag=as_u32(parts)
+	let start=as_u32(parts>>32)
+	var size: u32=2
+	if start!=0: size=s.len-start
+	if dst.len-p<12 or tag>dst.len-p-12 or size>dst.len-p-12-tag: return AH_NV_SHORT
+	scene_put32(edit dst:,i:p,v:id)
+	scene_put32(edit dst:,i:p+4,v:tag)
+	ah_nv_copy(s:s.take(tag),p:p+8,edit dst:)
+	scene_put32(edit dst:,i:p+8+tag,v:size)
+	let at=p+12+tag
+	if start==0:
+		dst[at]=123
+		dst[at+1]=125
+	else:
+		ah_nv_copy(s:s.tail(start),p:at,edit dst:)
+	return at+size
+
+// Return membership change above the byte count. All ones refuses
+// the draft. Empty whole frames still replace the previous live set.
+@export_abi
+pub fn ah_nv_encode(x: Slice[u32],data: Slice[u8],whole: bool,edit work: Slice[u32],edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if not ah_nv_load(x:,edit work:): return 0xffffffffffffffff
+	var status: u64=0
+	if ah_nv_mark(x:,whole:,edit work:): status=0x100000000
+	let n=x[9]
+	var remove: u32=0
+	var add: u32=0
+	for i in 0..<n:
+		if work[i]==4: remove+=1
+		if work[i]==3: add+=1
+	if remove==0 and add==0: return status
+	if dst.len<13+remove*4: return 0xffffffffffffffff
+	scene_put32(edit dst:,i:0,v:AH_NATIVE_VIEW_TAIL_MAGIC)
+	dst[4]=0
+	if whole: dst[4]=1
+	scene_put32(edit dst:,i:5,v:remove)
+	var pos: u32=9
+	for i in 0..<n:
+		if work[i]!=4: continue
+		scene_put32(edit dst:,i:pos,v:x[17+12*i])
+		pos+=4
+	scene_put32(edit dst:,i:pos,v:add)
+	pos+=4
+	for i in 0..<n:
+		if work[i]!=3: continue
+		let p=17+12*i
+		let at=x[p+10]
+		let len=x[p+11]
+		if at>data.len or len>data.len-at: return 0xffffffffffffffff
+		pos=ah_nv_row(s:data.tail(at).take(len),id:x[p],p:pos,edit dst:)
+		if pos==AH_NV_SHORT: return 0xffffffffffffffff
+	return status|as_u64(pos)

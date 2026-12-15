@@ -1,5 +1,4 @@
 file	line	mutation	reason
-params.lsrk	29	< -> <=	After writing param.f, base_padded writes eight hex digits and returns 15 or fails with a negative result. Zero is impossible.
 resolve.lsrk	49	< -> <=	Tied identities have identical bytes. Choosing the last equal offset prints the same name and the next pass skips all equal spellings.
 resolve.lsrk	68	n==CL_NONE -> false	After capacity failure every cl_put propagates CL_NONE. Iterating the remaining distinct names changes only the time to return it.
 text.lsrk	11	> -> >=	At pos equal to data.len there are zero header bytes. The existing eight-byte minimum already rejects this position.
@@ -10,3 +9,4 @@ text.lsrk	63	< -> <=	Only the first byte test changes. A leading 0x80 cannot occ
 motion.lsrk	7	>= -> >	At length ten an exact transition already returned true. Every other ten-byte name fails the transition prefix check.
 index.lsrk	73	at==CL_NONE or slots[at]==0 -> true	After a full-name miss this routes every short query through cl_params_resolve. For admitted bindings it returns the same status, ordinal, name flag and diagnostic, with a linear scan.
 columns.lsrk	64	n==CL_NONE -> false	Once n is CL_NONE all subsequent cl_put calls propagate it. A new tuple stops the scan and the final append still returns CL_NONE.
+literals.lsrk	41	>= -> >	At byte length four, start already equals four. Skipping whitespace from the end also returns four, producing the same empty range.

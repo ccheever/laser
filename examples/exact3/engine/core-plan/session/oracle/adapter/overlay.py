@@ -176,11 +176,38 @@ def install(root):
             """        if let Some(value) = self.port.direct(id, &state.pending_direct_slots) {
             return Some(value);
         }""")
-    replace(state, "            if let Some((_, direct)) = self\n                .state\n                .pending_direct_slots",
-            "\n        }", """            if let Some(direct) = self.state.session_port.as_ref().unwrap()
-                .direct(id, &self.state.pending_direct_slots) {
-                return Ok(direct.clone());
-            }""")
+    replace(state, "        let graph = &self.state.graph;\n        let index = id.0 as usize;", "\n    }", """        let graph = &self.state.graph;
+        let index = id.0 as usize;
+        let local = graph.slots.get(index).is_some_and(|s| s.cell.is_none());
+        let owner = if local { self.context.owner_slot(id.0).map(|(_, v)| v) } else { None };
+        let value = if local { None } else { graph.read(index, self.changes, &mut self.reads) };
+        let changed = self.changes.contains_key(&index);
+        let direct = if self.state.pending_direct_slots.is_empty() { None } else {
+            self.state.session_port.as_ref().unwrap().direct(id, &self.state.pending_direct_slots)
+        };
+        match port::slot_source(local, owner.is_some(), value.is_some(), changed, direct.is_some()) {
+            1 => Ok(owner.unwrap().clone()),
+            2 => Ok(value.unwrap().clone()),
+            3 => Ok(direct.unwrap().clone()),
+            8 => Err(Trap::Malformed { pc }),
+            19 => Err(Trap::BadScope { pc, depth: 0 }),
+            code => panic!("read status {code}"),
+        }""")
+    replace(state, "        let derived = self\n            .state\n            .derives", "            let cell = derived.slot.0 as usize;", """        let derived = self.state.derives.get(i as usize).and_then(Option::as_ref);
+        let kind = match derived.map(|row| row.alias) {
+            Some(None) => 0,
+            Some(Some(Alias::Slot(_))) => 1,
+            Some(Some(Alias::Projection(_))) => 2,
+            None => 3,
+        };
+        let flags = port::alias_sources(i, self.deriving, kind, DATA);
+        if flags == 8 { return Err(Trap::Malformed { pc }); }
+        let derived = derived.unwrap();
+        if flags & 1 != 0 {
+            self.reads.insert(self.state.graph.clock_source() - 1);
+        }
+        if flags & 2 != 0 {
+""")
     replace(directory / "settlement.rs", "            state.pending_direct_slots.clear();", "\n",
             """            assert_eq!(state.session_port.as_ref().unwrap().call(32, &mut [0; 10]), 0);
             state.pending_direct_slots.clear();""")
@@ -744,7 +771,9 @@ def install_intents(state, actions):
             scope.declared = row.writes.iter().map(|id| plan.write(id).slot.0.into()).collect();""")
     replace(actions, "                demands: scope.demands,", "\n", "                demands: port::demands(scope.demands),")
     replace(state, "        if !DATA\n            || self.state.data.is_none()\n            || !self.allowed", "        self.sends.push(",
-            """        let slot = self.allowed.map_or(0, |(plan, _)| plan.mutations[index].slot.0);
+            """        let slot = if DATA && self.state.data.is_some() {
+            self.allowed.map_or(0, |(plan, _)| plan.mutations[index].slot.0)
+        } else { 0 };
         if port::access(1, self.allowed.is_some(), DATA, self.state.data.is_some(), false, false,
                         slot, &self.declared) != 0 {
             return Err(Trap::Malformed { pc });

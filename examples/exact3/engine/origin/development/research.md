@@ -227,3 +227,29 @@ Rust substitutions. In particular, a2 still reaches the comparison binding
 but returns Rust equality. With that substitution the linked equal-length
 fault no longer changes the example. That is precisely the condition that
 fails the check for a discarded K result.
+
+### Results after the independent audit
+
+The [evidence](evidence.json) comes from a clean Git archive of de022f9e8
+with compiler 9d7587d8 and Rust 1.100.1 on Linux. Both production targets
+had 22 approved sites and no residual sites. The narrower viewport import
+removed the unrelated API calculations from the join. The generated native
+comparison checks the lengths and uses memcmp for nonempty equal lengths.
+
+Each of the optimized, ASan/UBSan, Pilot and release Wasm runs passed
+65 tests. All 31 targeted mutations were rejected. The development file
+rejected 154 of 154 generated mutations, origin links rejected 265 of
+267 and origin opening rejected 26 of 28. All four survivors are equivalent.
+The imported viewport function had zero generated faults. Hand mutations
+changed each literal and the linked trials changed each output slot.
+
+The native oracle matched all 62 stock rows with 164 successful returns
+across 14 bindings. Of 13 linked K faults, three changed output and ten
+triggered runtime panics. All 13 adapter substitutions were detected.
+The restored library matched the stock rows again. The five crate tests
+passed and reached eleven bindings in aggregate. The dependent reached
+nine bindings. Stock and linked session results matched on all test names
+and outcomes, with 432 passed, 11 failed and 73 ignored each. The 12
+normalized panic reports still match [the capture](oracle/session-failures.txt).
+The full check exited 1. The passing differential and failed integration
+attempt are recorded separately.

@@ -223,3 +223,63 @@ pub fn web_commands_call(op, argc, scoped, ordered: u32, name, a, b, c, d: Slice
 	else:
 		return -3
 	return pos
+
+// Each op row has opcode, operand, command tag and module membership.
+// Defer rows are paired by handler so unrelated navigation cannot
+// force a dialog into the ordered transaction path.
+@export_abi
+pub fn web_commands_selection(events: Slice[u8], deferred, ops, sync: Slice[u32], worlds: u32) -> u32:
+	facets fuel
+	if deferred.len%2!=0 or ops.len%4!=0: return 0xffffffff
+	var flags=web_commands_defer(close: as_u32(web_events_has(kinds: events, kind: 63)), shows: 0, stores: 0)
+	for i in 0..<deferred.len/2:
+		flags=flags|web_commands_defer(close: 0, shows: deferred[i*2], stores: deferred[i*2+1])
+	for i in 0..<ops.len/4:
+		let at=i*4
+		let op=ops[at]
+		let arg=ops[at+1]
+		if op==33 and (arg==31 or arg==32):
+			flags=flags|web_commands_select(tag: 16, worlds: 0, module_cmd: 0)
+		if op==35:
+			flags=flags|web_commands_select(tag: ops[at+2], worlds:, module_cmd: ops[at+3])
+	for i in 0..<sync.len:
+		if web_commands_activation(sync[i]): return flags|32768
+	return flags
+
+@export_abi
+pub fn web_commands_sync(event: u32) -> bool:
+	return event==0 or event==6
+
+@export_abi
+pub fn web_commands_error(code: u32, name, target: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if code==20: return web_events_copy(s: b"setScheme needs light, dark or system", edit dst:)
+	if code==21: return web_events_copy(s: b"setMode needs an axis and a value", edit dst:)
+	if code==22: return web_events_copy(s: b"openWindow needs a url and optional reuse flag", edit dst:)
+	if code==23: return web_events_copy(s: b"postMessage needs a command string and a surface target", edit dst:)
+	if code==24: return web_events_copy(s: b"`copyText(value)` needs the `clipboard.write` grant in app.json.", edit dst:)
+	if code==26: return web_events_copy(s: b"browser Command blur takes at most one element id", edit dst:)
+	if base_validate(name)!=as_u64(name.len): return -2
+	var pos: i64=0
+	let _=web_events_put(edit dst:, edit pos:, s: b"browser Command ")
+	let _=web_events_put(edit dst:, edit pos:, s: name)
+	if code==25:
+		let _=web_events_put(edit dst:, edit pos:, s: b" needs one element id")
+	else if code==27:
+		let _=web_events_put(edit dst:, edit pos:, s: b" needs its declared web lowering; use a supported browser command")
+	else if code==28:
+		let _=web_events_put(edit dst:, edit pos:, s: b" needs one target id")
+	else if code==29:
+		let _=web_events_put(edit dst:, edit pos:, s: b" needs a constant target id. Pass a literal id or a component prop that expands to one.")
+	else if code==32:
+		let _=web_events_put(edit dst:, edit pos:, s: b" in a dialog copy needs its own handler")
+	else if code==33:
+		let _=web_events_put(edit dst:, edit pos:, s: b" target ")
+		let _=web_events_debug(text: target, edit dst:, edit pos:)
+		let _=web_events_put(edit dst:, edit pos:, s: b" may be removed by this handler. Keep its arm and row unchanged while ")
+		if web_commands_tag(name)==7:
+			let _=web_events_put(edit dst:, edit pos:, s: b"closing it.")
+		else:
+			let _=web_events_put(edit dst:, edit pos:, s: b"opening it.")
+	else: return -3
+	return pos

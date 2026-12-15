@@ -1,0 +1,48 @@
+"""Check the ordered projections against the untouched private Rust model."""
+import json,os,shutil,sys
+from pathlib import Path
+sys.path.insert(0,str(Path('oracle').resolve()))
+import join,run,vectors
+
+mode=sys.argv[1] if len(sys.argv)>1 else 'all'
+assert mode in ('all','k','sample','bench')
+w,report=run.work,run.report
+oracle=Path('fix/oracle').resolve()
+print(w,flush=True)
+join.stitch(w,[r for r in join.groups() if r['group'] in ('manual','parse','fix')])
+body=(w/'joined.lsrk').read_text()
+if mode in ('all','bench'):
+    report['rustc']=run.run('rustc','--version').strip()
+    source=run.tree/'cli/src/ops/fix'
+    shutil.copy(source/'model.rs',w)
+    shutil.copy(oracle/'adapter/loan.rs',w)
+    shutil.copy(oracle/'harvest.rs',w)
+    # The two private functions and deterministic generator are unchanged.
+    (w/'cases.rs').write_bytes((source/'model_tests.rs').read_bytes()+b'\n'+(oracle/'cases.rs').read_bytes())
+    run.link(w/'harvest.rs','harvest')
+    report['generated']=int(run.run(w/'harvest'))
+    assert (w/'rows.bin').read_bytes()==(oracle/'rows.bin').read_bytes()
+if mode!='sample':
+    run.build(body)
+    tests=vectors.replay(oracle)
+    report['tests']=run.replay(body,tests)
+    print(report['lean'],report['tests'],flush=True)
+if mode!='bench':
+    (w/'manual.lsrk').write_text(body)
+    info=json.loads(run.run(run.laser,'build','manual.lsrk','--release','--lean',
+                         '--target=wasm32','--wasm-export','laser_xcli_fix_rows','--json'))
+    assert info['ok'] and info['verification_mode']=='lean4'
+    report['wasm32']=dict(approved=info['lean_approved'],residual=info['lean_total']-info['lean_approved'],
+                          calls=int(run.run('node',oracle/'wasm.mjs')))
+    print(report['wasm32'],flush=True)
+if mode in ('all','bench'):
+    os.environ['XCLI_BINDINGS']=str(w/'abi/manual.rs')
+    run.link(w/'harvest.rs','bridge','--cfg','bridge','-L','.','-lstatic=manual')
+    report['compared']=int(run.run(w/'bridge'))
+    assert report['generated']==report['compared']==4002
+    print('Compared',report['compared'],flush=True)
+if mode=='all':
+    from faults import mutations
+    report['mutations']=mutations(run,body,tests)
+    (oracle.parent/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+shutil.rmtree(w)

@@ -1,6 +1,6 @@
 # exact-game-foresight in Laser K
 
-K owns the 14-word hitstop tracker, moment framing, PNG byte operations, schema checks, carry diagnostics and checkpoint index, rollout budgets, stable schedules, first-difference decisions and the ordered divergence index. The codec reports required capacity or refusal before the host publishes bytes. K copies the validated save bytes into a caller-provided destination after a capacity check. The tracker never retains a view.
+K owns the 14-word hitstop tracker, moment framing, PNG byte operations, schema checks, carry diagnostics and checkpoint index, rollout budgets, stable schedules, first-difference decisions and the ordered divergence index. The codec reports required capacity or refusal before the host publishes bytes. On small inputs K copies the validated save bytes into a borrowed destination. The windowed decoder returns a checked span for the host to copy. The tracker never retains a view.
 
 Rust owns generic Data, typed message input, Sim, open checkpoints, worker threads, sampling and tuning closures, result allocation and output ribbons. The original game tests run end to end across that boundary. No simulation is approximated by the standalone vector suite.
 
@@ -10,11 +10,15 @@ Use the pinned Laser and Lean tools in `LASER` and `LASER_LEAN_CHECK`. Set `K_PI
 
 Run `./check.sh` here. It verifies the base snapshot, queries Cargo for the actual reference libraries, compares regenerated vectors, verifies both targets with Lean and runs optimized native, sanitizer, Pilot and Wasm replays. Without `wasm-ld` it records the skipped Laser link and omits Wasm replay counts. It runs the fixed mutations, compares local counts with the original suite on this host and runs the dependent through the K overlay. A separate negative control bypasses an adapter entry. A compilation error cannot satisfy that control. A Rust test must fail.
 
-Node must provide `node:zlib` CRC32 for the Wasm PNG tests. The ordinary check also runs the native seeded generator in `oracle/generated.rs`. It compares one million cases each for PNG decoding, injection and encoding, including all returned refusal fields. A mismatch prints its seed and index and saves the input and save payload in scratch.
+Node must provide `node:zlib` CRC32 for the Wasm PNG tests. The ordinary check also runs the native seeded generator in `oracle/generated.rs`. It compares one million cases each for PNG decoding, injection and encoding, including all returned refusal fields. It also forces windowed decoding and injection on the same million inputs and compares 507 larger or boundary images byte for byte. It also forces windowed decoding and injection on the same million inputs and compares 507 larger or boundary images byte for byte. A mismatch prints its seed and index and saves the input and save payload in scratch.
 
 NaN results compare by class. Every other floating result compares by bits, including signed zero. Packed input words, hashes and diagnostic payloads retain their exact bytes. `env -u RUST_TREE ./check.sh build` needs no Exact3 sources. `./check.sh bench` records 11 paired samples with joint peak RSS. `./check.sh harvest` writes candidate Rust vectors. The scripts print the output directory, normally `${PORT_WORK:-$CARGO_TARGET_DIR/exact3}/foresight/`. Copy reviewed evidence, vectors or timings explicitly. The scripts never refresh tracked files in place.
 
-The oracle and check driver contain 942 physical lines and the adapter contains 311. These counts exclude generated vectors, bindings, measurements, mutation data and vendor files. No scaffolding counts as ported code. See [coverage](coverage.csv), [evidence](evidence.json), [audit response](AUDIT-RESPONSE.md) and [research](research.md).
+The oracle and check driver contain 1192 physical lines and the adapter contains 510. These counts exclude generated vectors, bindings, measurements, mutation data and vendor files. No scaffolding counts as ported code. See [coverage](coverage.csv), [evidence](evidence.json), [audit response](AUDIT-RESPONSE.md) and [research](research.md).
+
+## Adapter verification
+
+Before compilation, `oracle/adapter/witness.py` checks the installed source hashes and ordered K call sites against [the reviewed manifest](oracle/adapter/entries.json). Any intentional change to an installed body requires review of its exact text, ordered calls and SHA-256. The check also tries restoring original files and deleting each call in memory. Only the integration library records entry flags, using atomic stores and writing a trace on process exit. Every direct K target in the manifest must run in the positive integration stage. The separate bypass test contributes no hits. Evidence lists the targets as `integration.bindings.entered`. A hit establishes entry, without proving every caller or branch executed.
 
 ## Mutation replay
 
@@ -55,12 +59,12 @@ The last column describes the owner. An entry marked host remains in the origina
 | lib · `RetroactiveDiff` | `fs_diverges + host ribbons` | K decides limits and order. Host owns simulation and traces |
 | lib · `retroactive_rerun` | `fs_schedule + fs_due + fs_diverges` | K decides limits and order. Host owns simulation and traces |
 | lib · `EntityDivergence` | `fs_remember key/tick` | K decides limits and order. Host owns simulation and traces |
-| lib · `butterfly_divergence` | `fs_match + fs_known + fs_remember` | K decides limits and order. Host owns simulation and traces |
+| lib · `butterfly_divergence` | `fs_index + fs_probe + fs_remember + fs_remaining` | K decides limits and order. Host owns simulation and traces |
 | moment · `CHUNK_TYPE` | `FS_CHUNK` | Codec owns framing, byte counts and acceptance, caller retains published bytes |
 | moment · `MAX_MOMENT_BYTES` | `FS_MAX` | Codec owns framing, byte counts and acceptance, caller retains published bytes |
 | moment · `PlayableMoment` | `FsResult + destination` | Codec owns framing, byte counts and acceptance, caller retains published bytes |
 | moment · `MomentRefusal` | `FsResult.code` | Codec owns framing, byte counts and acceptance, caller retains published bytes |
-| moment · `encode_playable_png` | `fs_encode_playable_png` | Codec owns framing, byte counts and acceptance, caller retains published bytes |
-| moment · `inject_moment_into_png` | `fs_scan with inject` | Codec owns framing, byte counts and acceptance, caller retains published bytes |
-| moment · `decode_playable_png` | `fs_decode` | Codec owns framing, byte counts and acceptance, caller retains published bytes |
+| moment · `encode_playable_png` | `fs_encode_playable_png or fs_png_plan + fs_prefix + fs_block + fs_trailer` | Codec owns framing, byte counts and acceptance, caller retains published bytes |
+| moment · `inject_moment_into_png` | `fs_scan or fs_chunk + fs_crc_more + fs_prefix + fs_end` | Codec owns framing, byte counts and acceptance, caller retains published bytes |
+| moment · `decode_playable_png` | `fs_decode or fs_chunk + fs_crc_more + fs_payload + fs_end` | Codec owns framing, byte counts and acceptance, caller retains published bytes |
 | Default for ForesightBudget, HitstopPoseTracker | fs_budget_default, fs_hitstop_new | Fresh value per caller |

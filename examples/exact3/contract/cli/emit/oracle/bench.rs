@@ -1,6 +1,15 @@
+use exact_plan::Plan;
+use k as cli_k;
+#[path = "adapter/errors.rs"]
+mod errors;
+include!(env!("EMIT_BENCH_EXTRA"));
 use std::{hint::black_box, time::Instant};
 #[path = "adapter/view.rs"]
 mod view;
+mod project {
+    use super::k as cli_k;
+    include!("adapter/project.rs");
+}
 mod k {
     include!(env!("EMIT_BINDINGS"));
 }
@@ -25,7 +34,7 @@ fn main() {
         .unwrap();
     let p = contract::compile(src).unwrap();
     let names = Default::default();
-    let ts = std::env::args().nth(1).as_deref()==Some("typescript");
+    let ts = std::env::args().nth(1).as_deref() == Some("typescript");
     let module = std::env::args().nth(1).as_deref() == Some("module");
     let p = if module {
         let plan = contract::compile(
@@ -63,17 +72,21 @@ component App
         p
     };
     let oracle = |p| {
-        if ts {contract::typescript(p)} else if module {
+        if ts {
+            contract::typescript(p)
+        } else if module {
             contract::module_rust(p)
         } else {
             contract::rust(p, &names)
         }
     };
     let expected = oracle(&p).unwrap();
-    let rows = view::view(&p, &[], None);
+    let rows = project::project(&p, &[], None);
     let render = |b: &[u8]| {
         let mut dst = vec![0; expected.len() + 1];
-        let n = if ts { k::cli_typescript(b,&mut vec![0;b.len()],&mut dst) } else if module {
+        let n = if ts {
+            k::cli_typescript(b, &mut vec![0; b.len()], &mut dst)
+        } else if module {
             k::cli_module_rust(b, &mut dst)
         } else {
             k::cli_rust(b, &mut dst)
@@ -90,27 +103,51 @@ component App
     let section = || {
         assert_eq!(render(black_box(&rows)), expected);
     };
+    let stripped = || {
+        let p = black_box(&p);
+        let text = if ts {
+            typescript_section::typescript(p)
+        } else if module {
+            contract::module_rust(p)
+        } else {
+            rust_section::rust(p, &names)
+        };
+        assert_eq!(text.unwrap(), expected);
+    };
     let full = || {
-        if !module {
-            black_box(&p).redecode().unwrap();
-        }
-        assert_eq!(render(&view::view(&p, &[], None)), expected);
+        let mode = if ts {
+            17
+        } else if module {
+            16
+        } else {
+            18
+        };
+        assert_eq!(emit(black_box(&p), mode, &[], None).unwrap(), expected);
     };
     stock();
     section();
     full();
-    println!("pair,rust_ns,k_integrated_ns,rust_repeat_ns,k_section_ns,input_bytes,output_bytes");
+    stripped();
+    println!(
+        "pair,rust_ns,k_integrated_ns,rust_repeat_ns,k_section_ns,rust_section_ns,input_bytes,output_bytes"
+    );
     for i in 0..15 {
-        let (r, k) = if i % 2 == 0 {
-            (elapsed(stock), elapsed(full))
+        let (r, k, rs, ks) = if i % 2 == 0 {
+            (
+                elapsed(stock),
+                elapsed(full),
+                elapsed(stripped),
+                elapsed(section),
+            )
         } else {
             let k = elapsed(full);
-            (elapsed(stock), k)
+            let r = elapsed(stock);
+            let ks = elapsed(section);
+            (r, k, elapsed(stripped), ks)
         };
         println!(
-            "{i},{r},{k},{},{},{},{}",
+            "{i},{r},{k},{},{ks},{rs},{},{}",
             elapsed(stock),
-            elapsed(section),
             rows.len(),
             expected.len() + 1
         );
