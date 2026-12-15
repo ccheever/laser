@@ -34,6 +34,7 @@ lib=method(read('lib'),'fixed','''match k::ga_fixed(x).unwrap() {
     u32::MAX=>refusal::raise(refusal::ratio(what,x)),
     value=>value
 }''').replace('self.0 as f32 / ONE','k::ga_ratio(self.0).unwrap()')
+lib=lib.replace('fnv1a(name.as_bytes())','k::named(name.as_bytes(),fnv1a(name.as_bytes()))')
 lib+='\nextern crate audio_ffi as k;\n'
 lib=lib[:lib.index('impl Voice {')]+bridge('builders')+lib[lib.index('/// The entity that hears'):]
 lib=lib[:lib.index("pub struct Shot<'w>")]+bridge('shot')+lib[lib.index('/// A way a piece'):]

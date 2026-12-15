@@ -148,3 +148,24 @@ pub fn test_ga_mixer_storage() -> bool:
 	if m[8]!=0 or m[12]!=77 or h[0]!=991: return false
 	if ga_render_finish(edit m: m.as_mut_slice(), bank: bytes.as_slice(), q: bytes.as_slice(), data: b"", edit report: report.as_mut_slice(), edit bus: buffer.as_mut_slice(), edit dst: dst.as_mut_slice(), edit levels: levels.as_mut_slice(), to: 0, clamp: true, ready: true, edit header: h.as_mut_slice())!=0: return false
 	return h[0]==2 and h[4]==77 and h[5]==1 and m[12]==0
+
+@export_abi
+pub fn test_ga_shot_storage() -> bool:
+	var row: FixedArray[u64,32]=fixed_new()
+	var t: FixedArray[u64,10]=fixed_new()
+	t[0]=ga_bits(3.0)
+	t[6]=ga_bits(1.0)
+	t[7]=ga_bits(1.0)
+	t[8]=t[7]
+	t[9]=t[7]
+	if ga_shot_begin(edit row: row.as_mut_slice(), id: 5, seed: 45)!=2: return false
+	if ga_shot_reply(edit row: row.as_mut_slice(), present: true, parent: 0, values: t.as_slice())!=3: return false
+	if ga_shot_reply(edit row: row.as_mut_slice(), present: true, parent: 8, values: t.as_slice())!=4 or row[27]!=8: return false
+	if ga_shot_reply(edit row: row.as_mut_slice(), present: true, parent: 0, values: t.as_slice())!=3: return false
+	if ga_shot_reply(edit row: row.as_mut_slice(), present: false, parent: 0, values: t.as_slice())!=0: return false
+	if row[7]!=5 or row[24]!=ga_bits(6.0): return false
+	if ga_shot_end(edit row: row.as_mut_slice(), panicking: false)!=1: return false
+	if ga_shot_end(edit row: row.as_mut_slice(), panicking: false)!=0: return false
+	var canceled: FixedArray[u64,32]=fixed_new()
+	if ga_shot_end(edit row: canceled.as_mut_slice(), panicking: true)!=0: return false
+	return ga_shot_end(edit row: canceled.as_mut_slice(), panicking: false)==0
