@@ -180,11 +180,11 @@ pub fn term_image_half_blocks(rgba: Slice[u8],w,h,cols,rows: u32,edit dst: Slice
 	for row in 0..<rows*2:
 		let ya=term_sample_edge(i: row,size: h,total: rows*2,up: false)
 		var yb=term_sample_edge(i: row+1,size: h,total: rows*2,up: true)
-		if yb<=ya: yb=ya+1
+		yb=term_image_bound(start: ya,end: yb)
 		for col in 0..<cols:
 			let xa=term_sample_edge(i: col,size: w,total: cols,up: false)
 			var xb=term_sample_edge(i: col+1,size: w,total: cols,up: true)
-			if xb<=xa: xb=xa+1
+			xb=term_image_bound(start: xa,end: xb)
 			var step=(xb-xa)/4
 			if (yb-ya)/4>step: step=(yb-ya)/4
 			if step==0: step=1
@@ -205,3 +205,7 @@ pub fn term_image_half_blocks(rgba: Slice[u8],w,h,cols,rows: u32,edit dst: Slice
 				y+=step
 			dst[((row/2)*cols+col)*2+(row&1)]=((red/n)<<16)|((green/n)<<8)|(blue/n)
 	return true
+
+fn term_image_bound(start,end: u32) -> u32:
+	if end<=start: return start+1
+	return end

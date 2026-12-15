@@ -40,7 +40,9 @@ def cargo(command, *args):
     return run("cargo",command,"--offline","--locked","-p","exact-terminal",*args,cwd=tree)
 
 def stock():
-    rust = Path(env["RUST_TREE"])
+    if not env.get("RUST_TREE"): raise SystemExit("set RUST_TREE to the pinned reference tree")
+    rust = Path(env["RUST_TREE"]).resolve()
+    assert (rust/"host/terminal/src/lib.rs").is_file()
     if not tree.exists():
         shutil.copytree(rust, tree, symlinks=True, ignore=shutil.ignore_patterns(".git","target"))
     shutil.rmtree(crate)
@@ -71,8 +73,6 @@ evidence["rung1"] = dict(approved=build["lean_approved"],
 env["TERM_BINDINGS"] = str(work/"terminal.rs")
 if mode=="build":
     print(evidence["rung1"])
-    if "checkpoint" in sys.argv:
-        Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
     sys.exit()
 stock()
 env.pop("TERM_SKIP",None)
@@ -92,9 +92,9 @@ if mode=="bench":
         assert peaks[0].split(",")[-1]==peaks[1].split(",")[-1]==samples.split(",")[-1]
         memory="arm,process_high_water_kib,checksum\n"+"".join(peaks)
         print(memory)
-        Path("oracle/memory.csv").write_text(memory)
+        (work/"memory.csv").write_text(memory)
     print(samples)
-    Path("oracle/bench.csv").write_text(samples)
+    (work/"bench.csv").write_text(samples)
     sys.exit()
 if mode in ("width","check","record"):
     output=run("cargo","build","--offline","--locked","-p","unicode-width","--message-format=json",cwd=tree)
@@ -108,7 +108,7 @@ if mode in ("width","check","record"):
     table=run(Path(env["CARGO_TARGET_DIR"])/"debug/examples/width_table")
     committed_width=Path("vendor/width/data.lsrk")
     if mode=="width":
-        committed_width.write_text(table)
+        (work/"data.lsrk").write_text(table)
         sys.exit()
     assert table==committed_width.read_text()
     (crate/"examples/width_table.rs").unlink()
@@ -163,9 +163,7 @@ if mode!="harvest":
     if mode=="generated": sys.exit()
 cargo("run","--features","png-images","--example","harvest")
 vectors = Path(env["TERM_VECTORS"]).read_text()
-if mode in ("record","harvest"):
-    committed.write_text(vectors)
-    if mode=="harvest": sys.exit()
+if mode=="harvest": sys.exit()
 assert committed.read_text()==vectors, "reference drift"
 count = test(code,vectors)
 evidence["rung2"] = dict(three_arm_tests=count, vectors=Counter(l.split()[0] for l in vectors.splitlines()))
@@ -217,5 +215,5 @@ for label,(old,new) in seeds.items():
     file.write_text(subset(mutated,vectors,name))
     run(laser,"test",file,refuse=True)
     evidence["rung2"]["mutations_refused"].append(label)
-Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+(work/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 print(evidence["rung1"],evidence["rung2"])

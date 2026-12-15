@@ -183,6 +183,15 @@ pub fn test_term_ibex_retire() -> bool:
 	facets fuel
 	var f: FixedArray[u64,1]=fixed_new()
 	var buf: FixedArray[u8,32]=fixed_new()
+	if term_ibex_next(edit faults: f.as_mut_slice(),done: 4,ok: true,retired: false)!=0: return false
+	if term_ibex_next(edit faults: f.as_mut_slice().take_mut(0),done: 0,ok: true,retired: false)!=0: return false
+	if term_ibex_next(edit faults: f.as_mut_slice(),done: 2,ok: true,retired: false)!=4: return false
+	if term_ibex_next(edit faults: f.as_mut_slice(),done: 1,ok: false,retired: false)!=5: return false
+	if f[0]!=1: return false
+	f[0]=0
+	if term_ibex_message(init: true,error: b"\xff",edit dst: buf.as_mut_slice())!=0xffffffff: return false
+	if term_ibex_message(init: true,error: b"bad",edit dst: buf.as_mut_slice())!=15: return false
+	if not buf.as_slice().eq_at(0,b"init ibex3: bad"): return false
 	if term_ibex_next(edit faults: f.as_mut_slice(),done: 0,ok: true,retired: false)!=1: return false
 	if term_ibex_next(edit faults: f.as_mut_slice(),done: 1,ok: false,retired: true)!=3: return false
 	if term_ibex_next(edit faults: f.as_mut_slice(),done: 3,ok: false,retired: true)!=5: return false

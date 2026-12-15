@@ -193,6 +193,7 @@ pub fn term_grid_render(mode,cols,rows,depth: u32,data,prev: Slice[u8],prior,cur
 						current=style
 				n=term_append(edit dst:,at: n,s: data.tail(begin).take(mid-begin))
 				j+=1
+			if j<=x: return bad
 			x=j
 		if mode==0:
 			var pos=first

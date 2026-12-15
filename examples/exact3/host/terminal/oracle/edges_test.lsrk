@@ -1,0 +1,39 @@
+pub fn test_term_route_edges() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,2]=fixed_new()
+	if term_handlers_find(method: b"\xff",url: b"",data: b"",ends: ends.as_slice())!=0xffffffff: return false
+	if term_handlers_find(method: b"",url: b"\xff",data: b"",ends: ends.as_slice())!=0xffffffff: return false
+	if term_handlers_find(method: b"",url: b"",data: b"\xff",ends: ends.as_slice())!=0xffffffff: return false
+	if term_handlers_find(method: b"",url: b"",data: b"",ends: ends.as_slice())!=1: return false
+	ends[0]=2
+	if term_handlers_find(method: b"",url: b"",data: b"AZ",ends: ends.as_slice())!=0xffffffff: return false
+	ends[1]=3
+	if term_handlers_find(method: b"",url: b"",data: b"AZ",ends: ends.as_slice())!=0xffffffff: return false
+	ends[1]=2
+	if term_handlers_find(method: b"az",url: b"",data: b"AZ",ends: ends.as_slice())!=1: return false
+	var dst: FixedArray[u8,1]=fixed_new()
+	return term_handlers_text(op: 0,method: b"",url: b"",edit dst: dst.as_mut_slice().take_mut(0))==0
+
+pub fn test_term_grid_edges() -> bool:
+	facets fuel
+	var tmp: FixedArray[u8,64]=fixed_new()
+	if term_grid_sgr(before: 0,after: 0,depth: 0,edit dst: tmp.as_mut_slice().take_mut(63))!=0xffffffff: return false
+	if term_grid_sgr(before: 0x200000000000000,after: 0,depth: 0,edit dst: tmp.as_mut_slice())!=0xffffffff: return false
+	if term_grid_sgr(before: 0,after: 0x100000000000000,depth: 0,edit dst: tmp.as_mut_slice())!=0xffffffff: return false
+	var a: FixedArray[u8,26]=fixed_new()
+	var b: FixedArray[u8,26]=fixed_new()
+	a[0]=24
+	b[0]=24
+	a[4]=25
+	b[4]=25
+	a[8]=26
+	b[8]=26
+	if not term_grid_same(data: a.as_slice(),prev: b.as_slice(),i: 0): return false
+	b[16]=1
+	if term_grid_same(data: a.as_slice(),prev: b.as_slice(),i: 0): return false
+	b[16]=0
+	b[4]=26
+	if term_grid_same(data: a.as_slice(),prev: b.as_slice(),i: 0): return false
+	b[4]=25
+	b[8]=25
+	return not term_grid_same(data: a.as_slice(),prev: b.as_slice(),i: 0)

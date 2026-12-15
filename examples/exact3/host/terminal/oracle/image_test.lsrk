@@ -45,3 +45,20 @@ fn term_check_half(w,h,cols,rows: u32,expected: Slice[u8]) -> bool:
 	for j in 0..<cols*rows*2:
 		if packed[j]!=expected.read_u32_le(j*4): return false
 	return true
+
+pub fn test_term_image_edges() -> bool:
+	facets fuel
+	var rows: FixedArray[u64,6]=fixed_new()
+	var heap: FixedArray[u32,2]=fixed_new()
+	var remove: FixedArray[u8,2]=fixed_new()
+	if term_image_older(rows: rows.as_slice(),a: 1,b: 0): return false
+	if term_image_older(rows: rows.as_slice(),a: 1,b: 1): return false
+	if not term_image_older(rows: rows.as_slice(),a: 0,b: 1): return false
+	if term_image_evict(rows: rows.as_slice(),charge: 0,limit: 0,cap: 2,prune: false,edit heap: heap.as_mut_slice(),edit remove: remove.as_mut_slice())!=0: return false
+	if term_image_protocol(request: b"",mux: false,term: b"kitty",program: b"")!=1: return false
+	var dst: FixedArray[u8,144]=fixed_new()
+	if term_image_write(protocol: 1,png: b"abc",cols: 1,rows: 1,edit dst: dst.as_mut_slice())==0xffffffff: return false
+	if term_image_half_blocks(rgba: b"abcd",w: 1,h: 1,cols: 2,rows: 1,edit dst: heap.as_mut_slice()): return false
+	let lo=term_sample_edge(i: 16777216,size: 2,total: 33554432,up: false)
+	let hi=term_sample_edge(i: 16777217,size: 2,total: 33554432,up: true)
+	return lo==1 and hi==1 and term_image_bound(start: lo,end: hi)==2 and term_image_bound(start: 1,end: 4)==4
