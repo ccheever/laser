@@ -502,3 +502,32 @@ zero possible faults in the single generated literal. Regeneration by
 the pinned Rust compiler still checks every byte. The targeted change
 that treats distinct artifact components as equal failed seven assertions.
 The default run and both supplemental Cargo checks use the same pin.
+
+## Scratch cache and final evidence
+
+The first full run refused 180 mutations, including removal of the
+short-job guard in process.lsrk, with no timeouts. The joined test
+program was byte-identical in the second workspace. Its content-keyed
+survey reused those completed samples. Both checks exited 1. The
+second check collected the expanded six-call label trace.
+
+The second workspace initially reported 423 passes, two failures
+and 43 ignored in the Apple library. The Canvas test reported
+“package collision in the lockfile” for exact-canvas. Both dependency
+files for exact-engine-carrier still recorded CARGO_MANIFEST_DIR in
+the first tree. In scratch I compared engine/carrier/src/build.rs with
+the original, refreshed its timestamp and ran the identical unfiltered
+library command again. Cargo recompiled the carrier for this tree.
+Canvas passed. The command exited 101 for the Swift ceiling. My first
+equality check included the wall-clock duration, which differed between
+205.23 and 253.78 seconds. Comparing the command, counts, status,
+failure, summary and refusal after normalizing only that duration
+matched the first workspace. The earlier and rebuilt records are in
+library-recheck.json. The full library entry in evidence.json comes
+from that final rerun. The other results are from the post-merge check.
+
+The integration run used the second workspace before refreshing the
+carrier. Its six failing targets all produced the same messages and
+suite counts on the pin. Neither run reported a dependency collision
+in those targets. To reproduce, start with an empty target directory
+and keep each Cargo cache in its original workspace.

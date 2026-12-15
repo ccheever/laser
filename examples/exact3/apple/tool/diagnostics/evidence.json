@@ -4,22 +4,22 @@
     "ignored simulator qualification (requires a live simulator)"
   ],
   "compiler_sha256": "1bff589d0720bbdf68855dd2b97c1c200fdb3faf87c6a57653c72b2fe196cb16",
-  "archive_sha256": "89fd45286ac9237e8d49bc71301a5619be54e1f04937f394f3d885fd5b6ad7cd",
-  "bindings_sha256": "f8499d0921326775b37ef686736bff4f1e7906869581b97969ea29ead8fe353c",
+  "archive_sha256": "4cdf765907015d74f4d0f86901817de640b691cd0d9fb377f07e249c5e7481a4",
+  "bindings_sha256": "3e44cf916036a3578fd4c0fc99c73e9b11791291f2fe69617d5170785b5c11b4",
   "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
     "command": "laser build diagnostics.lsrk --lean --release --static-lib libdiag.a --emit-abi abi",
-    "approved": 1831,
-    "residual": 947
+    "approved": 1837,
+    "residual": 951
   },
   "rung2": {
     "reference": "cargo run --offline --locked -p exact-apple-tool --example diagnostic_reference",
     "command": "laser test tests.lsrk",
-    "vectors": 626,
-    "passed": 864,
+    "vectors": 653,
+    "passed": 893,
     "records": "cargo run --offline --locked -p exact-apple-tool --example diagnostic_loans",
     "labels": {
       "command": "laser test label_cases.lsrk",
@@ -47,6 +47,9 @@
     "generated": {
       "command": "./check.sh generated",
       "matched": {
+        "artifact_path": 1000000,
+        "root": 1000000,
+        "cache": 1000000,
         "decoder": 1000000,
         "wire": 1000000,
         "app": 1000000,
@@ -60,10 +63,10 @@
     },
     "wasm": {
       "command": "laser build portable.lsrk --release --lean --target=wasm32 -o portable.wasm",
-      "approved": 3953,
-      "residual": 1357,
-      "replay": "node oracle/wasm.js portable.wasm 864",
-      "passed": 864
+      "approved": 4080,
+      "residual": 1388,
+      "replay": "node oracle/wasm.js portable.wasm 893",
+      "passed": 893
     },
     "mutations": {
       "classification": 3,
@@ -89,8 +92,8 @@
       "catalog_title": 4,
       "list_column": 4,
       "clock_op": 1,
-      "artifact_size": 7,
-      "variable_root": 1,
+      "artifact_size": 8,
+      "variable_root": 7,
       "argv": 1,
       "terminal": 1,
       "order": 1,
@@ -195,7 +198,7 @@
         "failures": [
           "test ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED"
         ],
-        "summary": "\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 424 passed; 1 failed; 43 ignored; 0 measured; 0 filtered out; finished in 210.75s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
+        "summary": "\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 424 passed; 1 failed; 43 ignored; 0 measured; 0 filtered out; finished in 253.78s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
         "refusal": "Swift has 23066 lines, ceiling 23000; reduce its source"
       }
     ],
@@ -209,6 +212,8 @@
       "filtered": 467,
       "completed": {
         "style_requests": 6,
+        "style_catalogue": 6,
+        "theme_words": 6,
         "presentation_flags": 6,
         "stamp_answers": 6,
         "style_rows": 6
