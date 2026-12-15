@@ -346,3 +346,8 @@ the explicitly enabled app build. The first standalone command missed
 gesture.h and abi/apple_tool.rs because I pointed AT_WORK at the parent
 of joined. Pointing the build at joined passed both binary assertions
 on the 3,921,312-byte Hello executable. No simulator ran. See tier2.json.
+
+On 91ed8193 the same gesture benchmark measured 1.220 ms in Rust and
+1.486 ms in K per 920,000 calls. The median paired cost was +21.85%
+over 21 pairs. Neither arm recorded a host allocation. See
+oracle/pairs-update5.csv.

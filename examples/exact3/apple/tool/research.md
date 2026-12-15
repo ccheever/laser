@@ -379,3 +379,12 @@ query. K resolves the table vocabulary from pinned Format 7 spellings
 until the plan group exports field name lookup. Its own K display
 templates handle plan and code errors. See selection/research.md
 for the provider order, borrowed storage and Wasm growth checks.
+
+### Gesture predicate on 91ed8193
+
+The [21 alternating pairs](oracle/pairs-update5.csv) measured 920,000
+calls per arm. Rust took a median of 1,220,208 ns, K 1,485,500 ns and
+the Rust control 1,217,167 ns. The median paired K difference was
++21.85%, with the middle half from +21.09% to +22.83%. The Rust control
+difference was −0.0034%. Host allocator counts and bytes stayed zero in
+both arms. This measurement excludes allocations internal to C.
