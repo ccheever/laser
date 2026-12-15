@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/validate/src/dag.rs,195,src,untouched,0,,interface only
-contract/validate/src/lib.rs,742,src,untouched,0,,interface only
+contract/validate/src/lib.rs,742,src,partial,1,report.lsrk,issue selection only
 contract/validate/tests/allowlist_regressions.rs,91,test,untouched,0,,interface only
