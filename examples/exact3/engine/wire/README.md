@@ -29,8 +29,8 @@ offline and locked. No Rust harness participates in a K implementation.
 ```bash
 source "$PWD/lane-env.sh"
 cd laser/examples/exact3/engine/wire
-bash oracle/reference.sh
-bash oracle/run.sh
+./check.sh
+./check.sh bench
 ```
 
 The joined source takes the schema first. Message id zero denotes the
@@ -41,3 +41,12 @@ and limit. On encode it publishes the byte count in value. Code 14
 rejects insufficient space or invalid representation before publication.
 No work survives a trap. The build host passes the original table bytes
 to K and saves its two outputs. It supplies disjoint storage for each call.
+
+The oracle and shared drivers comprise 851 lines, plus 222 lines under
+oracle/adapter. Neither counts toward coverage. The scratch adapter
+retains the generated public Rust declarations, replaces the build script,
+forwards all methods and converts between field slots and Rust storage.
+The preset constructors are runtime calls in this adapter. Rust const
+evaluation of those calls is unavailable. The reference tests and actor
+API do not need const construction. The adapter copies buffers and
+allocates native output storage. It never participates in the K library.

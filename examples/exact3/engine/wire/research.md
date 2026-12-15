@@ -49,3 +49,18 @@ The Rust oracle compares valid frames after re-encoding. Exact field tests
 also check decoded slots directly. No timing claim covers integrated delivery.
 Local UTF-8 validation is a consolidation candidate. Portable counters use
 u64 even on Wasm. Host addressability still bounds each slice.
+
+The new gate captures six Rust fixtures, including the JS byte inputs,
+and records each cumulative step in little-endian vectors. It checks the
+complete JS artifact under laser test. All 17 K tests including two in
+the generator passed on both targets. All 21 mutations failed. The
+adapter passed six original tests and five exact-data-actor-api tests.
+Lean approved 192/222 generator and 319/376 runtime sites on each target.
+The single check.sh bench repeat gave 2080768 bytes RSS each and these
+Rust/K nanoseconds on the same workload.
+
+    1408083 2201542
+    1349334 2180375
+    1330208 1726250
+    977625 1526958
+    974208 1524333
