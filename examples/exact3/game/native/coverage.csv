@@ -24,7 +24,7 @@ game/native/src/metal.rs,712,src,partial,3,screen.lsrk pacing.lsrk notices.lsrk,
 game/native/src/reload.rs,449,src,partial,3,names.lsrk reload.lsrk actions.lsrk,"K parses and formats held actions and selects operations, held status, hex, line limit and field grammar. Rust retains Session transactions and outer reply formatting."
 game/native/src/screens.rs,35,src,untouched,0,,Conditional platform aliases and executor event types stay with Rust.
 game/native/src/shelf.rs,74,src,partial,1,shelf.lsrk,"K sequences lookup, constructs origin and paths, matches refusals and transforms pixels. Rust owns game argument encoding and session."
-game/native/src/start.rs,280,src,partial,3,restore.lsrk names.lsrk,K selects store root and sequences restoration. Rust retains typed configuration and callbacks.
+game/native/src/start.rs,280,src,partial,3,restore.lsrk names.lsrk malformed.lsrk,"K selects the store root, sequences restoration and constructs the coded refusal. Rust supplies typed Origin, Session, game configuration and callbacks."
 game/native/src/start/tests.rs,53,test,replayed,3,restore.lsrk store.lsrk events.lsrk,"Live start, stored travel and controls. The case entered K through the mixed host."
 game/native/src/vulkan.rs,271,src,partial,1,screen.lsrk,K checks the measured device population. Rust owns Vulkan and winit. Linux build untested.
 game/native/src/vulkan/screen.rs,300,src,partial,1,display.lsrk polling.lsrk,"K controls pending replies, device priority, surface fault filtering and renewal backoff. Rust holds VulkanDevice, reply payloads and runs device_first on the selected prefix. Linux adapter untested."
