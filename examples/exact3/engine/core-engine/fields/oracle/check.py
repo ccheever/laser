@@ -1,7 +1,7 @@
 """Rebuild the Rust reference, compare committed vectors, verify and replay K."""
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
-import join, carried_tests, site_tests, publication_tests
+import join, carried_tests, site_tests, publication_tests, stock_rows, stock_tests
 from adapter.run import integrated
 import csv, hashlib, json, os, platform, re, subprocess, sys
 
@@ -217,9 +217,11 @@ seeds={
                ('dst[first]=123','dst[first]=125'),('span.a<span.b','span.a<=span.b'),
                ('pool.eq_at(at,target)','not pool.eq_at(at,target)')],
     'controls':[('hi<=lo: hi=lo','hi<lo: hi=lo'),('hi=lo\n','hi=0.0\n'),('million: f32=1000000.0','million: f32=100000.0')],
-    'effects':[('x>10000.0: return 10000.0','x>1000.0: return 1000.0'),('if c<=r: spacing=c','if c<r: spacing=c'),
+    'effects':[('if n>8: n=8','if n>7: n=7'),('eps: f32=0.000001','eps: f32=0.00001'),
+               ('x>10000.0: return 10000.0','x>1000.0: return 1000.0'),('if c<=r: spacing=c','if c<r: spacing=c'),
                ('entry[5]|(entry[6]<<1)','entry[6]|(entry[5]<<1)')],
-    'projection':[('payload=value[0]+%1','payload=value[0]+%2'),('dst[at]=101\n\tat+=1\n\tlet digits=base_digits','dst[at]=69\n\tat+=1\n\tlet digits=base_digits')],
+    'projection':[('value<10000000000000000.0','value<=10000000000000000.0'),
+                  ('payload=value[0]+%1','payload=value[0]+%2'),('dst[at]=101\n\tat+=1\n\tlet digits=base_digits','dst[at]=69\n\tat+=1\n\tlet digits=base_digits')],
     'markdown':[('return as_i64(used)','return as_i64(used)+1')],
     'sides':[('compared+=1','compared+=2'),('rows[p+2]=handle','rows[p+2]=0'),
              ('not before.eq_at(0,after)','before.eq_at(0,after)')]
@@ -253,6 +255,11 @@ def main(mode):
         actual = run(scratch/'reference')
         (scratch/'vectors.tsv').write_text(actual)
         actual,math_checks=check_math(actual)
+        extra,command=stock_rows.harvest(rust,scratch)
+        commands.append(command)
+        evidence['stock_native_rows']=len(extra.splitlines())
+        actual+=extra
+        (scratch/'verified.tsv').write_text(actual)
         assert actual==vectors.read_text(), 'stale vectors'
         generated()
         if mode=='generate':
@@ -271,7 +278,7 @@ def main(mode):
                 tests+='\n@export_abi\npub fn test_ce_fields_libm() -> bool:\n\t'+'\n\t'.join(math_checks)+'\n\treturn true\n'
             replay(group,carried_tests.source(group),tests,count,seeds[group],mode=='quick')
             if mode=='quick': return
-    pub_rows=[r for r in rows if r[0] in ('key','nav','fault','extent','sort')]
+    pub_rows=[r for r in rows if r[0] in ('key','nav','fault','extent','sort','sitefacts')]
     if mode!='quick' or sys.argv[-1]=='publication':
         replay('publication',read('publication_helpers'),publication_tests.generate(pub_rows),len(pub_rows),
                [('if present: bits=2','if present: bits=1'),('key or back','key and back'),

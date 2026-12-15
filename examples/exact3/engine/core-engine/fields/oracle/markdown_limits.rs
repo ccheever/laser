@@ -10,5 +10,9 @@ pub fn compare(stock: fn(&str) -> String, adapted: fn(&str) -> String) -> usize 
         assert!(actual == expected, "Markdown mismatch at {len} bytes");
         checked += 1;
     }
-    checked
+    // Force the full reader past the old adapter limit as well.
+    let doc = format!("**{}**", "b".repeat(6_710_861 - 4));
+    let expected = stock(&doc);
+    assert!(adapted(&doc) == expected, "structured Markdown mismatch");
+    checked + 1
 }

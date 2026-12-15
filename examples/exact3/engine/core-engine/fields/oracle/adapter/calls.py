@@ -236,8 +236,8 @@ def keyed(code):
         if cache[0]!=0 {self.repeated.borrow_mut().insert(declared.0,value);}
         value''')
     code=body(code,'holds(','''
-        fields_bindings::ce_fields_keyed_present(node,self.nodes.contains_key(&node),
-            self.backs.contains(&node)).unwrap()''')
+        let (keyed,back)=self.fields_candidates(node);
+        fields_bindings::ce_fields_keyed_present(node,keyed.is_some(),back).unwrap()''')
     code=body(code,'walked_with_key(','''
         self.fields_apply(host.node,true,host.row.properties.string(
             StringProperty::NavigationBack).is_some(),key,host.outlet);''')
