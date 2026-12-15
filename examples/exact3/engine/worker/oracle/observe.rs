@@ -10,8 +10,9 @@ impl Trace {
             .unwrap_or("host")
             .replace("::", "_");
         let file = format!(
-            "{}/{}-{}",
+            "{}/{}{}-{}",
             std::env::var("EW_TRACE").unwrap(),
+            if cfg!(exact_host_appkit) { "appkit_" } else { "" },
             name,
             ID.fetch_add(1, Ordering::Relaxed)
         );

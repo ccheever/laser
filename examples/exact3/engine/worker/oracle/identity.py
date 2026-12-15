@@ -52,8 +52,9 @@ def wasm_linker(work):
             verbose=subprocess.check_output(['rustc','-vV'],text=True)
             host=re.search('^host: (.+)$',verbose,re.M)[1]
             tools=root/'lib/rustlib'/host/'bin'
-            candidates.extend([('rustc gcc-ld/wasm-ld',tools/'gcc-ld/wasm-ld'),
-                               ('rustc rust-lld',tools/'rust-lld')])
+            # The gcc-ld wrapper finds rust-lld relative to argv[0].
+            # Link the real binary so both clang spellings work in scratch.
+            candidates.append(('rustc rust-lld',tools/'rust-lld'))
         candidates.extend((name,shutil.which(name)) for name in names)
     for kind, path in candidates:
         if not path or not os.access(path,os.X_OK):

@@ -3,11 +3,13 @@ import csv
 import json
 import os
 import platform
+import re
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 
+import faults
 import identity
 import integration
 import measure
@@ -35,6 +37,10 @@ def run(*args, cwd=None, fault=False):
                        stderr=subprocess.PIPE, text=True, timeout=900)
     if p.returncode and not fault:
         print(p.stderr)
+    if fault=='mutation':
+        if p.returncode and 'FAIL test_' in p.stdout+p.stderr:
+            return p.stdout+p.stderr
+        raise AssertionError((shown,p.returncode,p.stdout[-400:],p.stderr[-400:]))
     if fault:
         if p.returncode and 'test result: FAILED' in p.stdout:
             return p.stdout
@@ -52,16 +58,18 @@ def mutations():
     for stem in ('capacity','state','mailbox'):
         # The first seed exhausts capacity. The second state sample
         # exercises clearing motion metadata when a batch reuses a row.
-        for seed in ([1] if stem=='capacity' else [1,2]):
+        for seed in ([1] if stem=='capacity' else [1,2,3]):
             key=f'{stem}-{seed}'
             dst=work/(key+'.tsv')
-            print(run('kmutate',stem+'.lsrk','--root','.','--run','./check.sh replay',
-                      '--jobs','2','--max','40','--seed',seed,'--out',dst))
+            report=run('kmutate',stem+'.lsrk','--root','.','--run','./check.sh replay',
+                       '--jobs','2','--max','40','--seed',seed,'--out',dst)
+            print(report,flush=True)
+            possible=int(re.search(r'(\d+) possible faults',report)[1])
             with dst.open() as f:
                 rows=list(csv.DictReader(f,delimiter='\t'))
             assert rows
             all_rows.extend(dict(seed=seed,**r) for r in rows)
-            result[key]=dict(seeded=len(rows),refused=sum(r['result']=='refused' for r in rows))
+            result[key]=dict(possible=possible,seeded=len(rows),refused=sum(r['result']=='refused' for r in rows))
     with (work/'mutations.tsv').open('w',newline='') as f:
         writer=csv.DictWriter(f,fieldnames=all_rows[0],delimiter='\t',lineterminator='\n')
         writer.writeheader()
@@ -73,7 +81,7 @@ def mutations():
 def main():
     base=identity.base()
     proof=verify.verify(work,laser,run)
-    if 'bench' not in sys.argv:
+    if not {'bench','harvest'}.intersection(sys.argv):
         linker=identity.wasm_linker(work)
     if 'k' in sys.argv:
         portable.replay(work,laser,run)
@@ -81,6 +89,11 @@ def main():
         return
     rust=Path(env['RUST_TREE']).resolve()
     tests=integration.prepare(tree,rust)
+    if 'harvest' in sys.argv:
+        integration.capacity(tree,tests,run)
+        verify.native(work,laser,run)
+        print(integration.observe(tree,work,rust,run,refresh=True))
+        return
     if 'bench' in sys.argv:
         measure.bench(tree,work,rust,run)
         return
@@ -106,6 +119,8 @@ def main():
     assert all(result[k]==v for k,v in stock.items())
     evidence['rung3']=dict(stock=stock,adapter=result,dependent='exact-apple-inputs')
     mutation_start=len(commands)
+    diff['review_faults']=faults.audit(work,laser,run)
+    diff['mutation_oracle']='short three-arm tests followed by every saved native trace on success'
     diff['mutations']=mutations()
     evidence['identity_commands']=commands[2:4]
     evidence['commands_by_rung']={

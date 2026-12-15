@@ -8,6 +8,7 @@ import shutil
 from adapter.install import install, restore
 from harvest import instrument
 import pack
+import calls
 
 CARGO = ('cargo','test','--offline','--locked','-p','exact-engine-worker')
 
@@ -64,12 +65,15 @@ def appkit(tree, run, *filters):
 
 
 def suites(tree, run, adapter=False):
-    result=dict(worker=totals(run(*CARGO,cwd=tree)),appkit=appkit(tree,run))
-    if adapter:
+    result=dict(worker=totals(run(*CARGO,cwd=tree)))
+    if adapter and 'EW_CALLS' in os.environ:
+        os.environ['EW_CALLS']=str(tree.parent/'worker-calls')
+    result['appkit']=appkit(tree,run)
+    if adapter and 'EW_CALLS' in os.environ:
         os.environ['EW_CALLS']=str(tree.parent/'dependent-calls')
     result['dependent']=totals(run('cargo','test','--offline','--locked','-p',
                                    'exact-apple-inputs',cwd=tree))
-    if adapter:
+    if adapter and 'EW_CALLS' in os.environ:
         os.environ['EW_CALLS']=str(tree.parent/'worker-calls')
     src=tree/'engine/worker/src'
     lib=src/'lib.rs'
@@ -86,7 +90,7 @@ def suites(tree, run, adapter=False):
     return result
 
 
-def observe(tree, work, rust, run):
+def observe(tree, work, rust, run, refresh=False):
     trace=work/'observed'
     if trace.exists():
         shutil.rmtree(trace)
@@ -98,9 +102,14 @@ def observe(tree, work, rust, run):
     lib.write_text(instrument(lib.read_text())+'\n#[cfg(test)] mod edge;\n')
     try:
         cases=totals(run(*CARGO,'--lib',cwd=tree))
-        selected=appkit(tree,run,'scroll_coalesce_publishes')
+        selected=appkit(tree,run,'scroll_coalesce_publishes',
+                        'scroll_coalesce_keeps_a_different_batch_together')
         data=pack.traces(trace)
-        assert {n.rsplit('-',1)[0] for n in data}=={n.rsplit('-',1)[0] for n in pack.load()}
+        pack.write(data,work/'observed.json.z')
+        names={n.rsplit('-',1)[0] for n in data}
+        assert 'appkit_tests_scroll_coalesce_keeps_a_different_batch_together' in names
+        if not refresh:
+            assert names=={n.rsplit('-',1)[0] for n in pack.load()}
         n=pack.native(data,work,run)
         return dict(default=cases,appkit=selected,workers=len(data),steps=n)
     finally:
@@ -110,12 +119,6 @@ def observe(tree, work, rust, run):
 
 def integrated(tree,work,rust,run):
     install(tree,work,rust)
-    for name in ('worker-calls','dependent-calls'):
-        directory=work/name
-        if directory.exists():
-            shutil.rmtree(directory)
-        directory.mkdir()
-    os.environ['EW_CALLS']=str(work/'worker-calls')
     try:
         result=suites(tree,run,adapter=True)
         src=tree/'engine/worker/src'
@@ -124,13 +127,40 @@ def integrated(tree,work,rust,run):
         shutil.copy2('oracle/edge.rs',src)
         lib.write_text(base+'\n#[cfg(test)] mod edge;\n')
         result['additional']=totals(run(*CARGO,'--lib','edge::',cwd=tree))
+        # Repeat with counters at the emitted function definitions. An
+        # equivalent Rust substitution must fail here, before fault editing.
+        os.environ['EW_LIB']=str(calls.build(work,run))
+        lib.write_text(base)
+        calls.directory(work,'dependent-calls')
+        calls.directory(work,'worker-calls')
+        calls.directory(work,'default-calls')
+        counted=suites(tree,run,adapter=True)
+        lib.write_text(base+'\n#[cfg(test)] mod edge;\n')
+        counted['additional']=totals(run(*CARGO,'--lib','edge::',cwd=tree))
+        assert counted==result, (counted,result)
+        seen={name:calls.read(work,name) for name in ('worker-calls','dependent-calls')}
+        default=calls.read(work,'default-calls')
+        seen['worker-calls']=sorted(set(seen['worker-calls']).union(default))
+        print('Emitted K entry points',seen,flush=True)
+        assert not calls.missing(seen['worker-calls']), calls.missing(seen['worker-calls'])
+        assert {0,18,37,38,40}.issubset(seen['dependent-calls'])
+        result['operations']=seen
+        result['instrumented']=counted
+        calls.directory(work,'equivalent-bypass')
+        lib.write_text(calls.same_answers(base))
+        bypass=totals(run(*CARGO,'--lib',cwd=tree))
+        assert bypass==result['worker']
+        ids=calls.read(work,'equivalent-bypass')
+        absent=sorted(set(default).difference(ids))
+        # Stages 0..4 may not all execute in the default configuration.
+        # Every bypassed entry seen in that configuration must disappear.
+        bypassed={28,37,38,39,41,*range(32,37)}
+        assert {0,18,40,42}.issubset(ids) and not bypassed.intersection(ids)
+        assert set(absent)==bypassed.intersection(default) and {28,32,33,37,38,39,41}.issubset(absent)
+        result['same_answer_bypass']=dict(worker=bypass,baseline=default,entered=ids,missing=absent)
+        print('Equivalent Rust bypass rejected by missing K entries',absent,flush=True)
         del os.environ['EW_CALLS']
-        calls={name:sorted(int(p.name) for p in (work/name).iterdir())
-               for name in ('worker-calls','dependent-calls')}
-        print('Observed K calls',calls,flush=True)
-        assert calls['worker-calls']==[*range(31),*range(32,37)]
-        assert 0 in calls['dependent-calls'] and 18 in calls['dependent-calls']
-        result['operations']=calls
+        os.environ['EW_LIB']=str(work)
         # A build error cannot count as rejection. Each named test must run
         # and fail when its binding returns immediately without calling K.
         faults=[
@@ -152,4 +182,5 @@ def integrated(tree,work,rust,run):
         return result
     finally:
         os.environ.pop('EW_CALLS',None)
+        os.environ['EW_LIB']=str(work)
         restore(tree,rust)

@@ -49,6 +49,15 @@ def replay(work, laser, run, full=False, wasm=True):
 
 if __name__ == '__main__':
     import subprocess
+    def run(*args):
+        result=subprocess.run(args,text=True,stdout=subprocess.PIPE)
+        if result.returncode:
+            print(result.stdout,flush=True)
+            result.check_returncode()
+        return result.stdout
+
     with tempfile.TemporaryDirectory() as tmp:
-        replay(Path(tmp),os.environ['LASER'],
-               lambda *args:subprocess.check_output(args,text=True),wasm=False)
+        # A mutation may fail fast on the short suite. To survive it must
+        # also match every committed transition in a fresh native build.
+        replay(Path(tmp),os.environ['LASER'],run,wasm=False)
+        verify.native(Path(tmp),os.environ['LASER'],run)

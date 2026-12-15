@@ -9,25 +9,8 @@ fn request(op: u64) -> Request {
     x[0] = op;
     x
 }
-// The audit counts completed ABI calls once per operation per process.
-// Separate directories distinguish the worker and the real dependent.
-#[cfg(debug_assertions)]
-fn observed(op: u64) {
-    use std::sync::atomic::{AtomicU64, Ordering};
-    static SEEN: AtomicU64 = AtomicU64::new(0);
-    let mask = 1 << op;
-    if SEEN.fetch_or(mask, Ordering::Relaxed) & mask == 0 {
-        if let Some(root) = std::env::var_os("EW_CALLS") {
-            std::fs::write(std::path::PathBuf::from(root).join(op.to_string()), []).unwrap();
-        }
-    }
-}
-
 fn dispatch(stage: u32, answer: u32) -> u32 {
-    let code = k::ew_dispatch(stage, answer).unwrap();
-    #[cfg(debug_assertions)]
-    observed(32 + u64::from(stage));
-    code
+    k::ew_dispatch(stage, answer).unwrap()
 }
 fn verdict(code: u32) -> Verdict {
     Verdict::ALL[code as usize]
@@ -121,8 +104,6 @@ impl<C> State<C> {
                 48 => panic!("capacity overflow"),
                 _ => (),
             }
-            #[cfg(debug_assertions)]
-            observed(x[0]);
             if first != 0 {
                 q.rows[first].copy_from_slice(&q.words[32..43]);
             }

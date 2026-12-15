@@ -1,4 +1,5 @@
 from pathlib import Path
+from collections import Counter
 import json
 import shutil
 import pack
@@ -26,7 +27,12 @@ def verify(work, laser, run):
     assert proof['ok'] and proof['lean_certify_ok']
     print(run(laser, 'build', program, '--lean', '--release', '--emit-abi',work/'abi',
               '--static-lib',work/'libworker.a').splitlines()[0])
-    return {k:proof[k] for k in ('verified_fns','total_fns','lean_approved_sites','lean_total_sites')}
+    counts={k:proof[k] for k in ('verified_fns','total_fns','lean_approved_sites','lean_total_sites')}
+    residuals=proof['lean_residuals']
+    assert len(residuals)==counts['lean_total_sites']-counts['lean_approved_sites']
+    counts['runtime_checks']={group:dict(Counter(row['site_kind'] for row in residuals
+        if row['fn'].startswith('ew_')==(group=='worker'))) for group in ('worker','vendor')}
+    return counts
 
 
 def native(work, laser, run):
