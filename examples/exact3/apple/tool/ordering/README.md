@@ -1,19 +1,31 @@
-# Apple tool ordering
+# Apple launch ordering
 
-The table defines the interface for build/order_file.rs. See coverage.csv for implementation status. The three separate Rust test files export no public items.
+The ordering group owns apple/tool/src/build/order_file.rs. All Rust
+tests stay in place. Run `./check.sh` with the port environment and
+RUST_TREE set. Use `./check.sh bench` for the paired baseline.
 
-| Rust | K and state ownership |
-| --- | --- |
-| MAX_ORDER_FILE_BYTES, ORDER_FILE_ENV | at_ordering_limit and at_ordering_env in read-only storage |
-| ValidatedOrderFile, parse_bytes | at_validated_order_file_parse_bytes validates a transferred byte window and publishes ordered start and length pairs into the job's symbol store. AtValidatedOrderFile identifies those two frozen stores. |
-| bytes, symbols | Immutable loans of the published windows. The job releases both after the last use. |
-| load | at_ordering_load checks metadata and read completions before parsing. |
-| stage_private | at_ordering_stage owns exclusive creation, collision retries, write progress and cleanup. |
-| StagedOrderFile, path | AtStagedOrderFile identifies a distinct candidate and retained symbols. Borrow the candidate until release. |
-| linker_args | at_ordering_linker_args writes the four ordered arguments. |
-| verify_link_map, verify_link_map_order | at_ordering_map_read and at_verify_link_map_order consume the map, retain first live addresses and report the first failure. Temporary state ends on return. |
-| Drop | at_ordering_release requests unlink once. |
-| stage_optional, stage_if_configured | at_stage_optional and at_ordering_configured select staging from a path or environment completion. |
-| append_link_tail | at_append_link_tail publishes the map prefix before optional staging and the executable suffix after success. |
+| Rust surface | K counterpart | Owner |
+| --- | --- | --- |
+| MAX_ORDER_FILE_BYTES, ORDER_FILE_ENV | at_ordering_limit, at_ordering_env | K constants |
+| ValidatedOrderFile, Clone, Debug, Eq, PartialEq | AtValidatedOrderFile, frozen bytes and ordered span list | Validation job transfers the immutable buffers on success. Rust projects the public Vec and String types and their derived traits. |
+| parse_bytes | at_validated_order_file_parse_bytes | K checks bytes and selects spans. Only success publishes the list. |
+| load | at_ordering_load | K requests metadata and read and checks both sizes. |
+| symbols, bytes | AtValidatedOrderFile.symbols, .bytes | Read-only loans from the validated value |
+| stage_private | at_ordering_stage | Stage job owns the candidate, retries and write cursor. The host supplies pid, atomic nonce and OS primitives. |
+| StagedOrderFile, path | AtStagedOrderFile, .path | Stage retains path and ordered symbols through release. |
+| linker_args | at_ordering_args | K emits arguments in order into an exclusive buffer. |
+| verify_link_map | at_ordering_read_map | K requests map bytes before checking the staged symbols. |
+| Drop | at_ordering_release | Stage requests one unlink on release. |
+| stage_optional, stage_if_configured | at_stage_optional, at_ordering_configured | Build owns the optional stage. K decides whether to load and when to publish arguments. |
+| append_link_tail | at_append_link_tail | Build retains the prefix if staging fails. |
+| verify_link_map_order | at_verify_link_map_order | K owns the live address index and first failure. |
 
-The host lends storage, transports requests to the OS and converts published values for Rust callers. Run ./check.sh with RUST_TREE pointing at the pinned workspace and the compiler and build directories from the lane environment. The benchmark workload is repeated validation of the launch fixture, timing paired batches including result disposal with peak RSS per process. This is a baseline only.
+The host executes one requested primitive per completion and keeps OS
+objects and Rust ABI values alive across calls. All algorithm scratch
+dies with the call. No shipping change is proposed.
+
+Primary workloads are order parsing, map verification and their combined
+path through the public adapter. Compare alternating paired elapsed times
+with the original optimized Rust and a repeated Rust noise control. Report
+median K/Rust, a paired bootstrap interval and memory. Require an interval
+wholly below one on each workload before proposing adoption.

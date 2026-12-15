@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 apple/tool/src/build/order_file.rs,402,src,untouched,0,,Interface defined
-apple/tool/src/launch_link_tests.rs,191,test,untouched,0,,Manifest and product inputs
-apple/tool/tests/core_decoupling.rs,146,test,untouched,0,,Cargo graph and schema inputs
-apple/tool/tests/plan_bytes.rs,67,test,untouched,0,,Contract and ledger inputs
+apple/tool/src/launch_link_tests.rs,191,test,untouched,0,,Manifest and product fixtures
+apple/tool/tests/core_decoupling.rs,146,test,untouched,0,,Target graph and schema fixtures
+apple/tool/tests/plan_bytes.rs,67,test,untouched,0,,Device plan ceilings
