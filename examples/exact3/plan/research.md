@@ -182,3 +182,27 @@ after the K size query. All three K outputs match Cargo's stock files
 passed with both build modules bypassed and the K runtime adapter in
 place. The combined scanner rejects repeated definitions and unresolved
 plan_ or base_ calls before passing the sources to the compiler.
+
+## Joining the expanded groups at 4c2a6677
+
+An initial build failed with eight LSR0102 diagnostics for
+PLAN_CODE_LAYOUT in the decoding and assembler paths. The code check
+generated the constant in its private directory. The lead snapshot
+contains the 854 bytes emitted by plan_write_check_code. The full gate
+compares its size and digest to the code check receipt. Drop the lead
+copy when code publishes its own production layout.
+
+The two K builds succeeded with RUST_TREE, KPORT and LANE_ROOT unset.
+Both approved 2,380 of 3,408 sites. Thirty of the 48 eligible records
+are used here. The page now uses values/scalar.lsrk and PlanValue.
+The initial isolated import omitted PLAN_NONE and PLAN_INLINE_CAP and
+reported LSR0102. Taking those constants from types.lsrk along with the
+two record imports restored the separate build (80 of 99 approved).
+
+Envelopes now use plan_schema_read for canonicalization and the index,
+plan_schema_is and plan_schema_count for lookup, plan_schema_codec and
+plan_schema_width for known field sizes and plan_digest before hashing.
+The large outer format and kernel loans only need a validated read
+cursor. The pinned collection input has its own 8192-slot job buffer.
+The six field families keep variable-length ranges on the caller's
+input and publish new arena entries only after the group is complete.

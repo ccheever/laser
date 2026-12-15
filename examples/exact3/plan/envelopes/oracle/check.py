@@ -50,7 +50,7 @@ def main():
     rows=json.loads(stream)
     proof['cases']=dict(total=len(rows),accepted=sum(r['ok'] for r in rows),sha256=hashlib.sha256(stream).hexdigest())
     parts=['vendor/base/'+n for n in ('text','number','digest','json')]
-    parts+=['types','reader','writer','schema/hash']
+    parts+=['types','reader','writer','schema/cursor','schema/hash','schema/json','schema/digest','schema/codec']
     paths=[src.parent/(n+'.lsrk') for n in parts]+[src/n for n in (src/'order').read_text().split()]
     code='\n'.join(re.sub('(?m)^from .* import .*\n','',p.read_text()) for p in paths)
     (work/'env.lsrk').write_text(code)

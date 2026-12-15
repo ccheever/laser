@@ -16,7 +16,7 @@ src = Path(__file__).resolve().parents[1]
 oracle = src / 'oracle'
 env = os.environ
 pins = Path(env['KPORT'])
-root = Path(env['LANE_ROOT'])
+rust = Path(env['RUST_TREE'])
 laser = env['LASER']
 work = Path(tempfile.mkdtemp(prefix="plan.", dir=env['TMPDIR']))
 print("Output in", work, flush=True)
@@ -28,9 +28,9 @@ receipt = src/'evidence.json'
 
 def run(rung, *cmd, cwd=work, output=None):
     cmd = list(map(str, cmd))
-    name = shlex.join(cmd).replace(str(work), '$WORK').replace(str(root), '$LANE_ROOT')
+    name = shlex.join(cmd).replace(str(work), '$WORK').replace(str(rust), '$RUST_TREE').replace(str(src), '$PLAN_SRC').replace(laser,'$LASER').replace(env['PLAN_RUSTC'],'$PLAN_RUSTC')
     print(name, flush=True)
-    entry = dict(command=name, cwd=str(cwd).replace(str(work), '$WORK').replace(str(root), '$LANE_ROOT'))
+    entry = dict(command=name, cwd=str(cwd).replace(str(work), '$WORK').replace(str(rust), '$RUST_TREE').replace(str(src), '$PLAN_SRC').replace(laser,'$LASER').replace(env['PLAN_RUSTC'],'$PLAN_RUSTC'))
     result = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     log = result.stdout
     if output:
@@ -96,8 +96,9 @@ def replay(name, parts, vectors):
     run(2,laser,'test',path,'--target=native64','--json',output=name+'-test.json')
 
 def integrated():
-    bridge=[p for p in groups.sources() if p.parent==src or 'vendor' in p.parts
-            or p.parent.name=='envelopes' or p==src/'schema/hash.lsrk']
+    bridge=[p for p in groups.sources() if (p.parent==src and p.stem in groups.lead)
+            or 'vendor' in p.parts or p.parent.name=='envelopes'
+            or (p.parent.name=='schema' and p.stem in ['cursor','json','codec','hash','digest'])]
     bridge.extend(oracle/'adapter'/(k+'.lsrk') for k in ['reader','pool','owner'])
     (work/'bridge.lsrk').write_text(groups.combine(bridge))
     run(3,laser,'build','bridge.lsrk','--release','--lean','--owner','PlanBridge',
@@ -130,7 +131,7 @@ def integrated():
 
 def bench():
     print('entry_identifier: 200000 calls per sample on five fixed inputs',flush=True)
-    run(0,'cargo','build','--release','--offline','--locked','-p','exact-plan',cwd=root/'rust')
+    run(0,'cargo','build','--release','--offline','--locked','-p','exact-plan',cwd=rust)
     join('entry',['entry'])
     build('entry')
     env['PLAN_BINDINGS'] = str(work/'entryabi/entry.rs')
@@ -172,7 +173,7 @@ def main():
     check = subprocess.run([laser,*probe],cwd=work,capture_output=True,text=True)
     log = check.stdout+check.stderr
     (work/'wasm-storage.log').write_text(log)
-    evidence['wasm_storage_probe'] = dict(command=shlex.join([laser,*probe]),exit=check.returncode,
+    evidence['wasm_storage_probe'] = dict(command=shlex.join([laser,*probe]).replace(laser,'$LASER'),exit=check.returncode,
                                           diagnostic=log[:500])
     if check.returncode:
         assert "undeclared identifier 'LaserArena'" in log, log[:500]
@@ -202,7 +203,7 @@ def main():
     join('pool',pool)
     run(2,'python3',oracle/'mutate.py','pool_vectors')
     build('pool')
-    run(2,'cargo','test','--offline','--locked','--release','-p','exact-plan',cwd=root/'rust',output='stock.log')
+    run(2,'cargo','test','--offline','--locked','--release','-p','exact-plan',cwd=rust,output='stock.log')
     evidence["stock_target"]=env["CARGO_TARGET_DIR"]
     integrated()
     evidence['files'] = {'plan/src/entry.rs':3,'plan/src/bytes.rs':3,'plan/src/lib.rs':1,'plan/src/pool.rs':3}
@@ -221,7 +222,7 @@ def main():
     assert len({r['rust_path'] for r in rows}) == len(rows) == 41
     for row in rows:
         path = row['rust_path']
-        assert len((root/'rust'/path).read_bytes().split(b'\n')) == int(row['rust_lines'])
+        assert len((rust/path).read_bytes().split(b'\n')) == int(row['rust_lines'])
         assert int(row['rung']) == evidence['files'].get(path, 0), path
     assert evidence['compiler_pin'] == (pins/'compiler-pin').read_text().strip(), 'Compiler changed during run'
     evidence['ok'] = True

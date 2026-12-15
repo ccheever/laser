@@ -17,9 +17,10 @@ loans. The builder owns sorted JSON, selection masks, checks and output
 arenas. Return a status and discard an unpublished suffix on failure.
 A driver can then write the three published files to OUT_DIR. K owns
 the contents. Runtime code reads offsets relative to the original input
-and writes through the lead writer. The schema group supplies SHA-256
-over the domain and selected bytes. The local schema traversal stays
-private until the group publishes its full JSON and row interfaces.
+and writes through the lead writer. The schema group supplies plan_schema_read, lookup and count helpers,
+the codec width table, digest framing and SHA-256. The larger format and
+kernel loans use a read-only cursor after JSON validation. This keeps
+their size independent of the collection declaration scratch bound.
 
 Run ./check.sh in this folder. The oracle executes the original Cargo
 build script in scratch with an isolated tables directory per case.

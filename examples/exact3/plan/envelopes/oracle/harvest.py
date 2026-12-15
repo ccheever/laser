@@ -8,8 +8,7 @@ import random
 import subprocess
 import sys
 
-lane = Path(os.environ['LANE_ROOT'])
-rust = lane/'rust'
+rust = Path(os.environ['RUST_TREE'])
 out = Path.cwd()
 p = subprocess.run(['cargo','build','--release','--offline','--locked','-p','exact-plan','--message-format=json'],
                    cwd=rust,check=True,capture_output=True,text=True)

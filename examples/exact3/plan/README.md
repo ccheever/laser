@@ -6,11 +6,12 @@ reserves an interface for a writer. Only implemented groups have runnable
 entry points. The pinned Rust crate remains the reference for every row.
 See [PLAN.md](PLAN.md) for writers, build order and the publication rules.
 
-The lead port covers entry, bytes and pool. The four group slices
-cover schema hashing, bytecode flags, page state and hour cycles. The shared file also has
-the ID, span, error and row layouts. The [envelopes](envelopes/README.md) group generates the three collection files.
-Remaining Rust behavior includes the other build generators, plan codec and validation, builders, values,
-messages, launch sets and collections. No separate test file has full
+The lead covers entry, bytes, pool and the [envelopes](envelopes/README.md)
+generators and field codecs. The join includes schema and row operations,
+instruction assembly and decoding, values and page state, strings, messages
+and surface arguments. The shared file has ID, span, error and row layouts.
+Remaining work includes complete schema generation, plan validation and
+codec, builders, launches and collections. No separate test file has full
 vector coverage. Run [check.sh](check.sh) for [evidence](evidence.json)
 and see [research.md](research.md) for limits and residual checks.
 
@@ -735,13 +736,14 @@ expose plan_e_from_name. The schema owns the ordered variants.
 
 ## Reference run
 
-The release oracle uses the untouched workspace. All example commands
-assume this lane's environment. Keep temporary output under scratch.
+The release oracle uses an untouched checkout at the Exact3 pin.
+Set RUST_TREE to its root. Set LASER and LASER_LEAN_CHECK to the K
+tools and CARGO_TARGET_DIR and LASER_CACHE_DIR to private build and
+cache directories. The parent of CARGO_TARGET_DIR holds scratch runs.
+The harness reads the pins in oracle/pins when KPORT is unset.
 
 ```bash
-source /home/ccheever/k-port/lanes/plan-lead/lane-env.sh
-export TMPDIR="$LANE_ROOT/scratch"
-cd "$LANE_ROOT/rust"
+cd "$RUST_TREE"
 cargo test --release --offline --locked -p exact-plan
 ```
 
@@ -759,8 +761,8 @@ cases, and the differential covers every byte in both positions plus
 a fixed-seed corpus. Invalid UTF-8 is refused before a Rust str exists.
 
 ```bash
-source /home/ccheever/k-port/lanes/plan-lead/lane-env.sh
-cd "$LANE_ROOT/laser/examples/exact3/plan"
+cd examples/exact3/plan
+./check.sh build
 ./check.sh
 ```
 
@@ -842,6 +844,13 @@ probe. Its diagnostic remains in evidence.json. Writer, owned string
 reads and the pool have native evidence only.
 
 ## Combined check
+
+Run `./check.sh build` with the K tools and output directories to produce
+both native libraries and their ABI bindings without a Rust checkout.
+The printed directory also contains the ordered source list, merged
+module and import diagnostics. The temporary layout.lsrk snapshot comes
+from the K instruction generator. The full gate compares its SHA-256
+with fresh generator output.
 
 The root check builds both the standalone join and the native import
 projection from [PLAN.md](PLAN.md). It runs every landed group check
