@@ -221,3 +221,86 @@ and style/children.rs. All four comparisons matched. These files
 contain 12, 10, 2 and 1 test cases respectively. The adapter build
 warns about unused Rust helpers, an unused order import and taking
 mutable references to temporary maximum budgets.
+
+## Compiler change during the 57ddbe47c run
+
+The previous pin passed the main 149 checks, 23 seeded mutations, the
+112 and 67 release tests and six journal and boundary checks. The
+compiler changed between the first and last checksum reads. The
+evidence writer correctly stopped at the following assertion.
+
+```
+File "oracle/limits.py", line 21, in <module>
+    assert data["compiler_sha256"]==tree.run("sha256sum",tree.laser).split()[0]
+AssertionError
+```
+
+The new run starts at 9a723f226 with compiler 2f0700f0. It regenerates
+the evidence from the Rust oracle and keeps both checksum and joined
+source assertions. The transaction group added a fourth tree test
+requiring an observation record to stay live when a tree-only restore
+is refused. The second suite counts all the transaction tests it joins
+and explicitly requires the new guard.
+
+## Final run at 9a723f226
+
+The new gate completed with the same compiler digest at both ends.
+Lean approved 2,600 sites on each target, with 1,742 residual. The
+combined build approved 6,668 on each target with 4,969 residual.
+The 149 main checks and seven journal and boundary checks passed in
+all three modes. One test repeats. The hand-seeded suite rejected all
+23 changes. The new kmutate run reproduced every row in oracle/audit.tsv
+with no timeouts. The release suites passed all 112 and 67 tests,
+including ignored cases. See REPORT.md for what each run establishes.
+
+## Steering audit on 2f0700f0
+
+No entry for layout/api appears in SILENT-FINDINGS. The joined production
+and ABI source had no duplicate declarations. The current compiler checked
+the join for missing callees. The tree production sources use no eq_at,
+signed 64-bit slices, arenas or f32 literal arithmetic. Their largest
+local array is 27 u64 words. The large arrays in replay fixtures are
+native and Pilot only. The Wasm runner supplies the large buffers.
+
+The exact state writer now lends keys, addresses, epochs, child positions,
+limit and free-list values to K one at a time. K writes the complete
+Debug syntax of these fields, including absent, unmeasured and measured
+leaf cases. The new scalar test compares each byte with a stock Rust
+format for zero, maximum values, a synthetic pointer and empty and
+nonempty lists. It passed all three arms. Opaque nested values still
+receive their own Debug calls by request. The independent packed dump
+remains useful for comparing two snapshots of the same K session.
+
+## Text input audit
+
+The first generated run failed at the following case. The printed input
+was a run of 32,769 spaces, abbreviated below.
+
+```
+assertion `left == right` failed: seed 0x5eed1248 case 65536 rule Pre bytes [32, ...]
+  left: 1
+ right: 0
+```
+
+The test caller had lent 16,384 heap words for every edit. Reusing the
+whole free blocks had left no large enough block for the final part
+boundary. The caller now requires a refusal to leave the slot and
+counters intact and checks that remaining space cannot hold the payload
+before growing the loan. It must then succeed on the same input. The
+repeat exercised this retry once. The native run compared 1,000,000
+valid inputs, 1,000,117 scan steps and 62,500 invalid UTF-8 refusals.
+The Rust String API cannot accept an invalid sequence, so the oracle
+for invalid bytes is str::from_utf8 and the K slot must stay unchanged.
+
+## Adapter bypass control
+
+A first projection trial stopped with `NameError: name 'folder' is not
+defined` in the scratch installer. Supplying the adapter path let the
+trial proceed. The first deliberate dependency bypass then reported
+`AssertionError: ('adapter accepted skipped call', 'la_tree_project_deps')`.
+The original probe used absolute sizes and did not ask for ancestor
+hints. An authored percentage and an explicit observation of the root's
+counts and hints now distinguish this case. All 15 initial controls
+were rejected with that change. The normal suites use the unmodified
+generated bindings. The separate control uses a second link of the
+same overlay and archive, with optional early returns before the FFI.

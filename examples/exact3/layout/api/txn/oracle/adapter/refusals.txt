@@ -1,0 +1,3 @@
+0 called `Result::unwrap()` on an `Err` value: UnknownNode
+1 called `Result::unwrap()` on an `Err` value: UnlinkedSolver("fixture")
+2 unexpected poll: Refused(UnsupportedSpace)

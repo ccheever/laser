@@ -1,0 +1,42 @@
+file	line	was	became	test
+index.lsrk	32	tree.len<5	false	index_limits
+index.lsrk	49	bit==LA_LINE_LEAF or bit<split	true	successor
+index.lsrk	56	==	!=	successor
+index.lsrk	56	tree[p]==LA_LINE_LEAF	true	successor
+index.lsrk	73	p==0	false	index_limits
+index.lsrk	76	true	false	index_limits
+index.lsrk	83	true	false	index_limits
+index.lsrk	100	fresh==0	false	index_limits
+index.lsrk	135	true	false	index_limits
+paragraph.lsrk	13	capacity>limit	false	allocator
+paragraph.lsrk	22	free==n	false	allocator
+paragraph.lsrk	89	ch>0x10ffff or (ch>=0xd800 and ch<=0xdfff)	false	push_limits
+paragraph.lsrk	93	false	true	tight_push
+paragraph.lsrk	96	>=	>	push_limits
+paragraph.lsrk	96	or	and	allocator
+paragraph.lsrk	105	or	and	allocator
+paragraph.lsrk	105	at==id	at!=id	allocator
+paragraph.lsrk	105	slots[at]==0	slots[at]!=0	allocator
+paragraph.lsrk	107	>	>=	allocator
+paragraph.lsrk	107	false	true	allocator
+paragraph.lsrk	107	extend and pos<start+need and pos+slots[at+2]>start	true	allocator
+paragraph.lsrk	107	extend and pos	extend or pos	allocator
+lines.lsrk	23	false	true	glyph_equality
+lines.lsrk	23	dst.len<6	false	glyph_equality
+lines.lsrk	35	or a.face	and a.face	glyph_equality
+lines.lsrk	35	false	true	glyph_equality
+lines.lsrk	36	x.advance!=y.advance or x.x_offset!=y.x_offset or x.y_offset!=y.y_offset	false	glyph_equality
+lines.lsrk	36	x.x_offset!=	x.x_offset==	glyph_equality
+lines.lsrk	37	and a.source.end	or a.source.end	glyph_equality
+lines.lsrk	74	part and state.lines==0xffffffff	true	record_flags
+lines.lsrk	74	and	or	record_flags
+lines.lsrk	80	state.glyphs>n	false	record_flags
+lines.lsrk	168	data[at+9]!=0	data[at+9]==0	record_flags
+lines.lsrk	168	data[at+10]!=0	data[at+10]==0	record_flags
+debug.lsrk	21	dst.len<2	false	debug_prefix
+debug.lsrk	31	end-at>dst.len-n	false	debug_prefix
+debug.lsrk	31	>	>=	debug_prefix
+debug.lsrk	54	>	>=	debug_prefix
+intern.lsrk	139	field<=g+r	true	atomic_tail
+intern.lsrk	148	<=	<	headers
+intern.lsrk	162	store[p+4]==0xffffffff	true	atomic_tail

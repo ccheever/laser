@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 from base.harvest import prepare
 from owners import check_owner
-from records import stage, exercise
+from records import joined_fragment, stage, exercise, replay_graph
 from groups import manifest, group_checks, sources, combined, NATIVE
 from adapter.integrate import integrated
 
@@ -47,7 +47,7 @@ def digest(data):
 
 
 def join(paths):
-    return '\n'.join(Path(path).read_text() for path in paths)
+    return '\n'.join(joined_fragment(Path(path)) for path in paths)
 
 
 def generate(csv_text):
@@ -143,6 +143,7 @@ def check(bench):
     report['source_sha256'] = digest(production)
     phase = 'oracle'
     os.environ['PAGE_VECTORS'] = str(work/'page.csv')
+    os.environ['SLOTS_VECTORS'] = str(work/'slots.csv')
     os.environ['TIE_VECTORS'] = str(work/'ties.csv')
     os.environ['HOLD_VECTORS'] = str(work/'holds.csv')
     prepare(lane, work)
@@ -154,6 +155,9 @@ def check(bench):
                    'oracle/save/replay.lsrk', 'oracle/paged/replay.lsrk', 'oracle/page/table.lsrk', 'oracle/page/decode.lsrk'])
     suite = work / 'replay.lsrk'
     suite.write_text(production + '\n' + replay + '\n' + '\n'.join(tests.values()))
+    graph = work/'modules'
+    report['replay_imports'] = replay_graph(graph, suite)
+    suite = graph/suite.name
     phase = 'rung2'
     passed = json.loads(run(laser, 'test', suite, '--json'))
     assert passed['ok'] and passed['passed'] == len(tests)
@@ -192,21 +196,22 @@ def check(bench):
         assert verdict['failed'] == 1 and not verdict['ok'], verdict
         r2['rejected'].append(name)
     phase = 'rung1'
-    report['rung1'] = dict(native64=verify(src, 'native64'), wasm32=verify(src, 'wasm32'))
     build(src)
+    main = work/'native'/src.name
+    report['rung1'] = dict(native64=verify(main, 'native64'), wasm32=verify(main, 'wasm32'))
     print('Lean', report['rung1'], flush=True)
     phase = 'wasm32'
     wasm = work / 'replay.wasm'
     run(laser, 'build', suite, '--target=wasm32', '--release', '--lean', '-o', wasm)
     report['wasm_tests'] = int(run('node', 'oracle/wasm.js', wasm))
     assert report['wasm_tests'] == len(tests)
-    for phase in ('page', 'holds', 'ties'):
+    for phase in ('page', 'slots', 'holds', 'ties'):
         report[phase] = check_owner(phase, work, run, verify, digest)
         print(phase, report[phase], flush=True)
     phase = 'rung3'
     report['rung3'] = integrated(lane, work, run)
     print(report['rung3'])
-    groups = [report[g] for g in ('page', 'holds', 'ties')]
+    groups = [report[g] for g in ('page', 'slots', 'holds', 'ties')]
     report['totals'] = dict(portable_rows=sum(counts.values()),
                             three_arm_tests=len(tests) + sum(g['tests'] for g in groups),
                             bounded_three_arm_tests=sum(g['bounded']['tests'] for g in groups),

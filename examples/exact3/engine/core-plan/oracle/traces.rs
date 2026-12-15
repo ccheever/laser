@@ -85,6 +85,7 @@ impl Trace {
             ends.push(data.len() as u64);
         }
         let mut anchor = a.map(as_anchor);
+        let before = work::entries();
         let result = self.idx.replace_keys(
             keys.iter().copied().map(Rc::from).collect(),
             anchor.as_mut(),
@@ -94,8 +95,42 @@ impl Trace {
             &data,
             &ends,
             a.unwrap_or(&[NONE]),
-            result.map(|_| anchor.as_ref().map(anchor_fields).unwrap_or_default()),
+            result.map(|_| {
+                if let Some(anchor) = anchor.as_ref() {
+                    return anchor_fields(anchor);
+                }
+                let mut answer = vec![0; 10];
+                answer[0] = NONE;
+                answer[9] = work::entries() - before;
+                answer
+            }),
         )
+    }
+
+    fn indexed(&mut self, keys: &[&str], enumeration: &[usize]) {
+        let keys: Vec<Rc<str>> = keys.iter().copied().map(Rc::from).collect();
+        let mut positions = HashMap::new();
+        let mut bytes = String::new();
+        let mut pairs = Vec::new();
+        for &i in enumeration {
+            assert!(positions.insert(keys[i].clone(), i).is_none());
+            bytes.push_str(&keys[i]);
+            pairs.extend([bytes.len() as u64, i as u64]);
+        }
+        let before = work::entries();
+        let result = self.idx.replace_keys_indexed(keys, positions);
+        let entries = work::entries() - before;
+        self.record(
+            42,
+            bytes,
+            &pairs,
+            &[],
+            result.map(|_| {
+                let mut observed = vec![0; 10];
+                observed[9] = entries;
+                observed
+            }),
+        );
     }
 
     fn splice(&mut self, start: usize, end: usize, middle: &[(&str, Option<usize>)]) {
@@ -107,13 +142,21 @@ impl Trace {
             moves.extend([keys.len() as u64, number(from)]);
             entries.push((Rc::from(key), from));
         }
+        let before = work::entries();
         let result = self.idx.splice_keys(start, end, entries);
+        let work = work::entries() - before;
         self.record(
             9,
             keys,
             &moves,
             &[start as u64, end as u64],
-            result.map(|_| vec![]),
+            result.map(|_| {
+                let mut words = vec![0; 10];
+                words[0] = start as u64;
+                words[1] = end as u64;
+                words[9] = work;
+                words
+            }),
         );
     }
 
@@ -404,6 +447,34 @@ fn edge_trace(height: f64, names: &[&str], method: &str) {
 }
 
 pub fn traces() {
+    let mut mapped = Trace::new("indexed", 2.25);
+    mapped.indexed(&["雪", "", "ab", "d"], &[1, 3, 0, 2]);
+    mapped.measure(0, 3.75);
+    mapped.measure(2, 0.);
+    mapped.indexed(&["雪", "", "ab", "d"], &[3, 2, 1, 0]);
+    mapped.inspect();
+    mapped.step(6, "first", &[]);
+    mapped.do_op(1, &[]);
+    mapped.indexed(&["d", "first", "ab", "𐀀", "雪"], &[2, 4, 3, 0, 1]);
+    mapped.inspect();
+    for key in ["", "ab", "first", "雪", "𐀀"] {
+        mapped.step(11, key, &[]);
+    }
+    mapped.do_op(3, &[]);
+    mapped.inspect();
+    mapped.indexed(&["", "d", "ab"], &[2, 0, 1]);
+    mapped.indexed(&[], &[]);
+    mapped.indexed(&["雪"], &[0]);
+    mapped.step(5, "tail", &[]);
+    mapped.indexed(&["tail", "雪", ""], &[1, 0, 2]);
+    mapped.replace(&["tail", "", "雪"], None);
+    mapped.replace(&["tail", "", "雪"], None);
+    mapped.inspect();
+    let mut overflow = Trace::new("indexed_overflow", f64::MAX);
+    overflow.indexed(&["a"], &[0]);
+    overflow.indexed(&["b", "a"], &[1, 0]);
+    overflow.inspect();
+
     let mut c = Trace::new("committed_copy", 1.5);
     c.copy_committed("absent");
     c.replace(&["a", "ø", "", "snow"], None);

@@ -1,0 +1,2 @@
+file	original	change	reason
+module_sources.lsrk	if cmp<0	< to <=	The preceding cmp==0 branch returned immediately. The current version groups both cases under <= before testing equality. test_cl_sources_seed_and_unused exercises both outcomes.

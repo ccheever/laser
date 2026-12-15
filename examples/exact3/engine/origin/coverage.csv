@@ -1,51 +1,51 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/origin/src/catalog.rs,213,src,untouched,0,,Rust reference
-engine/origin/src/development.rs,177,src,untouched,0,,Rust reference
-engine/origin/src/development_tests.rs,461,test,untouched,0,,Rust reference
-engine/origin/src/hook.rs,219,src,untouched,0,,Rust reference
-engine/origin/src/lib.rs,1465,src,partial,2,lib.lsrk,One-based field numbers only. Session still in Rust
-engine/origin/src/links.rs,308,src,partial,2,types.lsrk links.lsrk,Clock byte encode and decode only. Rust selects plan links
-engine/origin/src/measure_tests.rs,112,test,untouched,0,,Rust reference
-engine/origin/src/paged.rs,515,src,untouched,0,,Rust reference
-engine/origin/src/paged_tests.rs,94,test,untouched,0,,Rust reference
-engine/origin/src/reply_tests.rs,406,test,untouched,0,,Rust reference
-engine/origin/src/served.rs,703,src,untouched,0,,Rust reference
-engine/origin/src/served_outcome_tests.rs,895,test,untouched,0,,Rust reference
-engine/origin/src/served_tests.rs,421,test,untouched,0,,Rust reference
-engine/origin/src/set_places_tests.rs,75,test,untouched,0,,Rust reference
-engine/origin/src/styled.rs,72,src,untouched,0,,Rust reference
-engine/origin/src/styled_tests.rs,142,test,untouched,0,,Rust reference
-engine/origin/tests/device_graph.rs,391,test,untouched,0,,Rust reference
-engine/origin/tests/fixtures/flat_served_host.rs,17,test,untouched,0,,Rust reference
-engine/origin/tests/fixtures/hello_session.rs,51,test,untouched,0,,Rust reference
-engine/origin/tests/fixtures/hello_session_host.rs,8,test,untouched,0,,Rust reference
-engine/origin/tests/fixtures/hello_session_reply_seed.rs,8,test,untouched,0,,Rust reference
-engine/origin/tests/fixtures/mapped_served_host.rs,23,test,untouched,0,,Rust reference
-engine/origin/tests/fixtures/notebook_host.rs,120,test,untouched,0,,Rust reference
-engine/origin/tests/fixtures/notebook_memory_styled_host.rs,86,test,untouched,0,,Rust reference
-engine/origin/tests/fixtures/notebook_origin_host.rs,7,test,untouched,0,,Rust reference
-engine/origin/tests/fixtures/notebook_origin_session.rs,14,test,untouched,0,,Rust reference
-engine/origin/tests/fixtures/notebook_origin_session_seed.rs,13,test,untouched,0,,Rust reference
-engine/origin/tests/fixtures/notebook_origin_styled.rs,29,test,untouched,0,,Rust reference
-engine/origin/tests/fixtures/notebook_origin_styled_host.rs,11,test,untouched,0,,Rust reference
-engine/origin/tests/fixtures/notebook_origin_styled_seed.rs,11,test,untouched,0,,Rust reference
-engine/origin/tests/fixtures/notebook_origin_unstyled.rs,26,test,untouched,0,,Rust reference
-engine/origin/tests/fixtures/notebook_projected_host.rs,6,test,untouched,0,,Rust reference
-engine/origin/tests/fixtures/notebook_registry.rs,5,test,untouched,0,,Rust reference
-engine/origin/tests/fixtures/notebook_surface.rs,33,test,untouched,0,,Rust reference
-engine/origin/tests/fixtures/paged_served_host.rs,96,test,untouched,0,,Rust reference
-engine/origin/tests/fixtures/served_host.rs,128,test,untouched,0,,Rust reference
-engine/origin/tests/fixtures/served_port.rs,69,test,untouched,0,,Rust reference
-engine/origin/tests/origin.rs,710,test,untouched,0,,Rust reference
-engine/origin/tests/origin_answers.rs,976,test,untouched,0,,Rust reference
-engine/origin/tests/origin_arguments.rs,200,test,untouched,0,,Rust reference
-engine/origin/tests/origin_cost.rs,463,test,untouched,0,,Rust reference
-engine/origin/tests/origin_model.rs,1116,test,untouched,0,,Rust reference
-engine/origin/tests/origin_outcomes.rs,1086,test,untouched,0,,Rust reference
-engine/origin/tests/origin_queue.rs,779,test,untouched,0,,Rust reference
-engine/origin/tests/origin_repairs.rs,343,test,untouched,0,,Rust reference
-engine/origin/tests/origin_scenarios.rs,743,test,untouched,0,,Rust reference
-engine/origin/tests/served_forms.rs,409,test,untouched,0,,Rust reference
-engine/origin/tests/served_paging.rs,129,test,untouched,0,,Rust reference
-engine/origin/tests/served_paging/harness.rs,948,test,untouched,0,,Rust reference
-engine/origin/tests/support/mod.rs,482,test,untouched,0,,Rust reference
+engine/origin/src/catalog.rs,213,src,partial,2,catalog.lsrk lib.lsrk,"Digest, collection ID, descriptor layout and order. Rust projects admitted plan metadata and owns static allocation"
+engine/origin/src/development.rs,177,src,partial,2,development.lsrk rows.lsrk,"Host entry scheduling and running-plan window. Rust lends core, values and callbacks"
+engine/origin/src/development_tests.rs,461,test,replayed,2,development.lsrk session.lsrk,"Mixed suite, all cases reached K. See oracle/reach.tsv. No whole-session equivalence claim"
+engine/origin/src/hook.rs,219,src,partial,2,hook.lsrk session.lsrk,"Argument and override searches, debt transitions. Rust owns lowered steps, scopes and marked evaluation"
+engine/origin/src/lib.rs,1465,src,partial,2,lib.lsrk door.lsrk rows.lsrk session.lsrk opening.lsrk,"Ticket log, field/Set index, rows, text runs, window, turn and publication decisions. Rust owns engine, construction, allocation, reply translation and host values"
+engine/origin/src/links.rs,308,src,partial,2,types.lsrk links.lsrk clock.lsrk,"Clock codecs and scans, feature selection and mismatch checks. Rust supplies instructions, decoder, wake query and function pointers"
+engine/origin/src/measure_tests.rs,112,test,replayed,2,rows.lsrk,"Mixed suite, all cases reached K. See oracle/reach.tsv. No whole-session equivalence claim"
+engine/origin/src/paged.rs,515,src,partial,2,paged.lsrk session.lsrk served.lsrk,"Cursor log, page ledger, acknowledgements and counters. Rust owns URL resolution, requests, errors and row payloads"
+engine/origin/src/paged_tests.rs,94,test,replayed,2,paged.lsrk session.lsrk,"Mixed suite, all cases reached K. See oracle/reach.tsv. No whole-session equivalence claim"
+engine/origin/src/reply_tests.rs,406,test,replayed,2,session.lsrk door.lsrk,"Mixed suite, all cases reached K. See oracle/reach.tsv. No whole-session equivalence claim"
+engine/origin/src/served.rs,703,src,partial,2,served.lsrk opening.lsrk,"Ask, cancel, staged and outstanding state, source guards, key and HTTP bounds. Rust owns decoding, conversions, diagnostics and payloads"
+engine/origin/src/served_outcome_tests.rs,895,test,replayed,2,served.lsrk opening.lsrk,"Mixed suite, all cases reached K. See oracle/reach.tsv. No whole-session equivalence claim"
+engine/origin/src/served_tests.rs,421,test,replayed,2,served.lsrk opening.lsrk,"Mixed suite, all cases reached K. See oracle/reach.tsv. No whole-session equivalence claim"
+engine/origin/src/set_places_tests.rs,75,test,replayed,2,lib.lsrk,All four distinct/shared site inputs replayed. Rust negative control unchanged
+engine/origin/src/styled.rs,72,src,complete,3,styled.lsrk opening.lsrk,"All three constructors use K admission, write-site, column, failure and core request sequencing. Rust dispatches the requested borrowed operations"
+engine/origin/src/styled_tests.rs,142,test,replayed,2,styled.lsrk opening.lsrk,"Mixed suite, all cases reached K. See oracle/reach.tsv. No whole-session equivalence claim"
+engine/origin/tests/device_graph.rs,391,test,untouched,0,,Four Cargo manifest and dependency-graph checks never execute origin
+engine/origin/tests/fixtures/flat_served_host.rs,17,test,replayed,2,catalog.lsrk links.lsrk lib.lsrk door.lsrk served.lsrk,"Host or shared helper in nine fixture drives. Mixed output comparison only, no product link-map claim"
+engine/origin/tests/fixtures/hello_session.rs,51,test,untouched,0,,Ran via both Hello drivers. No origin input
+engine/origin/tests/fixtures/hello_session_host.rs,8,test,untouched,0,,Ran pinned Hello plan on Core only
+engine/origin/tests/fixtures/hello_session_reply_seed.rs,8,test,untouched,0,,Ran pinned Hello plan and reply seed on Core only
+engine/origin/tests/fixtures/mapped_served_host.rs,23,test,replayed,2,catalog.lsrk links.lsrk lib.lsrk door.lsrk served.lsrk,"Host or shared helper in nine fixture drives. Mixed output comparison only, no product link-map claim"
+engine/origin/tests/fixtures/notebook_host.rs,120,test,replayed,2,catalog.lsrk links.lsrk lib.lsrk door.lsrk,"Host or shared helper in nine fixture drives. Mixed output comparison only, no product link-map claim"
+engine/origin/tests/fixtures/notebook_memory_styled_host.rs,86,test,untouched,0,,Ran supplemental memory plan on Core only
+engine/origin/tests/fixtures/notebook_origin_host.rs,7,test,replayed,2,catalog.lsrk links.lsrk lib.lsrk door.lsrk,"Host or shared helper in nine fixture drives. Mixed output comparison only, no product link-map claim"
+engine/origin/tests/fixtures/notebook_origin_session.rs,14,test,replayed,2,catalog.lsrk links.lsrk lib.lsrk door.lsrk styled.lsrk,"Host or shared helper in nine fixture drives. Mixed output comparison only, no product link-map claim"
+engine/origin/tests/fixtures/notebook_origin_session_seed.rs,13,test,replayed,2,catalog.lsrk links.lsrk lib.lsrk door.lsrk styled.lsrk,"Host or shared helper in nine fixture drives. Mixed output comparison only, no product link-map claim"
+engine/origin/tests/fixtures/notebook_origin_styled.rs,29,test,replayed,2,catalog.lsrk links.lsrk lib.lsrk door.lsrk styled.lsrk,"Host or shared helper in nine fixture drives. Mixed output comparison only, no product link-map claim"
+engine/origin/tests/fixtures/notebook_origin_styled_host.rs,11,test,replayed,2,catalog.lsrk links.lsrk lib.lsrk door.lsrk styled.lsrk,"Host or shared helper in nine fixture drives. Mixed output comparison only, no product link-map claim"
+engine/origin/tests/fixtures/notebook_origin_styled_seed.rs,11,test,replayed,2,catalog.lsrk links.lsrk lib.lsrk door.lsrk styled.lsrk,"Host or shared helper in nine fixture drives. Mixed output comparison only, no product link-map claim"
+engine/origin/tests/fixtures/notebook_origin_unstyled.rs,26,test,replayed,2,catalog.lsrk links.lsrk lib.lsrk door.lsrk styled.lsrk,"Host or shared helper in nine fixture drives. Mixed output comparison only, no product link-map claim"
+engine/origin/tests/fixtures/notebook_projected_host.rs,6,test,replayed,2,catalog.lsrk links.lsrk lib.lsrk door.lsrk,"Host or shared helper in nine fixture drives. Mixed output comparison only, no product link-map claim"
+engine/origin/tests/fixtures/notebook_registry.rs,5,test,replayed,2,catalog.lsrk links.lsrk lib.lsrk door.lsrk,"Host or shared helper in nine fixture drives. Mixed output comparison only, no product link-map claim"
+engine/origin/tests/fixtures/notebook_surface.rs,33,test,replayed,2,catalog.lsrk links.lsrk lib.lsrk door.lsrk,"Host or shared helper in nine fixture drives. Mixed output comparison only, no product link-map claim"
+engine/origin/tests/fixtures/paged_served_host.rs,96,test,replayed,2,catalog.lsrk links.lsrk lib.lsrk door.lsrk served.lsrk paged.lsrk,"Host or shared helper in nine fixture drives. Mixed output comparison only, no product link-map claim"
+engine/origin/tests/fixtures/served_host.rs,128,test,replayed,2,catalog.lsrk links.lsrk lib.lsrk door.lsrk served.lsrk,"Host or shared helper in nine fixture drives. Mixed output comparison only, no product link-map claim"
+engine/origin/tests/fixtures/served_port.rs,69,test,replayed,2,catalog.lsrk links.lsrk lib.lsrk door.lsrk served.lsrk,"Host or shared helper in nine fixture drives. Mixed output comparison only, no product link-map claim"
+engine/origin/tests/origin.rs,710,test,partial,2,lib.lsrk links.lsrk door.lsrk,11/12 reached K. Ordinary Core rejects an envelope before origin (mixed adapter)
+engine/origin/tests/origin_answers.rs,976,test,partial,2,lib.lsrk links.lsrk door.lsrk,16/18 reached K. Malformed marker and truncated projected envelope fail during dependency decoding (mixed adapter)
+engine/origin/tests/origin_arguments.rs,200,test,replayed,2,lib.lsrk links.lsrk door.lsrk,"Mixed suite, all cases reached K. See oracle/reach.tsv. No whole-session equivalence claim"
+engine/origin/tests/origin_cost.rs,463,test,replayed,2,lib.lsrk links.lsrk door.lsrk,"Mixed suite, all cases reached K. See oracle/reach.tsv. No whole-session equivalence claim"
+engine/origin/tests/origin_model.rs,1116,test,replayed,2,lib.lsrk links.lsrk door.lsrk,"Mixed suite, all cases reached K. See oracle/reach.tsv. No whole-session equivalence claim"
+engine/origin/tests/origin_outcomes.rs,1086,test,partial,2,lib.lsrk links.lsrk door.lsrk,23/24 reached K. Invalid scalar Put fails during dependency decoding (mixed adapter)
+engine/origin/tests/origin_queue.rs,779,test,replayed,2,lib.lsrk links.lsrk door.lsrk,"Mixed suite, all cases reached K. See oracle/reach.tsv. No whole-session equivalence claim"
+engine/origin/tests/origin_repairs.rs,343,test,replayed,2,lib.lsrk links.lsrk door.lsrk,"Mixed suite, all cases reached K. See oracle/reach.tsv. No whole-session equivalence claim"
+engine/origin/tests/origin_scenarios.rs,743,test,replayed,2,lib.lsrk links.lsrk door.lsrk,"Mixed suite, all cases reached K. See oracle/reach.tsv. No whole-session equivalence claim"
+engine/origin/tests/served_forms.rs,409,test,replayed,2,lib.lsrk links.lsrk door.lsrk served.lsrk paged.lsrk,"Mixed suite, all cases reached K. See oracle/reach.tsv. No whole-session equivalence claim"
+engine/origin/tests/served_paging.rs,129,test,replayed,2,lib.lsrk links.lsrk door.lsrk served.lsrk paged.lsrk,"Mixed suite, all cases reached K. See oracle/reach.tsv. No whole-session equivalence claim"
+engine/origin/tests/served_paging/harness.rs,948,test,replayed,2,lib.lsrk links.lsrk door.lsrk served.lsrk paged.lsrk,Shared input harness for the 13 served paging cases
+engine/origin/tests/support/mod.rs,482,test,replayed,2,lib.lsrk links.lsrk door.lsrk,Shared helpers exercised by mixed origin tests. No standalone cases

@@ -1,0 +1,25 @@
+// Each witness must change if the corresponding binding returns early.
+#[allow(dead_code)]
+mod k { include!(env!("FRAME_ABI")); }
+use k::*;
+fn main() {
+    let mut ids=[9,2,9];
+    let order=gc_frames_order(&mut ids,false).unwrap();
+    assert_eq!((order.count,&ids[..2]), (2,&[2,9][..]));
+    assert!(gc_frames_sparse(false,false,false,false,1,2049).unwrap());
+    assert!(gc_frames_all(false,false,true,false,3,3,false,false,false).unwrap());
+    assert_eq!(gc_frames_charge(u64::MAX-1,2).unwrap(),u64::MAX);
+    assert!(gc_frames_reset_sequence(false,false).unwrap());
+    assert_eq!(gc_frames_turn(true,true,23,24,false).unwrap(),750);
+    assert!(gc_frames_due(1<<32,(1<<32)+1,(1<<32)+1).unwrap());
+    assert_eq!(gc_frames_since(false,91).unwrap(),91);
+    assert_eq!(gc_frames_break_slot(0,1,6,7).unwrap(),1);
+    assert!(gc_frames_full(false,false,false).unwrap());
+    assert!(gc_frames_fault(1<<63,63).unwrap());
+    assert_eq!(gc_sim_seed_present(0,63).unwrap(),1<<63);
+    assert!(gc_frames_retains(true,1,1).unwrap());
+    assert!(gc_frames_conflict(true,true,true,false).unwrap());
+    assert!(gc_frames_release_writer(5,1).unwrap());
+    assert_eq!(gc_frames_delta(0,0,1,0,0,0,false,true).unwrap().action,5);
+    assert_eq!(gc_frames_fold_step(1,0,5).unwrap(),4);
+}

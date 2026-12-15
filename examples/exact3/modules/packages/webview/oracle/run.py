@@ -19,17 +19,17 @@ commands = []
 
 
 def revision(directory, env, pinfile):
+    if os.environ.get(env):
+        return os.environ[env]
     # A packaged binary or source snapshot may omit the Git checkout.
     for parent in (directory, *directory.parents):
         if (parent/'.git').exists():
             return subprocess.check_output(
                 ['git', '-C', directory, 'rev-parse', 'HEAD'], text=True).strip()
-    if os.environ.get(env):
-        return os.environ[env]
     return (Path(os.environ['KPORT'])/pinfile).read_text().strip()
 
 
-report = dict(compiler_pin=revision(Path(laser).parent, 'LASER_PIN', 'compiler-pin'),
+report = dict(compiler_pin=os.environ.get('K_PIN') or revision(Path(laser).parent, 'LASER_PIN', 'compiler-pin'),
               compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
               host=platform.platform(), setup=commands)
 if not only_k:
@@ -97,6 +97,10 @@ if not only_k:
 if not bench:
     vectors = (oracle/'vectors.txt').read_text()
     if not only_k:
+        run('rustc','--edition=2021','-O',oracle/'unicode.rs','-o',d/'unicode')
+        table = run(d/'unicode')
+        assert table == Path('vendor/schema/unicode.lsrk').read_text(), 'Debug ranges disagree with pinned Rust'
+        report['unicode_table_sha256'] = sha(table.encode())
         shutil.copyfile(oracle/'vectors.rs',examples/'vectors.rs')
         (examples/'native_cases').mkdir(exist_ok=True)
         shutil.copyfile(oracle/'native_cases.rs',examples/'native_cases/mod.rs')
@@ -185,9 +189,7 @@ if not bench:
     assert replayed==(oracle/'vectors.txt').read_text()
     three['oracle_rechecked']=two['vectors']
     direct = set(re.findall(r'pub fn (wv_\w+)\(', generated))
-    # CSS validation runs inside wv_style. It is also exported for direct K tests.
-    direct.remove('wv_css')
-    assert entered == direct, (sorted(direct-entered),sorted(entered-direct))
+    assert direct and entered == direct, (sorted(direct-entered),sorted(entered-direct))
     three['native_calls'] = sorted(entered)
     print(len(entered), 'direct WebView bindings exercised', flush=True)
     (crate/'src/k.rs').write_text(generated)

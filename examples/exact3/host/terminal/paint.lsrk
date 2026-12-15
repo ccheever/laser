@@ -1,0 +1,112 @@
+const TERM_COLUMN: f32=8.0
+const TERM_ROW: f32=16.0
+
+// Round halves away from zero before narrowing, without rounding an
+// intermediate sum to f32 just below a half.
+fn term_snap(x: f32) -> i32:
+	let v=f32_to_f64(x)
+	if v<0.0: return f64_to_i32_sat(v-0.5)
+	return f64_to_i32_sat(v+0.5)
+
+@export_abi
+pub fn term_paint_snap_rect(x,y,w,h: f32,edit dst: Slice[i32]) -> bool:
+	if dst.len<4: return false
+	let col: f32=TERM_COLUMN
+	let row: f32=TERM_ROW
+	let x0=term_snap(x/col)
+	let y0=term_snap(y/row)
+	let x1=term_snap((x+w)/col)
+	let y1=term_snap((y+h)/row)
+	dst[0]=x0
+	dst[1]=y0
+	dst[2]=0
+	dst[3]=0
+	if x1>x0: dst[2]=x1-x0
+	if y1>y0: dst[3]=y1-y0
+	return true
+
+// Per stop: row, column, display width, projection (0 original, 1 mask,
+// 2 hard break or final stop, 3 control replacement).
+@export_abi
+pub fn term_paint_field(text: Slice[u8],ends: Slice[u32],widths: Slice[u8],limit: u32,multi,secure: bool,edit cells: Slice[u32]) -> bool:
+	facets fuel
+	if ends.len!=widths.len or cells.len/4<=ends.len: return false
+	if base_validate(text)!=as_u64(text.len): return false
+	var row: u32=0
+	var col: u32=0
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<=start or end>text.len: return false
+		if end<text.len and (text[end]&192)==128: return false
+		var w=as_u32(widths[i])
+		if w==0: w=1
+		if w>2: w=2
+		var tag: u32=0
+		if secure:
+			tag=1
+			w=1
+		else:
+			let g=text.tail(start).take(end-start)
+			let newline=term_equal(a: g,b: b"\x0a") or term_equal(a: g,b: b"\x0d") or term_equal(a: g,b: b"\x0d\x0a")
+			if multi and newline:
+				tag=2
+				w=0
+			else:
+				var j=start
+				while j<end:
+					let s=base_scalar(s: text,at: j)
+					j=as_u32(s>>32)
+					if base_control(as_u32(s)):
+						tag=3
+						w=1
+						break
+		if multi and w>0 and col>0 and col+w>limit:
+			row+=1
+			col=0
+		let p=i*4
+		cells[p]=row
+		cells[p+1]=col
+		cells[p+2]=w
+		cells[p+3]=tag
+		if w==0:
+			row+=1
+			col=0
+		else: col+=w
+		start=end
+	if start!=text.len: return false
+	let p=ends.len*4
+	cells[p]=row
+	cells[p+1]=col
+	cells[p+2]=0
+	cells[p+3]=2
+	return true
+
+// Sorted signed screen stops. Return a one-based index to distinguish
+// a click before the first stop from a stop whose payload is zero.
+@export_abi
+pub fn term_paint_caret(stops: Slice[i32],row,col: i32) -> u32:
+	facets fuel
+	if stops.len%2!=0: return 0xffffffff
+	var lo: u32=0
+	var hi=stops.len/2
+	while lo<hi:
+		let m=lo+(hi-lo)/2
+		let y=stops[m*2]
+		if y<row or (y==row and stops[m*2+1]<=col): lo=m+1
+		else: hi=m
+	return lo
+
+@export_abi
+pub fn term_paint_vertical(stops: Slice[i32],pos: u32,up: bool) -> u32:
+	facets fuel
+	if stops.len%2!=0 or pos>=stops.len/2: return 0xffffffff
+	let y=stops[pos*2]
+	var target=y
+	if up:
+		if y>0: target=y-1
+	else:
+		if y<stops[stops.len-2]: target=y+1
+	let index=term_paint_caret(stops:,row: target,col: stops[pos*2+1])
+	if index==0: return 0xffffffff
+	return index-1

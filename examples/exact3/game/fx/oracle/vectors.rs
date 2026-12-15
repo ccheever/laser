@@ -1,4 +1,5 @@
 mod state;
+mod wide;
 use exact_game_fx::*;
 mod content;
 #[path = "adapter/fields.rs"]
@@ -10,6 +11,8 @@ fn main() {
     scalar();
     content::cases();
     state::histories();
+    std::fs::write("wide.bin", wide::cases()).unwrap();
+    std::fs::write("regions.bin", wide::regions()).unwrap();
     state::particles();
     state::boundary();
     let mut dst = io::BufWriter::new(io::stdout().lock());
@@ -176,7 +179,11 @@ fn scalar() {
     ] {
         for short in [false, true] {
             let (out, n) = exact_game_fx::minify::compact::<256>(src, short);
-            cases.extend([src.len() as u8, n as u8, short as u8]);
+            cases.extend([
+                u8::try_from(src.len()).unwrap(),
+                u8::try_from(n).unwrap(),
+                short as u8,
+            ]);
             cases.extend(src.as_bytes());
             cases.extend(out);
         }

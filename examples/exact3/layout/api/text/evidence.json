@@ -1,9 +1,11 @@
 {
-  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "passed": true,
-  "joined_sha256": "7f35c4e965d2a4b3a331ae3ae108935892ff36ebc00cba2fc7328acaca70bfd9",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "laser_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "joined_sha256": "51581cdf827c181bbf48f15a47b02cb38b41b12ac1ad60a5d626d2e0e0f0148f",
   "rung1": {
     "commands": [
       "laser verify text.lsrk --target={native64,wasm32} --lean --json",
@@ -11,14 +13,14 @@
       "laser build text.lsrk --release --lean --target=wasm32 -o text.wasm"
     ],
     "native64": {
-      "approved": 903,
-      "total": 1732,
-      "residual": 829
+      "approved": 1131,
+      "total": 2089,
+      "residual": 958
     },
     "wasm32": {
-      "approved": 903,
-      "total": 1732,
-      "residual": 829
+      "approved": 1131,
+      "total": 2089,
+      "residual": 958
     }
   },
   "rung2": {
@@ -27,12 +29,13 @@
       "rustc -Copt-level=3 --extern exact_layout=<rlib> oracle/check.rs -o make && ./make",
       "laser test replay.lsrk --json",
       "laser test mutation.lsrk",
+      "oracle/witness.py replays the kmutate survivors on Wasm",
       "node oracle/wasm.mjs text.wasm",
-      "laser test replay.lsrk --json (text joined with graph/SOURCES)"
+      "laser test replay.lsrk --json (text with lengths, lists, tree and graph)"
     ],
     "cases": 498,
     "test": {
-      "passed": 542,
+      "passed": 558,
       "failed": 0,
       "arms": [
         "native-o3",
@@ -293,6 +296,7 @@
       }
     ],
     "mutations_rejected": 50,
+    "witnesses_rejected": 41,
     "wasm_vectors": 498,
     "vectors_sha256": "3a015a354f0fa1d56ce2ae48d15a654c1aebd62318000805abee4f6d076d3b8d",
     "line_vectors": 35,
@@ -310,6 +314,7 @@
     "commands": [
       "rustc --edition=2024 --crate-type=rlib --crate-name=text_k -Copt-level=3 text.rs -Lnative=. -lstatic=text -o libtext_k.rlib",
       "oracle/adapter/integrate.py runs each listed suite in the stock workspace and in the scratch overlay with --extern=text_k",
+      "rustc --test oracle/refusals.rs against stock and overlay debug libraries",
       "relink oracle/check.rs against the release overlay and compare all public vectors"
     ],
     "suites": {
@@ -325,6 +330,8 @@
         "failed": 0,
         "ignored": 0
       },
+      "stock_refusals": 3,
+      "adapted_refusals": 4,
       "adapted_vectors": 498
     },
     "scope": "K line and shaping bodies at runtime. Stock graph, external trait dispatch and Rust API representations remain in the overlay."

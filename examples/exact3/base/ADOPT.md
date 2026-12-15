@@ -1,10 +1,42 @@
-# Moving a lane to base 005
+# Moving a lane to base 006
 
-Use the [snapshot index](snapshot/005/INDEX.md) for imports and hashes.
-Copy each dependency unchanged into vendor/base/ and record 005.
-All 51 signatures from 004 remain in their original files. See the
-[consumer](oracle/imports.lsrk) for the 71 sibling exports. Compile the
-two pointer-sized entries separately with an explicit target.
+Copy each dependency unchanged from [006](snapshot/006/INDEX.md)
+into vendor/base/ and record the number. All 152 signatures from 005
+remain. The new calls are base_hex4_strict and base_toml_sorted.
+See [the import test](oracle/imports.lsrk) for the 72 sibling exports.
+The two pointer-sized functions have separate target-width tests.
+
+## Changes since 005
+
+* **JSON writers.** Replace json.lsrk, pull.lsrk, ignore.lsrk and
+  radix.lsrk together when vendoring the entire reader. Keep fields,
+  number and text alongside the writer. Object ordering uses the same
+  tape and now merges decoded key runs. Compact and pretty writers
+  keep the last value of a duplicate key even across escape spellings.
+* **Typed JSON.** Remove a preliminary base_accept or base_json pass.
+  On key event 5 dispatch known fields to the appropriate visitor and
+  unknown values directly to base_skip_field. Pass caller scratch as
+  long as the remaining input, or retry on -1. Do not allocate a fixed
+  127 or 128 bytes. A Value walk can reject an unknown field that a
+  derive accepts. See [the executable fixture](oracle/typed.lsrk).
+  Review the local depth checks in filesystem/json.lsrk and
+  grants/json.lsrk where they apply to discarded fields.
+* **Hex.** base_hex4 now accepts a leading plus in a four-byte field.
+  base_unhex accepts a plus at the start of each two-byte pair.
+  For escapes, identifiers and fixed digit protocols use
+  base_hex4_strict or check every byte with base_nibble before unhex.
+  For example, +000 is valid for the radix reader and invalid for JSON.
+  Avoid pairing 006 radix with earlier JSON code.
+* **TOML.** Use the reader and position files under snapshot/006/toml.
+  The snapshot reader indexes sibling keys during parsing, then publishes
+  document order with base_toml or decoded UTF-8 order with
+  base_toml_sorted. Use sorted iteration for Rust's default BTreeMap.
+  Arrays stay in source order. Walk sibling links once for iteration.
+  Repeated calls to base_toml_get still scan the published siblings.
+* **Digest and number.** Public contracts remain unchanged. Refresh the
+  whole digest file when joining sources so the final length helpers
+  travel with the compressors. An exact-length destination is sufficient
+  for base_digits and base_display.
 
 [File inventory at e1c90be60](ADOPT-005.tsv) lists candidate paths
 relative to examples/exact3 and the first matching line. A file can
@@ -48,7 +80,7 @@ does not observe the changed mappings.
 ## Math and TOML
 
 For the following candidates copy the twelve K files and license in
-[libm](snapshot/005/libm/). Join the K files once in lexical order.
+[libm](snapshot/006/libm/). Join the K files once in lexical order.
 Use [the operation table](libm/README.md) to choose raw u32 binary32
 or u64 binary64 arguments and results. The f suffix selects binary32.
 Compare libm and platform methods separately, including signed zero,
@@ -74,10 +106,9 @@ The `root` rows also include plain hardware square roots. Avoid
 substituting hypot for a multiply, add and square root sequence without
 a paired comparison.
 
-For TOML copy reader and position from [toml](snapshot/005/toml/) with
-005 text, number and fields. Use base_toml, base_toml_get and
-base_toml_position. See [the event contract](toml/README.md). This
-combination passed the [005 replay](snapshot/005/toml/replay.json).
+For TOML copy reader and position from [006](snapshot/006/toml/) with
+006 text, number and fields. The [event layout](toml/README.md) applies
+to both publication modes. See the [006 check](snapshot/006/toml/evidence.json).
 Keep type-specific interpretation and schema errors in the caller.
 
 ## Order and lookup
@@ -154,13 +185,13 @@ Calls below use borrowed slices. `s`, `a`, `b`, `needle`, `data` and `dst` are b
 ```text
 base_nibble(as_u32(c))
 base_hex_digit(n: digit, upper: false)
-base_hex4(s: s, at: at)
+base_hex4_strict(s: s, at: at)
 base_hex(s: s, edit dst: dst)
 base_unhex(s: s, edit dst: dst)
 base_padded(x: x, hex: true, upper: false, width: 16, at: at, edit dst: dst)
 ```
 
-radix and codec. Translate invalid 16 or 65536 to the local sentinel. hex4 reads a code unit, so keep surrogate pairing. For gd_hex16 and sv_hex64 the last call returns the new end. For rtDigit use upper true. Preserve exact 32/64 lengths and validate or stage before publishing op_from_hex. Keep UUID separators, CSS shorthand, case restrictions and delivery’s 128-bit accumulation.
+radix and codec. Translate invalid 16 or 65536 to the local sentinel. Use hex4_strict for a four-digit code unit and keep surrogate pairing. For gd_hex16 and sv_hex64 the last call returns the new end. For rtDigit use upper true. Preserve exact 32/64 lengths and validate or stage before publishing op_from_hex. Keep UUID separators, CSS shorthand, case restrictions and delivery’s 128-bit accumulation.
 
 ## [Byte order and substring search](DUPLICATES.md#family-2)
 

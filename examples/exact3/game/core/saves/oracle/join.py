@@ -1,0 +1,15 @@
+from pathlib import Path
+import os
+import sys
+
+here = Path.cwd()
+core = Path(os.environ.get("SAVES_CORE", here.parent))
+with Path(sys.argv[1]).open('w') as dst:
+    # Tree owns the shared map in the aggregate build.
+    for root, manifest in [(core, 'base/join'), (core, 'base/data.join'), (core / 'events', 'join'), (here, 'join')]:
+        if root == here:
+            for part in ('tree/index_types.lsrk', 'tree/vendor/game/data/index.lsrk'):
+                print((core / part).read_text().rstrip(), file=dst)
+        for part in (root / manifest).read_text().splitlines():
+            if part and not part.startswith('#'):
+                print((root / part).read_text().rstrip(), file=dst)

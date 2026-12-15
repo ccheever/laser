@@ -107,19 +107,3 @@ pub fn segments(s: &str) -> Vec<(u8, String, String)> {
     }
     v
 }
-pub fn links(s: &str) -> Vec<(String, String)> {
-    let mut d = dispatch(7, s);
-    let mut v = vec![];
-    while !d.end() {
-        let text = d.text();
-        for _ in 0..8 {
-            d.n();
-        }
-        let href = d.text();
-        d.n();
-        d.n();
-        assert!(d.end());
-        v.push((text, href))
-    }
-    v
-}

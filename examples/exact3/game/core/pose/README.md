@@ -57,7 +57,8 @@ uses the coordinator pin files or the source checkouts.
   tests with the original and runs the ignored release timing case. One
   diagnostic fails in both. See [research](research.md). The last step
   writes a new evidence.json alongside logs in the first printed scratch
-  directory. The [committed receipt](evidence.json) is a snapshot. [samples.hex](oracle/samples.hex) retains representative
+  directory. With two Cargo jobs the runner overlaps the two scratch
+  builds in separate target directories. The [committed receipt](evidence.json) is a snapshot. [samples.hex](oracle/samples.hex) retains representative
   rows as stream name, zero-based row index and little-endian bytes.
 * `./check.sh bench` prints 11 pairs of elapsed nanoseconds and process
   peak KiB for 505,000 admissions using the time executable on PATH
@@ -77,6 +78,6 @@ while IFS= read -r file; do
 done < join
 ```
 
-The oracle has 1,366 lines of harness code and 499 lines of adapter code
+The oracle has 1,374 lines of harness code and 499 lines of adapter code
 under oracle/adapter. Counts exclude vectors, generated bindings, the
 top-level runner and all production code. Neither counts as ported Rust.

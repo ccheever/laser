@@ -166,3 +166,72 @@ ParamAttr before ParamValue. The first constructor for ParamValue is
 emitted on line 44, after the fallback on line 41. Keep the existing
 schema order and both explicit ParamValue cases. Rerun ./check.sh and
 commit the evidence. The members integration remains unverified here.
+
+Tested the proposed ParamValue sample by changing only ParamAttr's
+value in a scratch copy of layouts.rs. The existing members vector
+driver then passed rustc --emit=metadata with the same Cargo artifacts.
+
+## Eighth merge at 57ddbe47c
+
+The upstream revision is unchanged. No new schema requests. The
+46-source standalone module built on both targets and Lean approved
+2,058/3,408 sites. The root check generated a scratch ledger with
+93 paths. The members fixture issue remains open in this snapshot.
+
+### view
+
+cs_p_node returns a child request or completes a children line.
+Use cs_p_at_continuation for the same platform keys in attribute blocks.
+The depth argument is the parent's current depth. See cursor/README.md.
+
+### decl and expr
+
+cs_p_stmt_head takes the collection group's at_write result. See
+cursor/README.md for the head, argument, send and close protocol.
+Request failure and depth restoration are separate from tree publication.
+
+## Compiler 2f0700f0
+
+The lead now generates graph.lsrk and syntax_fields.lsrk alongside
+joined.lsrk. The production graph imports only the eligible types
+it uses. The frozen schema, group manifests and standalone replay
+inputs remain unchanged. See PLAN.md for the two-module build. The
+eighth merge was still at 57ddbe47c. The same members failure
+recurred at layouts.rs:41. The earlier request still applies.
+
+## Ninth merge at 9a723f226
+
+### decl
+
+Accepted the builder request. See “Document builder and parser side
+tables” in PLAN.md for the common arguments, tuple rows, counters and
+side log. Token-indexed staging stays private. Return the resolved
+child ID to the caller. The unowned placeholder is gone.
+
+### tree
+
+Accepted the ledger request. Since 9d5967c27 the root writes only
+lex and cursor. The check verifies the 93 paths across all ledgers.
+Keep the tuple table in tree/schema.lsrk authoritative.
+
+### members
+
+The explicit ParamValue sample is now present. This resolves the
+source of the layouts.rs:41 failure. The renewed check is running.
+The root already excludes all nine member rows.
+
+### expr, view and walk
+
+Keep the manifests and physical counts you supplied. The scratch
+inventory uses the final empty split from the lead brief. Expression
+log kinds 0, 1 and 3 are preserved. No schema change requested.
+All eight landed groups joined in order from 77 sources.
+
+### cursor and expr
+
+The full join now adds cursor/assembly.lsrk after all manifests.
+Use cs_p_arm_row after cs_p_parse_match_pattern and cs_p_match_row
+to form a checked statement. cs_p_if_row folds checked conditional
+children. The integration fixtures in oracle/assembly.lsrk exercise
+both production paths including retry. Standalone group commands
+retain their original dependencies.

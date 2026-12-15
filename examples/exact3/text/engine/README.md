@@ -16,16 +16,25 @@ Only the owner holds durable references. There are no process globals.
 
 ## Integrated scope
 
-K handles both Unicode scans, selected work-list operations and the
-flow group's run splitting, UTF-16 mapping, whitespace transformations,
-cell predicates, style and byte lookup, and cell publication. See [root evidence](evidence.json) and
-[flow evidence](flow/evidence.json). The Rust adapter still maintains
-public typed views and generic payloads. The [group table](GROUPS.tsv)
-records the lead’s additional assignments. Each stage in the group
-oracles lists the Rust functions it replaces. The combined check runs
-each delivered check in a scratch copy and compiles the declared K
-modules together. A group keeps its own coverage and test evidence.
-The unguarded 16-byte regression test now passes on 378c10b8.
+All nine [groups](GROUPS.tsv) have implementations and checks.
+The [root check](check.sh) runs each group in a separate copy,
+links the K modules and stages the integrated Rust callers. The
+per-group coverage tables name the behavior exercised at each rung.
+The planned interface below is wider than the current bindings.
+See each group's oracle/native.txt for the measured engine exports.
+Native owners are built separately.
+
+| Group | Work in K | Rust still needed |
+|---|---|---|
+| Core | Grapheme and line scans, pause, publication, work and page decisions | Module root, typed queues, future polling and projection to public vectors |
+| Flow | Run splitting, whitespace, UTF-16 and byte indexes, cell and side-table construction | Typed payloads and borrowed views |
+| Bidi | Explicit embedding, sequence rules, level and visual operations, CSS break decisions | Run and isolate indexes, fast path and output vectors |
+| Itemize | Script and shaping decisions | Shaper calls, glyph responses and range storage |
+| Prepare | Paragraph splitting, intrinsic breaks and preparation decisions | Suspended preparation and typed caches |
+| Paint | Piece placement, extents, end scans and cluster sums | Emission, shape replies and line construction |
+| Selection | Widths, tab stops, hyphen and balance decisions | Selector, exclusion provider, prefix tables and pending measurements |
+| Walk | Candidate summaries, precision guard and tight-width search | Borrowed visitor, run lookup and measurement callbacks |
+| Edit | Styled splice, admission, offset shifts and convergence bounds | Restart state, rollback, suffix publication and release |
 
 ## Public Rust surface
 
@@ -260,14 +269,27 @@ Rust view and uses the Rust test shapers, closures and fixture providers.
 ## Reproduction
 
 Source the lane environment and run `./check.sh` here. Use `./check.sh bench`
-for paired timings. Set ENGINE_SCRATCH to a new absolute directory
+for paired timings and `./check.sh profile` for the separate whitespace
+allocation comparison. The default check also runs the seeded native
+comparison in [generated.json](generated.json) and the forced early
+returns in [skips.json](skips.json). Run just the generator with
+`./check.sh generated`. The skip check builds its own copy of the
+bindings, finds a test that reaches each entry, then makes that entry
+return an error on the first call. Both the skip marker and a failed
+test are required. Check all three result files after a default run.
+Set ENGINE_SCRATCH to a new absolute directory
 under the lane scratch root for an isolated test run with fresh caches.
 The Cargo workspace in scratch isolates the pinned
 packages and tests. Generated bindings, compiled outputs and caches belong
 there. See [research.md](research.md) for study limits and local helpers.
+The short offer buffer test compares NaN by class. Numerical replay
+compares all other floating results by bits, including signed zero.
 Coverage uses the brief's split-on-newline counts, including the empty final
 segment in each file. The total is 12,687 source lines and 4,280 test lines.
 
+The scan owner binding limits a text loan to i32::MAX bytes. This
+blocks full equivalence with the Rust usize API. See the
+[length reproducer](BLOCKERS.md#native-text-loan-bound).
 K owns the two Unicode scans, admission, token normalization, histories,
 charges and pause and retry. TeScanOwner admits the same immutable text
 loan on every poll. Mode 1 produces grapheme offsets, 2 line offsets,
@@ -278,8 +300,8 @@ and the last open token. A failed poll rolls back the cursor, work charge
 and new rows. Only a finished job allows readout. K releases its native
 arena when the session is destroyed or dropped. The adapter converts
 batches of at most 256 words into the final Rust Vec. Portable callers
-supply their own checked destination slices. The separate CSS rules are
-still Rust.
+supply their own checked destination slices. The bidi group supplies the CSS decisions.
+The host still gathers their typed inputs.
 
 TeFlowOwner processes each item loan with its style mode, byte range,
 node identity and tag. The session owns the charged scratch cells,
@@ -319,11 +341,12 @@ Each stateful owner builds in a separate closed unit. The full check records the
 digests, both pins and the tiny-arena regression probe in evidence.json.
 
 Scaffolding counts exclude generated bindings, locks and copied tests.
-The two oracle directories have 1,462 lines of Rust recording and owner
-tests, 539 of Rust timing and allocation measurement, and 621 in the
-Rust adapter. There are 1,617 Python lines, 1,106 K replay and probe
-lines, 38 C header lines and 17 JavaScript lines. The two check scripts
-have 38 lines. Each run records fresh little-endian
+Across the nine oracle directories there are 2,220 lines of Rust
+recording and test code, 683 of timing and memory measurement and
+935 of Rust adapters. The harness has 2,605 lines of Python including
+staging templates, 1,667 of K replay and probes, 96 of native export
+lists, 38 of C headers and 17 of JavaScript. The nine check scripts
+have 146 lines. Each run records fresh little-endian
 vectors in scratch from the pin, with their digests in evidence.json.
 Set EXACT_UCD_DIR only with the complete pinned external data. The check
 verifies its listed digests before running the additional four cases.
