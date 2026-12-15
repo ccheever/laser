@@ -650,3 +650,11 @@ mutations and three native bypass probes. During development the first
 integrated check rejected a change to the number of supplemental Rust
 tests while running. Its evidence was discarded and the check restarted
 from the new Rust fixture.
+
+## Dependency snapshot at aa1a78cb3
+
+The solo flow merge brought the layout API work loan and text selection,
+paint, walk and edit implementations. Their published manifests now join
+the production library. Selection calls base_rem_euclid. The first link
+failed with `AssertionError: ['base_rem_euclid']`. Copying the text
+engine's unchanged snapshot 005 libm/remainder.lsrk resolved it.
