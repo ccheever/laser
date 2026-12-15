@@ -75,3 +75,12 @@ calling cli_development_find with the leaf's final length.
   string bytes on the validated Plan lease. CliSourceUnit now supplies
   the design text and K resolves the ends of own and class origins
   and tag spans. Lowering still lends the recursive origin tags.
+* omitted_sites.rs needs a typed lowering view for ordered node
+  rows, omitted triples and extent keys and values under the sites
+  handle. The local adapter lends those columns from Rust. An
+  app-design ID is needed on the same source generation even when
+  the unit has no home. The local loan passes it separately. The
+  K lookup now handles that case, aliases and absent extents.
+  The actual omission API returns String errors. Its compile errors
+  travel through the enclosing mapped call, never a fabricated
+  CompileError for a provenance refusal.
