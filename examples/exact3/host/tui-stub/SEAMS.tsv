@@ -3,7 +3,7 @@ OwnedText	storage	host/tui-stub/src/bin/exact_tui_build.rs,host/tui-stub/src/bin
 ArtifactBytes	payload	host/tui-stub/src/bin/exact_tui_build.rs,host/tui-stub/src/bin/exact_tui_stub.rs,host/tui-stub/src/dev_driver.rs,host/tui-stub/src/ipc.rs,host/tui-stub/src/kernel_override.rs,host/tui-stub/src/reload.rs,host/tui-stub/src/supervisor.rs,host/tui-stub/src/worker.rs	7775	published
 ReloadDiagnostic	payload	host/tui-stub/src/dev_driver.rs,host/tui-stub/src/ipc.rs,host/tui-stub/src/kernel_override.rs,host/tui-stub/src/reload.rs,host/tui-stub/src/supervisor.rs,host/tui-stub/src/worker.rs	6765	published
 RootFrame	storage	host/tui-stub/src/kernel_override.rs,host/tui-stub/src/reload.rs,host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/helpers.rs,host/tui-stub/src/surface_js.rs,host/tui-stub/src/wire.rs,host/tui-stub/src/worker.rs	6323	published
-KernelMetricsRegistry	map	host/tui-stub/src/dev_driver.rs,host/tui-stub/src/kernel_override.rs,host/tui-stub/src/reload.rs,host/tui-stub/src/worker.rs	4946	open
+KernelMetricsRegistry	map	host/tui-stub/src/dev_driver.rs,host/tui-stub/src/kernel_override.rs,host/tui-stub/src/reload.rs,host/tui-stub/src/worker.rs	4946	published
 WakeCallback	callback	host/tui-stub/src/dev_driver.rs,host/tui-stub/src/kernel_override.rs,host/tui-stub/src/surface_js.rs,host/tui-stub/src/worker.rs	4422	open
 ReloadResult	payload	host/tui-stub/src/dev_driver.rs,host/tui-stub/src/reload.rs,host/tui-stub/src/worker.rs	4053	open
 ReloadStatus	payload	host/tui-stub/src/dev_driver.rs,host/tui-stub/src/reload.rs,host/tui-stub/src/worker.rs	4053	open

@@ -54,3 +54,4 @@ The VM or platform supplies the actual completion.
 | artifact.lsrk | TuiArtifact | tui_artifact_create, tui_artifact_find, tui_artifact_edit | Versioned plan and bytecode spans, presence mask and epoch |
 | reload_diagnostic.lsrk | TuiReloadDiagnosticRow | tui_reload_diagnostic_create, tui_reload_diagnostic_find, tui_reload_diagnostic_edit | TuiDiagnostic |
 | root_frame.lsrk | TuiRootFrameRow | tui_root_frame_create, tui_root_frame_find, tui_root_frame_edit | base, count, cursor, parent, receiver, function, flags |
+| kernel_metrics_registry.lsrk | TuiKernelMetricsRegistryRow | tui_kernel_metrics_registry_create, tui_kernel_metrics_registry_find, tui_kernel_metrics_registry_edit | name, entry, ordinal, readers, retired |

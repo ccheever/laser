@@ -2,3 +2,4 @@ seam	module	record
 ArtifactBytes	artifact	TuiArtifact
 ReloadDiagnostic	reload_diagnostic	TuiReloadDiagnosticRow
 RootFrame	root_frame	TuiRootFrameRow
+KernelMetricsRegistry	kernel_metrics_registry	TuiKernelMetricsRegistryRow
