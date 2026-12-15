@@ -2,6 +2,7 @@
 import capture
 import core
 import integrate
+import lookups
 from replay import tests
 import csv
 import gzip
@@ -195,6 +196,7 @@ def check():
     integrate.suite(work, root, True, run, info)
     integrate.suite(work, root, False, run, info, hourly=True)
     integrate.hourly_errors(work, root, run, info)
+    lookups.check(work, root, run, info)
 
 
 def bench():

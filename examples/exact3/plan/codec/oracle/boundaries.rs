@@ -1,0 +1,120 @@
+use exact_plan::{table_id, Plan, FORMAT_DIGEST, FORMAT_VERSION, MAGIC};
+use std::io::Write;
+
+fn wire(mask: u8, after: &[u8]) -> Vec<u8> {
+    let mut b = Vec::from(&MAGIC[..]);
+    b.extend(FORMAT_VERSION.to_le_bytes());
+    b.extend(FORMAT_DIGEST.to_le_bytes());
+    b.extend(42u64.to_le_bytes());
+    b.extend(0u32.to_le_bytes());
+    b.push(mask);
+    b.extend(after);
+    b
+}
+
+fn save(f: &mut impl Write, mode: u8, bytes: &[u8]) {
+    let result = match mode {
+        0 => Plan::decode(bytes),
+        2 => Plan::decode_admitted::<0>(bytes),
+        3 => Plan::decode_terminal(bytes),
+        11 => Plan::decode_snapshot(bytes, "snapshot"),
+        _ => unreachable!(),
+    };
+    let mask = if mode == 2 { 0 } else { table_id::ALL_MASK };
+    let (encoded, error) = match result {
+        Ok(p) => (p.encode(), String::new()),
+        Err(e) => (vec![], format!("{e:?}")),
+    };
+    f.write_all(&[mode]).unwrap();
+    f.write_all(&mask.to_le_bytes()).unwrap();
+    for data in [bytes, encoded.as_slice(), error.as_bytes()] {
+        f.write_all(&(data.len() as u32).to_le_bytes()).unwrap();
+        f.write_all(data).unwrap();
+    }
+}
+
+fn main() {
+    let mut output = std::fs::File::create("boundaries.bin").unwrap();
+    let mut case = |b: &[u8]| save(&mut output, 0, b);
+    let valid = wire(0, &[0, 0]);
+    case(&valid);
+    for i in 0..16 {
+        let mut b = valid.clone();
+        b[i] ^= 0x80;
+        case(&b);
+    }
+    let mut bad = valid.clone();
+    bad[24] = 1;
+    bad.insert(28, 255);
+    case(&bad);
+    for bit in [1, 2, 4, 32] {
+        case(&wire(bit, &[255; 4]));
+        case(&wire(bit, &[0; 6]));
+    }
+    for bit in [8, 16] {
+        case(&wire(bit, &[0; 4]));
+        case(&wire(bit, &[1, 0, 0, 0, 255]));
+    }
+    case(&wire(128, &[0; 8]));
+    case(&wire(128, &[1, 0, 0, 0, 0, 0, 0, 0, 0, 0]));
+    for pm in [1, 2, 4, 8, 128, 255] {
+        case(&wire(0, &[pm, 0, 0, 0, 0, 0]));
+    }
+    for count in [1, 128, 129, 255] {
+        case(&wire(0, &[0, count]));
+    }
+    for id in [0u8, 59, 60, 127, 128, 255] {
+        for count in [0u32, 1, 0xffffff] {
+            let word = (u32::from(id) << 24) | count;
+            let mut tail = vec![0, 1];
+            tail.extend(word.to_le_bytes());
+            case(&wire(0, &tail));
+        }
+    }
+    let id = table_id::LIST_MAXIMA;
+    let bit = 1u128 << id;
+    let digest = table_id::table_digest(id);
+    for mask in [1u128, 1 << 60, 1 << 63, 1 << 64, 1 << 127, (1 << 127) | 2] {
+        case(&wire(64, &mask.to_le_bytes()));
+    }
+    for n in [0, 1, 128, 129, 255] {
+        let mut tail = bit.to_le_bytes().to_vec();
+        tail.push(n);
+        case(&wire(64, &tail));
+    }
+    for (mask, key) in [(0, id), (1, 0), (bit, id), (bit | 1, id), (bit, 60), (bit, 128)] {
+        let mut tail = mask.to_le_bytes().to_vec();
+        tail.extend([1, key]);
+        tail.extend(digest.to_le_bytes());
+        tail.extend([0, 0]);
+        case(&wire(64, &tail));
+    }
+    for second in [id - 1, id] {
+        let mut tail = bit.to_le_bytes().to_vec();
+        tail.extend([2, id]);
+        tail.extend(digest.to_le_bytes());
+        tail.push(second);
+        tail.extend(digest.to_le_bytes());
+        case(&wire(64, &tail));
+    }
+    // A repeatable set of otherwise valid kernels and identity words.
+    let mut seed = 0x435f_3045_f4b7_9c13u64;
+    for _ in 0..24 {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let p = exact_plan::builder::PlanBuilder::new(seed, seed.rotate_left(15))
+            .finish()
+            .unwrap();
+        case(&p.encode());
+    }
+    save(&mut output, 2, &wire(0, &[0, 1, 1, 0, 0, 0]));
+    save(&mut output, 3, &valid);
+    save(&mut output, 11, &valid);
+    for s in ["snapshot", "other"] {
+        let mut tail = (s.len() as u32).to_le_bytes().to_vec();
+        tail.extend(s.as_bytes());
+        tail.extend([0, 0]);
+        let b = wire(8, &tail);
+        save(&mut output, 0, &b);
+        save(&mut output, 11, &b);
+    }
+}

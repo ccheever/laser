@@ -1,6 +1,18 @@
 const DASH_LIMIT: u32=262144
 const DASH_EXHAUSTED: u32=2
 const DASH_TRANSITIONS: u32=1
+const DASH_INVALID: u32=3
+const DASH_NO_PIECE: u32=4
+
+// The generated Rust session accepts at most i32::MAX words per loan.
+// Check before packing any path, reserving storage or narrowing its count.
+@export_abi
+pub fn dash_fits(n: u64,verbs: bool) -> bool:
+	if verbs: return n<=(2147483647-14)/4
+	return n<=2147483647
+
+fn dash_reply_fits(n: u32) -> bool:
+	return n<=2147483645
 
 fn dash_meter(left: u64) -> DashMeter:
 	return DashMeter(left:,work: 0,visits: 0,remaining: DASH_LIMIT,error: 0)
@@ -36,7 +48,9 @@ fn dash_transition(edit m: DashMeter) -> bool:
 // can be a tail loan from a larger context, so q[13] governs the end.
 fn dash_verb(q: Slice[u64],pos: u32) -> gp_Verb:
 	let i=14+(pos-1)*4
-	return gp_Verb(tag: as_u32(q[i]),a: cp_point(q[i+1]),b: cp_point(q[i+2]),c: cp_point(q[i+3]))
+	var tag: u32=6
+	if q[i]<=5: tag=as_u32(q[i])
+	return gp_Verb(tag:,a: cp_point(q[i+1]),b: cp_point(q[i+2]),c: cp_point(q[i+3]))
 
 fn dash_gap(gaps: Arena[u32],pos: u32) -> f32:
 	return f32_from_bits(gaps.at(pos-1))

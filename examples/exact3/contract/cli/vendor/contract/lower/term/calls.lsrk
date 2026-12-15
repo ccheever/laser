@@ -1,0 +1,212 @@
+// Avoid a libm dependency on wasm. Align absolute mantissas and
+// subtract the largest representable power-of-two multiple each time.
+fn cl_term_rem(x: f64, y: f64) -> f64:
+  facets fuel
+  let xb=f64_to_bits(x)
+  let a=f64_from_bits(xb&0x7fffffffffffffff)
+  let b=f64_from_bits(f64_to_bits(y)&0x7fffffffffffffff)
+  if b==0.0 or a!=a or b!=b or (f64_to_bits(a)>>52)==2047: return f64_from_bits(0x7ff8000000000000)
+  if a<b: return x
+  var unit_value=b
+  var r=a
+  while unit_value<=r*0.5 and unit_value+unit_value<=r:
+    unit_value=unit_value+unit_value
+  while true:
+    if unit_value<=r: r=r-unit_value
+    if unit_value==b: break
+    unit_value=unit_value*0.5
+  return f64_from_bits(f64_to_bits(r)|(xb&0x8000000000000000))
+
+fn cl_term_binary(edit m: Slice[u64], op: u32, a: u32, b: u32) -> u32:
+  let input=cl_term_prefer(a: m[a+4], b: m[b+4])
+  let left=as_u32(m[a])
+  let right=as_u32(m[b])
+  if op==28:
+    let q=cl_term_pair(edit m:, op: 0, a: left, b: right)
+    return cl_term_val(edit m:, size: q, form: 8, x: 0, input:)
+  if m[a+5]==1 and m[b+5]==1:
+    let x=f64_from_bits(m[a+6])
+    let y=f64_from_bits(m[b+6])
+    if op==15: return cl_term_number(edit m:, x: x+y)
+    if op==16: return cl_term_number(edit m:, x: x-y)
+    if op==17: return cl_term_number(edit m:, x: x*y)
+    if op==18: return cl_term_number(edit m:, x: x/y)
+    return cl_term_number(edit m:, x: cl_term_rem(x:, y:))
+  if (op==15 or op==17) and cl_term_nonnegative(m:, v: a) and cl_term_nonnegative(m:, v: b):
+    var op_id: u32=2
+    if op==17: op_id=3
+    let size=cl_term_pair(edit m:, op: op_id, a: left, b: right)
+    return cl_term_val(edit m:, size:, form: 7, x: 0, input:)
+  let influence=cl_term_pair(edit m:, op: 4, a: left, b: right)
+  let size=cl_term_term(edit m:, op: 8, a: influence, b: 0, arg: input)
+  return cl_term_val(edit m:, size:, form: 6, x: 0, input:)
+
+fn cl_term_finite(m: Slice[u64], v: u32) -> bool:
+  return m[v+5]==1 and ((m[v+6]>>52)&2047)!=2047
+
+fn cl_term_slice_size(edit m: Slice[u64], first: u32, second: u32, third: u32) -> u32:
+  var size=as_u32(m[first])
+  var start: f64=0.0
+  if cl_term_finite(m:, v: second): start=cl_term_trunc(f64_from_bits(m[second+6]))
+  let end=cl_term_trunc(f64_from_bits(m[third+6]))
+  if cl_term_finite(m:, v: third) and end>=0.0:
+    var lower: f64=0.0
+    if start>=0.0: lower=start
+    let cap=cl_term_num(edit m:, n: cl_term_unsigned(end-lower))
+    size=cl_term_pair(edit m:, op: 5, a: size, b: cap)
+  else if cl_term_nonnegative(m:, v: third):
+    size=cl_term_pair(edit m:, op: 5, a: size, b: as_u32(m[third]))
+  if start<0.0:
+    let cap=cl_term_num(edit m:, n: cl_term_unsigned(-start))
+    size=cl_term_pair(edit m:, op: 5, a: size, b: cap)
+  return size
+
+fn cl_term_minmax(edit m: Slice[u64], first: u32, second: u32, f: u32, input: u64) -> u32:
+  if m[first+5]==1 and m[second+5]==1:
+    let x=f64_from_bits(m[first+6])
+    let y=f64_from_bits(m[second+6])
+    if x!=x or y!=y: return cl_term_number(edit m:, x: f64_from_bits(0x7ff8000000000000))
+    let less=x<y or (x==y and m[first+6]>=m[second+6])
+    if less==(f==7): return cl_term_number(edit m:, x:)
+    return cl_term_number(edit m:, x: y)
+  let q=cl_term_pair(edit m:, op: f-2, a: as_u32(m[first]), b: as_u32(m[second]))
+  return cl_term_val(edit m:, size: q, form: 6, x: 0, input:)
+
+// f is the Format 7 Stdlib ordinal. Keep the metered-site bit separate
+// from the charge. An empty list still has a metered instruction.
+fn cl_term_call(edit m: Slice[u64], p: Slice[u32], f: u32, args: u32, n: u32) -> ClEvaluation:
+  facets fuel
+  var first=as_u32(m[26])
+  var second=first
+  if n>0: first=as_u32(m[args])
+  if n>1: second=as_u32(m[args+1])
+  var input=CL_TERM_PLAN
+  for i in 0..<n: input=cl_term_prefer(a: input, b: m[as_u32(m[args+i])+4])
+  let kind=cl_term_kind(m:, p:, v: first)
+  let list=m[first+1]==1 or m[first+1]==10 or kind==5
+  let a=as_u32(m[first])
+  let b=as_u32(m[second])
+  let num=f64_from_bits(m[first+6])
+  var steps=CL_TERM_NONE
+  var mask: u64=1
+  var v=as_u32(m[26])
+  if f==57:
+    var count=a
+    if m[first+5]==1 and (not cl_term_finite(m:, v: first) or num<0.0 or cl_term_trunc(num)!=num): count=cl_term_missing(edit m:, x: input)
+    steps=count
+    mask=2
+    let item=cl_term_val(edit m:, size: count, form: 7, x: 0, input:)
+    let size=cl_term_term(edit m:, op: 11, a: count, b: 0, arg: 0)
+    v=cl_term_wrap(edit m:, size:, item:, input:, form: 1)
+  else if f==41:
+    mask=4
+    if m[second+5]==2 and p[cl_term_row(p:, table: 26, i: as_u32(m[second+6]))+1]==0:
+      steps=a
+    else if m[first+5]==2 and m[second+5]==2 and p[cl_term_row(p:, table: 26, i: as_u32(m[first+6]))+1]<p[cl_term_row(p:, table: 26, i: as_u32(m[second+6]))+1]:
+      steps=CL_TERM_ONE
+    else:
+      steps=cl_term_pair(edit m:, op: 0, a:, b: CL_TERM_ONE)
+    let item=cl_term_val(edit m:, size: a, form: 8, x: 0, input:)
+    v=cl_term_wrap(edit m:, size: steps, item:, input:, form: 1)
+  else if f==28:
+    steps=a
+    let item=cl_term_project(edit m:, p:, v: first, index: CL_TERM_NONE)
+    var width=as_u32(m[item])
+    if cl_term_kind(m:, p:, v: item)!=2:
+      let scalar=cl_term_num(edit m:, n: 32)
+      width=cl_term_pair(edit m:, op: 4, a: width, b: scalar)
+    let per=cl_term_pair(edit m:, op: 0, a: width, b:)
+    let size=cl_term_pair(edit m:, op: 1, a:, b: per)
+    v=cl_term_val(edit m:, size:, form: 8, x: 0, input:)
+  else if f==36:
+    let size=cl_term_slice_size(edit m:, first:, second:, third: as_u32(m[args+2]))
+    if list: steps=size
+    v=cl_term_copy(edit m:, v: first, size:)
+    m[v+5]=0
+    m[v+6]=0
+  else if f==39:
+    let size=cl_term_pair(edit m:, op: 0, a:, b:)
+    if list:
+      steps=size
+      let item=cl_term_project(edit m:, p:, v: first, index: CL_TERM_NONE)
+      let more=cl_term_project(edit m:, p:, v: second, index: CL_TERM_NONE)
+      let joined=cl_term_join(edit m:, p:, lhs: item, rhs: more)
+      v=cl_term_wrap(edit m:, size:, item: joined, input:, form: 1)
+    else:
+      v=cl_term_val(edit m:, size:, form: 8, x: 0, input:)
+  else if f==58:
+    mask=8
+    let inner=cl_term_project(edit m:, p:, v: first, index: CL_TERM_NONE)
+    let size=cl_term_pair(edit m:, op: 1, a:, b: as_u32(m[inner]))
+    steps=cl_term_pair(edit m:, op: 0, a:, b: size)
+    let item=cl_term_project(edit m:, p:, v: inner, index: CL_TERM_NONE)
+    v=cl_term_wrap(edit m:, size:, item:, input:, form: 1)
+  else if f==22 or f==40:
+    if list: steps=a
+    if f==40: v=cl_term_val(edit m:, size: a, form: 6, x: 0, input:)
+  else if f==54:
+    steps=a
+    let item=cl_term_project(edit m:, p:, v: first, index: CL_TERM_NONE)
+    let size=cl_term_pair(edit m:, op: 1, a:, b: as_u32(m[item]))
+    v=cl_term_val(edit m:, size:, form: 6, x: 0, input:)
+  else if f==55 or (f==4 and kind==2):
+    v=first
+  else if f==2:
+    v=cl_term_val(edit m:, size: a, form: 7, x: 0, input:)
+  else if f==24 or f==33:
+    let item=cl_term_project(edit m:, p:, v: first, index: CL_TERM_NONE)
+    v=cl_term_option(edit m:, item:)
+  else if f==6 or f==7:
+    v=cl_term_minmax(edit m:, first:, second:, f:, input:)
+  else if f==5 or f==46 or f==47:
+    if m[first+5]==1: v=cl_term_number(edit m:, x: cl_term_round(x: num, op: f))
+    else: v=cl_term_val(edit m:, size: a, form: 6, x: 0, input:)
+  else if f==52 or f==53:
+    v=cl_term_val(edit m:, size: CL_TERM_ONE, form: 6, x: 0, input:)
+  else if f==23:
+    v=cl_term_val(edit m:, size: a, form: 8, x: 0, input:)
+  else if f==15:
+    let size=cl_term_missing(edit m:, x: cl_term_input(tag: 10, id: 0))
+    let item=cl_term_opaque(edit m:, input: cl_term_input(tag: 9, id: 0))
+    v=cl_term_wrap(edit m:, size:, item:, input: cl_term_input(tag: 10, id: 0), form: 1)
+  else if f>=8 and f<=17:
+    v=cl_term_opaque(edit m:, input: cl_term_input(tag: 9, id: 0))
+  else if f==18 or f==19:
+    var key=CL_TERM_NONE
+    if m[second+5]==2: key=as_u32(m[second+6])
+    let source=cl_term_input(tag: f-7, id: key)
+    let size=cl_term_missing(edit m:, x: source)
+    if f==18:
+      let q=cl_term_missing(edit m:, x: source)
+      let item=cl_term_val(edit m:, size: q, form: 8, x: 0, input: source)
+      v=cl_term_wrap(edit m:, size:, item:, input: source, form: 1)
+    else:
+      v=cl_term_val(edit m:, size:, form: 8, x: 0, input: source)
+  else if f==61 or f==0:
+    var source=cl_term_input(tag: 9, id: 0)
+    var form: u32=8
+    if f==0:
+      source=cl_term_input(tag: 13, id: 0)
+      form=6
+    let size=cl_term_missing(edit m:, x: source)
+    v=cl_term_val(edit m:, size:, form:, x: 0, input: source)
+  else if f==31 or f==32 or (f>=42 and f<=44) or f==59:
+    v=cl_term_opaque(edit m:, input: cl_term_input(tag: 14, id: 0))
+  else if f==60:
+    v=cl_term_opaque(edit m:, input: cl_term_input(tag: 15, id: 0))
+  else if f!=3 and f!=34 and f!=35:
+    var form: u32=8
+    if f==26 or f==27 or f==45 or f==48: form=10
+    var influence: u32=0
+    for i in 0..<n:
+      let arg=as_u32(m[args+i])
+      influence=cl_term_pair(edit m:, op: 4, a: influence, b: as_u32(m[arg]))
+    let size=cl_term_term(edit m:, op: 8, a: influence, b: 0, arg: input)
+    v=cl_term_val(edit m:, size:, form:, x: 0, input:)
+  m[43]=0
+  if steps!=CL_TERM_NONE:
+    m[43]=1
+    steps=cl_term_charge(edit m:, q: steps, mask:)
+  else:
+    steps=0
+  return ClEvaluation(value: v, steps:)

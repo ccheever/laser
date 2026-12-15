@@ -298,7 +298,7 @@ fn forma_rwalk(data: Slice[u8], render: bool, answers: Slice[u64], edit work: Sl
 pub fn forma_residual(op: u32, data: Slice[u8], scalar: u64, answers: Slice[u64], edit work: Slice[u64], edit dst: Slice[u8]) -> u32:
 	let bad: u32=0xfffffffe
 	if op==0:
-		if base_validate(data)!=as_u64(data.len) or data.len>0xffffffdd: return bad
+		if base_validate(data)!=as_u64(data.len) or not forma_rfits(data.len): return bad
 		let a=forma_rhead(edit dst:, pos: 0, size: data.len+32, tag: 0, bits: 0)
 		let b=forma_rhead(edit dst:, pos: a, size: data.len+16, tag: 1, bits: FORMA_ONE)
 		return forma_add(edit dst:, pos: b, s: data)
@@ -322,3 +322,7 @@ pub fn forma_residual(op: u32, data: Slice[u8], scalar: u64, answers: Slice[u64]
 	if op<=12: return forma_rsummary(data:, op:, edit work:, edit dst:)
 	if op==14 and scalar!=0: return forma_write(edit dst:, pos: 0, v: 1)
 	return forma_rwalk(data:, render: op==13, answers:, edit work:, edit dst:)
+
+
+fn forma_rfits(n: u32) -> bool:
+	return n<=0xffffffdd

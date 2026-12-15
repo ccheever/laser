@@ -66,9 +66,9 @@ integer as a string and the first mutation selector hit two source sites.
 Both were isolated to scaffolding. The SDK and loan diagnostics are in
 the lane BLOCKERS.md.
 
-## Baseline result
+## Original baseline result
 
-[Raw samples](oracle/bench.csv) give medians of 15,675,542 ns Rust and
+The [first samples](oracle/bench.csv) gave medians of 15,675,542 ns Rust and
 6,742,709 ns K per 10,000 lookups including parsing. The paired median
 ratio was 0.440. For a 99-byte input the allocator saw 27 requests and
 9,663 cumulative bytes from Rust, zero requests from K. The K caller
@@ -79,16 +79,41 @@ With this small document and a shared host there is no adoption claim.
 Sibling lookup scans prior children. Wide tables can take quadratic
 time. No hash table or hidden allocation was introduced.
 
-## Final checks and scope
+## Audit and revised checks
 
-[Evidence](evidence.json) records the build and counts. Lean approved 569
-sites and retained 340 checks on each target. All three public functions
-certified no_alloc. The 188 replay tests comprise 176 document batches,
-11 position checks and one storage contract. The import test runs
-separately. All 37 mutants compiled and failed runtime comparisons.
-The native differential agreed on 1,500,850 documents, including the
-same fixtures and boundaries as the replay. Counts overlap. This samples
-compound errors without proving complete equivalence for arbitrary input.
+The independent audit caught an error in choosing *which* conversion
+failed first. The existing corpus mostly corrupts single tokens. It rarely
+produces two syntactically sound overflows under reverse-sorted keys.
+Before changing K, the new boundaries gave 11 mismatches. The smallest
+was `edge0 got -3 want Err(-8)`. The K replay reported
+`"passed":195,"failed":3`. The cursor now records whether any number
+failed conversion. K marks those leaves and chooses the first one during
+a traversal after syntax, decoding and table checks. Relinking existing
+event rows avoids another caller buffer. The sorted and document-order
+APIs share parsing and capacity rules. The assembly still scans earlier
+siblings and the ordered mode adds an insertion sort. Both incur
+quadratic work on wide tables.
+
+The default mutation sample caught missing tests for a standalone BOM,
+a signed malformed float and both ways of accidentally forcing the sorted
+mode. The four new runtime seeds each fail one test. The position sample
+had no survivors. A hung recovery loop left a native subprocess alive
+under an initial driver-only timeout. The runner now bounds and cleans up
+the subprocesses it starts. I stopped the preliminary run after integration
+and restarted from a clean export with those changes and the additional
+vectors. A separate focused check hit the timeout for both loop faults.
+During development the new Rust harness tried Spanned::map and got
+`E0599: Spanned<...> is not an iterator`. It now uses Spanned::new with
+the original span and owned contents.
+
+[The response](AUDIT-RESPONSE.md) maps each finding to its check.
+[Evidence](evidence.json) records the builds and counts. The replay
+checks 1,356 documents on four builds, with 20 position checks and
+one storage and ordering test. The import test runs separately.
+Native comparison checks both modes on 1,500,972 generated and fixture
+inputs and 1,260 Rust-tree files. Counts overlap with replay.
+These comparisons sample compound errors without proving equivalence
+for arbitrary input.
 
 The registry package lists no integration test target. The scratch overlay
 uses its original eight unit tests and nine doc examples, plus six tests
@@ -104,3 +129,19 @@ The first repository check passed but npm's update notifier contacted its
 registry. The npm debug log recorded `http fetch GET 200 https://registry.npmjs.org/npm 212ms`.
 This was outside the lane's Cargo-only network allowance. Use
 `npm --offline --no-update-notifier run check` for the repository check.
+
+## Rerun on the audit compiler
+
+The [audit samples](oracle/bench-audit.csv) use the same piece-ceiling
+protocol and source-order entry point. Medians after warmup were
+17,120,333 ns in Rust and 7,445,958 ns in K for 10,000 queries. The paired
+median ratio was 0.429. K samples ranged from 6,269,041 to
+11,020,917 ns. The allocator results were unchanged. These timings cover a
+small lookup, with no estimate for iteration across a large sorted table.
+
+Lean approved 586 sites with 375 residual checks per target. Four TOML
+exports certified no_alloc. All 54 named mutations compiled and produced
+runtime failures. The overlay passed one additional regression for
+conversion ordering alongside the 23 original tests. The full check
+passed from a clean export and the committed K replay passed separately
+with RUST_TREE unset.

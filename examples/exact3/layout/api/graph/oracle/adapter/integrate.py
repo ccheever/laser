@@ -1,4 +1,4 @@
-"""Rewrite only the pinned fragment module in a disposable Cargo mirror."""
+"""Use a disposable Cargo mirror for graph and joined peer bindings."""
 import os
 from pathlib import Path
 import re
@@ -30,15 +30,39 @@ def overlay(peers=True):
     s=s.replace("    natural_flags: crate::pages::Pages<(u64, u8)>,","")
     s=re.sub(r"    /// Cached subtree natural-size predicates.*\n","",s)
     s=s.replace(".pending.push_back(", ".graph.push_back(")
-    s=s.replace("s.pending.len()","s.graph.fifo[0] as u32 as usize")
-    s=s.replace("let s = self.store.borrow();\n        let mut counts","let mut s = self.store.borrow_mut();\n        let mut counts")
-    s=s.replace(".map(|(slot, (_, n))| (FragmentId(slot as u32), *n as usize))",".map(|(slot, _)| (FragmentId(slot as u32), 0usize))")
-    s=s.replace("counts.sort();","for (id,n) in &mut counts { *n=s.graph.slot(5,*id) as usize; } counts.sort();")
+    s=method(s,"references",body="""
+        let s=self.store.borrow();
+        let mut pairs=vec![0;s.graph.slots[1] as usize];
+        let n=k::la_fragment_arena_references(&s.graph.slots,&mut pairs).unwrap();
+        assert_eq!(n as usize,pairs.len());
+        let counts=pairs.into_iter().map(|w|(FragmentId((w>>32) as u32),w as u32 as usize)).collect();
+        let mut held=Vec::new();
+        let mut seen=ChunkWalk::default();
+        for (_, (fragment,_)) in s.fragments.iter() {
+            if let Some(inline)=fragment.children.inline_slice() {
+                held.extend(inline.iter().map(|v|v.fragment));
+            } else {
+                for chunk in fragment.children.chunks() {
+                    let (family,slot)=chunk.as_ptr();
+                    if seen.first(family as u64,slot) {
+                        held.extend(chunk.iter().map(|v|v.fragment));
+                    }
+                }
+            }
+        }
+        (counts,held,s.graph.fifo[0] as u32 as usize)
+    """.replace("let (family,slot)=chunk.as_ptr();","let (family,slot)=chunk.as_ptr();" if peers else "let (family,slot)=(chunk.as_ptr() as usize,0u32);"))
     s=method(s,"retain",body='assert_eq!(self.graph.slot(2,id),1,"unknown fragment");')
     s=method(s,"release_space",body="""
         self.graph.reserve(2);
         let (e,b)=self.spaces.release_edges(id);
         assert_eq!(k::la_graph_queue(&mut self.graph.fifo,4,opt(e.map(|x|x.0)),opt(b.map(|x|x.0)),0).unwrap(),1);
+    """)
+    s=method(s,"release_lines",body="""
+        self.graph.reserve(1);
+        let cursor=self.lines.as_mut().unwrap().release(id.0)
+            .map(|steps|self.graph.bind(Release::Items(steps)));
+        assert!(k::la_graph_retire_lines(&mut self.graph.fifo,opt(cursor)).unwrap());
     """)
     s=method(s,"overflow_for_parent",body="overflow(self,style)")
     s=method(s,"normalize_for",body="normalize(*self,solver,deps,hints,style,has_leaf)")
@@ -71,6 +95,26 @@ def overlay(peers=True):
         let mut dst=[0];
     """
     bodies={
+        "poll_lines":"""
+            let session=Rc::as_ptr(&self.store) as usize as u64;
+            let same=lookup.began_in(&self.store);
+            let mut store=self.store.borrow_mut();
+            store.graph.reserve(1);
+            let ready=k::la_graph_poll_ready(session,same,&store.graph.fifo).unwrap();
+            debug_assert!(ready,"a lookup of lines polled in another arena than it began in");
+            if !ready { return None }
+            let answer=store.lines.get_or_insert_with(||Box::<crate::lines::InternedLines>::default()).poll(lookup,budget);
+            let offered=answer.and_then(|_|lookup.take_records());
+            let n=offered.as_ref().map_or(0, |v| v.len() as u32);
+            let cursor=offered.as_ref().map(|_|store.graph.handle());
+            let g=&mut store.graph;
+            let prior=g.fifo[0];
+            let reply=k::la_graph_poll_done(session,opt(answer.map(|v|v.0)),opt(cursor),n,&mut g.fifo).unwrap();
+            if g.fifo[0]!=prior {
+                g.payloads.insert(cursor.unwrap(),Release::Items(Box::new(offered.unwrap().into_iter())));
+            }
+            (reply>>32!=0).then_some(LinesId(reply as u32))
+        """,
         "own":"""if chunk.retain(&self.store) {
             let ids:Vec<_>=chunk.iter().map(|c|c.fragment.0).collect();
             let mut s=self.store.borrow_mut();
@@ -83,8 +127,8 @@ def overlay(peers=True):
         "retire_column_record":"""let mut s=self.store.borrow_mut();
             s.graph.retire_column(&self.store) || s.lanes.as_mut().is_some_and(|table|table.pop_one())""",
         "evict_column_records":"""self.evict_lanes_records(&keep);
-            let keys:Vec<_>=self.store.borrow().graph.records.values().map(|r|r.node).collect();
-            for node in keys {if !keep(node){assert!(self.set_column_record(node,None));}}""",
+            let gone:Vec<_>=self.store.borrow().graph.containers().into_iter().filter(|&node|!keep(node)).collect();
+            for node in gone {assert!(self.set_column_record(node,None));}""",
         "insert":acquire+"s.acquire(f.key.0,false,Some(&f)); s.publish(f,0)",
         "insert_in_space":acquire+stamp+"f.key=(space_id,epoch); s.acquire(space_id,true,Some(&f)); s.publish(f,1)",
         "insert_leaf_in_space":"let mut s=self.store.borrow_mut();"+stamp+"""
@@ -117,6 +161,12 @@ def overlay(peers=True):
     }
     for name,body in bodies.items():
         s=method(s,name,body=body,start=s.index("impl FragmentArena {"))
+    s=method(s,"observation",body="""let cache=self.get(node)?;
+        if !cache.observe(*node,0) {return None} cache.observed.as_deref()""")
+    s=method(s,"observation_mut",body="""let cache=self.get_mut(node)?;
+        if !cache.observe(*node,1) {return None} cache.observed.as_deref_mut()""")
+    s=method(s,"take_observation",body="""let cache=self.get_mut(node)?;
+        if !cache.observe(*node,2) {return None} cache.observed.take()""")
     s=s.replace("let frag = &store.fragments", "store.graph.copy(id); let frag = &store.fragments")
     s=s.replace("let fa = &store.fragments","store.graph.copy(a); store.graph.copy(b); let fa = &store.fragments")
     s=method(s,"get",body="""let s=self.store.borrow();
@@ -159,6 +209,10 @@ def integrate(small=False):
         assert counts and all(c[1:]==("0","0") for c in counts)
         results.append(dict(command=" ".join(cmd),passed=sum(int(c[0]) for c in counts)))
         print(results[-1])
+    from adapter.peers import fixtures
+    joined=fixtures(work,env,OUT)
+    results.append(dict(command="rustc --test layout/api/tests/{publication,reuse}.rs with the joined tree fixture binding",passed=sum(joined.values()),files=joined))
+    print(results[-1])
     return results
 
 if __name__=="__main__":

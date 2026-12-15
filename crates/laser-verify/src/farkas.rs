@@ -15,11 +15,16 @@ use std::collections::BTreeMap;
 pub struct LinIneq {
     pub coeffs: BTreeMap<usize, i128>,
     pub rhs: i128,
+    // @ref LLP 0041#counted-loop-expressions — Lean drops a hypothesis
+    // on any occurrence of the assigned variable, even when its terms
+    // sum to zero. Keep these out of the solver's coefficient map.
+    pub(crate) cancelled: Box<[usize]>,
 }
 
 impl LinIneq {
     pub fn from_terms(terms: impl IntoIterator<Item = (usize, i128)>, rhs: i128) -> Self {
         let mut coeffs = BTreeMap::new();
+        let mut cancelled = Vec::new();
         for (v, c) in terms {
             if c == 0 {
                 continue;
@@ -28,9 +33,15 @@ impl LinIneq {
             *e += c;
             if *e == 0 {
                 coeffs.remove(&v);
+                cancelled.push(v);
             }
         }
-        Self { coeffs, rhs }
+        if !cancelled.is_empty() {
+            cancelled.sort_unstable();
+            cancelled.dedup();
+            cancelled.retain(|v| !coeffs.contains_key(v));
+        }
+        Self { coeffs, rhs, cancelled: cancelled.into_boxed_slice() }
     }
 }
 
@@ -172,6 +183,8 @@ fn add_ineq(a: &LinIneq, b: &LinIneq) -> LinIneq {
     LinIneq {
         coeffs,
         rhs: a.rhs.saturating_add(b.rhs),
+        // An internal solver candidate is never a replay hypothesis.
+        cancelled: Box::default(),
     }
 }
 

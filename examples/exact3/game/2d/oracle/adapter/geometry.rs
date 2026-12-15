@@ -1,4 +1,4 @@
-pub(super) fn geometry(kind: ShapeKind) -> (u32, [f32; 4], [f32; 4]) {
+fn shape_kind(kind: ShapeKind) -> [u32; 5] {
     let (tag, args) = match kind {
         ShapeKind::Circle { radius: r } => (KIND_CIRCLE, [r, 0., 0., 0.]),
         ShapeKind::Ring {
@@ -15,6 +15,12 @@ pub(super) fn geometry(kind: ShapeKind) -> (u32, [f32; 4], [f32; 4]) {
         ShapeKind::Line { to, width } => (KIND_LINE, [to.x, to.y, width, 0.]),
         ShapeKind::Capsule { to, radius } => (KIND_CAPSULE, [to.x, to.y, radius, 0.]),
     };
+    let [a, b, c, d] = args.map(f32::to_bits);
+    [tag, a, b, c, d]
+}
+pub(super) fn geometry(kind: ShapeKind) -> (u32, [f32; 4], [f32; 4]) {
+    let [tag, x, y, z, w] = shape_kind(kind);
+    let args = [x, y, z, w].map(f32::from_bits);
     let [a, b, c, d] = args;
     let mut bits = [0; 8];
     match crate::g2::g2_geometry(

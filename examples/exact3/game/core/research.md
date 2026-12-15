@@ -477,3 +477,42 @@ targeted changes refused. The focused runtime adapter passed 18 paged
 and scratch tests (one ignore), 21 content tests and three seeded cases.
 Lean approved 670/1,229 sites for the World library on both targets.
 The complete crate and Drift run remains pending.
+
+## Merge 57ddbe47c
+
+[observed] The lead launched a clean 118-source check on 378c10b8.
+The native import experiment still accepts 17 of 49 shared records.
+The production verification stopped at tree/batch.lsrk:114:4 with
+LSR0105, expected u64 and found GcPoseCount. The generated offset moved
+to line 11624. The prelude and two new sequence sources introduce
+no duplicate declarations. The independent checks still run after
+this failure. The seven-group combined receipt remains historical.
+
+[observed] The new Pages receipt withdraws eleven rung 3 claims. Its
+development suite reports Bun 1.4.2 below 1.4.5 in the registration
+test. Release reports zero copies against 16 at cow_paging_020.rs:101
+on the integrated build, also reproduced on stock Rust by Pages.
+These results lower the aggregate to 39 highest-rung-3 rows.
+
+[observed] The test-only [owned row model](world/owned.lsrk) matched
+372 events on the 378c10b8 compiler. All three native tests passed,
+the Wasm loop matched, and 19 targeted edits failed. The Rust observer
+retains a pointer comparison as a boolean while both rows are live.
+The replay compares row locations after detach and accounts for every
+cloned or inserted value through either explicit removal or final
+release. This bounded case uses 4 KiB of payload pages and 36 bytes
+of metadata. Allocation behavior for longer strings, unbounded stores
+and general Rust destructors is outside the experiment. No production
+join changes. The miri.rs row stays partial.
+
+[observed] The new [scratch proof driver](world/proof.lsrk) takes
+six u64 words and requests each action from the caller. Rust keeps
+the histories, callback bodies and unwind guards. K now controls the
+order of capture, reset, stepping and hashing, the first divergent
+tick and the release of both shadows. The fixed trace is 509 events
+across 14 proof calls, including two empty calls and seven mismatches.
+Both three-arm tests and the Wasm replay passed. Twenty-one targeted
+mutations failed tests. The integrated adapter passed 19 focused
+tests, one ignored. This is a new round trip for each operation and a
+48-byte control loan. Its cost has not been measured. The full World
+receipt predates this change.

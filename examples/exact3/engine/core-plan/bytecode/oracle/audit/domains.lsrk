@@ -1,0 +1,153 @@
+// Vary the same slot writer without changing the declaration. An
+// invalid jump, store target or return rejects the entire toggle.
+@export_abi
+pub fn test_cp_bytecode_toggle_edges() -> bool:
+	var p: FixedArray[u32, 76]=fixed_new()
+	var dst: FixedArray[u64, 8]=fixed_new()
+	var s: FixedArray[u8, 37]=fixed_new()
+	p[2]=64
+	p[3]=70
+	p[33]=CP_BC_NONE
+	p[34]=CP_BC_NONE
+	p[66]=CP_BC_NONE
+	p[70]=2
+	s[0]=6
+	s[5]=2
+	s[10]=21
+	s[11]=30
+	s[12]=26
+	s[16]=2
+	s[21]=29
+	s[22]=31
+	s[26]=2
+	s[31]=34
+	s[36]=40
+	if not cp_bytecode_toggle(p: p.as_slice(), text: b"", pool: b"", s: s.as_slice(), slot: 0, edit dst: dst.as_mut_slice()): return false
+	dst[0]=0
+	s[32]=1
+	if cp_bytecode_toggle(p: p.as_slice(), text: b"", pool: b"", s: s.as_slice(), slot: 0, edit dst: dst.as_mut_slice()): return false
+	s[32]=0
+	s[36]=39
+	if cp_bytecode_toggle(p: p.as_slice(), text: b"", pool: b"", s: s.as_slice(), slot: 0, edit dst: dst.as_mut_slice()): return false
+	s[36]=40
+	s[10]=22
+	return not cp_bytecode_toggle(p: p.as_slice(), text: b"", pool: b"", s: s.as_slice(), slot: 0, edit dst: dst.as_mut_slice())
+
+@export_abi
+pub fn test_cp_bytecode_press_edges() -> bool:
+	var p: FixedArray[u32, 76]=fixed_new()
+	var w: FixedArray[u32, 76]=fixed_new()
+	var dst: FixedArray[u64, 8]=fixed_new()
+	p[40]=1
+	p[41]=166
+	if not cp_active_press_cue(p: p.as_slice(), text: b"", pool: b"", b: 40, edit w: w.as_mut_slice(), edit dst: dst.as_mut_slice()): return false
+	p[5]=64
+	p[12]=69
+	p[13]=74
+	p[53]=1
+	p[65]=14
+	if not cp_has_press_action(p.as_slice()): return false
+	p[64]=1
+	if cp_has_press_action(p.as_slice()): return false
+	p[65]=31
+	p[71]=1
+	if cp_bytecode_arm(p: p.as_slice(), pool: b"", b: 40, slot: CP_BC_NONE): return false
+	p[35]=1
+	return cp_bytecode_arm(p: p.as_slice(), pool: b"", b: 40, slot: CP_BC_NONE)
+
+@export_abi
+pub fn test_cp_bytecode_optional_identity() -> bool:
+	var p: FixedArray[u32, 82]=fixed_new()
+	var s: FixedArray[u8, 30]=fixed_new()
+	var dst: FixedArray[u64, 5]=fixed_new()
+	p[0]=64
+	p[1]=68
+	p[2]=68
+	p[3]=74
+	p[43]=30
+	p[65]=1
+	p[66]=1
+	p[67]=1
+	p[70]=CP_BC_NONE
+	p[74]=4
+	p[75]=1
+	s[0]=6
+	s[5]=31
+	s[6]=23
+	s[10]=32
+	s[11]=37
+	s[12]=2
+	s[17]=39
+	s[18]=29
+	s[19]=29
+	s[23]=36
+	s[24]=2
+	s[25]=1
+	s[29]=40
+	if cp_bytecode_optional(p: p.as_slice(), text: b"aa", pool: s.as_slice(), b: 40, edit dst: dst.as_mut_slice()): return false
+	return cp_bytecode_optional(p: p.as_slice(), text: b"ab", pool: s.as_slice(), b: 40, edit dst: dst.as_mut_slice())
+
+@export_abi
+pub fn test_cp_bytecode_slot_owner() -> bool:
+	var p: FixedArray[u32, 74]=fixed_new()
+	var dst: FixedArray[u64, 6]=fixed_new()
+	p[2]=64
+	p[3]=70
+	p[32]=CP_BC_NONE
+	p[33]=CP_BC_NONE
+	p[34]=CP_BC_NONE
+	p[65]=6
+	let init=b"\x02\x00\x00\x00\x00\x28"
+	if cp_bytecode_slot(p: p.as_slice(), text: b"", pool: init, slot: 0, strict: false, toggle: false, edit dst: dst.as_mut_slice()): return false
+	p[66]=CP_BC_NONE
+	p[68]=1
+	if cp_bytecode_slot(p: p.as_slice(), text: b"", pool: init, slot: 0, strict: true, toggle: false, edit dst: dst.as_mut_slice()): return false
+	return cp_bytecode_slot(p: p.as_slice(), text: b"", pool: init, slot: 0, strict: false, toggle: false, edit dst: dst.as_mut_slice())
+
+// The first row of an arm need not be a display binding. A direct
+// slot reference participates only for a display on an actual arm.
+@export_abi
+pub fn test_cp_bytecode_arm_slot() -> bool:
+	var p: FixedArray[u32, 74]=fixed_new()
+	p[5]=64
+	p[12]=69
+	p[13]=74
+	p[35]=1
+	p[65]=31
+	p[67]=6
+	p[71]=1
+	let code=b"\x06\x00\x00\x00\x00\x28"
+	if cp_bytecode_arm(p: p.as_slice(), pool: code, b: 0, slot: 0): return false
+	p[64]=1
+	return cp_bytecode_arm(p: p.as_slice(), pool: code, b: 0, slot: 0)
+
+@export_abi
+pub fn test_cp_bytecode_plain_writer() -> bool:
+	var p: FixedArray[u32, 88]=fixed_new()
+	var w: FixedArray[u32, 88]=fixed_new()
+	var dst: FixedArray[u64, 16]=fixed_new()
+	let body=b"\x02\x00\x00\x00\x00\x22\x00\x00\x00\x00\x28"
+	if not cp_bytecode_writer(p: p.as_slice(), text: b"", pool: body, body:, slot: 0, toggle: true, edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=2: return false
+	p[2]=64
+	p[3]=70
+	p[5]=74
+	p[6]=79
+	p[7]=79
+	p[32]=CP_BC_NONE
+	p[33]=CP_BC_NONE
+	p[34]=CP_BC_NONE
+	p[65]=6
+	p[66]=CP_BC_NONE
+	p[68]=1
+	p[70]=2
+	p[74]=1
+	p[75]=31
+	p[76]=6
+	p[77]=6
+	let code=b"\x02\x00\x00\x00\x00\x28\x06\x00\x00\x00\x00\x28"
+	if cp_bytecode_displays(p: p.as_slice(), text: b"", pool: code, optional: false, edit w: w.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	p[82]=1
+	p[80]=1
+	dst[0]=0
+	return cp_bytecode_slot(p: p.as_slice(), text: b"", pool: code, slot: 0, strict: false, toggle: false, edit dst: dst.as_mut_slice())

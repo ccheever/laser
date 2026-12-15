@@ -1,0 +1,7 @@
+// Strict bounds keep a job cut from returning the cursor itself.
+@export_abi
+pub fn col_nearer(at, cut, other: Slice[u8], forward: bool) -> bool:
+	let a=base_compare(a: at, b: cut)
+	let b=base_compare(a: cut, b: other)
+	if forward: return a<0 and b<0
+	return a>0 and b>0

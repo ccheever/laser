@@ -1,0 +1,2 @@
+file	line	mutation	reason
+text.lsrk	36	p.end==0 -> false	Every caller checks cl_params_table before cl_params_lookup and each iteration starts on an admitted pair boundary. A pair advances by at least eight bytes. Zero is unreachable on that private function's domain.
