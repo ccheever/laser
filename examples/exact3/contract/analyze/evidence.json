@@ -1,0 +1,93 @@
+{
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "rungs": {
+    "1": {
+      "commands": [
+        {
+          "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser verify ca.lsrk --lean --target=native64",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 0
+        },
+        {
+          "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser verify ca.lsrk --lean --target=wasm32",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 0
+        },
+        {
+          "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser build ca.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libca.a",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 0
+        },
+        {
+          "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser build ca.lsrk --release --lean --target=wasm32 --wasm-export laser_ca_run -o ca.wasm",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 0
+        },
+        {
+          "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser build ca.lsrk --release --lean --target=wasm32 --wasm-export laser_ca_run -o ca.wasm",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 0
+        }
+      ],
+      "native64": {
+        "approved": 94,
+        "residual": 50
+      },
+      "wasm32": {
+        "approved": 94,
+        "residual": 50
+      }
+    },
+    "2": {
+      "commands": [
+        {
+          "cmd": "python3 /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/setup.py stock",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 0
+        },
+        {
+          "cmd": "cargo test --offline --locked -p contract-analyze",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch/stock",
+          "status": 0
+        },
+        {
+          "cmd": "cargo run --offline --locked -p ca-oracle",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch/stock",
+          "status": 0
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 0
+        },
+        {
+          "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser test tests.lsrk --target=native64",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 0
+        },
+        {
+          "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser build mutant.lsrk --release --lean --target=wasm32 --wasm-export laser_ca_run -o ca.wasm",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 0
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "0 0 68 analyze-routes-not-root\u0000\u0000\u0000\u0000\u0000`routes` belongs to the app's root file\u0000 \n"
+        }
+      ],
+      "stock": 2,
+      "vectors_sha256": "4c55d779b98c28f9e270bb287c72ace38f33471350eb10ae1881afd31594cbaa",
+      "wasm": 48,
+      "three_arm": 48,
+      "mutations": 1
+    },
+    "3": {
+      "commands": []
+    }
+  },
+  "source": "3705ccd01cae99cce3f87a4919b3a67ded820a771bceb294b0f6d6af34825807"
+}

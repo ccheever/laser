@@ -1,0 +1,13 @@
+# Contract analysis experiment
+
+[observed] The first slice compares root declaration priority, span and message
+on 48 inputs including seeded repeats. See evidence.json. K checks UTF-8
+and allocates a diagnostic prefix within a loan. Rust owns parsing and span
+storage. The two inline tests cover different passes and remain stock here.
+The standalone tree transport uses forward child ranges and parent offsets.
+The syntax port currently supplies the lexer and shared declarations only.
+Base text comes from snapshot 002. No compiler or production Rust edits.
+
+The planned workload is repeated analysis of the page-cycle fixture, measuring
+both implementations including output allocation and recording peak RSS.
+Timing is descriptive and cannot establish parity on this shared machine.
