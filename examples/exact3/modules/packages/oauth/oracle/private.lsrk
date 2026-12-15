@@ -51,3 +51,28 @@ pub fn test_oa_storage() -> bool:
   if oa_table(op: 1, old: b.as_slice().take(33), key: b"s", value: b"", edit dst: a.as_mut_slice())!=0: return false
   if oa_table(op: 2, old: b"", key: b"s", value: b"", edit dst: a.as_mut_slice())!=-3: return false
   return oa_admitted(1) and oa_admitted(2) and not oa_admitted(0) and oa_entropy_size()==32
+
+pub fn test_oa_unconfigured() -> bool:
+  var s: FixedArray[u64, 3]=fixed_new()
+  if oa_client(edit state: s.as_mut_slice(), op: 3, flag: false, present: true)!=0: return false
+  if oa_client(edit state: s.as_mut_slice(), op: 2, flag: true, present: false)!=0: return false
+  return oa_client(edit state: s.as_mut_slice(), op: 3, flag: true, present: true)==0
+
+pub fn test_oa_access_only() -> bool:
+  return oa_logout(stage: 0, configured: true, refresh: false, access: true, end_session: false, failed: false, denied: false)==2
+pub fn test_oa_table_projection() -> bool:
+  var a: FixedArray[u8, 16]=fixed_new()
+  var b: FixedArray[u8, 16]=fixed_new()
+  if oa_table(op: 0, old: b"", key: b"k", value: b"v", edit dst: a.as_mut_slice())!=10: return false
+  if oa_table(op: 6, old: a.as_slice().take(10), key: b"", value: b"", edit dst: b.as_mut_slice())!=1 or b[0]!=107: return false
+  if oa_table(op: 2, old: a.as_slice().take(10), key: b"k", value: b"", edit dst: b.as_mut_slice())!=1 or b[0]!=118: return false
+  if oa_table(op: 4, old: b"", key: b"x", value: b"", edit dst: a.as_mut_slice())!=9: return false
+  return oa_table(op: 7, old: b"", key: b"x", value: b"", edit dst: a.as_mut_slice())==9
+pub fn test_oa_wire_bounds() -> bool:
+  var dst: FixedArray[u8, 1]=fixed_new()
+  if oa_valid(b"\x01"): return false
+  if oa_is(s: b"", at: 0, word: b""): return false
+  return oa_case(edit dst: dst.as_mut_slice(), p: 0, value: b"AB")==OA_FULL
+
+pub fn test_oa_short_object() -> bool:
+  return oa_claim(s: b"{", key: b"iss")==1
