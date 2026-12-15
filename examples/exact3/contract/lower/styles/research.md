@@ -776,3 +776,8 @@ The first 48 declaration answers caught eight of 14 faults. Replaying
 the remaining six against the next 192 answers rejected all six,
 including reversed default paint handling and duplicate declaration
 wording.
+
+The atomFaces driver passes the pinned bind_atom_faces method an
+instrumented type service and uses production prop_row. Sixty cases
+cover both written bits, direct and list types, bounded lists, record
+spelling and service failure. All 40 focused native tests passed.

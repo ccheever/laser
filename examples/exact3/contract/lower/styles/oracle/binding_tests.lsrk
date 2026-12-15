@@ -97,3 +97,17 @@ fn cl_styles_test_atom_form(name, input: Slice[u8], status: u64, expected: Slice
   let key=input.tail(4).take(size)
   let result=cl_styles_atom_form(name:, key:, text: input.tail(4+size), literal: input[2]!=0, prior: as_u32(input[1]), phase: as_u32(input[0]), edit dst: dst.as_mut_slice())
   return (result>>32)==status and as_u32(result)==expected.len and dst.as_slice().eq_at(0,expected)
+
+fn cl_styles_test_atom_faces(name, input: Slice[u8], status: u64, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var row: FixedArray[u32,5]=fixed_new()
+  var message: FixedArray[u8,192]=fixed_new()
+  let written=input[2]==1
+  let first=cl_styles_atom_faces(container: 0, record_name: b"", written:, reply: 0, offset: 0, length: 0, edit row: row.as_mut_slice(), edit message: message.as_mut_slice())
+  if first!=(as_u64(1)<<32): return false
+  let result=cl_styles_atom_faces(container: as_u32(input[0]), record_name: name, written:, reply: 1+as_u32(input[1]), offset: 131073, length: 17, edit row: row.as_mut_slice(), edit message: message.as_mut_slice())
+  if (result>>32)!=status: return false
+  if status==4: return as_u32(result)==0
+  if status==5: return as_u32(result)==expected.len and message.as_slice().eq_at(0,expected)
+  if as_u32(result)!=1 or row[0]!=0 or row[1]!=as_u32(expected.read_u16_le(0)): return false
+  return row[2]==expected.read_u32_le(2) and row[3]==expected.read_u32_le(6) and row[4]==as_u32(expected[10])

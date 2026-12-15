@@ -79,6 +79,8 @@ def install_styles(lower, tag_data):
             start=text.index('/// A URL scheme with its colon')
             end=text.index('    /// `atoms=',start)
             text=text[:start]+"impl Lowerer<'_> {\n"+(here/'atom_form.rs').read_text()+"\n"+text[end:]
+            start=text.index('    pub(super) fn bind_atom_faces(')
+            text=text[:start]+(here/'atom_faces.rs').read_text()+"}\n"
         if module=='class':
             start=text.index('            for a in &s.attrs {',text.index('fn declare_styles('))
             end=text.index('            let capture = self',start)

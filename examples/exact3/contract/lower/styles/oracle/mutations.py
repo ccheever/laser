@@ -506,3 +506,14 @@ seeds += [
     ('atom_form','part: b"` is declared twice")\n  return cl_tags_failure(p: 8,','part: b"` declared twice")\n  return cl_tags_failure(p: 8,'),
     ('atom_form','  return as_u64(4)<<32\n\n// Prior','  return as_u64(3)<<32\n\n// Prior'),
 ]
+
+seeds += [
+    ('atom_faces','if reply==0: return as_u64(1)<<32','if reply==0: return as_u64(4)<<32'),
+    ('atom_faces','if reply==2: return as_u64(4)<<32','if reply==2: return as_u64(1)<<32'),
+    ('atom_faces','if container==0 or not cl_same','if container==1 or not cl_same'),
+    ('atom_faces','a: record_name, b: b"AtomFace"','a: record_name, b: b"atomFace"'),
+    ('atom_faces','container>2 or not cl_text','container>1 or not cl_text'),
+    ('atom_faces','b"lower-attr-type\\x00`atomFaces`','b"lower-attr-type\\x00`atomFace`'),
+    ('atom_faces','id: 288, offset:, length:, written:,','id: 288, offset:, length:, written: false,'),
+    ('atom_faces','binding: 0, id: 288, offset:,','binding: 0, id: 287, offset:,'),
+]

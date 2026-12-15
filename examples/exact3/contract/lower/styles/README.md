@@ -637,3 +637,13 @@ Action 8 carries a diagnostic ID, NUL and detail. Use the attribute span
 during phase 0 and the declaration span afterward. The adapter retains
 the maps, style service and final rows and releases scratch bytes after
 each call.
+
+### Atom face bindings
+
+cl_styles_atom_faces first requests typed code with action 1. Reply 2
+propagates a type-service failure (action 4). Reply 1 provides the code
+range, record name and container tag 0 (other), 1 (list) or 2 (bounded
+list). A non-record uses an empty name. The high word selects action 3
+for a completed five-word property row or 5 for an ID, NUL and detail
+using the attribute span. The low word counts rows or diagnostic bytes.
+Use separate row and message storage. Discard both on u64 maximum.
