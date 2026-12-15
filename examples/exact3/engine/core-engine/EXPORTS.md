@@ -196,3 +196,14 @@ combined build uses the original state/state.lsrk definition.
 | ce_request_data | Select the DataPath operation in trait order. Always include the optional SSR and std members when numbering operations. Action 1 invokes the operation, 2 and 3 refuse, 4 accepts without work, 5 returns absence and 6 returns an empty collection or event set. |
 | ce_composition_find, ce_composition_enter, ce_composition_end | Find a one-based index, retain the first text for an interaction, then remove by node and return the held text. Count describes the live prefix. |
 | ce_receiver_refused | Query the sorted u64 revision arena by exact revision. |
+
+## shared/scope_cache.lsrk
+
+Stage scope.lsrk with oracle/scope_link.py source(). The joined graph
+uses the selector and resource policy directly from snapshot/snapshot.lsrk.
+
+| Calls | Contract |
+| --- | --- |
+| ce_tail_put, ce_tail_find, ce_tail_read | Upsert a CeTailCell by resource index, return its one-based position or zero, and read parts 4 through 8 with the tracked opcode in the high word and value handle in the low word. |
+| ce_cache_init, ce_cache_steps | Initialize a fresh zeroed handle table. Retain one lowered program for reuse in the same scope. |
+| ce_derive_choose | Return a CeDeriveChoice using ce_snapshot_derive_source's codes and cache destination. Pass zero for an outstanding result. A completed value updates only the selected persistent cache. |

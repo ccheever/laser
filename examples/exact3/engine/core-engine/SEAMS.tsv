@@ -46,8 +46,8 @@ exact_core_plan::Links	object	engine/core-engine/src/lib.rs	1374	open
 DevStyleSnapshot	object	engine/core-engine/src/style_snapshot/mod.rs	1353	published
 DevStyleSnapshot.core_to_kernel	map	engine/core-engine/src/style_snapshot/mod.rs	1353	published
 DevStyleSnapshot.kernel_to_core	map	engine/core-engine/src/style_snapshot/mod.rs	1353	published
-EvalState.tail	map	engine/core-engine/src/style_snapshot/mod.rs	1353	open
-EvalState.cached_derives	storage	engine/core-engine/src/style_snapshot/mod.rs	1353	open
+EvalState.tail	map	engine/core-engine/src/style_snapshot/mod.rs	1353	published
+EvalState.cached_derives	storage	engine/core-engine/src/style_snapshot/mod.rs	1353	published
 DevScope	object	engine/core-engine/src/style_snapshot/mod.rs	1353	published
 exact_core_eval::Scope	callback	engine/core-engine/src/style_snapshot/mod.rs	1353	open
 exact_kernel_style::style_tree::StyleTree	object	engine/core-engine/src/style_snapshot/mod.rs	1353	open

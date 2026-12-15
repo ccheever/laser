@@ -165,6 +165,17 @@ from an unknown feature. No native or shared declaration change.
 
 ## snapshot
 
+In style_snapshot/mod.rs import the records and calls in
+shared/scope_cache.lsrk. Build the sparse tail with ce_tail_put. In
+DevScope.resource call ce_tail_read for parts 4 through 8, passing the
+false and none value handles. For DevScope.derive use ce_cache_init
+once per plan for constants, per snapshot for roots and per evaluation
+for extra steps. Resolve component arguments first via ce_frame_lookup.
+Pass that handle to ce_derive_choose, retain local lowering results via
+ce_cache_steps and pass the completed handle only after a successful
+lookup or run. This replaces the two cache loans for 1,353 lines.
+
+
 For style_snapshot/mod.rs and builder.rs import the records and calls
 from shared/evaluation.lsrk in EXPORTS.md. In both snapshot constructors
 use ce_eval_new then ce_eval_hold with K tables for slot handles,

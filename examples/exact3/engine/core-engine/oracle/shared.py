@@ -2,6 +2,7 @@
 import hashlib
 import clock_link
 import publication_link
+import scope_link
 import json
 import os
 from pathlib import Path
@@ -17,11 +18,7 @@ def stage(root):
     shutil.copy('types.lsrk', root)
     (root / 'clock_reads.lsrk').write_text(clock_link.source())
     (root / "publication.lsrk").write_text(publication_link.sibling())
-    # Exercise the unchanged snapshot consumer on frame exports.
-    snapshot = Path('snapshot/snapshot.lsrk').read_text()
-    begin = snapshot.index('@export_abi\npub fn ce_snapshot_scope_read(')
-    end = snapshot.index('// Resolve the source of a derive', begin)
-    (root / 'scope.lsrk').write_text(snapshot[begin:end])
+    (root / "scope.lsrk").write_text(scope_link.source())
     for path in Path('shared').glob('*.lsrk'):
         shutil.copy(path, root)
 

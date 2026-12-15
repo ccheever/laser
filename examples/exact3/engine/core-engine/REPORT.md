@@ -1526,3 +1526,15 @@ the returned status, count and every retained entry. It caught the
 missed false success. The second sweep rejected all 40.
 The 141-input check passed with 11,279 approved and 6,877 residual
 sites on each target. All 32 tests passed on three arms and Wasm.
+
+### Snapshot derive caches and resource tails
+
+The cache module uses the group's selectors unchanged on K arenas.
+It separates plan constants, per-snapshot roots and per-call extra
+steps, and preserves the five optional tail values by resource. These
+are two overlapping entries for the 1,353-line snapshot row.
+The initial sweep rejected 36 of 40. Unequal table sizes now catch
+the two bounds errors. The last two edits are equivalent under the
+selector's tail contract. See mutation-survivors.tsv.
+The 142-input check passed on each target with 11,299 approved and
+6,881 residual sites. All 35 tests passed on three arms and Wasm.
