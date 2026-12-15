@@ -130,3 +130,35 @@ points in a disposable copy. The normal control must pass every
 probe. The faulty copy must fail all 12 including operations where
 a successful status is zero. The probes check the outputs as well
 as the status code.
+
+## Update 4 audit
+
+The integration scan classified all seven earlier core-plan findings
+as false alarms. The standalone library joins 281 declarations with
+no duplicate names. The check now rejects a duplicate before invoking
+the compiler. The joined sources have no Slice[i64] and no exported
+arena. The arm walk uses an internal arena with a checked push result.
+The numeric expressions that multiply by 64 or 100 operate on binary64
+after widening. The decimal reader's single-precision products and
+quotients use two converted operands.
+
+Three comparisons take a slice as their needle. Whole text and word
+comparison guard the lengths. Substring search checks the span before
+visiting the last possible start. Update 2 fixed these calls. The new
+private test compares equal and unequal borrowed slices of the same
+size, a short haystack, a final match at an offset and a match that
+would overrun the value into the next part of the text pool.
+
+The largest generated replay declares 447,800 bytes of fixed arrays
+in one test. The wasm linker receives a 2 MiB stack and Node runs
+the exports. These large arrays are test storage. In the production
+source the largest sum of fixed array declarations in one function
+is 960 bytes in base_magnitude.
+
+The margin comparison retains the original 96 cases and adds four
+Rust results for zero multiplied by infinity, negative infinity, a
+payload NaN and signed zero. Both the K comparison and the native
+harness compare NaNs by class. The lookup generator records actual
+hit and miss counts. Rust gets its dependency paths from Cargo's
+artifact messages. None of the three list sources uses serde or
+performs host I/O.
