@@ -60,7 +60,7 @@
     "base/counters.lsrk": "46e9cdd168182b8bcb59df633af21938823c08ae7273cfde8f1afaec2934c566",
     "base/owner.lsrk": "831f34cdee0198d283c848279f5311ea665c73e52fa1862d0f85acfce09046b4",
     "base/page/bounded.lsrk": "3dbd7aa69d72dd220d0da09b3d07c668c92910de168bca5ce94d0d82499a5de7",
-    "base/page/decode.lsrk": "1c45ea86612642e11e539041b42a89eee68de3701838ec313d79a54560b489b1",
+    "base/page/decode.lsrk": "b6d11c48c290ba4c7f0262715f9a76310efc21799a55d4c8bc32faa926d02b08",
     "base/page/directory.lsrk": "664fae62af627a719027e814ecc84547aa4149d1f1188ce77f8ac5bbda651aa3",
     "base/page/directory_bounded.lsrk": "1466b07ce0e1373699a9aebf433375af05d1798552927da951d3a8ed2461a3ca",
     "base/page/directory_owner.lsrk": "38a3f4a620b4e9f079d64caa898ed56a88eeb4b0e5679d1de1e528eb135cec69",
@@ -76,22 +76,22 @@
   "scope": "Only operations named in coverage.csv. Lean and Rust suite totals cover the shared build.",
   "rung1": {
     "native64": {
-      "approved": 464,
-      "residual": 161,
+      "approved": 463,
+      "residual": 160,
       "functions": 184
     },
     "wasm32": {
-      "approved": 464,
-      "residual": 161,
+      "approved": 463,
+      "residual": 160,
       "functions": 184
     }
   },
   "joined": {
-    "declarations": 477,
-    "source_sha256": "3e4f586a06708e3b0d482b57572f30943cf13b0f80d317d794373b2e54dd3917",
+    "declarations": 485,
+    "source_sha256": "1e270037d5417bd3811def2b28df33583d04b84cabdbaf7ee1f681165ec45e49",
     "native64": {
-      "approved": 524,
-      "residual": 196,
+      "approved": 523,
+      "residual": 195,
       "functions": 216
     },
     "imports": [
@@ -113,7 +113,8 @@
       "gs_loan_open",
       "gs_loan_find",
       "gs_loan_write",
-      "gs_loan_publish"
+      "gs_loan_publish",
+      "gs_slot_address"
     ],
     "built": true
   },
@@ -300,6 +301,27 @@
         "approved": 14,
         "residual": 1,
         "functions": 3
+      }
+    },
+    "shared/slot.lsrk": {
+      "source_sha256": "acf121b10cb2a69bacaf6659ee145398779654ae33dacc41fe4dc79740109112",
+      "client_sha256": "6d4c3218e664fbd0189f7aedd4a0ab3f5946a040bdd38e6c5dcaa2f653d30f88",
+      "tests": 4,
+      "wasm_tests": 4,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native64": {
+        "approved": 7,
+        "residual": 8,
+        "functions": 4
+      },
+      "wasm32": {
+        "approved": 7,
+        "residual": 8,
+        "functions": 4
       }
     }
   },
@@ -685,7 +707,12 @@
       "$LASER build shared/loan_test.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/loan-shared.wasm",
       "node oracle/wasm.js $LANE_ROOT/scratch/store-joined-check/loan-shared.wasm",
       "$LASER verify shared/loan_test.lsrk --target=native64 --lean --json",
-      "$LASER verify shared/loan_test.lsrk --target=wasm32 --lean --json"
+      "$LASER verify shared/loan_test.lsrk --target=wasm32 --lean --json",
+      "$LASER test shared/slot_test.lsrk --json",
+      "$LASER build shared/slot_test.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/slot-shared.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/store-joined-check/slot-shared.wasm",
+      "$LASER verify shared/slot_test.lsrk --target=native64 --lean --json",
+      "$LASER verify shared/slot_test.lsrk --target=wasm32 --lean --json"
     ],
     "rung1": [
       "$LASER verify $LANE_ROOT/scratch/store-joined-check/native/joined.lsrk --target=native64 --lean --json",
@@ -747,6 +774,7 @@
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_roots.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_rounded.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_schema.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_slotdata.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_spanruns.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_stats.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_table.lsrk --json",
@@ -1041,6 +1069,9 @@
       "$LASER test $LANE_ROOT/scratch/store-joined-check/schema_retired.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/schema_window.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/schema_words.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/slot_occupancy.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/slot_payload.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/slot_removal.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/span_bit.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/span_bytes.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/span_empty.lsrk --json",
@@ -1123,6 +1154,7 @@
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_allocator_spawn $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_listed_slot $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_page_address $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_page_address $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_page_layout $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_stats_empty $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_stats_touch $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_derived_watch_uses_a_type_checked_codec_for_guards_and_structure",

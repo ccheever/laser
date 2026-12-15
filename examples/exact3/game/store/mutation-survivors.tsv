@@ -30,3 +30,5 @@ marks/pages.lsrk	23	origin==0	false	Falling through on a hole sets selected to z
 paged/difference.lsrk	18	>	>=	At equality either side has exactly the same number of children. Returning a instead of b preserves the maximum.
 paged/difference.lsrk	20	>=	>	At base equal to length the subtraction gives zero. A positive row cap then returns zero, just like the early exit.
 paged/difference.lsrk	22	>	>=	At equality the number of remaining positions equals the leaf size. Both paths return the same visit count.
+shared/slot.lsrk	22	>	>=	When base equals end the required 64 byte header cannot fit. The extent check independently refuses the zero-size span. The slot ending exactly at size is exercised by the first write.
+shared/slot.lsrk	30	>	>=	At first equal to limit no bytes are left and required is at least 64. Both versions deny the claim. A claim that consumes all remaining bytes is tested.

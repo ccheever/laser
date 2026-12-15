@@ -328,5 +328,505 @@
         "became": "1"
       }
     ]
+  },
+  {
+    "file": "shared/slot.lsrk",
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "acf121b10cb2a69bacaf6659ee145398779654ae33dacc41fe4dc79740109112",
+    "seed": 1,
+    "seeded": 40,
+    "refused": 38,
+    "edits": [
+      {
+        "line": "13",
+        "was": "and",
+        "became": "or",
+        "result": "refused"
+      },
+      {
+        "line": "13",
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": "13",
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": "13",
+        "was": ">=",
+        "became": ">",
+        "result": "refused"
+      },
+      {
+        "line": "13",
+        "was": "row>=rows or (rows!=64 and rows!=512)",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "13",
+        "was": "row>=rows or (rows!=64 and rows!=512)",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": "14",
+        "was": ">",
+        "became": ">=",
+        "result": "refused"
+      },
+      {
+        "line": "16",
+        "was": "rows==512",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "16",
+        "was": "rows==512",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": "17",
+        "was": "stride>((size-offset)>>power)",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "21",
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": "21",
+        "was": "slot.rows!=64 and slot.rows!=512",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "21",
+        "was": "slot.rows!=64 and slot.rows!=512",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": "22",
+        "was": "false",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "22",
+        "was": ">",
+        "became": ">=",
+        "result": "SURVIVED"
+      },
+      {
+        "line": "22",
+        "was": ">",
+        "became": ">=",
+        "result": "refused"
+      },
+      {
+        "line": "22",
+        "was": "or",
+        "became": "and",
+        "result": "refused"
+      },
+      {
+        "line": "26",
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": "26",
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": "26",
+        "was": "or",
+        "became": "and",
+        "result": "refused"
+      },
+      {
+        "line": "30",
+        "was": ">",
+        "became": ">=",
+        "result": "SURVIVED"
+      },
+      {
+        "line": "30",
+        "was": "first>limit or required>as_u64(limit-first)",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "33",
+        "was": "not bytes.push(0)",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "33",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused"
+      },
+      {
+        "line": "34",
+        "was": "<",
+        "became": "<=",
+        "result": "refused"
+      },
+      {
+        "line": "41",
+        "was": "not gs_slot_valid(slot:, size: bytes.len) or row>=slot.rows",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "46",
+        "was": "not gs_slot_valid(slot:, size: bytes.len) or row>=slot.rows or value.len!=slot.stride",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": "46",
+        "was": "not gs_slot_valid(slot:, size: bytes.len) or row>=slot.rows or value.len!=slot.stride",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "46",
+        "was": "false",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "46",
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": "46",
+        "was": "or",
+        "became": "and",
+        "result": "refused"
+      },
+      {
+        "line": "46",
+        "was": ">=",
+        "became": ">",
+        "result": "refused"
+      },
+      {
+        "line": "56",
+        "was": "or",
+        "became": "and",
+        "result": "refused"
+      },
+      {
+        "line": "56",
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": "56",
+        "was": "dst.len!=slot.stride or not gs_slot_find(edit bytes:, slot:, row:)",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": "56",
+        "was": "dst.len!=slot.stride or not gs_slot_find(edit bytes:, slot:, row:)",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "56",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused"
+      },
+      {
+        "line": "58",
+        "was": "<",
+        "became": "<=",
+        "result": "refused"
+      },
+      {
+        "line": "60",
+        "was": "true",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": "63",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused"
+      }
+    ]
+  },
+  {
+    "file": "base/page/decode.lsrk",
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "b6d11c48c290ba4c7f0262715f9a76310efc21799a55d4c8bc32faa926d02b08",
+    "seed": 1,
+    "seeded": 40,
+    "refused": 38,
+    "edits": [
+      {
+        "line": "5",
+        "was": "false",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "5",
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": "15",
+        "was": "or",
+        "became": "and",
+        "result": "refused"
+      },
+      {
+        "line": "15",
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": "15",
+        "was": "header.len!=8 or (rows!=64 and rows!=512)",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "15",
+        "was": "header.len!=8 or (rows!=64 and rows!=512)",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": "15",
+        "was": "and",
+        "became": "or",
+        "result": "refused"
+      },
+      {
+        "line": "15",
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": "18",
+        "was": "consumed>=n or start>GS_NONE-n",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "18",
+        "was": ">=",
+        "became": ">",
+        "result": "refused"
+      },
+      {
+        "line": "18",
+        "was": "or",
+        "became": "and",
+        "result": "refused"
+      },
+      {
+        "line": "18",
+        "was": "consumed>=n or start>GS_NONE-n",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": "22",
+        "was": "<",
+        "became": "<=",
+        "result": "SURVIVED"
+      },
+      {
+        "line": "22",
+        "was": "capacity<count",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": "27",
+        "was": "and",
+        "became": "or",
+        "result": "refused"
+      },
+      {
+        "line": "27",
+        "was": "rows!=64 and rows!=512",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": "27",
+        "was": "rows!=64 and rows!=512",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "35",
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": "35",
+        "was": "and",
+        "became": "or",
+        "result": "refused"
+      },
+      {
+        "line": "35",
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": "35",
+        "was": "false",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "35",
+        "was": "words.len!=1 and words.len!=8",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "37",
+        "was": "count==0 or row>=rows or count>rows-row",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "37",
+        "was": "or",
+        "became": "and",
+        "result": "refused"
+      },
+      {
+        "line": "37",
+        "was": ">",
+        "became": ">=",
+        "result": "refused"
+      },
+      {
+        "line": "37",
+        "was": "count==0 or row>=rows or count>rows-row",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": "37",
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": "37",
+        "was": ">=",
+        "became": ">",
+        "result": "SURVIVED"
+      },
+      {
+        "line": "42",
+        "was": "<",
+        "became": "<=",
+        "result": "refused"
+      },
+      {
+        "line": "44",
+        "was": "i==first",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": "44",
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": "44",
+        "was": "i==first",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "46",
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": "46",
+        "was": "i==last",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": "46",
+        "was": "i==last",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "47",
+        "was": "false",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "47",
+        "was": "(words[i]&required)!=required",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "47",
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": "47",
+        "was": "(words[i]&required)!=required",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": "48",
+        "was": "true",
+        "became": "false",
+        "result": "refused"
+      }
+    ]
   }
 ]

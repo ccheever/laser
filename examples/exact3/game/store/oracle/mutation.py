@@ -18,7 +18,7 @@ CASES = {
     'base/present_work': ('present present_tags', 'base/present_work'),
     'base/component': ('identity entity list schema', 'base/component'),
     'base/column_stats': ('stats charges wide equalstats', 'base/column_stats base/page/layout'),
-    'base/page/decode': ('address windows', 'base/page/table base/page/decode'),
+    'base/page/decode': ('address windows', 'base/page/table base/page/decode shared/slot'),
     'base/page/layout': ('layout generations', 'base/page/layout base/page/table'),
     'base/page/table': ('page_bits table marker generations', 'base/page/layout base/page/table'),
     'holds/refusal': ('advice', 'holds/refusal'),

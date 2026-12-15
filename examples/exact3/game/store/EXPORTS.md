@@ -16,3 +16,19 @@ The provider is [shared/loan.lsrk](shared/loan.lsrk). [The client](shared/loan_t
 | gs_loan_publish | After private backing is acquired, edit the unprepared loan and stamp every covered row from the first when track is true. A false result leaves the loan unprepared. With tracking off, the caller may supply an empty slice. |
 
 A successful find is required before a typed view can be formed. Keep the address in the language that owns the borrow and use only the range returned by K. Never reuse a loan after its table has been released.
+
+## Initialized byte slots
+
+[shared/slot.lsrk](shared/slot.lsrk) operates on a caller-owned K byte arena. The first 64 bytes of each slot hold presence bits. The remaining bytes store fixed-width, initialized row values. This interface accepts empty values. Do not pass raw Rust objects containing padding, references or destructors. Retain the arena until the last user releases its slot. An offset stays valid across growth. Discard descriptors before clearing the arena.
+
+| Public symbol | Contract |
+|---|---|
+| GsByteSlot | u32 fields id, base, rows, stride and end. The id comes from the slot owner. The extent includes the header, with end exclusive. |
+| gs_slot_claim | Append a 64-row or 512-row page subject to a byte limit. A failed claim returns zero rows and rolls back every appended byte. |
+| gs_slot_find | Check the extent and row, then read the presence bit. |
+| gs_slot_write | Check the exact input width, copy the bytes and publish presence. Failed writes keep the previous value. |
+| gs_slot_read | Copy a present row to an exact-width destination. No write on failure. |
+| gs_slot_erase | Clear a present bit and return whether the row existed. |
+| gs_slot_address | Check a row against a native page layout. Return its byte offset or u64 maximum. A zero-sized row can begin at the allocation end. |
+
+The [slot client](shared/slot_test.lsrk) checks rollback, adjacent pages, corrupt descriptors and page limits. The integrated page address operation also uses this provider. Generic Rust pages retain native alignment and pointer provenance.

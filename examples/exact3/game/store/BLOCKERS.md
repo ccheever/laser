@@ -599,3 +599,18 @@ The call, loan and guard reproducers apply to Fetch, per-term lifetimes, lending
 ### Paged
 
 The generic and guard examples apply to persistent leaves and PagedMut. The loan and call examples apply to returning references into shared leaves, lending mutable runs, computing user shapes and invoking visit callbacks. The host still materializes the field path and typed text. The delivery receipt path requires the complete generic row codec and dynamic Wasm owners. The timing example and the full replay of paged tests depend on these contracts.
+
+### Padded and pointer-bearing rows
+
+The initialized byte arena in shared/slot.lsrk handles zero-byte rows and rows containing initialized bytes. An input such as the following Rust type can have padding and an embedded reference.
+
+```
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct Borrowed {
+    tag: u8,
+    name: &'static str,
+}
+```
+
+A borrowed Slice[u8] would assert that every byte of the object representation is initialized. It also loses the reference's provenance. A target-sized integer conversion cannot restore that provenance under the strict Miri checks in game/AGENTS.md. Keep the typed allocation and borrow in Rust until the owner supplies a typed layout or safe canonical encoding. The same boundary prevents handing owned values to an untyped byte copy. tests/common/padded.rs and the padded and zero-sized case in tests/paged_cursor.rs exercise this distinction.

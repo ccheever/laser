@@ -86,8 +86,16 @@ def stage(directory, source=None):
         assert body.count(fragment) == 1, shared
         body = body.replace(fragment, '')
         (directory/shared.name).write_bytes(shared.read_bytes())
-        for symbol in re.findall(r'^pub (?:fn|record) (\w+)', shared.read_text(), re.M):
-            if re.search(r'\b'+symbol+r'\b', body):
+        # The receiving module must import record types used only by
+        # inference as well, such as the result of gs_slot_claim.
+        public = shared.read_text()
+        signatures = re.findall(r'^pub fn (\w+)(.*)$', public, re.M)
+        seen = set(re.findall(r'\b\w+\b', body))
+        for name, signature in signatures:
+            if name in seen:
+                seen.update(re.findall(r'\b\w+\b', signature))
+        for symbol in re.findall(r'^pub (?:fn|record) (\w+)', public, re.M):
+            if symbol in seen:
                 imports.append(f'from "{shared.name}" import {symbol}\n')
                 needed.append(symbol)
     (directory/source.name).write_text(''.join(imports)+body)

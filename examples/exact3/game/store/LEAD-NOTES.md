@@ -8,6 +8,8 @@ See [native imports](PLAN.md#native-record-imports) for generating fields.lsrk i
 
 ## base
 
+Import [shared/slot.lsrk](shared/slot.lsrk) for byte storage. In page.rs use gs_slot_address for typed backing. For initialized bytes claim a GsByteSlot with gs_slot_claim and publish each row with gs_slot_write. Use gs_slot_erase on removal. The existing slab retains reference ownership.
+
 Import [shared/loan.lsrk](shared/loan.lsrk) for GsRowLoan. In page.rs use gs_loan_open and gs_loan_find on the page presence words before lending a dense suffix. Slot storage and registered row operations still belong to page.rs.
 
 ## index
@@ -24,11 +26,15 @@ The inherited stack audit timed out after 90 seconds with the comparison at stac
 
 ## store
 
+Import [shared/slot.lsrk](shared/slot.lsrk) for byte storage. In column.rs and lib.rs borrow the held slot under the column guard. Use gs_slot_find before gs_slot_read for initialized bytes, then gs_slot_write or gs_slot_erase after detachment. Generic rows still need their real layout.
+
 Import [shared/loan.lsrk](shared/loan.lsrk) for GsRowLoan. In column.rs and lib.rs use gs_loan_contains before table lookup, then gs_loan_open and gs_loan_find for each dense suffix. Request detachment with gs_loan_write and commit with gs_loan_publish only after the page becomes private. Single-row writes must restrict the requested end to the next index.
 
 The allocator interface and frozen types are available. No pending request.
 
 ## save
+
+Import [shared/slot.lsrk](shared/slot.lsrk) for byte storage. In capture.rs and staged.rs retain the slot arena until installation succeeds, then publish the descriptor. Use gs_slot_write for decoded initialized rows. Restore need not copy an untouched retained slot.
 
 Import [shared/loan.lsrk](shared/loan.lsrk) for GsRowLoan. In capture.rs, column/codec.rs and staged.rs use gs_loan_open and gs_loan_find to validate each run against the retained table. Pass the exclusive run end, since a run can stop before a hole. Typed encoding and row moves still require the registered codec.
 
@@ -37,6 +43,8 @@ The existing staged and column codec calls are included in the combined build. N
 The inherited fold loop in column_codec.lsrk timed out after 90 seconds for three separate changes. At line 11 `at<encoding.len` became `at<=encoding.len`. At line 14 the inner break condition became `true`. At line 16 `at+=1` became `at+=0`. Each change can stop the cursor advancing. The outer loop now counts eight-byte chunks.
 
 ## marks
+
+Import [shared/slot.lsrk](shared/slot.lsrk) for byte storage. In column/derive.rs fill destination slots with gs_slot_write after the transform succeeds for that row. A destination with a Rust destructor requires the typed staging path.
 
 Import [shared/loan.lsrk](shared/loan.lsrk) for GsRowLoan. In column/derive.rs, pages.rs and watch.rs resolve the chosen backing with gs_loan_find after gs_loan_open. Use gs_loan_publish after preparing the backing. The stamp slice must be the current page, never a fallback source.
 
@@ -51,6 +59,8 @@ The existing mask and dense calls are included in the combined build. No pending
 Two seeded changes in the original dense.lsrk timed out after 90 seconds. At line 19 in gs_dense_next and line 40 in gs_dense_piece, replacing `row=(row|63)+1` with `row=(row|63)-1` makes the scan revisit the same word. The K scans now count words and the replay checks forward progress.
 
 ## paged
+
+Import [shared/slot.lsrk](shared/slot.lsrk) for byte storage. In paged.rs use gs_slot_read, gs_slot_write and gs_slot_erase on the initialized byte backing. The slotdata replay compares every observed row with PagedVec. Generic copy-on-write nodes still keep their native backing.
 
 Import [shared/loan.lsrk](shared/loan.lsrk) for GsRowLoan. In paged_cursor.rs the generated GsRowLoan now replaces start, length and the optional cached-pointer state. gs_loan_contains guards lookup, gs_loan_open and gs_loan_find resolve the row range, gs_loan_write requests preparation once, and gs_loan_publish fills marks. The Rust adapter retains the typed view and forwards preparation to paged.rs. This frees the cursor row independently of generic node storage in paged.rs.
 
