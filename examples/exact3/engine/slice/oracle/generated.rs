@@ -94,7 +94,9 @@ fn main() {
         count += 1
     }
     // Only an arithmetic NaN may vary in sign or payload.
-    for literal in ["nan", "-nan", "+nan", "-0.0", "+0.0", "inf", "-inf"] {
+    for literal in [
+        "nan", "-nan", "+nan", "-0.0", "+0.0", "inf", "-inf", "1e400", "-1e400",
+    ] {
         let s = format!("[[step]]\nroot_width={literal}\n");
         let expected = oracle::reference(s.as_bytes()).unwrap();
         let n = k::slice_document(s.as_bytes(), &mut events, &mut text, &mut dst).unwrap();
@@ -105,6 +107,19 @@ fn main() {
         assert!(
             (a.is_nan() && b.is_nan()) || a.to_bits() == b.to_bits(),
             "{s}"
+        );
+        count += 1;
+    }
+    for input in [
+        "step=[]\nstep.name='x'",
+        "[step]\nx=1\n[[step]]",
+        "[[step]]\nname.x=1\nname='x'",
+        "[[step]]\nname='x'\nname.x=1",
+    ] {
+        assert!(oracle::reference(input.as_bytes()).is_none());
+        assert_eq!(
+            k::slice_document(input.as_bytes(), &mut events, &mut text, &mut dst).unwrap(),
+            -2
         );
         count += 1;
     }
