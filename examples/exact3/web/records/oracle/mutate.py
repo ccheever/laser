@@ -5,8 +5,34 @@ import json
 from join import join
 from run import tests
 
-files = sys.argv[1:]
+files = sorted(Path.cwd().glob("*.lsrk"))
+files.remove(Path.cwd()/"types.lsrk")
 src = join(files) + tests(json.loads(Path('oracle/vectors.json').read_text()))
+# Keep the transitive callees of this file's replay groups.
+import re
+which=Path(sys.argv[1]).stem
+groups={
+    'ranges':'binding lines bounds bad_index',
+    'diagnostic':'diagnostic usage compiler bad_index bounds',
+    'paths':'key limits',
+    'names':'path consult bad_index',
+    'build_record':'sidecar receipt missing refusal bounds',
+    'stage':'inputs',
+    'inputs':'inputs bad_inputs',
+    'reader':'receipt why',
+    'provenance':'why',
+    'writer':'diagnostic usage compiler bounds',
+}
+if which in groups:
+    declarations=list(re.finditer(r'^(?:@export_abi\n)?(?:pub )?(?:fn|const|record) (\w+)', src, re.M))
+    catalog={m[1]:src[m.start():declarations[i+1].start() if i+1<len(declarations) else len(src)] for i,m in enumerate(declarations)}
+    pending={k for k in catalog if any(k.startswith("test_web_records_"+g) for g in groups[which].split())}
+    keep=set()
+    while pending:
+        n=pending.pop()
+        keep.add(n)
+        pending|=(set(re.findall(r"\b\w+\b",catalog[n]))&catalog.keys())-keep
+    src="\n".join(s for k,s in catalog.items() if k in keep)
 with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as d:
     unit = Path(d)/'mutant.lsrk'
     unit.write_text(src)
@@ -15,5 +41,5 @@ with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as d:
     try:
         subprocess.run(['node','oracle/wasm.js',wasm],check=True,timeout=6)
     except subprocess.TimeoutExpired:
-        with open(Path(os.environ['TMPDIR'])/'mutation-timeouts.log','a') as f: print(files,file=f)
+        with open(Path(os.environ['TMPDIR'])/'mutation-timeouts.log','a') as f: print(which,file=f)
         raise

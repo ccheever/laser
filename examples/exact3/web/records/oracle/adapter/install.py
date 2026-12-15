@@ -29,7 +29,7 @@ path = "lib.rs"
     lock.write_text(s[:i]+'\n "web-records-k",'+s[i:]+'\n[[package]]\nname = "web-records-k"\nversion = "0.0.0"\n')
     directory=Path(__file__).parent
     diag=src/'diagnostic.rs'
-    diag.write_text(diag.read_text().split('pub(crate) fn refusal')[0]+(directory/'diagnostic.rs').read_text())
+    diag.write_text(diag.read_text().split('pub(crate) fn refusal')[0].replace('Applicability, ','').replace('Fix, ','')+(directory/'diagnostic.rs').read_text())
     path=src/'provenance.rs'
     p=path.read_text()
     def replace(start,end,body):
@@ -47,12 +47,6 @@ path = "lib.rs"
     Some((text.get(r.start..r.end)?,r))
 }
 ''')
+    replace('pub fn why(', 'pub(crate) fn range(', (directory/'why.rs').read_text())
     path.write_text(p)
-    path=src/'build_record.rs'
-    p=path.read_text()
-    replace('pub fn refusal(', 'fn read(','''pub fn refusal(message: impl Into<String>) -> Diagnostic {
-    let msg=message.into();
-    let bytes=crate::diagnostic::bytes(|dst| web_records_k::ffi::web_records_build_refusal(msg.as_bytes(),dst));
-    serde_json::from_slice(&bytes).unwrap()
-}''')
-    path.write_text(p)
+    shutil.copy(directory/'receipt.rs',src/'build_record.rs')

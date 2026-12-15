@@ -10,7 +10,7 @@ commands = []
 def run(args, cwd=here, capture=False, ok=True, **opts):
     print(*args, flush=True)
     commands.append(' '.join(map(str, args)).replace(str(work), '$TMPDIR').replace(laser,'$LASER'))
-    result = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE if capture else None, **opts)
+    result = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE if capture else opts.pop('stdout_file',None), **opts)
     if ok and result.returncode:
         print(result.stdout or '')
         result.check_returncode()
@@ -25,6 +25,9 @@ def harvest():
     shutil.copy('oracle/harvest.rs', src/'web_records_harvest.rs')
     with (src/'provenance.rs').open('a') as f:
         f.write('\n#[cfg(test)] #[path="web_records_harvest.rs"] mod web_records_harvest;\n')
+    shutil.copy('oracle/receipt.rs', src/'web_records_receipt.rs')
+    with (src/'build_record.rs').open('a') as f:
+        f.write('\n#[cfg(test)] #[path="web_records_receipt.rs"] pub(crate) mod web_records_receipt;\n')
     vec = work/'vectors.json'
     run(['cargo','test','--offline','--locked','-p','exact-static-web','--lib','web_records_harvest'], tree,
         env=dict(os.environ, WEB_VECTORS=str(vec)))

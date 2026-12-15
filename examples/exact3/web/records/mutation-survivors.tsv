@@ -1,0 +1,5 @@
+file	line	change	reason
+ranges.lsrk	50	< to <=	Equality subtracts equal offsets and yields zero in either branch.
+diagnostic.lsrk	104	< to <=	Every accepted catalogue name is nonempty.
+diagnostic.lsrk	118	< to <=	The rendered diagnostic is always a nonempty JSON object.
+diagnostic.lsrk	160	>= to >	The branch already requires a leading slash so the colon cannot have offset zero.

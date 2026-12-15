@@ -1,13 +1,21 @@
-use std::{borrow::Cow, path::Path, hint::black_box, time::Instant};
+use std::{borrow::Cow, hint::black_box, path::Path, time::Instant};
 include!(env!("KEY_SOURCE"));
 include!(env!("BINDINGS"));
 
 fn main() {
     let k = std::env::args().nth(1).unwrap() == "k";
-    let paths = ["assets/one.svg", "app.contract", "views/é/cart.contract", r"assets\one.svg"];
+    let paths = [
+        "assets/one.svg",
+        "app.contract",
+        "views/é/cart.contract",
+        r"assets\one.svg",
+    ];
     for path in paths {
         let mut bytes = vec![0; path.len()];
-        assert_eq!(ffi::web_records_key(path.as_bytes(), false, &mut bytes).unwrap(), bytes.len() as i64);
+        assert_eq!(
+            ffi::web_records_key(path.as_bytes(), false, &mut bytes).unwrap(),
+            bytes.len() as i64
+        );
         assert_eq!(&bytes, key(Path::new(path)).as_bytes());
     }
     let start = Instant::now();

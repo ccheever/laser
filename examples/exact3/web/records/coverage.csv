@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/build_record.rs,256,src,partial,2,build_record.lsrk,Build refusal only
+web/src/build_record.rs,256,src,partial,2,build_record.lsrk inputs.lsrk stage.lsrk reader.lsrk,Receipt checks and deltas. Rust retains OS lifecycle and previous carrier
 web/src/diagnostic.rs,132,src,partial,2,diagnostic.lsrk names.lsrk writer.lsrk,Host reads source and transports ABI result
-web/src/provenance.rs,474,src,partial,2,paths.lsrk ranges.lsrk,Key and indexed and ordinary locations
+web/src/provenance.rs,474,src,partial,2,paths.lsrk names.lsrk ranges.lsrk provenance.lsrk reader.lsrk,Paths and locations and why. Selection projection remains
 web/src/provenance_tests.rs,223,test,untouched,0,,Pending
 web/tests/support/ratchets.rs,48,test,untouched,0,,Pending
 web/tests/support/record-index.rs,68,test,untouched,0,,Pending

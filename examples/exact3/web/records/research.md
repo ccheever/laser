@@ -35,3 +35,27 @@ declarations before the frozen types and group functions. No Rust body
 is needed for that build. The Rust adapter converts a completed diagnostic
 to the exact-diag carrier and owns the OS read. The first provenance
 integration filter passed 12 tests including ignored declarations.
+
+## Provenance and receipts
+
+The typed readers use base 006 pull events, storing offsets into the
+original document in an arena discarded at return. UTF-8 keys compare
+after unescaping. An ordinary query checks the entire element table
+before answering, even if an earlier key matched. Private Rust harness
+modules in scratch exercise the original bodies. File stamps and
+canonical paths are normalized *after* reading the Rust answer. The
+first receipt fixture used a symlinked path and got the correct
+different-app refusal. The harness now canonicalizes the input.
+
+K merges the sorted raw source and asset maps, converts invalid UTF-8
+to a SHA-256 identity, computes a two-pass ordered diff and appends the
+Wasm change last. Receipt output uses the exact step and option order.
+The adapter still reads previously admitted values into Rust for the
+next build and executes file operations. A byte writer owns no published
+bytes after a refusal. Individual reader and serializer checks include
+empty, maximum and signed stamp fields and reordered old and new names.
+
+The codec evidence does not establish all serde visitor behavior. A
+typed mismatch in a range can yield -3, and positional struct notation,
+unknown-field skipping at arbitrary depth and full optional desktop
+publication fields need separate tests. No parity claim for these cases.

@@ -7,3 +7,170 @@ pub fn web_records_build_refusal(msg: Slice[u8], edit dst: Slice[u8]) -> i64:
 	web_records_quote(edit w:, edit dst:, s: msg)
 	web_records_put(edit w:, edit dst:, s: b",\"range\":null,\"lost\":\"No build record was read.\",\"expected\":null,\"actual\":null,\"related\":[],\"host_fact\":null,\"fixes\":[{\"title\":\"Bake the original app to a fresh output directory\",\"applicability\":\"none\",\"action\":{\"kind\":\"command\",\"argv\":[\"exact\",\"--static-web\",\"build\",\"APP\",\"--out\",\"DIR\"]}}],\"doc\":\"diag/REFERENCE.md#session.why-unanswered\",\"consequences\":[]}")
 	return host_result(w)
+
+fn web_records_hex(x: u64, edit w: HostWriter, edit dst: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	var digits: FixedArray[u8,16]=fixed_new()
+	var i: u32=16
+	var v=x
+	while true:
+		i-=1
+		digits[i]=base_hex_digit(n: as_u32(v&15), upper: false)
+		v=v>>4
+		if v==0: break
+	web_records_put(edit w:, edit dst:, s: digits.as_slice().tail(i))
+
+@export_abi
+pub fn web_records_sidecar(dev, ino: u64, seconds, nanos: i64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var w=HostWriter(at: 0,failed: false)
+	web_records_put(edit w:, edit dst:, s: b".exact-build-")
+	web_records_hex(x: dev,edit w:,edit dst:)
+	web_records_put(edit w:,edit dst:,s: b"-")
+	web_records_hex(x: ino,edit w:,edit dst:)
+	web_records_put(edit w:,edit dst:,s: b"-")
+	web_records_hex(x: as_u64(seconds),edit w:,edit dst:)
+	web_records_put(edit w:,edit dst:,s: b"-")
+	web_records_hex(x: as_u64(nanos),edit w:,edit dst:)
+	web_records_put(edit w:,edit dst:,s: b".json")
+	return host_result(w)
+
+fn web_records_input_row(s: Slice[u8], t: Arena[WebRecordsToken], obj: u32) -> bool:
+	facets no_gc, fuel
+	let file=t.at(web_records_get(s:,t:,obj:,key: b"file"))
+	if file.tag!=6: return false
+	let index=web_records_get(s:,t:,obj:,key: b"range")
+	let r=t.at(index)
+	if index==0 or r.tag==7: return true
+	if r.tag!=1 or r.next-index!=5: return false
+	for i in 1..<5:
+		let n=t.at(index+i)
+		if n.tag!=9 or n.bits>4294967295: return false
+	return true
+
+fn web_records_steps(s: Slice[u8],t: Arena[WebRecordsToken],obj: u32) -> u32:
+	facets no_gc, fuel
+	let seq=t.at(obj)
+	if seq.tag!=1: return 0
+	var i=obj+1
+	var admitted=false
+	while i<seq.next:
+		let step=t.at(i)
+		let name=t.at(web_records_get(s:,t:,obj: i,key: b"name"))
+		let status=t.at(web_records_get(s:,t:,obj: i,key: b"status"))
+		let elapsed=t.at(web_records_get(s:,t:,obj: i,key: b"elapsed_ms"))
+		let reason=t.at(web_records_get(s:,t:,obj: i,key: b"reason"))
+		if elapsed.tag!=0 and elapsed.tag!=7 and elapsed.tag!=9: return 0
+		if reason.tag!=0 and reason.tag!=7 and reason.tag!=6: return 0
+		let rebuilt=web_records_matches(s:,token: status,key: b"rebuilt")
+		if name.tag!=6 or (not rebuilt and not web_records_matches(s:,token: status,key: b"reused")): return 0
+		let inputs=web_records_get(s:,t:,obj: i,key: b"inputs")
+		let list=t.at(inputs)
+		if list.tag!=1: return 0
+		var j=inputs+1
+		while j<list.next:
+			if not web_records_input_row(s:,t:,obj: j): return 0
+			let inp=t.at(j)
+			j=inp.next
+		admitted=i==obj+1 and rebuilt and web_records_matches(s:,token: name,key: b"publication")
+		i=step.next
+	if admitted: return 1
+	return 2
+
+fn web_records_check_inputs(s: Slice[u8], t: Arena[WebRecordsToken], obj: u32) -> bool:
+	facets no_gc, fuel
+	let map=t.at(obj)
+	if map.tag!=3: return false
+	var i=obj+1
+	while i<map.next:
+		let value=t.at(i+1)
+		if value.tag!=3 or value.next-i!=4: return false
+		let kind=t.at(i+2)
+		let payload=t.at(i+3)
+		if payload.tag!=6: return false
+		if not web_records_matches(s:,token: kind,key: b"text") and not web_records_matches(s:,token: kind,key: b"binary"): return false
+		i=value.next
+	return true
+
+fn web_records_validate(s: Slice[u8], t: Arena[WebRecordsToken], toolchain, app, target: Slice[u8], app_mode: u32, dev, ino: u64, seconds, nanos: i64) -> u32:
+	facets no_gc, fuel
+	let tool=t.at(web_records_get(s:,t:,obj: 1,key: b"toolchain"))
+	let name=t.at(web_records_get(s:,t:,obj: 1,key: b"app"))
+	let stamp=web_records_get(s:,t:,obj: 1,key: b"directory")
+	let build=web_records_get(s:,t:,obj: 1,key: b"build")
+	let inputs=web_records_get(s:,t:,obj: 1,key: b"inputs")
+	let wasm=web_records_get(s:,t:,obj: 1,key: b"app_data_wasm_sha256")
+	let urls=web_records_get(s:,t:,obj: 1,key: b"enumerated_urls")
+	var count: u32=5
+	if wasm!=0:
+		let hash=t.at(wasm)
+		if hash.tag!=6 and hash.tag!=7: return 1
+		count+=1
+	if urls!=0:
+		let list=t.at(urls)
+		if list.tag!=1: return 1
+		for i in urls+1..<list.next:
+			let url=t.at(i)
+			if url.tag!=6: return 1
+		count+=1
+	if web_records_count(t:,obj: 1)!=count or tool.tag!=6 or name.tag!=6: return 1
+	if not web_records_check_inputs(s:,t:,obj: inputs): return 1
+	let dir=t.at(stamp)
+	if dir.tag!=1 or dir.next-stamp!=5: return 1
+	let a=t.at(stamp+1)
+	let b=t.at(stamp+2)
+	let c=t.at(stamp+3)
+	let d=t.at(stamp+4)
+	if a.tag!=9 or b.tag!=9: return 1
+	if c.tag!=10 and (c.tag!=9 or c.bits>9223372036854775807): return 1
+	if d.tag!=10 and (d.tag!=9 or d.bits>9223372036854775807): return 1
+	let outpath=t.at(web_records_get(s:,t:,obj: build,key: b"target"))
+	let keyrow=t.at(web_records_get(s:,t:,obj: build,key: b"key"))
+	let prev=t.at(web_records_get(s:,t:,obj: build,key: b"previous_key"))
+	if outpath.tag!=6 or keyrow.tag!=6: return 1
+	if prev.tag!=0 and prev.tag!=6 and prev.tag!=7: return 1
+	let steps=web_records_steps(s:,t:,obj: web_records_get(s:,t:,obj: build,key: b"steps"))
+	if steps==0: return 1
+	if not web_records_matches(s:,token: tool,key: toolchain): return 2
+	if app_mode==2: return 3
+	if app_mode==1 and not web_records_matches(s:,token: name,key: app): return 4
+	if a.bits!=dev or b.bits!=ino or c.bits!=as_u64(seconds) or d.bits!=as_u64(nanos): return 5
+	if not web_records_matches(s:,token: outpath,key: target): return 5
+	if steps!=1: return 6
+	return 0
+
+// app_mode 0 skips the optional comparison, 1 supplies a canonical path,
+// 2 reports failed resolution. Check the revision before that failure.
+@export_abi
+pub fn web_build_record_why(s, toolchain, app, target: Slice[u8], app_mode: u32, dev, ino: u64, seconds, nanos: i64, edit status: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if status.len==0: return -1
+	if app_mode>2: return -3
+	if not dg_utf(toolchain) or not dg_utf(app) or not dg_utf(target): return -2
+	status[0]=5
+	var t: Arena[WebRecordsToken]=arena_new(0)
+	var pos: u32=0
+	let code=web_records_parse(s:,edit rows: t,edit cursor: pos)
+	if code==1: return -1
+	var result: u32=1
+	if code==0:
+		result=web_records_validate(s:,t:,toolchain:,app:,target:,app_mode:,dev:,ino:,seconds:,nanos:)
+	if result==1: return host_copy(s: b"The build record is truncated or invalid",edit dst:)
+	if result==2: return host_copy(s: b"The build record belongs to a different toolchain revision",edit dst:)
+	if result==3: return host_copy(s: b"Cannot resolve the app directory",edit dst:)
+	if result==4: return host_copy(s: b"The build record belongs to a different app",edit dst:)
+	if result==5: return host_copy(s: b"The build record belongs to a different output directory",edit dst:)
+	if result==6: return host_copy(s: b"The build record must mark the standalone publication step rebuilt",edit dst:)
+	let build=t.at(web_records_get(s:,t:,obj: 1,key: b"build"))
+	let n=web_records_raw(s: s.tail(build.start).take(build.end-build.start),edit dst:)
+	if n>=0: status[0]=0
+	return n
+
+@export_abi
+pub fn web_records_io(op: u32, detail: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not dg_utf(detail): return -2
+	if op==0: return host_copy(s: b"The output has no build record", edit dst:)
+	if op==1: return web_records_triple(a: b"Cannot read the build record: ",b: detail,c: b"",edit dst:)
+	if op==2: return web_records_triple(a: b"Cannot write the build record: ",b: detail,c: b"",edit dst:)
+	return -3

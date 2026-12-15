@@ -11,6 +11,7 @@ def join(files):
     pattern = r'^(?:pub )?(?:fn|const|record|sum) +(\w+)'
     for path in sorted(Path('vendor').rglob('*.lsrk')):
         s = re.sub(r'^(?:@export_abi|from .*?)\n', '', path.read_text(), flags=re.M)
+        s = re.sub('^ +', lambda m: chr(9)*(len(m[0])//2), s, flags=re.M)
         starts = list(re.finditer(pattern,s,re.M))
         for i,m in enumerate(starts):
             name = m[1]

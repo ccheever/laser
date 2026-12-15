@@ -1,4 +1,11 @@
 from pathlib import Path
+import json
+
+def compact(obj):
+    return json.dumps(obj,ensure_ascii=False,separators=(',',':'))
+
+def bool_literal(v):
+    return str(v).lower()
 
 def literal(data):
     if isinstance(data, str):
@@ -43,6 +50,70 @@ def tests(rows):
             lines.append('\tvar name: FixedArray[u8,32]=fixed_new()')
             text=q('ab\n🐦é\nc')
             compare(f'web_records_compiler_refusal(pass: {q(phase)},id: {q(ident)},msg: {q(msg)},app: b"app",file: {q(path)},bytes: {text},read_ok: {str(not explicit).lower()},line: 2,col: 3,stop: 7,edit name: name.as_mut_slice(),'+dst,expected)
+        elif tag=='binding':
+            text,line,col,stop,expected=args
+            lines.append('\tvar v: FixedArray[u64,4]=fixed_new()')
+            call=f'web_records_binding(text: {q(text)},line: {line},col: {col},stop: {stop},edit dst: v.as_mut_slice())'
+            check(('not ' if expected else '')+call)
+            if expected:
+                for j,k in enumerate(['start','end','line','column']):
+                    check(f'v[{j}]!={expected[k]}')
+        elif tag=='path':
+            app,path,display,relative=args
+            for flag,result in [('true',display),('false',relative)]:
+                offset=-1 if result is None else len(path.encode())-len(result.encode())
+                check(f'web_records_path(app: {q(app)},path: {q(path)},display: {flag})!={offset}')
+        elif tag=='consult':
+            name,result=args
+            check(f'web_records_consulted(name: {q(name)},absent: true)!={bool_literal(result)}')
+        elif tag=='sidecar':
+            (dev,ino,s,n),expected=args
+            if s==-2**63: s='as_i64(as_u64(1)<<63)'
+            if n==-2**63: n='as_i64(as_u64(1)<<63)'
+            compare(f'web_records_sidecar(dev: {dev},ino: {ino},seconds: {s},nanos: {n},'+dst,expected)
+        elif tag in ('why','receipt'):
+            lines.append('\tvar st: FixedArray[u32,1]=fixed_new()')
+            if tag=='why':
+                data,element,expected=args
+                raw='No such file or directory (os error 2)' if data is None else data
+                call=f'web_why(s: {q(raw)},element: {q(element)},read_ok: {bool_literal(data is not None)},'
+                if isinstance(expected,dict):
+                    expected={k:expected[k] for k in ['file','start','end','line','column']}
+            else:
+                data,expected=args
+                raw='{' if data is None else compact(data)
+                call=f'web_build_record_why(s: {q(raw)},toolchain: b"tool",app: b"app",target: b"dest",app_mode: 1,dev: 0,ino: 1,seconds: -1,nanos: 2,'
+            success=isinstance(expected,dict)
+            compare(call+'edit status: st.as_mut_slice(),'+dst,compact(expected) if success else expected)
+            check(f'st[0]!={0 if success else 5}')
+        elif tag=='missing':
+            compare('web_records_io(op: 0,detail: b"",'+dst,args[0])
+        elif tag=='inputs':
+            raw,prior,wasm,expected=args
+            def span(b):
+                return len(b).to_bytes(4,'little')+b
+            def entry(k,kind,v):
+                return span(k.encode())+bytes([kind])+span(v)
+            previous=b''
+            if prior:
+                for k,v in sorted(prior['inputs'].items()):
+                    key,value=next(iter(v.items()))
+                    previous+=entry(k,1 if key=='text' else 2,value.encode())
+            data=b''.join(entry(k,0,bytes(v)) for k,v in sorted(raw.items()))
+            urls=b''.join(span(u.encode()) for u in expected.get('enumerated_urls',[]))
+            lines+=['\tvar changes: FixedArray[u8,4096]=fixed_new()','\tvar size: FixedArray[u32,1]=fixed_new()']
+            has=bool_literal(bool(prior))
+            wd=f'has_wasm: {bool_literal(wasm is not None)},wasm: {q(wasm or "")}'
+            compare(f'web_records_inputs(raw: {q(data)},assets: b"",prev: {q(previous)},has_prev: {has},had_wasm: false,old_wasm: b"",{wd},edit changes: changes.as_mut_slice(),edit length: size.as_mut_slice(),'+dst,compact(expected['inputs']))
+            b=expected['build']
+            step=b['steps'][0]
+            changes=compact(step['inputs'])
+            check(f'size[0]!={len(changes.encode())} or not changes.as_slice().eq_at(0,{q(changes)})')
+            keys=['toolchain','app','directory','build','inputs','app_data_wasm_sha256','enumerated_urls']
+            ordered={k:expected[k] for k in keys if k in expected}
+            ordered['build']={k:b[k] for k in ['target','key','previous_key','steps']}
+            ordered['build']['steps']=[{k:step[k] for k in ['name','status','inputs']}]
+            compare(f'web_records_stage(tool: b"tool",app: b"app",target: b"",key: {q(b["key"])},previous: {q(b["previous_key"] or "")},has_prev: {has},changes: {q(changes)},inputs: {q(compact(expected["inputs"]))},wasm: {q(wasm or "")},has_wasm: {bool_literal(wasm is not None)},urls: {q(urls)},dev: 0,ino: 0,seconds: 0,nanos: 0,timed: false,elapsed: 0,'+dst,compact(ordered))
         else:
             raise ValueError(tag)
         lines.append('\treturn true')
