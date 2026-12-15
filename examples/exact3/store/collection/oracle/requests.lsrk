@@ -283,3 +283,24 @@ pub fn test_col_partition() -> bool:
 	if col_engine_answer(prepared: 2,done: 3,failed: true)!=1: return false
 	if col_engine_answer(prepared: 2,done: 3,failed: false)!=4: return false
 	return col_engine_answer(prepared: 2,done: 4,failed: false)==5
+
+@export_abi
+pub fn test_col_probe_resource() -> bool:
+	var req: FixedArray[u64,2]=fixed_new()
+	if col_probe_resource(sqlite: false,completed: 0,success: true,edit request: req.as_mut_slice().take_mut(1))!=7: return false
+	for i in 0..<2:
+		let sql=i==1
+		var phase: u32=0
+		var trace: u32=0
+		for j in 0..<6:
+			phase=col_probe_resource(sqlite: sql,completed: phase,success: true,edit request: req.as_mut_slice())
+			if req[0]!=1 or req[1]!=1: return false
+			if phase==0: break
+			trace=trace*10+phase
+			if col_probe_resource(sqlite: sql,completed: phase,success: false,edit request: req.as_mut_slice())!=7: return false
+		if sql and trace!=13456: return false
+		if not sql and trace!=246: return false
+	if col_probe_timed(measured: false,completed: 0)!=2 or col_probe_timed(measured: false,completed: 2)!=0: return false
+	for i in 0..<4:
+		if col_probe_timed(measured: true,completed: i)!=i+1: return false
+	return col_probe_timed(measured: true,completed: 4)==0
