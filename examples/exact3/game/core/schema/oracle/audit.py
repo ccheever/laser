@@ -45,7 +45,7 @@ def fixtures(root):
     return private + (root/'oracle/private.lsrk').read_text()
 
 
-def focus(text, subject):
+def focus(text, subject, entries=None):
     # All assertions that call a function defined in the selected file,
     # including via private helpers. Keep transitive dependencies too.
     definition = re.compile(r'(?m)^(?:@export_abi\n)?(?:pub )?fn (\w+)\([^\n]*\n(?:[ \t][^\n]*\n|\n)*')
@@ -56,7 +56,7 @@ def focus(text, subject):
         affected.update(name for name, calls in called.items() if calls & affected)
         if len(affected)==prev:
             break
-    tests = {t for t in affected if t.startswith('test_gc_')}
+    tests = entries or {t for t in affected if t.startswith('test_gc_')}
     assert tests
     needed = tests.copy()
     while True:
