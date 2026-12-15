@@ -224,3 +224,65 @@ an earlier compiler pin. After the integration merge the group ledger
 accepted the individual receipts. Direct validation checks the six
 archive rows against GROUPS.tsv, source lines, paths, pins, evidence
 and digests. The lane report records the earlier failure.
+
+## Round 3: audit response (2026-12-15)
+
+[observed] This round changed no implementation K; every change is in
+the oracle, the check and the coverage table. AUDIT-RESPONSE.md maps each
+finding to its change and covering check. The counts in the sections
+above (28 replay tests, 706 Lean approvals, the 66- and 440-change
+samples) are earlier rounds' and are superseded by evidence.json.
+
+Mutation. kmutate ran once per implementation file with a sweep command
+that builds every three-arm test, the whole Rust-labelled corpus and the
+recorded writes natively into one executable (oracle/kmutate.sh). It
+seeded 2,777 faults and refused 2,474. Rechecks after each round of
+vectors brought the 303 survivors to 120. Six of those change only which
+store reads the provider makes, whether a root opens, or whether a short
+loan is reported. The sweep cannot see that, so oracle/regmut.py links
+each into its own K-backed crate and requires oracle/regressions.rs to
+change. mutation-survivors.tsv gives the reason for each of the other
+114 changes. Two claims in the earlier survivor table were wrong in
+mechanism. A reader error is not "sticky": gd_error overwrites and no
+read checks r.code first. Repeated reads still give the same answer,
+because a later read can only succeed (leaving the code) or fail with
+the identical truncation error. The table now says that.
+
+What the faults found. The live corpus drivers treated "short loan at
+the largest size" as a refusal, though the host would grow its buffers
+without end; they now count it as a mismatch, which refused the
+FULL-on-any-shape-error mutants. Saves were truncated only at sampled
+positions; every position is now cut. The span entry minimum and the
+duplicate-capability scan past the second name had no input at their
+edge. A resource with stored bytes of length zero was never last. A
+compressible resource (1 KiB, past the 512-byte compression floor) was
+never assembled. An unchanged resource never sat past the column count
+in a recorded write. Each now has a Rust-labelled vector.
+
+Inferred limits. Equivalence arguments that rely on the host contract
+(index loans of at least 256 words, pairs lent whole, tapes produced by
+expanding the same root) hold for adapter/reader.rs and the corpus
+drivers, not for an arbitrary caller of the exported entries.
+
+Timing. oracle/regressions.rs now fails if opening a root with 64,000
+distinct attempts takes more than 400 times as long as with 2,000 (best
+of five). Stock Rust measured about 32 and the K-backed build 61 to 75
+alone, and 121 with three copies running beside it. K grows faster than
+Rust over this range although both are n log n (a heap sort here, a
+BTreeMap in Rust); the difference is not explained and cache effects are
+not separated [inferred]. A first
+bound of 60 over 2,000 to 20,000 attempts failed in the clean check at
+70.7 while the cargo suites ran in parallel. Wall time on a shared
+machine needs a wide range or a step count; K exposes no step counter
+to a native caller.
+
+Compiler update 6 (335a4d45). [observed] After `origin/port/exact3` was
+merged, the clean check was run again from a `git archive` of HEAD. It
+produced an `evidence.json` byte-identical to the one from the
+pre-merge run on the same compiler: Lean 745 approved, 658 residual on
+both targets, and every count the same. Update 6's shared records,
+function parameters and borrowed arenas would not change any row here.
+Archives has no duplicated record and no exploded parameter list that
+costs anything, so no workaround was removed. The kmutate sweep was not
+repeated. It ran under 91ed8193 on K files that are unchanged since,
+which update 6 allows.
