@@ -32,6 +32,6 @@ implemented subset. Names in the right column are the K owners.
 
 Run `./check.sh` in the environment in PORTING.md. The benchmark
 `./check.sh bench` compares RFC 6901 acceptance on the same mixed set of
-valid and invalid UTF-8 strings (valid UTF-8, mixed pointer syntax).
+UTF-8 strings with valid and invalid pointer syntax.
 Time alternating batches of both optimized implementations, retaining raw
 nanoseconds and process peak RSS. No parity inference from shared-host times.
