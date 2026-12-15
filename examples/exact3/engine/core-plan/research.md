@@ -547,3 +547,11 @@ tests. Lean certified 496 of 985 sites. The standalone release owner
 built. The before/after inputs include both orderings of a three-key
 replacement and a suffix survivor. The full combined run started
 before op 42 and uses the prior 1,293-operation index.
+
+Nine deliberate faults were rejected by the 22-test index suite.
+Changing the map order, pair count, duplicate-position test, stride,
+root charge, end-buffer charge, second comparison, slice charge and
+armed clone charge each lost at least one test. All nine mutated
+sources compiled. The missing duplicate check trapped on the malformed
+map and the three arms agreed on refusal. The other eight failed
+value or status comparisons.
