@@ -87,24 +87,46 @@ Run `./check.sh` with `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`,
 workspace. The script works on private copies under the target directory.
 It compares the live harvest with the committed table, runs native,
 sanitizer, Pilot and Wasm replay, checks deliberate faults, then links
-the generated static library and Rust bindings. It writes `evidence.json`
-after integration. Cargo runs offline and locked. Leave the Rust source
-unset for `./check.sh k`, which only needs the committed vectors and K.
+the generated static library and Rust bindings in place of the ten
+modules. Cargo runs offline and locked. Leave the Rust source unset
+for `./check.sh k`, which uses the committed vectors and K.
+
+Fresh evidence is in `$CARGO_TARGET_DIR/warning_layout/gate/evidence.json`.
+A checkout keeps its committed copy until the author publishes a new
+one. The lead explicitly removes the evidence in a disposable stage,
+where the check also creates the missing file. The join checks each
+of its five shared base modules against the newest published snapshot.
+
+The single byte entry point consumes projections of typed syntax. In
+the reference build, `oracle/generated.rs` generates a million choices
+and attributes, comparing full diagnostics with Rust's multiplier.
+Another million inputs corrupt structural fields or UTF-8. These test
+private refusals, since the Rust visitors receive typed values. The
+decimal reader gets a million generated tokens against Rust parsing.
+NaNs compare by class and every other float by bits, including signed
+zeros. See the run's seed and actual counts under `rung2.generated`.
 
 Use `./check.sh replay` for three-arm replay, `./check.sh faults` for
-the deliberate changes and `./check.sh mutate` for an additional
-kmutate sample per file. `./check.sh integration` builds and runs just
-the adapter tests and both packages. `./check.sh bench` prints raw
-paired samples. Each benchmark process checks both answers before timing
-one implementation. See research.md for the workload and limitations.
+the deliberate changes and `./check.sh mutate` for a kmutate sample
+per implementation file. The mutation driver runs in the copied group
+and borrows only the shared join and foundation from its parent.
+`./check.sh integration` runs the adapter tests and both packages.
+After a full run, `python3 oracle/reached.py` traces the committed
+vectors through a separate scratch build of the emitted C with entry
+counters. This audit leaves the checked library untouched.
+
+`./check.sh bench` prints raw paired samples. Each benchmark process
+checks both answers before timing one implementation. The memory
+measurement uses GNU time on Linux and converts BSD time's byte count
+on macOS to KiB. See research.md for the workload and limitations.
 
 ## Size
 
-The 15 implementation files contain 2,503 lines of K, excluding the
-unchanged vendors. The 982 adapter lines comprise 151 lines of Rust
-forwarding and ABI checks, 743 lines of Rust projection and 88 lines
-of staging Python. Other scaffolding totals 1,358 lines. This includes
-955 lines of Rust capture and input construction, 37 of Rust timing,
-300 of Python, 43 of K helpers, 12 of Wasm execution JavaScript and
+The 15 implementation files contain 2,500 lines of K, excluding the
+unchanged vendors. The 1,012 adapter lines comprise 162 lines of Rust
+forwarding and ABI checks, 753 lines of Rust projection and 97 lines
+of staging Python. Other scaffolding totals 1,730 lines. This includes
+1,195 lines of Rust capture and input construction, 37 of Rust timing,
+432 of Python, 43 of K helpers, 12 of Wasm execution JavaScript and
 11 of shell. Counts exclude data tables, documentation and generated
 outputs. No scaffolding contributes to coverage.
