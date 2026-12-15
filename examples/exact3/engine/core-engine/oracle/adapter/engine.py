@@ -56,22 +56,8 @@ def lifecycle(path):
     }
 
 ''')
-    src = splice(src, '                if firing.step.is_some_and', '            }\n        }\n        result', '''
-                loop {
-                    let need = k::ce_lifecycle_spend(
-                        &mut self.spent_wakes,
-                        firing.arm.owner,
-                        firing.step.is_some_and(|step| step.scheduled_ms.is_some()),
-                        turn.verdict == Verdict::Accepted,
-                        turn.verdict == Verdict::CommitRefused,
-                    ).unwrap();
-                    match need {
-                        0 => break,
-                        u32::MAX => panic!("invalid wake store"),
-                        n => self.spent_wakes.resize(n as usize, 0),
-                    }
-                }
-''')
+    src = splice(src, '    fn drive<T>(&mut self,', '    fn wake_verdict(',
+                 Path('oracle/adapter/clock.rs').read_text() + '\n')
     src = splice(src, '        if verdict == Verdict::OwnerGone', '            Verdict::Consumed', '''
         if k::ce_lifecycle_consumed(&self.spent_wakes, owner.unwrap_or_default(),
             owner.is_some(), verdict == Verdict::OwnerGone).unwrap() {

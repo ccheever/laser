@@ -77,8 +77,8 @@ are listed in PLAN.md and GROUPS.tsv.
   target and the plan's session layout setter. The private fixture models
   those calls and compares the intervening measurement decisions.
 * lifecycle.rs schedules approved event and resize operations. K now checks posted
-  viewport dimensions and font size. The bridge supplies the concrete publisher, clock turn
-  scanning, typed SessionRecord projection and reply stamps. The state, viewport, input,
+  viewport dimensions and font size. The bridge supplies the concrete publisher, turn
+  loans, typed SessionRecord projection and reply stamps. The state, viewport, input,
   data and publication groups supply the missing interfaces.
 * Of the five engine test rows, initial_tests.rs still needs measurement
   and unnamed-control defaults, projection and command publication.

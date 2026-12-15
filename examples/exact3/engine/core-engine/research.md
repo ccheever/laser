@@ -892,3 +892,14 @@ combinations exercise both kinds of submit, ordinary shown input, a
 native event and other input. The adapted method and K replay matched
 all 640 results and call sequences. These are isolated synthetic peers
 for the gate, not evidence for the implementation of the receiver.
+
+## Tracking spent clock owners
+
+[observed] The drive fixture captures all 338 combinations of clock
+selection and two optional turns. A turn varies cause, step presence,
+schedule and verdict. Before the run an accepted wake is already in
+the engine, outside the suffix. The pinned drive method and K driver
+agree on the call order, the returned publisher result and the spent
+owners, including zero and u64 maximum. The fixture uses synthetic
+engine and publisher peers. The K table remains the sorted key store
+from paint/index.lsrk. The adapter holds the borrow while K indexes it.

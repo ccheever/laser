@@ -160,3 +160,13 @@ the refusal and report whether it is present. Request 3 transfers the
 event to the queue once. Requests 5, 6 and 8 return AppRefused, the
 retained refusal or WrongSession. The event stays with this call until
 the transfer or refusal. No clock query runs after an early refusal.
+
+## Clock suffix
+
+For a single publisher operation, start ce_clock_next at zero with
+the clock selection bit. Request 1 reads the current turn index.
+Requests 2 and 3 invoke the publisher exactly once, retaining its
+result. Request 4 borrows the suffix beginning at the saved index.
+For token t at least 5, present suffix entry t - 5 to ce_clock_turn.
+If it requests more storage, grow the spent-owner index and retry
+that entry before advancing. Return the retained result at zero.
