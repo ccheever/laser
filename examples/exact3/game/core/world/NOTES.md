@@ -230,3 +230,9 @@ to Rust sort_unstable_by. A matching fold is weaker than identifying
 each differing byte. Rust still handles the general order script,
 checkpoints and save comparisons. The reader, panic, watch and fallback
 cases in tests/dense.rs still need replays.
+
+[observed] The clean group check of the guard and scratch callback
+changes on 378c10b8 passed 48 three-arm tests, 4,940 observations per
+arm and 170 rejected edits. Native64 and Wasm approved 537/986 sites
+with 449 residual. This receipt predates the dense order and runtime
+scratch integration.

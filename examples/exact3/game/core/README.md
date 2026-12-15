@@ -22,8 +22,8 @@ the roll projections of World. [The World receipt](world/evidence.json)
 covers additional partial implementations and replayed transactions.
 Each source row counts the entire original file once, including any
 unported methods. The eleven individual group ledgers and the base rows
-give 13 complete files, 30 partial files, 34 replayed tests
-and 89 untouched files. Only World has an individual receipt on
+give 13 complete files, 33 partial files, 34 replayed tests
+and 86 untouched files. Only World has an individual receipt on
 378c10b8 at this merge. The other ten use dc92ac9b. The last combined
 receipt covers seven earlier groups and must be read at its own pin.
 

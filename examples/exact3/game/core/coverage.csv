@@ -126,7 +126,7 @@ game/core/tests/look_bake.rs,230,test,untouched,0,,content
 game/core/tests/look_rows.rs,195,test,untouched,0,,content
 game/core/tests/marks.rs,130,test,replayed,3,reads/session.lsrk reads/recorder.lsrk,reads. Two tests plus the ignored measurement run separately
 game/core/tests/measure_lists.rs,88,test,untouched,0,,integration
-game/core/tests/miri.rs,234,test,untouched,0,,world
+game/core/tests/miri.rs,234,test,partial,2,world/guards.lsrk world/holds.lsrk world/oracle/guards/replay.lsrk world/oracle/guards/holds.txt,"world. Anchor row and page conflicts, refused repeated queries and nested guard probes. Checkpoint, owning-string and map paths remain Rust. Ordinary rustc only."
 game/core/tests/paged.rs,409,test,replayed,2,pages/map.lsrk pages/policy.lsrk pages/oracle/store.lsrk,pages. Original suite plus common prefix projection for store-only case
 game/core/tests/paged/registration.rs,54,test,replayed,3,pages/registration.lsrk,pages. All four declarations and missing validation
 game/core/tests/paged_bulk.rs,102,test,replayed,3,pages/index.lsrk pages/cursor.lsrk,pages. Original insert replace pop and work cases
@@ -154,8 +154,8 @@ game/core/tests/save/resource_work.rs,191,test,untouched,0,,saves
 game/core/tests/save_evolution_017.rs,650,test,untouched,0,,saves
 game/core/tests/save_loading.rs,337,test,untouched,0,,saves
 game/core/tests/scopes_at_one_place.rs,68,test,untouched,0,,frames
-game/core/tests/scratch.rs,177,test,untouched,0,,world
-game/core/tests/scratch_boundaries.rs,126,test,untouched,0,,world
+game/core/tests/scratch.rs,177,test,partial,2,world/scratch.lsrk world/oracle/scratch/replay.lsrk world/oracle/callbacks/replay.lsrk world/oracle/callbacks/callbacks.txt,"world. Epoch, counter and proof events plus four-use resize callbacks. Histories and derived values remain Rust. One upstream ignore."
+game/core/tests/scratch_boundaries.rs,126,test,partial,2,world/scratch.lsrk world/oracle/scratch/replay.lsrk world/oracle/callbacks/replay.lsrk world/oracle/callbacks/callbacks.txt,"world. Loan transitions across edits and restore, retry after callback and clear failures. Rust owns poisoning, cache rebuilds and save equality."
 game/core/tests/slice.rs,1321,test,untouched,0,,integration
 game/core/tests/spare.rs,191,test,untouched,0,,looks
 game/core/tests/staged.rs,127,test,replayed,2,world/oracle/replay.lsrk world/oracle/staging.txt,"world. All four staged transactions recorded including the panic, all handles and row bits. Sim hash comparisons remain in the Rust fixtures."
