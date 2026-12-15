@@ -1372,3 +1372,21 @@ and every_test_file_is_registered failed at registered.rs line
 Bun 1.4.5 as the two check scripts already do let the unchanged
 registration test pass. The later capability adapter adds one
 more control and still needs its own full run.
+
+[observed] The first string reader matched 1,048,576 calls to
+Staging::stage. The recorded trace passed on three arms, then
+the Wasm verifier failed a cutpoint in gc_strings_replay at
+179/501 approved sites. Splitting request and publication loops
+out of the observer kept the same input and outcomes. Compaction
+now checks the borrowed workspace explicitly and copies spans
+without using a reserved cursor value.
+
+[observed] On 91ed8193 the new [string owner](world/text_rows.lsrk)
+passed two three-arm tests. Wasm matched 1,680 bytes for 28 calls
+and publication in 27,894 module bytes. The native driver approved
+178/451 check sites, Wasm 216/506. Fourteen targeted edits failed.
+The generated calls had 337,534 accepts, 83,887 short reads,
+83,506 suffixes, 211,722 duplicate refusals, 167,815 invalid
+lengths and 164,112 UTF-8 refusals. Both stores committed 458,752
+entities with 295,389 strings. The staged.rs row remains partial
+until there is a generic codec and live storage replacement.

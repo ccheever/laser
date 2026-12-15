@@ -32,6 +32,10 @@ if 'fixed_rows' in proof['2']:
     paths, notes = changes['src/staged.rs']
     changes['src/staged.rs'] = (paths + ' fixed_rows.lsrk',
         notes.replace('Transform transactions', 'Transform, bool, u32 and u64 transactions'))
+if 'text_rows' in proof['2']:
+    paths, notes = changes['src/staged.rs']
+    changes['src/staged.rs'] = (paths + ' text_rows.lsrk',
+        notes.replace('u32 and u64 transactions', 'u32, u64 and String transactions'))
 if 'construction' in proof['2'] and {'gc_world_construct', 'gc_world_constructed'} <= proof['3'].get('adapter_bypasses_refused', {}).keys():
     paths, notes = changes['src/world.rs']
     changes['src/world.rs'] = (paths + ' construct.lsrk',

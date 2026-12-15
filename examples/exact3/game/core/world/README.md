@@ -50,7 +50,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 14,851 lines of oracle code include the Rust observers, K replay driver,
+Its 15,292 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -876,3 +876,39 @@ The [recorded reasons](oracle/capabilities/capability_reasons.txt)
 come from the original World using the same Rust module name
 as the adapter. The K replay compares every refusal as it occurs,
 after checking the access mode and sequence of as_any calls.
+
+## Owned strings in staging
+
+[gc_strings_open](text_rows.lsrk) uses the fixed-width companion
+plus one final u32 for the byte cursor. Keep this companion and
+the byte heap with their World across transactions. Supply a
+separate scratch loan large enough for the live bytes at open.
+The opening pass copies live strings in entity and column order,
+skipping retired generations. It updates offsets only after the
+copy and the batch reservation succeed. This recovers space from
+canceled batches and despawned rows on the next successful open.
+
+Use tag 9 in the width directory for a String. A present cell
+holds its tag, offset and byte count. The tag distinguishes an
+empty value from an absent column. gc_strings_stage accepts
+fixed-width rows and Transform in the same batch. For a String it
+reads a little-endian u32 length, validates that exact UTF-8 span
+and checks for a suffix. Only then does it copy the payload and
+publish the pending tag. The input can go away immediately.
+
+Status 9 means an invalid declared length. Status 10 means invalid
+UTF-8. gc_strings_reason writes the full message into a 64-byte
+loan. Status 11 is a storage request internal to K. Preserve the
+heap prefix up to the returned cursor, provide space after it for
+the declared bytes and retry the same row. The original slot stays
+free on refusal. gc_fixed_commit and gc_staging_cancel have the
+same contracts as above. gc_strings_get copies the live UTF-8 and
+returns its size, or GD_NONE for an absent value or short loan.
+
+The [recorder](oracle/text_rows/record.rs) stages Note and Score
+in the same batch. The [generated comparison](oracle/text_rows/generated.rs)
+calls the original Staging API on each input, including random
+Unicode, invalid sequences, duplicates and suffixes. The
+[compaction test](oracle/text_rows/limits.lsrk) retains two rows
+while canceling and then replacing the one between them. The
+runtime adapter still calls Rust for arbitrary typed rows.
