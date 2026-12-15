@@ -28,8 +28,9 @@ rows = re.findall(r'(SLOT|KIND|ANCHOR) (.*)', Path('topics.log').read_text())
 assert len(rows) == 27
 for i, (kind, args) in enumerate(rows):
     if kind == 'KIND':
-        a,b = args.split(' ')
-        call = f'kind(src: {lit(a)}, cancel: {lit(b)})'
+        name,a,b = args.split(' ')
+        call = (f'kind(src: {lit(a)}, cancel: {lit(b)}) and '
+                f'gc_events_test_tag(src: {lit(a)}, name: {literal(name.encode())})')
     elif kind == 'SLOT':
         a,b,c,d,e,f,g,h,j,k = args.split(' ')
         call = f'slot(src: {lit(a)}, sample: {lit(b)}, player: {c}, slot: {d}, owned: {e}, seen: {f}, want: {lit(g)}, view: {h}, present: {j}, x: {k})'
@@ -70,6 +71,8 @@ edits += [('phase', 'if phase==1: return 2', 'if phase==1: return 0'),
           ('cancel', 'dst[p+20]=3', 'dst[p+20]=2'),
           ('kind', 'if tag==4: return gc_events_blob', 'if tag==8: return gc_events_blob')]
 edits += [
+    ('tag_write', 'pat: b"Axis", at: 0): return 2', 'pat: b"Axis", at: 0): return 3'),
+    ('tag_read', 'return tag<=7 and gc_events_kind_write', 'return tag<7 and gc_events_kind_write'),
     ('capsule', 'if delivery: return 760', 'if delivery: return 761'),
     ('recording', 'return 761', 'return 760'),
     ('command', 'dst[8]=0', 'dst[8]=1'),

@@ -133,3 +133,21 @@ pub fn gc_input_kind_cancelled_pointer(src: Slice[u8], slots: bool, edit dst: Sl
 	let n=gd_copy(edit dst:, at: 0, src:)
 	if n!=GC_EVENTS_BAD: dst[p+20]=3
 	return n
+
+// Bridge named variants to released tags independently of declaration order.
+// Metadata belongs to the schema. Encoding and dispatch use the K table.
+@export_abi
+pub fn gc_events_kind_write(name: Slice[u8], slots: bool) -> u32:
+	if name.len==7 and gd_match(src: name, pat: b"Pressed", at: 0): return 0
+	if name.len==8 and gd_match(src: name, pat: b"Released", at: 0): return 1
+	if name.len==4 and gd_match(src: name, pat: b"Axis", at: 0): return 2
+	if name.len==7 and gd_match(src: name, pat: b"Pointer", at: 0): return 3
+	if name.len==9 and gd_match(src: name, pat: b"Arguments", at: 0): return 4
+	if name.len==7 and gd_match(src: name, pat: b"Message", at: 0): return 5
+	if name.len==7 and gd_match(src: name, pat: b"Content", at: 0): return 6
+	if slots and name.len==7 and gd_match(src: name, pat: b"Contact", at: 0): return 7
+	return GC_EVENTS_BAD
+
+@export_abi
+pub fn gc_events_kind_is(tag: u32, name: Slice[u8], slots: bool) -> bool:
+	return tag<=7 and gc_events_kind_write(name:, slots:)==tag

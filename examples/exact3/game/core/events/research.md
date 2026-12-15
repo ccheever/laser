@@ -64,3 +64,21 @@ A first integration with the save path exceeded the content test's
 allocation bound. The original failure was "header mutation 56 allocated
 129 times, past the fixed bound of 128". Inline scratch for small sections
 and short circuiting delivery checks avoid that extra work on normal loads.
+
+## Tags and private inputs
+
+The input_tags case directly calls the Data implementation generated for
+InputKind. Merely running the suite with a K admission adapter leaves
+those calls on the Rust side. In the integration copy the derive now asks
+K for each tag by variant name, and selects a constructor using a K guard.
+This leaves the Rust type and its field codecs intact. The saved variant
+ids still come from the static schema. The isolated vectors retain the
+original derive and record both names and bytes.
+
+The extra oracle unit test reaches private save, hash and validation
+operations in the scratch crate. Its inputs include old version 3,
+moves out of order, omission of the moves digest, missing and duplicate
+anchors, a stale tick, repeated names and 255 through 257 distinct names.
+The digest path compares actual SipHash output using the unchanged
+game/data implementation in the lead's base. The adapter still asks the
+Rust Hasher to append bytes into the outer simulation hash.
