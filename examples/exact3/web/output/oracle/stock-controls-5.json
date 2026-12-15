@@ -1,0 +1,43 @@
+{
+  "passed": 1,
+  "failed": 4,
+  "ignored": 0,
+  "targets": 4,
+  "exit": 101,
+  "command": [
+    "cargo",
+    "test",
+    "--offline",
+    "--locked",
+    "--no-fail-fast",
+    "-p",
+    "exact-static-web",
+    "--test",
+    "root-static",
+    "--test",
+    "route_requests",
+    "--test",
+    "scope_publications",
+    "--test",
+    "shadow",
+    "--",
+    "--test-threads=1",
+    "--exact",
+    "cold_and_prunes_only_route_invariant_guards",
+    "publish_route_requests",
+    "scalar_cold_counter_selects_its_fixed_helper",
+    "source_shadow_edit_prepares_the_candidate_document_scheme",
+    "words_beside_live_fixture_reports_resource_reason_and_keeps_bytes"
+  ],
+  "same": [
+    "root-static/words_beside_live_fixture_reports_resource_reason_and_keeps_bytes",
+    "scope_publications/cold_and_prunes_only_route_invariant_guards",
+    "scope_publications/scalar_cold_counter_selects_its_fixed_helper"
+  ],
+  "different": [
+    "route_requests/publish_route_requests"
+  ],
+  "missing": [
+    "shadow/source_shadow_edit_prepares_the_candidate_document_scheme"
+  ]
+}

@@ -1,35 +1,81 @@
 {
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
+    "$LASER check $TMPDIR/webmodules.lsrk",
     "rustc --version",
     "rustc --edition=2021 -O oracle/wire.rs -o $TMPDIR/oracle",
     "$TMPDIR/oracle",
     "cargo test --manifest-path $RUST_TREE/Cargo.toml --offline --locked -p exact-static-web --test pinned_modules --test products --lib --no-run --message-format=json",
-    "rustc --edition=2021 $TMPDIR/harvest.rs --extern exact_static_web=$CARGO_TARGET_DIR/debug/build/exact-static-web/d2330fbe09220786/out/libexact_static_web-d2330fbe09220786.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/68b29ce740a1d51e/out/libexact_plan-68b29ce740a1d51e.rlib --extern url=$CARGO_TARGET_DIR/debug/build/url/aab47b1b2f3c959f/out/liburl-aab47b1b2f3c959f.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/bd52858865a0094e/out/libserde_json-bd52858865a0094e.rlib --extern base64=$CARGO_TARGET_DIR/debug/build/base64/e27abf525146eec2/out/libbase64-e27abf525146eec2.rlib -L dependency=<Cargo artifact directories> -o $TMPDIR/harvest",
+    "rustc --edition=2021 $TMPDIR/harvest.rs --extern exact_static_web=$CARGO_TARGET_DIR/debug/build/exact-static-web/d2330fbe09220786/out/libexact_static_web-d2330fbe09220786.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/68b29ce740a1d51e/out/libexact_plan-68b29ce740a1d51e.rlib --extern url=$CARGO_TARGET_DIR/debug/build/url/aab47b1b2f3c959f/out/liburl-aab47b1b2f3c959f.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/bd52858865a0094e/out/libserde_json-bd52858865a0094e.rlib --extern base64=$CARGO_TARGET_DIR/debug/build/base64/e27abf525146eec2/out/libbase64-e27abf525146eec2.rlib --extern serde=$CARGO_TARGET_DIR/debug/build/serde/8b8f54917dd94ce3/out/libserde-8b8f54917dd94ce3.rlib -L dependency=<Cargo artifact directories> -o $TMPDIR/harvest",
     "$TMPDIR/harvest",
     "$LASER test $TMPDIR/replay.lsrk --json",
     "$LASER build $TMPDIR/webmodules.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebmodules.a",
     "$LASER build $TMPDIR/webmodules.lsrk --release --lean --target=wasm32 -o $TMPDIR/webmodules.wasm",
     "$LASER build $TMPDIR/replay.lsrk --release --lean --target=wasm32 -o $TMPDIR/replay.wasm",
-    "node oracle/wasm.mjs $TMPDIR/replay.wasm 147",
-    "$LASER test $TMPDIR/fault.lsrk --json"
+    "node oracle/wasm.mjs $TMPDIR/replay.wasm 205",
+    "python3 -B oracle/mutate.py 1",
+    "rustc --edition=2021 -O $TMPDIR/generator.rs --extern exact_static_web=$CARGO_TARGET_DIR/debug/build/exact-static-web/d2330fbe09220786/out/libexact_static_web-d2330fbe09220786.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/68b29ce740a1d51e/out/libexact_plan-68b29ce740a1d51e.rlib --extern url=$CARGO_TARGET_DIR/debug/build/url/aab47b1b2f3c959f/out/liburl-aab47b1b2f3c959f.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/bd52858865a0094e/out/libserde_json-bd52858865a0094e.rlib --extern base64=$CARGO_TARGET_DIR/debug/build/base64/e27abf525146eec2/out/libbase64-e27abf525146eec2.rlib --extern serde=$CARGO_TARGET_DIR/debug/build/serde/8b8f54917dd94ce3/out/libserde-8b8f54917dd94ce3.rlib -L dependency=<Cargo artifact directories> -L $TMPDIR -lstatic=webmodules -o $TMPDIR/generator",
+    "rustc --edition=2021 -O oracle/adapter_replay.rs --extern exact_static_web=$CARGO_TARGET_DIR/debug/build/exact-static-web/d2330fbe09220786/out/libexact_static_web-d2330fbe09220786.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/68b29ce740a1d51e/out/libexact_plan-68b29ce740a1d51e.rlib --extern url=$CARGO_TARGET_DIR/debug/build/url/aab47b1b2f3c959f/out/liburl-aab47b1b2f3c959f.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/bd52858865a0094e/out/libserde_json-bd52858865a0094e.rlib --extern base64=$CARGO_TARGET_DIR/debug/build/base64/e27abf525146eec2/out/libbase64-e27abf525146eec2.rlib --extern serde=$CARGO_TARGET_DIR/debug/build/serde/8b8f54917dd94ce3/out/libserde-8b8f54917dd94ce3.rlib -L dependency=<Cargo artifact directories> -L $TMPDIR -lstatic=webmodules -o $TMPDIR/send-replay",
+    "$TMPDIR/send-replay",
+    "$TMPDIR/generator",
+    "$LASER test $TMPDIR/fault.lsrk --json",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 205",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 205",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 205",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 205",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 205",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 205",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 205",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 205",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 205",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 205",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 205",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 205",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 205",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 205",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 205",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 205",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 205",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 205",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 205",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 205"
   ],
   "rung1": {
     "native": {
-      "approved": 1836,
-      "residual": 1143
+      "approved": 2125,
+      "residual": 1441
     },
     "wasm32": {
-      "approved": 1836,
-      "residual": 1143
+      "approved": 2125,
+      "residual": 1441
     }
   },
   "rung2": {
     "isolated": {
       "ok": true,
-      "passed": 147,
+      "passed": 205,
       "failed": 0,
       "pilot_fuel": 5000000,
       "fuel_exhausted": 0,
@@ -39,17 +85,196 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 11394.106
+      "elapsed_ms": 26198.43
     },
     "wasm32": {
-      "passed": 147,
+      "passed": 205,
       "failures": []
     },
     "refused": [
       "omit All in destroy"
-    ]
+    ],
+    "directed": [
+      {
+        "edit": "canonical policy",
+        "rejections": 6
+      },
+      {
+        "edit": "bound origins",
+        "rejections": 12
+      },
+      {
+        "edit": "merge duplicate world",
+        "rejections": 1
+      },
+      {
+        "edit": "dynamic scale",
+        "rejections": 1
+      },
+      {
+        "edit": "payload depth",
+        "rejections": 1
+      },
+      {
+        "edit": "message number conversion",
+        "rejections": 7
+      },
+      {
+        "edit": "message field diagnostics",
+        "rejections": 2
+      },
+      {
+        "edit": "message list projection",
+        "rejections": 4
+      },
+      {
+        "edit": "message optional request",
+        "rejections": 10
+      },
+      {
+        "edit": "preview default port",
+        "rejections": 2
+      },
+      {
+        "edit": "bridge files",
+        "rejections": 2
+      },
+      {
+        "edit": "typed bridge diagnostic",
+        "rejections": 2
+      },
+      {
+        "edit": "grants",
+        "rejections": 1
+      },
+      {
+        "edit": "surface defaults",
+        "rejections": 6
+      },
+      {
+        "edit": "local schema",
+        "rejections": 1
+      },
+      {
+        "edit": "loader prefix",
+        "rejections": 3
+      },
+      {
+        "edit": "module command",
+        "rejections": 2
+      },
+      {
+        "edit": "local handler",
+        "rejections": 1
+      },
+      {
+        "edit": "metrics branch",
+        "rejections": 6
+      },
+      {
+        "edit": "bundle framing",
+        "rejections": 1
+      }
+    ],
+    "vectors": 175,
+    "private": 30,
+    "kmutate": {
+      "files": 15,
+      "sampled": 93,
+      "refused": 87,
+      "seed": 1241,
+      "exit": 1
+    }
   },
   "rung3": {},
-  "sha256": "0425eb56b58d8db64f7bffccca154ff1cba5f96b6e1fba079b6bca4bb7b27aa5",
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  "audit": {
+    "declarations": 138,
+    "largest_local_upper_bound": 540,
+    "variable_needles": [
+      "return x.len==y.len and x.eq_at(0,y)",
+      "if span.count==name.len and data.eq_at(span.start,name): return true",
+      "if root.len==0 or canonical.len<root.len or not canonical.eq_at(0,root): return -5",
+      "if end-at==key.len and doc.eq_at(at,key): return end+1",
+      "if first<doc.len and web_modules_end(doc:, start: first)-first==key.len and doc.eq_at(first,key):",
+      "if n!=as_i64(origin.len) or not scratch.eq_at(0,origin): return -6",
+      "if len!=as_i64(span.count) or not dst.eq_at(0,origin): return -6",
+      "if span.count==name.len and names.eq_at(span.start,name): return codes[i]"
+    ],
+    "unique_paths": 10
+  },
+  "sha256": "07afbc11a98920f7ebfe9de1f4b6bbb798fd793d7aeb4f5eab5d5c2fbc62728c",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "generated": [
+    {
+      "cases": 1000000,
+      "different": 0,
+      "entry": "web_preview_admit",
+      "first": null,
+      "refused": 923303,
+      "seed": 1241
+    },
+    {
+      "cases": 1000000,
+      "different": 0,
+      "entry": "web_world_bridge (adapter diagnostic)",
+      "first": null,
+      "refused": 782876,
+      "seed": 1241
+    },
+    {
+      "cases": 1000000,
+      "different": 0,
+      "entry": "web_modules_graph",
+      "first": null,
+      "refused": 571429,
+      "seed": 1241
+    },
+    {
+      "cases": 1000000,
+      "different": 0,
+      "entry": "web_preview_origin",
+      "first": null,
+      "refused": 602189,
+      "seed": 1241
+    },
+    {
+      "cases": 1000000,
+      "different": 0,
+      "entry": "web_preview_policy",
+      "first": null,
+      "refused": 982787,
+      "seed": 1241
+    },
+    {
+      "cases": 1000000,
+      "different": 0,
+      "entry": "web_world_send",
+      "first": null,
+      "refused": 878003,
+      "seed": 1241
+    },
+    {
+      "cases": 1000000,
+      "different": 0,
+      "entry": "web_world_wire",
+      "first": null,
+      "refused": 499942,
+      "seed": 1241
+    },
+    {
+      "cases": 1000000,
+      "different": 0,
+      "entry": "web_world_bridge (values and refusal class)",
+      "first": null,
+      "refused": 782876,
+      "seed": 1241
+    }
+  ],
+  "origins": {
+    "command": "python3 -B oracle/origins.py",
+    "exit": 1,
+    "cases": 13,
+    "different": 2,
+    "output": "oracle/origins.tsv"
+  }
 }

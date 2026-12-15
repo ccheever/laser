@@ -1,0 +1,93 @@
+// A weak Java reference can disappear before an asynchronous notification.
+// 0 stop, 1 attach, 2 upgrade, 3 allocate failure string, 4 call with null,
+// 5 call with string. Each failed operation ends this delivery.
+@export_abi
+pub fn ash_status(step: u32, ok, failed: bool) -> u32:
+	if step==0: return 1
+	if not ok: return 0
+	if step==1: return 2
+	if step==2:
+		if failed: return 3
+		return 4
+	if step==3: return 5
+	return 0
+
+// Each of four inset objects is read left, top, right, bottom. An error
+// stops the sequence before any call to Surface.insets.
+@export_abi
+pub fn ash_inset_field(step: u32) -> u32:
+	if step>=16: return 0
+	return step+1
+
+fn ash_reason_copy(text: Slice[u8], edit dest: Slice[u8]) -> u32:
+	facets fuel
+	if text.len>dest.len: return 0xffffffff
+	for i in 0..<text.len:
+		dest[i]=text[i]
+	return text.len
+
+// Refusal tags: 0 accepted, 1 negative, 2 unsupported, 3 projection.
+@export_abi
+pub fn ash_view_reason(insets: bool, refusal: u32, edit dest: Slice[u8]) -> u32:
+	facets fuel
+	if refusal==0: return 0
+	if insets:
+		if refusal==1: return ash_reason_copy(text: b"Supply nonnegative WindowInsets sides.", edit dest:)
+		return ash_reason_copy(text: b"Supply a finite positive density that preserves the SurfaceHolder extent and finite insets.", edit dest:)
+	if refusal==1: return ash_reason_copy(text: b"Supply nonnegative SurfaceHolder extents.", edit dest:)
+	return ash_reason_copy(text: b"Supply SurfaceHolder extents from 1 to 8192 pixels and a finite positive density that preserves the pixel extent and finite insets.", edit dest:)
+
+// Both Java classes are attempted. Either successful registration is enough.
+@export_abi
+pub fn ash_android_load(activity, world: bool) -> i32:
+	return ash_register(done: 3, ok: activity or world)
+
+@export_abi
+pub fn ash_world_post(handle: i64, has_text: bool) -> i32:
+	if handle==0: return 3
+	if not has_text: return 2
+	return 0
+
+@export_abi
+pub fn ash_world_event(handle: i64, present: bool) -> bool:
+	return handle!=0 and present
+
+@export_abi
+pub fn ash_world_limit(kinds, intensity, sharpness: u64) -> u32:
+	var n: u64=32
+	if kinds<n: n=kinds
+	if intensity<n: n=intensity
+	if sharpness<n: n=sharpness
+	return as_u32(n)
+
+// A successful acquisition makes the session responsible for one release.
+// Steps 0 acquire, 1 consume reply, 2 finish or unwind. Actions: acquire,
+// decode, null-object error, release, or no work.
+@export_abi
+pub fn ash_event_loan(edit held: Slice[u32], step: u32, present: bool) -> u32:
+	if step==0: return 1
+	if step==1:
+		if not present: return 3
+		held[0]=1
+		return 2
+	if held[0]==0: return 0
+	held[0]=0
+	return 4
+
+// A diagnostic worker cannot read its channel until the pipe mask is set.
+// One successful receive authorizes one write and then another receive.
+@export_abi
+pub fn ash_sink(step: u32, ok: bool) -> u32:
+	if step==0: return 1
+	if not ok: return 0
+	if step==2: return 3
+	return 2
+
+// A failed frame must dispatch Destroy to a live main handle before report.
+// 1 upgrade, 2 deliver destroy, 3 forward the original report, 0 finished.
+@export_abi
+pub fn ash_failed_frame(step: u32, failed, live: bool) -> u32:
+	if step==0 and failed: return 1
+	if step==1 and live: return 2
+	if step<3: return 3
+	return 0

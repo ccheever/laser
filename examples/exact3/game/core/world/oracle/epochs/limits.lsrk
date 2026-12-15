@@ -1,0 +1,21 @@
+pub fn test_gc_epoch_loans() -> bool:
+	facets no_gc, fuel
+	var storage: FixedArray[u64, 10]=fixed_new()
+	var reason: FixedArray[u8, 24]=fixed_new()
+	let slots=storage.as_mut_slice()
+	let text=reason.as_mut_slice()
+	text[0]=255
+	if gc_scratch_epoch(edit slots: slots.take_mut(3), edit text:)!=4294967295: return false
+	slots[1]=2
+	if gc_scratch_epoch(edit slots:, edit text:)!=4294967295: return false
+	slots[1]=1
+	if gc_scratch_epoch(edit slots: slots.take_mut(9), edit text:)!=4294967295: return false
+	if slots[0]!=0 or text[0]!=255: return false
+	slots[6]=1
+	if gc_scratch_epoch(edit slots:, edit text:)!=4294967295: return false
+	if slots[0]!=0 or slots[6]!=1 or text[0]!=255: return false
+	slots[6]=0
+	if gc_scratch_epoch(edit slots:, edit text: text.take_mut(0))!=0 or slots[0]!=1: return false
+	slots[0]=GC_SCRATCH_MAX
+	if gc_scratch_epoch(edit slots:, edit text: text.take_mut(23))!=4294967295: return false
+	return slots[0]==GC_SCRATCH_MAX and text[0]==255

@@ -6,7 +6,7 @@ lowering, expression evaluation, theme bridge and style printer supply
 immutable facts. Census alone commits accepted deltas. No K view survives
 a call. The adapter lends storage, transports dependency results and moves
 the returned prefix. A negative byte count discards the whole draft
-(-1 capacity, -2 UTF-8, -3 tag). Browser state lives in the emitted script.
+(-1 capacity, -2 UTF-8, -3 invalid table or unrepresentable count). Browser state lives in the emitted script.
 
 | Rust item in mode | K counterpart | State owner |
 |---|---|---|
@@ -21,7 +21,7 @@ the returned prefix. A negative byte count discards the whole draft
 | read | web_mode_read, web_modes_bridge | Modes schedules tuple and axis reads and returns names or diagnostic |
 | Ink (reads, pin, carries, resets, slots), ink_reach | web_modes_start_ink, web_modes_pending, web_modes_ink_reach, web_modes_union | Modes owns per-site flags and slot unions |
 | Ink::color, boundary_ink | web_modes_color, web_modes_boundary | Modes writes declarations and layer deltas |
-| Declaration (text, root_height, paired), leaf | web_modes_leaf_step, web_modes_leaf | Modes checks shape and produces CSS and census deltas |
+| Declaration (text, root_height, paired), leaf | web_modes_leaf_step, web_modes_leaf_error, web_modes_leaf_insets, web_modes_leaf | Modes checks shape and produces CSS and census deltas |
 
 | Rust item in window_mode | K counterpart | State owner |
 |---|---|---|
@@ -56,7 +56,14 @@ records a value and returns K's marker or empty ink result. K walks the
 alternatives, generates fallback branches and schedules further requests.
 The adapter packs typed error facts. K formats the diagnostic, including
 nested values. A shape check in K precedes each further style print and
-tuple request.
+tuple request. K selects either the first error or the shape refusal
+for later tuples and merges the 32-bit inset masks.
+
+Words and boundary selectors decode one tuple by successive remainder
+and division from the last axis. A product is needed only for full
+enumeration. The plan bridge returns a tagged u64. The high word
+reports overflow and never enters the allocation size. The helper
+checks against the sibling K originals on each build.
 
 ## Reproduction
 
@@ -70,7 +77,7 @@ The Linux fallback requires libseccomp.
   generated inputs and script mutations, harvests the Rust reference in
   scratch, links K in place of the two modules, runs the matrix, census,
   dependent and package, tests 34 adapter entries against stock Rust and
-  a skipped-call control, samples faults and writes evidence.json. Expect
+  both skipped and unrelated K calls, samples faults and writes evidence.json. Expect
   a nonzero exit while the recorded suite failures remain.
 * `./check.sh k` builds and tests the committed vectors without Exact
   sources. `./check.sh bench` records nine alternating optimized process
@@ -80,12 +87,18 @@ The Linux fallback requires libseccomp.
   already collected Cargo logs and mutation tables. The fresh_run field
   distinguishes a full run from that report.
 
-The order file lets the lead join unchanged text and JSON providers.
+The stock and linked probes also include the unchanged census source
+with a local bridge import. K supplies the range length and first read
+decision for the shape test. The original census suite remains in both
+runs. The raw replay calls and unique rows are checked separately.
+
+The order file lets the lead coalesce unchanged text, JSON and exact-num
+providers.
 The check compares the remaining joined dependency definitions against
 their source selections in oracle/stage.py. The standalone build imports
 the base modules beside the unchanged shared types file.
 
-The adapter contains 932 Rust lines. Other scaffolding in oracle
-contains 2,421 lines of Python, Rust, JavaScript and K tests. Counts
+The adapter contains 951 Rust lines. Other scaffolding in oracle
+contains 2,790 lines of Python, Rust, JavaScript and K tests. Counts
 exclude vectors, logs, generated bindings, check.sh and vendored code.
-There are 1,250 lines of production K in this group.
+There are 1,279 lines of production K in this group.

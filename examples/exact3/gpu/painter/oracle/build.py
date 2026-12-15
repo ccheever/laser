@@ -10,7 +10,7 @@ def main():
     libraries={
         'painter':('gp',m.read(*m.GEOM)),
         'exgl':('exgl',m.read('vendor/base/006/text','glyph')),
-        'engine':('engine',m.engine.source()),
+        'engine':('engine',m.engine.source(out)),
         'copy_plan':('copy_plan',m.copies.source()),
         'driver':('driver',m.driver.source()),
     }

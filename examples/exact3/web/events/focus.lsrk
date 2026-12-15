@@ -68,49 +68,78 @@ pub fn web_focus_reachable(included: u32, arms: Slice[u32]) -> bool:
 		if (kind==0 or kind==2) and arms[i*3+2]==0: return false
 	return true
 
+// Only the two low pairs of bits store counts. No target list or
+// borrowed row survives a call back to the plan owner.
+record WebEventsFocus:
+	nearest: u32
+	local: u32
+	mounted: u32
+
+fn web_events_focus_add(origin, arms: Slice[u32], edit tally: WebEventsFocus) -> bool:
+	facets fuel
+	if not web_focus_reachable(included: 1, arms:): return false
+	var depth: u32=0
+	var matched=true
+	var offset: u32=0
+	var total: u32=1
+	var within: u32=1
+	for i in 0..<arms.len/3:
+		let kind=arms[i*3+1]
+		let value=arms[i*3+2]
+		if kind==2:
+			while offset<origin.len and origin[offset+1]!=2: offset+=3
+			if offset==origin.len or origin[offset]!=arms[i*3]: matched=false
+			if offset<origin.len: offset+=3
+			depth+=1
+			if value==0xffffffff: total=0
+			else if value>1 and total>0: total=2
+		else if kind!=0 or value!=1:
+			within=0
+			total=0
+	if matched and depth>0:
+		if depth>tally.nearest:
+			tally.nearest=depth
+			tally.local=0
+		if depth==tally.nearest and tally.local<2: tally.local+=within
+	if tally.mounted<2: tally.mounted+=total
+	return true
+
+@export_abi
+pub fn web_focus_step(origin, arms: Slice[u32], state: u64) -> u64:
+	facets fuel
+	if origin.len%3!=0 or arms.len%3!=0: return 0xffffffffffffffff
+	var tally=WebEventsFocus(nearest: as_u32(state>>4), local: as_u32((state>>2)&3), mounted: as_u32(state&3))
+	let _=web_events_focus_add(origin:, arms:, edit tally:)
+	return (as_u64(tally.nearest)<<4)|(as_u64(tally.local)<<2)|as_u64(tally.mounted)
+
+@export_abi
+pub fn web_focus_result(state: u64) -> u32:
+	if state==0xffffffffffffffff: return 2
+	if (state>>4)!=0: return as_u32(((state>>2)&3)>1)
+	return as_u32((state&3)>1)
+
+// Alias first. A miss asks for the literal once. Only a hit needs
+// a regions query, and only an included site needs its path.
+@export_abi
+pub fn web_focus_query(phase, present: u32, name, id: Slice[u8]) -> u32:
+	if web_focus_named(present:, name:, id:): return 2
+	if phase==0: return 1
+	return 0
+
 @export_abi
 pub fn web_focus_validate(origin, targets: Slice[u32]) -> u32:
 	facets fuel
 	if origin.len%3!=0: return 2
 	var at: u32=0
-	var nearest: u32=0
-	var local: u32=0
-	var mounted: u32=0
+	var state: u64=0
 	while at<targets.len:
 		let length=targets[at]
 		at+=1
-		if length>targets.len-at or length%3!=0: return 2
-		let arms=targets.tail(at).take(length)
+		if length>targets.len-at: return 2
+		state=web_focus_step(origin:, arms: targets.tail(at).take(length), state:)
+		if state==0xffffffffffffffff: return 2
 		at+=length
-		if not web_focus_reachable(included: 1, arms:): continue
-		var depth: u32=0
-		var matched=true
-		var offset: u32=0
-		var total: u32=1
-		var within: u32=1
-		for i in 0..<length/3:
-			let kind=arms[i*3+1]
-			let value=arms[i*3+2]
-			if kind==2:
-				while offset<origin.len and origin[offset+1]!=2: offset+=3
-				if offset==origin.len or origin[offset]!=arms[i*3]: matched=false
-				if offset<origin.len: offset+=3
-				depth+=1
-				if value==0xffffffff: total=0
-				else if value>1 and total>0: total=2
-			else if kind!=0 or value!=1:
-				within=0
-				total=0
-		if matched and depth>0:
-			if depth>nearest:
-				nearest=depth
-				local=0
-			if depth==nearest and local<2: local+=within
-		if mounted<2: mounted+=total
-	if nearest>0:
-		if local>1: return 1
-	else if mounted>1: return 1
-	return 0
+	return web_focus_result(state)
 
 @export_abi
 pub fn web_focus_row(enabled, has_id, repeated, named: u32, alias: Slice[u8], edit dst: Slice[u8]) -> i64:

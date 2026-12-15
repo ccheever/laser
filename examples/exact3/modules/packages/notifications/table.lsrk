@@ -107,3 +107,37 @@ pub fn nt_fifo(edit state: Slice[u64], op: u32) -> u64:
     state[0]=0
     state[1]=0
   return count
+
+// Door wakeups are concrete (request, lease) rows. K owns the two
+// cursors, the returned row and all queued pairs. A larger loan preserves
+// the existing prefix on retry. A complete drain reuses the same space.
+record NtWake:
+  request: u64
+  lease: u64
+
+fn nt_store_wake(edit words: Slice[u64], at: u32, wake: NtWake) -> bool:
+  words[at]=wake.request
+  words[at+1]=wake.lease
+  return true
+
+@export_abi
+pub fn nt_wake_queue(edit words: Slice[u64], push: bool, request,lease: u64) -> i64:
+  if words.len<4: return -1
+  let head=words[0]
+  let tail=words[1]
+  let capacity=as_u64((words.len-4)/2)
+  if head>tail or tail>capacity: return -2
+  if push:
+    if tail==capacity: return -1
+    let accepted=nt_store_wake(edit words:, at: 4+as_u32(tail)*2, wake: NtWake(request:, lease:))
+    words[1]=tail+1
+    return 1
+  if head==tail: return 0
+  let at=4+as_u32(head)*2
+  let wake=NtWake(request: words[at], lease: words[at+1])
+  let published=nt_store_wake(edit words:, at: 2, wake:)
+  words[0]=head+1
+  if head+1==tail:
+    words[0]=0
+    words[1]=0
+  return 1

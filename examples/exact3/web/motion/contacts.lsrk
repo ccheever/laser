@@ -48,52 +48,48 @@ fn wm_photo(edit s: Slice[u64],node,g,q: u32,e: Slice[u64],now: f64,edit b: Slic
 		return wm_photo_publish(edit s:,node:,g:,q:,now:,edit b:,start: pos)
 	if s[g+37]!=2: return 1
 	if phase==1:
-		let x=f64_from_bits(e[5])
-		let y=f64_from_bits(e[6])
-		if payload==2:
-			for i in 0..<2:
-				let delta=f64_from_bits(e[7+i])-wm_f(s:,i: g+39+i)
-				s[g+39+i]=e[7+i]
-				s[q+5+i]=f64_to_bits(wm_f(s:,i: q+5+i)+delta)
-				s[g+78+i]=f64_to_bits(wm_f(s:,i: g+78+i)+delta)
-		else if payload==3:
-			let ratio=color_larger(a: f64_from_bits(e[7])/color_larger(a: wm_f(s:,i: g+75),b: 0.000001),b: 0.000001)
-			let z=scale+5
-			let v=wm_f(s:,i: z)
-			let lo=wm_f(s:,i: g+44)
-			let hi=wm_f(s:,i: g+45)
-			var next=color_clamp(v: v*ratio,lo:,hi:)
-			var denominator=v
-			if s[g+1]==3:
-				let raw=motion_gesture_program_scale_rubber_band_inv(x: v,low: lo,high: hi,resistance: wm_f(s:,i: g+3))
-				next=motion_gesture_program_scale_rubber_band(x: raw*ratio,low: lo,high: hi,resistance: wm_f(s:,i: g+3))
-				denominator=color_larger(a: v,b: 0.000001)
-			let k=next/denominator
-			for c in 0..<2:
-				let f=f64_from_bits(e[5+c])
-				let center=wm_f(s:,i: g+42+c)
-				let origin=wm_f(s:,i: g+78+c)-center
-				s[q+5+c]=f64_to_bits(f-center-k*(origin-wm_f(s:,i: q+5+c)))
-				s[g+78+c]=e[5+c]
-			s[z]=f64_to_bits(next)
-			s[g+75]=e[7]
-		else:
-			let r=q+2*WM_SLOT
-			let fx=x-wm_f(s:,i: g+42)
-			let fy=y-wm_f(s:,i: g+43)
-			let u=wm_f(s:,i: q+5)-fx
-			let v=wm_f(s:,i: q+6)-fy
-			let d=f64_from_bits(e[7])-wm_f(s:,i: g+76)
-			s[g+76]=e[7]
-			let pair=color_sincos(d)
-			s[q+5]=f64_to_bits(fx+u*pair.x-v*pair.y)
-			s[q+6]=f64_to_bits(fy+u*pair.y+v*pair.x)
-			if s[g+77]!=0:
-				s[r+5]=f64_to_bits(wm_f(s:,i: r+5)+d*57.29577951308232)
-				if s[r+9]==s[g+77]:
-					let saved=wm_hold_value(edit s:,q: r,now:)
-				pos=wm_event(edit b:,pos:,tag: 1,pid: s[g],id: s[node],prop: 2,k: 0)
-				b[7]=s[r+5]
+		// Project the live web slots into one shared runtime binding.
+		// Up to two rotation and three pair requests can be emitted.
+		var a: FixedArray[u64,224]=fixed_new()
+		var requests: FixedArray[u64,84]=fixed_new()
+		a[4]=wm_flag(s[g+1]==3)
+		a[5]=s[node]
+		a[12]=s[g+47]
+		a[13]=s[g+48]
+		a[14]=s[g+77]
+		a[17]=s[g+42]
+		a[18]=s[g+43]
+		a[22]=s[g+44]
+		a[23]=s[g+45]
+		a[24]=s[g+3]
+		a[192]=s[g+78]
+		a[193]=s[g+79]
+		a[194]=s[g+39]
+		a[195]=s[g+40]
+		a[196]=s[g+75]
+		a[197]=s[g+76]
+		a[201]=s[q+5]
+		a[202]=s[q+6]
+		a[203]=s[scale+5]
+		let r=q+2*WM_SLOT
+		a[204]=s[r+5]
+		let _=motion_runtime_reset(edit q: requests.as_mut_slice(),pid: s[g],now:)
+		let _=motion_runtime_change_pair(edit a: a.as_mut_slice(),r: 0,ev: e,edit q: requests.as_mut_slice())
+		s[g+78]=a[192]
+		s[g+79]=a[193]
+		s[g+39]=a[194]
+		s[g+40]=a[195]
+		s[g+75]=a[196]
+		s[g+76]=a[197]
+		s[q+5]=a[201]
+		s[q+6]=a[202]
+		s[scale+5]=a[203]
+		if requests[4]==6:
+			s[r+5]=requests[8]
+			if s[r+9]==s[g+77]:
+				let saved=wm_hold_value(edit s:,q: r,now:)
+			pos=wm_event(edit b:,pos:,tag: 1,pid: s[g],id: s[node],prop: 2,k: 0)
+			b[7]=s[r+5]
 		return wm_photo_publish(edit s:,node:,g:,q:,now:,edit b:,start: pos)
 	s[g+72]=s[g+72]&(7-bit)
 	if phase==2 and s[g+72]!=0: return 1

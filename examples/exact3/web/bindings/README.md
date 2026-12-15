@@ -22,7 +22,7 @@ successful deltas. No pointer or slice survives that generation.
 | selection, selection_by, graph_controls, scoped | selection | Binding graph selector over control, route, derive and region facts |
 | EQUALITY, RUNTIME, data_attr_step, data_resource_patch | WEB_BINDINGS_EQUALITY, WEB_BINDINGS_RUNTIME, data_attr_step, data_resource_patch | Immutable embedded JS and private patch buffer |
 | runtime_id, value, keep, options | runtime_id, value, keep, options | Skipped indices and wrapper bytes, census owns callbacks |
-| inputs, subtree_inputs, codes, row_plan, hidden | inputs, subtree_inputs, codes, row_plan, hidden | Ordered dependency set, visit exclusions and retained view expression |
+| inputs, subtree_inputs, version_inputs, codes, row_plan, hidden | versions | K owns the ordered dependency set and navigation insertion. Rust traverses the dependency graph and emits retained views |
 | rollback, cache_turn, cache_declarations, cache_runtime, dom | web_bindings_emit, dom | Ordered, counted hook substitutions and diagnostic bytes |
 | runtime, region_store, scope_runtime, scope_wire | web_bindings_emit, scope_runtime | JS selection and scope lifecycle patches |
 | constants evaluate | constant, pure | Cycle guard and private slot and derive values, core evaluator owns execution |
@@ -37,7 +37,7 @@ successful deltas. No pointer or slice survives that generation.
 ## Checks
 
 Use the environment in [PORTING](../../PORTING.md). Set RUST_TREE to
-the pinned Exact3 tree or use the default rust directory under LANE_ROOT. Run from this directory. All binaries, tool
+the pinned Exact3 tree for Rust comparisons. Run from this directory. All binaries, tool
 caches, staged sources and logs stay under the assigned scratch tree.
 
 | Command | What runs |
@@ -48,7 +48,7 @@ caches, staged sources and logs stay under the assigned scratch tree.
 | `./check.sh harvest` | Refresh the Rust fixtures when adding inputs and run the differential checks. |
 | `./check.sh frames` | Resolve region handles using the actual expressions frame provider and compare the guards with 296 Rust pairs. |
 | `./check.sh combined` | Exercise the lead join order and preserve the full join error even if the smaller builds pass. |
-| `./check.sh bench` | Measure owned DOM and rollback results against the original optimized Rust functions. |
+| `./check.sh bench` | Measure ordered version inputs, DOM and rollback against optimized Rust. |
 | `./check.sh constant-bench` | Build both evaluators inside a release test crate, run the same three code ranges and check paired results. |
 | `python3 -B repro/check.py` | Check missing provider declarations and reproduce the five consumer diagnostics. |
 | `./check.sh limits` | Verify the separate internal boundary suite under all three laser test arms and through Wasm. |
@@ -63,17 +63,17 @@ crate houses the generated FFI. The Rust tests are unchanged. The
 lead's offline runner or the Darwin network sandbox applies to both
 test and control runs. After the original suites, a separate
 Cargo test target republishes the owned-delayed-state and design-mode
-pair ten times, including five runs immediately after its predecessor
+pair ten times in each of ten processes, including five runs per process immediately after its predecessor
 in the mechanism matrix. It uses the original fixture builder from
 mechanism_matrix.rs. These checks have their own counts. The probe,
 integration and benchmark count as scaffolding. The original Rust oracle tree stays untouched.
 
 ### Line counts
 
-The 13 top-level K implementation files total 1,160 lines. This
-excludes vendors. Scaffolding comprises 3,259 lines of top-level
-oracle sources, 706 lines in oracle/adapter and 12 in check.sh.
-The repro directory adds 47 lines of diagnostic code. These are
+The 14 top-level K implementation files total 1,233 lines. This
+excludes vendors. Scaffolding comprises 3,604 lines of top-level
+oracle sources, 739 lines in oracle/adapter and 9 in check.sh.
+The repro directory adds 48 lines of diagnostic code. These are
 physical lines including comments, excluding inputs, logs, generated
 bindings and other evidence files.
 
@@ -81,7 +81,7 @@ bindings and other evidence files.
 
 The assembly sequence is in `order`. Base files must match snapshot
 006 byte for byte. [The manifest](oracle/vendor.json) pins the remaining
-29 copies to the Exact3 K sources at 74a884c05. Check each hash against
+29 copies to the Exact3 K sources at b6a8643bd. Check each hash against
 the corresponding path under examples/exact3 at that revision, removing
 the vendor/ prefix. Call web_bindings_emit with a u32
 operation and flags. A negative length means capacity (-1), malformed
@@ -173,7 +173,23 @@ motion, pixel checks, transition folding or ink treatment.
 string decoder and independently checks translation words and percent
 signs. A rejected byte sequence sets neither bit.
 
+### Version inputs
+
+The caller packs candidate expressions in discovery order with an
+exclusive byte end per string. The K version set checks each span and
+sorts a local arena of numeric records through a named byte comparator.
+It writes the first one-based id for each distinct byte string. If the
+router participates, id zero precedes the first string at or after
+`nav`, even if the set already contains that string. Reserve one word per
+input plus one when navigation is enabled. A short destination returns
+-1 and malformed spans return -2 before any output is published.
+
 ### Evidence and limits
+
+[The audit response](AUDIT-RESPONSE.md) maps the independent faults to
+tests. The generated comparison treats two NaN results as equal by
+class and compares other numeric results bit for bit, including signed
+zeros.
 
 The actual build, current differential and full suite results are in
 [evidence.json](evidence.json). The earlier focused run, standalone

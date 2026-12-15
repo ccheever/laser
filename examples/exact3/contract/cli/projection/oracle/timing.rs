@@ -82,3 +82,48 @@ pub fn run() {
         },
     );
 }
+
+// Reuse the representation native to each implementation. Keep owned
+// results and drop inside both measurements. First validate the budgets.
+pub fn prepared() {
+    crate::probes::limits();
+    use crate::resolved_use::ffi;
+    let t = reference::tests(include_str!("login.contract")).unwrap();
+    let mut store = crate::Store::default();
+    let tests = store.list(&t);
+    measure(
+        "prepared_login",
+        || reference::tests_json(black_box(&t)),
+        || {
+            let s = black_box(&store);
+            let mut dst = vec![0; s.bytes.len() + 4 * s.rows.len() + 32];
+            let n = ffi::cli_tests_json(tests, &s.bytes, &s.edges, &s.rows, &s.cells, &mut dst)
+                .unwrap();
+            assert!(n > 0 && n as usize <= dst.len());
+            dst.truncate(n as usize);
+            String::from_utf8(dst).unwrap()
+        },
+    );
+    let p = reference::compile_at_tier(
+        include_str!("badge.contract"),
+        reference::ComponentTier::Defs,
+    )
+    .unwrap();
+    let rust = reference::resolved_use::UseViews::new(&p);
+    let k = crate::resolved_use::UseViews::new(&p);
+    measure(
+        "prepared_badge",
+        || {
+            black_box(&rust)
+                .nodes()
+                .map(|n| n.test_id())
+                .collect::<Vec<_>>()
+        },
+        || {
+            black_box(&k)
+                .nodes()
+                .map(|n| n.test_id())
+                .collect::<Vec<_>>()
+        },
+    );
+}

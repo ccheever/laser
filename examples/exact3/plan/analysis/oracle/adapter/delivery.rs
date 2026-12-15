@@ -32,9 +32,19 @@ impl std::fmt::Debug for BuildAuthority {
 impl BuildAuthority {
     pub const PRODUCTION: Self = Self(false);
     #[cfg(any(test, feature = "dev-authority"))]
+    #[cfg(pa_const_authority)]
+    pub const fn development_linked() -> Self {
+        Self(true)
+    }
+    #[cfg(pa_const_authority)]
+    pub const fn is_development(self) -> bool {
+        self.0
+    }
+    #[cfg(all(not(pa_const_authority), any(test, feature = "dev-authority")))]
     pub fn development_linked() -> Self {
         Self(run(6, &[1])[0] != 0)
     }
+    #[cfg(not(pa_const_authority))]
     pub fn is_development(self) -> bool {
         run(6, &[self.0 as u8])[0] != 0
     }

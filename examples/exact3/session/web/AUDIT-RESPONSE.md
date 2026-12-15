@@ -1,11 +1,99 @@
-# Response to the independent session/web audit
+# Session web audit response
+
+## Follow-up review of the integration branch
+
+The reviewer confirmed the coverage table and found no difference on
+3,600,903 additional comparisons. The reviewer interrupted the run at
+mutation sampling. The results below come from the lane's own rerun.
+
+### F1 — The integrated checkout failed before compilation
+
+I reproduced `AssertionError: vendor/host/stage.lsrk` after merging
+b6a8643bd. The reviewer encountered lib.lsrk first. Four host files
+differed. I copied build, launch, lib and stage from session/host
+unchanged. The join immediately after that refresh had the same SHA-256
+as the preceding run. Later edits to session and restore changed it.
+
+[The default check](oracle/check.py) compares every host copy with
+the integrated source and records its digest in
+`rung1.vendor_host_sha256`. The six base files match snapshot 006.
+The Forma and Sources checks still compare the vendored files byte for
+byte. I tested a clean local clone including the integration merge with
+the lane variable unset. K-only verification used a nonexistent Rust
+tree and disposable output directories.
+
+### F2 — The old probes skipped the entire build projection
+
+[The record harness](oracle/adapter/record_probe.rs) uses the adapter
+from the actual overlay. It calls sw_build and changes one returned
+field during one invocation. [The checker](oracle/adapter/records.py)
+first compares the nine unperturbed records to the stock Rust harness.
+It then changes each current key, each present previous key and each
+individual step status, including both reopened and ordinary edits.
+The entire target record must match the predicted change. All earlier
+records must stay unchanged.
+
+The two scratch adapters from the report still call K. One rotates the
+keys in Rust and one computes the step statuses in Rust. Each must match
+stock before perturbation and ignore exactly the targeted output when
+perturbed. A compiler failure, trap or unrelated record difference fails
+the check. The 17 key probes and 13 status probes and the corresponding
+negative controls are recorded in `rung2.record_probes`. The receipt
+byte probe and the original call omissions also remain active.
+
+### F3 — The digest path and pending value lacked tests
+
+I applied a11 and b8 separately before adding vectors. Both passed all
+32 original tests. Both now fail test_sw_lookup on native O3, native
+ASan/UBSan and Pilot.
+
+* **a11** accepted a digest below a child object or an array element.
+  [The Rust fixtures](oracle/lookup.rs) require direct membership at the
+  browser object. A valid direct digest also survives a deeper sibling.
+* **b8** let a subsequent string satisfy an earlier digest field.
+  Null or false followed by a 64-byte string under another name must
+  fail. A valid digest followed by another string retains its own bytes.
+  The fixture installs a helper only for the correct digest, so selecting
+  the other string changes the native result too.
+
+All eight new fixtures enter the committed replay. The check injects
+all 26 changes from the follow-up review as named faults. The original
+million byte-edited manifests remain. A second seeded million in
+[fuzz_extra.rs](oracle/fuzz_extra.rs) varies nesting, siblings, duplicate
+keys, escaping, truncation and value types. It compares the status and
+every successful pin byte with serde_json and the Rust lookup rule.
+
+### Update 6 and coverage
+
+The K SwSession record now holds offer identity, revisions, open state
+and replay state. The host lends the record to sw_advance and reads
+the resulting fields. The inverse path uses a committed K role table.
+The check compares all 750 bytes to the pinned reference, replays six
+role cases and rejects omission of the vocabulary. The host still
+supplies the external replay closure, checked plans, message codecs,
+OS handles and publication. The two production rows stay partial.
+See [coverage](coverage.csv) and [the study](research.md).
+
+### Clean-clone result at compiler 335a4d45
+
+All 392 reference vectors matched, including 294 native trace rows.
+All 33 tests passed on the four targets. All 76 named faults were
+rejected, including the 26 from this review. Fresh sampling rejected
+394 of 400 changes with zero timeouts. Six are equivalent, as explained
+in [the survivor table](mutation-survivors.tsv). The first review's two
+equivalent changes were tested separately. All 30 individual build
+field probes and both fallback controls passed. Six linked Rust tests
+passed and three failed when K was bypassed. The full browser and Studio
+suites remain unrun.
+
+## First review at compiler 91ed8193
 
 The reviewer found two gaps in the evidence and an omission in the
 description of a partial file. The reviewer reported no Rust/K mismatch
 in 2,000,225 additional comparisons. Those runs belong to the audit.
-[evidence.json](evidence.json) records the separate local rerun.
+[evidence.json](evidence.json) now records the latest local rerun.
 
-## F1 — Does the adapter use the receipt result?
+### F1 — Does the adapter use the receipt result?
 
 I reproduced the false positive with a scratch adapter that calls K,
 discards its answer and returns the original Rust key. Both that adapter
@@ -26,7 +114,7 @@ or a different assertion fails the check. See
 `rung2.elision_differing_rows.receipt` for the affected rows and
 `discarded_answer_detected`.
 
-## F2 — Does the check run the mutations?
+### F2 — Does the check run the mutations?
 
 The default `./check.sh` and the standalone `./check.sh audit` now run
 [kmutate](oracle/audit.py) on each top-level implementation file. Each
@@ -43,7 +131,7 @@ reason in [mutation-survivors.tsv](mutation-survivors.tsv). The evidence
 records commands, source hashes, counts and surviving changes under
 `mutation_audit.fresh_samples`.
 
-The default check separately applies all twelve reviewer changes.
+The default check separately applies all twelve first-round changes.
 The ten observable faults must each fail at least one test.
 
 | Reviewer changes | What detects the fault |
@@ -66,7 +154,7 @@ replay and appear in `rung2.equivalent_review_faults`.
   Both expressions produce -69. Refusal bytes, exact capacity and a
   short buffer are tested separately.
 
-## F3 — Who formats lookup failures?
+### F3 — Who formats lookup failures?
 
 [coverage.csv](coverage.csv) keeps lib.rs partial and names the
 malformed-manifest detail supplied by Rust serde_json. K classifies the
@@ -75,7 +163,7 @@ text around a dynamic detail. The Rust driver supplies the serde error
 or OS error string. The native trace compares the complete result to
 Rust. The K replay checks the classification and formatting separately.
 
-## Scope after the audit
+### Scope after the audit
 
 The checkout uses environment paths and Cargo's artifact messages. A
 separate `./check.sh k-only` run with no available Rust tree verifies the
@@ -84,13 +172,13 @@ stale base list. The check also verifies the imported Forma sources.
 
 The inverse path now parses Forma and resolves the restored author value
 in K. Eighteen fixed cases and a million generated cases compare this
-operation to Rust. Rust supplies the role vocabulary and compiles and
-publishes checked plans. The complete session codecs also remain in
+operation to Rust. At that revision Rust supplied the role vocabulary and compiled and
+published checked plans. The complete session codecs also remain in
 Rust. The browser and dependent suites still require filesystem and
 network access outside the lane's permissions. Neither partial file
 advances to complete, and no file advances to rung 3.
 
-## Local result
+### Local result
 
 At K 91ed8193 and Exact3 fa6a2bcc, all 378 vectors and 280 native
 trace rows matched. Changing K's receipt bytes changed 18 rows. The

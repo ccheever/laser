@@ -31,7 +31,7 @@ cannot retire twice.
 
 `shared.lsrk` is the only grid exchange schema, SHA-256
 `2418181e227169eeb6c65b91754d896c1c0091a614f39d72a6ab599c8c29a25c`.
-It has no functions. With compiler 9d7587d8 stage it as a sibling and
+It has no functions. With compiler 91ed8193 stage it as a sibling and
 import the records in both the caller and the implementation. Use
 direct imports for read-only arguments and results in contract-free K
 functions. The same graph works on native and Wasm. See names/edge.lsrk

@@ -36,7 +36,7 @@ same test files. The dependent is exact-session-host-engine, which imports
 the API through the exact-session re-export. This directly exercises
 framing, checkpoint traffic and the nested request and reply schemas.
 After both suites the runner links the oracle to the adapter and compares
-all 252 answers again. The handle cases cross send and receive. The text
+all 254 answers again. The handle cases cross send and receive. The text
 comparisons call Display and Cited::of on the installed implementation.
 
 For a record kind, sa_encode consumes one JSON value and emits fields in
@@ -66,8 +66,9 @@ All three API source files remain partial. See research.md for gaps.
 
 WorkHandle and OpenVerdict are canonical UTF-8 records with numeric
 type tags 40 and 41. K checks the typed fields and constructs the output
-in a caller-provided byte region. A type 06 result uses the base Value
-codec. A finding uses the diagnostic node pool and its typed codec.
+in a caller-provided byte region. A type 06 result uses the base key index
+and sa_value_bytes. K validates and copies numeric tokens verbatim
+while sorting live keys and re-escaping strings. A finding uses the diagnostic node pool and its typed codec.
 A short output or temporary loan invalidates the entire unpublished
 record. The installer generates the two consumer struct layouts from
 the K field table. The original handles.rs is absent from that build.
@@ -87,10 +88,10 @@ The standalone mutation runner joins sources relative to its working
 directory. One example from this directory is
 `kmutate handles.lsrk --root . --run 'python3 -B oracle/replay.py' --jobs 1`.
 
-Scaffolding includes 678 Rust vector lines, 343 generated-input lines,
-217 probe lines, 35 benchmark lines, 429 Python runner, base check and observation
+Scaffolding includes 683 Rust vector lines, 396 generated-input lines,
+310 probe lines, 35 benchmark lines, 458 Python runner, base check and observation
 lines, 22 replay lines, 11 Wasm driver lines and 337 adapter lines
-including the installer. The 203 private K test lines
+including the installer. The 244 private K test lines
 are separate from the implementation.
 
 Set `SESSION_MUTATION_JOBS=2` to replay two directed mutations at a
@@ -123,8 +124,11 @@ The harness checks 26 early returns. The send probes compare bytes at
 the native returns and the actual writer, including successful calls
 whose output has been changed in the scratch binding. The additional
 delivery_errors run compares one million refusal messages and cursors.
+The receive probes require a changed native digit to reach the returned
+record. number_sweep compares one million finite f64 sends and one million
+decimal receives against Serde on both installations.
 
 The build verifies every vendor/base file against the newest published
 base snapshot in this checkout, currently 006. An edited, stale, extra
 or missing file fails the check. See AUDIT-RESPONSE.md for the directed
-regressions and seed 491 replay.
+regressions and seed 593 replay.

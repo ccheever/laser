@@ -1,0 +1,42 @@
+// The scratch owner lends the full resized buffers. On epoch wrap
+// all existing stamps expire, even if they still equal the new epoch.
+@export_abi
+fn p3_stamp_step(epoch, prior: u32, edit awake: Slice[u32], edit visiting: Slice[u32], edit slots: Slice[u64], edit info: Slice[u64]) -> u32:
+	facets fuel
+	let n=awake.len
+	if visiting.len!=n or slots.len!=n or info.len<2: return 0
+	var next=epoch+%1
+	info[0]=0
+	info[1]=0
+	if n>prior: info[0]=3*as_u64(n-prior)
+	var start=prior
+	if next==0:
+		next=1
+		start=0
+		info[1]=1
+	for i in 0..<n:
+		if i>=start:
+			awake[i]=0
+			visiting[i]=0
+			slots[i]=0
+	return next
+
+// Visit only the newly tested suffix, preserving pair order. Neither
+// a pair of sleeping bodies nor a sensor transfers wakefulness.
+@export_abi
+fn p3_step_wakes(stamps, pairs: Slice[u32], epoch: u32, edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if pairs.len%4!=0 or dst.len<pairs.len/4: return 0xffffffff
+	var n: u32=0
+	for i in 0..<(pairs.len/4):
+		let a=pairs[4*i]
+		let b=pairs[4*i+1]
+		let low=a<stamps.len and stamps[a]==epoch
+		let high=b<stamps.len and stamps[b]==epoch
+		if low==high: continue
+		if pairs[4*i+2]!=0 or pairs[4*i+3]!=0: continue
+		var other=a
+		if low: other=b
+		dst[n]=other
+		n=n+1
+	return n

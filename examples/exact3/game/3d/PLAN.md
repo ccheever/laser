@@ -2,12 +2,13 @@
 
 [GROUPS.tsv](GROUPS.tsv) assigns all 142 Rust paths, 37,373 physical
 lines. [inventory.csv](inventory.csv) gives counts and kinds. One writer
-per directory. The lead owns the root, vendor, values, sun, clusters, effects, geometry, visibility, models, animation and integration.
+per directory. The lead owns the root, vendor and integration. The lead
+also claimed all 13 groups in separate reservations on this branch.
 Each other writer puts sources, sources.order, oracle, check.sh,
 coverage.csv, evidence.json, README.md and research.md under its group.
 Use a group NOTES.md for requests to the lead. Only the owning group
 claims a path, including tests and macro-generated methods. Root coverage
-is the lead's values group. Sun, clusters, effects, geometry, visibility, models and animation keep separate ledgers. Readers may borrow all Rust test fixtures.
+is the values group. Every other group keeps its own ledger. Readers may borrow all Rust test fixtures.
 Keep test sources unmodified. The table below is also the join order.
 All groups can start now by harvesting their own reference inputs and
 replaying typed rows. The needs column gives prerequisites for joining
@@ -42,14 +43,14 @@ translucency, pattern scale, pattern strength and emission. CutOut uses
 alpha tag 1 and cutoff. Other modes ignore cutoff. Rigid and animated
 modes are 0 and 1. Development seeds have no release effect.
 
-The current compiler accepts shared fixed-integer records in read-only,
-contract-free calls on both native and Wasm. See oracle/modules.py for a
-working graph. Import each type explicitly in the consumer. Calls that
-take both a record and an edited slice still give LSR0203. Keep those
-with their callers or join for the ABI build. Update 4 also accepts
-flat public float records in native modules. The math provider declares
-its float records privately. Stage those definitions with their callers
-and leave the frozen integer transport unchanged. Join only the required
+With 335a4d45, import the shared records directly from types.lsrk in
+each consumer. A sibling can edit a record and an output slice in the
+same call. The gate exercises all 502 fields in all 91 records with
+both a returned copy and a mutable loan. Stage the material and override
+encoders as siblings for direct K callers, as in oracle/modules.py.
+Keep private helper functions and private provider rows such as GMV3
+with their implementations. Keep the integer transport layout frozen.
+Join only the required
 vendor units in provider order, types.lsrk
 once, groups in table order, then test suffix. Strip resolved imports only
 in scratch. Reuse existing dependency schemas unchanged. Use indices
@@ -69,8 +70,8 @@ incremented its own copy of every field and returned the record. The
 caller checked all 502 original and returned fields on all four builds. The graph in oracle/modules.py shows a
 cross-module call with the imported records. The same graph constructs
 a G3Shadows in values/lib.lsrk, sets the high filter limit and sends
-both quality levels to sun/shadow_quality.lsrk using record imports. The aggregate ABI joins
-writable calls as described above. See LEAD-NOTES.md for coordination.
+both quality levels to sun/shadow_quality.lsrk using record imports. The graph imports both encoders and checks exact and short output spans.
+The aggregate library and its private test suffix share a generated unit. See LEAD-NOTES.md for coordination.
 
 ## Ownership and release
 

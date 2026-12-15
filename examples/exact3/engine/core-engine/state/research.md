@@ -22,8 +22,8 @@ binary search over 24-bit boundaries. Exhaustive scalar parity covers
 the table, while vectors exercise the short escapes and nested output.
 
 Windows use zero handles for empty lists, and immutable descriptors for
-shared plan data. Passing record loans requires the scratch join even with
-native record imports. State uses the route lane's hinge filter, and the
+shared plan data. The lead assembly joins shared private helpers and
+vendor declarations. State uses the route lane's hinge filter, and the
 clock uses engine-api readings and construction checks. A transferred
 carrier uses 211 u64 words including a full set of fences. The queue bounds
 are checked before transferring its event handles. The host calls the
@@ -50,22 +50,24 @@ list. The ABI projects session values, lends candidate storage and moves
 payloads back into the API shape after a successful call. A caller can
 discard a short write and retry without exposing a partial batch. The
 record step checks its URL and both timestamp fields before touching the
-retained row. The evaluator's aggregate writer has a depth bound of 64.
-No claim is made for arbitrary malformed or unbounded dependency values.
+retained row. The original evaluator helper rejected the 65th
+nested list. Rust returned a value, so the journal now holds remaining
+sibling counts in a growable K arena. It uses the shared evaluator atom
+and number writers. Fixed vectors cover depths 64 and 65. Generated
+values mix records, lists and options to depth 129.
 
 The state log reserves turn and reason release lists before dropping
 either prefix. A failed reserve leaves the oldest turn addressable. The
 queue transfer carries relative fences through u64 wrapping subtraction.
 A native record-import test uses the lead's real FIFO at its 16 to 1
-wrap. Conventional module imports work for those records. They still do
-not import helper functions with whole-record inputs or results. Both
-explicit targets use the fixed source join.
+wrap. Update 6 permits cross-file record arguments and numeric record
+loans. The standalone graph still uses the lead's join order for private
+functions and shared dependencies. No duplicate type table is needed.
 
-The evaluator and API, route geometry, snapshot 004 text and base libm
+The evaluator and API, route geometry, snapshot 006 text and base libm
 integral functions come from unchanged copies in vendor. The reachable
-selection is checked when the standalone library builds. The two private
-renames and the lead graph's missing vendor declarations are detailed in
-NOTES.md. This group adds its own two-phase root writer, log compaction,
+selection is checked when the standalone library builds. The join renames CeSpan and ce_valid to CeEvalSpan and
+ce_state_utf8 to avoid collisions with sibling symbols. This group adds its own two-phase root writer, log compaction,
 decimal navigation-key parser, transfer packet and deadline plans.
 No algorithm was copied from the example trials.
 
@@ -73,10 +75,10 @@ No algorithm was copied from the example trials.
 
 The named workload is the live sample clamp. Ten alternating pairs each
 made 458,752 calls, using 896 input bytes and no kernel heap allocation.
-Median times were 1.294 ms Rust and 1.904 ms K. The second Rust call
-had a median of 1.403 ms. Scheduling noise was large and the generated
+Median times were 0.958 ms Rust and 1.369 ms K. The second Rust call
+had a median of 0.988 ms. Scheduling noise was large and the generated
 status check is included in K. A separate run under GNU time measured
-2,376 KiB peak RSS for the combined binary, including the harness.
+2,312 KiB peak RSS for the combined binary, including the harness.
 See [paired measurements](oracle/baseline.txt) and [memory run](oracle/memory.txt).
 Neither the call timings nor process RSS measure a complete engine.
 
@@ -92,6 +94,13 @@ its sentinel to a nonzero prefix length. The arity test exhausts space
 immediately before the actual count. Individual reruns used the same
 seed after adding those checks.
 
+The growable journal writer introduced a mode flag at the atom call.
+The first 40 journal mutations included a switch to JavaScript number
+formatting. Every fixed number was inside the range where the two
+formats agree. Four outputs taken directly from the generated Rust
+stream now test the thresholds for scientific notation. Rust keeps
+plain decimal spelling on both sides.
+
 The mutation audit found observable differences between a false return
 and an error stored in the writer. Direct checks now assert both results.
 A carrier at the exact 16-row limit must accept 16 relative fences. A
@@ -103,11 +112,12 @@ arrival and the queue fold use different tie directions.
 The first wasm test for the ordered command rows failed Lean certification
 at the loop cutpoint. Expanding the seven simple command cases preserved
 all checks. See repro/cutpoint.lsrk for the smaller failing form. The
-production loops and both target gates remain enabled.
+production loops and both target gates remain enabled. The small
+reproducer now verifies on compiler 335a4d45.
 
-The new integration revision has a stale path and two lists of dependency
-providers. The diagnostic join retains the actual implementations and
-uses each dependency once. The current procedure is in NOTES.md.
+The lead assembly now resolves shared providers and base 006. The
+diagnostic uses that assembly directly. See NOTES.md for how the
+worker probe retains the Rust product while using the K input queue.
 The original and adapted contract builds share the stale Links fixture.
 The integration harness uses --no-fail-fast on all remaining original
 targets and separately regenerates the contract input in scratch.

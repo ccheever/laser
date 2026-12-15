@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+continuation.lsrk	24	1	n>0	false	refused	48	while n>0:
+continuation.lsrk	37	1	>	>=	SURVIVED	65	if flags>63 or rows.len%7!=0: return -3
+continuation.lsrk	46	1	or	and	refused	45	if close.len>script.len or not web_regions_at(s: script, off: script.len-close.len, word: close): return -3
+continuation.lsrk	46	1	close.len>script.len or not web_regions_at(s: script, off: script.len-close.len, word: close)	true	refused	79	if close.len>script.len or not web_regions_at(s: script, off: script.len-close.len, word: close): return -3
+continuation.lsrk	57	1	last>end	false	SURVIVED	48	if last>end: return -3
+continuation.lsrk	60	1	offset<0	true	refused	57	if offset<0: return -3
+continuation.lsrk	74	1	not	(removed)	refused	45	if not web_regions_put(edit dst:, edit pos:, s: b";"): return -1
+continuation.lsrk	74	1	not web_regions_put(edit dst:, edit pos:, s: b";")	true	refused	65	if not web_regions_put(edit dst:, edit pos:, s: b";"): return -1
+continuation.lsrk	85	1	not	(removed)	refused	69	if not web_regions_put(edit dst:, edit pos:, s: b"regionViews.set(routeTop()[1],regionFactory(regionInitial[1]));regionViews.set(routeURL(destination).row.name,regionFactory(regionInitial[0]));"): return -1
+continuation.lsrk	95	1	not	(removed)	refused	74	if not web_regions_put(edit dst:, edit pos:, s: b"signal.throwIfAborted();"): return -1
+continuation.lsrk	106	1	not	(removed)	refused	54	if not web_regions_put(edit dst:, edit pos:, s: b"traversing='install';try{"): return -1
+continuation.lsrk	112	1	not web_regions_put(edit dst:, edit pos:, s: b"routeInput(destination,r.querySelector('[data-route-navigate]'));")	false	refused	63	if not web_regions_put(edit dst:, edit pos:, s: b"routeInput(destination,r.querySelector('[data-route-navigate]'));"): return -1

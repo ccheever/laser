@@ -1,5 +1,44 @@
 # Independent audit response for music
 
+## Closed audit round, compiler update 5
+
+R2-1 asked for a complete run on this host and the missing K side of
+the edge checks. Both the standalone build and the full check passed
+in a fresh git archive on Darwin arm64. The original reviewer scratch
+files were unavailable. The reconstructed driver in
+[refusals.rs](oracle/refusals.rs) compares 137 records from the input
+families in the report. Each record comes from a public call on stock
+Rust and the same call through the K adapter. It compares error data,
+panic payloads, partial destination writes, surviving queue state,
+sample bits with NaNs canonicalized, transition timing and layer order.
+
+Five payloads initially differed. Four short outputs of zero through
+three samples now report the length and the exact failing sample.
+The K queue records that sample in a u64, including the offset of
+later chunks. A checked increment after block u32::MAX now reports
+the addition overflow. The two complete transcripts compare equal.
+A separate test straddles the last possible underrun after a full
+u32 chunk. All three mutations of its fast-path conjunction fail.
+
+| Audit edit | Named failure in the boundary join |
+|---|---|
+| M4, M5, M8 | `test_music_seek_exact_end`, `test_music_credit_at_block_end`, `test_music_evict_first_minimum` |
+| N1 | `test_music_tick_product_carry` crosses 2⁶⁴ in the product |
+| N2 | `test_music_stereo_nibbles` exchanges the left and right signs |
+| N3 | `test_music_metadata_order` checks zero rate and a valid rate of one |
+| N4 | `test_music_lookahead_excludes_head` covers the head and a wrapped successor |
+| N5 | `test_music_capacity_endpoints` covers zero, one and both sides of 94 |
+
+N1, N2, N4 and N5 passed the earlier boundary join. N3 already failed.
+N4 changes the private helper even though the current caller first
+excludes a matching head. All eight reviewer edits are permanent
+negative controls. The final run passed 54 distinct three-arm cases,
+17 Wasm checks and 47 Cargo cases. It rejected 36 deliberate edits.
+Disabling K failed 23 cases at a binding, including all 17 supplements.
+Linux x86-64 remains unverified. See [evidence.json](evidence.json).
+
+## Earlier review
+
 The earlier review found a Linux link failure, three accepted changes to behavior
 and an unverified copy of the math port. The fixes below run in
 `bash check.sh`. The clean archive on Darwin arm64 also passed

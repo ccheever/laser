@@ -1,0 +1,108 @@
+const AT_PACKAGES_MAPPER: Slice[u8]=b"func appProtocolRoute(_ raw: String, recipients: Int) -> String? {\n  guard let scheme = URLComponents(string: raw)?.scheme?.lowercased() else { return raw }\n  let template: String\n  switch scheme {\n"
+const AT_PACKAGES_DEFAULT: Slice[u8]=b"  default: return raw\n  }\n  let allowed = CharacterSet(charactersIn: \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~!*'()\")\n  guard recipients == 1, let value = raw.addingPercentEncoding(withAllowedCharacters: allowed)\n  else { return nil }\n  return template.replacingOccurrences(of: \"%s\", with: value)\n}\n"
+const AT_PACKAGES_IOS: Slice[u8]=b"@MainActor\nfunc sceneLocation(_ screen: ScreenController, _ raw: String, _ entries: @autoclosure () -> Int) -> String? {\n  guard entries() <= 1 else { return nil }\n  let count = screen.sessions.isEmpty ? (CommandLine.arguments.contains(\"--two\") ? 2 : 1) : screen.sessions.count\n  return appProtocolRoute(raw, recipients: count)\n}\n"
+const AT_PACKAGES_MAC: Slice[u8]=b"import AppKit\n@MainActor\nfunc macLaunchLocation(_ app: ExactMacAppDelegate, _ raw: String) -> String {\n  appProtocolRoute(raw, recipients: 1) ?? \"/\"\n}\nextension ExactMacAppDelegate {\n  @MainActor func application(_ application: NSApplication, open urls: [URL]) {\n    guard urls.count == 1, let url = urls.first else { return }\n    let views = application.windows.compactMap { ($0 as? ExactWindow)?.sessionView }\n    guard let route = appProtocolRoute(url.absoluteString, recipients: started ? views.count : 1),\n      route.hasPrefix(\"/\") else { return }\n    if !started { startIfNeeded(at: route); return }\n    guard views.count == 1, let view = views.first, let session = view.session else { return }\n    let opened = Array(route.utf8).withUnsafeBufferPointer {\n      exact_session_open(session, $0.baseAddress, $0.count)\n    }\n    if opened { view.take() }\n  }\n}\n"
+
+// The ordered routes precede the callback set. Each name is an admitted
+// URL scheme. Return the callback offset after validating all fields.
+fn at_packages_routes_start(s: Slice[u8]) -> u32:
+	facets fuel
+	if s.len<4: return 0
+	let count=s.read_u32_le(0)
+	let fields=at_packages_fields(s:, start: 4)
+	if fields==0xffffffff or count>fields/2: return 0
+	var p: u32=4
+	for i in 0..<count:
+		p=ms_end(s:, p: ms_end(s:, p:))
+	return p
+
+// Admitted protocol templates contain no controls. Escape quotes and
+// backslashes while copying each unchanged range in one operation.
+fn at_packages_template(v: Slice[u8], edit dst: Slice[u8], edit n: u64) -> bool:
+	facets fuel
+	var p: u32=0
+	for i in 0..<v.len:
+		if v[i]<32: return false
+		if v[i]==34 or v[i]==92:
+			let _=at_packages_append(edit dst:, edit n:, v: v.tail(p).take(i-p))
+			let _=at_packages_append(edit dst:, edit n:, v: b"\\")
+			p=i
+	return at_packages_append(edit dst:, edit n:, v: v.tail(p))
+
+fn at_packages_route_write(s: Slice[u8], split: u32, separate: bool, edit dst: Slice[u8], edit n: u64) -> bool:
+	facets fuel
+	let _=at_packages_append(edit dst:, edit n:, v: b"import Foundation\n")
+	if separate:
+		let _=at_packages_append(edit dst:, edit n:, v: b"@inline(never) public ")
+	let _=at_packages_append(edit dst:, edit n:, v: AT_PACKAGES_MAPPER)
+	var k=split
+	while k<s.len:
+		let _=at_packages_append(edit dst:, edit n:, v: b"  case \"")
+		let _=at_packages_field(s:, p: k, edit dst:, edit n:)
+		let _=at_packages_append(edit dst:, edit n:, v: b"\": return nil")
+		let _=at_packages_append(edit dst:, edit n:, v: b"\n")
+		k=ms_end(s:, p: k)
+	var p: u32=4
+	k=split
+	while p<split:
+		let name=p
+		let path=ms_end(s:, p:)
+		p=ms_end(s:, p: path)
+		while k<s.len and ms_cmp(s:, a: k, b: name)<0:
+			k=ms_end(s:, p: k)
+		if k<s.len and ms_cmp(s:, a: k, b: name)==0: continue
+		let _=at_packages_append(edit dst:, edit n:, v: b"  case \"")
+		let _=at_packages_field(s:, p: name, edit dst:, edit n:)
+		let _=at_packages_append(edit dst:, edit n:, v: b"\": template = \"")
+		if not at_packages_template(v: s.tail(path+4).take(s.read_u32_le(path)), edit dst:, edit n:): return false
+		let _=at_packages_append(edit dst:, edit n:, v: b"\"\n")
+	let _=at_packages_append(edit dst:, edit n:, v: AT_PACKAGES_DEFAULT)
+	return true
+
+// 0/1 mapper, 2/3 inline iOS/macOS, 4/5 separate host,
+// 6/7 separate registration. A zero result means no route source.
+@export_abi
+pub fn at_packages_route_source(mode: u8, s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let split=at_packages_routes_start(s)
+	if split==0 or mode>7: return AT_PACKAGES_INVALID
+	let mac=(mode&1)!=0
+	if mode>=2 and split==4 and (mac or s.len==4): return 0
+	var length: u64=0
+	if mode<4 or mode>=6:
+		let separate=mode==1 or mode>=6
+		if not at_packages_route_write(s:, split:, separate:, edit dst: dst.take_mut(0), edit n: length): return AT_PACKAGES_INVALID
+		if mode>=2 and mode<4:
+			if mac:
+				length+=as_u64(AT_PACKAGES_MAC.len)
+			else:
+				length+=as_u64(AT_PACKAGES_IOS.len)
+		if length>as_u64(dst.len): return -as_i64(length)
+		var n: u64=0
+		let _=at_packages_route_write(s:, split:, separate:, edit dst:, edit n:)
+		if mode<2 or mode>=6: return as_i64(n)
+		if mac:
+			return as_i64(at_packages_put(s: AT_PACKAGES_MAC, pos: as_u32(n), edit dst:))
+		return as_i64(at_packages_put(s: AT_PACKAGES_IOS, pos: as_u32(n), edit dst:))
+	if mac: return at_packages_parts(a: AT_PACKAGES_MAC, b: b"", c: b"", edit dst:)
+	return at_packages_parts(a: AT_PACKAGES_IOS, b: b"", c: b"", edit dst:)
+
+@export_abi
+pub fn at_packages_url_schemes(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let split=at_packages_routes_start(s)
+	if split==0: return AT_PACKAGES_INVALID
+	var n: u64=0
+	for pass in 0..<2:
+		if n>as_u64(dst.len): return -as_i64(n)
+		n=0
+		var p: u32=4
+		while p<s.len:
+			let next=ms_end(s:, p:)
+			if pass==0:
+				n+=as_u64(next-p)
+			else:
+				let _=at_packages_append(edit dst:, edit n:, v: s.tail(p).take(next-p))
+			p=next
+			if p<split: p=ms_end(s:, p:)
+	return as_i64(n)

@@ -1,32 +1,45 @@
 file	line	was	became	reason
-answer.lsrk	110	true	false	Equivalent: gv_citation returns a dummy bool discarded by its caller (let wrote122=...).
-answer.lsrk	171	true	false	Equivalent: gv_add_check returns a dummy bool discarded by its caller (let wrote162=...).
-checks.lsrk	25	old!=0	false	Defensive overwrite for duplicate Cargo workspace package names; valid workspaces have unique names.
-cli.lsrk	153	true	false	Equivalent: gv_push_governing returns a dummy bool discarded by its caller.
-cli.lsrk	235	true	false	Equivalent: gv_push_checks returns a dummy bool discarded by its caller.
-cli.lsrk	441	t[z]==1	false	Host-I/O error branch for unreadable llp/ directory; covered in Rust adapter/host error handling rather than in-memory Wasm fixtures.
-copied.lsrk	49	and	or	Defensive JSON nesting cap (depth>=128); all valid TOML/JSON fixtures have shallow nesting.
-copied.lsrk	54	not dg_space(edit p:, s:, json:, lines: true)	false	Defensive EOF guard inside TOML/JSON container parser; subsequent closing-delimiter check also rejects truncated input.
-copied.lsrk	168	kind==3	false	Unreachable in gv_invalid_type when called from the items!=0 and t[items]!=3 (expected a sequence) branch.
-copied.lsrk	201	code==3	true	Distinguishes duplicate-key TOML error from generic syntax error; only hit on malformed TOML with repeated keys.
-discover.lsrk	159	<	<=	Defensive EOF bounds check for bare identifier `b` at exact end-of-file without trailing newline or token.
-lib.lsrk	20	kind!=0	false	Adapter-only debug dispatch entry (op==13, gv_lex); production discovery calls gv_lex directly via op==12.
-lib.lsrk	26	!=	==	Adapter-only debug dispatch entry (op==14, gv_path_attribute); production discovery calls gv_path_attribute directly via op==12.
-lib.lsrk	58	tag==0	true	Equivalent on all valid tags 0..=7: lines 59-65 overwrite word for tags 1..=7, and tag==0 assigns "holds" either way.
-lib.lsrk	120	obj==0	false	Defensive unreachable null-node guard: every valid command returns a non-zero node or sets p.err!=0 before line 120.
-pool.lsrk	76	>	>=	Defensive UTF-8 continuation-byte backstep guard at offset 0 of a valid UTF-8 span (first byte cannot be 10xxxxxx).
-pool.lsrk	187	tail!=0 and dg_cmp(b:, a: t[tail+2], z: t[i+2])!=2	false	Equivalent: O(1) tail-append fast path in gv_sort; disabling it walks from list head and inserts at the identical sorted position.
-pool.lsrk	251	and	or	Defensive UTF-8 overlong/surrogate validation inside gv_json_escape on valid UTF-8 inputs.
-record.lsrk	28	>	>=	Defensive empty-span lower bound when stripping trailing slashes; non-empty patterns stop at a non-slash byte.
-tree.lsrk	87	>	>=	Defensive non-empty check on non-wildcard .gitignore lines; blank lines are already skipped before line 85.
-tree.lsrk	91	or	and	Rejects unsupported glob metacharacters (* / ? [ ! #) in .gitignore; multi-metacharacter rejection is exercised by unit tests.
-tree.lsrk	139	dg_len(a: name)>0	true	Defensive non-empty filename guard; host directory listings never emit empty entry names.
-tree.lsrk	181	==	!=	Adapter-only dispatch entry (op==6, Ignore::read); walk-mode tree::files calls gv_ignore directly via op==5.
-unicode.lsrk	17	<	<=	Equivalent: U+0080 is a C1 control character (not alphabetic), so both the ASCII fast path and table lookup return false.
-unicode.lsrk	22	or	and	Refused exhaustively by unicode_check over all 1,112,064 Unicode scalars; discover.lsrk handles ASCII before calling gv_cp_alnum.
-unicode.lsrk	22	and	or	Refused exhaustively by unicode_check over all 1,112,064 Unicode scalars; discover.lsrk handles ASCII before calling gv_cp_alnum.
-unicode.lsrk	32	lead<128	false	Defensive ASCII path in gv_utf8_scalar; discover.lsrk only calls gv_utf8_scalar on non-ASCII bytes (>=128).
-unicode.lsrk	41	or	and	Defensive invalid UTF-8 continuation-byte rejection in gv_utf8_scalar; Rust source inputs are UTF-8 validated.
-unicode.lsrk	43	>=	>	Defensive UTF-8 overlong/surrogate rejection in gv_utf8_scalar; Rust source inputs are UTF-8 validated.
-unicode.lsrk	44	>=	>	Defensive UTF-8 4-byte range rejection in gv_utf8_scalar; Rust source inputs are UTF-8 validated.
-unicode.lsrk	53	gv_cp_alnum(cp:)	true	Refused exhaustively by unicode_check over all 1,112,064 Unicode scalars (gv_unicode_class ABI export).
+copied.lsrk	170	wrote_dt==0	false	Same program: gv_put fails only through dg_add/dg_fail, which sets p.err=1; the projection loop then stops (`while ... and p.err==0`) and gv_toml returns 0 at `if p.err!=0`.
+copied.lsrk	231	not ok	false	Same program: dg_save fails only when b is full and dg_fail has set p.err; every later dg_save fails too, so gv_debug still returns false at its closing quote and the caller discards the message.
+copied.lsrk	301	p.err==0	false	Same program: ok is false only after gv_str/gv_append/dg_save failed through dg_fail, which has already set p.err to a nonzero code.
+copied.lsrk	313	c!=0	true	Caught: the mutant never ends (kmutate timeout at 300 s).
+copied.lsrk	318	j==n	false	Caught: the mutant never ends (kmutate timeout at 300 s).
+copied.lsrk	400	and	or	Caught: the mutant never ends (kmutate timeout at 300 s).
+copied.lsrk	440	and	or	Caught: the mutant never ends (kmutate timeout at 300 s).
+discover.lsrk	115	>	>=	Same program: when cursor==hi the clamp assigns hi to itself; it only changes cursor when gv_quoted overshoots to hi+1.
+pool.lsrk	260	a>=240 and	a>=240 or	Same program: a lead below 240 reaches this line only with a valid second byte, and a continuation byte after it would complete a valid three-byte scalar, which dg_width accepts, so the branch never sees one.
+pool.lsrk	281	a==src	false	Caught: the mutant never ends (kmutate timeout at 300 s), so the check never passes.
+lib.lsrk	41	op==17	false	Caught by a test: the unmodified unit tests checks::tests::a_filter_selects_as_the_harness_does and options_with_values_are_not_filters fail through the adapter (op 17 is the private read_cargo, which has no public Rust oracle for a vector).
+lib.lsrk	46	!=	==	Caught by a test: checks::tests::a_filter_selects_as_the_harness_does fails through the adapter (op 18 is the private runs).
+lib.lsrk	127	<	<=	Same program for every call the Rust API can make: command 100 (Record::get) runs only on a session whose read or parse already set t[14], so `t[14]==0` is false for it either way.
+lib.lsrk	130	obj==0	false	Not the same program: an unreached guard. obj is 0 only for a command number gv_dispatch does not handle; the adapter sends none, and no vector, unit test or repository sweep reaches it (no `input refused` panic in any log). Kept so an unknown command is refused, not answered with node 0.
+checks.lsrk	11	and	or	Same program: gv_toml returns a node only after a parse that set no error, and gv_dispatch runs only while p.err==0, so when m!=0 p.err is already 0 and the assignment changes nothing.
+record.lsrk	91	false	true	Same program: gv_problem's result is only returned to gv_row, gv_properties or gv_document, whose callers bind it to an unused name (wrote194, wrote297, wrote357, wrote371); control flow after it is the same.
+record.lsrk	265	<	<=	Same program: the mutant also drops a bare `\r` that ends the last line. Rust's lines() keeps it (rustc 1.100.1: "x\ny\r".lines() is ["x", "y\r"]), and so does K, but every reader of a line trims it (title, label value, table cells, `trim_end` in messages), tests it with starts_with or strip_prefix, or splits it at `:**` and trims the value. Problem ranges come from the text, not the line. Vectors with a final bare `\r` in the title, a header line, a table header and a row agree either way.
+tree.lsrk	139	dg_len(a: name)>0	true	Same result: the only empty name is the piece after ls-files' final NUL; the mutant asks the host for metadata of the root (`""`), which is a directory, so nothing is added. The listing is the same; the request sequence has one more step.
+tree.lsrk	150	rc==0	true	Same result: a failed directory read replies with an OS message such as `Not a directory (os error 20)`, which is not JSON, so gv_input returns no list and the walk adds nothing, as Rust's `continue` does. Vectors walk a file path and an absent path.
+answer.lsrk	23	t[link]==0	true	Same program: the mutant may leave the list's last pointer on a middle element. gv_rank only uses it as a place to start scanning when its key is no greater than the new key, and the scan still stops at the first greater key, so every insertion lands where it did. Nothing is appended to a ranked list later (found, order), and readers walk it from its head.
+answer.lsrk	110	true	false	Same program: gv_citation's result is bound to wrote122 and never read.
+answer.lsrk	171	true	false	Same program: gv_add_check's result is bound to wrote172 or wrote180 and never read.
+answer.lsrk	185	!=	==	Caught: the mutant never ends (kmutate timeout at 300 s).
+answer.lsrk	185	and	or	Caught: the mutant never ends (kmutate timeout at 300 s).
+cli.lsrk	11	dg_len(a:)<=width	dg_len(a:)<width	Same program: a text has no more characters than bytes, so `dg_len(a:)<=width` implies `gv_chars(b:, a:)<=width` and the first disjunct only short-cuts the second. Weakening it leaves the condition equal to `gv_chars(b:, a:)<=width`. The mutant of the second `<=` is refused (54-character titles in ASCII and in é).
+cli.lsrk	142	and	or	Caught: the mutant never ends (kmutate timeout at 300 s).
+cli.lsrk	153	true	false	Same program: gv_docs_section's result is bound to wrote274 or wrote275 and never read.
+cli.lsrk	235	true	false	Same program: gv_checks_section's result is bound to wrote278 and never read.
+unicode.lsrk	15	>=	>	Same program: gv_utf8_scalar only reads valid UTF-8 at an index inside the slice: the module walk lexes a file only after dg_utf accepts it (discover.lsrk:418), op 13 lexes a JSON string, and every call passes an index below hi<=s.len, so at==s.len never occurs.
+unicode.lsrk	17	<	<=	Same program: gv_utf8_scalar only reads valid UTF-8 at an index inside the slice: the module walk lexes a file only after dg_utf accepts it (discover.lsrk:418), op 13 lexes a JSON string, and every call passes an index below hi<=s.len; 128 is a continuation byte and never starts a scalar.
+unicode.lsrk	18	lead<194 or lead>244	false	Same program: gv_utf8_scalar only reads valid UTF-8 at an index inside the slice: the module walk lexes a file only after dg_utf accepts it (discover.lsrk:418), op 13 lexes a JSON string, and every call passes an index below hi<=s.len; every lead is in 194..=244. The mutants at its bounds (< to <=, > to >=) are refused by vectors with U+00AA and U+10FFFF.
+unicode.lsrk	18	or	and	Same program: gv_utf8_scalar only reads valid UTF-8 at an index inside the slice: the module walk lexes a file only after dg_utf accepts it (discover.lsrk:418), op 13 lexes a JSON string, and every call passes an index below hi<=s.len; the condition is false either way.
+unicode.lsrk	24	j>=s.len-at	false	Same program: gv_utf8_scalar only reads valid UTF-8 at an index inside the slice: the module walk lexes a file only after dg_utf accepts it (discover.lsrk:418), op 13 lexes a JSON string, and every call passes an index below hi<=s.len; a valid scalar is never cut by the end of the slice.
+unicode.lsrk	26	byte<128 or byte>191	false	Same program: gv_utf8_scalar only reads valid UTF-8 at an index inside the slice: the module walk lexes a file only after dg_utf accepts it (discover.lsrk:418), op 13 lexes a JSON string, and every call passes an index below hi<=s.len; every continuation byte is in 128..=191. The mutant at its bound (> to >=) is refused by U+04BF.
+unicode.lsrk	27	j==1	false	Same program: gv_utf8_scalar only reads valid UTF-8 at an index inside the slice: the module walk lexes a file only after dg_utf accepts it (discover.lsrk:418), op 13 lexes a JSON string, and every call passes an index below hi<=s.len; the second-byte checks it guards reject only invalid sequences (overlong, surrogate, above U+10FFFF).
+unicode.lsrk	28	>=	>	Same program: gv_utf8_scalar only reads valid UTF-8 at an index inside the slice: the module walk lexes a file only after dg_utf accepts it (discover.lsrk:418), op 13 lexes a JSON string, and every call passes an index below hi<=s.len; ED followed by A0..BF is a surrogate, never valid.
+unicode.lsrk	28	or	and	Same program: gv_utf8_scalar only reads valid UTF-8 at an index inside the slice: the module walk lexes a file only after dg_utf accepts it (discover.lsrk:418), op 13 lexes a JSON string, and every call passes an index below hi<=s.len; the guarded sequences are invalid, so the condition is false either way.
+unicode.lsrk	28	(lead==224 and byte<160) or (lead==237 and byte>=160)	false	Same program: gv_utf8_scalar only reads valid UTF-8 at an index inside the slice: the module walk lexes a file only after dg_utf accepts it (discover.lsrk:418), op 13 lexes a JSON string, and every call passes an index below hi<=s.len; overlong E0 and surrogate ED sequences are invalid. The bound mutant (< to <=) is refused by U+0800.
+unicode.lsrk	29	(lead==240 and byte<144) or (lead==244 and byte>=144)	false	Same program: gv_utf8_scalar only reads valid UTF-8 at an index inside the slice: the module walk lexes a file only after dg_utf accepts it (discover.lsrk:418), op 13 lexes a JSON string, and every call passes an index below hi<=s.len; overlong F0 and above-U+10FFFF F4 sequences are invalid.
+unicode.lsrk	29	or	and	Same program: gv_utf8_scalar only reads valid UTF-8 at an index inside the slice: the module walk lexes a file only after dg_utf accepts it (discover.lsrk:418), op 13 lexes a JSON string, and every call passes an index below hi<=s.len; the guarded sequences are invalid.
+unicode.lsrk	29	>=	>	Same program: gv_utf8_scalar only reads valid UTF-8 at an index inside the slice: the module walk lexes a file only after dg_utf accepts it (discover.lsrk:418), op 13 lexes a JSON string, and every call passes an index below hi<=s.len; F4 followed by 90..BF is above U+10FFFF, never valid.
+unicode.lsrk	37	gv_cp_alpha(cp:)	true	Caught by a test: gv_unicode_class is compared with char::is_alphabetic on all 1,112,064 scalars in check.sh; this mutant panics there (run on 2026-12-15).
+unicode.lsrk	38	gv_cp_alnum(cp:)	true	Caught by a test: the same scalar check (char::is_alphanumeric) panics on this mutant.
+unicode.lsrk	38	gv_cp_alnum(cp:)	false	Caught by a test: the same scalar check panics on this mutant.
