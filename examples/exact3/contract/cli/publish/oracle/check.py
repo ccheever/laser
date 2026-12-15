@@ -174,6 +174,11 @@ def build():
     assert results['rungs']['1'][-1]['approved']>0
     (work/'fault.lsrk').write_text(tests.replace('return sec>prior','return sec<prior'))
     run(2,'reverse_time',[laser,'test','fault.lsrk'],negative=True)
+    shifted=tests.replace('\n\t\t\tcol=0\n','\n\t\t\tcol=1\n')
+    assert shifted!=tests
+    (work/'column.lsrk').write_text(shifted)
+    output=run(2,'shift_column',[laser,'test','column.lsrk'],negative=True)
+    assert 'FAIL test_cli_publish_args_' in output
 
 def wasm():
     s=(work/'tests.lsrk').read_text()
@@ -228,7 +233,7 @@ if __name__=='__main__':
         from concurrent.futures import ThreadPoolExecutor
         from adapter.suite import suites
         from audit import audit
-        if len(sys.argv)!=1: raise SystemExit('usage: check.sh [bench]')
+        if sys.argv[1:] not in ([],['--strict']): raise SystemExit('usage: check.sh [bench | --strict]')
         version=re.search(r'channel = "([^"]+)"',(rust/'rust-toolchain.toml').read_text())[1]
         assert results['rustc_version'].split()[1]==version
         harvest()
@@ -244,6 +249,9 @@ if __name__=='__main__':
             suites(root,work,tree,rust,run,results,clean)
             mutations.result()
         if results['failed_steps']: raise SystemExit(1)
+        if results['integration_red']:
+            print('Differential checks passed. Full Cargo suites remain red. No rung 3 credit.')
+            if sys.argv[1:]==['--strict']: raise SystemExit(2)
     except Exception as e:
         results['failed_steps'].append(clean(str(e)))
         raise
