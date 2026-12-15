@@ -40,7 +40,17 @@ pub fn run() {
     let mut rng = Rng(seed);
     let ascii: Vec<u8> = (0..128).collect();
     let all: Vec<u8> = (0..=255).collect();
-    let mut counts = [0; 8];
+    let mut counts = [0; 9];
+    let host = "aarch64-apple-darwin";
+    let h = "ac".repeat(32);
+    let record = serde_json::to_vec(&json!({"commit":"test","hash":h,
+       "archive_bytes":536870912,"target":host,"parts":{"browser":[h,1]}}))
+    .unwrap();
+    let other = serde_json::to_vec(
+        &json!({"commit":"test","hash":h,"tree":null,"version":"1.0.0",
+       "archive_bytes":1,"target":host,"parts":{"web-bake":{"hash":h,"archive_bytes":2}}}),
+    )
+    .unwrap();
     let (head, key) = signed("x86_64-pc-windows-msvc", 1, 0);
     let valid = serde_json::to_vec(&head).unwrap();
     let mut altered = head.clone();
@@ -62,6 +72,20 @@ pub fn run() {
             rng.mutate(&mut s, &all);
         }
         counts[7] += compare_head(&s, &key, false) as usize;
+        s.clear();
+        s.extend(if i % 2 == 0 { &record } else { &other });
+        rng.mutate(&mut s, &all);
+        let expected = match i % 5 {
+            0 => Some("unknown"),
+            1 => Some(host),
+            _ => None,
+        };
+        counts[8] += compare_record(
+            &s,
+            if i % 13 == 0 { "Test" } else { "test" },
+            expected,
+            false,
+        ) as usize;
         s.clear();
         let cores = [
             "1.0.0",
@@ -165,7 +189,7 @@ pub fn run() {
         counts[6] += response(status, &headers, &[1; 12][..n], limit, false) as usize;
     }
     for (kind, ok) in [
-        "label", "origin", "timeout", "decode32", "decode64", "commit", "headers", "head",
+        "label", "origin", "timeout", "decode32", "decode64", "commit", "headers", "head", "record",
     ]
     .iter()
     .zip(counts)

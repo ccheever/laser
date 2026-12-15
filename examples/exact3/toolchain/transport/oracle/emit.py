@@ -4,6 +4,7 @@ def lit(value):
 def flag(x):return str(x).lower()
 def check_case(row):
     kind,*args=row
+    if kind=='record':return record_case(*args)
     if kind=='head':
         s,key,tag,h=args
         h=h or {}
@@ -57,3 +58,27 @@ def check_case(row):
 	dst[{size}]=211
 	let len=xtc_transport_url(base: b"/distribution///",object: buf.as_slice().take({n}),edit dst: dst.as_mut_slice().take_mut({size}))
 	return xtc_wire_check(actual: dst.as_slice(),expected: {lit(want)},length: len)'''
+
+def record_case(s,commit,target,answer):
+    assert len(s)<=512
+    parts=['core','javascript','browser','web-motion','web-bake','ios-host','ios-dev-host','ios-sim-host','android-host','game-engine','managed-rust','debug-symbols']
+    call=f'xtc_record_trial(s: {lit(s)},commit: {lit(commit)},target: {lit(target or "")},has_target: {flag(target!=None)},ok: {flag(answer!=None)},edit buf: buf.as_mut_slice(),edit meta: m.as_mut_slice())'
+    lines=['var buf: FixedArray[u8, 513]=fixed_new()','var m: FixedArray[u64, 71]=fixed_new()',f'if not {call}: return false']
+    def field(at,value):
+        lines.append(f'if not xtc_record_matches(buf: buf.as_slice(),meta: m.as_slice(),field: {at},expected: {lit(value)}): return false')
+    if answer:
+        value,tree,version,host,core,pins=answer
+        flags=int(tree!=None)+2*int(version!=None)
+        lines.append(f'if m[8]!={flags}: return false')
+        for i,text in enumerate([value,tree,version,host]):
+            if text!=None:field(2*i,text)
+        for i,name in enumerate(parts):
+            at=10+5*i
+            if i and name not in pins:
+                lines.append(f'if m[{at+1}]!=0: return false')
+                continue
+            if i:field(at,name)
+            h,n=core if not i else pins[name]
+            field(at+2,h)
+            lines.append(f'if m[{at+4}]!={n}: return false')
+    return '\n\t'.join(lines+['return true'])

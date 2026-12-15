@@ -82,6 +82,7 @@ fn response(status: u16, headers: &[Vec<u8>], body: &[u8], limit: u64, emit: boo
     a.is_ok()
 }
 fn fixed() {
+    records();
     heads();
     read_cases();
     for s in [
@@ -445,5 +446,148 @@ fn heads() {
         String::new(),
     ] {
         compare_head(s.as_bytes(), &key, true);
+    }
+}
+
+fn compare_record(raw: &[u8], commit: &str, target: Option<&str>, emit: bool) -> bool {
+    let a = view(
+        release::CommitRecord::parse(raw, commit, target).map(|r| driver::Record {
+            commit: r.commit.clone(),
+            tree: r.tree().map(String::from),
+            version: r.version().map(String::from),
+            target: r.target().to_owned(),
+            core: (r.core_hash().to_owned(), r.core_bytes()),
+            parts: r.parts_map(),
+        }),
+    );
+    let b = view(driver::parse_record(raw, commit, target));
+    assert_eq!(
+        a,
+        b,
+        "record {:?} {commit:?} {target:?}",
+        String::from_utf8_lossy(raw)
+    );
+    if emit {
+        let answer = a
+            .as_ref()
+            .ok()
+            .map(|r| json!([r.commit, r.tree, r.version, r.target, r.core, r.parts]));
+        println!("{}", json!(["record", raw, commit, target, answer]));
+    }
+    a.is_ok()
+}
+fn records() {
+    let name = "aarch64-apple-darwin";
+    let hash = "9a".repeat(32);
+    let part = json!({"hash":"df".repeat(32),"archive_bytes":1});
+    let v = json!({"commit":"C","hash":hash,"archive_bytes":536870912u64,"target":name,"parts":{"web-motion":part}});
+    let raw = v.to_string();
+    for t in [None, Some(name), Some(""), Some("x86_64-pc-windows-msvc")] {
+        compare_record(raw.as_bytes(), "C", t, true);
+    }
+    compare_record(raw.as_bytes(), "c", None, true);
+    compare_record(raw.replace("\"C\"", "\"\"").as_bytes(), "", None, true);
+    for k in [
+        "commit",
+        "target",
+        "tree",
+        "version",
+        "hash",
+        "archive_bytes",
+        "parts",
+    ] {
+        let mut copy = v.clone();
+        copy.as_object_mut().unwrap().remove(k);
+        compare_record(&serde_json::to_vec(&copy).unwrap(), "C", None, true);
+        copy[k] = serde_json::Value::Null;
+        compare_record(&serde_json::to_vec(&copy).unwrap(), "C", None, true);
+    }
+    for part_name in [
+        "javascript",
+        "browser",
+        "web-motion",
+        "web-bake",
+        "ios-host",
+        "ios-dev-host",
+        "ios-sim-host",
+        "android-host",
+        "game-engine",
+        "managed-rust",
+        "debug-symbols",
+        "core",
+        "Browser",
+        "unknown",
+        "",
+    ] {
+        compare_record(
+            raw.replace("web-motion", part_name).as_bytes(),
+            "C",
+            None,
+            true,
+        );
+    }
+    for (k, x) in [
+        ("archive_bytes", json!(0)),
+        ("archive_bytes", json!(536870913)),
+        ("archive_bytes", json!(-1)),
+        ("archive_bytes", json!(1.0)),
+        ("archive_bytes", json!(1)),
+        ("hash", json!("F".repeat(64))),
+        ("hash", json!("f".repeat(63))),
+        ("target", json!("any")),
+        ("target", json!("aarch64-apple-ios")),
+        ("target", json!("x86_64-pc-windows-msvc")),
+        ("version", json!("1.2.3-rc.1")),
+        ("version", json!("1.02.3")),
+        ("version", json!("")),
+        ("tree", json!("α\0/\n")),
+        ("tree", json!("")),
+        ("tree", json!([])),
+        ("parts", json!({})),
+        ("parts", json!([])),
+        (
+            "parts",
+            json!({"browser":part,"javascript":part,"web-motion":part}),
+        ),
+        ("parts", json!({"browser":[hash,10]})),
+        ("parts", json!({"browser":[hash,10,2]})),
+        ("parts", json!({"browser":{"hash":"xyz","archive_bytes":1}})),
+        ("parts", json!({"browser":{"hash":hash,"archive_bytes":0}})),
+        (
+            "parts",
+            json!({"browser":{"hash":hash,"archive_bytes":536870913u64}}),
+        ),
+        (
+            "parts",
+            json!({"browser":{"hash":hash,"archive_bytes":1,"other":{}}}),
+        ),
+        ("parts", json!({"browser":{}})),
+        ("other", json!([null, true, false, 0.5, {}])),
+    ] {
+        let mut copy = v.clone();
+        copy[k] = x;
+        compare_record(&serde_json::to_vec(&copy).unwrap(), "C", None, true);
+    }
+    for s in [
+        raw.replacen('{', r#"{"hash":"x","#, 1),
+        raw.replacen('{', r#"{"version":null,"version":"1.2.3","#, 1),
+        raw.replace("web-motion", r"web\u002dmotion"),
+        raw.replace("archive_bytes", r"archive_\u0062ytes"),
+        raw.replace(r#""web-motion":{"#, r#""web-motion":{"archive_bytes":1,"#),
+        raw.replace(r#""web-motion":{"#, r#""web-motion":{"other":"\ud800","#),
+        raw.replacen('{', r#"{"other":"\ud800","#, 1),
+        raw.replace(r#""web-motion":{"#, r#""web-motion":["",0],"web-motion":{"#),
+        raw.replace(r#""web-motion":{"#, r#""web-motion":{},"web-motion":{"#),
+        raw.replace(
+            r#""web-motion":{"#,
+            r#""web-motion":["",0],"web-motion":["",1],"web-motion":{"#,
+        ),
+        raw.replace("536870912", "18446744073709551616"),
+        format!("{raw}[]"),
+        json!(["C", null, null, name, hash, 1, {}]).to_string(),
+        raw[..raw.len() - 1].into(),
+        "".into(),
+    ] {
+        compare_record(s.as_bytes(), "C", None, true);
     }
 }

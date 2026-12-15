@@ -49,7 +49,7 @@ def harvest():
     run(2,['cargo','rustc','--offline','--locked','--release','--','-L',work,'-l','static=transport'])
     exe=target/'release/xtc-transport-oracle'
     results=[json.loads(row) for row in run(2,[exe,'generated']).splitlines()]
-    assert [r['kind'] for r in results]==['label','origin','timeout','decode32','decode64','commit','headers','head']
+    assert [r['kind'] for r in results]==['label','origin','timeout','decode32','decode64','commit','headers','head','record']
     assert all(r['ok']+r['refused']>=1_000_000 for r in results)
     report['rungs']['2']['generated']=results
     print(sum(r['ok']+r['refused'] for r in results),'generated transport comparisons',flush=True)

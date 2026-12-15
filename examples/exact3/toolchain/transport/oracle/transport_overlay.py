@@ -8,6 +8,11 @@ def install_transport(base,replace):
     with (src/'lib.rs').open('a') as f:f.write('\nmod xtc_transport;\n')
     s=(src/'release.rs').read_text()
     for name,body in {
+        'parse':"""    let row=crate::xtc_transport::parse_record(bytes,commit,target)?;
+        let archive=|(hash,archive_bytes)| Archive {hash,archive_bytes};
+        Ok(Self{commit:row.commit,tree:row.tree,version:row.version,target:row.target,
+            core:archive(row.core),parts:row.parts.into_iter()
+                .map(|(name,v)|(name,archive(v))).collect()})""",
         'verify_head':'observe("verify", "head", 1); crate::xtc_transport::verify_head(bytes,key)',
         'read_object':'''crate::xtc_transport::read_object(path,limit,exact,kind,code,|absolute,invalid|{
         if absolute{regular(parent,path,code,invalid)}

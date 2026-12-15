@@ -471,3 +471,24 @@ field contents around a record with a missing signature value. Total
 transport replay is now 241 plus the private suite. Lean approved
 2,074 sites and retained 1,105. All 46 targeted mutations and 23 of
 24 sampled changes failed. The equivalent guard is in mutation-survivors.tsv.
+
+## Commit records
+
+The release parser uses 12 slots keyed by the vendored API's component
+ordinals. All duplicate part values must deserialize. Hash and length
+validation uses the last value kept for each name. Optional tree and
+version spans preserve empty versus absent. The core archive's serde
+flatten attribute makes the top-level extra fields stricter than the
+ignored fields of a part. One fixed case with false in an extra array
+exposed a missing event code even after the first million generated
+records passed. The decoder now accepts that event and rejects malformed
+strings where flatten requires a value.
+
+All 77 new comparisons (33 acceptances) including every allowed part
+matched the linked Rust parser, with 318 fixed cases in all and nine
+million generated. K and Wasm compare every span and pin. Lean approved
+2,180 sites and left 1,188 checked. All 62 targeted changes failed.
+The sample reached 28 of 30 refusals. Changing the impossible error
+return after unquoting a validated key is the second equivalent.
+The Rust adapter still constructs the public BTreeMap and dispatches
+archive validation and extraction.

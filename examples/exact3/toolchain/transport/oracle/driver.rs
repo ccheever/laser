@@ -254,3 +254,53 @@ pub(crate) fn verify_head(bytes: &[u8], key: &[u8; 32]) -> Result<crate::Release
         _ => panic!("invalid head result {tag}"),
     }
 }
+
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct Record {
+    pub commit: String,
+    pub tree: Option<String>,
+    pub version: Option<String>,
+    pub target: String,
+    pub core: (String, u64),
+    pub parts: std::collections::BTreeMap<String, (String, u64)>,
+}
+
+pub(crate) fn parse_record(s: &[u8], commit: &str, target: Option<&str>) -> Result<Record> {
+    let mut scratch = vec![0; s.len()];
+    let mut buf = vec![0; s.len()];
+    let mut meta = [0; 70];
+    if !xtc::xtc_release_parse_record(
+        s,
+        commit.as_bytes(),
+        target.unwrap_or_default().as_bytes(),
+        target.is_some(),
+        &mut scratch,
+        &mut buf,
+        &mut meta,
+    )
+    .unwrap()
+    {
+        return Err(Refusal::new(
+            "toolchain.record-invalid",
+            "repair the pack's commit, target or archive pins",
+        ));
+    }
+    let field = |i: usize| {
+        let p = meta[i] as usize;
+        String::from_utf8(buf[p..p + meta[i + 1] as usize].to_vec()).unwrap()
+    };
+    let archive = |at: usize| (field(at + 2), meta[at + 4]);
+    let parts = (15..70)
+        .step_by(5)
+        .filter(|&i| meta[i + 1] != 0)
+        .map(|i| (field(i), archive(i)))
+        .collect();
+    Ok(Record {
+        commit: field(0),
+        tree: (meta[8] & 1 != 0).then(|| field(2)),
+        version: (meta[8] & 2 != 0).then(|| field(4)),
+        target: field(6),
+        core: archive(10),
+        parts,
+    })
+}

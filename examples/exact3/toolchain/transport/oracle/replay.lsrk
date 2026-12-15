@@ -194,3 +194,18 @@ fn xtc_head_trial(s, key: Slice[u8], tag: u32, seq, at: u64, target, commit, rec
 	if meta[7]!=as_u64(record.len) or not buf.as_slice().eq_at(as_u32(meta[6]),record): return false
 	if meta[9]!=as_u64(core.len) or not buf.as_slice().eq_at(as_u32(meta[8]),core): return false
 	return meta[11]==as_u64(signature.len) and buf.as_slice().eq_at(as_u32(meta[10]),signature)
+
+fn xtc_record_matches(buf: Slice[u8], meta: Slice[u64], field: u32, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return meta[field+1]==as_u64(expected.len) and buf.eq_at(as_u32(meta[field]),expected)
+
+fn xtc_record_trial(s, commit, target: Slice[u8], has_target, ok: bool, edit buf: Slice[u8], edit meta: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var scratch: FixedArray[u8, 513]=fixed_new()
+	scratch[s.len]=211
+	buf[s.len]=211
+	meta[70]=211
+	for i in 0..<70:
+		meta[i]=211
+	let result=xtc_release_parse_record(s:,commit:,target:,has_target:,edit scratch: scratch.as_mut_slice().take_mut(s.len),edit buf: buf.take_mut(s.len),edit meta: meta.take_mut(70))
+	return result==ok and scratch[s.len]==211 and buf[s.len]==211 and meta[70]==211

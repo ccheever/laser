@@ -23,3 +23,9 @@ transport/head.lsrk	42	1	field<2	true	refused	2	if field<2:
 transport/head.lsrk	52	1	!=	==	refused	2	if base_pull(s:,edit state: st.as_mut_slice())!=start+1: return false
 transport/head.lsrk	73	1	and	or	refused	3	if not xtc_wire_digit(c) and not xtc_wire_alpha(c) and c!=45 and c!=95: return 1
 transport/head.lsrk	78	1	xtc_target(target)>=4	false	refused	0	if xtc_target(target)>=4: return 3
+transport/record.lsrk	51	1	and	or	refused	5	if field!=4 and field!=5:
+transport/record.lsrk	59	1	!=	==	refused	5	if event!=6 or not xtc_record_take(s:,st:,edit buf:,edit meta:,index: at+2): return false
+transport/record.lsrk	73	1	false	true	SURVIVED	5	if n<0 or next[0]!=st[4]: return false
+transport/record.lsrk	118	1	event==7	true	refused	5	if event==7: continue
+transport/record.lsrk	134	1	meta[1]!=as_u64(commit.len) or not buf.eq_at(as_u32(meta[0]),commit)	true	refused	5	if meta[1]!=as_u64(commit.len) or not buf.eq_at(as_u32(meta[0]),commit): return false
+transport/record.lsrk	141	1	<	<=	refused	1	for id in 0..<12:

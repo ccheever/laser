@@ -29,10 +29,10 @@ not accept a partial body.
 
 ## Evidence boundary
 
-241 fixed comparisons and a private protocol suite run in the native
+318 fixed comparisons and a private protocol suite run in the native
 optimized, native sanitizer, Pilot and Wasm builds. The generated check
 runs a million cases each for labels, URLs, timeout settings, two
-release hex decoders, commit names, HTTP response headers and release heads. The
+release hex decoders, commit names, HTTP response headers, release heads and commit records. The
 Rust harness borrows the original private decoder, timeout expression
 and status, length and successful read branches. The header and byte
 source are modeled. The five request paths come from fetch_tests.rs.
@@ -71,3 +71,21 @@ verifier. Ring signs deterministic test fixtures in the oracle. Only
 the Rust reference verifies them with ring. The K replay compares
 all published fields on success and distinguishes each refusal class.
 Native comparisons also check the exact code, text and remedy.
+
+## Commit records
+
+Give xtc_release_parse_record an input, expected commit, optional
+target, two input-sized byte loans and 70 u64 words. On success the
+first four offset and length pairs name commit, tree, version and
+target in the second byte loan. Word 8 indicates the presence of
+tree and version with bits 0 and 1. Word 9 counts bytes used. Each
+five-word row after that holds the name and hash spans and the byte
+count. Row zero is core, rows 1 through 11 use the API component
+ordinals. An empty name in a non-core row means an absent part.
+Release all loans after projecting the public record or on refusal.
+
+Top-level extra values pass through a strict JSON traversal because
+the core archive is flattened. Within a part, ignored fields use the
+base IgnoredAny scanner. A duplicate part name replaces the previous
+entry before hash and byte bounds are checked. Every occurrence still
+has to deserialize. The Rust adapter reconstructs the public map.

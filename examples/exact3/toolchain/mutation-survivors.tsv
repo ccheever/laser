@@ -5,3 +5,4 @@ payload/policy.lsrk	21	false	true	tc_component emits only fixed ASCII names of l
 storage/cache.lsrk	38	>	>=	At p equal to the byte length the next guard sees zero bytes, fewer than the four required. Either guard returns the same invalid-key sentinel before any read.
 storage/marker.lsrk	20	<	<=	base_quote returns at least two bytes on success (the pair of quotes), or a negative error. It cannot return zero.
 transport/head.lsrk	28	start!=1 and start!=3	false	Only an array or object opening can have a following unsigned field. After a top-level scalar or an error the next pull can only report the end or an error, so the first numeric field check rejects it.
+transport/record.lsrk	73	false	true	A key returned by base_pull has already passed the same JSON string grammar and UTF-8 checks. Its decoded size cannot exceed the input-sized scratch loan. Thus base_unquote cannot fail or consume a different span here.
