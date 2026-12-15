@@ -22,3 +22,17 @@ Median Rust 51.8 ms, K 273.4 ms including its ABI. Peak child RSS was
 10,752 KiB on both sides and includes harness startup. This is noisy
 process memory, with no isolated stack or allocation measurement. K is
 slower on every pair. No production replacement or parity claim.
+
+## Media and publication paths
+
+The adapter supplies sibling facts, lowering and props::media_url. K chooses
+the bindings before lowering, decodes JSON via base 006, quotes the result,
+writes ordered hook bytes and rejects ambiguous pagehide anchors. The
+private browser text in media.lsrk comes from web/src/media.js at the pin.
+The static reference return types use a byte-equality lookup over their
+closed sets after calling K. The linked targeted run passed 11 library
+cases including the ignored hints table and all five root-assets tests.
+Invalid hints stop at compilation, before this group sees a site.
+The first kmutate run exposed missing media keys, malformed descriptors
+and trailing JSON spaces. The expanded corpus includes a dynamic source
+and private ABI misuse tests. No parity claims follow from these runs.

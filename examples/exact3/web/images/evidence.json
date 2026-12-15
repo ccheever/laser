@@ -8,19 +8,20 @@
       "$LASER build $TMPDIR/webimages.lsrk --release --lean --target=wasm32 -o $TMPDIR/webimages.wasm"
     ],
     "base": "006",
-    "sha256": "105743e2b9c6844141e8f237f13586cc4c92f8bce70ca2d3ec54820b84f0817d",
+    "sha256": "ee7fa5b9c6065b024c76c3b3cd0ceeba92b6de7530173b0a4c321a814c3ed326",
     "native": {
-      "approved": 4,
-      "residual": 1
+      "approved": 832,
+      "residual": 513
     },
     "wasm32": {
-      "approved": 312,
-      "residual": 261
+      "approved": 832,
+      "residual": 513
     }
   },
   "rung2": {
     "commands": [
       "rustc --version",
+      "cargo test --offline --locked --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --lib -- --exact images_original::web_images_vectors",
       "rustc --edition=2021 -O $TMPDIR/headers.rs -o $TMPDIR/headers",
       "$TMPDIR/headers",
       "rustc --edition=2021 -O $TMPDIR/native.rs -L $TMPDIR -lstatic=webimages -o $TMPDIR/compare",
@@ -29,19 +30,23 @@
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 50000000 --json",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 50000000 --json"
     ],
+    "fixtures": {
+      "vectors": 268,
+      "sha256": "bab4494c19ea8f44aa6f4ef772affac4211a5fab0703337d006c871ad91f5871"
+    },
     "headers": {
-      "vectors": 1082,
-      "sha256": "16b6d935278d072d2078201b9d0ab8450ff819b3ec0c71d76e45ec6259cce971"
+      "vectors": 1085,
+      "sha256": "91ae18d01dc90a78b683949ca202b526d160593c3395962b89485bb9e2b4432b"
     },
     "generated": {
       "accepted": 176288,
       "absent": 823689,
       "panics": 23
     },
-    "wasm": 1082,
+    "wasm": 1085,
     "replay": {
       "ok": true,
-      "passed": 1,
+      "passed": 3,
       "failed": 0,
       "pilot_fuel": 50000000,
       "fuel_exhausted": 0,
@@ -51,7 +56,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 3149.409
+      "elapsed_ms": 8792.777
     },
     "refused": [
       "gif width"

@@ -82,17 +82,18 @@ def stage_k():
     stage['base']=latest.name
     print('base snapshot',latest.name)
     shutil.copyfile('../types.lsrk',work/'types.lsrk')
-    src.write_text('\n'.join(Path(name+'.lsrk').read_text() for name in ['imports','bytes','img_dims']))
+    src.write_text('\n'.join(Path(name+'.lsrk').read_text() for name in ['imports','bytes','img_dims','paths','media']))
     stage['sha256']=hashlib.sha256(src.read_bytes()).hexdigest()
     for target,flags in [('native',['--emit-abi',work,'--static-lib',work/'libwebimages.a']),
                          ('wasm32',['--target=wasm32','-o',work/'webimages.wasm'])]:
         log=run(laser,'build',src,'--release','--lean',*flags)
-        a,t=map(int,re.search(r'(?:LEAN )?(\d+)/(\d+)',log).groups())
+        a,t=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
         stage[target]=dict(approved=a,residual=t-a)
     return src.read_text()
 
 def replay(src):
-    cases=tests()
+    from fixtures import fixtures
+    cases=tests()+fixtures(literal)
     p=work/'replay.lsrk'
     p.write_text(src+cases)
     result=json.loads(run(laser,'test',p,'--pilot-fuel','50000000','--json'))
@@ -101,6 +102,7 @@ def replay(src):
     stage['replay']=result
     print(result,flush=True)
     faults=[('gif width','read_u16_le(6)','read_u16_le(7)')]
+    if mode=='replay': return
     stage['refused']=[]
     for name,a,b in faults:
         assert src.count(a)==1,a
@@ -113,9 +115,17 @@ def main():
     global stage
     src=stage_k()
     if mode=='k': return
+    if mode in ('linked','full'):
+        from integration import run_suites
+        stage=evidence['rung3']=dict(commands=[])
+        return run_suites(work,run,stage,clean,mode=='full')
+    if mode=='replay': return replay(src)
     stage=evidence['rung2']=dict(commands=[])
     evidence['rustc']=run('rustc','--version').strip()
     assert evidence['rustc'].split()[1] in (Path(env['RUST_TREE'])/'rust-toolchain.toml').read_text()
+    if mode!='bench':
+        from tree import harvest
+        save('fixtures',harvest(work,run))
     from native import compare
     compare(mode,run,work,stage,headers())
     if mode!='bench': replay(src)
