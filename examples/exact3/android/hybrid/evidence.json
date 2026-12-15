@@ -15,18 +15,19 @@
       "colours": 5,
       "media": 9,
       "views": 4,
-      "navigation": 6
+      "navigation": 6,
+      "dialogs": 3
     },
     "by_rung": {
       "2": {
-        "src": 18,
+        "src": 19,
         "test": 4,
-        "lines": 6882
+        "lines": 7814
       },
       "0": {
         "src": 0,
-        "test": 20,
-        "lines": 11854
+        "test": 22,
+        "lines": 13778
       }
     },
     "lead_files": 2,
@@ -125,16 +126,21 @@
     "vendor/scene/entry_index.lsrk",
     "navigation/vendor/route/project.lsrk",
     "navigation/wire.lsrk",
-    "navigation/entries.lsrk"
+    "navigation/entries.lsrk",
+    "dialogs/codec.lsrk",
+    "dialogs/commands.lsrk",
+    "dialogs/roots.lsrk",
+    "dialogs/stack.lsrk",
+    "dialogs/writer.lsrk"
   ],
   "rung1": {
     "native": {
-      "approved": 2822,
-      "residual": 1921
+      "approved": 3044,
+      "residual": 2242
     },
     "wasm32": {
-      "approved": 2822,
-      "residual": 1921
+      "approved": 3044,
+      "residual": 2242
     }
   },
   "differential": {
@@ -382,7 +388,8 @@
       "colours",
       "media",
       "views",
-      "navigation"
+      "navigation",
+      "dialogs"
     ],
     "checks": {
       "lead": {
@@ -529,6 +536,26 @@
           "rejected": 400000
         },
         "faults": 14
+      },
+      "dialogs": {
+        "command": "./check.sh",
+        "exit": 0,
+        "evidence": "dialogs/evidence.json",
+        "vectors": 338,
+        "wasm": 338,
+        "native": {
+          "exact": [
+            1000000,
+            425090,
+            574910
+          ],
+          "prefix": [
+            1000000,
+            517097,
+            482903
+          ]
+        },
+        "faults": 18
       }
     },
     "shared": {
