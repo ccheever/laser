@@ -94,3 +94,11 @@ pub fn test_vfy_index_window() -> bool:
   j[7]=4294967298
   if vfy_page_lookup(edit j: j.as_mut_slice(),a: b"x",b: b"x")!=4: return false
   return j[8]==0 and j[2]==1 and j[1]==1
+
+@export_abi
+pub fn test_vfy_empty_final_window() -> bool:
+  var j: FixedArray[u64,9]=fixed_new()
+  j[0]=1
+  j[3]=1
+  if vfy_page_lookup(edit j: j.as_mut_slice(),a: b"",b: b"")!=3: return false
+  return j[5]==71 and j[1]==1 and j[2]==0

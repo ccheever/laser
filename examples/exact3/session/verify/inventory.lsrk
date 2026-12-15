@@ -140,7 +140,7 @@ pub fn vfy_order(paths: Slice[u8], spans: Slice[u32], edit ids: Slice[u32]) -> b
 
 // A zero line signals an unreadable file. Return zero for listed names.
 @export_abi
-pub fn vfy_inventory(path: Slice[u8], line: u32, name: Slice[u8], edit dst: Slice[u8]) -> u64:
+pub fn vfy_inventory(path: Slice[u8], line: u64, name: Slice[u8], edit dst: Slice[u8]) -> u64:
   facets fuel
   if line==0:
     let reason=b"unreadable file: "
@@ -151,8 +151,8 @@ pub fn vfy_inventory(path: Slice[u8], line: u32, name: Slice[u8], edit dst: Slic
     return size
   if vfy_static_class(path:, name:)!=0: return 0
   let msg=b": unlisted static `"
-  var buf: FixedArray[u8, 10]=fixed_new()
-  let digits=as_u32(base_digits(bits: as_u64(line), is_signed: false, edit dst: buf.as_mut_slice()))
+  var buf: FixedArray[u8, 20]=fixed_new()
+  let digits=as_u32(base_digits(bits: line, is_signed: false, edit dst: buf.as_mut_slice()))
   let total=as_u64(path.len)+as_u64(digits)+as_u64(msg.len)+as_u64(name.len)+2
   if total>as_u64(dst.len): return total
   let p=vfy_copy(edit dst:, text: path)
@@ -189,3 +189,47 @@ pub fn vfy_visit(edit job: Slice[u64], op: u32, result: u64) -> u32:
   if job[3]<job[2]: return 4
   if job[5]!=0: return 6
   return 5
+
+// External merge for directories whose combined path bytes or offsets
+// exceed one slice. Job holds run width, base, two heads and selected row.
+// Return 1 lend two paths, 2 publish a row, 3 swap buffers, 4 complete.
+@export_abi
+pub fn vfy_merge_paths(edit j: Slice[u64],count: u64,op: u32,a,b,raw_a,raw_b: Slice[u8]) -> u32:
+  if j.len<5: return 0
+  if op==0 or op==3:
+    if op==0: j[0]=1
+    else: j[0]=j[0]*2
+    if j[0]>=count: return 4
+    j[1]=0
+    j[2]=0
+    j[3]=j[0]
+  if op==1:
+    let order=base_compare(a:,b:)
+    if order<0 or (order==0 and base_compare(a: raw_a,b: raw_b)<=0):
+      j[4]=j[2]
+      j[2]=j[2]+1
+    else:
+      j[4]=j[3]
+      j[3]=j[3]+1
+    return 2
+  let middle=j[1]+j[0]
+  let end=middle+j[0]
+  let left=j[2]<middle and j[2]<count
+  let right=j[3]<end and j[3]<count
+  if left and right: return 1
+  if left:
+    j[4]=j[2]
+    j[2]=j[2]+1
+    return 2
+  if right:
+    j[4]=j[3]
+    j[3]=j[3]+1
+    return 2
+  if end>=count: return 3
+  j[1]=end
+  j[2]=end
+  j[3]=end+j[0]
+  if j[3]<count: return 1
+  j[4]=j[2]
+  j[2]=j[2]+1
+  return 2

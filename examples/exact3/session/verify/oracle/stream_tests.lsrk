@@ -1,0 +1,35 @@
+fn vfy_stream_case(source,expected: Slice[u8]) -> bool:
+  facets fuel
+  for width in 4..<16:
+    var j: FixedArray[u64,18]=fixed_new()
+    var n: u32=0
+    var done=false
+    for k in 0..<source.len+2:
+      let rest=source.tail(as_u32(j[0]))
+      var size=rest.len
+      if size>width: size=width
+      let op=vfy_scan_window(edit j: j.as_mut_slice(),data: rest.take(size),last: size==rest.len)
+      if op==3:
+        done=true
+        break
+      if op==2:
+        for i in 0..<3:
+          if n>=expected.len or j[i+15]!=as_u64(expected[n]): return false
+          n+=1
+      else if op!=1: return false
+    if n!=expected.len or not done: return false
+  return true
+
+@export_abi
+pub fn test_vfy_window_sizes() -> bool:
+  var j: FixedArray[u64,19]=fixed_new()
+  if vfy_scan_window(edit j: j.as_mut_slice().take_mut(17),data: b"",last: true)!=0: return false
+  if vfy_scan_window(edit j: j.as_mut_slice(),data: b"abc",last: false)!=0: return false
+  if vfy_scan_window(edit j: j.as_mut_slice(),data: b"\xff",last: true)!=0: return false
+  if vfy_scan_window(edit j: j.as_mut_slice(),data: b"\xf0",last: true)!=0: return false
+  j[0]=4294967292
+  j[1]=4294967295
+  if vfy_scan_window(edit j: j.as_mut_slice(),data: b"stat",last: false)!=1: return false
+  if j[0]!=4294967296: return false
+  if vfy_scan_window(edit j: j.as_mut_slice(),data: b"ic A:",last: true)!=2: return false
+  return j[15]==4294967296 and j[16]==4294967299 and j[17]==4294967300

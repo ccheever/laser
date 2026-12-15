@@ -3,12 +3,19 @@ use exact_session_verify::canonical::scan_rust_statics_in_source as scan;
 fn compare(bytes: &[u8], record: bool) {
     let mut rows = [0u32; 192];
     let n = vfy::vfy_scan(bytes, &mut rows).unwrap();
+    let paged = super::inventory::scan_windows(bytes, 7);
     let Ok(text) = std::str::from_utf8(bytes) else {
+        assert!(paged.is_none());
         assert_eq!(n, -1, "{bytes:?}");
         return;
     };
     let expected = scan("test.rs", text);
     assert_eq!(expected.len() as i64, n, "{text:?}");
+    let flat: Vec<_> = rows[..expected.len() * 3]
+        .iter()
+        .map(|&n| u64::from(n))
+        .collect();
+    assert_eq!(paged.as_deref(), Some(flat.as_slice()), "paged {text:?}");
     let mut offsets = vec![];
     for (row, (_, line, name)) in rows.chunks_exact(3).zip(&expected) {
         let lo = row[1] as usize;
@@ -52,6 +59,7 @@ pub fn run() {
         "static A: /\nstatic A: //\nstatic Z:\nstatic _:\nstatic _9:",
         "#[cfg(test)]\n#[cfg(test)]\n#\n\nstatic A: u8; \nstatic B: u8;",
         "static A0:\nstatic A9:\nstatic A_:\nstatic A10:\nstatic A;:\nstatic AZ:\nstatic AA:",
+        "#[cfg(test)]\nmod t {\nfirst\nstatic HIDDEN:\n}\nstatic SHOW:\n",
     ] { compare(input.as_bytes(),true); }
     let mut seed = 0x45b76ee81u64;
     let mut pick = |n: usize| {

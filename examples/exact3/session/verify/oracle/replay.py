@@ -10,6 +10,7 @@ groups = {
     'canonical':['vendor/base/digest.lsrk','canonical.lsrk'],
     'pages':['vendor/base/digest.lsrk','pages.lsrk'],
     'index':['index.lsrk'],
+    'stream':['vendor/base/text.lsrk','stream.lsrk'],
     'statics':['vendor/base/text.lsrk','statics.lsrk'],
     'inventory':['vendor/base/fields.lsrk','vendor/base/number.lsrk',
                  'vendor/base/text.lsrk','inventory.lsrk'],
@@ -140,6 +141,9 @@ def cases(group):
     elif group=='failure_view':
         for tag,index,code,want in records('failure_view'):
             yield f'vfy_guard(kind: {tag}, index: {index}, code: {literal(code)})=={str(want).lower()}'
+    elif group=='stream':
+        for source,expected in records('scan'):
+            yield f'vfy_stream_case(source: {literal(source)}, expected: {literal(expected)})'
     elif group=='statics':
         for source,expected in records('scan'):
             yield f'vfy_scan_case(source: {literal(source)}, expected: {literal(expected)})'
