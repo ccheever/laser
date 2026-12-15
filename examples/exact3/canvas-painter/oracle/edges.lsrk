@@ -575,3 +575,20 @@ pub fn test_cp_pixel_end() -> bool:
 	if dst[3]!=1065353216: return false
 	let _=cp_sample_image(q: q.as_slice(),data: data.as_slice(),x: 1,y: 0,edit dst: dst.as_mut_slice())
 	return dst[3]==0
+
+pub fn test_cp_label_boundaries() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,8]=fixed_new()
+	if cp_label(code: 9,op: 87,src: b"",edit dst: dst.as_mut_slice())!=8: return false
+	if not dst.as_slice().eq_at(0,b"ClipPath"): return false
+	if cp_append(edit dst: dst.as_mut_slice(),at: 8,s: b"")!=8: return false
+	if cp_append(edit dst: dst.as_mut_slice(),at: 9,s: b"")!=4294967295: return false
+	if cp_label(code: 32,op: 0,src: b"123456",edit dst: dst.as_mut_slice())!=8: return false
+	if cp_label(code: 32,op: 0,src: b"1234567",edit dst: dst.as_mut_slice())!=4294967295: return false
+	return cp_quote(src: b"12345678\x09",edit dst: dst.as_mut_slice())==4294967295
+
+pub fn test_cp_scan_limits() -> bool:
+	if cp_row(row: -1,height: 5)!=0 or cp_row(row: 0,height: 5)!=0: return false
+	if cp_row(row: 4,height: 5)!=4 or cp_row(row: 5,height: 5)!=5: return false
+	if cp_row(row: 6,height: 5)!=5: return false
+	return cp_row(row: 1,height: 4294967295)==1 and cp_row(row: 4294967294,height: 4294967295)==4294967294

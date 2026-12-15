@@ -22,12 +22,8 @@ def run(*args,reject=False,cwd=None):
 
 from vectors import join, files, inks, diagnostics, growth
 
-def pin(file,env):
-    root=os.environ.get("KPORT")
-    if root and (Path(root)/file).is_file():
-        value=run("cat",Path(root)/file).strip()
-    else:
-        value=run("printenv",env).strip()
+def pin(env):
+    value=run("printenv",env).strip()
     assert re.fullmatch(r'[0-9a-f]{40}',value),value
     return value
 
@@ -58,8 +54,8 @@ build('engine',engine)
 if sys.argv[1:]==['build']:
     print(e["rung1"])
     sys.exit(0)
-e['compiler']=pin('compiler-pin','K_PIN')
-e['rust']=pin('exact3-pin','EXACT3_PIN')
+e['compiler']=pin('K_PIN')
+e['rust']=pin('EXACT3_PIN')
 e['compiler_sha256']=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
 e['rustc']=run('rustc','--version').strip()
 assert e['rustc'].startswith('rustc 1.100.1 '),e['rustc']
@@ -77,13 +73,17 @@ if not sys.argv[1:]:
         counts=e['coverage'].setdefault(row['status'],dict(files=0,lines=0))
         counts['files']+=1
         counts['lines']+=n
-artifacts=run('cargo','build','--offline','--locked','--release','-p','exact-canvas-painter','-p','exact-canvas-painter-dash','--message-format=json',cwd=r)
+import audit
+reference=r if sys.argv[1:]==['bench'] else audit.reference(s,r)
+artifacts=run('cargo','build','--offline','--locked','--release','-p','exact-canvas-painter','-p','exact-canvas-painter-dash','--message-format=json',cwd=reference)
 libs={}
 for row in map(json.loads,artifacts.splitlines()):
     for f in row.get('filenames',[]):
         if f.endswith('.rlib'): libs[row['target']['name']]=Path(f)
-flags=['--edition=2024','-O','-Cpanic=abort','-L',s,'-lstatic=solid']
+flags=['--edition=2024','-O','-Cpanic=abort','-L',s]
 for name,f in libs.items(): flags+=['-L','dependency='+str(f.parent),'--extern',name+'='+str(f)]
+adapter_flags=flags.copy()
+flags+=['-lstatic=solid']
 if sys.argv[1:]==['bench']:
     body=(r/'canvas-painter/src/translate.rs').read_text()
     (s/'reference.rs').write_text(body[body.index("pub(crate) fn solid("):body.index("/// Clears ignore")])
@@ -92,6 +92,9 @@ if sys.argv[1:]==['bench']:
     (s/"bench.csv").write_text(data)
     print(data)
     sys.exit()
+audit.math(s,run,e)
+audit.probes(s,adapter_flags,run,e)
+test('float_regression',Path('oracle/f32.lsrk').read_text())
 run('rustc','oracle/main.rs' ,*flags,'-o',s/'vectors')
 data=run(s/'vectors')
 compare('solid.txt',data.encode())
@@ -101,7 +104,7 @@ seeds=[('byte<255','byte<254'),('c*a+128','c*a+1'),('op!=16','op!=15'),('op<22',
 for i,(src,dst) in enumerate(seeds):
     assert solid.count(src)==1
     test('seed'+str(i),solid.replace(src,dst)+tests,True)
-e['rung2']=dict(solid=len(data.splitlines()),mutations=len(seeds),arms=3)
+e['rung2']=dict(float_regression=next(row['passed'] for row in e['runs'] if 'float_regression.lsrk' in row['command']),solid=len(data.splitlines()),mutations=len(seeds),arms=3)
 import harvest, replay, integrate, limits
 run("rustc","oracle/scenes.rs",*flags,"-o",s/"scenes")
 os.environ['CP_TRACE']=str(s/'scenes.bin')
