@@ -61,6 +61,16 @@ fn main() {
             bytes(key)
         );
     }
+    // Duplicate empty names with identical end offsets and unequal values.
+    let head = b"GET / HTTP/1.1\r\n: first\r\n:\r\nHost: localhost:8123\r\n\r\n";
+    let (status, method, target, headers) = reference::general(head);
+    println!(
+        "ls_check_head(head: {}, status: {status}, method: {}, target: {}, headers: {})",
+        bytes(head),
+        bytes(method),
+        bytes(target),
+        bytes(headers)
+    );
 }
 
 use exact_pkg_local_server::{self as ls, callback as cb, LocalServerError};

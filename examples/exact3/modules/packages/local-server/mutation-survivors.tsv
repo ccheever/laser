@@ -1,1 +1,2 @@
 file	line	was	became	source	reason
+query.lsrk	100	at!=j	true	else if at!=j:	In the extra branch at equals j. Each of the three offsets is copied to its own location and never leaves the valid row.
