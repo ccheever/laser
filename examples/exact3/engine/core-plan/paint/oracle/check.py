@@ -176,7 +176,10 @@ def suite(focus=None):
         body+="\treturn true\n"
     return body
 
-edits={"ease_exact":("data.len-pos<17","data.len-pos<=17"),
+edits={"M2_shadow_inset":("data[pos]>1: return CP_PAINT_MISSING","data[pos]>2: return CP_PAINT_MISSING"),
+       "M6_baked_overwrite":("if kind!=4: table[at+5]=value","if kind==0: table[at+5]=value"),
+       "M10_choices_gap":("if index>next or index>=count","if index>=count"),
+       "ease_exact":("data.len-pos<17","data.len-pos<=17"),
        "stop_extent":("if n>data.len-pos: return 0","if false: return 0"),
        "failed_stop":("start: pos)\n\t\tif pos==0: return 0","start: pos)\n\t\tif false: return 0"),
        "invalid_exit":("if cp_anim_list_entries(data)==CP_PAINT_MISSING: return false","if cp_anim_list_entries(data)==CP_PAINT_MISSING: return true"),
@@ -266,7 +269,11 @@ def check(focus=focus):
         report.setdefault("base",{})[str(file)]=matches
     base=Path("vendor/base/006/text.lsrk").read_text()
     # The same whole provider functions are selected by the lead join.
-    provider=base[:base.index("// Case data")]+base[base.index("pub fn base_whitespace("):]
+    provider=base[:base.index("// Case data")]
+    for item in ("const BASE_FLAGS:", "const BASE_PAGES:", "fn base_flags(", "pub fn base_whitespace("):
+        start=base.index(item)
+        end=base.index("\n" if item.startswith("const") else "\n\n",start)
+        provider+=base[start:end]+"\n"
     schema=Path(os.getenv("PAINT_TYPES","../types.lsrk")).read_text()
     source=schema+"\n"+provider+"\n"+"\n".join(Path(f).read_text() for f in Path("join.txt").read_text().splitlines())
     if focus=="shadows": focus="motion"
