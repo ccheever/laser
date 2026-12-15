@@ -781,3 +781,58 @@ recorded grammar command. The command recorder now substitutes the
 environment variable name. Repeating the grammar command with that
 recorder produced the same counts. Only that command spelling in the
 saved evidence changed. Linux was not run on this host.
+
+## Compiler Update 4
+
+The compiler rolled to 9d7587d8 after the Update 3 archive completed.
+On identical joined sources both targets certified 6,033 of 8,977
+sites. Native verify reported 1,548 overflow, 875 bounds, 226 take,
+195 tail, 96 call precondition and four division residuals. These
+sum to 2,944. A comparison of direct bounds traps in emitted C found
+one added in ms_named_error. The compiler now saves the destination
+index for the forward copy. The Rust diagnostic prefix and the name
+must fit the destination before that loop. The loop index is below
+the name size. The saved index keeps its runtime check. No unchecked
+index rewrite was made. The broader verifier repair queue reports
+3,060 entries. Both certification flags are true and the certification
+error list is empty. This is a checked build with residuals.
+
+The Plan reproducer still fails at the exported Arena parameter.
+The compiler now explains that Wasm arena values must stay within
+the call. The portable projection continues to accept slices.
+
+At integration 3b5476346 the compiler crates match 9d7587d8. Contract
+now also has new cursor positioning helpers. For all 74 schema entry
+points I followed transitive calls in the joined source twice, once
+with the pinned files and once with the current Contract files. After
+excluding comments, empty lines and export visibility, every selected
+body matched. Seventeen Contract functions are reachable from schema.
+The newer cursor positioning code is outside this set.
+
+### Final clean archive on 9d7587d8
+
+The isolated check, benchmark and Rust-free K build all passed using
+the archive of 856cb8da0. The subsequent merge of 3b5476346 changed
+no schema files. All 120 paths and hashes in the archived directory
+were identical before and after. The regenerated 1,910 rows matched
+the committed bytes. All three native/Pilot arms and Wasm passed
+those comparisons and 12 boundary tests. The 211 named faults and 51
+per-file samples all caused failed tests. No sampled fault timed out.
+
+The run matched all 11 million generated answers and 1,112,064
+Unicode scalars. The trace entered 434 schema functions. The linked
+replay exercised all 74 exports. The public example matched 34
+outputs and the unmodified schema and receipts suites passed 34 and
+six tests. All three runtime witnesses passed. The Rust-only control
+was rejected. These are macOS arm64 measurements. No Linux run was
+performed by this lane.
+
+Seven warm alternating pairs for 500,000 Pascal slug conversions gave
+median elapsed times of 43,292,916 ns for Rust and 26,595,750 ns for
+K. Whole-process median peak RSS was 2,179,072 and 2,162,688 bytes
+respectively. The prior archive used the old compiler. Its timing is
+retained above for provenance.
+
+The repository check twice timed out during the reference scan after
+the merge. The standalone scan succeeded with 1,840 references and
+zero errors. The unmodified full check then passed in 55.82 seconds.
