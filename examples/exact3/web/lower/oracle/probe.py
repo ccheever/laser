@@ -15,7 +15,7 @@ def probe(work,rust):
     bindings=tree/'observed.rs'
     data=(work/'weblower.rs').read_text()
     names=set()
-    for file in ['calls','helpers','files','reasons','fold','closure']:
+    for file in ['calls','helpers','files','reasons','fold','closure','facts']:
         names.update(re.findall(r'lower_abi::(\w+)', (adapter/(file+'.rs')).read_text()))
     for name in sorted(names):
         fault=f'if std::env::var("SKIP_LOWER").as_deref()==Ok("{name}") {{ eprintln!("skipped {name}"); return Err(LaserError::OverflowTrap); }}'

@@ -7,6 +7,8 @@ from stage import stage_k
 def groups(name):
     src=name+'.lsrk'
     if name=='lower_fold': return ['vendor/base/006/text.lsrk','expr_helpers.lsrk']+[p for p in Path('order').read_text().splitlines() if p.startswith('vendor/engine/')]+[src]
+    if name=='finite_keys':
+        return groups('web_decode')+['vendor/base/006/pull.lsrk','vendor/base/006/json.lsrk']+groups('finite_visit')+[src]
     if name=='lower_walk':
         return list(dict.fromkeys(groups('web_decode')+groups('lower_reasons')+['vendor/web/active/index.lsrk','vendor/web/active/walk.lsrk',src]))
     if name=='lower_reasons': return groups('lower_fold')+['expr_analysis.lsrk','lowering.lsrk',src]
@@ -34,6 +36,7 @@ def test_source(target):
         'expr_finite': ['facts'],
         'web_decode': ['decode_bytes'],
         'witness_plan': ['plan_records'],
+        'finite_keys': ['intern_'],
         'lower_walk': ['walk_'],
         'lower_fold': ['fold'],
         'lower_reasons': ['reasons'],

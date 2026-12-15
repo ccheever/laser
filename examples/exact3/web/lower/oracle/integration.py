@@ -27,6 +27,12 @@ def patch(tree,rust):
     (src/'lowering.rs').write_text(l[:l.index('fn scalar_slot')]+
         (adapter/'reasons.rs').read_text()+(adapter/'closure.rs').read_text()+(adapter/'walk.rs').read_text()+
         l[l.index('#[derive(Clone, Default)]'):])
+    f=read('expr_finite.rs')
+    f=f[:f.index('fn checked_number(')]+f[f.index('fn numeric_css('):]
+    f=f.replace('format!("String({js})")','template_slot(&js)')
+    (src/'expr_finite.rs').write_text(f[:f.index('impl DeriveFacts')]+
+        (adapter/'facts.rs').read_text()+(adapter/'derive.rs').read_text()+
+        f[f.index('/// Unfold a lazy'):])
     a=read('expr_analysis.rs')
     a=a[:a.index('    derive.unsettled')]+'''    lower_abi::web_lower_capture_thunk(derive.unsettled, crate::active::numeric(plan,derive.ty),
         plan.str(derive.name).as_bytes()).unwrap()

@@ -11,6 +11,7 @@ include!(env!("PROBE_PATHS"));
 include!("adapter/files.rs");
 include!("adapter/reasons.rs");
 include!("adapter/closure.rs");
+include!("adapter/facts.rs");
 include!("adapter/fold.rs");
 
 fn hex(bytes: &[u8]) -> String {
@@ -100,5 +101,10 @@ fn main() {
         assert_eq!(text,decode(args[9].strip_suffix(".").unwrap()));
         count+=1;
     }
+    assert_eq!(plan_facts(&[4,40,6,0,0,0,0,40],&[0,2,2,6],&[0,0]),[1,0]);
+    assert_eq!(template_slot("s0"),"String(s0)");
+    assert_eq!(checked_number("s0","width",false),"((v)=>{if(!Number.isFinite(v)||v<0)throw Error('Invalid width');return v})(s0)");
+    let mut mapped_rows=[0,0,0,0,0,1,0,0,0,0,1,1,0,0,0,1,2,1];
+    assert_eq!(mapped(&mut mapped_rows,2,true,"abx","test",&[u32::MAX,0,u32::MAX,0,0,4]),"(x?a:b)");
     println!("{count}");
 }

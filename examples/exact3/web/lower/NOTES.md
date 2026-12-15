@@ -63,3 +63,9 @@ WebExprArgs row with start and count (u32) into a one-based WebExpr
 handle stream, so the existing WebExpr.args can name variadic All and
 List children without changing their Rc identity in the active consumer.
 The current scalar argument import uses triples and no variadic All.
+
+Please add a WebExprEntry handle to the expression owner interface
+and publish web_expr_lower_checked_owner(scope: WebExprScope, derive:
+u32, owner: u32) returning an Entry handle for the shifted owner scope,
+with zero denoting failure. The finite visitor needs lazy owner lookup,
+value and condition handles, option, JS, template, trap delta and children.
