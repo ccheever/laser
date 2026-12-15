@@ -37,6 +37,12 @@ wall-clock nanoseconds and peak RSS for the combined process.
 |---|---:|---:|---:|---:|
 | [Identity slice](bench.csv) | 40.51 ms | 18.53 ms | 46.36 ms | 2,304 |
 | [Full library](bench-current.csv) | 27.79 ms | 10.19 ms | 27.64 ms | 12,288 |
+| [Clean archive](bench-audit.csv) | 47.66 ms | 18.56 ms | 43.05 ms | 11,520 |
+
+The archive benchmark ran alongside the comparison and mutation jobs.
+The Rust control ranged from 24.52 to 68.22 ms. The median paired
+difference was 17.55 ms. Given the variation, these samples describe
+just this identity workload under load.
 
 The second run used compiler 2f0700f0 and Rust 1.100.1. The median paired
 difference was 17.61 ms. The Rust control alone ranged from 26.92 to
@@ -72,9 +78,9 @@ ordered paths, labels, refusals, save output, root folding and field work.
   covers both through 256 fields. Integrated resource tests exercise
   both load routes and sizes. The K Data implementation counts work,
   including the existing report index, before publishing any rows.
-- [Evidence](evidence.json) records 198 main optimized/sanitized/Pilot tests,
-  17 Rust fixture tests and 2,090 Wasm calls. Lean approved 1,372 of
-  2,356 sites on each target. The remaining 984 keep runtime checks.
+- [Evidence](evidence.json) records 213 main optimized/sanitized/Pilot tests,
+  17 Rust fixture tests and 2,090 Wasm calls. Lean approved 1,381 of
+  2,365 sites on each target. The remaining 984 keep runtime checks.
 
 ## Generated comparisons and silent-result audit
 
@@ -133,10 +139,14 @@ The adoption controller issues inspect, register, load, then describe
 requests. A changed identity needs no describe operation. Failed loads
 keep the saved identity and the precise changed flag. A schema difference
 or any changed, removed, defaulted or migrated count restores the save.
-Visited counts, ids and field tags are excluded inside K. Label constants
-come from K at build time to preserve the original const fn. The driver
-passes canonical fields, two borrowed row tables and one candidate slot.
-No Rust adoption classifier remains.
+K ignores visited counts, ids and field tags when classifying a save.
+The driver encodes the typed description and passes its canonical fields,
+two borrowed row tables and one candidate slot. No Rust adoption
+classifier remains. The previous build-time label table bypassed K
+at run time. Every call to as_str now invokes gc_saves_label and
+interns its output for the static reference. The adapter cannot keep the
+const qualification. The pinned rustc rejects a call to gc_saves_label
+from a const function with E0015. These limits make adoption partial.
 
 The detached restore controller rejects a failed completion before
 issuing another request. In particular it checks all capability names
@@ -150,7 +160,61 @@ affected source regions span 432 of 956 lines in save.rs and 409 of
 914 in migration.rs. Those regions include some already ported work.
 The lane blocker report gives the ranges and the two minimal reproducers.
 
+## Audit from a clean archive
+
+The full command ran on Linux x86-64 from an extraction of
+`git archive 74be6bf88` in a fresh directory. RUST_TREE selected the
+disposable reference at the pin. CARGO_TARGET_DIR and LASER_CACHE_DIR
+were unset, so the script allocated its own targets. The seven tables,
+[diagnostics](oracle/messages.tsv), [adoption traces](oracle/adoption.tsv)
+and bindings were compared in scratch. The check leaves the result
+receipt there. A separate `env -u RUST_TREE -u EXACT3_BASE ./check.sh build`
+produced identical joined source, Rust bindings and Wasm. I could
+inspect the macOS paths but had no arm64 macOS runner here.
+
+The original decoder formatter narrowed an offset to a wire u32. It
+would have displayed offset zero at 2^32. The K formatter now handles
+the full host width, and the stock oracle supplies 2^32 and usize::MAX
+cases. New vectors also pin maximum version and mismatch values and the
+maximum variant tag. Each runs with exact output capacity and one byte
+less. Inputs outside the typed payload widths return GD_NONE. Read and
+write counts go through gc_saves_fits, tested at zero, u32::MAX, its
+successor and u64::MAX. Oversized caller loans are rejected before
+conversion. A Rust write count outside that range gets the original
+panic message. Slice lengths in the generated binding use try_from.
+
 ## Mutation study
+
+Run `bash oracle/mutate.sh` from this directory. The script builds
+[the Pilot runner](oracle/pilot.rs) with the checkout's syntax, IR and
+interpreter crates. It joins each mutated copy with its fixed providers
+and runs the committed replay cases. A failed parse, elaboration error,
+trap or false test rejects the fault. The unmodified program also runs
+through the full three-arm comparison in `./check.sh`.
+
+The first sweep left 82 survivors, including 29 in the unchanged Data
+dependency. The new [boundary tests](oracle/limits.py) distinguish
+length errors from count errors, preserve the first failing section,
+and cover reserved topics, held names, presses and moves. Route tests
+place a cycle exactly at capacity. Data tests cover all callback phases,
+full report rows, repeated records and field ownership. A few new
+test expectations initially failed on the control. I corrected the
+invalid block status to 2, the initial parser status to 0 and the
+remaining byte required by the held count guard.
+
+The [final sample](mutation-audit.tsv) covers all ten local implementation
+files and the unmodified Data source with 40 seeds each. The two
+record declarations in migration_types.lsrk gave zero candidates.
+Running the script again from an archive of 6eb89f556 with RUST_TREE,
+EXACT3_BASE and CARGO_TARGET_DIR unset produced the same file, line,
+change, classification, source and outcome for each mutation. Only
+the timing column was excluded from comparison.
+433 of 440 mutations were refused with no timeouts. Seven have
+[equivalence arguments](mutation-survivors.tsv). That file also keeps
+the earlier adoption argument. The diagnostic comparison moved from
+line 5 to line 11 when the 64-bit offset helper was added.
+
+### Earlier samples
 
 [The sample](mutation-sample.tsv) records independent kmutate runs during
 development. The original sample covered the nine implementation files then present. The
@@ -228,7 +292,7 @@ registry and the returned simulation. See [requests for the lead](NOTES.md).
 After merging aa1a78cb3 the lead joiner collected 171 sources, including
 the saves group, History's Data wire helpers and the Tree index once each.
 Running `laser verify joined.lsrk --lean --target=TARGET --json` on
-native64 and wasm32 approved 6,015 of 10,884 sites on each. These counts
+native64 and wasm32 approved 6,024 of 10,893 sites on each. These counts
 describe the whole production join. The isolated evidence uses the
 smaller library. An intermediate build before the new error formatter
 passed 197 three-arm tests. I stopped its redundant Cargo build after
@@ -243,7 +307,13 @@ LSR1003. Separate returns and an independent empty slice resolved both.
 ## Adapter controls
 
 [The entry inventory](oracle/adapter/entries) is checked against the
-calls found in the actual overlaid files and the constant-label emitter.
+calls found in the three overlaid files. Of the 35 saves exports, 33
+are direct calls. gc_saves_step calls gc_saves_adopt and gc_saves_outcome
+inside K. Another seven entries belong to shared providers. Following
+calls from the overlaid files reached all 53 local functions statically.
+The bypass tests verify actual calls at the Rust boundary. The Data
+migration helpers for typed phases and headers run in the standalone
+replay only. The migration claim covers Data's report operations.
 The generator inserts an opt-in early return in a scratch copy of each
 generated binding. The production library and original bindings are
 unchanged. A fresh process records the first test or trace to call each
@@ -260,7 +330,7 @@ profile keeps the complete report in the comparison. The main grammar
 oracle still uses release for delivery semantics. The original and integrated
 controllers agreed on all six candidate traces including hashes, reports,
 refusal reasons and saved identities on both sides of the registration
-and load gates. All twenty public diagnostic traces agreed as well.
+and load gates. The earlier run compared twenty public diagnostic traces.
 
 ## Integrated results
 
