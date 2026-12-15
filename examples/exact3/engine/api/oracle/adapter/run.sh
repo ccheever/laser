@@ -31,4 +31,6 @@ export RUSTFLAGS='--cfg exact_native --cfg exact_typography --cfg exact_canvas_d
 cargo run --offline --locked -p exact-engine-api --example ea_wire < "$s/batches" > "$s/wire.adapter"
 diff -u <(grep -E '^(image_read|draw_wire) ' "$s/answers") "$s/wire.adapter"
 cargo build --offline --locked -p exact-engine-api --example ea_probe
+# Some deliberately bypassed wrappers panic in the caller.
+ulimit -c 0
 python3 "$here/oracle/adapter/probes.py" | tee "$s/trace.log"

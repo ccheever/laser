@@ -59,6 +59,7 @@ pub fn test_ea_ignore_guards() -> bool:
 	if base_ignore(s: b"", start: 1, edit stack: d.as_mut_slice())!=-2: return false
 	if base_skip_field(s: b":1", edit state: w.as_mut_slice(), edit stack: d.as_mut_slice())!=-2: return false
 	w[2]=3
+	if base_skip_field(s: b":1", edit state: w.as_mut_slice().take_mut(134), edit stack: d.as_mut_slice())!=-2: return false
 	if base_skip_field(s: b":?", edit state: w.as_mut_slice(), edit stack: d.as_mut_slice())!=-2 or w[2]!=3: return false
 	return base_skip_field(s: b":1", edit state: w.as_mut_slice(), edit stack: d.as_mut_slice())==2
 

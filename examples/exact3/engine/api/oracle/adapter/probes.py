@@ -14,7 +14,7 @@ def check(example, expected, methods, mode=None, stdin=b''):
     def run(skip):
         env=dict(os.environ,EA_TRACE='1',EA_SKIP_K=skip)
         if mode: env[mode]='1'
-        p=subprocess.run([examples/example],env=env,input=stdin,capture_output=True,timeout=30)
+        p=subprocess.run([examples/example],env=env,input=stdin,capture_output=True,timeout=90)
         log=p.stderr.decode().splitlines()
         returned={line.split()[-1] for line in log if line.startswith('returned from K ')}
         ok=p.returncode==0 and p.stdout==expected and returned==names

@@ -208,3 +208,19 @@ pub fn test_ea_review_wire_kind() -> bool:
 	if ea_field_name(schema: EA_BOX_SCHEMA, field: 4, edit dst: d.as_mut_slice())!=-2: return false
 	if ea_json_fields(schema: EA_BOX_SCHEMA, s: b"10", edit ranges: w.as_mut_slice()): return false
 	return not ea_json_fields(schema: EA_BOX_SCHEMA, s: b"null", edit ranges: w.as_mut_slice())
+
+pub fn test_ea_review_live_ranges() -> bool:
+	facets no_gc, fuel
+	var live: FixedArray[u64,6]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	var work: FixedArray[u32,4]=fixed_new()
+	live[2]=4294967295
+	live[3]=4294967295
+	if ea_image_sizes(session: 1, revision: 1, native_button_sizing: false, reports: r.as_slice().take(0), edit live: live.as_mut_slice(), bytes: b"", captions: b"", edit work: work.as_mut_slice())!=EA_IDLE: return false
+	live[4]=4294967296
+	if ea_image_sizes(session: 1, revision: 1, native_button_sizing: false, reports: r.as_slice().take(0), edit live: live.as_mut_slice(), bytes: b"", captions: b"", edit work: work.as_mut_slice())!=EA_APP_REFUSED: return false
+	var d: FixedArray[u8,16]=fixed_new()
+	let n=ea_image_dimension(v: f32_from_bits(0xb5a7c5ac), edit dst: d.as_mut_slice())
+	if n!=11 or base_compare(a: d.as_slice().take(11), b: b"-0.00000125")!=0: return false
+	let m=ea_image_dimension(v: f32_from_bits(0x33d6bf95), edit dst: d.as_mut_slice())
+	return m==4 and base_compare(a: d.as_slice().take(4), b: b"1e-7")==0
