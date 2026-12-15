@@ -155,23 +155,28 @@ pub(crate) fn expand_route_documents(
     route: &RoutesRow,
 ) -> Result<Vec<(String, String)>, Box<Diagnostic>> {
     let pattern = plan.str(route.pattern);
-    let Some(values) = plan.route_static_pages(route) else {
+    let data = plan.bytes(route.pages_args);
+    let mut spans = vec![0; data.len().saturating_sub(5) / 5];
+    let n = k::web_pages_segments(plan.str(route.pages).as_bytes(), data, &mut spans).unwrap();
+    if n == -2 || n == 0 {
         return Ok(Vec::new());
-    };
-    let mut docs = Vec::with_capacity(values.len());
+    }
+    let n = usize::try_from(n).unwrap();
+    let mut docs = Vec::with_capacity(n);
     let table = serde_json::to_vec(plan.route_table()).unwrap();
-    for value in values {
-        let path =
-            crate::pages_bridge::path(&table, plan.str(route.name), &value).map_err(|e| {
-                refusal(
-                    INPUT,
-                    format!(
-                        "Invalid static page segment {value:?} on route {pattern}: {}",
-                        e
-                    ),
-                    "Produce non-empty, non-dot URL segments in `pages=`",
-                )
-            })?;
+    for &span in &spans[..n] {
+        let start = span as u32 as usize;
+        let value = std::str::from_utf8(&data[start..start + (span >> 32) as usize]).unwrap();
+        let path = crate::pages_bridge::path(&table, plan.str(route.name), value).map_err(|e| {
+            refusal(
+                INPUT,
+                format!(
+                    "Invalid static page segment {value:?} on route {pattern}: {}",
+                    e
+                ),
+                "Produce non-empty, non-dot URL segments in `pages=`",
+            )
+        })?;
         let url = crate::pages_bridge::canonical(&path);
         let file = text(|dst| k::web_static_pages_read(url.as_bytes(), dst));
         docs.push((url, file));

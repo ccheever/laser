@@ -165,3 +165,26 @@ pub fn web_pages_external(pattern, message: Slice[u8], edit dst: Slice[u8]) -> i
 	if not web_pages_write(edit dst:, edit n:, s: b" "): return -1
 	if not web_pages_write(edit dst:, edit n:, s: message): return -1
 	return as_i64(n)
+
+// Specialization of plan_route_static_pages for the borrowed wire list.
+// Value tags 6 and 2 are list and string. A different value anywhere
+// makes the entire row absent (-2). Publish spans only on success.
+@export_abi
+pub fn web_pages_segments(name, data: Slice[u8], edit spans: Slice[u64]) -> i64:
+	facets fuel
+	if not web_pages_eq(a: name, b: b"@static"): return -2
+	if data.len<5 or data[0]!=6: return -2
+	let count=data.read_u32_le(1)
+	if count>(data.len-5)/5: return -2
+	if count>spans.len: return -1
+	var pos: u32=5
+	for i in 0..<count:
+		if data.len-pos<5 or data[pos]!=2: return -2
+		let n=data.read_u32_le(pos+1)
+		pos+=5
+		if n>data.len-pos: return -2
+		if not web_pages_utf8(data.tail(pos).take(n)): return -2
+		spans[i]=(as_u64(n)<<32)|as_u64(pos)
+		pos+=n
+	if pos!=data.len: return -2
+	return as_i64(count)

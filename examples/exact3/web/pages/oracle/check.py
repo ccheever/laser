@@ -123,7 +123,9 @@ def main():
         import grammar
         grammar.build(work,run)
         stage['grammar']=json.loads(run(work/'generated'))
-        assert stage['grammar']['valid']>=1000000 and stage['grammar']['invalid']>0
+        g=stage['grammar']
+        assert g['valid']>=1000000 and g['invalid']>0
+        assert g['lists'] and g['absent'] and g['lists']+g['absent']==g['valid']+g['invalid']
     tests = '\n'.join([cases(),fragments.vectors(literal),observed.vectors(literal),known.vectors(literal),Path('oracle/private.lsrk').read_text()])
     stage['admissions']=len(Path('oracle/known.tsv').read_text().splitlines())
     stage['fragments']=len(Path('oracle/fragment.tsv').read_text().splitlines())

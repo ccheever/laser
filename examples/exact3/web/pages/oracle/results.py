@@ -65,7 +65,7 @@ def compare(stage,run):
     assert stage['assigned']['passed'] and stage['assigned']['calls']
     stage['ignored-linked']=record('ignored-linked',suite('ignored-linked',cargo+ignored,False,['--ignored']))
     stage['entries']=sorted(set(l.split('\t')[-1] for l in (work/'assigned.trace').read_text().splitlines()))
-    assert 'web_url_inputs_read' in stage['entries']
+    assert {'web_url_inputs_read','web_pages_segments'} <= set(stage['entries'])
     stage['bypass']={}
     for name,args in [
         ('web_static_pages_read',['--test','static_data_pages','in_tree_static_blog_fixture_publishes_zero_js_exact_path_articles']),

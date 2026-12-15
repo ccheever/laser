@@ -35,6 +35,12 @@ fn main() {
     let mut dst = [0; 2048];
     let mut count = 0;
     let mut invalid = 0;
+    let mut builder = exact_plan::builder::PlanBuilder::new(0, 0);
+    builder.route("home", "/", None, false, false);
+    let marker = builder.str(exact_plan::STATIC_PAGES);
+    let other = builder.str("@other");
+    let mut plan = builder.plan().clone();
+    let mut lists = 0;
     for i in 0..1_062_500 {
         let mut url = String::new();
         for _ in 0..next() % 10 {
@@ -43,6 +49,49 @@ fn main() {
         let mut bytes = url.as_bytes().to_vec();
         if i % 17 == 0 {
             bytes.push(0xff);
+        }
+        let mut data = vec![6, 2, 0, 0, 0, 2, 0, 0, 0, 0, 2];
+        data.extend((bytes.len() as u32).to_le_bytes());
+        data.extend(&bytes);
+        match i % 12 {
+            0 => data[0] = (i / 12) as u8,
+            1 => data.truncate((i / 12) % data.len()),
+            2 => data.push(0),
+            3 => data[5] = (i / 12) as u8,
+            4 => data[6..10].fill(255),
+            5 => data[1..5].fill(255),
+            6 => {
+                data.truncate(5);
+                data[1] = 0;
+            }
+            7 => data[10] = 3,
+            _ => (),
+        }
+        plan.routes[0].pages = if i % 19 == 0 { other } else { marker };
+        plan.routes[0].pages_args = exact_plan::Bytes {
+            offset: 0,
+            len: data.len() as u32,
+        };
+        plan.data = data.into();
+        let route = &plan.routes[0];
+        let expected = plan.route_static_pages(route);
+        let mut spans = [0u64; 2];
+        let result =
+            ffi::web_pages_segments(plan.str(route.pages).as_bytes(), &plan.data, &mut spans)
+                .unwrap();
+        if let Some(words) = expected {
+            assert_eq!(result, words.len() as i64, "{i}");
+            for (span, word) in spans.iter().zip(words) {
+                let at = *span as u32 as usize;
+                assert_eq!(
+                    &plan.data[at..at + (*span >> 32) as usize],
+                    word.as_bytes(),
+                    "{i}"
+                );
+            }
+            lists += 1;
+        } else {
+            assert_eq!(result, -2, "{i}");
         }
         let valid = std::str::from_utf8(&bytes).is_ok();
         let name = ffi::web_pages_name(&bytes).unwrap();
@@ -123,7 +172,7 @@ fn main() {
             want,
             "{host:?}"
         );
-        wire(&url, i, flag, &escaped, &mut dst);
+        wire(&url, i as u32, flag, &escaped, &mut dst);
         let mut ids = [0; 3];
         let mut tmp = [0; 3];
         let j = url
@@ -159,7 +208,8 @@ fn main() {
             .unwrap_or(3);
         assert_eq!(n, (pos - existing) as i64, "{rows:?}");
     }
-    println!(r#"{{"valid":{count},"invalid":{invalid}}}"#);
+    let absent = count + invalid - lists;
+    println!(r#"{{"valid":{count},"invalid":{invalid},"lists":{lists},"absent":{absent}}}"#);
 }
 
 fn wire(url: &str, i: u32, path: bool, escaped: &[u8], dst: &mut [u8]) {

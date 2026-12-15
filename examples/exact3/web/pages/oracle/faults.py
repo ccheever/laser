@@ -3,6 +3,7 @@ import json, re
 
 # Export suffix, test suffix, original source and replacement, one per line.
 seeds = r"""
+segments segments pos!=data.len pos==data.len
 frontier frontier if~at<count if~at<=count
 prepend insert_order existing.len>2 existing.len>3
 status_map status_keys flags[i]!=1 flags[i]==1
