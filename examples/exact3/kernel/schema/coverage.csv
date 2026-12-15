@@ -1,0 +1,25 @@
+rust_path,rust_lines,status,k_paths,evidence,notes
+kernel/schema/build.rs,1016,untouched,,,Rust reference
+kernel/schema/build/names.rs,159,untouched,,,Rust reference
+kernel/schema/build/roles.rs,94,untouched,,,Rust reference
+kernel/schema/build/scale.rs,277,untouched,,,Rust reference
+kernel/schema/build/schema_types.rs,409,untouched,,,Rust reference
+kernel/schema/build/tables.rs,543,untouched,,,Rust reference
+kernel/schema/build/validate.rs,339,untouched,,,Rust reference
+kernel/schema/src/bars.rs,410,untouched,,,Rust reference
+kernel/schema/src/confirmation.rs,67,complete,confirmation.lsrk common.lsrk,test_sc_alert and test_sc_alert_text plus 4096 oracle tuples,K owns logic and values
+kernel/schema/src/control.rs,62,untouched,,,Rust reference
+kernel/schema/src/detents.rs,82,untouched,,,Rust reference
+kernel/schema/src/enums.rs,291,untouched,,,Rust reference
+kernel/schema/src/font_features.rs,388,untouched,,,Rust reference
+kernel/schema/src/font_variations.rs,165,untouched,,,Rust reference
+kernel/schema/src/gradient.rs,18,untouched,,,Rust reference
+kernel/schema/src/lib.rs,49,untouched,,,Rust reference
+kernel/schema/src/metrics.rs,165,untouched,,,Rust reference
+kernel/schema/src/node.rs,266,untouched,,,Rust reference
+kernel/schema/src/paint_order.rs,150,untouched,,,Rust reference
+kernel/schema/src/rotation.rs,51,untouched,,,Rust reference
+kernel/schema/src/safe_area.rs,83,untouched,,,Rust reference
+kernel/schema/src/scroll_edge.rs,39,untouched,,,Rust reference
+kernel/schema/src/symbols.rs,218,untouched,,,Rust reference
+kernel/schema/src/text.rs,535,untouched,,,Rust reference
