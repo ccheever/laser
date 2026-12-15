@@ -166,3 +166,25 @@ pub fn test_doc_diagnostic_edges() -> bool:
   if doc_reason(code: 28,edit dst: dst.as_mut_slice())!=DOC_BAD: return false
   let n=doc_diagnostic(s: b"\"\xff\"",edit dst: dst.as_mut_slice())
   return n!=DOC_BAD and dst.as_slice().eq_at(0,b"invalid unicode code point")
+
+@export_abi
+pub fn test_doc_number_edges() -> bool:
+  facets no_gc, fuel
+  var bits: FixedArray[u64,1]=fixed_new()
+  let dst=bits.as_mut_slice()
+  if base_integer(s: b"",is_signed: false,edit dst:)!=1: return false
+  if base_inverse(7)!=0xd6bf94d5e57a42bc: return false
+  if base_medium(d: 10000000000000224,scale: -4,single: false)!=0: return false
+  if base_float(s: b"10000000000000224e-4",single: false,edit dst:)!=0 or dst[0]!=0x426d1a94a20000b8: return false
+  if base_float(s: b"0.01e310",single: false,edit dst:)!=0 or dst[0]!=0x7fe1ccf385ebc8a0: return false
+  if base_float(s: b"0.0123",single: false,edit dst:)!=0 or dst[0]!=0x3f8930be0ded288d: return false
+  if base_float(s: b"3e-324",single: false,edit dst:)!=0 or dst[0]!=1: return false
+  if base_float(s: b"1e-325",single: false,edit dst:)!=0 or dst[0]!=0: return false
+  if base_float(s: b"1.234567890123456789012345",single: false,edit dst:)!=0 or dst[0]!=0x3ff3c0ca428c59fb: return false
+  // Exact halfway cases with even and odd retained significands.
+  if base_float(s: b"1.00000000000000011102230246251565404236316680908203125",single: false,edit dst:)!=0 or dst[0]!=0x3ff0000000000000: return false
+  if base_float(s: b"1.00000000000000033306690738754696212708950042724609375",single: false,edit dst:)!=0 or dst[0]!=0x3ff0000000000002: return false
+  var a: FixedArray[u32,120]=fixed_new()
+  var b: FixedArray[u32,120]=fixed_new()
+  b[0]=1
+  return base_magnitude(a:,n: 2,b:,m: 2)<0
