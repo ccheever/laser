@@ -48,6 +48,8 @@ pub fn run(){
     let mut dst=[0u8;4096];
     let mut work=[0u8;4096];
     let mut count=0;
+    let mut invalid_seed=0xbad501;
+    let values=[-0.,0.,0.2,0.8,1.,2.,-1.,f32::NAN,f32::INFINITY,f32::from_bits(1f32.to_bits()+1)];
     for i in 0..1_000_000usize{
         let text=["","\r\n","Ω","🌍","A\0B","ك"][i%6];
         let version=(i/6%3+1) as u16;
@@ -84,7 +86,34 @@ pub fn run(){
             scale:(i&8==0).then_some(1.),rotate:(i&16==0).then_some(2.),background:(i&32==0).then_some([0,i as u32])};
         let anim=WireAnim{name:format!("{text}{i}"),duration_ms:3.,delay_ms:-1.,iterations:1.,direction:(i%4) as u8,fill_mode:(i%4) as u8,
             infinite:i%2==0,paused:i%3==0,easing:if i%5==0{WireEasing::CubicBezier{x1:0.,y1:2.,x2:1.,y2:0.}}else{WireEasing::EaseOut},stops:vec![stop;(i/64)%2]};
-        let mut raw=motion::encode_wire(&[anim],&[]).unwrap();
+        let mut raw=motion::encode_wire(std::slice::from_ref(&anim),&[]).unwrap();
+        let mut sample=anim;
+        let mut draw=||values[(random(&mut invalid_seed)>>8) as usize%values.len()];
+        sample.stops=(0..1+i%3).map(|_|WireStop{
+            offset:draw(),
+            easing:Some(WireEasing::CubicBezier{x1:draw(),y1:draw(),x2:draw(),y2:1.}),
+            opacity:(i%4==0).then(&mut draw),
+            ..stop
+        }).collect();
+        if i%7==0 { sample.duration_ms=draw() }
+        if i%9==0 { sample.iterations=draw() }
+        if i%11==0 { sample.delay_ms=draw() }
+        let enter=std::slice::from_ref(&sample);
+        let packed=anims(enter,&[]);
+        let n=ffi::scene_motion(&packed,true,&mut dst).unwrap();
+        check(&packed,motion::encode_wire(enter,&[]),n,&dst);
+        let n=ffi::scene_effect_wire(&packed,true,true,&mut work,&mut dst).unwrap();
+        check(&packed,motion::encode_base64_wire(enter,&[]).map(String::into_bytes),n,&dst);
+        if i<2 {
+            sample.name="a".repeat(65535+i);
+            sample.stops.clear();
+            sample.duration_ms=1.; sample.iterations=1.; sample.delay_ms=0.;
+            let enter=std::slice::from_ref(&sample);
+            let packed=anims(enter,&[]);
+            let mut large=vec![0;packed.len()+128];
+            let n=ffi::scene_motion(&packed,true,&mut large).unwrap();
+            check(&packed,motion::encode_wire(enter,&[]),n,&large);
+        }
         damage(&mut raw,&mut seed,i);
         let n=ffi::scene_motion(&raw,false,&mut dst).unwrap();
         check(&raw,motion::decode_wire(&raw).map(|(a,b)|anims(&a,&b)),n,&dst);
@@ -93,5 +122,5 @@ pub fn run(){
         check(s.as_bytes(),motion::decode_base64_wire(&s).map(|(a,b)|anims(&a,&b)),n,&dst);
         count+=1;
     }
-    println!("{count} generated raw and base64 cases per EXGL, shadow and motion decoder matched");
+    println!("{count} generated raw and base64 cases per EXGL, shadow and motion decoder and motion encoder matched");
 }
