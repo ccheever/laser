@@ -174,3 +174,14 @@ files. The private border oracle compiles the original Rust module with
 its peer side insertion function. Generated unsafe ABI code is isolated
 in a scratch dependency. The engine's unsafe-code prohibition remains in
 place. The executable adapter is test scaffolding.
+
+## Joined build baseline
+
+[observed] The final joined native paint library ran the same inset
+benchmark again. The [nine pairs](oracle/bench-joined.tsv) had medians
+of 25,964,202 ns Rust and 11,369,404 ns K. All 18 checksums matched
+985408221561424. GNU time on the combined executable reported a maximum
+resident set of 2,304 KiB. This includes both implementations, runtime
+and benchmark driver, so it cannot apportion memory to either path.
+The earlier and later medians differ even on the Rust side. Measurements
+on this shared runner do not establish a stable speed ratio.
