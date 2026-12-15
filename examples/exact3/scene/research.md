@@ -61,3 +61,16 @@ the parser. All 1024 ImageStyle cases matched, including palettes
 longer than three. The third swatch disappears in this case. Both
 operations need only scalar temporaries and the supplied image row.
 Nine tests, 16 rejected mutations and 304/443 Lean sites passed here.
+
+## Producer
+
+K owns the outbox state machine for nonzero canonical table identities.
+The oracle compares current base, acknowledged content, taken content,
+publication number and error category after each of 10000 seeded
+operations. This includes duplicate acknowledgements, unaccepted
+identities, retries and cancelling a pending offer. All matched.
+No table hash or probability of equality is involved. Each identity
+corresponds to one distinct text fixture. The result excludes full
+table packing, live snapshot installation and arbitrary projection
+callbacks. Lean approved 347 of 499 joined sites. The trace uses fixed
+state and six result words per operation.

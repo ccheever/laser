@@ -4,6 +4,8 @@ import subprocess
 
 source = Path('scene.lsrk').read_text()
 seeds = [
+    ("p.pending=tables", "p.pending=0"),
+    ("if not p.taken: return 2","if not p.taken: return 3"),
     ("i<6 or palette.len==9","i<9 or palette.len==9"),
     ("if facts.tracked:", "if not facts.tracked:"),
     ("return role-1", "return role+1"),
