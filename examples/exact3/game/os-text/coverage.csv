@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/os-text/src/apple_ffi.rs,634,src,untouched,0,,Pending
-game/os-text/src/decode.rs,200,src,untouched,0,,Pending
+game/os-text/src/decode.rs,200,src,partial,2,decode.lsrk,EXOG accepted pixel length only
 game/os-text/src/fallback.rs,400,src,untouched,0,,Pending
 game/os-text/src/lib.rs,327,src,untouched,0,,Pending
 game/os-text/src/wasm_ffi/tests.rs,26,test,untouched,0,,Pending
