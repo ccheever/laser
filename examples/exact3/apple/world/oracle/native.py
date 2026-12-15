@@ -13,3 +13,20 @@ def link(crate, work, bindings):
     println!("cargo:rustc-link-lib=static=ARCHIVE");
     println!("cargo:rerun-if-changed=libARCHIVE.a");
 }'''.replace('ARCHIVE',tag))
+
+def prepare(dst,work):
+    from pathlib import Path
+    crate=dst/'apple/world'
+    src=crate/'src'
+    link(crate,work,src/'k.rs')
+    lib=src/'lib.rs'
+    lib.write_text(lib.read_text()+'\nmod k;\n')
+    for file in sorted(Path('oracle/adapter').glob('*.rs')):
+        target=src/file.name
+        old=target.read_text()
+        text=file.read_text()
+        if '#[cfg(test)]\nmod tests {' in old:
+            text+='\n#[cfg(test)]\nmod tests {'+old.split('#[cfg(test)]\nmod tests {')[1]
+        target.write_text(text)
+    from overlay import apply
+    apply(src)

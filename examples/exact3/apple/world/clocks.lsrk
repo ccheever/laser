@@ -43,3 +43,19 @@ pub fn aw_event(bits: u64) -> AwTime:
 		if q==AW_MAX: return fallback
 		q=q+1
 	return AwTime(valid: true, ns: q)
+
+@export_abi
+pub fn aw_launch(ok: bool, sec: u64, nano: u32, mark: u64) -> AwClock:
+	var epoch: u64=0
+	if ok and sec<=(AW_MAX-as_u64(nano))/1000000000:
+		epoch=sec*1000000000+as_u64(nano)
+	return AwClock(epoch:, mark:)
+
+@export_abi
+pub fn aw_monotonic(sec: u64, nano: u32) -> u64:
+	if sec>AW_MAX/1000000000: return AW_MAX
+	return aw_add(a: sec*1000000000, b: as_u64(nano))
+
+@export_abi
+pub fn aw_wall(clock: AwClock, now: u64) -> u64:
+	return aw_add(a: clock.epoch, b: aw_elapsed(now:, start: clock.mark))

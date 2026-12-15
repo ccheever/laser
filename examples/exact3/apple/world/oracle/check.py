@@ -46,6 +46,13 @@ def oracle():
     data=run('cargo','run','--release','--offline','--locked','--quiet','-p','exact-apple-world','--bin','vectors',cwd=dst/'game')
     if mode=='refresh': P('oracle/vectors.txt').write_text(data)
     assert data==P('oracle/vectors.txt').read_text()
+    probes()
+
+def probes():
+    from harvest import private_cases
+    data=private_cases(tree('original'),run)
+    if mode in ('refresh','capture'): P('oracle/answers.txt').write_text(data)
+    assert data==P('oracle/answers.txt').read_text()
 
 def tests():
     lines=P('oracle/vectors.txt').read_text().splitlines()
@@ -63,7 +70,8 @@ pub fn test_aw_events() -> bool:
 '''+ '\n'.join(rows)+'\n\treturn true\n'
 
 def main():
-    source='\n'.join(P(f+'.lsrk').read_text() for f in ['types','clocks'])
+    from join import join
+    source=join()
     (work/'world.lsrk').write_text(source)
     if mode=='bench':
         from native import link
@@ -78,7 +86,18 @@ def main():
         print(data)
         return
     if mode in ('check','refresh'): oracle()
+    if mode=='capture': probes()
     rows,suite=tests()
+    more=P('oracle/answers.txt')
+    if more.exists():
+        cases=more.read_text().splitlines()
+        rows+=len(cases)
+        for i in range(0,len(cases),24):
+            suite+=f'\npub fn test_aw_probes_{i}() -> bool:\n\tfacets fuel\n'
+            suite+=''.join(f'\tif not ({v}): return false\n' for v in cases[i:i+24])
+            suite+='\treturn true\n' 
+    suite+='\n'+'\n'.join(p.read_text() for p in sorted(P('oracle').glob('*.lsrk')))
+    (work/'tests.lsrk').write_text(suite)
     (work/'suite.lsrk').write_text(source+suite)
     result=run(laser,'test','suite.lsrk')
     print(result[-400:])
@@ -91,8 +110,13 @@ def main():
     sites=re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean, (\d+) residual',build)
     assert sites and int(sites[1])==checked['lean_approved_sites']
     if mode=='k': return
+    if mode in ("integrate","check"):
+        from integrate import exercise
+        integration=exercise(tree,work,run)
+        if mode=="integrate": return
+    else: integration={}
     evidence=dict(rust_pin=env['EXACT3_PIN'], compiler_pin=env['K_PIN'],rustc=run('rustc','--version').strip(),
-        host=platform.platform(),commands=commands,
+        host=platform.platform(),commands=commands,integration=integration,
         rung1=dict(approved=int(sites[1]),total=int(sites[2]),residual=int(sites[3])),
         differential=dict(vectors=rows,tests=int(m[1]),arms=['optimized','sanitizers','Pilot']))
     P('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

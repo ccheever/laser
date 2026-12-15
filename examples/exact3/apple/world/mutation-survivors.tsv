@@ -1,0 +1,5 @@
+file	line	was	became	reason
+clocks.lsrk	6	>	>=	At equality the exact sum and saturated result are both u64::MAX.
+clocks.lsrk	10	<	<=	At equal readings elapsed time is zero either way.
+clocks.lsrk	16	>=	>	At 2^35 seconds the high limb overflow test also requests fallback.
+clocks.lsrk	43	q==AW_MAX	false	The last representable input below overflow is more than one ns below u64::MAX. Adjacent binary64 values there are 3814 ns apart.

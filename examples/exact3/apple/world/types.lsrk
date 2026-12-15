@@ -1,3 +1,18 @@
 record AwTime:
 	valid: bool
 	ns: u64
+
+record AwClock:
+	epoch: u64
+	mark: u64
+
+record AwStore:
+	request: u32
+	slot: u32
+	failure: u32
+	inhibit: bool
+	present: bool
+
+record AwCode:
+	start: u32
+	end: u32

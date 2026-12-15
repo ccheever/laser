@@ -9,3 +9,24 @@ def clock_cases(src):
             if re.fullmatch(r'-?\d+\.\d+',value): inputs.append(value)
     assert '1.5' in inputs and '-1.0' in inputs
     return ', '.join(inputs)
+
+def private_cases(dst,run):
+    from pathlib import Path as P
+    src=dst/'apple/world/src'
+    with (src/'lib.rs').open('a') as f:
+        f.write(r'''
+#[cfg(test)]
+fn aw_bytes(data:&[u8])->String {
+    let mut s=String::from("b\"");
+    for byte in data {s.push_str(&format!("\\x{byte:02x}"));}
+    s.push('"');
+    s
+}
+''')
+    for probe in sorted(P('oracle').glob('probe_*.rs')):
+        with (src/(probe.name[6:])).open('a') as f:
+            f.write('\n'+probe.read_text())
+    data=run('cargo','test','--offline','--locked','-p','exact-apple-world','--lib','aw_capture','--','--nocapture','--test-threads=1',cwd=dst/'game')
+    rows=re.findall(r'AW ([^\n]+)',data)
+    assert rows
+    return '\n'.join(rows)+'\n'
