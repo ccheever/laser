@@ -13,6 +13,7 @@ from pathlib import Path
 import audit
 import cases
 import deps
+import directed
 import prepare
 import observe
 from prepare import rust_tree, work, overlay
@@ -101,13 +102,13 @@ def replay(name, body, tests, mutations):
     if name == "text": run("node","oracle/text_limit.js",wasm)
     phase[name] = dict(audit=checked,arms=v["arms"], passed=v["passed"], wasm_passed=v["passed"],
                        replay_sha256=sha(src.read_bytes()), rejected=[])
-    for i, (old, new, subset) in enumerate(mutations):
-        assert old in body
-        mutant = work/(name+"mut"+str(i)+".lsrk")
-        mutant.write_text(body.replace(old, new, 1) + subset)
-        verdict = json.loads(run(laser, "test", mutant, "--json", reject=True))
-        assert verdict["failed"] > 0
-        phase[name]["rejected"].append([old,new])
+    program, groups = directed.batch(name, body, mutations)
+    mutant = work/(name+"_mutants.lsrk")
+    mutant.write_text(program)
+    verdict = json.loads(run(laser, "test", mutant, "--json", reject=True))
+    phase[name]["failing_tests"] = directed.check(verdict,groups)
+    phase[name]["rejected"] = [[old,new] for old,new,_ in mutations]
+    phase[name]["mutant_sha256"] = sha(mutant.read_bytes())
 
 
 def compare_vector(fresh, committed):
@@ -214,6 +215,7 @@ def integration():
         phase[crate]=dict(passed=passed, ignored=ignored)
         print(crate,passed,ignored,flush=True)
     phase["suite_calls"]=sorted(x.name for x in trace.iterdir())
+    assert {"ibx_string","ibx_reservation"}<=set(phase["suite_calls"])
     # Exercise projections not reached by stock tests. Regenerate in a
     # distinct file and require byte-for-byte agreement with stock Rust.
     supplemental=["intl","capsec_carriers"]
@@ -265,6 +267,8 @@ else:
         ("if d==64:", "if d==63:",wire_cases),
         ("==2047: return 3","==2046: return 3",wire_cases),
         ("count>67108864","count>=67108864",wire_cases),
+        ("count<=IBX_MAX","count<IBX_MAX",wire_cases),
+        ("!=2047","!=2046",wire_cases),
         ("if target>limit: return limit","if target>limit: return target",wire_cases),
         ("state[0]&1023","state[0]&511",wire_cases),
         ("48+as_u8(v%10)","49+as_u8(v%10)",wire_cases),

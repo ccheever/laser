@@ -35,3 +35,12 @@ pub fn ibx_answer(kind: u32, decoded: bool) -> u32:
 	if kind==1: return 2
 	if kind==2: return 3
 	return 4
+
+// Shape iteration consumes only rows of the parameter table. Widen
+// before adding so a range ending beyond u32 cannot wrap to row zero.
+@export_abi
+pub fn ibx_param(start, count: u32, index, available: u64) -> u64:
+	if index>=as_u64(count): return 18446744073709551615
+	let at=as_u64(start)+index
+	if at>=available: return 18446744073709551615
+	return at

@@ -41,3 +41,17 @@ pub fn test_ibx_actor_bad_state() -> bool:
 	if ibx_actor_closed(edit state: state.as_mut_slice()): return false
 	if ibx_actor_meta(state: short.as_slice(), field: 0)!=18446744073709551615: return false
 	return ibx_actor_meta(state: state.as_slice(), field: 6)==18446744073709551615
+
+@export_abi
+pub fn test_ibx_delivery_row() -> bool:
+	var d: FixedArray[u64,4]=fixed_new()
+	d[0]=3
+	d[1]=4
+	d[2]=9223372036854775807
+	let once=ibx_delivery(d.as_slice())
+	if once.keep!=0 or once.slot!=3 or once.id!=4 or once.deadline!=9223372036854775807: return false
+	d[3]=1
+	let repeat=ibx_delivery(d.as_slice())
+	if repeat.keep!=1 or repeat.period!=1: return false
+	let short=ibx_delivery(d.as_slice().tail(1))
+	return short.id==0

@@ -31,3 +31,9 @@ pub fn test_ibx_stop() -> bool:
 	if ibx_pump(edit steps: steps.as_mut_slice(),answer: 2)!=6: return false
 	steps[0]=4
 	return ibx_pump(edit steps: steps.as_mut_slice(),answer: 2)==7 and steps[1]==0
+
+@export_abi
+pub fn test_ibx_turn_args() -> bool:
+	if ibx_arguments(count: 1,op: true,text: true)!=7 or ibx_arguments(count: 2,op: true,text: true)!=2: return false
+	if ibx_arguments(count: 2,op: false,text: true)!=7 or ibx_arguments(count: 2,op: true,text: false)!=7: return false
+	return ibx_arguments(count: 3,op: true,text: true)==2

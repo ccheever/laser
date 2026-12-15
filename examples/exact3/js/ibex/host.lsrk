@@ -79,3 +79,17 @@ pub fn ibx_prelude(index: u32, probe: bool) -> u32:
 	if index>=7: return 0
 	if probe: return 8
 	return index+1
+
+@export_abi
+pub fn ibx_line(level, msg: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len<3 or level.len>dst.len-3 or msg.len>dst.len-3-level.len: return 0
+	dst[0]=91
+	for i in 0..<level.len:
+		dst[i+1]=level[i]
+	dst[level.len+1]=93
+	dst[level.len+2]=32
+	let at=level.len+3
+	for i in 0..<msg.len:
+		dst[at+i]=msg[i]
+	return at+msg.len

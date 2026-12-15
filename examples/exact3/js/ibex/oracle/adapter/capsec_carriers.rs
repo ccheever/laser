@@ -124,7 +124,9 @@ fn fetch() {
                 _ => unreachable!(),
             }
         };
-        let location = find_header(&resp.headers, "location");
+        let location = resp.headers.iter().find(|(name,_)| {
+            u32::try_from(name.len()).is_ok() && crate::k::ibx_location(name.as_bytes()).unwrap()
+        }).map(|(_,value)|value.as_str());
         match crate::k::ibx_follow(
             resp.status.into(),
             hop,

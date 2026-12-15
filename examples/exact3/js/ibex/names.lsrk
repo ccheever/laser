@@ -10,7 +10,8 @@ fn ibx_key_order(rows: Slice[IbxName], pool, key: Slice[u8], compare: fn(a: Slic
 	facets no_gc, fuel
 	var left: u32=0
 	var right=rows.len
-	while left<right:
+	for step in 0..<32:
+		if left>=right: break
 		let mid=left+(right-left)/2
 		let row=rows[mid]
 		let order=compare(a: pool.tail(row.at).take(row.size),b: key)

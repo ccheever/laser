@@ -35,3 +35,12 @@ pub fn ibx_abort(done: u32, aborted, supplied: bool) -> u32:
 	if done==6: return 7
 	if done==7: return 8
 	return 0
+
+// Snapshot and dispatch each visit an immutable half-open handle range.
+// The counter is relative to its base even when roots are nested.
+@export_abi
+pub fn ibx_visit(edit cursor: Slice[u64], base, end: u64) -> u64:
+	if cursor.len!=1 or base>=end or cursor[0]>=end-base: return 18446744073709551615
+	let slot=base+cursor[0]
+	cursor[0]+=1
+	return slot

@@ -56,6 +56,10 @@ def adapt(abi):
     name_storage()
     change('wire',[(expr+'.min(RESERVE)','crate::k::ibx_reserve('+expr+' as u64).unwrap() as usize')
                    for expr in ['items.len()','fields.len()','count']])
+    change('wire', [
+        ('if n > MAX_COUNT || n > self.0.len() {',
+         'if !crate::k::ibx_count_ok(u32::try_from(n).unwrap(), self.0.len() as u64).unwrap() {'),
+        ('if !number.is_finite() {', 'if !crate::k::ibx_number_ok(number.to_bits()).unwrap() {')])
     replace_bodies('typed')
     replace_bodies('response')
     engine()
@@ -127,6 +131,13 @@ def change(stem, edits):
 def engine():
     replace_bodies('actor')
     replace_bodies('lib')
+    change('lib', [
+        ('let end = ibc_end(&view).ok_or_else(|| invalid("unbounded last section".into()))?;',
+         '''let end = ibc_end(&view).unwrap_or_default();
+    let extra = k::ibx_trailing(bytes.len() as u64,end as u64).unwrap();
+    if extra == u64::MAX {return Err(invalid("unbounded last section".into()))}'''),
+        ('if end != bytes.len() {', 'if extra != u64::MAX-1 {'),
+        ('bytes.len().saturating_sub(end)', 'extra')])
     cache_projection()
     change('lib',[('(self.config.max_stack_bytes / 256).clamp(8, 4_096)',
                    'k::ibx_frames(self.config.max_stack_bytes as u64).unwrap() as usize')])
@@ -165,8 +176,16 @@ def hosts():
         ('''if state.session_epoch != self.session_epoch {
             return;
         }''','let current=state.session_epoch;'),
-                      ('acc.in_flight.saturating_sub(1)',
-                       'crate::k::ibx_release(self.session_epoch,current,self.holding_concurrency,acc.in_flight).unwrap()')])
+        ("""struct BudgetUsage {
+    calls: u64,
+    request_bytes: u64,
+    response_bytes: u64,
+    bytes_out: u64,
+    in_flight: u32,
+}""", "struct BudgetUsage([u64;5]);"),
+        ('acc.in_flight = acc.in_flight.saturating_sub(1);',
+         'assert!(crate::k::ibx_drop_lease(&mut acc.0,self.session_epoch,current,self.holding_concurrency).unwrap());'),
+        ('|acc| acc.in_flight','|acc| u32::try_from(acc.0[4]).expect("bounded K gauge")')])
     change('host',[
         ('agent: Option<AgentStream>', 'agent: Option<[u32;33]>'),
         ('AgentStream::new(seed, "typescript")','ibx_agent(seed,false)'),
@@ -256,7 +275,11 @@ def dispatch():
          'let digits=crate::k::ibx_fraction(n.to_bits()).unwrap(); if digits==256 {'),
         ('Ok(Some(n as u8))','Ok(Some(u8::try_from(digits).expect("validated fraction digits")))')])
     replace_bodies('web_events')
+    with (src/'web_events.rs').open('a') as f:
+        print(Path('oracle/adapter/visit.rs').read_text(),file=f)
     change('web_events',[
+        ('(FIRST_LISTENER..stored_array_len(vm, list)).enumerate()', 'ibx_visit(FIRST_LISTENER,stored_array_len(vm,list)).enumerate()'),
+        ('(snap_base..snap_end).enumerate()', 'ibx_visit(snap_base,snap_end).enumerate()'),
         ('array_len(vm, arr_ptr).min(backing)',
          'crate::k::ibx_stored(u32::try_from(array_len(vm, arr_ptr)).expect("guest array length"),u32::try_from(backing).expect("guest backing length")).unwrap() as usize'),
         ('if (step & 63) == 0 {','let charge=crate::k::ibx_poll(step as u64).unwrap(); if charge!=0 {'),

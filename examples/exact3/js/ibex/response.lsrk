@@ -37,3 +37,13 @@ pub fn ibx_receive(edit state: Slice[u64], headroom: u64, answer: u32, chunk: Sl
 			state[1]+=state[2]
 	state[0]=as_u64(next)
 	return next
+
+// HTTP field names match ASCII only. Do not fold punctuation or Unicode.
+@export_abi
+pub fn ibx_location(field: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if field.len!=8: return false
+	let word=b"location"
+	for i in 0..<8:
+		if (field[i]|32)!=word[i]: return false
+	return true

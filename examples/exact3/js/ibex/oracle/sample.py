@@ -25,7 +25,7 @@ def sample(name, destination):
         result = destination/(name+".tsv")
         result.unlink(missing_ok=True)
         cmd = ["kmutate",str(root/(name+".lsrk")), "--root",str(root),
-               "--jobs","2","--run",f"python3 oracle/mutate.py {name} staged",
+               "--jobs",os.environ.get("IBX_JOBS","2"),"--run",f"python3 oracle/mutate.py {name} staged",
                "--out",str(result)]
         rc = subprocess.run(cmd).returncode
         if rc not in [0,1] or not result.exists() or "\ttimeout\t" in result.read_text():

@@ -112,3 +112,10 @@ pub fn ibx_pump_charge() -> u64:
 @export_abi
 pub fn ibx_pending(budget, memory, promise, pending: bool) -> bool:
 	return not budget and not memory and promise and pending
+
+// Complete a host request after inspecting the operation and text.
+// VM allocation, the dynamic host loan and the guest call are external.
+@export_abi
+pub fn ibx_arguments(count: u64, op, text: bool) -> u32:
+	if count<2 or not op or not text: return 7
+	return 2

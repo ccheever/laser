@@ -46,3 +46,10 @@ pub fn test_ibx_escape_width() -> bool:
 	if ibx_message(text: b"\x0a", reply: false, edit dst: exact.as_mut_slice())!=2: return false
 	if exact[0]!=92 or exact[1]!=110: return false
 	return ibx_message(text: b"\xff", reply: false, edit dst: exact.as_mut_slice())==18446744073709551615
+
+@export_abi
+pub fn test_ibx_trailing_bytes() -> bool:
+	if ibx_trailing(size: 0,end: 0)!=18446744073709551615: return false
+	if ibx_trailing(size: 69,end: 69)!=18446744073709551614: return false
+	if ibx_trailing(size: 69,end: 70)!=0: return false
+	return ibx_trailing(size: 70,end: 69)==1
