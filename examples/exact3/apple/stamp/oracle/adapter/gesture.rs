@@ -50,10 +50,7 @@ pub fn has_gesture(plan: &Plan, node: &exact_plan::NodesRow) -> bool {
                     aux = stop;
                 }
                 Op::Record => {
-                    let Ok(n) = u32::try_from(plan.type_(TypesId(arg)).fields.len) else {
-                        return false;
-                    };
-                    aux = n;
+                    aux = u32::from(plan.type_(TypesId(arg)).fields.len);
                 }
                 Op::Call => {
                     aux = u8::try_from(arg)

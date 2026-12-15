@@ -1040,3 +1040,21 @@ pub fn test_ast_privacy_allocation() -> bool:
 	if ast_order_fields(data:,privacy: true,limit: 1,edit rows:): return false
 	var full: Arena[u64]=arena_new(0)
 	return ast_order_fields(data:,privacy: true,limit: 2,edit rows: full) and full.len==2
+
+@export_abi
+pub fn test_ast_classify_key_exceptions() -> bool:
+	facets fuel
+	if ast_key(scope: 0,key: b"rust",value: b"{}",ibex: false,rust_off: false,deploy: false)!=3: return false
+	if ast_key(scope: 0,key: b"rust",value: b"{}",ibex: false,rust_off: true,deploy: false)!=0: return false
+	if ast_key(scope: 0,key: b"worlds",value: b"{}",ibex: false,rust_off: false,deploy: false)!=0: return false
+	if ast_key(scope: 0,key: b"worlds",value: b"[]",ibex: false,rust_off: true,deploy: false)!=3: return false
+	if ast_key(scope: 0,key: b"file_handlers",value: b"[]",ibex: false,rust_off: false,deploy: false)!=0: return false
+	return ast_key(scope: 0,key: b"protocol_handlers",value: b"[]",ibex: false,rust_off: false,deploy: false)==0
+
+@export_abi
+pub fn test_ast_classify_corner_and_label() -> bool:
+	facets fuel
+	if ast_row_default(style: true,written: true,conflict: true,id: 178,node: 1,value: b"none",fixed: false,unset: false): return false
+	if ast_row_default(style: true,written: true,conflict: false,id: 178,node: 1,value: b"none",fixed: true,unset: false): return false
+	if ast_row_default(style: true,written: true,conflict: false,id: 178,node: 1,value: b"auto",fixed: false,unset: false): return false
+	return ast_row_default(style: true,written: false,conflict: false,id: 153,node: 0,value: b"",fixed: false,unset: true)
