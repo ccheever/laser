@@ -12,13 +12,13 @@ fn ps_block(cell: i32, low: u32) -> i64:
 	return n/8192
 
 @export_abi
-pub fn ps_feature(x, y: i32, ordinal: u32, edit block: Slice[i64]) -> bool:
+pub fn ps_feature(x, y: i32, ordinal: u32, edit block: Slice[u64]) -> bool:
 	if as_u64(ordinal)==PS_FACE: return false
 	let a=ps_block(cell: x, low: ordinal>>13)
 	let b=ps_block(cell: y, low: ordinal)
 	if a==0 and b==0: return false
-	block[0]=a
-	block[1]=b
+	block[0]=as_u64(a)
+	block[1]=as_u64(b)
 	return true
 
 @export_abi

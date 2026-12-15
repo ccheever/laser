@@ -257,7 +257,7 @@ impl Names {
         let mut block = [0; 2];
         if k::ps_feature(x, y, f.ordinal, &mut block).unwrap() {
             let key = FarFeature {
-                block,
+                block: block.map(|v|v as i64),
                 ordinal: f.ordinal,
             };
             let id = self.features.assign(&slots.far, key, u32::MAX, owner)?;

@@ -1,7 +1,7 @@
 fn ps_check_feature(x, y: i32, ord: u32, expected: bool, a, b: i64) -> bool:
-	var buf: FixedArray[i64, 2]=fixed_new()
+	var buf: FixedArray[u64, 2]=fixed_new()
 	let ok=ps_feature(x:, y:, ordinal: ord, edit block: buf.as_mut_slice())
-	return ok==expected and buf[0]==a and buf[1]==b
+	return ok==expected and as_i64(buf[0])==a and as_i64(buf[1])==b
 
 fn ps_check_assign(first, last, key, expected, next, high, added: u64) -> bool:
 	facets fuel
@@ -184,3 +184,9 @@ pub fn test_ps_two_retained_patches() -> bool:
 		parts[p+4]=as_u64(i)*7
 		for j in 0..<4: parts[p+9+3*j]=4294967296
 	return ps_valid(owner: 0, patches: patches.as_slice(), far: patches.as_slice().take(0), parts: parts.as_slice())
+
+pub fn test_ps_signed_stride() -> bool:
+	var buf: FixedArray[u64, 3]=fixed_new()
+	buf[2]=0xdeadbeef
+	if not ps_feature(x: -8192, y: 16384, ordinal: 0, edit block: buf.as_mut_slice()): return false
+	return buf[0]==0xffffffffffffffff and buf[1]==2 and buf[2]==0xdeadbeef

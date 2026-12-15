@@ -185,3 +185,13 @@ final two regression cases and four named faults were checked in a
 separate portable replay with the same library and window-vector digests.
 Both runs are recorded. No Rust input or production K source changed
 between them.
+
+## Steering audit
+
+On 2f0700f0 the compiler accepted the exact joined library. The silent
+findings list did not name this crate. There was no eq_at, arena_new,
+unknown declaration, duplicate name, large local frame or untyped float
+arithmetic in that join. The one signed slice in ps_feature already
+passed 117 Rust observations on the updated compiler. The ABI now uses
+two u64 bit patterns with an explicit signed-stride regression for
+negative one and positive two followed by an untouched canary.
