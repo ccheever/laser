@@ -31,3 +31,15 @@ when to request a child, which result kinds are admissible, how to combine
 rows and which token a refusal names. Slashdash isolation applies to parser
 side tables. The local attribute vector in the original closure can still
 receive rows, a detail exercised by disabled literal and computed lines.
+
+## View regions
+
+A separate native comparison with all view methods replaced, plus the
+app, group, source-target and member requests, matched the same 13,355
+raw answers. The test adapter now caches the packed immutable token
+stream in each parser, including independent template parsers. The
+adapter lends slices on each continuation and never hands a mutable
+parser reference to K. Reentering a K function through a C callback
+would require unsupported host calls. The request protocol exposes
+the decision and lets sibling groups retain their own production logic.
+The initial adapter still constructs the query lowering in Rust.

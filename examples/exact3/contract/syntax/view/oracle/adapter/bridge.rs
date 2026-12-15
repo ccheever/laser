@@ -4,7 +4,7 @@ use super::*;
 use crate::{anatomy::PartDecl,cst::SyntaxKind};
 const NONE:u32=u32::MAX;
 struct Loan {
-    tokens:Vec<u32>, text:Vec<u8>, f:[u32;32], rows:Vec<u32>,
+    tokens:std::rc::Rc<Vec<u32>>, text:std::rc::Rc<Vec<u8>>, f:[u32;32], rows:Vec<u32>,
     keys:Vec<u32>, names:Vec<u8>, context:String, dst:Vec<u8>, events:Vec<u32>,
 }
 fn kind(k:&TokenKind)->u32 {
@@ -28,6 +28,10 @@ fn diagnostic(code:u32)->&'static str {
         410=>"syntax-duplicate-attr",411=>"syntax-keyframe-selector",412=>"contract-keyframe-literal",
         413=>"syntax-part",414=>"syntax-state",415=>"syntax-legacy-brace-block",
         416=>"syntax-expected-string",417=>"syntax-heading-level",418=>"syntax-case-arrow",
+        419=>"syntax-expected-path",420=>"syntax-legacy-else-if",421=>"syntax-view-depth",
+        422=>"contract-match-arms",423=>"syntax-enum-match",424=>"syntax-chrome-field",
+        425=>"syntax-chrome-value",426=>"syntax-expected-expression",427=>"syntax-media-unsupported",
+        428=>"contract-style-literal",429=>"syntax-source-line",
         _=>panic!("unexpected view status {code}")
     }
 }
@@ -41,6 +45,7 @@ fn event(k:u32)->SyntaxKind {
 }
 impl Loan {
     fn new(p:&Parser<'_>)->Box<Self>{
+        let (tokens,text)=p.view_tokens.get_or_init(||{
         let mut tokens=Vec::with_capacity(11*p.tokens.len());
         let mut text=Vec::new();
         for t in &p.tokens {
@@ -61,12 +66,14 @@ impl Loan {
             tokens.extend([kind(&t.kind),at.line,at.col,at.end_col,at.source_id,t.raw_idx.unwrap_or(NONE),
                 start,text.len() as u32,bits as u32,(bits>>32) as u32,unit]);
         }
+        (std::rc::Rc::new(tokens),std::rc::Rc::new(text))
+        }).clone();
         let len=p.tokens.len();
         let size=2048+text.len()*4;
         let mut f=[0;32];
         f[10]=NONE;
-        Some(Box::new(Self{tokens,text,f,rows:vec![0;len*6+8],keys:vec![],names:vec![],
-            context:String::new(),dst:vec![0;size],events:vec![0;(len+8)*4]})).unwrap()
+        Box::new(Self{tokens,text,f,rows:vec![0;len*6+8],keys:vec![],names:vec![],
+            context:String::new(),dst:vec![0;size],events:vec![0;(len+8)*4]})
     }
     fn key(&mut self,s:&str){
         self.names.extend(s.as_bytes());
@@ -115,8 +122,7 @@ impl Loan {
 }
 impl Parser<'_>{
     pub(super) fn record_extent(&mut self,span:Span){
-        let mut tokens=vec![0;11*self.pos];
-        for (row,t) in tokens.chunks_exact_mut(11).zip(&self.tokens){row[0]=kind(&t.kind)}
+        let tokens=self.view_tokens.get().map_or_else(||Loan::new(self).tokens,|v|v.0.clone());
         let id=view_ffi::cs_view_end(&tokens,self.pos as u32).unwrap();
         self.names.extents.insert(span,self.tokens.get(id as usize).map_or(span,|t|t.span));
     }

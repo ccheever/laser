@@ -45,5 +45,16 @@
     "raw_comparisons": 13355,
     "cst_comparisons": 213,
     "scope": "first seven modules and extent search. Previous parity and wasm counts are extent only."
+  },
+  "second_native_widening": {
+    "commands": [
+      "laser build joined.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libview.a",
+      "source oracle/compare.sh"
+    ],
+    "approved": 2705,
+    "residual": 1721,
+    "raw_comparisons": 13355,
+    "cst_comparisons": 213,
+    "scope": "View plus imports and member requests. Previous parity and wasm counts are extent only."
   }
 }
