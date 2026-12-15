@@ -521,3 +521,11 @@ control decodes the wire sections in the accessibility regression,
 so it detects the missing paint bytes. The first mechanical run
 also missed revision destination checks, short headers and a
 four-byte empty child list. Dedicated buffer cases exercise them.
+
+Nine paired samples of 200,000 writes of a 39-byte UTF-8 string
+give medians of 8.06 ns per call for Rust and 45.16 ns for K via
+the generated ABI. The samples vary considerably under load.
+The output occupies 43 bytes. Each side reuses 256 bytes with
+no allocation during a write. K writes the four-byte length and
+then copies the bytes in a loop. The raw sample in
+`delta/oracle/bench.tsv` records whole batches in nanoseconds.

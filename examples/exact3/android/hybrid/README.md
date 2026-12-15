@@ -379,8 +379,9 @@ beyond a committed length are unspecified. Results -1 (short storage),
 -2 (invalid input) and -3 (edit count overflow) preserve all previous
 bytes. On -1 grow the affected loans, retain their contents and retry
 the same input. Slice lengths must fit u32. Validation assumes the scene
-provider's unique sorted keys. Conversion to ARGB and row lookup are
-local K stand-ins documented in [research.md](research.md).
+provider's unique sorted keys. The delta group supplies the shared ARGB
+conversion. The lookup over projected scene rows is still local,
+as documented in [research.md](research.md).
 
 The scratch adapter preserves Rust layouts, copies strings and snapshot
 rows over the generated ABI and materializes results as Rust values.
