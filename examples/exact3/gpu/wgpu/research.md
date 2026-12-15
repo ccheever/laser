@@ -242,7 +242,8 @@ and two million feature requests, including the exact refusal text.
 The other generators use the original functions or Rust operations on
 the same input. Cases print the differing bytes, tags or generation seed.
 
-Twelve seed 1 reports cover 480 sampled faults.
+The twelve seed 1 sweeps rejected 474 of 480 sampled faults with no
+timeouts. The six equivalent changes match the committed archive.
 [The survivor table](mutation-survivors.tsv) distinguishes the two seeds. Earlier
 survivors exposed an unchecked reverse dequeue, the worker count between
 the clamps and a terminal dispatch cursor that could be overwritten.

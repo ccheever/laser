@@ -63,7 +63,10 @@ historical. A deliberately changed browser report was rejected by
 the standalone validator before any Rust suite ran. The new platform
 module also stopped at the sampler on its first run. At equality,
 returning the adapter limit or the identical default is equivalent.
-That case is now documented.
+That case is now documented. The final twelve sweeps rejected 474 of
+480 changes, with six explained survivors and zero timeouts. With
+elapsed time removed, every fresh report matched the archive exactly.
+The checkout stayed clean throughout the sweep.
 
 The second seed sampled another 440 changes in the original eleven
 modules. Of the twelve survivors, five called for new tests. The new
