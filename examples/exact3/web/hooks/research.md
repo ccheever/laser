@@ -16,3 +16,34 @@ The added wrong-name case kills the mutation. All 31 cases passed across
 three arms. See baseline.txt for paired samples and combined process RSS
 from a repeat. The full Cargo build is separate. These vectors use the
 unmodified emission module and original replace_once body in isolation.
+
+## Recheck of the checkpoint
+
+[observed] The merged checkpoint had 222 cases, including cold and boot
+writers. All passed on three arms on the new compiler, with 648 approvals
+and 91 residual checks in the production build. The shared writer was
+unreachable. Its byte equality still needs independent measurement.
+The same visit workload remains the baseline before extending activation.
+
+## Activation
+
+Joined the controls writers and routed the adopting and continuing masks.
+The first broad mask accidentally set the ABI audit bit against a non-audit
+reference (248 passed, test_web_hooks_2 and _3 returned 0 on every arm).
+Limiting the ordinary fixture to the 44 declaration flags gives 250 passes.
+Audit requires a separate compiler invocation. No branch was relaxed.
+
+## Restoration
+
+[observed] Both audit variants now exercise activation and restoration.
+366 cases agree. The startup observation reads precede all deliveries,
+including gesture fields. Reusing the controls group's ordered queue
+fragments and sticky capacity writer removes a second formatting path.
+The mask translation remains a risk until real plan captures exercise it.
+
+## Row output
+
+[observed] 160 additional part comparisons bring the count to 526. The
+controls group owns ordinary output, and also supplies shared attribute,
+press and click writers. Hooks decides when to split the binding, when to
+retain pending models, and how to install and detach listeners.

@@ -111,3 +111,43 @@ pub fn test_ce_wide_destinations() -> bool:
 	var w=ce_writer(8)
 	f.op=14
 	return ce_expression(edit f:, edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit w:, steps: steps.as_slice(), arg: 4294967296)==2
+
+pub fn test_ce_wire_overflow() -> bool:
+	var f=ce_frame(n: 1, limit: 2, depth: 0)
+	var steps: FixedArray[u64, 2]=fixed_new()
+	steps[0]=0xffffffff00000004
+	if not ce_wire(steps: steps.as_slice(), next: 1, edit f:) or f.detail!=0: return false
+	f.checked_wire=true
+	if ce_wire(steps: steps.as_slice(), next: 1, edit f:): return false
+	if not ce_wire(steps: steps.as_slice(), next: 0, edit f:) or f.detail!=4294967295: return false
+	steps[0]=0xfffffffe00000004
+	if not ce_wire(steps: steps.as_slice(), next: 1, edit f:) or f.detail!=4294967295: return false
+	return ce_handler(id: 4, call: false)==4 and ce_handler(id: 61, call: false)==CE_BAD and ce_table(13)==3
+
+pub fn test_ce_short_diagnostics() -> bool:
+	var dst: FixedArray[u8, 64]=fixed_new()
+	var w=ce_writer(21)
+	if ce_debug_trap(edit dst: dst.as_mut_slice(), edit w:, code: 4, pc: 1, op: 15, detail: 0): return false
+	if w.err!=CE_LONG or w.pos!=20: return false
+	var e: FixedArray[u64, 4]=fixed_new()
+	e[0]=23
+	w=ce_writer(22)
+	if ce_debug_leaf(e: e.as_slice(), text: b"", edit dst: dst.as_mut_slice(), edit w:): return false
+	if w.err!=CE_LONG or w.pos!=19: return false
+	var small: FixedArray[u32, 7]=fixed_new()
+	small[0]=1
+	return ce_message(err: small.as_slice(), name: b"", text: b"", request: false, edit dst: dst.as_mut_slice())==CE_BAD
+
+pub fn test_ce_record_field() -> bool:
+	var f=ce_frame(n: 1, limit: 2, depth: 0)
+	var mem: FixedArray[u32, 8]=fixed_new()
+	var h: FixedArray[u8, 16]=fixed_new()
+	var steps: FixedArray[u64, 2]=fixed_new()
+	var w=ce_writer(16)
+	if not ce_put(edit dst: h.as_mut_slice(), edit w:, s: b"\x0d\x01\x00\x00\x00\x04"): return false
+	f.op=12
+	f.sp=1
+	if ce_expression(edit f:, edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit w:, steps: steps.as_slice(), arg: 0)!=0: return false
+	if f.sp!=1 or mem[0]!=5: return false
+	mem[0]=0
+	return ce_expression(edit f:, edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit w:, steps: steps.as_slice(), arg: 1)==8

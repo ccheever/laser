@@ -106,7 +106,8 @@ def main():
     wire=json.loads(run(2,['./wire_sweep']))
     assert wire['iterations']==1_000_000
     names=['line_of','split','pairs','seen_files','optional','required']
-    wire['accepted']=dict(zip(names,wire['accepted'],strict=True))
+    assert len(names)==len(wire['accepted'])
+    wire['accepted']=dict(zip(names,wire['accepted']))
     assert all(0<n<wire['iterations'] for n in wire['accepted'].values())
     ev['wire_sweep']=dict(wire,seed='1ee7bc31',also=['files_json','invalid node','truncated node'])
     vectors=here/'small.tsv'

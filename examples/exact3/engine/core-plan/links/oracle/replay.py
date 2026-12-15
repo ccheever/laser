@@ -89,7 +89,8 @@ def replay(data, group="all"):
         for i in range(0,len(lines),8):
             body+=f'\npub fn test_cp_links_{kind}_{i}() -> bool:\n'
             if any("buf" in s for s in lines):
-                body+='\tvar buf: FixedArray[u32, 11]=fixed_new()\n'
+                word="u64" if kind in ("held","textpair") else "u32"
+                body+=f'\tvar buf: FixedArray[{word}, 11]=fixed_new()\n'
             body+=''.join(f'\tif not ({s}): return false\n' for s in lines[i:i+8])
             body+='\treturn true\n'
     return body

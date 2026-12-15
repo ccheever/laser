@@ -23,9 +23,9 @@ def calls(case):
     n,t=struct.unpack_from('<II',case)
     at=8+4*n
     while at<len(case)-t:
-        op,i,k=struct.unpack_from('<III',case,at)
-        at+=12
-        yield op,i,struct.unpack_from('<'+'I'*k,case,at)
+        op,i,arg,k=struct.unpack_from('<IIII',case,at)
+        at+=16
+        yield op,i,arg,struct.unpack_from('<'+'I'*k,case,at)
         at+=4*k
     assert at==len(case)-t
 
@@ -33,10 +33,10 @@ def selected(cases):
     seen=set()
     for c in cases:
         features=set()
-        for op,i,reply in calls(c):
+        for op,i,arg,reply in calls(c):
             if op==9:
                 features.update((op,x) for x in reply[1::3])
-            else:features.add((op,reply[0]))
+            else:features.add((op,arg,reply[0]))
         if features-seen:
             yield c
             seen.update(features)

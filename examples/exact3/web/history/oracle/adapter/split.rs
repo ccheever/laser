@@ -7,7 +7,7 @@ fn history_policy(plan:&Plan,fragment:bool)->crate::history_input::Input {
     for s in &plan.route_splits{a.m.extend([s.min_pane,s.max_pane]);}
     for r in &plan.routes{a.m.push(r.presentation as u32);}
     for i in 0..plan.nodes.len(){
-        a.m.extend([width(plan,i).is_some() as u32,owns_modal_presentation(plan,i) as u32,modal(plan,i) as u32]);
+        a.m.extend(history_site_flags(plan,i));
     }
     a
 }

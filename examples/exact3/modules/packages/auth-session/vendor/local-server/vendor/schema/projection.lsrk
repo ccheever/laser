@@ -1,0 +1,128 @@
+// Return the next stable key in lexicographic name order. Preserve ties in
+// source order, skip unreached rows and keep other slices out of the hash.
+fn ms_sorted(s: Slice[u8], list, slice, prev, offset: u32, bits: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var best=MS_NONE
+	var p=list+5
+	var i=offset
+	let end=ms_next(s:, p: list)
+	while p<end:
+		let row=p
+		p=ms_next(s:, p:)
+		if slice!=MS_NONE:
+			if not ms_equal(s:, a: ms_at(s:, p: row, i: 1), b: slice): continue
+		else:
+			let reached=bits[i]==49
+			i+=1
+			if not reached: continue
+		if prev!=MS_NONE:
+			let cmp=ms_cmp(s:, a: row+5, b: prev+5)
+			if cmp<0 or (cmp==0 and row<=prev): continue
+		if best==MS_NONE or ms_cmp(s:, a: row+5, b: best+5)<0: best=row
+	return best
+
+fn ms_json_array(s: Slice[u8], list, slice, offset: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if not ms_put(edit dst:, edit n:, v: b"["): return false
+	var prev=MS_NONE
+	while n<dst.len:
+		let item=ms_sorted(s:, list:, slice:, prev:, offset:, bits: dst)
+		if item==MS_NONE: break
+		if prev!=MS_NONE:
+			if not ms_put(edit dst:, edit n:, v: b","): return false
+		if not ms_json(s:, root: item, edit dst:, edit n:): return false
+		prev=item
+	return ms_put(edit dst:, edit n:, v: b"]")
+
+fn ms_project_lists(s: Slice[u8], schema, slice: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	for i in 10..<15:
+		if not ms_put(edit dst:, edit n:, v: b",\x22"): return false
+		if not ms_key(tag: 27, variant: 0, index: i, edit dst:, edit n:): return false
+		if not ms_put(edit dst:, edit n:, v: b"\x22:"): return false
+		let list=ms_at(s:, p: schema, i:)
+		if not ms_json_array(s:, list:, slice:, offset: 0, edit dst:, edit n:): return false
+	let shapes=ms_at(s:, p: schema, i: 6)
+	let enums=ms_next(s:, p: shapes)
+	let end=ms_next(s:, p: enums)
+	var offset: u32=0
+	var p=enums+5
+	while p<end:
+		offset+=1
+		p=ms_next(s:, p:)
+	if not ms_put(edit dst:, edit n:, v: b",\x22shapes\x22:"): return false
+	if not ms_json_array(s:, list: shapes, slice: MS_NONE, offset:, edit dst:, edit n:): return false
+	if not ms_put(edit dst:, edit n:, v: b",\x22enums\x22:"): return false
+	if not ms_json_array(s:, list: enums, slice: MS_NONE, offset: 0, edit dst:, edit n:): return false
+	return ms_put(edit dst:, edit n:, v: b"}")
+
+fn ms_projection(s: Slice[u8], schema, provider, slice, support: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if not ms_put(edit dst:, edit n:, v: b"{\x22schema_version\x22:1,\x22package_id\x22:"): return false
+	if not ms_quoted(s:, p: schema+5, edit dst:, edit n:): return false
+	if not ms_put(edit dst:, edit n:, v: b",\x22provider\x22:"): return false
+	if not ms_quoted(s:, p: provider+5, edit dst:, edit n:): return false
+	if not ms_put(edit dst:, edit n:, v: b",\x22slice\x22:"): return false
+	if not ms_quoted(s:, p: slice+5, edit dst:, edit n:): return false
+	if not ms_put(edit dst:, edit n:, v: b",\x22target\x22:"): return false
+	if not ms_scalar(s:, p: support+5, edit dst:, edit n:): return false
+	if not ms_put(edit dst:, edit n:, v: b",\x22target_support\x22:"): return false
+	if not ms_json(s:, root: support, edit dst:, edit n:): return false
+	if not ms_put(edit dst:, edit n:, v: b",\x22slice_decl\x22:"): return false
+	if not ms_json(s:, root: slice, edit dst:, edit n:): return false
+	if not ms_put(edit dst:, edit n:, v: b",\x22provider_contributions\x22:"): return false
+	if not ms_json(s:, root: ms_at(s:, p: provider, i: 3), edit dst:, edit n:): return false
+	if not ms_put(edit dst:, edit n:, v: b",\x22provider_required_config_keys\x22:"): return false
+	if not ms_json(s:, root: ms_at(s:, p: provider, i: 4), edit dst:, edit n:): return false
+	return ms_project_lists(s:, schema:, slice: slice+5, edit dst:, edit n:)
+
+fn ms_debug_row(s: Slice[u8], p: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	return ms_debug(edit dst:, edit n:, v: s.tail(p+5).take(s.read_u32_le(p)-1))
+
+fn ms_digest_error(s: Slice[u8], schema, name, target, code: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	if code==0:
+		if not ms_put(edit dst:, edit n:, v: b"unknown provider "): return -1
+	else if code==1:
+		if not ms_put(edit dst:, edit n:, v: b"unknown slice "): return -1
+	else:
+		if not ms_put(edit dst:, edit n:, v: b"provider "): return -1
+	if not ms_debug_row(s:, p: name, edit dst:, edit n:): return -1
+	if code==2:
+		if not ms_put(edit dst:, edit n:, v: b" lacks target "): return -1
+		if not ms_case(tag: 101, index: ms_ord(s:, p: target), edit dst:, edit n:): return -1
+	if not ms_put(edit dst:, edit n:, v: b" in "): return -1
+	if not ms_write(edit dst:, edit n:, s:, p: schema+5): return -1
+	return -3-as_i64(n)
+
+fn ms_project_hash(s: Slice[u8], schema, provider, slice, support: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let count=ms_reach(s:, schema:, slices: slice+5, edit bits: dst)
+	if count<0: return count
+	let first=as_u32(count)
+	var n=first
+	if not ms_projection(s:, schema:, provider:, slice:, support:, edit dst:, edit n:): return -1
+	var hash: FixedArray[u8,32]=fixed_new()
+	let used=base_sha256(s: dst.tail(first).take(n-first), edit dst: hash.as_mut_slice())
+	return base_hex(s: hash.as_slice(), edit dst:)
+
+@export_abi
+pub fn ms_target_schema_digest(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	let schema: u32=5
+	let name=ms_next(s:, p: schema)
+	let cap=ms_next(s:, p: name)
+	let target=ms_next(s:, p: cap)
+	let providers=ms_at(s:, p: schema, i: 9)
+	let provider=ms_find(s:, list: providers, key: name, field: 0)
+	if provider==MS_NONE: return ms_digest_error(s:, schema:, name:, target:, code: 0, edit dst:)
+	let slices=ms_at(s:, p: schema, i: 8)
+	let slice=ms_find(s:, list: slices, key: cap, field: 0)
+	if slice==MS_NONE: return ms_digest_error(s:, schema:, name: cap, target:, code: 1, edit dst:)
+	let targets=ms_at(s:, p: provider, i: 2)
+	let support=ms_find(s:, list: targets, key: target, field: 0)
+	if support==MS_NONE: return ms_digest_error(s:, schema:, name:, target:, code: 2, edit dst:)
+	return ms_project_hash(s:, schema:, provider:, slice:, support:, edit dst:)

@@ -177,3 +177,81 @@ pub fn test_lo_process_lease_boundary() -> u32:
 	let want=b"invalid value: integer `-1`, expected u32 at line 2 column 2; remove the corrupt cache entry and retry"
 	if n!=want.len or not b.eq_at(0,want): return 4
 	return 0
+
+// Feed the whole operation with the same input at every resumption.
+// Observe the path and payload when written, then check and drop the lease.
+fn lo_process_test_lease(input, path, json: Slice[u8], expiry: u64, live: bool) -> u32:
+	facets no_gc, fuel
+	var state: FixedArray[u64,48]=fixed_new()
+	var bytes: FixedArray[u8,512]=fixed_new()
+	var reply: FixedArray[u64,6]=fixed_new()
+	let s=state.as_mut_slice()
+	let b=bytes.as_mut_slice()
+	let r=reply.as_mut_slice()
+	let ops=b"\x12\x02\x0b\x10\x02\x04\x0a\x08\x00\x10\x00\x09\x0b\x05"
+	var op=lo_process_step(action: 0, operation: 4, input:, edit state: s, edit bytes: b, reply: r)
+	for i in 0..<ops.len:
+		if op!=as_u32(ops[i]): return 1+i
+		if s[27]!=as_u64(path.len) or not b.eq_at(192,path): return 16
+		if i==5:
+			if s[8]!=as_u64(json.len) or not b.eq_at(0,json): return 17
+		if i==8 and (s[4]!=49 or s[22]!=expiry or s[15]!=0): return 18
+		var action: u32=1
+		if i==10:
+			if (s[15]==0)!=live or s[4]!=49: return 19
+			action=2
+		r[0]=s[1]
+		r[1]=20
+		r[3]=s[2]
+		r[4]=s[3]
+		op=lo_process_step(action:, operation: 4, input:, edit state: s, edit bytes: b, reply: r)
+	if op!=0 or s[11]!=2 or s[23]!=0 or s[24]!=0 or s[26]!=0: return 20
+	return 0
+
+pub fn test_lo_process_expiry_threshold() -> u32:
+	facets no_gc, fuel
+	for i in 0..<3:
+		var state: FixedArray[u64,48]=fixed_new()
+		var bytes: FixedArray[u8,512]=fixed_new()
+		let s=state.as_mut_slice()
+		let b=bytes.as_mut_slice()
+		if not lo_process_test_acquire(edit s:, edit b:, stop: 43): return 1
+		let time=0xffffffffffffffe0+as_u64(i)
+		if lo_process_test_reply(edit s:, edit b:, action: 1, result: time, error: 0, count: 0)!=2: return 2
+		if i==0 and s[22]!=0xfffffffffffffffe: return 3
+		if i!=0 and s[22]!=0xffffffffffffffff: return 4
+	return 0
+
+fn lo_process_test_holder_path(input, parent, path: Slice[u8], valid: bool) -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64,48]=fixed_new()
+	var bytes: FixedArray[u8,512]=fixed_new()
+	var reply: FixedArray[u64,6]=fixed_new()
+	let op=lo_process_step(action: 0, operation: 4, input:, edit state: state.as_mut_slice(), edit bytes: bytes.as_mut_slice(), reply: reply.as_slice())
+	if not valid: return op==0 and state[15]==40
+	if op!=18 or state[7]!=24 or state[8]!=as_u64(parent.len): return false
+	if not input.eq_at(24,parent): return false
+	return state[27]==as_u64(path.len) and bytes.as_slice().eq_at(192,path)
+
+pub fn test_lo_process_exact_initial_loan() -> u32:
+	facets no_gc, fuel
+	var first: FixedArray[u64,48]=fixed_new()
+	var second: FixedArray[u64,48]=fixed_new()
+	var exact: FixedArray[u8,234]=fixed_new()
+	var short: FixedArray[u8,233]=fixed_new()
+	if lo_process_test_reply(edit s: first.as_mut_slice(), edit b: exact.as_mut_slice(), action: 0, result: 0, error: 0, count: 0)!=18: return 1
+	if first[4]!=40 or first[27]!=17: return 2
+	if lo_process_test_reply(edit s: second.as_mut_slice(), edit b: short.as_mut_slice(), action: 0, result: 0, error: 0, count: 0)!=0: return 3
+	if second[11]!=3 or second[6]!=258: return 4
+	return 0
+
+pub fn test_lo_process_typed_map_value() -> bool:
+	facets no_gc, fuel
+	var stack: FixedArray[u8,64]=fixed_new()
+	var result: FixedArray[u64,4]=fixed_new()
+	let r=result.as_mut_slice()
+	let b=stack.as_mut_slice()
+	if not lo_process_read_holder(src: b"{\x22pid\x22:0,\x22expires\x22:0}", edit result: r, edit stack: b): return false
+	if r[0]!=0 or r[1]!=0: return false
+	if lo_process_read_holder(src: b"{\x22pid\x22:0,\x22expires\x22:null}", edit result: r, edit stack: b): return false
+	return r[2]==75 and r[3]==23
