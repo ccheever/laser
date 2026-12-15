@@ -5,7 +5,9 @@ import check,providers
 name=sys.argv[1]
 with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as d:
     src=P(d)/'mutant.lsrk'
-    if name=='packet':
+    if name=='spelling':
+        code=P('vendor/route/values.lsrk').read_text()+providers.take('vendor/route/location.lsrk','rtLocation')+P('vendor/route/vendor/location/store.lsrk').read_text()+providers.take('vendor/route/vendor/location/url.lsrk','loc_concat')+providers.spelling()+P('oracle/spelling_cases.lsrk').read_text().expandtabs(2)
+    elif name=='packet':
         code=providers.route()+P('oracle/packet_cases.lsrk').read_text().expandtabs(2)
         src=P(d)/'route.lsrk'
         src.write_text(code.replace('pub fn test_ce_routes_', '@export_abi\npub fn test_ce_routes_'))

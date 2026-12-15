@@ -51,7 +51,9 @@ def covered(src):
             Some(answer)=>answer,
             None=>cache.query(&path,&moved,Some(self.live_coverage())).unwrap()
         }''')
-    src=src.replace('nodes.contains(&at)','k::ce_routes_contains(&nodes,number(at)).unwrap()')
+    # The test-only live reference uses independent linear membership,
+    # even if a defect in the cached K search would give a different answer.
+    src=src.replace('nodes.contains(&at)','nodes.contains(&number(at))')
     src=src.replace('Option<BTreeSet<SlotId>>','Option<Vec<u64>>')
     src=src.replace('Some(nodes.into_iter().filter_map(resolve).collect())','''
         let mut live:Vec<_>=nodes.into_iter().filter_map(resolve).map(number).collect();

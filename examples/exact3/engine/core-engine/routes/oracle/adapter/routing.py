@@ -2,7 +2,7 @@ from .install import replace,section,part,dependency
 
 def patch(s):
     s=section(s,'#[derive(Default)]','/// The location table',part('entries'))
-    s='use routes_k as k;\n'+part('names')+part('top')+dependency()+s
+    s='use routes_k as k;\n'+part('names')+part('top')+part('display')+dependency()+s
     s=section(s,'        let has_tabs','    let top = exact_route::top(router)?;', '''
         let mut pool=Names::default();
         let mut intern=|name:&str|pool.name(name);
@@ -117,7 +117,7 @@ def patch(s):
             1=>r.back_popped_visits(v,None),2=>r.back_popped_visits(v,dismiss_root),_=>Vec::new()
         }''')
     s=section(s,'#[cfg(feature = "development")]\nstd::thread_local!',"/// The router link",part('diagnostic'))
-    return fences(s).replace('exact_route::top(', 'route_top(')
+    return fences(s).replace('exact_route::top(', 'route_top(').replace('top.location()', 'route_location(top)')
 
 def fences(s):
     s=replace(s,'post_back_fenced','''

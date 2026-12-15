@@ -145,9 +145,11 @@ def refuse(stage):
     provider=(work/'packet_tests.lsrk').read_text()
     assert provider.count('if parent!=0:')==1
     trials.append(('packet.lsrk',provider.replace('if parent!=0:', 'if false:')))
+    assert provider.count('let name=loc_reason(edit a: workspace, code:)')==1
+    trials.append(('spelling.lsrk',provider.replace('let name=loc_reason(edit a: workspace, code:)', 'let name=loc_reason(edit a: workspace, code: 2)')))
     for file,changed in trials:
         trial=work/('fault_'+file)
-        trial.write_text(changed if file=='packet.lsrk' else changed+replay())
+        trial.write_text(changed if file in ('packet.lsrk','spelling.lsrk') else changed+replay())
         name='laser test '+trial.name+' --json'
         print('Checking',name,flush=True)
         p=subprocess.run([laser,'test',trial,'--json'],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
@@ -157,7 +159,7 @@ def refuse(stage):
 
 def provider_tests():
     suite=work/'packet_tests.lsrk'
-    suite.write_text(providers.route()+P('oracle/packet_cases.lsrk').read_text().expandtabs(2))
+    suite.write_text(providers.bundle()+P('oracle/packet_cases.lsrk').read_text().expandtabs(2)+P('oracle/spelling_cases.lsrk').read_text().expandtabs(2))
     results=json.loads(run(laser,'test',suite,'--json'))
     assert results['ok'] and results['passed'] and len(results['arms'])==3
     run(laser,'build',suite,'--lean','--release','--target=wasm32','-o',work/'packet_tests.wasm')
@@ -187,7 +189,7 @@ def main():
         return
     providers.compile_route(run,laser,work,abi)
     providers.location(run,laser,work,abi)
-    stage['provider_sha256']=hashlib.sha256(providers.route().encode()).hexdigest()
+    stage['provider_sha256']=hashlib.sha256(providers.bundle().encode()).hexdigest()
     report['verified_rung']=1
     stage=report['rungs'][2]={}
     suite_tests(stage)

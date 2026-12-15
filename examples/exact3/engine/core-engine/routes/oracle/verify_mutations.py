@@ -31,7 +31,7 @@ def results():
     summary={}
     with open('mutation-survivors.tsv') as stream:
         known=Counter((r['file'],r['line']) for r in csv.DictReader(stream,delimiter='\t'))
-    for file in P('join.list').read_text().splitlines()+['packet.lsrk']:
+    for file in P('join.list').read_text().splitlines()+['packet.lsrk','spelling.lsrk']:
         if file in ('rows.lsrk','flight_row.lsrk','reader_row.lsrk'): continue  # declarations only
         path=P('oracle',P(file).stem+'.tsv')
         with path.open() as stream:
