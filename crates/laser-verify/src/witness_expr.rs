@@ -455,6 +455,7 @@ impl<'a> FnWitnessBuilder<'a> {
                             let g_hi = LinExprLocal::mk_le(&s, &LinExprLocal { terms: vec![], c: thi }, 0);
                             let p1 = extract_proof_cert(hyps, &g_lo);
                             let p2 = extract_proof_cert(hyps, &g_hi);
+                            let missing = if p1.is_none() { &g_lo } else { &g_hi };
                             if let (Some(p1), Some(p2)) = (p1, p2) {
                                 self.site_certs.push((sid, vec![p1, p2]));
                                 self.record_site_diag(
@@ -463,7 +464,6 @@ impl<'a> FnWitnessBuilder<'a> {
                                     String::new(),
                                 );
                             } else {
-                                let missing = if extract_proof_cert(hyps, &g_lo).is_none() { &g_lo } else { &g_hi };
                                 let goal_s = format_lin_ineq(missing, &self.vmap, &self.local_names);
                                 let facts_s = summarize_hyps(hyps, &self.vmap, &self.local_names, 6);
                                 let (reason, hint) = if let Some(ref gh) = self.nonlinear_guard_hint {

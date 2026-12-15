@@ -723,3 +723,28 @@ found the largest gap when solving with a one-step budget.
 one-level import and leave Rust in production. Profile the
 resume path against cold execution before making further
 representation decisions.
+
+## Follow-up from the port audit
+
+[observed] The [December 15 request list](https://github.com/ccheever/laser/blob/49a000de2/examples/exact3/feedback/COMPILER-REQUESTS.md#still-open-most-wanted-first)
+reports 26 fixed, 11 open and 8 partially addressed from
+45 original requests on compiler 9d7587d8. Another 35 brought
+its total needing work to 54. These are snapshot counts.
+The ranking estimates workaround prevalence, not severity.
+Record composition leads at 123 directories. Multiple loops
+in one function affect an estimated 86.
+
+[observed] The [storage test](0041.006-wasm-container-storage.rfc.md#stack-observation)
+now requests the symbol it reads. [Saved indices](0043.002-proof-slot-priority.rfc.md#saved-index-decision)
+recovered three lost approvals in the actual module.
+At 59b7037d2, replay of the five request 49 reductions gave
+8/25 in key-cache and 4/7 in prefix-loops without rejecting
+a function. The full queue still lost its loop proof with
+2/34 approved. Nested search and scan each lost all three
+sites. In scan the final accumulation may itself overflow.
+
+[inferred] Keep these classes separate. A rejected loop
+invalidates the function mask even when the failed edge
+does not involve a particular access. Identify which edge
+and candidate caused the rejection before changing arithmetic
+rules. Keep the ordinary bounds checks on all unproved sites.
