@@ -1405,3 +1405,9 @@ a baseline. The [raw samples](baseline.json) preserve the order.
 60-second deadline. The standalone reference check passed with 337
 documents, 2,288 references and 58,266 files. All 22 cap tests and
 the issue check passed in each invocation.
+
+[observed] The third offline npm run check completed in 39.87 seconds.
+All 22 budget tests, issue format and the reference check passed.
+The reference check counted 337 LLP documents, 2,288 references and
+58,266 files with no errors or unchecked references. The lane branch
+was unchanged.
