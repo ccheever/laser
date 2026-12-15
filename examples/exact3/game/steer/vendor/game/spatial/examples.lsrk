@@ -17,8 +17,9 @@ fn game_space_example_point(n, id, moved: u32, clustered: bool) -> SpacePoint3:
 	let width=game_space_width(n: n/per)
 	if width==0: return game_space_zero()
 	let cell=id/per
-	let x=f64_to_f32(u32_to_f64((cell%width+(moved%width)*3)%width))*2.0
-	let y=f64_to_f32(u32_to_f64(cell/width))*2.0
+	let two: f32=2.0
+	let x=f64_to_f32(u32_to_f64((cell%width+(moved%width)*3)%width))*two
+	let y=f64_to_f32(u32_to_f64(cell/width))*two
 	let three: f32=0.3
 	let first: f32=0.4
 	let base: f32=0.6
