@@ -626,3 +626,45 @@ was one line shorter by that convention. Static call analysis found all
 222 local functions reachable, 203 through vector calls and the remaining
 19 through K guards. That analysis tests connectivity only. The runtime
 claims here come from replay, mutation and the narrower overlay trace.
+
+### Results at 34d2bac36
+
+I ran ./check.sh in an extraction of git archive HEAD. The archived
+crate had 741 files before and after the run, all with unchanged
+modification times and SHA-256 digests. This includes the previously
+committed evidence and vectors. I copied the new evidence to the branch
+only after the check finished and compared the regenerated vectors with
+the committed records. The K-only builds used that extraction with both
+Rust source variables unset. The local checkout audit matched all 643
+vendored K files against the revisions above.
+
+Both the stock and integrated builds passed 127 checks. The three-arm
+replay passed 164 portable groups and seven hosted groups, covering
+1,916 portable and 51 hosted records plus guards. Node ran the 164
+portable groups. All 140 deliberately changed expressions failed at
+runtime. The collector linked to the overlay emitted identical bytes
+for all 1,967 records. The trace covered 183 methods in 24 Rust source
+files. The remaining 24 installed names are excluded in coverage.csv.
+The two missing declaration cases panicked with the same public text in
+both executables. See evidence.json for Lean counts and command lines.
+
+The focused audit now extends to all 30 local implementation modules.
+The first sample on the partial parents exposed missed state transitions,
+overflow and capacity checks. The first new capture tests still missed a
+short single buffer and an exponent marker. I added individual loan
+shortages and both exponent cases. A header test had supplied an already
+set Accept bit, hiding a changed Content-Type flag. The new test starts
+at zero. The loose reader needed a backspace case. The unpadded base64
+decoder needed an input with both a complete group and a partial tail.
+These additional focused tests live in oracle/audit_guards.lsrk and run
+in oracle/audit.sh. They are separate from the main replay counts.
+
+The sample has 1,177 changes, 1,154 refused and 23 surviving. The reasons
+in mutation-survivors.tsv apply at the public boundary. For instance the
+private path helper is reached only with inputs bounded by its callers.
+The hosted fetch rewriter scans finite decimal numbers and quoted strings
+emitted by the validated value writer. Its defensive checks for missing
+closing quotes and malformed numbers cannot fire on that representation.
+The focused runner rejects traps and CPU-limit exits as well as different
+results. A refused sample does not by itself establish which mechanism
+stopped it. The separate 140 edits require a positive failing-test count.
