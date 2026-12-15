@@ -15,3 +15,14 @@ def blur(src,replace):
         line.clear();
         line.extend(scratch.into_iter().map(f32::from_bits));
         for (x,w) in v.iter_mut().zip(words){ *x=f32::from_bits(w); }''')
+
+def raster(src,replace):
+    file=src/'raster.rs'
+    replace(file,'pub fn at(', 'gp_k::gp_row_at(self.x,x,&self.bytes).unwrap()')
+    replace(file,'pub fn coverage(','''let (mut lo,mut hi)=(0u32,u32::try_from(self.spans.len()).unwrap());
+        while lo<hi {
+            let s=&self.spans[(lo+(hi-lo)/2) as usize];
+            let next=gp_k::gp_lookup_step(lo,hi,x,y,s.x,s.y,s.width).unwrap();
+            (lo,hi)=((next>>32) as u32,next as u32);
+        }
+        self.spans.get(lo as usize).map_or(0, |s|gp_k::gp_lookup_byte(x,y,s.x,s.y,&s.bytes).unwrap())''')

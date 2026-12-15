@@ -106,6 +106,7 @@ def integrate(s,r,run,e):
         bytes""")
     geometry.transforms(src,replace)
     geometry.blur(src,replace)
+    geometry.raster(src,replace)
     engine.install(src,replace)
     driver.install(src,replace)
     env=dict(os.environ,RUSTDOCFLAGS="-L dependency="+str(s),RUSTC_WRAPPER=str(here/'wrapper.py'))
