@@ -35,3 +35,11 @@ Lean approves 23/62 sites per target.
 pin. Extended pictographic uses independent flat leaves. The four tests
 and two differential runs pass, including the invalid scalar guards.
 Lean approves 39/88 sites per target.
+
+[observed] All five library cases plus a boundary test pass. Both
+targets agree with Rust on 1,124,123 rows, including extension counts,
+all elements, the first excluded index and the 46,591-byte total.
+All 21 source mutations fail tests. The checked indexed interface
+preserves order and avoids a long-lived slice across the ABI. It
+repeats the extension lookup for each element. Lean approves 61/130
+sites per target. No shared helpers or external dependencies.

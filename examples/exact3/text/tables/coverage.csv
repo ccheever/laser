@@ -2,6 +2,6 @@ rust_path,rust_lines,status,k_paths,evidence,notes
 text/tables/src/gen_bidi.rs,407,complete,bidi.lsrk trie.lsrk assemble.py,tests.lsrk and oracle/run.sh,Class and signed glyph mappings
 text/tables/src/gen_grapheme.rs,493,complete,grapheme.lsrk trie.lsrk assemble.py,tests.lsrk and oracle/run.sh,Grapheme Indic categories and pictographic
 text/tables/src/gen_lb.rs,668,complete,lb.lsrk trie.lsrk assemble.py,tests.lsrk and oracle/run.sh,Version and both tries
-text/tables/src/gen_script.rs,924,untouched,,,Script and extension tries
-text/tables/src/lib.rs,290,partial,trie.lsrk lb.lsrk tests.lsrk,tests.lsrk and oracle/run.sh,Rust retains scripts and totals
+text/tables/src/gen_script.rs,924,complete,script.lsrk trie.lsrk assemble.py,tests.lsrk and oracle/run.sh,Script and ordered extension sets
+text/tables/src/lib.rs,290,complete,trie.lsrk lb.lsrk bidi.lsrk grapheme.lsrk script.lsrk tests.lsrk,oracle/run.sh and oracle/mutate.py,All exports and five unit cases
 text/tables/tests/ucd_roundtrip.rs,328,untouched,,,Budget and ignored UCD test

@@ -7,6 +7,13 @@ import subprocess
 scratch = Path(os.environ["TMPDIR"])
 source = (scratch / "tests.lsrk").read_text()
 cases = [
+    ("scalar", "cp<0xd800", "cp<=0xd800"),
+    ("script", "TT_SCRIPT_VALUES[tag]", "TT_SCRIPT_VALUES[0]"),
+    ("ext_len", "tag==0: return 1", "tag==0: return 2"),
+    ("ext_order", "TT_SCRIPT_EXT_SCRIPTS[start+i]", "TT_SCRIPT_EXT_SCRIPTS[start]"),
+    ("ext_implicit", "i==0: return tt_script(cp)", "i==0: return TT_SC_Common"),
+    ("ext_end", "i>=tt_extension_offset", "i>tt_extension_offset"),
+    ("bytes", "+tt_script_bytes()", "+tt_lb_bytes()"),
     ("grapheme", "tt_grapheme(cp)&15", "tt_grapheme(cp)&7"),
     ("indic", "tt_grapheme(cp)>>4", "tt_grapheme(cp)>>5"),
     ("unassigned", "tt_grapheme(cp)>>6)==1", "tt_grapheme(cp)>>6)==2"),

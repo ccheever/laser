@@ -15,7 +15,9 @@ fn test_tt_line_break_and_width() -> bool:
 	return tt_east_asian_width(0x3fffe)==TT_EA_N
 
 @export_abi
-fn test_tt_version() -> bool:
+fn test_tt_version_and_table_budget() -> bool:
+	let bytes=tt_total_table_bytes()
+	if bytes<1 or bytes>60000: return false
 	let expected=b"18.0.0"
 	for i in 0..<expected.len:
 		if tt_unicode_version_byte(i)!=as_u32(expected[i]): return false
@@ -60,3 +62,31 @@ fn test_tt_grapheme_and_category_values() -> bool:
 	if not tt_is_mn_or_mc(0x301): return false
 	if not tt_is_mn_or_mc(0x93e): return false
 	return not tt_is_mn_or_mc(65)
+
+@export_abi
+fn test_tt_script_and_extensions() -> bool:
+	if tt_script(97)!=TT_SC_Latin: return false
+	if tt_script(0xe9)!=TT_SC_Latin: return false
+	if tt_script(0x627)!=TT_SC_Arabic: return false
+	if tt_script(0x5d0)!=TT_SC_Hebrew: return false
+	if tt_script(0x915)!=TT_SC_Devanagari: return false
+	if tt_script(0xe01)!=TT_SC_Thai: return false
+	if tt_script(0x754c)!=TT_SC_Han: return false
+	if tt_script(0x30fc)!=TT_SC_Common: return false
+	if tt_script_extensions_len(0x30fc)!=2: return false
+	if tt_script_extension(cp: 0x30fc, i: 0)!=TT_SC_Hiragana: return false
+	if tt_script_extension(cp: 0x30fc, i: 1)!=TT_SC_Katakana: return false
+	if tt_script_extensions_len(97)!=1: return false
+	if tt_script_extension(cp: 97, i: 0)!=TT_SC_Latin: return false
+	if tt_script_extensions_len(0x378)!=1: return false
+	return tt_script_extension(cp: 0x378, i: 0)==TT_SC_Unknown
+
+@export_abi
+fn test_tt_boundaries() -> bool:
+	if tt_is_scalar(0xd800) or tt_is_scalar(0xdfff) or tt_is_scalar(0x110000): return false
+	if not tt_is_scalar(0xd7ff) or not tt_is_scalar(0xe000) or not tt_is_scalar(0x10ffff): return false
+	if tt_script_extensions_len(0xd800)!=0 or tt_line_break_class(0xffffffff)!=TT_INVALID: return false
+	if tt_script_extension(cp: 97, i: 1)!=TT_INVALID: return false
+	if tt_script_extension(cp: 0x30fc, i: 2)!=TT_INVALID: return false
+	if tt_script_extension(cp: 0x30fc, i: 0xffffffff)!=TT_INVALID: return false
+	return tt_total_table_bytes()==46591
