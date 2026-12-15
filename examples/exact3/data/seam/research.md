@@ -338,3 +338,12 @@ the facade binds those bytes to the Rust lifetime. The trace now also
 includes relative scheme candidates, mixed case, missing counters,
 numeric overflow, malformed suffixes and zero remaining capacity before
 the event, id and data writes. Fields become visible together.
+
+## Socket offers
+
+An iterator is marshalled as bytes and cumulative ends. K now commits
+the ordered protocol table and text together, after validation. The
+facade materializes Vec<String> only from those output spans. Duplicate
+vectors include the first and second tokens repeated at position three.
+Private tests cover corrupt ends, trailing bytes, short tables, short
+outputs and exact fit. The native Plan encoder writes the error strings.

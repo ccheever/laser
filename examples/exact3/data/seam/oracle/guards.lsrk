@@ -71,3 +71,21 @@ fn seam_guard_upload() -> bool:
 	if lengths[0]!=99: return false
 	if seam_upload_reason(status: 7,edit dst: bytes.as_mut_slice())!=SEAM_NONE: return false
 	return not seam_upload_sent(event: b"exact:progress",id: b"\x00",data: b"{\x22loaded\x22:1,\x22total\x22:2}",edit pair: pair.as_mut_slice())
+
+fn seam_guard_offer() -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,2]=fixed_new()
+	var offsets: FixedArray[u32,2]=fixed_new()
+	ends[0]=2
+	ends[1]=1
+	if seam_request_socket_check(url: b"ws:",names: b"ab",ends: ends.as_slice())!=4: return false
+	ends[0]=3
+	if seam_request_socket_check(url: b"ws:",names: b"ab",ends: ends.as_slice())!=4: return false
+	ends[0]=1
+	if seam_request_socket_check(url: b"ws:",names: b"ab",ends: ends.as_slice().take(1))!=4: return false
+	ends[1]=2
+	if seam_request_socket_offer(url: b"ws:",names: b"ab",ends: ends.as_slice(),edit bytes: dst.as_mut_slice().tail_mut(1),edit offsets: offsets.as_mut_slice())!=5: return false
+	if seam_request_socket_offer(url: b"ws:",names: b"ab",ends: ends.as_slice(),edit bytes: dst.as_mut_slice(),edit offsets: offsets.as_mut_slice().tail_mut(1))!=5: return false
+	if dst[0]!=0 or offsets[0]!=0: return false
+	return seam_request_socket_offer(url: b"ws:",names: b"ab",ends: ends.as_slice(),edit bytes: dst.as_mut_slice(),edit offsets: offsets.as_mut_slice())==0

@@ -10,7 +10,17 @@ fn seam_test_protocol(url,s: Slice[u8],a,b,c,count: u32) -> u64:
 	ends[0]=a
 	ends[1]=b
 	ends[2]=c
-	return seam_request_socket_check(url:,names: s,ends: ends.as_slice().take(count))
+	var offsets: FixedArray[u32,3]=fixed_new()
+	var data: FixedArray[u8,128]=fixed_new()
+	let given=ends.as_slice().take(count)
+	let checked=seam_request_socket_check(url:,names: s,ends: given)
+	let result=seam_request_socket_offer(url:,names: s,ends: given,edit bytes: data.as_mut_slice(),edit offsets: offsets.as_mut_slice())
+	if checked!=result: return 99
+	if result==0:
+		if not gr_eq(a: data.as_slice().take(s.len),b: s): return 98
+		for i in 0..<count:
+			if offsets[i]!=given[i]: return 97
+	return result
 
 fn seam_test_launch(name,value: Slice[u8],present: bool) -> bool:
 	facets no_gc, fuel

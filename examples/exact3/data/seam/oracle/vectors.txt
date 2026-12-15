@@ -396,6 +396,19 @@ seam_test_protocol(url: b"wss://example.test",s: b"a\x0d\x0ab",a: 4,b: 0,c: 0,co
 seam_request_socket_error(status: 1,name: b"!#$%&'*+-.^_`|~",edit dst: buf.as_mut_slice())==55 and gr_eq(a: buf.as_slice().take(55),b: b"exactProtocols: only a WebSocket stream takes protocols")
 seam_test_protocol(url: b"https://example.test",s: b"!#$%&'*+-.^_`|~",a: 15,b: 0,c: 0,count: 1)==1
 seam_test_protocol(url: b"wss://example.test",s: b"!#$%&'*+-.^_`|~",a: 15,b: 0,c: 0,count: 1)==0
+seam_request_socket_url(b"ws:")==true
+seam_request_socket_url(b"WS:")==true
+seam_request_socket_url(b"Wss:test")==true
+seam_request_socket_url(b"w:")==false
+seam_request_socket_url(b"wsss:")==false
+seam_request_socket_url(b"https:")==false
+seam_request_socket_url(b"")==false
+seam_request_socket_url(b"ws")==false
+seam_request_socket_error(status: 3,name: b"a",edit dst: buf.as_mut_slice())==32 and gr_eq(a: buf.as_slice().take(32),b: b"duplicate WebSocket protocol \x22a\x22")
+seam_test_protocol(url: b"wss://example.test",s: b"aba",a: 1,b: 2,c: 3,count: 3)==8589934595
+seam_request_socket_error(status: 3,name: b"bb",edit dst: buf.as_mut_slice())==33 and gr_eq(a: buf.as_slice().take(33),b: b"duplicate WebSocket protocol \x22bb\x22")
+seam_test_protocol(url: b"wss://example.test",s: b"abbbb",a: 1,b: 3,c: 5,count: 3)==8589934595
+seam_test_protocol(url: b"wss://example.test",s: b"abc",a: 1,b: 2,c: 3,count: 3)==0
 seam_test_protocol(url: b"wss://example.test",s: b"",a: 0,b: 0,c: 0,count: 0)==0
 seam_request_socket_error(status: 3,name: b"chat",edit dst: buf.as_mut_slice())==35 and gr_eq(a: buf.as_slice().take(35),b: b"duplicate WebSocket protocol \x22chat\x22")
 seam_test_protocol(url: b"wss://example.test",s: b"chatchat",a: 4,b: 8,c: 0,count: 2)==4294967299

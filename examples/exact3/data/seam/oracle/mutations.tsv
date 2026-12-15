@@ -115,3 +115,4 @@ request_socket_native	if status==3: return n+length	if status==2: return n+lengt
 request_socket_native	b"invalid WebSocket protocol "	b"incorrect WebSocket protocol "
 request_http	if preload: return gr_put	if not preload: return gr_put
 upload	if status==4: return gr_put	if status==3: return gr_put
+request_socket	offsets[i]=ends[i]	offsets[i]=i

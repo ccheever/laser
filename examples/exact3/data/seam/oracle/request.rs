@@ -415,7 +415,13 @@ pub fn harvest() {
             );
         }
     }
+    for url in ["ws:", "WS:", "Wss:test", "w:", "wsss:", "https:", "", "ws"] {
+        println!("seam_request_socket_url({})=={}",lit(url),Request::get(url).protocols(["token"]).is_ok());
+    }
     for names in [
+        vec!["a","b","a"],
+        vec!["a","bb","bb"],
+        vec!["a","b","c"],
         vec![],
         vec!["chat", "chat"],
         vec!["chat.v2", "Chat.v2", "!#$%&'*+-.^_\u{60}|~"],
@@ -431,8 +437,9 @@ pub fn harvest() {
             0
         } else {
             let e = Request::get(url).protocols(names.clone()).unwrap_err();
-            bytes(format!("seam_request_socket_error(status: 3,name: {},edit dst: buf.as_mut_slice())",lit(names[1])),e.as_bytes());
-            (1u64 << 32) | 3
+            let i = names.len()-1;
+            bytes(format!("seam_request_socket_error(status: 3,name: {},edit dst: buf.as_mut_slice())",lit(names[i])),e.as_bytes());
+            ((i as u64) << 32) | 3
         };
         println!(
             "seam_test_protocol(url: {},s: {},a: {},b: {},c: {},count: {})=={status}",
