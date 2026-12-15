@@ -31,15 +31,33 @@ The adapter and baseline commands are under integration.runs in the
 evidence. The full logs in the scratch ce-data directory retain the
 compiler and panic output.
 
-## Session integration
+## Runtime host update callback
 
-The frozen group join has no provider for the core-plan data session
-work target, visit_due_bounded, run_due_at or deliver_answer_at.
-The private Rust callbacks operate on live plan values, writes and session
-loans. The group K frame handles the cutoffs, delivery phases and
-refusals. The scratch adapter still services the visitor, effects and
-typed settlement in Rust, so data.rs remains partial. This is a dependency
-gap. No compiler defect inferred.
+The unfinished file is engine/core-engine/src/data.rs (1,495 lines).
+The open callback in update_host_facts spans lines 1383–1409 (27 lines).
+Rust accepts an arbitrary caller-supplied FnOnce over HostFacts. The
+caller can move a value into it. Update 6 only specializes a private
+operation with a statically named body. The missing capability is an
+exportable, single-use callback with a borrowed environment. A direct
+check of [the minimal example](repro/host_update.lsrk) reports
+
+```
+[LSR0105] Error line 3:1 (78..181): function parameters require a private function. Export a wrapper with a concrete target
+```
+
+The example reduces the mutable candidate to a word slice. Run
+`$LASER check repro/host_update.lsrk` in the group. The check records
+the diagnostic. K selects the candidate source and publication result.
+Rust applies the open closure to the typed candidate. The closed
+deferred and live clock visitors use statically selected K functions.
+
+There is also a dependency gap. The real core-plan session supplies
+run_due_at and deliver_answer_at, typed values, image keys and writes.
+The session data group is open. K now owns visit_due_bounded locally
+and uses the session's due and defer_due_mutation operations. The
+remaining transaction and journal projection need the actual session
+provider and plan values. The callback restriction alone does not
+explain the entire partial row. No additional compiler issue is inferred.
 
 ## Native development configuration
 
@@ -63,3 +81,27 @@ uses the same Rust cases with RUSTFLAGS cleared in a separate run.
 Both portable cases passed on stock Rust and with the adapter. Both
 traces include ce_take_clipboard_writes. This rules out a difference in
 the observed clipboard command order for those portable inputs.
+
+
+## Friction with shared rows
+
+`rows.as_mut_slice()` on a local FixedArray[CeSpan,16] and
+`rows.as_slice().take(n)` failed with LSR0107, unknown method. The
+caller now fills the array locally and lends rows.as_slice() with a
+separate initialized count. A writable view and a bounded prefix of
+record arrays would let the row builder live in a sibling module.
+
+A direct build of header_batch.lsrk also reports LSR1003 on
+FixedArray[CeSpan,16] because the declaration is imported. The
+production join places the lead's declaration in the same file.
+A three-module probe calls the actual row consumer with a borrowed
+Slice[CeSpan] across the module boundary. That form works.
+
+## Range of the storage loans
+
+Both the packed message payloads and the header bridge use u32 byte
+offsets. A concatenation larger than 4,294,967,295 bytes can exceed the
+loan even on a native machine with room for separate Rust strings.
+The adapter can fail its conversion or capacity assertion in that case.
+No claim of R12 parity for such inputs is made. Larger loans would need
+segmented storage or a wider slice ABI.

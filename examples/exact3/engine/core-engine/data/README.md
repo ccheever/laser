@@ -7,7 +7,7 @@ The caller lends one engine at a time. No operation retains a caller view.
 | Rust | K | State and publication |
 | --- | --- | --- |
 | Capability, ticket, info | EaCapability plus work record, ce_capability_ticket, ce_capability_info | API epoch mints the stamp. Session retains work until settlement. Data validates a borrowed capability on every use. |
-| SurfaceMessage { target, text } | CeSurfaceMessage | Window holds both strings until transfer. |
+| SurfaceMessage { target, text } | CeSurfaceMessage | K owns field ends and UTF-8 bytes in window loans until transfer. |
 | DataPath on both CoreEngine selections | ce_data_path_* dispatch, ce_* operations below | Selection stays fixed. Without DATA only the selected clock can run. |
 | deliver_reply, deliver_reply_unlanded, replay_delivered | ce_deliver_reply, ce_deliver_reply_unlanded, ce_replay_delivered | Data selects settlement mode, cache operation, writes and refusal. Session applies the answer. State owns the journal. |
 | check_reply_admitted, accepts_reply | ce_check_reply_admitted, ce_accepts_reply | Read-only authority and work-state check. |
@@ -39,16 +39,25 @@ The public JS types are borrowed from the JS dependency.
 
 The data.rs row is partial. The capability descriptor uses four words
 for ticket, session, generation and owner. The API keeps the opaque
-stamp. The adapter holds the work record and the string pairs named by
-message handles. Rust still fills the message pool, checks the stamp,
-performs typed session and plan operations, visits clock work, derives
-request keys, mutates kept images and writes the journal. K owns the
-conditional table, header decisions and FIFO transfers. The active
-delivery, unlanded delivery and replay have separate ce_data_path_*
-entries. K orders authority checks and selects HTTP and cancellation
-work. Other trait methods call the specific operations in the table.
-Some disabled paths still return empty Rust values. set_delivery uses
-the general host update path in the adapter. See [blockers](BLOCKERS.md).
+stamp. K orders authority checks, selects HTTP and cancellation work,
+and uses separate entries for live, unlanded and replayed delivery.
+
+K keeps message payloads and transfer order in two exclusive loans.
+surface.lsrk encodes the shared CeSurfaceMessage offsets, controls
+compaction and grants, and returns validated spans to Rust for string
+conversion. Rust no longer retains messages in a free list or pool.
+The header reader uses batches of 16 CeSpan rows and carries the first
+valid ETag and Last-Modified across batches. K validates and selects
+the header spans and decides conditional and forbidden storage.
+
+visits.lsrk replaces the callback loop in visit_due_bounded. The frame
+counts fires per batch or per raw timestamp. Two K predicates select
+the deferred mutations to restore and the live turns to reschedule.
+The adapter issues the session requests chosen by the frame. Rust
+still checks the opaque stamp, applies the caller's FnOnce to HostFacts,
+executes the typed session transaction, projects the journal, derives
+request keys and mutates images. Some disabled paths still return
+empty Rust values. See [blockers](BLOCKERS.md).
 
 ## Reproduce
 
@@ -68,11 +77,21 @@ the evidence run to finish. Rung 3 remains blocked. Logs live under
 Run `./check.sh bench` for the paired sample baseline. The normal check
 reruns one fault per module and verifies the sampled sweep ledgers.
 To regenerate the ledgers run
-`./oracle/sweep.sh authority subscriptions ibex_carrier facts replies clock delivery kept`.
-The equivalent survivor is described in [mutation-survivors.tsv](mutation-survivors.tsv).
+`./oracle/sweep.sh authority subscriptions ibex_carrier facts replies clock delivery kept visits surface header_rows header_batch`.
+Equivalent survivors are described in [mutation-survivors.tsv](mutation-survivors.tsv).
 
-Line counts exclude generated code. The eight group modules have 598
-lines, with 81 dependency selection lines under support. The test
-harness adds 894 Rust, Python and shell lines and 425 K test lines.
-The separate adapter adds 690 lines including its installer and test
+Line counts exclude generated code. The twelve group modules have 822
+lines, with 82 dependency selection lines under support. The test
+harness adds 1,243 Rust, Python and shell lines and 650 K test lines.
+The separate adapter adds 769 lines including its installer and test
 instrumentation. None of the scaffolding is counted in coverage.
+
+A separate three-module native build passes CeSpan rows from a client
+to header_rows.lsrk and checks the resulting offsets across calls.
+The full engine uses the lead join for its local fixed array.
+
+The native generated comparison uses unmodified methods from the Rust
+pin with controlled session inputs. It compares all finite clock bits,
+signed zeros, infinities and the canonical NaN inputs in this corpus.
+The probe under repro shows why the general host update callback remains
+outside the K ABI. The check verifies the compiler's diagnostic too.

@@ -9,6 +9,6 @@ def selected():
     return s.replace('ce_valid(', 'ce_state_utf8(').replace('CD_NONE','0xffffffff')+'\n'
 
 def base():
-    s=Path('vendor/base/006/text.lsrk').read_text()
+    s=Path('vendor/base/007/text.lsrk').read_text()
     return '\n'.join(s[s.index(anchor):s.index('\n',s.index(anchor))] for anchor in
             ('const BASE_PAGES:', 'const BASE_FLAGS:'))+'\n'+s[s.index('fn base_flags('):s.index('@export_abi\npub fn base_alphabetic')]+s[s.index('@export_abi\npub fn base_whitespace'):s.index('@export_abi\npub fn base_control')]

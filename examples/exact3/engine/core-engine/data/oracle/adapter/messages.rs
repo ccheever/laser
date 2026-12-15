@@ -22,22 +22,8 @@
         }
     }
     pub fn take_surface_messages(&mut self)->Vec<crate::SurfaceMessage>{
-        let q=&mut self.window.surface_messages;
-        let n=q.len();
-        let mut ids=vec![0;n];
-        assert_eq!(ce_bindings::ce_take_surface_messages(&mut q.order,n.try_into().unwrap(),&mut ids).unwrap(),0);
-        let result=ids.into_iter().map(|id|q.pool[(id-1) as usize].take().unwrap()).collect();
-        *q=Default::default();
-        result
+        self.window.surface_messages.drain(true)
     }
     pub fn pop_surface_message(&mut self)->Option<crate::SurfaceMessage>{
-        let q=&mut self.window.surface_messages;
-        let n=q.len();
-        let id=ce_bindings::ce_pop_surface_message(&mut q.order,n.try_into().unwrap()).unwrap();
-        if id==0{return None}
-        q.order.pop();
-        q.free.push(id);
-        let result=q.pool[(id-1) as usize].take();
-        if q.order.is_empty(){*q=Default::default();}
-        result
+        self.window.surface_messages.drain(false).pop()
     }

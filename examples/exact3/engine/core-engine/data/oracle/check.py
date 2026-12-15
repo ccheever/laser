@@ -1,4 +1,4 @@
-import capture, headers as header_source, traces, live, mutations, integrate, join
+import rows, compare, capture, headers as header_source, traces, live, mutations, integrate, join
 import os, json, subprocess, sys, shutil, platform, hashlib, re
 from pathlib import Path as P
 
@@ -34,11 +34,25 @@ def program(subject=None):
     external=headers[:headers.index('pub fn base_ceilf')]+headers[headers.index('const CE_BAD:'):headers.index('// A pair sorts')]
     clock=(state.parents[1]/'clock_arm.lsrk').read_text()
     external+=clock[:clock.index('const CE_STATE_PLAIN')]
-    if not subject:
+    assert P('support/fire.lsrk').read_text() in P('vendor/engine/core-plan/clocks/timers.lsrk').read_text()
+    if not subject or subject in ("header_rows","header_batch"):
         assert P('support/headers.lsrk').read_text()==header_source.selected()
         external+=header_source.base()
     assert P('support/haptic.lsrk').read_text() in P('vendor/plan/sources.lsrk').read_text()
-    return external+'\n'+'\n'.join(P(p).read_text() for p in P('join.list').read_text().splitlines() if not subject or p in ('support/haptic.lsrk',subject+'.lsrk'))
+    required={'support/haptic.lsrk','support/fire.lsrk',str(subject)+'.lsrk'}
+    if subject in ('header_rows','header_batch'):
+        required.update(('support/headers.lsrk','kept.lsrk','header_rows.lsrk','header_batch.lsrk'))
+    if subject=='surface': required.add('facts.lsrk')
+    paths=[P(p) for p in P('join.list').read_text().splitlines() if not subject or p in required]
+    modules='\n'.join(p.read_text() for p in paths)
+    # The lead resolves imports once in the joined archive. Use the same
+    # declarations for the isolated replay and in each mutation copy.
+    types=(state.parents[2]/'types.lsrk').read_text()
+    for name in sorted(set(re.findall(r'^from "types.lsrk" import (\w+)$',modules,re.M))):
+        start=types.index('pub record '+name+':')
+        external+=types[start:types.index('\n\n',start)]+'\n'
+    modules=modules.replace('from "header_rows.lsrk" import ce_data_header_spans','')
+    return external+'\n'+re.sub(r'^from "types.lsrk" import \w+$','',modules,flags=re.M)
 
 def probe(body, fail=False):
     (tmp/'probe.lsrk').write_text(body)
@@ -61,14 +75,16 @@ def main():
     subject=env.get('CE_SUBJECT') if 'mutant' in sys.argv else None
     body=program(subject)
     by_file={'subscriptions':P('oracle/sample_tests.lsrk').read_text()+'\n'+samples(),'ibex_carrier':traces.carrier(report)}
-    for f in ('facts','kept','clock','replies','delivery','authority'):
+    for f in ('facts','kept','clock','replies','delivery','authority','visits','surface'):
         path=P('oracle/'+f+'_tests.lsrk')
         if path.exists(): by_file[f]=path.read_text()
+    for module in ('header_batch','header_rows'):
+        by_file[module]=P('oracle/headers_tests.lsrk').read_text()
     if subject:
         if subject=='facts': by_file[subject]+=live.tests(report).split('\tif not ce_data_replay_sample')[0]+'\treturn true\n'
         probe(body+by_file[subject])
         return
-    tests='\n'.join(by_file.values())+'\n'+live.tests(report)+P('oracle/header_tests.lsrk').read_text()+capture.tests(report)
+    tests='\n'.join(dict.fromkeys(by_file.values()))+'\n'+live.tests(report)+P('oracle/header_tests.lsrk').read_text()+capture.tests(report)
     report['rustc']=run('rustc','--version').strip()
     build(body)
     for f in [src/'data/subscriptions.rs',P('oracle/samples.rs'),P('oracle/bench.rs')]:
@@ -77,6 +93,23 @@ def main():
         run('rustc','--edition=2021','-O','samples.rs','--cfg','bench','-L','.','-lstatic=data','-o','bench')
         print(run('./bench'))
         return
+    snapshots=P(env.get('CE_BASE_SNAPSHOTS','../../../base/snapshot'))
+    releases=sorted(p for p in snapshots.iterdir() if p.name.isdigit())
+    copies={}
+    for path in P('vendor/base').rglob('*.lsrk'):
+        name=path.relative_to('vendor/base').parts[1:]
+        matched=[p.name for p in releases if p.joinpath(*name).exists() and p.joinpath(*name).read_bytes()==path.read_bytes()]
+        assert releases[-1].name in matched,(path,matched)
+        copies[str(path)]=matched
+        print('base',path,matched,flush=True)
+    assert copies
+    report['base']=copies
+    shutil.copy('repro/host_update.lsrk',tmp)
+    refusal=run(laser,'check','host_update.lsrk',fail=True)
+    assert 'LSR0105' in refusal and 'function parameters require a private function' in refusal,refusal
+    report['host_update']=refusal.split('LSR0105')[-1].strip()
+    compare.compare(tmp,rust,run,report)
+    rows.check(tmp,laser,run,report)
     run('rustc','--edition=2021','-O','samples.rs')
     assert run('./samples')==P('oracle/samples.tsv').read_text()
     for f in [src/'ibex_carrier.rs',P('oracle/carrier.rs')]:

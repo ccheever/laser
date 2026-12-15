@@ -51,6 +51,13 @@ def install(package):
     b=code.index('    fn session_deadline',a)
     end=code.index('    /// Window activation')
     code=code[:a]+(here/'messages.rs').read_text()+code[b:end]+(here/'facts.rs').read_text()+(here/'pool.rs').read_text()
+    # Data-free delivery always has the same verdict, including replay.
+    for disabled in ('ce_deliver_reply(false,false,0,0,0,false)',
+                     'ce_deliver_reply_unlanded(false)',
+                     'ce_deliver_reply(false,false,0,0,0,false)'):
+        old='        Verdict::UnknownCapability\n    }'
+        assert old in code
+        code=code.replace(old,'        Verdict::ALL[ce_bindings::'+disabled+'.unwrap() as usize]\n    }',1)
     code=code.replace('        Verdict::Dropped\n    }','        Verdict::ALL[ce_bindings::ce_set_surface_record(false,false,0,0,0).unwrap() as usize]\n    }',1)
     data.write_text(code)
     state=src/'state.rs'
@@ -92,6 +99,7 @@ def install(package):
         if !ce_bindings::ce_data_accept_live(arm.uncaptured_live,arm.selected,ce_due_tag(due),first.at_ms,arrival_ms).unwrap(){return;}
 ''')
     splice('        let now = if (first.now_ms', '\n    }\n\n    fn drive_due(', '''        self.drive_due(ce_bindings::ce_live_due(arrival_ms,sample,first.now_ms).unwrap());''')
+    code=code.replace('let remaining = end - session.now();','let remaining=ce_bindings::ce_data_advance(end,session.now()).unwrap();')
     code=code.replace('let cutoff = live_start.map_or(end, |sample| end.min(sample));','let cutoff=ce_bindings::ce_clock_due_armed(end,live_start.unwrap_or_default(),live_start.is_some()).unwrap();')
     code=code.replace('let limit_total = live || armed.is_none();','let limit_total=ce_bindings::ce_data_limit_total(live,armed.is_some()).unwrap();')
     code=code.replace('let target_now = live_start.unwrap_or(at);','let target_now=ce_bindings::ce_data_firing(at,live_start.unwrap_or_default(),live_start.is_some()).unwrap();')
@@ -108,7 +116,30 @@ def install(package):
     splice('        if scheduled.map(|(at, _)| at) != step.scheduled_ms {', '        let advance_by =', '''        let check=ce_bindings::ce_data_replay_clock(live,firing.live.as_ref().map_or(0,|l|l.samples.len() as u32),scheduled.is_some(),step.scheduled_ms.is_some(),scheduled.map_or(0.,|s|s.0),cutoff,step.scheduled_ms.unwrap_or_default()).unwrap();
         if check!=0{return Verdict::ALL[check as usize];}
 ''')
+    # Keep the borrowed transaction and journal projection. The visitor and
+    # both post-visit lists live in the K frame for the whole batch.
+    code=code.replace('        let mut live_fired: Vec<(usize, exact_core_plan::Due, f64)> = Vec::new();','')
+    start=code.index('        let completed = self.session.as_mut().unwrap().visit_due_bounded(')
+    visit=code.index('                let index = self.log.forgotten',start)
+    transaction=code[visit:code.index('                if live && verdict == Verdict::Accepted',visit)]
+    # Only the K batch accumulates these booleans. Each transaction
+    # supplies the effects of its own firing, even following a refusal.
+    code=code[:start].replace('let mut any_routed = false;', '').replace('let mut any_reset = false;', '')+code[start:]
+    transaction=transaction.replace('let (verdict, writes) = match session.run_due_at', 'let (verdict, writes, routed, reset) = match session.run_due_at')
+    transaction=transaction.replace('any_routed = true;', '').replace('any_reset |= did_reset;', '')
+    transaction=transaction.replace('(Verdict::Accepted, writes)', '(Verdict::Accepted, writes, routed, did_reset)')
+    transaction=transaction.replace('(verdict, Vec::new())', '(verdict, Vec::new(), false, false)')
+    transaction=transaction.replace('any_routed,any_reset','routed,reset')
+    assert 'any_routed' not in transaction and 'any_reset' not in transaction
+    start=code.index('        let completed = self.session.as_mut().unwrap().visit_due_bounded(')
+    end=code.rindex('        #[cfg(all(',start,code.index('        for (pos, index, handler_name, old_slots, write_pcs) in dev_turns',start))
+    code=code[:start]+(here/'visits.rs').read_text().replace('// RUST_SESSION_TRANSACTION',transaction)+code[end:]
     data.write_text(code+'''
+fn ce_due_value(tag:u64,id:u64)->exact_core_plan::Due{
+    use exact_core_plan::Due::*;
+    let i=id as usize;
+    match tag {0=>Then(i),1=>Queue(i),2=>Timer(i),3=>Poll(i),4=>LiveTime,_=>unreachable!()}
+}
 fn ce_due_tag(d:exact_core_plan::Due)->u32{
     use exact_core_plan::Due::*;
     match d {Then(_)=>0,Queue(_)=>1,Timer(_)=>2,Poll(_)=>3,LiveTime=>4}
@@ -170,9 +201,9 @@ fn ce_due_tag(d:exact_core_plan::Due)->u32{
 """)
     code=code.replace('cap.info.session','cap.info().session').replace('cap.info.ticket','cap.ticket()')
     code=code.replace('exact_core_plan::kept::kept_declared(&self.plan,', 'declared(&self.plan,')
-    code=code.replace('exact_core_plan::kept::forbids_keep(&resp_headers)',
-                      'resp_headers.iter().any(|(n,v)|ce_bindings::cd_forbids_keep(n.as_bytes(),v.as_bytes()).unwrap()!=0)')
-    code=code.replace('exact_core_plan::kept::extract_validators(&resp_headers)', 'validators(&resp_headers)')
+    code=code.replace('let forbids_keep = http && exact_core_plan::kept::forbids_keep(&resp_headers);',
+                      'let (forbids_keep,_,new_etag,new_modified)=header_fields(&resp_headers);')
+    code=code.replace('exact_core_plan::kept::extract_validators(&resp_headers)', '(new_etag,new_modified)')
     data.write_text(code)
 
 def witness(package):
@@ -182,7 +213,7 @@ def witness(package):
     generated=abi/'lib.rs'
     code=generated.read_text()
     (abi/'archive.rs').write_text(code)
-    body='mod archive;\nuse archive::LaserError;\n'+(here/'witness.rs').read_text()
+    body='mod archive;\nuse archive::{LaserError,CeSpan};\n'+(here/'witness.rs').read_text()
     for signature,name,args in re.findall(r'^(pub fn (c[ed]_\w+)\(([^)]*)\) -> Result<[^>]+>) \{',code,re.M):
         actual=','.join(x.split(':')[0].strip() for x in args.split(','))
         body+=f'''

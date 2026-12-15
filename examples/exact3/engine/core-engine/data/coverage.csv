@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-engine/src/data.rs,1495,src,partial,2,authority.lsrk clock.lsrk delivery.lsrk facts.lsrk kept.lsrk replies.lsrk support/headers.lsrk,K admission and delivery controller plus clock decisions and facts and conditional state. Session visits and typed landing and journal still use Rust.
+engine/core-engine/src/data.rs,1495,src,partial,2,authority.lsrk clock.lsrk delivery.lsrk facts.lsrk kept.lsrk replies.lsrk surface.lsrk visits.lsrk header_rows.lsrk header_batch.lsrk support/headers.lsrk,K owns the bounded visitor and deferred and live rows plus message payloads and HTTP header processing. Rust still applies FnOnce to HostFacts and supplies typed plan settlement and journal writes.
 engine/core-engine/src/data/subscriptions.rs,54,src,complete,2,subscriptions.lsrk,Both selections and all lease decisions including space and publication. Session owns the value and commit operation.
 engine/core-engine/src/ibex_carrier.rs,91,src,complete,2,ibex_carrier.lsrk,K issues open and drives every batch and fence and result. External JS owns the executable and typed calls.
 engine/core-engine/src/kept_answers_tests.rs,610,test,replayed,2,oracle/cases.tsv oracle/adapter oracle/integrate.py,Three native cases including the 304 failure control. Replay records admission and actual HTTP and call branches.

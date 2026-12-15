@@ -109,6 +109,10 @@ def exercise(tmp,rust,report):
     cargo('adapter-oracle',['--test','oracle','--','--test-threads=1'])
     assert sorted(record['runs']['stock-oracle']['panic'])==sorted(record['runs']['adapter-oracle']['panic'])
     for symbol,target,case in [
+        ('ce_data_visit_step',None,'type_from_host_and_clock'),
+        ('ce_data_headers',None,'kept_conditional_304'),
+        ('ce_data_surface_drain','surface_messages','chronobounce_post_message'),
+        ('ce_data_surface_push','surface_messages','plant_life_post_message'),
         ('ce_publish_module_value','local_modules','live_samples_commit'),
         ('ce_drive_ibex_calls_with_fence','ibex_app_calls','core_engine_drives'),
         ('ce_set_surface_record','surface_messages','surface_record_enforces'),

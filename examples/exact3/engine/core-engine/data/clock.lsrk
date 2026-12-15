@@ -5,18 +5,19 @@ pub fn ce_issued_deadline(data: bool, selection: u32) -> bool:
 // Negative one means no seek. Clock domain is nonnegative, inclusive.
 @export_abi
 pub fn ce_clock_due(at_ms, now, delta: f64, by, live: bool) -> f64:
-	if not by:
-		if live: return -1.0
-		if at_ms>now: return at_ms
-		return now
-	let end=now+delta
-	if not (end>=now and end<=CE_STATE_MAX_CLOCK): return -1.0
+	if not by and live: return -1.0
+	var end=now
+	if by: end=now+delta
+	else:
+		if at_ms>now or now!=now: end=at_ms
+	if (f64_to_bits(end)&0x7fffffffffffffff)>=0x7ff0000000000000: return -1.0
+	if end<now or end>CE_STATE_MAX_CLOCK: return -1.0
 	return end
 
 @export_abi
 pub fn ce_data_seek(at_ms, end, sample: f64) -> f64:
 	var through=end
-	if sample>end: through=sample
+	if sample>=end or end!=end: through=sample
 	if at_ms>through: return -1.0
 	return through
 
@@ -28,12 +29,12 @@ pub fn ce_data_accept_live(uncaptured, selected: bool, due: u32, at_ms, arrival:
 @export_abi
 pub fn ce_live_due(arrival, sample, now: f64) -> f64:
 	let sampled=ce_clamp_clock(sample:, floor: now)
-	if sampled<arrival: return sampled
+	if sampled<=arrival or arrival!=arrival: return sampled
 	return arrival
 
 @export_abi
 pub fn ce_clock_due_armed(end, sample: f64, live: bool) -> f64:
-	if live and sample<end: return sample
+	if live and (sample<=end or end!=end): return sample
 	return end
 
 @export_abi

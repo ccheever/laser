@@ -20,3 +20,12 @@ The installer needs the generated cd_ bindings as well as ce_.
 The native development comparison includes SSR. The two clipboard
 tests need the portable test writer to reach ce_take_clipboard_writes.
 The check exercises both configurations and retains the native failures.
+
+Use the existing CeSpan and CeSurfaceMessage declarations from
+types.lsrk. No new layout is needed. The standalone adapter now
+requires a working Session::defer_due_mutation, Session::due,
+Session::run_due_at and Session::reschedule_live_due. The visitor holds
+the deferred and live lists in K. The remaining typed transaction and
+journal calls need the core-plan data provider. The two message loans
+in the scratch window replace the previous Rust free list and string
+pool.

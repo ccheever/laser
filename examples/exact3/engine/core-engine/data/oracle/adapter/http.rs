@@ -16,7 +16,7 @@
                 let i=resource.unwrap();
                 let store=self.kept.as_deref_mut().unwrap();
                 let headers=&mut issued.work.request.headers;
-                let cond=headers.iter().any(|(name,_)|ce_bindings::ce_data_conditional(name.as_bytes()).unwrap());
+                let cond=header_fields(headers).1;
                 let entry=(!cond).then(||{
                     let args=session.resource_asked(i)?;
                     let key=exact_core_plan::kept::request_key_scoped(&self.plan,i,args,store.image.account_key.as_deref())?;

@@ -60,5 +60,19 @@ pub fn test_ce_data_live() -> bool:
 
 pub fn test_ce_data_equal_clock_zero() -> bool:
 	let negative=f64_from_bits(0x8000000000000000)
-	if f64_to_bits(ce_data_seek(at_ms: 0.0,end: 0.0,sample: negative))!=0: return false
+	if f64_to_bits(ce_data_seek(at_ms: 0.0,end: 0.0,sample: negative))!=0x8000000000000000: return false
 	return f64_to_bits(ce_data_advance(target: negative,now: 0.0))==0
+
+pub fn test_ce_data_clock_exact_bits() -> bool:
+	let minus=f64_from_bits(0x8000000000000000)
+	let nan=f64_from_bits(0x7ff8000000000000)
+	let inf=f64_from_bits(0x7ff0000000000000)
+	if f64_to_bits(ce_data_seek(at_ms: 0.0,end: minus,sample: 0.0))!=0: return false
+	if f64_to_bits(ce_live_due(arrival: 0.0,sample: minus,now: 0.0))!=0x8000000000000000: return false
+	if f64_to_bits(ce_clock_due_armed(end: 0.0,sample: minus,live: true))!=0x8000000000000000: return false
+	if ce_clock_due(at_ms: 1.0,now: nan,delta: 2.0,by: false,live: false)!=1.0: return false
+	if ce_clock_due(at_ms: inf,now: 0.0,delta: 0.0,by: false,live: false)!=-1.0: return false
+	if ce_clock_due(at_ms: 0.0,now: 0.0,delta: nan,by: true,live: false)!=-1.0: return false
+	if ce_data_seek(at_ms: 0.0,end: nan,sample: 1.0)!=1.0: return false
+	if ce_live_due(arrival: nan,sample: 7.0,now: 3.0)!=7.0: return false
+	return ce_clock_due_armed(end: nan,sample: 3.0,live: true)==3.0

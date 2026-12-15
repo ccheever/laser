@@ -8,3 +8,8 @@ kept.lsrk
 delivery.lsrk
 authority.lsrk
 support/headers.lsrk
+support/fire.lsrk
+visits.lsrk
+surface.lsrk
+header_rows.lsrk
+header_batch.lsrk

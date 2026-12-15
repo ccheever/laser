@@ -39,19 +39,21 @@ fn declared(plan:&exact_plan::Plan,i:usize)->bool{
     ).unwrap())
 }
 
-fn validators(headers:&[(String,String)])->(Option<String>,Option<String>){
-    let mut offsets=[0;2];
-    let mut fields=[None,None];
+fn header_fields(headers:&[(String,String)])->(bool,bool,Option<String>,Option<String>){
+    let mut raw=Vec::new();
+    let mut ends=Vec::with_capacity(headers.len()*2);
     for (name,value) in headers {
-        let old=offsets;
-        assert!(ce_bindings::cd_extract_validators(name.as_bytes(),value.as_bytes(),&mut offsets,0).unwrap());
-        for i in 0..2 {
-            if old[i]!=offsets[i] {
-                let v=offsets[i];
-                fields[i]=Some(value[(v>>32) as usize..(v as u32) as usize].to_owned());
-            }
+        for s in [name,value] {
+            raw.extend_from_slice(s.as_bytes());
+            ends.push(raw.len().try_into().unwrap());
         }
     }
-    let [etag,modified]=fields;
-    (etag,modified)
+    let mut spans=[0;2];
+    let flags=ce_bindings::ce_data_headers(&raw,&ends,&mut spans).unwrap();
+    assert_ne!(flags,u32::MAX);
+    let read=|span:u64| (span!=0).then(||{
+        let text=&raw[(span>>32) as usize..(span as u32) as usize];
+        String::from_utf8(text.to_vec()).unwrap()
+    });
+    (flags&1!=0,flags&2!=0,read(spans[0]),read(spans[1]))
 }
