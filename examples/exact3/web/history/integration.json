@@ -8,24 +8,309 @@
       "$LASER build $TMPDIR/history.lsrk --release --lean --target=wasm32 -o $TMPDIR/history.wasm --json"
     ],
     "snapshot": "006",
-    "source": "4acdfd88dd1abcb134189124931b27ce0f2c10947bc77f77675b5b7dd8694b33",
+    "source": "7361ba5802d48f2f35f01bcb542f4af3405abbda89fb4b5264a8861788c0725b",
     "native": {
-      "approved": 2281,
-      "residual": 1077
+      "approved": 3152,
+      "residual": 1965
     },
     "wasm": {
-      "approved": 2281,
-      "residual": 1077
+      "approved": 3152,
+      "residual": 1965
     }
   },
   "rung2": {
-    "commands": []
+    "commands": [
+      "rustc --version",
+      "rustc --edition=2021 -O oracle/generated.rs -L $TMPDIR -lstatic=history -o $TMPDIR/generated",
+      "$TMPDIR/generated",
+      "rustc --edition=2021 -O oracle/unicode.rs -o $TMPDIR/unicode",
+      "$TMPDIR/unicode",
+      "rustc --edition=2021 -O oracle/control.rs -L $TMPDIR -lstatic=history -o $TMPDIR/control",
+      "$TMPDIR/control",
+      "rustc --edition=2021 -O oracle/harvest.rs -o $TMPDIR/harvest",
+      "$TMPDIR/harvest",
+      "cargo test --offline --locked -p exact-static-web --lib history_vectors -- --nocapture",
+      "cargo test --offline --locked -p exact-static-web --lib --no-run --message-format=json",
+      "rustc --edition=2021 -O oracle/shape_generated.rs -L $TMPDIR -lstatic=history -o $TMPDIR/shapes --extern serde=$CARGO_TARGET_DIR/debug/build/serde/8b8f54917dd94ce3/out/libserde-8b8f54917dd94ce3.rlib -L dependency=$CARGO_TARGET_DIR/debug/build/serde/8b8f54917dd94ce3/out --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/bd52858865a0094e/out/libserde_json-bd52858865a0094e.rlib -L dependency=$CARGO_TARGET_DIR/debug/build/serde_json/bd52858865a0094e/out @$TMPDIR/search.txt",
+      "$TMPDIR/shapes",
+      "/Applications/Xcode.app/Contents/Developer/usr/bin/python3 -B oracle/check.py join",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "node oracle/wasm.mjs $TMPDIR/history.wasm",
+      "./check.sh seeds"
+    ],
+    "generated": {
+      "seed": 4144422545,
+      "per_entry": 1000000,
+      "invalid_scripts": 55552,
+      "anchor_errors": 742140,
+      "valid_widths": 665048,
+      "entries": [
+        "persist_init",
+        "persist_commit",
+        "fragment_href",
+        "route_instances",
+        "split_site",
+        "split_stack",
+        "kept_wire",
+        "instance_edit",
+        "kept_session"
+      ]
+    },
+    "debug_table": "d17f70ec8476b47d721c3acce6af0e82c975d23536c31804e0f654659a2cc769",
+    "bypass": {
+      "refused": 52,
+      "entries": [
+        "fragment_href",
+        "fragment_link",
+        "instance_depths",
+        "instance_edit",
+        "instance_plan",
+        "keep_digest",
+        "keep_indices",
+        "keep_wire",
+        "kept_frame",
+        "kept_keys",
+        "kept_note",
+        "kept_paths",
+        "kept_scope",
+        "kept_select",
+        "kept_session",
+        "kept_type",
+        "kept_wire",
+        "persist_commit",
+        "persist_emit",
+        "persist_init",
+        "persist_slots",
+        "route_instances",
+        "route_kept_emit",
+        "route_scroll_emit",
+        "route_split_emit",
+        "scroll_client",
+        "scroll_enabled",
+        "scroll_frames",
+        "scroll_kinds",
+        "scroll_mount",
+        "scroll_scope",
+        "scroll_selector",
+        "scroll_tree",
+        "settings_read",
+        "settings_shape",
+        "split_columns",
+        "split_modal",
+        "split_policy",
+        "split_property",
+        "split_site",
+        "split_stack",
+        "split_style",
+        "split_witness",
+        "stores_live",
+        "tab_emit",
+        "tab_guards",
+        "tab_install",
+        "tab_select",
+        "web_keep_emit",
+        "window_emit",
+        "window_enabled",
+        "window_hash"
+      ]
+    },
+    "settings_shape": {
+      "seed": 2876555540,
+      "per_entry": 1000000,
+      "refused": 654979
+    },
+    "vectors": 1275,
+    "digest": "8e9d295eda3686ccc6ec9ae700fb6b85e1b884adba797b8e9450e62f38118ad4",
+    "passed": 1294,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": 1275,
+    "refused": [
+      [
+        "instance_depths",
+        "if kept!=0",
+        "if kept==0"
+      ],
+      [
+        "fragment_link",
+        "if v!=0: return v\n\t\t\tlet l=web_history_save",
+        "if v==0: return v\n\t\t\tlet l=web_history_save"
+      ],
+      [
+        "fragment_link",
+        "if l!=0: return l\n\t\t\tif op!=30",
+        "if l==0: return l\n\t\t\tif op!=30"
+      ],
+      [
+        "persist_commit",
+        "persistSave();",
+        "persistSkip();"
+      ],
+      [
+        "persist_init",
+        "m[i]==m[0]",
+        "m[i]!=m[0]"
+      ],
+      [
+        "stores_live",
+        "top!=2",
+        "top!=1"
+      ],
+      [
+        "stores_live",
+        "id<=pc",
+        "id<pc"
+      ],
+      [
+        "stores_live",
+        "origin=2",
+        "origin=1"
+      ],
+      [
+        "route_instances",
+        "if x==92",
+        "if x==93"
+      ],
+      [
+        "route_instances",
+        "if ch==39",
+        "if ch==38"
+      ],
+      [
+        "tab_emit",
+        "getElementById",
+        "getElementByIx"
+      ],
+      [
+        "tab_install",
+        "!r._exactTabs",
+        "r._exactTabs"
+      ],
+      [
+        "fragment_href",
+        "web_wrap_fragment_href(source: data",
+        "web_wrap_fragment_href(source: b\"\""
+      ],
+      [
+        "keep_digest",
+        "exact-web-kept-v1",
+        "exact-web-kept-v2"
+      ],
+      [
+        "web_keep_emit",
+        "KEPT_ONE=262144",
+        "KEPT_ONE=262143"
+      ],
+      [
+        "keep_wire",
+        "if(success){row.value=answer.value;keptPersist",
+        "if(success){row.value=answer.value;lostPersist"
+      ],
+      [
+        "window_hash",
+        "b\"app:\"",
+        "b\"apq:\""
+      ],
+      [
+        "window_enabled",
+        "b\"_exact_reuse\"",
+        "b\"_exact_dead\""
+      ],
+      [
+        "window_emit",
+        "routeWinAcks=new Map()",
+        "routeWinAcks=new Set()"
+      ],
+      [
+        "route_split_emit",
+        "1099511628211",
+        "1099511628210"
+      ],
+      [
+        "route_kept_emit",
+        "keptVersion=0",
+        "keptVersion=1"
+      ],
+      [
+        "kept_wire",
+        "if m[0]==1: n=web_history_add(edit dst:, pos: n, s: b\"keptFinish",
+        "if m[0]==0: n=web_history_add(edit dst:, pos: n, s: b\"keptFinish"
+      ],
+      [
+        "persist_slots",
+        "m[2+m[i]]==1",
+        "m[2+m[i]]!=1"
+      ],
+      [
+        "persist_emit",
+        "persistHydrate(i,def)",
+        "persistHydrateX(i,def)"
+      ],
+      [
+        "settings_read",
+        "b\"exact:settings:\"",
+        "b\"other:settings:\""
+      ],
+      [
+        "fragment_link",
+        "if m[5+id*2]!=0",
+        "if m[5+id*2]==0"
+      ],
+      [
+        "keep_indices",
+        "m[at]!=1",
+        "m[at]==1"
+      ],
+      [
+        "tab_select",
+        "if (role&2)==0",
+        "if (role&2)!=0"
+      ],
+      [
+        "split_style",
+        "@container exact-split",
+        "@container exact-test"
+      ],
+      [
+        "tab_select",
+        "b\"tablist\"",
+        "b\"badlist\""
+      ],
+      [
+        "scroll_frames",
+        "m[p+6]==40",
+        "m[p+6]==41"
+      ],
+      [
+        "scroll_client",
+        "m[9]==0 and back",
+        "m[9]==0 or back"
+      ],
+      [
+        "split_site",
+        "if width!=0",
+        "if width==0"
+      ],
+      [
+        "scroll_selector",
+        "b\"[data-k^=n\"",
+        "b\"[data-k^=z\""
+      ],
+      [
+        "route_scroll_emit",
+        "routeScrollEpoch=0",
+        "routeScrollEpoch=1"
+      ]
+    ],
+    "kmutate": null
   },
   "rung3": {
     "commands": [
-      "git init -q",
-      "git add -f -- apps",
       "rustc --edition=2021 --crate-type=rlib --crate-name history_ffi -O -L native=$TMPDIR -l static=history $TMPDIR/history.rs -o $TMPDIR/libhistory_ffi.rlib",
+      "rustc --version",
       "cargo test --offline --locked --no-fail-fast -p exact-static-web",
       "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
       "bun oracle/batch.mjs publish",
@@ -37,45 +322,329 @@
       "cargo test --offline --locked -p exact-static-web --test routed_turn_differential -- --ignored --nocapture",
       "cargo test --offline --locked -p exact-static-web --test routed_turn_differential -- --ignored --nocapture"
     ],
+    "scope": "full",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
     "exact-static-web": {
       "exit": 101,
       "calls": {
-        "window_enabled": 58010,
-        "persist_has": 55968,
-        "tab_select": 8768,
-        "owns_modal_presentation": 409014,
-        "stores_live": 6109,
-        "pane": 1396921,
-        "route_scroll_emit": 5225,
-        "window_hash": 5228,
-        "persist_slots": 10802,
+        "literal_value": 196575,
+        "client": 49842,
+        "split_width": 5372581,
+        "owns_modal_presentation": 5249360,
+        "modal": 5241211,
+        "selected": 103379,
+        "window_enabled": 63944,
+        "persist_has": 58754,
+        "scalar_session": 23752,
+        "entry_frame": 37947,
+        "has_declaration": 8612,
+        "unwitnessed": 8623,
+        "tab_requests": 8766,
+        "back_or_select": 80301,
+        "tab_guards": 5551,
+        "tab_select": 5551,
+        "active": 35813,
+        "browser_default": 873638,
+        "kept_select": 10802,
+        "kept_ordinary": 10802,
+        "persist_slots": 10801,
         "persist_init": 19848,
-        "persist_commit": 10798,
-        "keep_wire": 21596,
+        "placeholder": 508608,
+        "push_placeholder_attr": 508554,
+        "persist_commit": 10797,
+        "keep_wire": 21594,
+        "append_cold_modal_attrs": 9308,
+        "eligible_request": 9119,
+        "eligible": 8550,
+        "stores_live": 6109,
+        "scroll_kinds": 13969,
+        "scroll_frames": 16053,
+        "scroll_enabled": 5048,
+        "pane": 1397257,
+        "scroll_svg": 5225,
+        "scroll_tree": 5225,
+        "private_pattern": 5227,
+        "route_scroll_emit": 5225,
+        "has_route_modal": 8177,
+        "scope_key": 5299,
+        "window_hash": 5228,
+        "kept_session": 5224,
+        "keeps": 16474,
         "window_emit": 5020,
+        "kept_depth": 12225,
         "instance_depths": 4785,
+        "instance_plan": 4785,
         "route_kept_emit": 4525,
+        "instance_edit": 20683,
+        "kept_wire": 4528,
         "fragment_link": 799,
         "tab_install": 6,
         "keep_indices": 6597,
         "tab_emit": 224,
+        "entry_depth": 6843,
+        "entries": 5419,
+        "selected_stack": 500,
+        "frame_paths": 2004,
+        "slot_frame": 2004,
+        "type_key": 1300,
         "keep_digest": 94,
         "code_replace": 150,
+        "dom_parent": 132,
+        "path_rules": 36,
+        "kept_note": 36,
         "fragment_href": 572,
         "web_keep_emit": 1,
         "persist_emit": 3,
-        "split_width": 7492,
+        "stack_root": 253,
+        "stack_root_query": 68,
+        "visit_key": 360,
         "owns_property": 3219,
-        "modal": 2175,
-        "placeholder": 99,
+        "split_policy": 41,
         "route_split_emit": 41,
+        "has_resizable": 41,
         "split_style": 69,
+        "cold_modal": 53,
+        "wire_mount": 325,
+        "cold_decl_split_info": 64,
+        "frame": 361,
         "scroll_selector": 4
       },
-      "passed": 1038,
-      "failed": 46,
+      "passed": 1037,
+      "failed": 47,
       "ignored": 250,
       "failures": [
+        "a_literal_popover_fits_its_byte_ceiling",
+        "accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation",
+        "app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases",
+        "changing_modes_refuse_incompatible_binding_shapes_by_name",
+        "cold_and_prunes_only_route_invariant_guards",
+        "cold_entries_match_full_publications_in_chromium",
+        "cold_entry_browser_subset",
+        "cold_scroll_publications",
+        "control_publication_matches_main_bytes",
+        "counter_closure_ratchet",
+        "covered_members_fixture_publishes",
+        "draft_is_emitted_before_publication",
+        "events_unchanged_pages_keep_all_main_artifacts",
+        "feed_closure_and_handwritten_bytes",
+        "inherited_rows_awaiting_live_pin_projection_are_named",
+        "long_list_fixture_writes_both_declarations_and_zero_extra_script_logic",
+        "mode_delivery_is_selected_by_computed_pins_across_region_arms",
+        "modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies",
+        "modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session",
+        "plain_lengths_match_the_complete_prior_publications",
+        "products_documents_are_snapshots_without_script",
+        "publish_route_requests",
+        "r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors",
+        "refused_reply_and_failure_settle_their_work",
+        "refused_turns_hostless_product",
+        "regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact",
+        "regressions::unwritten_child_lengths_keep_their_publications",
+        "release_publications_keep_every_byte",
+        "release_refuses_navigation_with_a_windowed_row_without_a_site",
+        "repairs::total_pin_publications",
+        "resident_publications_select_optional_paint_helpers",
+        "scalar_cold_counter_selects_its_fixed_helper",
+        "seeded_active_browser_steps",
+        "seeded_carrier_without_the_startup_script_refuses_the_routed_case",
+        "seeded_feed_hostless_forced_refresh",
+        "seeded_products_zero_ceiling",
+        "seeded_short_resource_recovery_leaves_the_reply_pending",
+        "seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check",
+        "seeded_text_geometry",
+        "snapshot_constant_data_preserves_delivery",
+        "source_shadow_edit_prepares_the_candidate_document_scheme",
+        "standalone_form_and_static_items_keep_their_script_bounds",
+        "static_long_list_emits_declarations_and_zero_script",
+        "static_mode_pins_fold_to_the_engines_css_without_release_script",
+        "viewport_bytes_and_seeded_growth",
+        "window::window_mode_script_bytes",
+        "words_beside_live_fixture_reports_resource_reason_and_keeps_bytes"
+      ],
+      "diagnostics": "oracle/exact-static-web.log.txt"
+    },
+    "back_hint": {
+      "navigation_back_is_an_inert_browser_history_hint": 95,
+      "focus_guide_keeps_the_native_hint_and_emits_no_web_bytes": 287,
+      "builtin_exact_content_builds_on_static_web_and_out_of_tree_input_names_path": 644
+    },
+    "exact-web-routes-check": {
+      "exit": 101,
+      "calls": {
+        "literal_value": 7869,
+        "back_or_select": 4954,
+        "client": 1908,
+        "split_width": 99785,
+        "scalar_session": 1654,
+        "owns_modal_presentation": 96909,
+        "modal": 97447,
+        "has_declaration": 116,
+        "unwitnessed": 141,
+        "tab_requests": 116,
+        "tab_guards": 105,
+        "tab_select": 105,
+        "selected": 4195,
+        "window_enabled": 2864,
+        "persist_has": 1456,
+        "active": 1208,
+        "browser_default": 16832,
+        "kept_select": 279,
+        "eligible_request": 511,
+        "kept_ordinary": 279,
+        "stores_live": 1054,
+        "scroll_kinds": 647,
+        "scroll_frames": 961,
+        "scroll_enabled": 278,
+        "pane": 10928,
+        "scroll_svg": 278,
+        "scroll_tree": 278,
+        "private_pattern": 278,
+        "route_scroll_emit": 278,
+        "scope_key": 278,
+        "window_hash": 278,
+        "kept_session": 278,
+        "persist_slots": 279,
+        "persist_init": 614,
+        "placeholder": 9655,
+        "push_placeholder_attr": 9608,
+        "keeps": 632,
+        "persist_commit": 279,
+        "keep_wire": 558,
+        "window_emit": 278,
+        "kept_depth": 340,
+        "instance_depths": 173,
+        "instance_plan": 173,
+        "route_kept_emit": 173,
+        "instance_edit": 736,
+        "kept_wire": 173,
+        "has_route_modal": 356,
+        "eligible": 326,
+        "path_rules": 60,
+        "kept_note": 60,
+        "keep_indices": 115,
+        "code_replace": 4,
+        "entry_frame": 1011,
+        "fragment_link": 24,
+        "fragment_href": 4,
+        "append_cold_modal_attrs": 414,
+        "stack_root": 493,
+        "stack_root_query": 105,
+        "selected_stack": 106,
+        "visit_key": 142,
+        "owns_property": 2876,
+        "split_style": 47,
+        "cold_modal": 36,
+        "entry_depth": 491,
+        "entries": 397,
+        "split_policy": 31,
+        "route_split_emit": 31,
+        "has_resizable": 31,
+        "keep_digest": 6,
+        "frame": 8,
+        "wire_mount": 8,
+        "tab_emit": 24,
+        "frame_paths": 80,
+        "slot_frame": 80,
+        "type_key": 80,
+        "dom_parent": 4
+      },
+      "passed": 86,
+      "failed": 5,
+      "ignored": 21,
+      "failures": [
+        "awaited::seeded_routes_awaited_stale_missing_and_wrong_reason",
+        "declared_split::declared_split_byte_record",
+        "keyboard::seeded_keyboard_hostless_comparison",
+        "routes_publication_awaits_named_lowering",
+        "tabs::routes_tabs_script_cost"
+      ],
+      "diagnostics": "oracle/exact-web-routes-check.log.txt"
+    },
+    "routed": [
+      {
+        "kind": "publish",
+        "batch": "13 0",
+        "log": "\nrunning 1 test\n26/26 routed-turn publications accepted\ntest routed_turn_batch ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 30.09s\n\n",
+        "calls": 450657
+      },
+      {
+        "kind": "journeys",
+        "batch": "13 648",
+        "log": "\nrunning 1 test\ntest routed_turn_batch ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.03s\n\n",
+        "calls": 0
+      }
+    ]
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "joined": {
+    "sources": [
+      "sanitize/vendor/contract/shared.lsrk",
+      "sanitize/vendor/contract/url.lsrk",
+      "embed/route_embed.lsrk",
+      "embed/windows.lsrk",
+      "sanitize/sanitize.lsrk",
+      "history/bytes.lsrk",
+      "history/route_fragments.lsrk",
+      "history/route_instance_plan.lsrk",
+      "history/route_instances.lsrk",
+      "history/route_kept.lsrk",
+      "history/route_kept_keys.lsrk",
+      "history/route_kept_paths.lsrk",
+      "history/route_kept_session.lsrk",
+      "history/route_kept_type.lsrk",
+      "history/route_moves.lsrk",
+      "history/route_scroll.lsrk",
+      "history/route_scroll_facts.lsrk",
+      "history/route_scroll_tree.lsrk",
+      "history/route_split.lsrk",
+      "history/route_split_cold.lsrk",
+      "history/route_split_policy.lsrk",
+      "history/route_window.lsrk",
+      "history/settings_shape.lsrk",
+      "history/tab_keys.lsrk",
+      "history/web_keep.lsrk",
+      "history/web_persist.lsrk",
+      "history/web_settings.lsrk"
+    ],
+    "sha256": {
+      "ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
+      "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "routing_bytes.lsrk": "8018b849d62cad7b63bbd1c1b0e6d65f6e087cd98c263a0c966456ab8f1b5e92",
+      "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "types.lsrk": "c82d3a0e6779e812da2435a622b517ecb7e20b72a37228e659cbd14056fe8f6a",
+      "webjoined.lsrk": "cb558a573bb7306a452d6fe6c11cdf576ab7ab6e9a4809878fb2435b976a620e"
+    },
+    "native64": {
+      "approved": 3217,
+      "residual": 2001
+    },
+    "wasm32": {
+      "approved": 3217,
+      "residual": 2001
+    },
+    "public_functions": {
+      "embed": 10,
+      "sanitize": 16,
+      "history": 52
+    },
+    "embed": {
+      "calls": 189,
+      "bytes": 419865
+    }
+  },
+  "control": "stock.json",
+  "comparison": {
+    "exact-static-web": {
+      "stock_only": [],
+      "linked_only": [
+        "source_shadow_edit_prepares_the_candidate_document_scheme"
+      ],
+      "both": [
         "a_literal_popover_fits_its_byte_ceiling",
         "accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation",
         "app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases",
@@ -123,62 +692,45 @@
         "window::window_mode_script_bytes",
         "words_beside_live_fixture_reports_resource_reason_and_keeps_bytes"
       ],
-      "diagnostics": "oracle/exact-static-web.log.txt"
+      "stock": [
+        1038,
+        46,
+        250
+      ],
+      "linked": [
+        1037,
+        47,
+        250
+      ],
+      "calls": 20140893
     },
     "exact-web-routes-check": {
-      "exit": 101,
-      "calls": {
-        "window_enabled": 2241,
-        "persist_has": 1112,
-        "tab_select": 116,
-        "stores_live": 1054,
-        "pane": 10928,
-        "route_scroll_emit": 278,
-        "window_hash": 278,
-        "persist_slots": 279,
-        "persist_init": 614,
-        "persist_commit": 279,
-        "keep_wire": 558,
-        "window_emit": 278,
-        "instance_depths": 173,
-        "route_kept_emit": 173,
-        "owns_modal_presentation": 6095,
-        "keep_indices": 115,
-        "code_replace": 4,
-        "fragment_link": 24,
-        "fragment_href": 4,
-        "keep_digest": 6,
-        "split_width": 3508,
-        "owns_property": 2876,
-        "modal": 1768,
-        "placeholder": 78,
-        "split_style": 47,
-        "route_split_emit": 31,
-        "tab_emit": 24
-      },
-      "passed": 86,
-      "failed": 5,
-      "ignored": 21,
-      "failures": [
+      "stock_only": [],
+      "linked_only": [],
+      "both": [
         "awaited::seeded_routes_awaited_stale_missing_and_wrong_reason",
         "declared_split::declared_split_byte_record",
         "keyboard::seeded_keyboard_hostless_comparison",
         "routes_publication_awaits_named_lowering",
         "tabs::routes_tabs_script_cost"
       ],
-      "diagnostics": "oracle/exact-web-routes-check.log.txt"
-    },
-    "routed": [
-      {
-        "batch": "13 0",
-        "log": "\nrunning 1 test\n26/26 routed-turn publications accepted\ntest routed_turn_batch ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.80s\n\n"
-      },
-      {
-        "batch": "13 648",
-        "log": "\nrunning 1 test\ntest routed_turn_batch ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.57s\n\n"
-      }
-    ]
+      "stock": [
+        86,
+        5,
+        21
+      ],
+      "linked": [
+        86,
+        5,
+        21
+      ],
+      "calls": 385668
+    }
   },
-  "failure": "linked tests failed: ['exact-static-web', 'exact-web-routes-check']",
-  "source_commit": "3749a8c90"
+  "failed_stages": {
+    "audit": "unresolved mutations in route_kept_type, route_kept_paths",
+    "stock": "stock test failures in stock.json",
+    "linked": "linked tests failed: ['exact-static-web', 'exact-web-routes-check']"
+  },
+  "failure": "failed stages: audit, stock, linked"
 }
