@@ -164,3 +164,14 @@ pub fn test_web_transaction_sends() -> bool:
 	if web_transaction_route_mutations(sends: sends.as_slice(),names: names.as_slice(),edit mutations: mutations.as_mut_slice(),edit fetches: fetches.as_mut_slice(),edit pairs: pairs.as_mut_slice(),edit pending: pending.as_mut_slice())!=2: return false
 	if pending[0]!=1 or pending[1]!=0 or pairs[1]!=3 or pairs[0]!=1 or fetches[1]!=0 or fetches[0]!=1: return false
 	return web_transaction_route_mutations(sends: sends.as_slice(),names: names.as_slice(),edit mutations: mutations.as_mut_slice(),edit fetches: fetches.as_mut_slice(),edit pairs: pairs.as_mut_slice(),edit pending: pending.as_mut_slice())==0
+
+pub fn test_web_transaction_pure_constants() -> bool:
+	facets fuel
+	var ops: FixedArray[u64,2]=fixed_new()
+	for i in 9..<12:
+		ops[0]=as_u64(i)
+		if web_transaction_expr_pure_static(ops: ops.as_slice(),constant: true,local_item: true,selected: false,has_router: false,router: 0)!=0: return false
+		if web_transaction_expr_pure_static(ops: ops.as_slice(),constant: false,local_item: true,selected: false,has_router: false,router: 0)!=1: return false
+	ops[0]=47
+	if web_transaction_expr_pure_static(ops: ops.as_slice(),constant: false,local_item: false,selected: false,has_router: false,router: 0)!=0: return false
+	return web_transaction_expr_pure_static(ops: ops.as_slice(),constant: true,local_item: false,selected: false,has_router: false,router: 0)==1

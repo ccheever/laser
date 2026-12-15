@@ -10,3 +10,11 @@ pub record WebActivationKeyExtra:
 ```
 
 Use one 32-byte span handle for constant_derives_digest. Use the same lifetime as WebActivationInput. Do not change the frozen fields.
+
+The staging script puts the events hook diagnostic in event_hooks.lsrk.
+The combined build should resolve web_events_hook_error from events and
+web_regions_chunk, web_regions_sri and web_regions_pairs from regions.
+All other transaction production files join in lexical order. The adapter
+uses plan opcodes and stdlib values at the pin. Please expose the active
+walker in batch order with zero-filled absent operands. The mutation
+closure hands back the next batch in discovery order.

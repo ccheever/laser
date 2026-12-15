@@ -98,11 +98,17 @@ def suite(label,opts,env):
     print(label,result,flush=True)
     return result
 
-def integrated(fast=False):
+def checks():
     env=install()
     web=['-p','exact-static-web']
-    if fast:
-        return [suite('transaction',web+['--lib','--test','tx_split_adoption','--','tx_','activation_cache','region_tx'],env)]
-    return [suite('routes',['-p','exact-web-routes-check'],env),suite('whole',web,env)]
+    # Record the two assigned suites separately even if other suites fail.
+    for label,opts in [
+        ('assigned',web+['--lib','--test','tx_split_adoption','--','tx_','activation_cache','region_tx']),
+        ('bake',['-p','exact-web-bake']),
+        ('routes',['-p','exact-web-routes-check']),
+        ('whole',web)
+    ]:
+        yield label,suite(label,opts,env)
 if __name__=='__main__':
-    sys.exit(any(row['code'] for row in integrated('fast' in sys.argv)))
+    results=list(checks())
+    sys.exit(any(row['code'] for _,row in results))

@@ -1,5 +1,5 @@
 from pathlib import Path
-import patch, writers, guards
+import patch, writers, guards, csv, hashlib
 import os, platform, re, subprocess, json, sys, shutil, shlex
 
 env=os.environ
@@ -28,7 +28,7 @@ def oracle():
         text=(src/(name+'.rs')).read_text()
         for item in items: parts.append(re.search('(?ms)^'+item+r'\b.*?^}',text)[0])
     patch.harvest(src,work,parts)
-    if mode not in ('dev','bench'):parts.append(writers.harvest(src,work))
+    if mode!='bench':parts.append(writers.harvest(src,work))
     (work/'ref.rs').write_text('\n'.join(parts))
     cases=['','/*tx.region.boot*/','<script>(()=>{/*tx.region.boot*/','<script>(()=>{/*tx.region.boot*/})();</script>','<script>(()=>{const regionViews=new Map(})();</script>', 'let nav={};if(start.router','let nav=routeShape({});if(start.router','let nav=routeShape({});if(start.routerlet nav=', 'let nav=;if(start.router','let nav={;if(start.router','let nav=routeShape({});if(start.router','const scopeKey=', 'const scopeKey=;', 'xconst scopeKey="abc";y', '<script>(()=>{x})();</script><script>(()=>{y})();</script>','<script>(()=>{})();</script><script>(()=>{zz})();</script>','<script>(()=>{})();</script>','<script>(()=>{<script>(()=>{/*tx.region.boot*/})();</script>','const regionViews=new Map(','<script>(()=>{const regionViews=new Map(']
     for file in ['tx_opt_tests','tx_lazy','region_tx','tx_patch']:
@@ -37,8 +37,8 @@ def oracle():
     stage['fixture_count']=len(cases)
     (work/'fixtures.rs').write_text('vec!['+','.join('b'+json.dumps(s)+'.to_vec()' for s in cases)+']')
     args=[]
-    if mode not in ('dev','bench'):
-        logs=Path(env['TX_LOG']).read_text() if mode=='trial' else run('cargo','build','--release','--locked','--offline','--manifest-path',rust/'Cargo.toml','-p','exact-static-web','--message-format=json')
+    if mode!='bench':
+        logs=run('cargo','build','--release','--locked','--offline','--manifest-path',rust/'Cargo.toml','-p','exact-static-web','--message-format=json')
         dirs=set()
         libraries={}
         for line in logs.splitlines():
@@ -49,27 +49,29 @@ def oracle():
                     name=row['target']['name']
                     if name in ('exact_static_web','sha2','base64','serde_json') and row['profile']['opt_level']=='3':
                         libraries[name]=f
-        for d in sorted(dirs):args+=['-L',d]
+        assert set(libraries)=={'exact_static_web','sha2','base64','serde_json'}
+        for d in sorted(dirs):args+=['-L',str(d)]
         for name,f in libraries.items():args+=['--extern',name+'='+f]
         args+=['--cfg','linked']
-    run('rustc','--edition=2021','-Cpanic=abort','-O','oracle/harvest.rs','-L',work,'-lstatic=transaction',*args,'-o',work/'oracle',env=dict(env,RUNTIME=str(work/'runtime.in'),PATCH=str(work/"patch.in"),REFERENCE=str(work/'ref.rs'),BINDINGS=str(work/'transaction.rs'),FIXTURES=str(work/'fixtures.rs')))
+    (work/'link.args').write_text(''.join(s+'\n' for s in args))
+    run('rustc','--edition=2021','-Cpanic=abort','-O','oracle/harvest.rs','-L',work,'-lstatic=transaction','@'+str(work/'link.args'),'-o',work/'oracle',env=dict(env,RUNTIME=str(work/'runtime.in'),PATCH=str(work/"patch.in"),REFERENCE=str(work/'ref.rs'),BINDINGS=str(work/'transaction.rs'),FIXTURES=str(work/'fixtures.rs')))
     if mode=='bench':
         samples=run(work/'oracle','bench')
         print(samples)
         Path('baseline.txt').write_text(samples)
         sys.exit()
-    if mode!='dev':
-        records=run(work/'oracle','writers')
-        if mode in ('trial','harvest'):Path('oracle/writers.jsonl').write_text(records)
-        assert records==Path('oracle/writers.jsonl').read_text()
+    records=run(work/'oracle','writers')
+    if mode=='harvest':Path('oracle/writers.jsonl').write_text(records)
+    assert records==Path('oracle/writers.jsonl').read_text()
+    stage['writer_records']=len(records.splitlines())
     patches=run(work/'oracle','patch')
-    if mode in ('dev','harvest'):Path('oracle/patch.tsv').write_text(patches)
+    if mode=='harvest':Path('oracle/patch.tsv').write_text(patches)
     assert patches==Path('oracle/patch.tsv').read_text()
     vectors=run(work/'oracle','vectors')
-    if mode in ('dev','harvest'): Path('oracle/vectors.tsv').write_text(vectors)
+    if mode=='harvest': Path('oracle/vectors.tsv').write_text(vectors)
     assert vectors==Path('oracle/vectors.tsv').read_text()
 
-def replay():
+def replay(arm=mode):
     rows=Path('oracle/vectors.tsv').read_text().splitlines()
     tests=list(patch.tests())
     tests.extend(guards.gates())
@@ -89,7 +91,7 @@ def replay():
         tests.append('\treturn true')
     p=work/'replay.lsrk'
     p.write_text(source+'\n'+'\n'.join(tests)+'\n')
-    if mode in ('probe','wasm'):
+    if arm in ('probe','wasm'):
         program=p.read_text()
         names=re.findall(r'^pub fn (test_web_transaction_\w+)\(',program,re.M)
         assert len(names)==len(rows)+checks
@@ -102,13 +104,14 @@ def replay():
                 program+='\tif not '+name.replace('test_web_transaction_', 'web_transaction_case_')+'(): return '+str(i+1)+'\n'
             program+='\treturn 0\n'
         p.write_text(program+entry+'\treturn 0\n')
-        if mode=='probe':
+        if arm=='probe':
             run(laser,'build',p,'--lean','--release','--static-lib',work/'libprobe.a')
             run('cc','-ffp-contract=off','oracle/runner.c',work/'libprobe.a','-lm','-o',work/'probe')
             print(run(work/'probe'))
         else:
             run(laser,'build',p,'--lean','--release','--target=wasm32','--wasm-ld-arg','-zstack-size=2097152','-o',work/'probe.wasm')
             print(run('node','oracle/run.mjs',work/'probe.wasm'))
+        stage[arm+'_tests']=len(names)
         return
     result=json.loads(run(laser,'test',p,'--pilot-fuel','200000000','--json'))
     print(result)
@@ -149,11 +152,39 @@ for target,flags in [('native64',['--emit-abi',work,'--static-lib',work/'libtran
     a,t=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
     stage[target]=dict(approved=a,residual=t-a)
 if mode=='build':sys.exit()
+if mode not in ('bench','harvest','check','differential'):sys.exit('unknown mode')
+data['production_sha256']=hashlib.sha256(source.encode()).hexdigest()
 stage=data['rung2']=dict(commands=[])
 oracle()
 replay()
 stage['generated_comparisons']=int(run(work/'oracle','fuzz'))
-data['rung3']=dict(commands=[],tests=0)
-if mode=='trial':sys.exit()
-data['mode']=mode
-Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')
+if mode=='harvest':sys.exit()
+replay('probe')
+replay('wasm')
+
+def save():
+    Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')
+
+save()
+if mode=='differential':sys.exit()
+stage['commands'].append('oracle/mutations.sh')
+log=work/'seeds.log'
+with log.open('w') as out:
+    result=subprocess.run(['oracle/mutations.sh'],stdout=out,stderr=subprocess.STDOUT)
+print(log.read_text(),flush=True)
+faults={}
+for p in sorted((work/'mutations').glob('*.tsv')):
+    with p.open() as f: rows=list(csv.DictReader(f,delimiter='\t',quoting=csv.QUOTE_NONE))
+    faults[p.stem]=dict(seeded=len(rows),refused=sum(r['result']=='refused' for r in rows),
+                       sites=[int(r['line']) for r in rows])
+stage.update(mutation_seed=1,mutation_max_per_file=4,mutations=faults,mutation_exit=result.returncode)
+failed=result.returncode!=0 or any(r['seeded']!=r['refused'] for r in faults.values())
+save()
+from adapter import stage as bridge
+stage=data['rung3']=dict(commands=['python3 -B oracle/adapter/stage.py'],suites={})
+for name,report in bridge.checks():
+    stage['commands'].append(report['command'])
+    stage['suites'][name]=report
+    failed=failed or report['code']!=0 or report['passed']==0
+    save()
+sys.exit(int(failed))
