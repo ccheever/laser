@@ -18,6 +18,16 @@ design selection, remapping, code error attachment, icon redaction
 and PlanError display. README.md identifies the adapter and
 type boundaries. No test files are assigned to this lane.
 
+## Standalone audit
+
+1. The check used the compiler identified by K_PIN and rustc --version. No silent finding or f32 arithmetic applied. Pinned Rust regenerated the same Unicode debug table across 1,112,064 scalar values.
+2. The archived checkout runs with externally supplied paths, fresh build caches and no lane variables. Cargo emits the rlib paths. The driver writes a fresh scratch report. The host here is macOS arm64. Linux x86-64 is unverified.
+3. The archived build with RUST_TREE unset builds both native joins and the predicate Wasm module. Shared generated K supplies the row layouts and readers.
+4. The scratch adapter calls K at runtime for the claimed bodies. The owner lookup now calls plan_owner_region. Rust still supplies codec images and publication.
+5. The two source rows use wc -l. No test rows belong here. The parent table still duplicates both with an extra line apiece. NOTES.md requests deletion by the lead.
+6. Checked lengths, u64 edit indices and explicit K refusals preserve the observed Rust panic and interning order. Both builds run 12 caught-panic cases.
+7. All ten implementation files were sampled. The final 400 faults produced 395 refusals and five equivalent survivors, with no timeouts. See oracle/mutations and mutation-survivors.tsv.
+
 ## Checks
 
 Run ./check.sh in examples/exact3/plan/semantics. The harness uses
@@ -25,28 +35,43 @@ unmodified Rust tests, a scratch adapter and offline locked Cargo.
 See evidence.json for commands, exits and digests.
 
 - Stock and adapter each passed 164 exact-plan tests with 3 ignored
-  and 28 exact-plan-analysis tests with none ignored. Another
-  75 lines of output agreed. Native K matched the Rust refusal on
-  the 20,000-definition chain.
-- Each of optimized native, forced ASan/UBSan and Pilot passed 435
-  checks. The breakdown is 84 paths, 66 source and CSS cases, 45
-  diagnostics, 10 edit and surface checks, 56 semantic validations
-  and 174 component checks. Of these, 431 compare Rust answers and
-  4 exercise private K behavior. All 40 manual mutations failed.
-- Lean approved 95 sites with 47 residuals in the predicate module
-  and 2,341 with 637 residuals in the joined test library. The modules
-  overlap. The residuals retain runtime checks.
-- ./check.sh build passed with an absent RUST_TREE. Standalone and
-  imported native layouts built. The record audit qualified 48 flat
-  records and imported 37 in the test consumer. The Wasm predicate
-  module passed 480 Node comparisons.
-- Separately, kmutate sampled 40 of 262 possible component faults.
-  The final run refused 38 with zero timeouts and exited 1 for the
-  two equivalent changes in mutation-survivors.tsv. See README.md for
-  the command and oracle/component-mutations.tsv for each result.
-  The full check validates the receipt and the committed vectors.
-- npm run check passed the caps checks, all 22 regression cases,
-  issue formatting and all 1,429 references across 271 LLP documents.
+  and 28 exact-plan-analysis tests with none ignored. Another 78
+  lines agreed. The extra runtime replays compare the complete output
+  from the sources, validation and edit drivers. Native K matched
+  Rust on a 20,000-definition chain.
+- The K suites comprise 85 paths, 68 source and CSS cases, 47
+  diagnostics, 18 edits and lookups, 225 validation and query tests,
+  and 174 component cases. Of these 617 checks, 597 compare Rust
+  answers and 20 exercise private guards. The Wasm predicate subset
+  has 480 Node comparisons.
+- Of 400 sampled mutations, kmutate exited 1 for components, base
+  and edits. The survivors are two redundant component traversals,
+  two early checks backed by the generated zero-row behavior and
+  one index guard backed by the checked replace. The other seven
+  samples all exited 0. The full check verifies every receipt.
+- The ten production K files total 1,271 lines. The 1,330 adapter
+  lines include the Rust probes and K test entry points. The oracle
+  also has 956 Rust lines, 417 Python lines, 28 Wasm runner lines,
+  279 handwritten guard lines, 22 private state lines, 84 layout
+  lines and 6 compressed test sources. The shell launcher has 11 lines.
+
+## Standalone audit failure history
+
+    [LSR1005] cannot consume outer moved value inside a loop body
+    kmutate: the command does not pass on the unchanged copy (exit 1 after 0 s)
+    range end index 4294967295 out of range for slice of length 16
+    AssertionError in mutation_receipt
+
+Moving arena construction back into a per-query helper fixed the
+loop and allowed the unchanged copy to run. The malformed next
+expression from format.rs panics if passed directly to Rust semantic
+validation. That case now goes through the original decode rejection
+and a separate K invalid-span probe. The first check running during
+the receipt migration loaded the old one-file verifier and saw the
+new multi-file survivor list. The archive uses one committed version
+of the verifier, vectors and list. An exploratory scratch driver
+also used the wrong current directory for ./sources. Rebinding it
+to the existing scratch build passed all three replay comparisons.
 
 ## Compiler update and failure history
 
