@@ -258,3 +258,29 @@ K agreed on every validation, count and build total in the 73-line trace.
 Both ended with 64 entries and 69 builds. Revisiting 3 before inserting 1
 left 3 eligible for eviction. This checks storage growth, compaction and
 FIFO order across calls in the native adapter.
+
+## Compiler change during verification
+
+Compiler update 2 changed the lane pin from dc92ac9b to 378c10b8 during
+the first expanded run. The command stopped before writing evidence.
+
+```
+  File "/home/ccheever/k-port/lanes/js-intl/laser/examples/exact3/js/intl/oracle/run.py", line 232, in <module>
+    assert evidence['compiler_pin']==(pins/'compiler-pin').read_text().strip()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+```
+
+All results from that invocation are excluded. The runner now records
+rustc and the compiler executable SHA-256, and checks that hash as well
+as the lane pin at the end. The variable-needle reproducer in BLOCKERS.md
+passed 1/1 on the new compiler. Provider comparisons continue to use the
+explicit bounded views. All generated eq_at needles are literals.
+Record imports still cannot remove this join because private cursor
+records pass through helper calls.
+
+The [current compiler benchmark](oracle/bench-378c10b8.txt) uses Rust
+1.100.1. For percent2_20000, median K time was 5.789 ms (5.508–6.072),
+Rust 3.544 ms (3.231–3.755) and Rust control 3.399 ms (3.305–3.491).
+K took longer in all nine pairs. Peak process RSS was 2,476 KiB.
+The earlier measurements are retained as historical results only.
