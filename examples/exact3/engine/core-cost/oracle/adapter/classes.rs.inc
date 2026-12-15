@@ -62,3 +62,17 @@ pub(crate) fn difference(a: &[String], b: &[String]) -> Option<usize> {
     let i = crate::k::cc_difference(&x, &l, &y, &r).unwrap();
     (i != u32::MAX).then_some(i as usize)
 }
+fn origins(t:&Tables)->Vec<f32>{
+    let n=t.items.len();
+    let mut items=Vec::with_capacity(n*3);
+    let mut xy=Vec::with_capacity(n*2);
+    let mut children=vec![];
+    for item in &t.items {
+        items.extend([item.node.node,u32::try_from(children.len()).unwrap(),item.children.len().try_into().unwrap()]);
+        children.extend_from_slice(&item.children);
+        xy.extend([item.node.x,item.node.y]);
+    }
+    let mut dst=vec![0.;n*2];
+    assert!(crate::k::cc_origins(&t.roots,&items,&children,&xy,&mut vec![0;4*n],&mut vec![0;n],&mut dst).unwrap());
+    dst
+}

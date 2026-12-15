@@ -10,7 +10,7 @@ engine/core-cost/examples/launch_core.rs,10,example,adapter,2,launch.lsrk,Binds 
 engine/core-cost/examples/notes_core.rs,60,example,complete,2,examples.lsrk lib.lsrk option.lsrk vendor/cost/text.lsrk,K parses optional row count and drives work delivery and all revisions. Host binds const type and executes K requests
 engine/core-cost/examples/rows_core.rs,41,example,complete,2,examples.lsrk lib.lsrk,K selects Rows product and first acknowledgement. Host binds const type and executes K requests
 engine/core-cost/src/calibrate.rs,303,src,partial,1,calibrate.lsrk,Host driver and macOS readings
-engine/core-cost/src/classes.rs,239,src,partial,1,classes.lsrk grid.lsrk compare.lsrk,Host side projection and hits
+engine/core-cost/src/classes.rs,239,src,partial,1,classes.lsrk grid.lsrk compare.lsrk,K also computes absolute control origins. Host projects sides and calls Snapshot hit
 engine/core-cost/src/classes/grid.rs,21,src,complete,2,grid.lsrk,166 Rust inputs
 engine/core-cost/src/drive.rs,1008,src,partial,2,drive.lsrk rows.lsrk phases.lsrk accounting.lsrk compare.lsrk,Host effects and sample assembly
 engine/core-cost/src/judge.rs,321,src,complete,2,judge.lsrk rows.lsrk phases.lsrk verdict.lsrk,K requests reading callbacks and renders errors. Host prints typed Debug values

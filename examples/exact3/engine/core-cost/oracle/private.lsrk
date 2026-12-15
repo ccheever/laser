@@ -134,7 +134,18 @@ pub fn test_cc_scene() -> bool:
 	let n=cc_renumber(s: b"node: 9 outlet: 4 header: 0 scroll: 33 node: x", edit map: map.as_mut_slice(), edit dst: dst.as_mut_slice())
 	let want=b"node: 2 outlet: 1 header: 0 scroll: 4294967295 node: x"
 	if n!=want.len or not dst.as_slice().eq_at(0, want): return false
+	var xy: FixedArray[f32, 6]=fixed_new()
+	var origins: FixedArray[f32, 6]=fixed_new()
+	var pending: FixedArray[u64, 2]=fixed_new()
+	xy[2]=1.25
+	xy[3]=3.0
+	xy[1]=0.5
+	xy[4]=0.75
+	if not cc_origins(roots: roots.as_slice(), items: items.as_slice(), children: kids.as_slice(), xy: xy.as_slice(), edit index: index.as_mut_slice(), edit stack: pending.as_mut_slice(), edit dst: origins.as_mut_slice()): return false
+	if origins[1]!=3.5 or origins[4]!=2.0 or origins[2]!=1.25: return false
+	if cc_origins(roots: roots.as_slice(), items: items.as_slice(), children: kids.as_slice(), xy: xy.as_slice().take(5), edit index: index.as_mut_slice(), edit stack: pending.as_mut_slice(), edit dst: origins.as_mut_slice()): return false
 	kids[1]=6
+	if cc_origins(roots: roots.as_slice(), items: items.as_slice(), children: kids.as_slice(), xy: xy.as_slice(), edit index: index.as_mut_slice(), edit stack: pending.as_mut_slice(), edit dst: origins.as_mut_slice()): return false
 	if cc_preorder(roots: roots.as_slice(), items: items.as_slice(), children: kids.as_slice(), used: 3, edit history: seen.as_mut_slice(), edit map: map.as_mut_slice(), edit index: index.as_mut_slice(), edit stack: stack.as_mut_slice(), edit order: order.as_mut_slice())!=0xffffffffffffffff: return false
 	var a: FixedArray[f32, 3]=fixed_new()
 	var b: FixedArray[f32, 3]=fixed_new()
