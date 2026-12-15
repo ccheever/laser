@@ -105,19 +105,35 @@ def stamp(path):
     return metadata.st_ino, metadata.st_mtime_ns, metadata.st_ctime_ns
 
 
-def term_report(path, previous, laser):
-    """Term writes under the Cargo target. Reject prior or mismatched runs."""
+def target_report(path, previous, laser, group):
+    """Report emitted directly under the Cargo target by this invocation."""
     if not path.is_file() or stamp(path) == previous:
         return None
     report = json.loads(path.read_text())
-    source = path.with_name('term.lsrk')
+    source = path.with_name(group.name+'.lsrk')
     if not source.is_file() or not all(report.get(k) for k in ('rung1', 'rung2', 'rung3')):
         return None
-    if report['rung1'].get('sha256') != hashlib.sha256(source.read_bytes()).hexdigest():
+    if group.name == 'term':
+        digest = report['rung1'].get('sha256')
+    else:
+        assert group.name == 'transforms'
+        digest = report.get('joined_sha256')
+        for key, file in [('vectors_sha256', group/'oracle/vectors.tsv'),
+                          ('types_sha256', group.parent/'types.lsrk')]:
+            if report.get(key) != hashlib.sha256(file.read_bytes()).hexdigest():
+                return None
+    if digest != hashlib.sha256(source.read_bytes()).hexdigest():
         return None
     if report.get('compiler_sha256') != hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest():
         return None
     return report
+
+
+def stage_groups(work):
+    stage=work/'stage/contract/lower'
+    shutil.copytree(src,stage,ignore=shutil.ignore_patterns('__pycache__'))
+    shutil.copytree(src.parents[1]/'base/snapshot',stage.parents[1]/'base/snapshot')
+    return stage
 
 
 def check(run,work,laser):
@@ -126,8 +142,8 @@ def check(run,work,laser):
     source,paths=assemble()
     # Each writer owns their evidence. Stage an immutable input snapshot
     # and require fresh output in the working copy of every group.
-    stage=work/'groups'
-    shutil.copytree(src,stage,ignore=shutil.ignore_patterns('__pycache__'))
+    stage=stage_groups(work)
+    outputs={'term':'lower_term/evidence.json','transforms':'transforms/final/evidence.json'}
     for original in groups():
         folder=stage/original.name
         if folder.name=='foundation':
@@ -138,8 +154,8 @@ def check(run,work,laser):
             continue
         evidence=folder/'evidence.json'
         evidence.unlink(missing_ok=True)
-        if folder.name=='term':
-            output=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'lower_term/evidence.json'
+        if folder.name in outputs:
+            output=Path(os.environ['CARGO_TARGET_DIR']).resolve()/outputs[folder.name]
             previous=stamp(output)
         print('Checking',folder.name,flush=True)
         cmd=['bash','check.sh']
@@ -148,8 +164,8 @@ def check(run,work,laser):
         p=run(*cmd, cwd=folder, log='group_'+folder.name,success=False)
         results[folder.name]=dict(command=folder.name+'/check.sh',status=p.returncode)
         if not p.returncode:
-            if folder.name=='term':
-                report=term_report(output,previous,laser)
+            if folder.name in outputs:
+                report=target_report(output,previous,laser,folder)
             else:
                 report=json.loads(evidence.read_text()) if evidence.is_file() else None
             if report:

@@ -364,3 +364,51 @@ the lead. The base adoption notes require 006 JSON with 006 radix.
 The root join will supply the 006 versions once. Keep the same manifest
 and record layout. The audit prints the snapshot for all copies and
 fails on any unpublished edit.
+
+## Coordinator merge f871cbfb9
+
+### Collections, params and sources
+
+The root ledger contains just the four foundation rows. R6 is
+resolved for all seven collections paths, all five params paths
+and all eight sources paths. The combined projection uses the
+group ledger and normalizes to the assignment line convention.
+origin/work.rs retains its src kind and is eligible for replay
+because origin.rs guards the module with `#[cfg(test)]`. The
+inventory now checks both the gate and the presence of tests.
+
+The 193-input assembly includes exactly one instance of num/records,
+decimal, writer, lib, digits, text, utf8 and js. The seven missing
+numeric functions from the older join are supplied. Keep the current
+base.txt files. Plan aliases and resolved paths are already deduplicated.
+The additional work words, origin failure byte, span and pointer planes
+and component request lifetimes fit the current types. Keep each loan
+alive for its source generation. Checked pre-expansion spans, the design
+fold and per-column kernel calls are still producer dependencies.
+
+### Sources
+
+Keep the 33 host entry probes and private scratch evidence. The 006
+audit still finds three files at 005 under sources/vendor/base. The
+request above stands for json, pull and number. No layout changes.
+
+### Sites
+
+Keep u64 totals and u32 handles. Use the complete Plan byte store for
+selection offsets. Preserve the three literal request codes. R6 uses
+the group's three coverage records once. No shared change.
+
+### Transforms
+
+R6 uses all five group paths exactly once. Keep the four-word native
+cursor scoped to the binding, the swipe frame stack scoped to one walk
+and the selected style handles scoped to the syntax generation.
+The root stages the base snapshots for your verifier and now reads
+transforms/final/evidence.json under CARGO_TARGET_DIR.
+
+The current join hash begins 0c4db13f8b64 and the vector hash begins
+e2fd1f24b789, versus 450072ee8d46 and a4a675cc05c5 in the group
+report. Types match. Please rerun the full check and commit the
+report on the 616-vector revision with any fixes. The 601-vector
+checkpoint is useful historical evidence. Keeping the group open
+until the updated build and integration are confirmed.
