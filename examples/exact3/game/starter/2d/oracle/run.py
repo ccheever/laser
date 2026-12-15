@@ -41,7 +41,7 @@ def overlay():
     if game.exists(): shutil.rmtree(game)
     for item in tree.iterdir():
         dest=game.parent/item.name
-        if item.name in ['gpu','android','apple','rust-toolchain','rust-toolchain.toml'] and not dest.exists():
+        if item.name in ['gpu','android','apple','rust-toolchain','rust-toolchain.toml','package.json'] and not dest.exists():
             dest.symlink_to(item)
     shutil.copytree(tree/'game', game,symlinks=True,ignore=shutil.ignore_patterns('target','.git'))
     # A copy preserves the old time. Force Cargo to discard a prior harness
