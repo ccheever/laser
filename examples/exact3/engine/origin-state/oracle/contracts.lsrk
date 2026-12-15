@@ -417,10 +417,12 @@ fn os_contract_failures(edit h:Arena[u32]) -> u32:
 	if h[entry]!=1 or h[h[entry+1]]!=0: return 2
 	h[a]=7
 	h[OS_SERVED]=1
+	h[OS_UNFENCED]=1
 	h[OS_ASK]=1
 	h[owed]=0
 	let _=os_answer(edit h:,answer:a,current:true)
 	if h[OS_ASK]!=1 or h[owed]!=2 or h[OS_RETAKE]!=1: return 3
+	h[OS_UNFENCED]=0
 	h[a]=8
 	h[owed]=0
 	let _=os_answer(edit h:,answer:a,current:true)
@@ -536,6 +538,7 @@ fn os_contract_publication(edit h:Arena[u32]) -> u32:
 	if h[OS_LATCH]!=1: return 3
 	let retry=os_begin(edit h:)
 	let _=os_publish(edit h:,offered:retry,stood:true,mark:false)
+	if h[OS_FIRST]!=1 or h[OS_PHASE]!=0: return 10
 	if h[OS_LATCH]!=1: return 4
 	let _=os_publish(edit h:,offered:0,stood:true,mark:true)
 	if h[OS_LATCH]!=0: return 5
