@@ -41,11 +41,12 @@ def compare(work, tree):
     for key in ['theme','alias','normalize']:
         data[key] = int(data[key])
         assert data[key] >= 1_000_000
-    data['source_sha256'] = hashlib.sha256((work/'collections.lsrk').read_bytes()).hexdigest()
+    data['source_sha256'] = hashlib.sha256((work/'joined.lsrk').read_bytes()).hexdigest()
+    data['native_sha256'] = hashlib.sha256((work/'collections.lsrk').read_bytes()).hexdigest()
     data['harness_sha256'] = hashlib.sha256(harness.encode()).hexdigest()
     data['compiler'] = os.environ['K_PIN']
     data['command'] = 'python3 -B oracle/theme.py "$BUILD"'
-    (oracle/'theme-evidence.json').write_text(json.dumps(data,indent=2)+'\n')
+    (work/'theme-evidence.json').write_text(json.dumps(data,indent=2)+'\n')
 
 if __name__ == '__main__':
     compare(Path(sys.argv[1]), Path(os.environ['RUST_TREE']))

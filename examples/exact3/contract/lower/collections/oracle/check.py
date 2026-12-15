@@ -3,12 +3,16 @@ from pathlib import Path
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 import hashlib, json, os, platform, re, shutil, struct, subprocess, sys, tempfile
-from join import src, lower, library, order
+from join import src, lower, library, foundation
 
 oracle = src/'oracle'
 env = os.environ
 laser = env['LASER']
+if not env.get('CARGO_TARGET_DIR'):
+    env['CARGO_TARGET_DIR'] = tempfile.mkdtemp(prefix='lower-check.')
 target = Path(env['CARGO_TARGET_DIR']).resolve()
+env['CARGO_TARGET_DIR'] = str(target)
+env.setdefault('LASER_CACHE_DIR', str(target/'laser-cache'))
 target.mkdir(parents=True, exist_ok=True)
 work = Path(tempfile.mkdtemp(prefix='collections.', dir=target))
 env['TMPDIR'] = str(work)
@@ -66,7 +70,7 @@ duplicates=[name for name,n in Counter(names).items() if n>1]
 if duplicates: sys.exit(f'duplicate declarations: {duplicates}')
 pin=Path(env['KPORT'])/'compiler-pin' if 'KPORT' in env else None
 def compiler():
-    if pin and pin.read_text().strip()!=env['K_PIN']: sys.exit('refresh the compiler environment')
+    if pin and pin.is_file() and pin.read_text().strip()!=env['K_PIN']: sys.exit('refresh the compiler environment')
     return (env['K_PIN'],
             hashlib.sha256(Path(laser).read_bytes()).hexdigest())
 if not mode: started=compiler()
@@ -83,9 +87,13 @@ if mode==['replay']:
     parity(source,suite(vectors.read_text().splitlines()),'parity')
     sys.exit(0)
 
-tree = Path(env['RUST_TREE']).resolve()
-manifest = tree/'contract/lower'
-env['CARGO_MANIFEST_DIR']=str(manifest)
+if mode not in (['kernels'],['build']):
+    tree = Path(env.get('RUST_TREE') or env.get('EXACT3_BASE') or '').resolve()
+    manifest = tree/'contract/lower'
+    if not (manifest/'Cargo.toml').is_file():
+        sys.exit('Set RUST_TREE or EXACT3_BASE to the pinned reference tree')
+    env['RUST_TREE'] = str(tree)
+    env['CARGO_MANIFEST_DIR']=str(manifest)
 tests = ['origin_lowering','origin_row_kinds','origin_set','served_lowering']
 cases_seen=set()
 def harness():
@@ -131,20 +139,28 @@ def harness():
     print(counts,flush=True)
     return raw,counts,args[6:]
 
-if mode not in ([],['record'],['bench'],['kernels']): sys.exit('usage: ./check.sh [bench|replay|record]')
-if mode==['kernels']:
+if mode not in ([],['record'],['bench'],['kernels'],['build']): sys.exit('usage: ./check.sh [bench|replay|record|kernels|build]')
+if mode in (['kernels'],['build']):
     raw=vectors.read_text()
 elif mode!=['bench']:
     raw,counts,reference_args=harness()
     if mode==['record']:
-        vectors.write_text(raw)
+        (work/'vectors.jsonl').write_text(raw)
         sys.exit(0)
     if vectors.read_text()!=raw: sys.exit('reference drift, inspect vectors.log')
 
-(work/'collections.lsrk').write_text(source)
+# Native consumers import the live shared records from a staged sibling.
+# Differential tests keep the same complete single-file join as the Wasm suite.
+shutil.copyfile(lower/'types.lsrk',work/'types.lsrk')
+native=foundation['import_records'](source)
+(work/'collections.lsrk').write_text(native)
+(work/'joined.lsrk').write_text(source)
 verify=run(laser,'verify','collections.lsrk','--lean',label='verify')
 approved,sites=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
 run(laser,'build','collections.lsrk','--lean','--release','--emit-abi','abi','--static-lib','libcollections.a',label='native')
+if mode==['build']:
+    print('Lean',approved,'of',sites,'native sites approved')
+    sys.exit(0)
 from adapter.bypass import instrument,verify as verify_bypass
 if not mode: instrument(work/'abi/collections.rs')
 abi=['rustc','--edition=2021','--crate-name','cl_ffi','--crate-type=rlib','abi/collections.rs','-O','-L','.','-l','static=collections','-o','libcl_ffi.rlib']
@@ -161,7 +177,7 @@ if mode==['bench']:
                 if name in ('contract_lower','contract_syntax'):
                     flags.extend(['--extern',f'{name}={f}'])
     run('rustc','--edition=2021','-O','-C','panic=abort',oracle/'bench.rs','-o','bench','--extern','cl_ffi=libcl_ffi.rlib',*flags,label='bench_compile')
-    print(run('/usr/bin/time','-f','peak_rss_kib=%M','./bench',label='bench'))
+    print(run(sys.executable,'-B',oracle/'measure.py',label='bench'))
     sys.exit(0)
 if not mode:
     from theme import compare
@@ -265,7 +281,14 @@ exact=run('git','rev-parse','HEAD',cwd=tree).strip() if (tree/'.git').exists() e
 info=dict(exact3=exact,laser=started[0],
           compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
           rust=run('rustc','--version').strip(),host=platform.platform(),
+          native_sha256=hashlib.sha256(native.encode()).hexdigest(),
           source_sha256=hashlib.sha256(source.encode()).hexdigest(),vectors_sha256=hashlib.sha256(raw.encode()).hexdigest(),
           rung1=dict(approved=approved,residual=sites-approved),rung2=dict(harvest=counts,generated=generated,seed=seed,vectors=len(raw.splitlines()),tests=total,wasm=total,wasm_approved=wa,wasm_residual=wt-wa,mutations=len(mutations)),
           integration=integrated,bypasses=skips,commands=[cmd.replace(sys.executable, 'python3') for cmd in commands])
-(src/'evidence.json').write_text(json.dumps(info,indent=2)+'\n')
+destination=work/'evidence.json'
+destination.write_text(json.dumps(info,indent=2)+'\n')
+# The lead stages each group without evidence.json. Supply the file on
+# request in that staging tree, never overwrite a checked-in file.
+if not (src/'evidence.json').exists():
+    shutil.copyfile(destination,src/'evidence.json')
+print('Evidence',destination,flush=True)
