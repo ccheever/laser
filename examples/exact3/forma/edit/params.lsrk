@@ -57,6 +57,7 @@ fn forma_edit_take_pair(p: Slice[u8], edit slots: Arena[u32], key, value: Slice[
 fn forma_edit_when(p, t: Slice[u8], list, row: u32, value: Slice[u8], edit buf: Slice[u8], pos: u32) -> u32:
 	facets no_gc, fuel
 	var n=forma_add(edit dst: buf, pos:, s: b"when")
+	if row==FORMA_SHORT and p.read_u32_le(list)==0: n=forma_add(edit dst: buf, pos: n, s: b" ")
 	if row!=FORMA_SHORT:
 		var at=forma_edit_next(t:, i: row+20)
 		let stop=row+t.read_u32_le(row)

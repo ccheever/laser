@@ -43,8 +43,10 @@ checks only for those children, preserving source order and escaping
 the path independently of the expression. Demand is set only when the
 whole result fits. The maximum, visit and helper writers use the same
 case distinctions as the original entry points. The inline-script
-escape in web_facts_list_quote stands in for sanitize::escape_inline_script
-until its owner lands. The JSON quoting step is unchanged base 006.
+escape is the sanitize owner's web_escape_inline_script, applied to the
+base 006 JSON quoting of the path. The standalone check inlines the
+sanitize source and its contract URL files unchanged (oracle/peers). The
+joined build already holds them, so it drops the sanitize import.
 The resource owner's extended decision and the expression owner's
 finite helper bytes remain inputs. The comparison gets them directly
 from the original web crate. The publication tests still require those

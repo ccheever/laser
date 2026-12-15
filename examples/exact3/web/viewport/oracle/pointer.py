@@ -14,6 +14,25 @@ def pointer(code,read,swapped,capture):
     a=code.index('        let mut instructions =')
     b=code.index('        let steps = lower_eval',a)
     code=code[:a]+read('accept.rs')+code[b:]
+    if not capture:
+        a=code.index('        struct PointerScope')
+        b=code.index('        let bytes=self.plan.code')
+        code=code[:a]+code[b:]
+        a=code.index('        let steps = lower_eval')
+        b=code.index('pub(crate) fn lower',a)
+        code=code[:a]+read('evaluate.rs')+code[b:]
+        code=code.replace('use exact_plan_analysis::{viewport::Pointer, viewport_reads::Reads};','use exact_plan_analysis::viewport::Pointer; use crate::vp::Reads;')
+        a=code.index('            if binding.kind != BindingKind::Style')
+        b=code.index('            let Some(values) =',a)
+        code=code[:a]+"""
+            let Some(style)=StyleId::from_bit(binding.id as u32) else {continue};
+            let f=flags(&[binding.kind==BindingKind::Style,binding.written,
+                styles::STYLES.iter().any(|(id,..)|*id==style),
+                style==StyleId::TextColor,!plan.axes.is_empty()]);
+            if !k::web_viewport_style_candidate(f).unwrap(){continue}
+"""+code[b:]
+        code=code.replace('            if fine != coarse || fine != none {\n                sheet.style_rules(site, [fine, coarse, none]);',
+            '            let start=sheet.css.len();\n            sheet.style_rules(site,[fine,coarse,none]);\n            if sheet.css.len()!=start {')
     a=code.index('    let mut visibility =')
     b=code.index('    let [baked, ..]',a)
     if capture:

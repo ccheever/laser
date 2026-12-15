@@ -16,6 +16,8 @@ stock = reference / 'engine/api/src'
 fixture = Path('engine/api/tests/completions/image_scene.rs')
 
 def prepare():
+    for name in ('ea_runtime.rs','guard.stock','examples/ea_extra.rs'):
+        (api.parent/name).unlink(missing_ok=True)
     (api.parent/'examples/ea_probe.rs').unlink(missing_ok=True)
     (api.parent/"examples/ea_wire.rs").unlink(missing_ok=True)
     (api.parent/"collections/examples/ea_calls.rs").unlink(missing_ok=True)

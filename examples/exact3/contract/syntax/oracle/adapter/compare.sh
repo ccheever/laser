@@ -3,7 +3,6 @@
 (
     set -euo pipefail
     source "$src/oracle/compile.sh"
-    motion=$(find "$CARGO_TARGET_DIR/release" -name 'libexact_motion-*.rlib' -print | sort | head -1)
     rustc --edition 2024 -C panic=abort --crate-name adapted --crate-type rlib \
         work/contract/syntax/src/lib.rs "${deps[@]}" --extern "exact_motion=$motion" \
         -L "$here" --extern "syntax_ffi=$here/libsyntax_ffi.rlib" -o libadapted.rlib || exit 1

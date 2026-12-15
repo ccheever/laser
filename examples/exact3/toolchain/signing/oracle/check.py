@@ -22,7 +22,7 @@ if sys.platform=='darwin':
     print('signing SDK',Path(s).name if s else 'default',flush=True)
 source=assemble(root,work,{'signing'})
 sha=lambda b:hashlib.sha256(b).hexdigest()
-report={'modules':{f:sha((work/f).read_bytes()) for f in re.findall(r'from "([^"]+)" import',source)},'host':platform.platform(),'compiler':os.environ['K_PIN'],'rust':os.environ['EXACT3_PIN'],
+report={'modules':{f:sha((work/f).read_bytes()) for f in sorted(set(re.findall(r'from "([^"]+)" import',source))|{'trust_verify.lsrk'})},'host':platform.platform(),'compiler':os.environ['K_PIN'],'rust':os.environ['EXACT3_PIN'],
         'source_sha256':sha(source.encode()),'rungs':{str(i):{'commands':[]} for i in range(1,4)}}
 def run(rung,args,refuse=False):
     args=list(map(str,args))
@@ -41,28 +41,45 @@ from emit import check_case
 
 def harvest():
     tree=Path(os.environ['RUST_TREE']).resolve()
-    for name in ('main.rs','driver.rs','generated.rs','Cargo.lock'):
+    def body(text,name):
+        start=text.index('fn '+name+'(')
+        return text[start:text.index('\n}',start)+2]+'\n'
+    src=tree/'toolchain/src'
+    publish=(src/'trust_publish.rs').read_text()
+    (work/'reference.rs').write_text(body((src/'lib.rs').read_text(),'refuse')+''.join(
+        body(publish,n) for n in ['verify_role_threshold_raw','parse_origin_checkpoint','verify_origin_checkpoint']))
+    for name in ('auth.rs','main.rs','driver.rs','generated.rs','Cargo.lock'):
         shutil.copyfile(oracle/name,work/name)
     (work/'Cargo.toml').write_text((oracle/'Cargo.toml').read_text().replace('reference/',str(tree)+'/'))
     report['rustc']=run(2,['rustc','--version']).strip()
     run(2,['cargo','rustc','--offline','--locked','--release','--','-L',work,'-l','static=signing'])
     exe=target/'release/xtc-signing-oracle'
     results=[json.loads(row) for row in run(2,[exe,'generated']).splitlines()]
-    assert [r['kind'] for r in results]==['format','parse']
+    assert [r['kind'] for r in results]==['format','parse','role']
     assert all(r['ok']+r['refused']>=1_000_000 for r in results)
     report['rungs']['2']['generated']=results
     print(sum(r['ok']+r['refused'] for r in results),'generated signing comparisons',flush=True)
     return run(2,[exe]).encode()
 
-def trial(rows):
+def trial(rows,only=None):
     tests=['test_xtc_signing_private']
     body='\n'+(oracle/'replay.lsrk').read_text()
     for i,row in enumerate(rows):
+        if only is not None and i+2!=only:continue
         name=f'test_signing_{i}'
         body+=f'\npub fn {name}() -> bool:\n\tfacets no_gc, fuel\n\t{check_case(row)}\n'
         tests.append(name)
     body+='\n@export_abi\npub fn xtc_signing_tests() -> u32:\n\tfacets no_gc, fuel\n'
-    for i,name in enumerate(tests):body+=f'\tif not {name}(): return {i+1}\n'
+    if only is not None:
+        return body+f'\tif not {tests[-1]}(): return {only}\n\treturn 0\n'
+    # Exercise the valid role with the longest key list before malformed loan probes.
+    # A reversed guard must fail an assertion, even if it would also trap
+    # on a later partial row. Preserve the original assertion numbers.
+    _,first=max((len(row[1][0]),i+1) for i,row in enumerate(rows) if row[0]=='role' and row[3] is True)
+    order=[first]+[i for i in range(len(tests)) if i!=first]
+    for i in order:
+        name=tests[i]
+        body+=f'\tif not {name}(): return {i+1}\n'
     return body+'\treturn 0\n'
 
 def wasm(code,refuse=False):
@@ -79,6 +96,7 @@ if(failed)throw Error('signing assertion '+failed)
     run(2,['node','run.js'],refuse)
 
 def check():
+    global source
     if mode not in ('mutate','replay'):
         run(1,[laser,'verify','xtc.lsrk','--lean'])
         log=run(1,[laser,'build','xtc.lsrk','--release','--lean','--static-lib','libsigning.a','--emit-abi','.'])
@@ -93,14 +111,18 @@ def check():
         assert data==(oracle/'vectors.jsonl').read_bytes(),'signing transcript changed'
     raw=(oracle/'vectors.jsonl').read_bytes()
     rows=[json.loads(line) for line in raw.splitlines()]
+    # Compile private probes only into the replay copy of the dependency.
+    with (work/'trust_role.lsrk').open('a') as f:
+        f.write('\n'+(oracle/'role_test.lsrk').read_text())
     body=trial(rows)
+    source=source.replace('import xtc_apply_role','import xtc_apply_role, xtc_role_probe')
     if mode=='mutate':
         wasm(source+body)
         return
     counts=report['rungs']['2']
     counts.update(vectors=len(rows),private_tests=1,sha256=sha(raw))
     (work/'cases.lsrk').write_text(source+body)
-    log=run(2,[laser,'test','cases.lsrk'])
+    log=run(2,[laser,'test','cases.lsrk','--pilot-fuel','50000000'])
     assert f'{len(rows)+1}/{len(rows)+1} passed' in log,log[-500:]
     counts['three_arm']=len(rows)
     print('signing three arms',len(rows),'and one private protocol test',flush=True)
@@ -114,10 +136,24 @@ def check():
     seeds=json.loads((oracle/'seeds.json').read_text())
     counts['refused']=0
     counts['seeds_sha256']=sha((oracle/'seeds.json').read_bytes())
+    pinned=(oracle/'witnesses.json').read_bytes()
+    witnesses=json.loads(pinned)
+    ids={sha(row):n for n,row in enumerate(raw.splitlines(),2)}
+    ids['private']=1
+    keys=[sha(json.dumps(seed,separators=(',',':')).encode()) for seed in seeds]
+    assert len(set(keys))==len(keys) and set(witnesses)<=set(keys)
+    assert set(witnesses.values())<=set(ids)
+    counts.update(witnesses_sha256=sha(pinned),targeted_assertions=len(witnesses))
     for index,(old,new) in enumerate(seeds):
         assert source.count(old)==1 and old!=new,old
         try:
-            wasm(source.replace(old,new)+body,True)
+            witness=witnesses.get(keys[index])
+            replay=body if witness is None else trial(rows,only=ids[witness])
+            wasm(source.replace(old,new)+replay,True)
+            if witness is not None:
+                cmd=report['rungs']['2']['commands'][-1]
+                cmd['witness']=witness
+                assert cmd['expected']==f'signing assertion {ids[witness]}',cmd
         except Exception as exc:
             raise RuntimeError(f'seed {index} ({old!r}) failed: {exc}') from exc
         for key in ('1','2'):

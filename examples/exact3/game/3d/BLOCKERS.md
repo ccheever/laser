@@ -236,3 +236,16 @@ array, a series of short-loan calls and a second loop dirtying the
 frame scratch. Using g3_test_path for the first loop as well allowed
 both passes to verify. The requested form keeps those two loops in
 the one test beside the status checks.
+
+### Ordered transfer replay
+
+Lean reported `suite.g3_test_model_transfer ... Lean cutpoint check
+failed ... loops on K lines 3237, 3245, 3283`. Splitting out the batch
+and rectangle check left the same diagnostic on the outer loop at
+3290. The small triggering form is a variable trip count with a
+carried cursor and mask across a helper that borrows four arrays for
+exclusive edits. The replay now checks the number of steps against
+128, iterates to that constant and stops at the observed count. It
+refuses larger inputs. The longest reference has 79 steps. The shipping
+step protocol has no such limit. A dynamic count with those same
+short-lived loans would be preferable.
