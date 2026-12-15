@@ -158,8 +158,8 @@ The Rust recorder now matches the complete public refusal messages.
 The uncalled debug accessor gc_sim_presented remains at rung 1. Its
 caller in the integrated Rust code still uses Scopes::since.
 
-The benchmark in bench.csv on this pin gives median 7.040 ms for
-Rust and 13.761 ms for the generated K call, each with median 11,520
+The benchmark in bench.csv on this pin gives median 2.978 ms for
+Rust and 6.729 ms for the generated K call, each with median 12,288
 KiB process peak RSS. The host was shared and these samples include scheduling noise. The checksum matched on every pair. No whole-frame
 performance inference follows from a single conversion loop.
 
