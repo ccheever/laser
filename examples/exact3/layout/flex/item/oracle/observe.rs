@@ -537,3 +537,26 @@ fn declared_block_and_replaced_questions() {
         x.content_question(&s, &c, &ctx, space.env, None);
     }
 }
+
+#[test]
+fn isolated_block_reads() {
+    for i in 0..7 {
+        let mut tree = SimpleTree::default();
+        let mut s = BoxStyle::default();
+        match i {
+            0 => s.resolved_deps.available_block = 1,
+            1 => s.resolved_deps.percentage[1] = 1,
+            2 => s.resolved_deps.calc[1] = 1,
+            3 => s.aspect_ratio = Some(AspectRatio::new(3., 2.)),
+            4 => s.flex_direction = FlexDirection::Column,
+            5 => s.flex_direction = FlexDirection::ColumnReverse,
+            _ => (),
+        }
+        let node = tree.insert(None, s);
+        for definite in [true, false] {
+            let mut space = ConstraintSpace::default();
+            space.fixed[1] = Some((U::from_raw(17), Definite(definite)));
+            intrinsic_input(&tree, node, &space);
+        }
+    }
+}

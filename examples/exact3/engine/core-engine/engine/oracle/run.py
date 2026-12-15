@@ -11,7 +11,7 @@ from sides import literal
 from stack import boolean, driver
 
 base = Path('engine/oracle')
-source = join.stack + join.join(*('engine/'+Path(name).stem for name in Path('engine/join.list').read_text().splitlines()))
+source = join.stack + join.join('windows/bounds', *('engine/'+Path(name).stem for name in Path('engine/join.list').read_text().splitlines()))
 
 
 def harvest():
@@ -29,8 +29,12 @@ def suite(text):
     tests += '\n@export_abi\nfn test_ce_activities() -> bool:\n\tfacets fuel\n'
     data = bytearray()
     queue = bytearray()
+    samples = []
     for kind, *args in cases:
-        if kind == 'life':
+        if kind == 'admit':
+            width, height, font, expected = args
+            samples.append((width, height, font, expected))
+        elif kind == 'life':
             data.extend(struct.pack('<12I', *args))
         elif kind == 'open':
             url, before, accepted, after = args
@@ -57,6 +61,12 @@ def suite(text):
             assert kind == 'retire' and args[0][-2:] == [True, True] and args[1] == 7
     tests += f'\treturn ce_life_trace({literal(data)})\n'
     tests += f'\n@export_abi\nfn test_ce_posted_queue() -> bool:\n\tfacets fuel\n\treturn ce_test_queue({literal(queue)})\n'
+    tests += '\n@export_abi\nfn test_ce_life_samples() -> bool:\n\tfacets fuel\n'
+    tests += '\tvar q: FixedArray[u32,68]=fixed_new()\n'
+    for width, height, font, expected in samples:
+        tests += (f'\tif ce_lifecycle_post_viewport(edit q:q.as_mut_slice(),pending:0,'
+                  f'width:{width},height:{height},font:{font})!={expected}: return false\n')
+    tests += '\treturn q[2]==16\n'
     return tests
 
 
@@ -64,7 +74,7 @@ def mutations():
     return [
         ('held reveal', 'if reveals and not held:', 'if reveals or not held:'),
         ('probe after reveal', 'if prior==1: return 2', 'if prior==1: return 0'),
-        ('closed revision', 'if not opened: return 0', 'if not opened: return 3'),
+        ('closed revision', '\t\tif not opened: return 0', '\t\tif not opened: return 3'),
         ('dialog override', 'dialog and not held', 'dialog or not held'),
         ('blocked walk', 'if blocked_walk: return 3', 'if blocked_walk: return 0'),
         ('expire inspector', 'if routes: return 4', 'if routes: return 5'),
@@ -103,7 +113,11 @@ def mutations():
         ('duplicate', 'if q[0]==activity: return 0', 'if q[0]==activity: return 256'),
         ('suspension', 'if q[0]!=0: return 3', 'if q[0]==0: return 3'),
         ('limit', 'if q[2]==16: return 4', 'if q[2]==15: return 4'),
-        ('invalid sample', 'if not valid: return 5', 'if not valid: return 4'),
+        ('invalid sample', 'if status!=0: return status', 'if status!=0: return 4'),
+        ('height bound', 'or not ce_windows_point(height): return 5', 'and not ce_windows_point(height): return 5'),
+        ('zero font', 'if font==0 or', 'if font==1 or'),
+        ('font bound', 'font>0x4a4ccccc', 'font>=0x4a4ccccc'),
+        ('minimum dimension', 'n>=1.0 and n<', 'n>1.0 and n<'),
         ('events ahead', 'q[at+3]=pending-q[3]', 'q[at+3]=0'),
         ('dequeue', 'q[4+i]=q[8+i]', 'q[4+i]=q[4+i]'),
         ('progress', 'pending<as_u32(prior)', 'pending<=as_u32(prior)'),
@@ -136,7 +150,7 @@ def main():
     c.build('lifecycle', source)
     entry = c.replay('lifecycle', source, tests, mutations())
     counts = [json.loads(row)[0] for row in text.splitlines()]
-    entry.update(operations=counts.count("life"), queue=counts.count("queue"),
+    entry.update(samples=counts.count("admit"), operations=counts.count("life"), queue=counts.count("queue"),
                  revisions=counts.count("revision"), opens=counts.count("open"), kept=counts.count("kept"), selections=counts.count("selection"), retirement='observed public trace and private order tests')
     entry['commands'] += ['cargo test --offline --locked -p exact-core-engine --lib --no-run --message-format=json',
                           'rustc --edition=2021 engine/oracle/capture.rs against the reported artifacts']

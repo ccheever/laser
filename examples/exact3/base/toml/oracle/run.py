@@ -1,5 +1,6 @@
 """Rebuild standalone K, replay Rust vectors, and test the scratch overlay."""
 import hashlib
+from bounded import bounded
 import tempfile
 from adapter.run import prepare
 from mutate import mutations
@@ -10,27 +11,17 @@ scratch = Path(os.environ["TMPDIR"])
 work = Path(tempfile.mkdtemp(dir=scratch,prefix="toml-"))
 os.environ["LIBDIR"]=str(work)
 os.environ["BINDINGS"]=str(work/"reader.rs")
-tools = work/"bin"
-tools.mkdir(exist_ok=True)
-if sys.platform=="darwin":
-    # LLVM 21 ld64.lld cannot read the Xcode SDK's arm64e.x1 stubs.
-    clang = tools/"clang"
-    clang.write_text(f"""#!{sys.executable}
-import os,sys
-cc={shutil.which('clang')!r}
-os.execv(cc,[cc]+[arg for arg in sys.argv[1:] if arg!='-fuse-ld=lld'])
-""")
-    clang.chmod(0o755)
-    if not (tools/"ar").exists(): (tools/"ar").symlink_to(shutil.which("llvm-ar"))
-    os.environ["PATH"]=str(tools)+":"+os.environ["PATH"]
+from linker import prepare_linker
+prepare_linker(work)
 laser = os.environ["LASER"]
 rust = Path(os.environ["RUST_TREE"])
 lock = (rust / "Cargo.lock").read_text()
 pin = re.search(r'name = "toml"\nversion = "([^"]+)"', lock)[1]
 assert pin == "1.2.3+spec-1.1.0"
-info = dict(toml=pin, rust_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-            compiler_pin=Path(os.environ["KPORT"], "compiler-pin").read_text().strip()
-            if "KPORT" in os.environ else "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+info = dict(toml=pin, rust_pin=os.environ.get("EXACT3_PIN"),
+            rustc=subprocess.check_output(["rustc","--version"],text=True,timeout=20).strip(),
+            rust_lock_sha256=hashlib.sha256((rust/"Cargo.lock").read_bytes()).hexdigest(),
+            compiler_pin=os.environ.get("K_PIN") or os.environ["LASER_PIN"],
             compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
             host=platform.platform())
 cargo = ["--offline", "--locked", "--manifest-path", "oracle/Cargo.toml"]
@@ -40,7 +31,7 @@ def run(*cmd, rung=2):
     commands = info.setdefault(f"rung{rung}", {}).setdefault("commands", [])
     commands.append(shlex.join(map(str,cmd)).replace(str(work),"$WORK").replace(laser,"$LASER").replace(str(bin_dir),"$BIN"))
     print(commands[-1],flush=True)
-    p = subprocess.run(cmd, stdout=subprocess.PIPE, text=True)
+    p = bounded(cmd, stdout=subprocess.PIPE, text=True, timeout=300)
     if p.returncode:
         print(p.stdout[-3000:])
         p.check_returncode()
@@ -68,9 +59,9 @@ for target in ["native64","wasm32"]:
     info["rung1"][target]=dict(approved=n,residual=proof["lean_total_sites"]-n)
 build=run(laser,"build",source,"--lean","--release","--target=native64",
           "--emit-abi",work,"--static-lib",work/"libreader.a",rung=1)
-for name in ("base_toml","base_toml_get","base_toml_position"):
+for name in ("base_toml","base_toml_sorted","base_toml_get","base_toml_position"):
     assert name+"  certify no_alloc (compiler checks passed)" in build
-info["rung1"]["no_alloc"]=3
+info["rung1"]["no_alloc"]=4
 if sys.argv[1:]==["bench"]:
     linked("timing","--features","memory")
     print(run(bin_dir/"timing"),end="")
@@ -93,9 +84,13 @@ pos += "];\n"
 os.environ["POSITION"] = str(work/"position.rs")
 run("cargo","build","--release","--bin","vectors",*cargo)
 vectors = run(bin_dir/"vectors")
+(work/"vectors.lsrk").write_text(vectors)
+assert vectors==Path("oracle/vectors.lsrk").read_text(), f"stale vectors, see {work}"
 cases=(work/"index.txt").read_text().splitlines()
 r2=info["rung2"]
-r2.update(suite="toml-test-data 2.14.1",documents=len(cases),positions=11,
+r2.update(suite="toml-test-data 2.14.1",documents=len(cases),positions=vectors.count("pub fn test_position_"),
+          vectors_k_sha256=digest(vectors.encode()),
+          fixtures_sha256=digest(Path("oracle/fixtures.tsv").read_bytes()),
           fixtures=sum(" valid/" in x or " invalid/" in x for x in cases),
           boundaries=sum(" edge" in x for x in cases),
           fixture_edits=sum(" corpus" in x for x in cases),
@@ -129,10 +124,11 @@ log=run("cargo","test","--offline","--locked","--release","--manifest-path",mani
         "-p","toml","-p","exact-piece-table","--no-fail-fast",rung=3)
 (work/"tests.log").write_text(log)
 passed=[int(n) for n in re.findall(r"test result: ok. (\d+) passed",log)]
-assert sorted(passed)==[0,1,5,8,9],log
-info["rung3"].update(toml_units=8,toml_doctests=9,piece_units=1,piece_tests=5,
+assert sorted(passed)==[0,1,5,9,9],log
+info["rung3"].update(toml_units=8,adapter_regressions=1,toml_doctests=9,piece_units=1,piece_tests=5,
                     hooks=["DeTable::parse","translate_position"])
 r2["commands"].append("$LASER test $WORK/mut_<seed>.lsrk --json (each oracle/mutations.tsv row)")
 r2["mutations"]=mutations(laser,work,code,tests)
-Path("evidence.json").write_text(json.dumps(info,indent=2)+"\n")
+print("Fresh evidence",work/"evidence.json")
+(work/"evidence.json").write_text(json.dumps(info,indent=2)+"\n")
 print("TOML checks passed",len(cases),"documents,",len(r2["mutations"]),"mutations")

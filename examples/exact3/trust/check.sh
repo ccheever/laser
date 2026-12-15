@@ -1,17 +1,25 @@
-#!/bin/bash
-source /Users/ccheever/k-port/lanes/crypto/lane-env.sh
-cd "$LANE_ROOT/laser/examples/exact3/trust"
+#!/bin/sh
+# Rebuilds and reruns every check of this crate and writes evidence.json from
+# what ran. Each stage has a time limit (EXACT3_STAGE_LIMIT seconds).
+cd "$(dirname "$0")"
+CHECK_CRATE=trust
+export CHECK_CRATE
 shared=../data/crypto/oracle
-source "$shared/env.sh"
+. "$shared/env.sh"
+stage_limit=${EXACT3_STAGE_LIMIT:-2400}
 run_phase() {
-  local log="$s/trust-$1.log"
-  if ! bash "$2" >"$log" 2>&1; then cat "$log"; return 1; fi
-  grep -E 'passed|LEAN |vector operations|mutation refused|verifier' "$log"
-  python3 "$shared/evidence.py" trust "$1" "bash $2" "$log"
+  log="$s/trust-$1.log"
+  if ! limit "$stage_limit" sh "$2" >"$log" 2>&1; then
+    cat "$log"
+    echo "stage $1 failed" >&2
+    exit 1
+  fi
+  grep -E 'passed|LEAN |vector operations|mutation refused|verifier|generated metadata sets' "$log" || true
+  python3 "$shared/evidence.py" trust "$1" "sh $2" "$log"
 }
-if [[ ${1:-} == bench ]]; then
-  bash "$shared/reference.sh"
-  bash oracle/run.sh bench
+if [ "${1:-}" = bench ]; then
+  sh "$shared/reference.sh"
+  sh oracle/run.sh bench
   exit
 fi
 run_phase reference "$shared/reference.sh"

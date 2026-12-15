@@ -613,14 +613,25 @@ impl<'a> PilotState<'a> {
                 }
                 IrStmt::While {
                     cond,
+                    guard_len,
                     invariants,
                     body,
                     ..
                 } => {
+                    // @ref LLP 0041#invariants-on-dynamic-loops — evaluate
+                    // dynamic reads once and skip the check on a false guard.
+                    let (guard, body) = body.split_at(*guard_len);
                     loop {
                         let b = self.eval_cond_traced(cond, f, env)?;
                         if !b {
                             break;
+                        }
+                        if !guard.is_empty() {
+                            match self.exec_stmts(guard, f, env, aliases)? {
+                                Flow::Next => {}
+                                Flow::Break => break,
+                                other => return Ok(other),
+                            }
                         }
                         self.charge_fuel()?;
                         for inv in invariants {

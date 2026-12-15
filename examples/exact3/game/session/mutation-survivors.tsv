@@ -9,3 +9,13 @@ held.lsrk	6	d<0	true	Negating a positive d before conversion leaves its wrapping
 deliver.lsrk	8	<	<=	An equal reader cursor stores the existing minimum.
 deliver.lsrk	9	<	<=	At equality first and low are the same value so clamping cannot change low.
 origin.lsrk	36	>	>=	At i equal to bytes.len the remaining length is zero, so the existing second comparison already returns the identical End refusal.
+devices.lsrk	4	scaled!=scaled	false	For NaN the saturating conversion gives zero. Every comparison on its tail or fraction is false and both paths return zero. All other inputs skip the guard.
+devices.lsrk	5	>=	>	The positive endpoint converts exactly to i32::MAX. Its tail and fraction are zero.
+devices.lsrk	6	<=	<	The negative endpoint converts exactly to i32::MIN. Its tail and fraction are zero.
+devices.lsrk	14	<	<=	On equality the integer is exact in f64. Subtracting one makes the fraction one and the following addition restores that same integer.
+report.lsrk	7	>	>=	Both signed zeroes truncate to zero and never require rounding up.
+report.lsrk	10	>=	>	The bound is an exactly represented u32. Truncating an equal value returns that bound.
+report.lsrk	31	or	and	If either range is empty the nested loops write no pixels and return true.
+report.lsrk	31	<=	<	Both sampled occurrences concern an equal endpoint. The corresponding half-open range has no elements.
+report.lsrk	31	x1<=x0 or y1<=y0	false	A reversed or zero length half-open range makes the nested write loop empty. The return at the bottom is also true.
+colours.lsrk	115	i!=dot	true	Scientific output is entered only below 1e-4 or at least 1e16 in magnitude. Plain f32 digits then lie entirely after the point or represent a whole integer. The separator is never between the first and last significant digits.

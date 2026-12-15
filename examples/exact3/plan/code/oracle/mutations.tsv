@@ -69,3 +69,4 @@ frames	if reader>=as_u64(arms.len):	if true:
 frames	if owner<=as_u64(PLAN_NONE):	if owner<as_u64(PLAN_NONE):
 orders	if e.tag==PLAN_TRUNCATED:	if true:
 frames	if visit==2: return PLAN_CAPACITY	if false: return PLAN_CAPACITY
+checks	jump.target<=jump.pc	jump.target<jump.pc

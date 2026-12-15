@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 set -eo pipefail
-if [[ -n ${LANE_ROOT:-} && -f $LANE_ROOT/lane-env.sh ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 set -u
 cd "$(dirname "$0")/.."
 if [[ $# == 0 ]]; then set -- $(cat SOURCES); fi

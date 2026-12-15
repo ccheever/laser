@@ -66,7 +66,9 @@ fn labi_send_call(edit w: LabiWriter, edit dst: Slice[u8], f: Slice[u64], b: Sli
 	if turn==2:
 		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 4)
 		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 8)
-	let buffered=as_u32(labi_next(edit w:, f:))
+	let raw_buffered=labi_next(edit w:, f:)
+	let buffered=labi_amount(edit w:,n: raw_buffered)
+	if w.error!=0: return false
 	let base=w.index
 	if buffered>(f.len-base)/2:
 		w.error=57
@@ -74,7 +76,7 @@ fn labi_send_call(edit w: LabiWriter, edit dst: Slice[u8], f: Slice[u64], b: Sli
 	w.index+=buffered*2
 	let opened=labi_next(edit w:, f:)
 	let _=labi_put(edit w:, edit dst:, width: 4, v: opened)
-	let n=as_u32(opened)
+	let n=labi_amount(edit w:,n: opened)
 	for i in 0..<n:
 		if w.error!=0: return false
 		let resource=labi_next(edit w:, f:)
@@ -101,7 +103,7 @@ fn labi_send_effects(edit w: LabiWriter, edit dst: Slice[u8], f: Slice[u64], b: 
 	let _=labi_put(edit w:, edit dst:, width: 4, v: draws)
 	let count=labi_next(edit w:, f:)
 	let _=labi_put(edit w:, edit dst:, width: 4, v: count)
-	let n=as_u32(count)
+	let n=labi_amount(edit w:,n: count)
 	for i in 0..<n:
 		if w.error!=0: return false
 		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
@@ -112,7 +114,9 @@ fn labi_send_effects(edit w: LabiWriter, edit dst: Slice[u8], f: Slice[u64], b: 
 		let _=labi_put(edit w:, edit dst:, width: 1, v: tag)
 		if value!=LABI_ABSENT:
 			let _=labi_send(edit w:, edit dst:, b:, s: value, kind: 0)
-	let ops=as_u32(labi_next(edit w:, f:))
+	let raw_ops=labi_next(edit w:, f:)
+	let ops=labi_amount(edit w:,n: raw_ops)
+	if w.error!=0: return false
 	let base=w.index
 	if ops>(f.len-base)/4:
 		w.error=57
@@ -156,7 +160,7 @@ fn labi_send_overlay(edit w: LabiWriter, edit dst: Slice[u8], f: Slice[u64], b: 
 	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 12)
 	let count=labi_next(edit w:, f:)
 	let _=labi_put(edit w:, edit dst:, width: 4, v: count)
-	let n=as_u32(count)
+	let n=labi_amount(edit w:,n: count)
 	for i in 0..<n:
 		if w.error!=0: return false
 		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 8)

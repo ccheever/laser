@@ -3,6 +3,47 @@ mod example {
     use std::collections::BTreeMap;
     include!(env!("EXAMPLE"));
     pub fn cases() {
+        for (i, source) in [
+            "{",
+            "[]",
+            "{}",
+            r#"{"policies":null}"#,
+            r#"{"policies":{}}"#,
+            r#"{"policies":{"z":null,"a":"λ","b":["bad"],"c":""}}"#,
+            r#"{"policies":{"index.html":"old","index.html":"new"}}"#,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let mut data = Vec::new();
+            let code = match serde_json::from_str::<serde_json::Value>(source) {
+                Err(_) => 1,
+                Ok(value) if !value.is_object() => 2,
+                Ok(value) => match value["policies"].as_object() {
+                    None => 3,
+                    Some(fields) => {
+                        for (file, policy) in fields {
+                            put(&mut data, file);
+                            if let Some(s) = policy.as_str() {
+                                put(&mut data, s)
+                            } else {
+                                data.extend(u32::MAX.to_le_bytes())
+                            }
+                        }
+                        0
+                    }
+                },
+            };
+            test(
+                "policies",
+                i,
+                format!(
+                    "ss_check_policies(s: {},status: {code},expected: {})",
+                    lit(source),
+                    bytes(&data)
+                ),
+            );
+        }
         let fixture = include_str!(concat!(
             env!("RUST_TREE"),
             "/sdui/server/tests/sdui_demo_e2e.rs"

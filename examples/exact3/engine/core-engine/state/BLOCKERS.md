@@ -1,5 +1,13 @@
 # State lane
 
+## Scope
+
+No K capability holds back source lines in these four files. The remaining
+rung 3 failures affect all 1,434 assigned lines as an integration gate.
+No K reproducer can reproduce a missing Rust struct field or supply an
+absent external process. The commands and the exact diagnostics are below.
+The small K files demonstrate the compiler issues I worked around.
+
 ## Friction
 
 The pinned compiler needs wasm-ld on PATH. check.sh selects the local rustc
@@ -25,7 +33,7 @@ fn ce_clear(edit a, b: Slice[u32]) -> unit:
 	return
 ```
 
-The minimal example produces this diagnostic.
+Run `laser check repro/edit-group.lsrk` to see the diagnostic.
 
 ```text
 [LSR1003] Error line 3:2 (53..59): cannot `.set(...)` on read-only `in Slice`
@@ -46,6 +54,26 @@ pub fn test_ce_width() -> bool:
     hint: Use a wider integer type or an explicit conversion.
 ```
 
+The literal diagnostic can be reproduced with
+`laser check repro/wide-literal.lsrk`. Passing the raw value in a typed
+u64 position works.
+
+The command table test originally used one loop followed by many calls
+with mutable slices. Native parity passed but the wasm build failed its
+Lean cutpoint check. I expanded the first seven cases. I'd prefer to
+keep the bounded loop. Run `laser test repro/cutpoint.lsrk` and then
+`laser verify repro/cutpoint.lsrk --lean --target=wasm32 --json`.
+On the installed compiler, 30 repeated capacity refusals after the loop
+reproduce the failure. Reducing the count to 29 clears it.
+
+```text
+cutpoint.function 1 failed Lean cutpoint check
+```
+
+Cross-file imports handle the frozen integer records. Record-valued
+functions still require the joined source. Clock and hook loans use
+scalar and slice ABI rows. Both solution forms passed on the two targets.
+
 ## Rust fixture blocks rung 3
 
 Stock `cargo test --offline --locked -p exact-core-engine --test contract`
@@ -62,30 +90,10 @@ error[E0063]: missing field `clipboard` in initializer of `Links`
 The fixture belongs to core-link. Regeneration is a separate diagnostic in
 scratch only. The reference and the tests remain unchanged.
 
-## Integration boundaries
-
-* Clock policy and carrier transfers use K rows. The shared engine now has
-  the physical ring. Connecting payload ownership requires the live input
-  queue and the data owner's issued deadlines, due actions and retries.
-  Those implementations are outside this group. The stand-alone adapter
-  retains Rust payloads and calls `drive_due_with_live`, `queue_shown`,
-  replay and dispatch. It cannot replace the whole clock owner yet.
-* State descriptors use handles for the host driver, app, scene, measured
-  text and projection. The live pools, text hook, reader and keyed stacking
-  callbacks have no integrated K owner in this checkout. Rust still
-  constructs the API containers and invokes those services. The publisher
-  must honor the stacking request returned by `ce_pending_projection`.
-* Refusals still borrow Debug for external EventError and CoreVerdict
-  payloads. The adapter in `oracle/adapter/fault.rs` projects those nested
-  values and reader names. Their complete K Debug and static string pool
-  interfaces are missing. The available core-eval formatter covers the
-  trap chain and selected string escapes. Don't assume every possible
-  Rust Debug escape was checked.
-* The stock contract suite cannot compile any of the four paths through
-  the adapter until the external links fixture agrees with its plan.
-  Only the coordinator can change the reference. No test file is assigned
-  to state. A passing sample of private cases is insufficient to mark
-  the engine's test files replayed.
+The same missing field stops the integrated command
+`cargo test --offline --locked -p exact-core-engine`. The diagnostic
+contract invocation uses the pinned emitter in scratch. Only a run on
+unchanged fixtures can advance these rows to rung 3.
 
 ## Lean reference interpreter unavailable
 
@@ -95,7 +103,7 @@ pins `leanprover/lean4:v4.36.0`. The standalone Laser Lean checker
 works. Lake and the Lean reference toolchain are unavailable on the
 lane's paths. The brief forbids installations and network downloads.
 Cargo exits 101. The same four cases fail with the original fixtures
-and in the scratch regeneration run.
+in the engine integration targets. The separate contract diagnostic does not run them.
 
 ```text
 called `Result::unwrap()` on an `Err` value: "lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)"
@@ -108,8 +116,10 @@ The test driver keeps these failures and runs all other targets.
 
 ## Shared build prerequisites
 
-The lead assembly at 95645d51d omits the dependencies listed in NOTES.md.
-The plain combined build reports 14 LSR0102 errors. Adding the reachable
-declarations from windows, fields and native in a diagnostic scratch join
-clears all 14 without changing their sources. The group owning each
-dependency must supply its join list to the lead.
+At 57ddbe47c, `./check.sh combined` cannot open the source named by
+the window group's first manifest entry. Substituting the identical
+vendored text exposes a duplicate BASE_HEX. The selected diagnostic
+join builds all 1,147 functions and passes the worker tests through
+the lead FIFO. See [NOTES.md](NOTES.md) for the precise paths,
+dependency changes for the lead adapter, and the aggregate ledger.
+The group does not change shared sources or grant itself rung 3.
