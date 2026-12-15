@@ -25,13 +25,13 @@ The root coverage.csv contains the four paint paths. Partial counts
 include lines still implemented in Rust. Twelve group directories
 remain absent.
 
-## Integration at 247617322 on 91ed8193
+## Integration at de92c86e5a on 335a4d45
 
-The joined run with the repaired fields bridge completed. The
-root evidence.json records this frozen revision. It predates the
-saved-value codec change at 01ef04130. Both production builds passed
-with 10,701 Lean approvals and 6,757 residual checks apiece. The seven
-lead suites passed 259 tests per native arm and Wasm, rejecting 143
+The joined run with the repaired fields bridge, plan codecs and
+K stacking workspace completed. The root evidence.json records
+this frozen revision. Both production builds passed with 10,801
+Lean approvals and 6,793 residual checks apiece. The seven
+lead suites passed 260 tests per native arm and Wasm, rejecting 148
 targeted changes. All eight landed groups participated in the adapter.
 It matched 551 engine observations and passed 41 worker tests and
 90 library tests with four ignored. The table-address regression passed.
@@ -42,6 +42,11 @@ passed 327 tests with six ignored. The joined check exited 1.
 The individual checks run separately under the full command.
 
 ## Earlier integrations
+
+The joined run at 247617322 on 91ed8193 passed 259 tests per native
+arm and Wasm, rejected 143 targeted changes and built with 10,701
+approvals and 6,757 residual checks per target. The original contract
+blocked rung 3. That run predates the plan codec change.
 
 The merge at f871cbfb9 updated native without changing aggregate
 coverage. The common schema now provides SC_SHORT without a native
