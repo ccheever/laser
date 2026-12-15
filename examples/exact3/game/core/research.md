@@ -437,3 +437,14 @@ The aggregate checks for a uniform convention within each group and
 can verify all lengths directly with RUST_TREE. Views names the Exact3
 pin rust. Planning-only groups must have only untouched rows and no
 check.sh until they include evidence. None receives a nonzero rung.
+
+[observed] Verification of the 112-source production join stopped at
+tree/batch.lsrk:114 with LSR0105, expected u64 and found GcPoseCount.
+A second caller in tree/frames.lsrk:57 converted the entire record.
+In a disposable joined source I checked the batch overflow flag before
+using count and projected count for the zero-based frame charge.
+Both targets verified on 378c10b8 with 4,213 of 7,831 sites approved
+and 3,618 residual. Both release builds passed, with 504,604 Wasm
+bytes. The group owns these changes. No test or coverage claim uses
+the scratch build. The new diagnostic helper mapped the failed JSON
+back to the correct path and line in the manifest.

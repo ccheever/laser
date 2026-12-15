@@ -170,3 +170,11 @@ the new Pose sources. No change to the frozen declarations.
 Keep GcPoseCount and the overflow control tests. Please update the
 Tree handoff in pose/NOTES.md. It still describes the old scalar
 counter result. Readers need to honor overflow before publication.
+
+### tree follow-up
+
+I tried both call-site edits together in a scratch copy of the
+d45a2a5d3 join. Native64 and Wasm verification and release builds
+passed with 4,213 of 7,831 sites approved per target. This isolates
+the production build failure. The committed Tree sources still need
+the two changes and the group replay.
