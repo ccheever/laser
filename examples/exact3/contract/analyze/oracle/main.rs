@@ -1,3 +1,4 @@
+mod audit;
 mod extra;
 mod footprints;
 mod suggestions;
@@ -43,6 +44,7 @@ fn main() {
     if std::env::args().len() > 1 {
         return bench::bench();
     }
+    audit::cases();
     extra::cases();
     extra::boundaries();
     extra::diagnostics();

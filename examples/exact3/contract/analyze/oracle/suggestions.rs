@@ -38,6 +38,10 @@ fn prop(kind: PropertyKind, form: PropertyForm) -> PropertyDecl {
     }
 }
 pub fn cases() {
+    let f=parse("component App\n  state mode = \"a\"\n  action go\n    mode = \"b\u{301}\u{200b}\"\n  view\n    text mode\n").unwrap();
+    let e=expand(&f).unwrap();
+    probe(&f,&e,&[prop(PropertyKind::Always,PropertyForm::Hold{name:"mode".into(),test:PropertyTest::In(vec![V::String("a".into()),V::String("c".into())])})]);
+
     for (initial, expr) in [
         ("0", "n + 1"),
         ("0", "identity(x)"),
