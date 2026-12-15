@@ -15,3 +15,42 @@ pub fn test_http_order_requests() -> bool:
 	if http_moves(old: 3, n: 2, runs: runs.as_slice(), edit work: work.as_mut_slice(), edit actions: actions.as_mut_slice())!=0: return false
 	let op=http_resolve(old: 3, reply: 0, finish: true, ids: ids.as_slice(), edit s: s.as_mut_slice(), edit cost: cost.as_mut_slice(), edit links: links.as_mut_slice(), edit runs: runs.as_mut_slice(), edit work: work.as_mut_slice(), edit actions: actions.as_mut_slice())
 	return op==HTTP_NEXT_SLOT and s[12]==HTTP_DELETE and s[13]==1
+
+pub fn test_http_cursor_head() -> bool:
+	var ids: FixedArray[u64,1]=fixed_new()
+	var s: FixedArray[u32,14]=fixed_new()
+	s[12]=HTTP_COMPARE
+	for i in 1..<5:
+		s[13]=i
+		if not http_slot(present: true, slot: i, generation: 9, edit s: s.as_mut_slice(), edit ids: ids.as_mut_slice()): return false
+		if ids[0]!=(as_u64(i)<<32)+9 or s[11]!=i: return false
+	return true
+
+pub fn test_http_reused_moves() -> bool:
+	var work: FixedArray[u64,7]=fixed_new()
+	var s: FixedArray[u32,14]=fixed_new()
+	var cost: FixedArray[u64,7]=fixed_new()
+	var actions: FixedArray[u32,3]=fixed_new()
+	var runs: FixedArray[u32,6]=fixed_new()
+	var links: FixedArray[u32,16]=fixed_new()
+	var ids: FixedArray[u64,3]=fixed_new()
+	runs[0]=2
+	runs[1]=1
+	runs[2]=1
+	runs[3]=1
+	let count=http_moves(old: 3, n: 2, runs: runs.as_slice(), edit work: work.as_mut_slice(), edit actions: actions.as_mut_slice())
+	if count!=2 or work[1]!=0 or work[2]!=0: return false
+	s[3]=7
+	s[6]=count
+	s[8]=3
+	s[11]=2
+	let op=http_resolve(old: 3, reply: 0, finish: false, ids: ids.as_slice(), edit s: s.as_mut_slice(), edit cost: cost.as_mut_slice(), edit links: links.as_mut_slice(), edit runs: runs.as_mut_slice(), edit work: work.as_mut_slice(), edit actions: actions.as_mut_slice())
+	if op!=HTTP_NEXT_SLOT or s[13]!=3 or s[12]!=HTTP_KEEP: return false
+	if not http_slot(present: true, slot: 10, generation: 1, edit s: s.as_mut_slice(), edit ids: ids.as_mut_slice()): return false
+	s[13]=4
+	if http_slot(present: true, slot: 11, generation: 1, edit s: s.as_mut_slice(), edit ids: ids.as_mut_slice()): return false
+	if s[12]!=HTTP_STALE: return false
+	s[11]=1
+	s[12]=HTTP_COMPARE
+	s[13]=1
+	return not http_slot(present: true, slot: 0, generation: 0, edit s: s.as_mut_slice(), edit ids: ids.as_mut_slice())

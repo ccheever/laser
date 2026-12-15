@@ -1,19 +1,19 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-auth/door/src/account.rs,57,src,complete,3,account.lsrk,K encodes records and errors. Rust lends plan names and converts output.
-auth/door/src/door.rs,1076,src,partial,2,door.lsrk kept.lsrk product.lsrk,K orders startup and pump and kept I/O. Rust owns stage objects and engine queues.
+auth/door/src/account.rs,57,src,complete,3,account.lsrk,K writes record bytes and errors. Rust lends plan fields and converts results with checked lengths.
+auth/door/src/door.rs,1076,src,complete,3,door.lsrk kept.lsrk product.lsrk,K owns revision stamps and lifecycle and call and reply routing. Rust hosts stages and the engine and performs clock and file requests.
 auth/door/src/fence.rs,253,src,complete,3,fence.lsrk,K stamp and guarded commands and refusal epochs. Rust supplies handles and executes callbacks.
-auth/door/src/headers.rs,155,src,complete,3,headers.lsrk,K drives list order and growth and grant/read/refusal. Rust lends buffers and invokes callbacks.
-auth/door/src/lib.rs,29,src,adapter,3,oracle/adapter/install.py,Unchanged Rust reexports of the mixed implementation.
+auth/door/src/headers.rs,155,src,complete,3,headers.lsrk,K owns substitution and refusal order and growth. Rust lends buffers and calls providers.
+auth/door/src/lib.rs,29,src,adapter,3,oracle/adapter/install.py,Unchanged public reexports over the linked host adapter.
 auth/door/src/product.rs,74,src,complete,3,product.lsrk,K owns opener requests and session/epoch slots. Rust lends closures and performs launch.
-auth/door/src/refresh.rs,504,src,complete,3,refresh.lsrk,K controls tickets and landing and parked actions. Host supplies atomic operations and typed payload slots.
-auth/door/src/shared.rs,257,src,complete,3,shared.lsrk,K reservation and lease and pending batch cursor. Rust supplies locks and typed slots.
-auth/door/src/sign_in.rs,448,src,complete,3,sign_in.lsrk,K owns attempt and slot transitions and callback order. Rust lends payloads and calls the controller.
+auth/door/src/refresh.rs,504,src,complete,3,refresh.lsrk,K owns tickets and queue watermarks and exhaustion checks. Rust supplies clocks and atomics and worker slots.
+auth/door/src/shared.rs,257,src,complete,3,shared.lsrk,K controls reservations and pending batches and checks wide queue counts. Rust supplies locks and payload slots.
+auth/door/src/sign_in.rs,448,src,complete,3,sign_in.lsrk,K controls attempts and counter exhaustion and callback order. Rust supplies typed slots and calls the clock and controller.
 auth/door/src/work.rs,249,src,complete,3,work.lsrk,K scans and selects readers and routes work. Rust lends typed work and calls providers.
-auth/door/tests/account.rs,274,test,replayed,2,door.lsrk account.lsrk product.lsrk,Every case reached K during the unmodified Rust suite.
+auth/door/tests/account.rs,274,test,replayed,3,door.lsrk account.lsrk product.lsrk,Every named case entered K in the unmodified linked suite. See oracle/exact-auth-door.tsv.
 auth/door/tests/links.rs,210,test,untouched,0,,Five manifest-only assertions. No runtime call.
-auth/door/tests/refresh.rs,1161,test,replayed,2,door.lsrk refresh.lsrk work.lsrk shared.lsrk,Every case reached K during the unmodified Rust suite.
-auth/door/tests/seeds.rs,821,test,replayed,2,door.lsrk refresh.lsrk sign_in.lsrk,Every case reached K during the unmodified Rust suite.
-auth/door/tests/sessions.rs,570,test,replayed,2,door.lsrk shared.lsrk fence.lsrk,Every case reached K during the unmodified Rust suite.
-auth/door/tests/steps.rs,671,test,replayed,2,door.lsrk sign_in.lsrk shared.lsrk,Every case reached K during the unmodified Rust suite.
-auth/door/tests/support/file.rs,173,test,replayed,2,door.lsrk kept.lsrk,Unmodified fixtures exercised in mixed integration.
-auth/door/tests/support/mod.rs,1211,test,replayed,2,door.lsrk work.lsrk product.lsrk,Unmodified fixtures exercised in mixed integration.
+auth/door/tests/refresh.rs,1161,test,replayed,3,door.lsrk refresh.lsrk work.lsrk shared.lsrk,Every named case entered K in the unmodified linked suite. See oracle/exact-auth-door.tsv.
+auth/door/tests/seeds.rs,821,test,replayed,3,door.lsrk refresh.lsrk sign_in.lsrk,Every named case entered K in the unmodified linked suite. See oracle/exact-auth-door.tsv.
+auth/door/tests/sessions.rs,570,test,replayed,3,door.lsrk shared.lsrk fence.lsrk,Every named case entered K in the unmodified linked suite. See oracle/exact-auth-door.tsv.
+auth/door/tests/steps.rs,671,test,replayed,3,door.lsrk sign_in.lsrk shared.lsrk,Every named case entered K in the unmodified linked suite. See oracle/exact-auth-door.tsv.
+auth/door/tests/support/file.rs,173,test,replayed,3,door.lsrk kept.lsrk,Unmodified fixtures exercised in mixed integration.
+auth/door/tests/support/mod.rs,1211,test,replayed,3,door.lsrk work.lsrk product.lsrk,Unmodified fixtures exercised in mixed integration.

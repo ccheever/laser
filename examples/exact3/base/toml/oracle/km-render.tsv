@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+render.lsrk	12	1	false	true	refused	6	var control=false
+render.lsrk	25	1	c==34	true	refused	6	if c==34:
+render.lsrk	27	1	double>doubles	false	refused	6	if double>doubles: doubles=double
+render.lsrk	29	1	true	false	refused	5	if c==92: escape=true
+render.lsrk	29	1	c==92	false	refused	6	if c==92: escape=true
+render.lsrk	32	1	bare	false	refused	6	if bare: return 0
+render.lsrk	40	1	not escape and doubles<=2	true	refused	6	if not escape and doubles<=2: style=3
+render.lsrk	40	1	not	(removed)	refused	6	if not escape and doubles<=2: style=3
+render.lsrk	63	1	<	<=	refused	0	for j in 0..<v.len:
+render.lsrk	70	1	c==92	true	refused	6	else if c==92: i=base_toml_write(edit dst:, at: i, src: b"\\\\")
+render.lsrk	72	1	==	!=	refused	6	else if c==9: i=base_toml_write(edit dst:, at: i, src: b"\\t")
+render.lsrk	73	1	c==10 and style==1	true	refused	6	else if c==10 and style==1: i=base_toml_write(edit dst:, at: i, src: b"\\n")
+render.lsrk	74	1	c==12	false	refused	5	else if c==12: i=base_toml_write(edit dst:, at: i, src: b"\\f")
+render.lsrk	92	1	!=	==	refused	6	if e[n]!=11:
+render.lsrk	92	1	e[n]!=11	false	refused	6	if e[n]!=11:
+render.lsrk	99	1	e[n]==10	true	refused	6	if e[n]==10: return i
+render.lsrk	108	1	e[n+9]!=0	true	refused	6	if e[n+9]!=0:
+render.lsrk	136	1	==	!=	refused	6	if tag==9:
+render.lsrk	137	1	==	!=	refused	6	if e[n+8]==0: return base_toml_write(edit dst:, at:, src: b"false")
+render.lsrk	141	1	tag==7	false	refused	6	if tag==7:
+render.lsrk	160	1	true	false	refused	5	while true:
+render.lsrk	164	1	e[n]<=4	false	refused	6	if e[n]<=4:
+render.lsrk	173	1	==	!=	refused	90	while n!=root and e[n+11]==0:
+render.lsrk	175	1	e[n]<=4	false	refused	6	if e[n]<=4: i=base_toml_write(edit dst:, at: i, src: b" }")
+render.lsrk	175	1	e[n]<=4	true	refused	6	if e[n]<=4: i=base_toml_write(edit dst:, at: i, src: b" }")
+render.lsrk	184	1	e[n]<=4	false	refused	6	if e[n]<=4: return true
+render.lsrk	185	1	e[n]>6 or e[n+10]==0	true	refused	6	if e[n]>6 or e[n+10]==0: return false
+render.lsrk	185	1	false	true	refused	6	if e[n]>6 or e[n+10]==0: return false
+render.lsrk	188	1	false	true	refused	6	if e[child]>4: return false
+render.lsrk	201	1	!=	==	refused	6	while n!=root:
+render.lsrk	202	1	<=	<	refused	6	if e[e[n+1]]<=4:
+render.lsrk	205	1	pass==0	false	refused	6	if pass==0:
+render.lsrk	229	1	and	or	refused	6	if n!=root and header:
+render.lsrk	248	1	<	<=	SURVIVED	6	if node>=events.len or events.len-node<16: return -1
+render.lsrk	252	1	tag>=10 and tag<=13	true	refused	6	if tag>=10 and tag<=13:
+render.lsrk	252	1	tag>=10 and tag<=13	false	refused	6	if tag>=10 and tag<=13:
+render.lsrk	256	1	tag==7	false	refused	6	if tag==7: return -as_i64(base_toml_write(edit dst:, at: 0, src: b"unsupported i64 type"))
+render.lsrk	257	1	tag==8	true	refused	6	if tag==8: return -as_i64(base_toml_write(edit dst:, at: 0, src: b"unsupported f64 type"))
+render.lsrk	265	1	events[n]<=4	true	SURVIVED	6	if events[n]<=4: i=bw_table(edit dst:, at: i, e: events, t: text, root: node, n:)
+render.lsrk	266	1	events[n+10]!=0	true	refused	90	if events[n+10]!=0:

@@ -1,0 +1,16 @@
+file	line	class	was	became	result	seconds	source
+reader.lsrk	4	3	0	1	refused	1	var n: u64=0
+reader.lsrk	5	1	not	(removed)	refused	2	if not webview:
+reader.lsrk	5	1	not webview	false	refused	2	if not webview:
+reader.lsrk	5	1	not webview	true	refused	2	if not webview:
+reader.lsrk	6	1	not header	false	refused	2	if not header:
+reader.lsrk	6	1	not header	true	refused	1	if not header:
+reader.lsrk	6	1	not	(removed)	refused	1	if not header:
+reader.lsrk	9	1	header	true	refused	2	if header:
+reader.lsrk	9	1	header	false	refused	2	if header:
+reader.lsrk	10	1	worker	true	refused	2	if worker:
+reader.lsrk	10	1	worker	false	refused	2	if worker:
+reader.lsrk	15	1	worker	true	refused	2	if worker:
+reader.lsrk	15	1	worker	false	refused	1	if worker:
+reader.lsrk	20	1	worker	false	refused	1	if worker:
+reader.lsrk	20	1	worker	true	refused	1	if worker:

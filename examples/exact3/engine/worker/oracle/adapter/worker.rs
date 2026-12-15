@@ -1,7 +1,8 @@
         let mut state = State {
             queue: Queue {
-                words: vec![0; 32],
-                slots: vec![],
+                words: [0; 54],
+                rows: vec![[0; 11]],
+                slots: vec![None],
             },
             published: Published::default(),
             url: None,
@@ -13,15 +14,16 @@
             notified: false,
         };
         let mut init = request(0);
-        init[1] = capacity as u64;
+        init[1] = u64::try_from(capacity).unwrap();
         init[2] = sample.is_some() as u64;
         init[3] = cfg!(exact_host_appkit) as u64;
+        init[4] = u64::from(!cfg!(debug_assertions));
         if state.step(init).0 != 0 {
             let mut fix = [0; 64];
             let n = k::ew_invalid_capacity(&mut fix).unwrap();
             return Err(std::io::Error::new(
                 std::io::ErrorKind::InvalidInput,
-                String::from_utf8(fix[..n as usize].to_vec()).unwrap(),
+                String::from_utf8(fix[..usize::try_from(n).unwrap()].to_vec()).unwrap(),
             ));
         }
         let shared = Arc::new(Shared {
@@ -57,7 +59,7 @@
                             39 => (),
                             _ => unreachable!(),
                         }
-                        let (_, call) = s.queue.slots[y[0] as usize].take().unwrap();
+                        let (_, call) = s.queue.slots[index(y[0])].take().unwrap();
                         thread.ready.notify_all();
                         drop(s);
                         let v = match (y[2], call) {
@@ -200,7 +202,7 @@
         let mut s = self.shared.state.lock().unwrap();
         let mut x = request(17);
         loop {
-            x[1] = pending.len() as _;
+            x[1] = u64::try_from(pending.len()).unwrap();
             let (action, y) = s.step(x);
             match action {
                 35 => {

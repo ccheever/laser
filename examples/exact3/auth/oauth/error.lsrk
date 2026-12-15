@@ -1,0 +1,125 @@
+const OA_InvalidConfig: u32=1
+const OA_CorruptSession: u32=2
+const OA_Locked: u32=3
+const OA_Storage: u32=4
+const OA_StorageUnavailable: u32=5
+const OA_StorageBusy: u32=6
+const OA_StorageIndeterminate: u32=7
+const OA_CredentialRecovery: u32=8
+const OA_CredentialCleanup: u32=9
+const OA_RandomUnavailable: u32=10
+const OA_SignInInProgress: u32=11
+const OA_NoPendingSignIn: u32=12
+const OA_StaleSignIn: u32=13
+const OA_StaleGeneration: u32=14
+const OA_InvalidCallback: u32=15
+const OA_StateMismatch: u32=16
+const OA_IssuerMismatch: u32=17
+const OA_AccessDenied: u32=18
+const OA_AuthorizationRefused: u32=19
+const OA_TokenTransport: u32=20
+const OA_TokenHttp: u32=21
+const OA_InvalidTokenResponse: u32=22
+const OA_ExpiredToken: u32=23
+const OA_GenerationExhausted: u32=24
+const OA_NoRefreshToken: u32=25
+const OA_InvalidGrant: u32=26
+
+@export_abi
+pub fn oa_secret_error(tag: u32, metadata: bool) -> u32:
+  if tag==0: return OA_Locked
+  if tag==2: return OA_StorageUnavailable
+  if tag==4 and metadata: return OA_CorruptSession
+  if tag==5: return OA_StorageBusy
+  if tag==6: return OA_StorageIndeterminate
+  return OA_Storage
+
+fn oa_retry_storage(e: u32) -> bool:
+  return e>=OA_Locked and e<=OA_StorageIndeterminate
+
+fn oa_again(e: u32) -> bool:
+  if e>=65536: return e==65965 or e>=66036
+  return (e>=3 and e<=16) or e==19 or e==20 or e==23
+
+// The descriptor packs code length, message length and retryability.
+// The caller provides room for the supplied help plus 256 bytes.
+@export_abi
+pub fn oa_error(e: u32,help: Slice[u8],display: bool,edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if dst.len<256 or help.len>dst.len-256: return 0
+  var tag=e
+  if e>=65536: tag=OA_TokenHttp
+  var n: u32=0
+  if tag==OA_InvalidConfig: n=gr_put(edit dst:,p: 0,s: b"invalid_config")
+  if tag==OA_CorruptSession: n=gr_put(edit dst:,p: 0,s: b"corrupt_session")
+  if tag==OA_Locked: n=gr_put(edit dst:,p: 0,s: b"locked")
+  if tag==OA_Storage: n=gr_put(edit dst:,p: 0,s: b"storage")
+  if tag==OA_StorageUnavailable: n=gr_put(edit dst:,p: 0,s: b"storage_unavailable")
+  if tag==OA_StorageBusy: n=gr_put(edit dst:,p: 0,s: b"storage_busy")
+  if tag==OA_StorageIndeterminate: n=gr_put(edit dst:,p: 0,s: b"storage_indeterminate")
+  if tag==OA_CredentialRecovery: n=gr_put(edit dst:,p: 0,s: b"credential_recovery")
+  if tag==OA_CredentialCleanup: n=gr_put(edit dst:,p: 0,s: b"credential_cleanup")
+  if tag==OA_RandomUnavailable: n=gr_put(edit dst:,p: 0,s: b"random_unavailable")
+  if tag==OA_SignInInProgress: n=gr_put(edit dst:,p: 0,s: b"sign_in_in_progress")
+  if tag==OA_NoPendingSignIn: n=gr_put(edit dst:,p: 0,s: b"no_pending_sign_in")
+  if tag==OA_StaleSignIn: n=gr_put(edit dst:,p: 0,s: b"stale_sign_in")
+  if tag==OA_StaleGeneration: n=gr_put(edit dst:,p: 0,s: b"stale_generation")
+  if tag==OA_InvalidCallback: n=gr_put(edit dst:,p: 0,s: b"invalid_callback")
+  if tag==OA_StateMismatch: n=gr_put(edit dst:,p: 0,s: b"state_mismatch")
+  if tag==OA_IssuerMismatch: n=gr_put(edit dst:,p: 0,s: b"issuer_mismatch")
+  if tag==OA_AccessDenied: n=gr_put(edit dst:,p: 0,s: b"access_denied")
+  if tag==OA_AuthorizationRefused: n=gr_put(edit dst:,p: 0,s: b"authorization_refused")
+  if tag==OA_TokenTransport: n=gr_put(edit dst:,p: 0,s: b"token_transport")
+  if tag==OA_TokenHttp: n=gr_put(edit dst:,p: 0,s: b"token_http")
+  if tag==OA_InvalidTokenResponse: n=gr_put(edit dst:,p: 0,s: b"invalid_token_response")
+  if tag==OA_ExpiredToken: n=gr_put(edit dst:,p: 0,s: b"expired_token")
+  if tag==OA_GenerationExhausted: n=gr_put(edit dst:,p: 0,s: b"generation_exhausted")
+  if tag==OA_NoRefreshToken: n=gr_put(edit dst:,p: 0,s: b"no_refresh_token")
+  if tag==OA_InvalidGrant: n=gr_put(edit dst:,p: 0,s: b"invalid_grant")
+  if n==0: return 0
+  var p=n
+  if display:
+    if tag==OA_TokenHttp:
+      p=gr_put(edit dst:,p:,s: b" (HTTP ")
+      let digits=base_digits(bits: as_u64(e-65536),is_signed: false,edit dst: dst.tail_mut(p))
+      p+=as_u32(digits)
+      dst[p]=41
+      p+=1
+    p=gr_put(edit dst:,p:,s: b". ")
+  var end=p
+  if tag==OA_InvalidConfig: end=gr_put(edit dst:,p:,s: help)
+  if tag==OA_CorruptSession: end=gr_put(edit dst:,p:,s: b"Restore valid session metadata before using the account.")
+  if tag==OA_Locked: end=gr_put(edit dst:,p:,s: b"Unlock the device to read or change credentials.")
+  if tag==OA_Storage: end=gr_put(edit dst:,p:,s: b"Check credential storage and try again.")
+  if tag==OA_StorageUnavailable: end=gr_put(edit dst:,p:,s: b"Make the credential store available and try again.")
+  if tag==OA_StorageBusy: end=gr_put(edit dst:,p:,s: b"Retry after the credential store lease is released.")
+  if tag==OA_StorageIndeterminate: end=gr_put(edit dst:,p:,s: b"Reload the account to confirm the credential commit before retrying.")
+  if tag==OA_CredentialRecovery: end=gr_put(edit dst:,p:,s: b"Use the issuing OAuth client and original access_secret binding, or sign out with the original access_secret binding.")
+  if tag==OA_CredentialCleanup: end=gr_put(edit dst:,p:,s: b"Retry loading the account or signing out to finish clearing the credential slots.")
+  if tag==OA_RandomUnavailable: end=gr_put(edit dst:,p:,s: b"Try again when system randomness is available.")
+  if tag==OA_SignInInProgress: end=gr_put(edit dst:,p:,s: b"Finish the open sign-in first.")
+  if tag==OA_NoPendingSignIn: end=gr_put(edit dst:,p:,s: b"Start a new sign-in.")
+  if tag==OA_StaleSignIn: end=gr_put(edit dst:,p:,s: b"Finish the current sign-in.")
+  if tag==OA_StaleGeneration: end=gr_put(edit dst:,p:,s: b"Reload the committed account and try again.")
+  if tag==OA_InvalidCallback: end=gr_put(edit dst:,p:,s: b"Start a new sign-in and use its registered callback.")
+  if tag==OA_StateMismatch: end=gr_put(edit dst:,p:,s: b"Start a new sign-in to obtain a matching callback state.")
+  if tag==OA_IssuerMismatch: end=gr_put(edit dst:,p:,s: b"Check the configured authorization issuer.")
+  if tag==OA_AccessDenied: end=gr_put(edit dst:,p:,s: b"Sign-in was cancelled.")
+  if tag==OA_AuthorizationRefused: end=gr_put(edit dst:,p:,s: b"Check the authorization server configuration and try again.")
+  if tag==OA_TokenTransport: end=gr_put(edit dst:,p:,s: b"Check the token endpoint connection and try again.")
+  if tag==OA_TokenHttp and oa_again(e): end=gr_put(edit dst:,p:,s: b"Check the token endpoint and retry the callback.")
+  if tag==OA_TokenHttp and not oa_again(e): end=gr_put(edit dst:,p:,s: b"Check the token endpoint and start a new sign-in.")
+  if tag==OA_InvalidTokenResponse: end=gr_put(edit dst:,p:,s: b"Configure the token endpoint to return a bearer credential and its account identity.")
+  if tag==OA_ExpiredToken: end=gr_put(edit dst:,p:,s: b"Sign in again to obtain an unexpired credential.")
+  if tag==OA_GenerationExhausted: end=gr_put(edit dst:,p:,s: b"Reopen the auth session.")
+  if tag==OA_NoRefreshToken: end=gr_put(edit dst:,p:,s: b"Sign in again: this login keeps no refresh token.")
+  if tag==OA_InvalidGrant: end=gr_put(edit dst:,p:,s: b"Sign in again: the provider refused the grant.")
+  var info=(as_u64(n)<<32)|as_u64(end)
+  if oa_again(e): info=info|(as_u64(1)<<63)
+  return info
+
+@export_abi
+pub fn oa_success(signed_in: bool,edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if signed_in: return gr_put(edit dst:,p: 0,s: b"signed_in")
+  return gr_put(edit dst:,p: 0,s: b"signed_out")

@@ -1,0 +1,2 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/grid/src/position.rs,371,src,complete,3,position/axis.lsrk position/box.lsrk position/offer.lsrk geometry/axes.lsrk geometry/style.lsrk vendor/layout/unit/lib.lsrk,"K chooses both axes, containing and static rectangles, alignment, intrinsic sizing and the offer sequence. The adapter lends typed layout API values. All 216 adapter comparisons and joined grid and block tests passed."

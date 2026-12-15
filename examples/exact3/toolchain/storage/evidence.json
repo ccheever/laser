@@ -1,0 +1,679 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "source_sha256": "5f02a8fb9429b9389b5b9d2138ff25bcd801d61f86032434654b6efc26870a08",
+  "rungs": {
+    "1": {
+      "commands": [
+        {
+          "command": "$LASER verify xtc.lsrk --lean",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build xtc.lsrk --release --lean --static-lib libstorage.a --emit-abi .",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        }
+      ],
+      "approved": 1494,
+      "residual": 764
+    },
+    "2": {
+      "commands": [
+        {
+          "command": "rustc --version",
+          "exit": 0
+        },
+        {
+          "command": "cargo rustc --offline --locked --release -- -L $WORK -l static=storage",
+          "exit": 0
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/release/xtc-storage-oracle walk",
+          "exit": 0
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/release/xtc-storage-oracle admit",
+          "exit": 0
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/release/xtc-storage-oracle resolve",
+          "exit": 0
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/release/xtc-storage-oracle keep",
+          "exit": 0
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/release/xtc-storage-oracle install",
+          "exit": 0
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/release/xtc-storage-oracle generated",
+          "exit": 0
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/release/xtc-storage-oracle marker",
+          "exit": 0
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/release/xtc-storage-oracle",
+          "exit": 0
+        },
+        {
+          "command": "$LASER test cases.lsrk",
+          "exit": 0
+        },
+        {
+          "command": "node run.js",
+          "exit": 0
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        }
+      ],
+      "walk_pairs": 25,
+      "admit_pairs": 40,
+      "resolve_pairs": 982,
+      "keep_pairs": 22,
+      "install_pairs": 75,
+      "generated": [
+        {
+          "entry": "components",
+          "ok": 1000000,
+          "refused": 0,
+          "seed": 7311701074819178868
+        },
+        {
+          "entry": "located",
+          "ok": 39013,
+          "refused": 960987,
+          "seed": 7311701074819178868
+        },
+        {
+          "entry": "require_origin",
+          "ok": 220871,
+          "refused": 779129,
+          "seed": 7311701074819178868
+        },
+        {
+          "entry": "record",
+          "ok": 450626,
+          "refused": 549374,
+          "seed": 7311701074819178868
+        },
+        {
+          "entry": "read_confined_optional",
+          "ok": 335570,
+          "refused": 664430,
+          "seed": 7311701074819178868
+        },
+        {
+          "entry": "read_confined",
+          "ok": 27430,
+          "refused": 972570,
+          "seed": 7311701074819178868
+        },
+        {
+          "entry": "marker",
+          "ok": 278401,
+          "refused": 721599,
+          "seed": 7881706628464140081
+        }
+      ],
+      "vectors": 296,
+      "private_tests": 1,
+      "sha256": "c9ce8c0241ebdd142ef6653f383beca29cd59fb2f1d10b86fcadead3348adae4",
+      "three_arm": 296,
+      "wasm32": 296,
+      "refused": 60
+    },
+    "3": {
+      "commands": [],
+      "status": "see the combined overlay"
+    }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "passed": true
+}

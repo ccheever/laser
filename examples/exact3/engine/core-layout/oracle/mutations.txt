@@ -261,3 +261,6 @@ indexed capacity | if need>tree.len/3-1-tree[2] | if need>=tree.len/3-1-tree[2]
 indexed free | tree[1]=tree[3*free+1] | tree[1]=0
 indexed sibling | tree[parent_link]=sibling | tree[parent_link]=0
 indexed generation | tree[3*id+2]!=generation | tree[3*id+2]==generation
+# 8
+unknown font tag | if tag>27 or a>65535 or b>65535 | if tag>27 and a>65535 or b>65535
+oversized unary operand | if tag>27 or a>65535 or b>65535 | if tag>27 or a>65535 and b>65535

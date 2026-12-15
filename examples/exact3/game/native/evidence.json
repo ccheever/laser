@@ -11,11 +11,11 @@
       "$LASER build $WORK/native.lsrk --release --lean --target=wasm32 -o $WORK/native.wasm",
       "rustc --version"
     ],
-    "approved": 446,
-    "residual": 312,
-    "functions": 67,
-    "ir": "1edbc60bc5545a19d6469450cf761a80ccaa96364c751f95214f729da6de7766",
-    "source": "f9842907582410fbe6358aacf368e2a3f752aff84374aa810c49a7c58bea4bd1"
+    "approved": 982,
+    "residual": 600,
+    "functions": 185,
+    "ir": "dd60fe078861e73faa10c203f74645a176b7890f410e637f1e14b434c996c08a",
+    "source": "751fdeae9bbc1021e31c6d302ac8620c0f18285feef8972a1380fec76c45a7fc"
   },
   "stress": [
     "1000000 envelopes, 10 PNGs",
@@ -24,6 +24,32 @@
   ],
   "rung2": {
     "commands": [
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/capture.rs -o $WORK/capture",
+      "$WORK/capture",
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/reload.rs -o $WORK/reload",
+      "$WORK/reload",
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/events.rs -o $WORK/events",
+      "$WORK/events",
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/restore.rs -o $WORK/restore",
+      "$WORK/restore",
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/screen.rs -o $WORK/screen",
+      "$WORK/screen",
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/examples.rs -o $WORK/examples",
+      "$WORK/examples",
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/atlas.rs -o $WORK/atlas",
+      "$WORK/atlas",
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/store.rs -o $WORK/store",
+      "$WORK/store",
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/script.rs -o $WORK/script",
+      "$WORK/script",
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/shelf.rs -o $WORK/shelf",
+      "$WORK/shelf",
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/display.rs -o $WORK/display",
+      "$WORK/display",
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/turn.rs -o $WORK/turn",
+      "$WORK/turn",
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/pointer.rs -o $WORK/pointer",
+      "$WORK/pointer",
       "rustc --edition=2021 -C overflow-checks=yes $WORK/names.rs -o $WORK/names",
       "$WORK/names",
       "rustc --edition=2021 -C overflow-checks=yes $WORK/command.rs -o $WORK/command",
@@ -56,9 +82,37 @@
       "$LASER test $WORK/mutant9.lsrk",
       "$LASER test $WORK/mutant10.lsrk",
       "$LASER test $WORK/mutant11.lsrk",
-      "$LASER test $WORK/mutant12.lsrk"
+      "$LASER test $WORK/mutant12.lsrk",
+      "$LASER test $WORK/mutant13.lsrk",
+      "$LASER test $WORK/mutant14.lsrk",
+      "$LASER test $WORK/mutant15.lsrk",
+      "$LASER test $WORK/mutant16.lsrk",
+      "$LASER test $WORK/mutant17.lsrk",
+      "$LASER test $WORK/mutant18.lsrk",
+      "$LASER test $WORK/mutant19.lsrk",
+      "$LASER test $WORK/mutant20.lsrk",
+      "$LASER test $WORK/mutant21.lsrk",
+      "$LASER test $WORK/mutant22.lsrk",
+      "$LASER test $WORK/mutant23.lsrk",
+      "$LASER test $WORK/mutant24.lsrk",
+      "$LASER test $WORK/mutant25.lsrk",
+      "$LASER test $WORK/mutant26.lsrk",
+      "$LASER test $WORK/mutant27.lsrk"
     ],
     "vectors": {
+      "capture": 9,
+      "reload": 90,
+      "events": 244,
+      "restore": 54,
+      "screen": 152,
+      "examples": 50,
+      "atlas": 67,
+      "store": 57,
+      "script": 97,
+      "shelf": 47,
+      "display": 231,
+      "turn": 298,
+      "pointer": 116,
       "names": 112,
       "command": 148,
       "writer": 56,
@@ -66,9 +120,151 @@
       "metrics": 24,
       "codecs": 91
     },
-    "tests": 501,
+    "tests": 2027,
     "arms": 3,
-    "mutations_refused": 13,
+    "mutations_refused": 28,
+    "mutations": [
+      [
+        "reload",
+        "v.len>=5",
+        "v.len>5"
+      ],
+      [
+        "command",
+        "if gn_equal(word:, other: b\"RebuildSkipped\")",
+        "if false"
+      ],
+      [
+        "capture",
+        "if low<s[i]",
+        "if low>s[i]"
+      ],
+      [
+        "reload",
+        "s[colon]!=58",
+        "s[colon]==58"
+      ],
+      [
+        "events",
+        "kind==9 and not early",
+        "kind==9 and early"
+      ],
+      [
+        "restore",
+        "request==4 and empty",
+        "request==4 and not empty"
+      ],
+      [
+        "screen",
+        "if not apple:",
+        "if apple:"
+      ],
+      [
+        "examples",
+        "if not present:",
+        "if present:"
+      ],
+      [
+        "atlas",
+        "x%4==1+x/4",
+        "x%4==2+x/4"
+      ],
+      [
+        "store",
+        "s[1]==1 and seed==2",
+        "s[1]==0 and seed==2"
+      ],
+      [
+        "script",
+        "s[0]<state[0]",
+        "s[0]<=state[0]"
+      ],
+      [
+        "shelf",
+        "end-start>17",
+        "end-start>18"
+      ],
+      [
+        "display",
+        "tries>=3",
+        "tries>=2"
+      ],
+      [
+        "turn",
+        "streak>=4",
+        "streak>4"
+      ],
+      [
+        "pointer",
+        "scale*16.0",
+        "scale*15.0"
+      ],
+      [
+        "names",
+        "xdg[0]==47",
+        "xdg[0]!=47"
+      ],
+      [
+        "command",
+        "targets[count-1]>=v[0]",
+        "targets[count-1]>v[0]"
+      ],
+      [
+        "metrics",
+        ">=0.5",
+        ">0.5"
+      ],
+      [
+        "writer",
+        "attempt<1023",
+        "attempt<=1023"
+      ],
+      [
+        "pacing",
+        "elapsed_seconds>=1",
+        "elapsed_seconds>1"
+      ],
+      [
+        "pacing",
+        "1000000000000/",
+        "100000000000/"
+      ],
+      [
+        "pacing",
+        "step.nanos=1",
+        "step.nanos=2"
+      ],
+      [
+        "png",
+        "bytes<=65535",
+        "bytes<65535"
+      ],
+      [
+        "png",
+        "if flipped:",
+        "if not flipped:"
+      ],
+      [
+        "envelope",
+        "save>room",
+        "save>=room"
+      ],
+      [
+        "metrics",
+        "r==255 and g==255",
+        "r==254 and g==255"
+      ],
+      [
+        "metrics",
+        ">=threshold",
+        ">threshold"
+      ],
+      [
+        "metrics",
+        "if x<half",
+        "if x<=half"
+      ]
+    ],
     "reference": "Original pinned function bodies in isolation"
   },
   "rung3": null

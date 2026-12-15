@@ -304,3 +304,23 @@ pub fn test_gathered_triangle() -> bool:
 	if mg_face(edit state: w.as_mut_slice(),a: a.as_slice(),b: b.as_slice(),c: c.as_slice().take(2))!=73: return false
 	w[2]=0
 	return mg_face(edit state: w.as_mut_slice(),a: a.as_slice(),b: b.as_slice(),c: b.as_slice())==74
+
+@export_abi
+pub fn test_later_triangle() -> bool:
+	var w: FixedArray[u32,5]=fixed_new()
+	var v: FixedArray[u32,21]=fixed_new()
+	var t: FixedArray[u32,6]=fixed_new()
+	w[0]=3
+	w[1]=6
+	for i in 0..<3:
+		v[i*7+4]=f32_to_bits(1.0)
+		t[i]=i
+		t[i+3]=i
+	v[7]=f32_to_bits(1.0)
+	v[16]=f32_to_bits(1.0)
+	if mg_finish(edit state: w.as_mut_slice(),v: v.as_slice(),t: t.as_slice())!=0: return false
+	t[5]=1
+	if mg_finish(edit state: w.as_mut_slice(),v: v.as_slice(),t: t.as_slice())!=74 or w[3]!=1 or w[4]!=0: return false
+	w[2]=0
+	t[5]=3
+	return mg_finish(edit state: w.as_mut_slice(),v: v.as_slice(),t: t.as_slice())==73 and w[3]==1

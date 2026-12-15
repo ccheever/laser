@@ -133,4 +133,7 @@ fn main() {
     let (x,y)=(3533265436672.,3273863200768.);
     emit("shared",vec![V::ZERO,V::new(x,y,0.),V::Z,V::new(-y,x,0.)],vec![[1,0,3],[0,1,2]]);
     emit("admission",vec![V::ZERO,V::X*4e-5,V::Y],vec![[0,1,2]]);
+    emit("negative_zero",vec![V::splat(-0.),-V::X,V::Y],vec![[0,1,2]]);
+    emit("negative_ratio",vec![V::splat(-0.),-V::X*10.,V::Y],vec![[0,1,2]]);
+    emit("touch",vec![V::new(0.,-1.,0.),V::new(2.,-1.,0.),V::new(0.,1.,0.)],vec![[0,1,2]]);
 }

@@ -1,0 +1,8 @@
+file	line	column	was	became	result
+publication_helpers.lsrk	212	12	<	<=	refused
+publication_helpers.lsrk	212	45	<	<=	refused
+publication_helpers.lsrk	212	5	dst.len<prefix.len or dst.len-prefix.len<name.len	false	refused
+publication_helpers.lsrk	229	19	==	!=	refused
+publication_helpers.lsrk	293	6	was_back	false	refused
+publication_helpers.lsrk	294	6	was_keyed	true	refused
+publication_helpers.lsrk	329	5	values.len<4	false	refused

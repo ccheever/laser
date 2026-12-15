@@ -30,7 +30,7 @@ fn projection(
                 }
             }
         }
-        cuts.len() as u32 - 1
+        u32::try_from(cuts.len()).map_err(|_| Refusal::WrongKey)? - 1
     };
     let words = spec(c);
     let mut h = vec![0; 2048 + words.len() * 4 + input.meta.len() * 4 + input.bytes.len() / 8];
@@ -87,7 +87,7 @@ impl Index {
             &self.data,
             lo,
             hi,
-            last as u32,
+            u32::try_from(last).expect("collection ABI range"),
             retiring.into(),
         )
         .unwrap() as usize
@@ -371,7 +371,7 @@ impl Marks {
                             &mut table.words,
                             &table.data,
                             &prefix,
-                            p as u32,
+                            u32::try_from(p).expect("collection ABI range"),
                             &mut a,
                         )
                         .unwrap()
@@ -392,7 +392,7 @@ impl Marks {
                         );
                         if k::col_mark_edit(
                             &mut table.words,
-                            p as u32,
+                            u32::try_from(p).expect("collection ABI range"),
                             &s.lo,
                             &s.hi,
                             &cut,

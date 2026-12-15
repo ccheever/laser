@@ -1,4 +1,4 @@
-// Negative dependency probe for src/lib.rs:359. Join with the frozen declarations.
-// Request to transfer a live job to a bounded release queue. No fallback in the probe.
-fn cl_probe_lib(edit owner_words: Slice[u32], edit queue: Slice[u32]) -> u32:
-	return la_layout_job_retire(edit owner_words:, edit queue:)
+// src/lib.rs:359 needs live loans for this operation in jobs/retirement.lsrk.
+fn cl_probe_lib(edit links: Slice[u32], owner: u32, edit live: LaLiveJob, retire: bool) -> u32:
+	facets fuel
+	return la_live_job_close(edit links:, owner:, edit live:, retire:)

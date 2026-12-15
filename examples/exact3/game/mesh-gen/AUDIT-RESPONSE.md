@@ -42,3 +42,11 @@ the result or stop the observer. The reviewer lacked some offline crates.
 The check uses Cargo's reported artifacts with the pinned lock file.
 `./check.sh k-only` exercises committed K and vectors without Rust.
 See evidence.json and oracle/km.tsv for results.
+
+## Additional scan finding
+
+The scan accepted an unconditional return after the first triangle
+in mg_finish. The new `test_later_triangle` first finishes two valid
+triangles, then checks a degenerate second triangle and an out-of-range
+second triangle. The expected failures carry ordinal 1 and codes 74
+and 73 respectively. The `later-triangle` edit repeats the early return.

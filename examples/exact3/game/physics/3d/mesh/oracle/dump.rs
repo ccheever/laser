@@ -101,6 +101,12 @@ impl TriMesh3D {
         if tri.iter().all(|p| p.length_squared()<=1e10) {
             regions.extend([q, -q, origin, tri[0], tri[1], tri[2], V::new(0.5,0.5,0.25)]);
         }
+        if label=="touch" {
+            regions.push(V::new(-f32::from_bits(0x5f7fffff),-4503599627370496.,0.));
+            regions.push(V::splat(-1e25));
+        }
+        if label=="negative_zero" { regions.push(V::new(-0.,-1.,-1.)); }
+        if label=="negative_ratio" { regions.push(V::new(f32::from_bits(1),-1.,-1.)); }
         words.push(regions.len() as u32);
         for p in regions {
             let (v,f)=region(tri,self.normals[i],p);
@@ -118,13 +124,19 @@ impl TriMesh3D {
                 (0.25,0.25,0.,0.,0.,-1.), (0.25,-0.5,1.,0.,0.,-1.),
                 (1.25,-1.,0.125,0.,0.125,-1.), (0.25,-0.5,0.25,0.,1.,1.),
                 (0.25,-0.25,-0.25,0.,1.,-1.), (0.25,-0.25,2.,0.,1.,-1.),
+                (0.25,0.,-0.0625,0.,0.,-1.), (0.25,0.,0.,0.,1.,0.),
+                (2.,0.25,1.,-0.25,0.,-1.), (0.25,0.,0.,0.,0.25,-1.),
+                (0.25,-0.5,0.4375,0.,1.,-1.), (-0.25,-0.5,1.,1.,1.,-1.),
                 (0.25,-0.5,1.,0.,1.,-2.), (0.25,-0.5,1.,0.,1.,-0.9375),
             ] {
                 paths.push((V::new(x,y,z),V::new(dx,dy,dz)));
             }
         }
+        if !paths.is_empty() {
+            paths.extend([(V::new(0.25,-0.5,1.),V::new(0.,1.,-1.));2]);
+        }
         words.push(paths.len() as u32);
-        for (p,d) in paths {
+        for (i,(p,d)) in paths.iter().copied().enumerate() {
             xyz(&mut words,p);
             xyz(&mut words,d);
             let (o,axis)=self.plane(0);
@@ -135,6 +147,8 @@ impl TriMesh3D {
             for x in state.path.into_iter().flat_map(|v| v.0).chain(state.band) {
                 wide(&mut words,x);
             }
+            // A prior face has already supplied the same or a later entry.
+            if i+2>=paths.len() { state.entry=if i+1==paths.len(){0.75}else{0.5}; }
             let mut visited=0u32;
             for j in 0..self.nodes[0].end as usize {
                 let node=self.nodes[j];
@@ -152,6 +166,24 @@ impl TriMesh3D {
             wide(&mut words,state.arrival.unwrap_or(0.));
             words.push(state.point().is_some() as u32);
             xyz(&mut words,state.point().unwrap_or(V::ZERO));
+        }
+        if label=="touch" {
+            let a=V::new(1.,1.,0.);
+            let b=V::new(2.,2.,0.);
+            let p=V::new(2.0f32.powi(-80),0.,0.);
+            let d=V::new(1.5,1.5,0.);
+            for v in [a,b,V::Z,p,d] { xyz(&mut words,v); }
+            wide(&mut words,edge_area(a.into(),b.into(),V::Z.into(),p.into(),d.into()));
+            let h=Crossing::new(V::Z,-V::Z,(V::ZERO,V::Z),0.,0.0625).unwrap();
+            for z in [0.,1.] {
+                words.push(h.meets(&Aabb{min:V::Z*z,max:V::splat(1.)},0.) as u32);
+            }
+            let local=Geometry {kind:Kind::Empty,centre:V::ZERO,axes:[V::X,V::Y,V::Z]};
+            for at in [V::ZERO,V::new(-5e-12,0.,0.),V::new(0.,-1.,0.),V::new(0.,1.,0.)] {
+                let mut count=0;
+                self.query_triangles(&local,Pose::IDENTITY,Aabb{min:at,max:at},|_| count+=1);
+                words.push(count);
+            }
         }
         print!("feature");
         for w in words { print!(" {w:08x}"); }

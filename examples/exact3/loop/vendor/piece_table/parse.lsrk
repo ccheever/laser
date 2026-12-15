@@ -1,0 +1,92 @@
+// The reader reports the first failing byte. Recover the token extent
+// needed for the row diagnostic, without interpreting accepted values again.
+fn pt_problem(edit p: PtState, s: Slice[u8], code: i64) -> u32:
+	facets no_gc, fuel
+	p.err=2
+	p.at=0
+	p.width=1
+	if code==-4294967297:
+		p.err=1
+		return 0
+	if code==-4294967298: return 0
+	let at=as_u32(-1-code)
+	p.at=at
+	var end=at
+	while end<s.len and s[end]!=61 and s[end]!=10 and s[end]!=13 and s[end]!=32 and s[end]!=9 and s[end]!=44 and s[end]!=93:
+		end+=1
+	var pos=end
+	while pos<s.len and pt_space_byte(s[pos]):
+		pos+=1
+	if pos<s.len and s[pos]==61 and end>at:
+		p.err=3
+		p.width=end-at
+	else if at>0 and s[at-1]==13 and (at==s.len or s[at]!=10): p.err=8
+	else if at<s.len and s[at]==91 and pt_array_limit(s:, at:): p.err=9
+	else if at>0 and s[at-1]==91: p.err=7
+	else if end>at and s[at]==48 and end-at>1: p.err=5
+	else if end-at>=19:
+		p.width=end-at
+		p.err=4
+		if s[at]==45 or end-at>20: p.err=6
+		if end-at==20 and pt_cmp_number(s:, at:): p.err=6
+	return 0
+
+fn pt_cmp_number(s: Slice[u8], at: u32) -> bool:
+	facets no_gc, fuel
+	let max=b"18446744073709551615"
+	for i in 0..<20:
+		if s[at+i]!=max[i]: return s[at+i]>max[i]
+	return false
+
+fn pt_decoded(edit p: PtState, edit b: Slice[u8], raw: Slice[u8], pos, size: u32) -> u64:
+	facets no_gc, fuel
+	let tail=raw.tail(pos)
+	let v=tail.take(size)
+	return pt_copy(edit p:, edit b:, v:)
+
+// Events have a fixed stride of 13 and precede their children. Rebase
+// their parent links into the persistent 16-word arena before reusing
+// the decoder for the other side of a transition.
+fn pt_table(edit p: PtState, edit t: Slice[u64], edit b: Slice[u8], edit events: Slice[u32], edit raw: Slice[u8], s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let count=base_toml(s:, edit events:, edit text: raw)
+	if count<0: return pt_problem(edit p:, s:, code: count)
+	let root=p.free
+	var i: u32=0
+	while i<as_u32(count):
+		var parent: u32=0
+		if i!=0: parent=root+events[i+1]/13*16
+		let key=pt_decoded(edit p:, edit b:, raw:, pos: events[i+2], size: events[i+4])
+		let tag=events[i]
+		var kind: u64=4
+		var val: u64=0
+		if tag==14:
+			kind=1
+			val=pt_decoded(edit p:, edit b:, raw:, pos: events[i+5], size: events[i+7])
+		else if tag>=7:
+			val=as_u64(events[i+8]) | (as_u64(events[i+9])<<32)
+			kind=as_u64(tag)
+			if tag==7: kind=2
+			if tag==8 and (val<<1)==0: val=0
+		else if tag>=5: kind=3
+		if p.err!=0: return 0
+		let n=pt_add(edit p:, edit t:, parent:, key:, kind:, val:)
+		if n==0: return 0
+		if tag>=10 and tag<=13: t[n+14]=as_u64(events[i+7])
+		i+=13
+	return root
+
+
+// A failed array opener following 80 nested array openers is the reader's
+// recursion guard. An EOF after an opener has a different diagnostic.
+fn pt_array_limit(s: Slice[u8], at: u32) -> bool:
+	facets no_gc, fuel
+	var i=at
+	var level: u32=0
+	while i>0:
+		i=i-1
+		if s[i]==91:
+			level+=1
+			if level==80: return true
+		else if not pt_space_byte(s[i]) and s[i]!=10: break
+	return false

@@ -1,0 +1,22 @@
+// A negative result rejects malformed UTF-8. Otherwise return required size,
+// even on a short loan. Publish only if the whole name fits.
+fn mac_alnum(c: u8) -> bool:
+	facets no_gc
+	return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122)
+
+@export_abi
+pub fn mac_executable(name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(name)!=as_u64(name.len): return -1
+	var n: u32=0
+	for i in 0..<name.len:
+		let c=name[i]
+		if mac_alnum(c) or c==45 or c==95:
+			if n<dst.len: dst[n]=c
+			n+=1
+	if n!=0: return as_i64(n)
+	let fallback=b"ExactApp"
+	if dst.len>=fallback.len:
+		for j in 0..<fallback.len:
+			dst[j]=fallback[j]
+	return as_i64(fallback.len)

@@ -66,6 +66,16 @@ interface and coverage arrived without production K at 95645d51d.
 
 ## clocks
 
+The lead session overlay now mounts clocks/oracle/adapter/timers.rs
+and all of clocks/timers.lsrk. It uses the CpSession change key and
+publishes the deadline through the adapter's seven-word slot. The
+session check verifies the adapter edits against your file before
+applying them in scratch. Please flag any change to that representation
+or the adapter path in NOTES.md. No shared type changes are needed.
+The mounted harvest matched all 1,824 operations and the three original
+timer tests passed.
+
+
 At 95645d51d the per-group check exits 1 during
 `$LASER verify clocks.lsrk --lean`. It currently joins only the
 schema and timers. The exact diagnostics are
@@ -300,3 +310,75 @@ The pending combined run now confirms your standalone replay and
 12 mutation checks pass. Both census files have the same digest as
 stock. Please isolate the adapted Cargo target from the stock one
 if still shared. The next group's target retained clocks.rs.
+
+### paint follow-up on isolated build
+
+The 9a723f226 adapter in a fresh Cargo target reaches a different
+error. The host build reports E0432 at paint_field.rs:41, unresolved
+import crate::paint_ffi. I see that aa1a78cb3 now includes the module
+in build.rs as well as lib.rs. Keep that correction and isolate the
+target so Cargo always builds the intended script.
+
+### paint isolated retest at aa1a78cb3
+
+With a fresh Cargo target your new build script compiled the adapted
+census. The only test failure was the known census difference at line
+one. I compared the candidate with stock and the bytes match. Please
+retain the build script fix and isolate the adapted Cargo target.
+
+## Merge at f871cbfb9
+
+### native and sites
+
+Keep both standalone schema projections. This merge contains SC_NONE
+and sc_flag in both native/vendor/native0.lsrk and the sites selection.
+The joint build uses each declaration once from the common schema,
+skips absent copies and verifies each present copy against the original
+before omitting it. This supersedes the earlier request to omit them.
+Either standalone group can include them. No filename is hardcoded.
+Links provides the decimals and display provides layout and radix.
+The common text source supplies base_whitespace. The ten-group source
+now passes verification.
+
+### catalogue, clocks, native, paint and sites
+
+The ledger renderer includes the six catalogue rows, two clocks rows,
+two native rows, five paint rows and four sites rows from your CSVs.
+All nineteen now report complete at rung 2. Run
+`python3 -B oracle/ledger.py --all` in the parent directory with
+RUST_TREE set. The lead CSV now claims only index under R6. There
+are 38 paths at rung 2 overall. The pinned census discrepancy still
+prevents rung 3. No shared type changes requested or needed.
+
+### paint
+
+The session still requires a mounted core graph for reading properties
+and submitting writes. Maintain the caller-supplied facts and the
+generation acquire and release protocol until that graph lands.
+
+### display
+
+At 9a723f226 the combined run passed 457 plan tests and failed the
+same census. The adapted exact-engine-origin passed 176 with two
+ignored. Both doc tests failed with E0463. The first is lib.rs:44,
+missing exact_core_data. A separate check also used the shared target.
+The lead runner now allocates one Cargo target per group. No change
+to the group requested pending an isolated replay.
+
+### All group runners
+
+The next combined command runs each group with its own empty Cargo
+target. Maintain isolation within your own group between build scripts
+with different outputs. This also applies to standalone checks.
+
+### display mutation follow-up
+
+The complete sample at 9a723f226 detected 497 of 503 mutations.
+The extra survivor was blocks.lsrk:47, replacing and with or in
+`if a[i+3]!=2 and picked==CP_DISPLAY_NONE`. The current sample at
+f871cbfb9 records it as refused. Keep that test. All 535 observed
+display calls reproduced the 206 distinct scopes in the old run.
+The lead no longer claims the three display paths. All three are
+complete at rung 2 in the aggregate. The manifest providers and
+the single copies of the schema helpers now pass all nine joined
+checks on Linux. No macOS linker change was needed here.

@@ -1,0 +1,12 @@
+file	line	class	was	became	result	seconds	source
+pool.lsrk	4	1	or	and	refused	17	if idle==0 or now<idle: return false
+pool.lsrk	4	1	idle==0 or now<idle	false	refused	17	if idle==0 or now<idle: return false
+pool.lsrk	4	1	idle==0 or now<idle	true	refused	14	if idle==0 or now<idle: return false
+pool.lsrk	4	1	<	<=	SURVIVED	20	if idle==0 or now<idle: return false
+pool.lsrk	4	1	==	!=	refused	17	if idle==0 or now<idle: return false
+pool.lsrk	4	1	false	true	refused	16	if idle==0 or now<idle: return false
+pool.lsrk	4	3	0	1	refused	17	if idle==0 or now<idle: return false
+pool.lsrk	5	1	>=	>	refused	14	return now-idle>=600000
+pool.lsrk	5	2	-	+	refused	17	return now-idle>=600000
+pool.lsrk	5	3	600000	599999	refused	18	return now-idle>=600000
+pool.lsrk	5	3	600000	600001	refused	119	return now-idle>=600000

@@ -1,0 +1,17 @@
+{
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "records": 111,
+  "fields": 527,
+  "passed": 111,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "wasm_calls": 111,
+  "commands": [
+    "$LASER test imports.lsrk --json",
+    "$LASER build imports.lsrk --lean --release --target=wasm32 -o imports.wasm",
+    "node -e (run all exported descriptor checks)"
+  ]
+}

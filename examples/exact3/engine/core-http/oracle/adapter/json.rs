@@ -27,6 +27,7 @@ pub fn names_blob(names: &[&str]) -> Result<(Vec<u8>, Vec<u32>), CoreFault> {
     width(names.len())?;
     let mut blob = Vec::new();
     let mut ends = Vec::new();
+    ends.try_reserve_exact(names.len())?;
     for name in names {
         let end = width(blob.len() + name.len())?;
         blob.try_reserve(name.len())?;
@@ -132,7 +133,8 @@ impl<I: Iterator<Item = u8>> Tokens<I> {
             };
             let code = k::http_string(c, self.limit, &mut state, &mut raw, &mut chunk).unwrap();
             if state[3] != 0 {
-                self.consume()
+                self.consume();
+                debug_assert!(state[3] != 2, "attempt to subtract with overflow");
             }
             if state[4] != 0 {
                 emit(core::str::from_utf8(&chunk[..state[4] as usize]).map_err(|_| Bad)?)?;

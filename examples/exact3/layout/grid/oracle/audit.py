@@ -20,15 +20,21 @@ def rows(name, delimiter='\t'):
 def sample(names):
     faults = rows('oracle/mutation-sample.tsv') + rows('oracle/provider-mutation-sample.tsv')
     reasons = rows('mutation-survivors.tsv')
+    faults += rows('tracks/oracle/kmutate.tsv')
+    reasons += [r for r in rows('tracks/mutation-survivors.tsv') if r['origin']=='kmutate']
     files = [str(p) for name in names for p in Path(name).glob('*.lsrk')]
     assert set(files) == {r['file'] for r in faults}
+    def key(row):
+        return tuple(row[k] for k in ('file','line','was','became'))
+    # Two comparisons on one line can have identical edits. Require a
+    # separate explanation for every occurrence, including duplicates.
+    assert Counter(map(key,reasons)) == Counter(key(r) for r in faults if r['result']=='SURVIVED')
+    assert all(row['reason'] for row in reasons)
     for r in faults:
         line = Path(r['file']).read_text().splitlines()[int(r['line']) - 1]
         assert line.strip() == r['source'].strip(), r
         if r['result'] != 'refused':
             assert r['result'] == 'SURVIVED', r
-            matches = [t for t in reasons if all(t[k] == r[k] for k in ('file','line','was','became'))]
-            assert len(matches) == 1 and matches[0]['reason'], r
     return len(files), Counter(r['result'] for r in faults)
 
 
@@ -73,7 +79,7 @@ def validate(rust, names):
         total+=replay_checks(group,run['rung2'])
         for key in ('rust', 'compiler', 'rustc'):
             assert run[key] == data[key], (group, key, run[key], data[key])
-        if group.name in ('geometry','place','lanes','support','lane_updates'):
+        if group.name in ('geometry','place','lanes','support','lane_updates','patch','position'):
             assert run == groups.summary(group,group/'evidence.json',False)
         if group.name=='geometry':
             code=groups.production([group],groups.schema.read_text(),distribution=False)
@@ -96,6 +102,23 @@ def validate(rust, names):
             traces=run_path('lanes/oracle/scenarios.py')['traces']
             assert (group/'oracle/phases.tsv').read_text().splitlines()==list(traces())
             assert run['owner_cycles']==len(list(traces()))
+        if group.name=='position':
+            assert digest(groups.position_source())==run['rung1']['source_sha256']
+            vectors=(group/'oracle/vectors.tsv').read_text()
+            assert digest(vectors)==run['rung2']['vector_sha256']
+            assert len(vectors.splitlines())==run['harvest']['distinct']==run['rung2']['wasm']
+            assert Counter(row.split('\t')[0] for row in vectors.splitlines())==run['harvest']['kinds']
+        if group.name=='patch':
+            assert digest(groups.patch_source())==run['rung1']['source_sha256']
+            vectors=(group/'oracle/vectors.tsv').read_text()
+            assert digest(vectors)==run['rung2']['vector_sha256']
+            assert len(vectors.splitlines())==run['harvest']['distinct']
+            assert Counter(row.split('\t')[0] for row in vectors.splitlines())==run['harvest']['kinds']
+            assert run['harvest']['cases']==data['rung3']['patch_cases']
+            traces=(group/'oracle/traces.tsv').read_text()
+            assert digest(traces)==run['trace_coverage']['sha256']
+            assert len(traces.splitlines())==run['trace_coverage']['traces']
+            assert run['rung2']['wasm']==run['harvest']['distinct']+run['trace_coverage']['traces']
         if group.name=='lane_updates':
             assert digest(groups.update_source())==run['rung1']['source_sha256']
             vectors=(group/'oracle/vectors.tsv').read_text()
@@ -133,16 +156,7 @@ def validate(rust, names):
             stress=json.loads((group/'oracle/stress.json').read_text())
             assert stress['rung1']==run['rung1']
     integration = data['rung3']
-    coverage = rows('coverage.csv', ',')
-    index = {r['rust_path']:r for r in coverage}
-    for group in ('geometry', 'place', 'lanes', 'support', 'lane_updates'):
-        local = rows(Path(group)/'coverage.csv', ',')
-        assigned = next(r['paths'] for r in rows('GROUPS.tsv') if r['group']==group)
-        assert sorted(assigned.split(','))==sorted(r['rust_path'] for r in local)
-        for row in local:
-            other = index[row['rust_path']]
-            for key in ('rust_lines','kind','status','rung','notes'):
-                assert row[key]==other[key],(group,key)
+    coverage = groups.coverage_rows()
     complete = {r['rust_path'] for r in coverage if r['kind']=='src' and r['rung']=='3'}
     assert complete == set(integration['bypassed'])
     partial = {r['rust_path'] for r in coverage if r['kind']=='src' and r['status']=='partial'}

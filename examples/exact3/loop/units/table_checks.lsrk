@@ -1,0 +1,50 @@
+@export_abi
+pub fn lo_units_literal(word: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	let extra=b"_./:=,+@%^-"
+	for i in 0..<word.len:
+		let c=word[i]
+		let alpha=(c>=65 and c<=90) or (c>=97 and c<=122)
+		if not alpha and (c<48 or c>57):
+			var found=false
+			for j in 0..<extra.len:
+				if c==extra[j]: found=true
+			if not found: return false
+	return true
+
+fn lo_units_space(c: u8) -> bool:
+	facets no_gc
+	return c==32 or c==9 or c==12
+
+// States 0 start, 1 complete, 2 test flag, 3 command flag, 4 operand, 5 reject.
+fn lo_units_word(state: u32, word: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not lo_units_literal(word:): return 5
+	if state==4: return 1
+	if state==0:
+		if lo_units_equal(text: word, word: b"true") or lo_units_equal(text: word, word: b":"): return 1
+		if lo_units_equal(text: word, word: b"test"): return 2
+		if lo_units_equal(text: word, word: b"command"): return 3
+	if state==2:
+		if lo_units_equal(text: word, word: b"-f"): return 4
+		if lo_units_equal(text: word, word: b"-d"): return 4
+		if lo_units_equal(text: word, word: b"-x"): return 4
+	if state==3 and lo_units_equal(text: word, word: b"-v"): return 4
+	return 5
+
+// Newlines, CR and vertical tabs stay in the token and fail the literal test.
+@export_abi
+pub fn lo_units_prepare(command: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	var start: u32=0
+	var state: u32=0
+	for i in 0..<command.len:
+		if lo_units_space(c: command[i]):
+			if start<i:
+				state=lo_units_word(state:, word: command.tail(start).take(i-start))
+			start=i+1
+	if start<command.len:
+		state=lo_units_word(state:, word: command.tail(start))
+	return state==1

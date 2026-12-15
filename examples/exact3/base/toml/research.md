@@ -215,3 +215,120 @@ Serialize implementations still require a mapping to a Value tree.
 
 The import smoke test found that project is a reserved module name.
 Changing the filename to projection.lsrk made both import cases pass.
+
+## Typed conversions and edits
+
+The first nine projections were followed by loop defects, the exception
+map, the piece-table grow field and the loop ownership filter. The two
+Value conversions use no span on conversion failure, add key names where
+the Value deserializer does and accept dates as strings. Overflow and
+length checks distinguish signed limits, unsigned ranges and tuples.
+For projection errors the K output carries the optional range as well
+as the complete display text. The harness checks both. A point probe
+of an escaped backspace and combining mark exposed a difference from
+Rust Debug. The static transitions in projection.lsrk now come from the
+pinned Rust string formatter across all Unicode scalar values. The
+runner regenerates and checks the transition table byte for byte.
+
+The edit API uses caller-owned handles and detached rows. Removing a
+node with two children grafts its successor and balances both affected
+paths. This keeps other handles stable. Mutation and lookup use the same
+search order. Retain accepts one predicate decision per sorted key and
+removes rejected nodes in O(k log k) comparisons. An insert checks the
+parent chain for cycles, adding work proportional to nesting depth.
+Array indexing follows sibling links. Reusing an offset before the end
+of a loan or supplying a corrupted tape is outside the interface.
+
+The direct oracle checks a million operation sequences including missing
+indices and invalid path bytes. It gets both immutable and mutable panic
+texts by catching Rust panics before the timed loop. A separate million
+Apple manifest trees exercise the literal shape. The harness also checks
+Value and Table FromStr independently on reader inputs. The Rust wrapper
+in the integration copy retains serde visitors and owned map operations.
+The direct tests compare the K implementations independently.
+
+## Snapshot 006 and memory
+
+The snapshot refresh brought in the shared fields records, the Unicode
+tables and the revised number module. The runner checks each copy against
+the available published snapshots and prints the newest byte match.
+Standalone exports use the recorded 006 hashes. Snapshot 006 itself
+still carries the earlier TOML interface. The 16-word stride of the new
+reader and the additional modules require an updated snapshot before a
+consumer can rely on this API.
+
+On the [v2 samples](oracle/bench-v2.csv), median time after two warmup
+pairs for 10,000 parse-and-lookup operations was 19,085,750 ns Rust and
+10,997,000 ns K. The median paired ratio was 0.557. The allocator reported
+27 Rust calls requesting 9,663 bytes, zero K calls and a reusable K loan
+of 1,152 bytes for a 99-byte input. Shared-host noise is visible in the
+individual samples. The table-width run above uses the same v2 index
+with the earlier vendored dependencies.
+
+## Ordered records and expression windows
+
+The SDK ledger is a Serialize struct. Its declared order differs from
+the order of keys in a Value table. Its unsigned fields also have the
+full u64 range. The K record writer takes a compact field list, raw
+string windows and scalar bits. It preserves that order and writes u64
+directly. The test derives are extracted from the pinned SDK ledger
+source for the Rust comparison. The K input contains raw fields.
+
+The other consumer with special syntax is the Apple world manifest.
+The test extracts the pinned macro body and runs the Rust macro with
+a changing package string. K quotes that raw string, replaces the
+expression at the supplied byte offsets and reads the resulting
+document. Quotes, line endings, backslashes and NUL in the input are
+data. Callers select expression windows. Evaluating an arbitrary Rust
+token stream is beyond the K interface.
+
+The initial encoder import test reported `[LSR0102] unknown K function
+be_position`. The test had reached for a private helper. The positive
+u32 output range is now a public checked predicate exercised at zero,
+one, u32::MAX and one past it. The first full integration attempt using
+the newer overlay also found that its fault injection wrote a literal
+backslash and n before an if statement. Fixing the injected line break
+allowed both forced bypasses to fail at runtime.
+
+## Failure injection
+
+The scratch library overlay returns early on demand at the parse or
+position entry. The reference comparisons independently force a return
+from the scratch ABI bindings, leaving output buffers untouched. Each
+bypass must both log its execution and cause a Rust assertion failure.
+
+The km-*.tsv files are development samples of 40 changes per run,
+including intermediate revisions. The projection module has samples
+both before and after the Value conversions. Additional tests cover
+empty buffers, full last slots, short projections, nonprinting Unicode,
+implicit defaults, tuple boundaries, insertion into inline tables,
+replacement links, detached roots and the signed error text. See
+mutation-survivors.tsv for unchanged behavior or unreachable paths on
+valid inputs. The named seeds in mutations.tsv, project.tsv, map.tsv,
+render.tsv and encode.tsv must compile and produce runtime test failures.
+The fixed seeds and random samples overlap. Their counts are separate.
+
+## Follow-up results
+
+The primary and encoder stages were run separately during development.
+The primary stage passed 488 K tests and the encoder stage passed 11,
+each on optimized native, ASan/UBSan, Pilot and wasm32. Sibling imports
+passed 2 and 11 tests respectively. All 111 named changes yielded runtime
+failures. Fifteen direct entry bypasses and both integration bypasses
+failed as intended. The overlay passed eight original units, nine
+doctests, one regression and six piece-table tests.
+
+For each target the main K assembly had 1,354 Lean-approved sites and
+986 residuals. The encoder assembly had 1,289 approved and 879 residuals.
+These assemblies overlap. The 17 main and three additional public
+functions passed no_alloc certification. The check now invokes both
+stages in sequence. The saved evidence combines both runs after checking
+each implementation hash and the runtime arms for agreement.
+
+The native comparisons reported no mismatch in 1,500,979 cases per
+reader and 1,260 tree files. Each of thirteen projection shapes passed
+one million generated cases. The typed set also included 794 real files.
+Document and inline writing, mutable operation sequences and ordered
+ledger plus dynamic manifest serialization each passed a million cases.
+Repeated templates and overlap between the corpora preclude treating
+these counts as distinct real applications or an exhaustive proof.

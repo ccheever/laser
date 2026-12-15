@@ -345,6 +345,17 @@ laser check printed zero diagnostics and laser verify --lean reported
 was the entire function. Separate the emission pass at ct_routes_finish.
 An indication of the specific unproved edge would help localize this.
 
+The final path split also separated declaration and library loops.
+The declaration check reported LEAN_CUTPOINT_FAIL on redirects
+and publication. Splitting out ct_routes_overlap and ct_routes_publish
+resolved it. The four-group build now verifies on both targets.
+
+### Reserved parameter name
+
+A parameter written as `out: Slice[u8]` produced LSR0002, expected
+parameter name, found `out`. I used `dst: Slice[u8]`. A diagnostic
+naming the reserved word and its role would explain the correction.
+
 ## Group integration
 
 The lead is working through the following groups in dependency
@@ -353,7 +364,6 @@ including finished files. See each coverage table for progress.
 
 | Pending group | Files | Rust lines | Needed from the writer |
 |---|---:|---:|---|
-| routes | 3 | 1,760 | Route registration, queries, guards and pages |
 | collections | 4 | 2,094 | Collection bindings and both origin suites |
 | data | 1 | 1,446 | Static data checking |
 | checks | 8 | 2,220 | Expression acceptance and specialized checks |
@@ -378,3 +388,16 @@ longer, with a paired 95% interval of +52.59% to +56.40%. Requested
 bytes rose from 166,300 to 241,736 per check. Keep Rust. See research.md
 for controls and limitations. The lane brief excludes reviewers.
 The coordinator owns rung 4.
+
+### Collection binder traversal
+
+I wanted to scan sections, binder rows and result rows in one loop
+nest and return the first refusal. With compiler 2f0700f0 the nested
+version passed all native arms then failed the wasm32 Lean cutpoint
+check. To reproduce, inline ct_collections_find and ct_collections_section
+at their only calls in collections/bindings.lsrk, preserving the early
+returns on errors and the outer continue on no match. Run
+`collections/check.sh build`. Separating lookup left two failed
+cutpoints. Separating the section scan too passed on both targets.
+A loop invariant on each range that survives an inner early return
+would avoid having to pass all of the same loans through two helpers.

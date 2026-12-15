@@ -24,7 +24,7 @@ def check_camp():
     Path("camp.log").write_text(result)
     runs = [line.split() for line in result.splitlines()]
     assert len(runs) == 7 * (11+6)
-    return dict(snapshots=7, runs=len(runs), rows=sum(int(v[1]) for v in runs),
+    return dict(snapshots=len(runs)//(11+6), runs=len(runs), rows=sum(int(v[1]) for v in runs),
                 bytes=sum(int(v[2]) for v in runs))
 
 

@@ -1,0 +1,95 @@
+# Apple session ownership and work distribution
+
+[GROUPS.tsv](GROUPS.tsv) assigns all 47 Rust files at fa6a2bcc once. The lead
+writes the root files and lead implementations. Each other writer owns only
+its named subdirectory, including its own oracle, check, evidence, notes and
+coverage.csv. Keep each Rust path in just its writer's coverage.csv. The
+existing stamp and tool subcrates are outside this assignment. The public
+inventory in [README.md](README.md) names targets, including unimplemented ones.
+
+## Shared contract
+
+Use [types.lsrk](types.lsrk) from commit 3ea7f314d, SHA-256
+`96f666f4c62673accb81910ef88f517fb07a6f63b431f5a3259ae024b58126f2`.
+Only the lead changes it. A missing projection comes back to the lead.
+Never maintain a private copy. Shared records contain public fixed-width
+integer fields only. Closed alternatives with data use a checked integer tag
+and payload. No separate shared sum declarations are needed. Preserve f32
+and f64 wire values as u32 and u64 bits. Borrow text as validated UTF-8.
+A span names a start and length in a separate byte slab. A u32 index into
+an owner's storage is meaningful only with that owner. Validate a range
+by subtraction. Use u64 for byte charges and resource handles. A zero
+handle means absent, while node, slot and offset zero are valid.
+
+## Build and shared records
+
+Stage types.lsrk unchanged beside each consumer in scratch. Import the
+needed names in **both** the calling module and the defining module, for
+example `from "types.lsrk" import AppleRegistry`. Compiler 2f0700f0 supports
+read-only records as values across contract-free module calls, including
+record returns. Use imports for those calls instead of concatenating
+sources. The aggregate check generates a relay and a caller with reversed
+declaration imports, constructs and checks every field, and runs every
+record through native O3, checked ASan/UBSan, Pilot and wasm32. The
+experiment passed all 33 shared records and 165 fields without changing
+any public layout or name.
+
+The native owner driver still requires a standalone module. Join private
+owner methods, helpers with arena parameters or edited records, and
+private float, nested or sum declarations that cannot be imported. Put
+the unmodified shared declarations at the front once, followed by the
+private definitions in dependency order and tests last. Do not join
+another copy of imported records. Prefix functions apple_, types Apple
+and constants APPLE_. Private names include the group. Keep vendor
+declarations in their own namespace. An ABI projection carries a handle
+into the real dependency.
+
+The root check builds the lead libraries first, then visits landed groups
+in dependency order, breaking ties by the published TSV order. A group
+can start against this contract while a provider has no landed files.
+The final native link force-loads the release archives together so even
+unused duplicate symbols and unresolved cross-group references fail.
+LEAD-NOTES.md describes archive discovery and pending group questions.
+
+## Ownership and interfaces in build order
+
+Needs in the TSV describes integration order. All writers can start now.
+Use recorded dependency replies in isolated tests until a provider lands.
+A missing production operation needs a named local K implementation and
+a research note. Replace it on integration. Group boundaries below use
+borrowed inputs, exclusive edits and caller-lent output slabs. The host
+owns physical pointer conversion and individual platform calls.
+
+| Group | Rust lines | K entry points and startable work | Publisher and release |
+|---|---:|---|---|
+| lead | 805 | apple_links_create(deferred), apple_links_select(flags, action), apple_links_grid(bits), apple_revision_rows(array), apple_identifier_visit and finish. Start with registry and reader vectors. | A constructor transfers one registry to session boot. Bits 0–9 select open, accessible, requests, account requests, lists, seek, router, transport, settings and row pairs. Grid bits zero mean absent. A cursor owns sorted slot records, name bytes and since. Emit removals before advancing the epoch. Its caller frees it. A revision transferred by take outlives the session and is released once by its reader. |
+| snapshot | 1,619 | apple_snapshot_apply(edit held, revision), apple_snapshot_visit_reorders, apple_snapshot_observe. Start with whole/change fixtures and the scene consumer. | AppleHeld owns scene, grid, roots, lazy order and all-node caches (ready bits 0 and 1), modals, entries and name/error storage. Publish after base validation. Invalidate derived caches on apply. Views expire on the next corresponding edit or free. |
+| gestures | 1,500 | apple_gesture_register_dsl, apple_gesture_step_pointer, apple_gesture_advance, apple_gesture_reorder_sync_snapshot. Begin with pointer and foreign visitor traces. | AppleGesture owns the motion engine, runtime, last events and two drain queues. Snapshot lends AppleReorderRow plus ID bytes during a visit. Detach cancels node work. Draining commits leaves haptics alone. Drop releases both and the runtime. |
+| text | 1,709 | apple_measure(edit request, runs), apple_boot_styled_inputs, apple_session_font_ref. Begin with offer conversion and label cache. | The window owns its cache and callback loan. AppleMeasure indexes runs and paragraph data. Width/height tags 0, 1, 2 mean definite, min, max. Publish finite AppleMetrics to cache only for eligible runs. Release font holds, stress corpus and cache with the window. |
+| canvas | 1,274 | apple_canvas_validate, apple_canvas_lower, apple_canvas_take, apple_canvas_apply_drawing. Start with command and word vectors. | AppleDrawing owns worker, replies, ordered retirements and pending acknowledgement. Keep the head on backpressure. Transfer a frame's scene, rows, commands and errors together. Free drops frame storage. Worker teardown releases wake exactly once. |
+| calls | 1,654 | apple_app_modules_take, apple_app_modules_publish, apple_app_modules_reply, apple_ibex_carrier_call, apple_mac_calls_pump. Begin with notice order and argument shapes. | ApplePending owns inbox, ordinary FIFO and live calls keyed by ticket. Notice kind 0 cancels, 1 starts, flags bits 0 and 1 mean stream and gesture. Validate sequence before delivery. Complete or cancel each nested continuation once. AppleWorker drains answers then releases jobs, runtime and wake. |
+| window | 2,739 | apple_app_create, apple_session_update_owner, apple_host_command_wire, apple_session_resize_placed. Start with share and navigation encoding, viewport verdicts and wake lifetimes. | AppleApp owns the shared plan and auth epoch. Each window retains one app hold and owns WindowIo slabs, controller and geometry. Stage updates before publication. Last release including in-flight wakes drops the foreign wake handle. |
+| session | 3,388 | apple_boot_inputs, apple_session_run, apple_session_take, apple_session_acknowledge, apple_session_refuse, apple_session_drive. Start with URL, turn and failure policy. | AppleSession owns the loader, errors, output, carried exchanges, clock origin, settle hook and optional group owners. Retention 0 forgets after hook, 1 reads, 2 keeps. Preserve taken revisions, refuse stale answers, cancel exchanges and drop child owners before final release. Settings keys belong to the app namespace. Only the host touches preferences, allocator and clock. |
+| contracts | 1,233 | apple_non_applier(path) and source census. Start with the pinned Swift inventory. | The build owns the immutable exclusions. A scan owns its file list and counter scratch, publishes the complete diagnostic set, then releases scratch. Keep the original source-contract tests in Rust. |
+
+## Calls that leave K
+
+Copy the request/completion discipline of delivery and filesystem.
+An owner keeps one outstanding AppleRequest per job. Operation zero is
+idle. Reserve ranges 100–199 for session, 200–299 for snapshot, 300–399
+for gestures, 400–499 for text, 500–599 for canvas, 600–699 for calls,
+700–799 for window and 800–899 for contracts. The host executes the
+named operation once, lending bytes only for that call. Match operation,
+session, generation and ticket before applying AppleCompletion. Status
+zero succeeds, negative values carry host errors. K decides whether to
+retry, release a handle, advance, or publish. Return AppleProgress with
+status (0 done, 1 suspended, 2 needs space, negative refusal), visible
+count, consumed prefix and remaining charge. Keep the first error through
+cleanup. Cancel drops unpublished work and resolves pending holds. On trap
+discard private edits, treat the charge as unknown and do not replay an
+already visible effect. No mutable global registry or callback state.
+
+Run checks with the pinned tools and unmodified Rust inputs. Build any
+adapter in scratch only. Exercise cancellation, retry, stale generation,
+exact capacity, one-short capacity and failure before and after publication
+where applicable. Record only the rows actually reached by each test.

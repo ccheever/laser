@@ -59,7 +59,11 @@ impl fmt::Display for Asked {
         f.write_str(&render(
             3,
             &[
-                k::col_probe_calls(self.gets, self.ranges).unwrap(),
+                {
+                    let mut sum = [0];
+                    assert!(k::col_probe_calls(self.gets, self.ranges, &mut sum).unwrap());
+                    sum[0]
+                },
                 self.gets,
                 self.ranges,
                 self.keys,

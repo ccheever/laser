@@ -5,6 +5,7 @@ def swift_check():
     run('xcrun','--find','swiftc')
     log=(work/'exact-pkg-auth-session.log').read_text()
     exe=re.search(r'Running unittests src/lib.rs \((.+)\)',log)[1]
+    exe=work/'tree'/exe
     name='tests::swift_adapter_refuses_userinfo_auth_urls'
     cache=work/'swift-cache'
     cache.mkdir(exist_ok=True)
