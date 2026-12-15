@@ -80,3 +80,12 @@ fixed	if bits!=raw:	if bits==raw:
 render	if tag==3: return pt_fields(s:,fmt: b"#"	if tag==3: return pt_fields(s:,fmt: b"^"
 render	let shift=4*(15-j)	let shift=4*j
 render	if entity_field:	if not entity_field:
+actions	if m<n: return 0	if m<n: return 2
+actions	known=order==1	known=false
+actions	if s[a+1]<s[b+1]: return 0	if s[a+1]<s[b+1]: return 2
+actions	if s[p]==1 and (player>255	if s[p]==0 and (player>255
+filter	if p==src.len or n==cap	if p==src.len or n>cap
+filter	if matched and (not overlay	if true and (not overlay
+filter	(src[q]&8)!=0	(src[q]&8)==0
+delta	if old!=0: dst[n]=i|0x40000000	if old==0: dst[n]=i|0x40000000
+delta	dst[n]=i|0x80000000	dst[n]=i|0x40000000

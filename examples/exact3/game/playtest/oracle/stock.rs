@@ -61,6 +61,7 @@ fn looks() {
     use exact_game_core::{Entity,Owner};
     use std::rc::Rc;
     let mut snap:LookSnapshot=include!(concat!(env!("WORK"),"/snapshot.rs"));
+    selection::run(snap.clone());
     let targets:Vec<_>=snap.seen.iter().map(|s|s.owner.clone()).collect();
     for mode in 0..7{
         for target in std::iter::once(None).chain(targets.iter().map(Some)){
@@ -170,6 +171,7 @@ mod game {
     }
 }
 mod json;
+mod selection;
 mod clock { include!("adapter/clock.rs"); }
 mod messages;
 mod actionability{pub(crate) use super::original::group_owner_actionability;}

@@ -114,3 +114,15 @@ call. Fixed precision formatting rounds the exact f32 significand times
 without narrowing to a machine integer. The oracle compares the output
 bytes with the private unmodified Rust encoders, including the seeded
 owner fixture. Command-specific response bodies in json.rs are separate.
+
+## Selection and runtime attribution
+
+The same K sort and deduplication serves observation, release all
+and reset. Provider projection preserves snapshot order. Extracted
+selection loops and compute_facts_delta from the original source for
+66 more comparisons. Four focused three-arm tests passed. Rust retains
+the typed callback values. Count each call site family once per test
+thread in the generated binding. The first trace build failed E0425
+because generated functions live in a submodule. Using crate::trace
+fixed it. The incremental integrated build recorded K calls for all
+19 playtest tests. Run check.sh to regenerate the complete evidence.

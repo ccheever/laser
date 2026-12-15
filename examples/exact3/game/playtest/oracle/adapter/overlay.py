@@ -256,3 +256,14 @@ pub(super) fn hex_encode(s:&[u8])->String{
     code='pub(super) fn quote('+f.read_text().split('pub(super) fn quote(')[1]
     f.write_text((here/'render.rs').read_text().replace('#[cfg(not(stock))]','')
                  +(here/'format.rs').read_text()+(here/'envelope.rs').read_text()+code)
+    f=src/'session/input.rs'
+    code=splice(f.read_text(),'    fn held_actions_for_player','    /// Cancels every active',(here/'selection.rs').read_text())
+    f.write_text(code.replace('use exact_game_data::OrderedSet;',''))
+    f=src/'session/observe.rs'
+    code=splice(f.read_text(),'        let mut held_actions', '        let checkpoints:', '        let held_actions=self.held(256);')
+    code=splice(code,'                if let Some(ref want)', '                snap\n', '''                let wire=crate::actionability::pack(&snap,filter.max_entries.unwrap_or(usize::MAX),filter.owner.as_ref());
+                let mut indices=vec![0;snap.seen.len()];
+                let n=pt::pt_filter(&wire,filter.overlay_only,&mut indices).unwrap();
+                snap.seen=indices[..n as usize].iter().map(|&i|snap.seen[i as usize].clone()).collect();''')
+    code=code.replace('Game, InputKind, Tick','Game, Tick').replace('shared_sort_by, OrderedMap','OrderedMap')
+    f.write_text(code)

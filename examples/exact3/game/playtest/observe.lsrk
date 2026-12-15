@@ -78,3 +78,62 @@ pub fn pt_session(edit state: Slice[u64], op: u32, saved: u64) -> u32:
 		state[2]=state[2]-1
 		return as_u32(at)
 	return 0
+
+// Projection of the provider's look table. The first owner is an
+// optional search key. Overlay selection and the cap apply in row order.
+@export_abi
+pub fn pt_filter(src: Slice[u8], overlay: bool, edit dst: Slice[u32]) -> u32:
+	let cap=src.read_u32_le(8)
+	let key=src.read_u32_le(12)
+	var p=16+key
+	var n: u32=0
+	for i in 0..<src.len:
+		if p==src.len or n==cap: break
+		let q=pt_after(s: src,p:)
+		let matched=key==0 or pt_owner_eq(src:,a: 12,b: p)
+		if matched and (not overlay or (src[q]&8)!=0):
+			if n==dst.len: return 0xffffffff
+			dst[n]=i
+			n+=1
+		p=q+29
+	return n
+
+fn pt_order(s: Slice[u8], a,b: u32) -> u32:
+	if s[a+1]<s[b+1]: return 0
+	if s[a+1]>s[b+1]: return 2
+	let m=s.read_u32_le(a+2)
+	let n=s.read_u32_le(b+2)
+	for j in 0..<m:
+		if j==n: return 2
+		if s[a+6+j]<s[b+6+j]: return 0
+		if s[a+6+j]>s[b+6+j]: return 2
+	if m<n: return 0
+	return 1
+
+// True held actions come from the simulation, not the lease table.
+// Keep first occurrences sorted by (player, UTF-8 bytes).
+@export_abi
+pub fn pt_actions(s: Slice[u8], player: u32, edit dst: Slice[u32]) -> u32:
+	var n: u32=0
+	var p: u32=0
+	for i in 0..<s.len:
+		if p==s.len: break
+		if s[p]==1 and (player>255 or player==as_u32(s[p+1])):
+			var at=n
+			var known=false
+			for j in 0..<n:
+				let order=pt_order(s:,a: p,b: dst[j])
+				if order<=1:
+					known=order==1
+					at=j
+					break
+			if not known:
+				if n==dst.len: return 0xffffffff
+				var k=n
+				while k>at:
+					dst[k]=dst[k-1]
+					k-=1
+				dst[at]=p
+				n+=1
+		p=pt_row_end(s:,p:)
+	return n
