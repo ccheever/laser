@@ -54,6 +54,147 @@ def ffi(s):
     return s
 
 def apply(src):
-    for file,patch in [('lib',session),('ffi',ffi)]:
+    for file,patch in [('lib',session),('ffi',ffi),('host',host),('rendered',rendered),('hosted',hosted)]:
         path=src/(file+'.rs')
         path.write_text(patch(path.read_text()))
+
+def rendered(s):
+    s=change(s,'    pending_record_error: Option<Refusal>,\n    record_seq: u64,','    publication: crate::k::AwPublication,')
+    s=change(s,'                pending_record_error: None,\n                record_seq: 0,','                publication: Default::default(),')
+    s=region(s,'            if inner\n','            let mut rendered =', '''            let bound=inner.session().device_bindings().is_some_and(|b| b.wants_gamepad(Player(0)));
+            let audio=inner.audio_output();
+            let flags=crate::k::aw_rendered(bound,audio.is_some()).unwrap();
+            if flags&1!=0 { sides.status.wants_gamepad.store(true, Ordering::SeqCst); }
+            if flags&2!=0 { *sides.audio.lock().unwrap_or_else(|e| e.into_inner())=audio; }
+            if flags&4!=0 { (sides.wake)(); }
+''')
+    s=body(s,'refresh_surface',Path('oracle/adapter/refresh.inc').read_text())
+    s=body(s,'record','''        match crate::k::aw_record(&mut self.publication,self.surface.is_some()).unwrap() {
+            0=>Ok(RecordAnswer::default()),
+            1=>{
+                out.clear();
+                out.push_str(&self.pending_record.take().unwrap());
+                Ok(RecordAnswer {sequence:Some(self.publication.sequence),refused:Vec::new()})
+            }
+            2=>Err(Refusal(format!("surface record exceeds {MAX_RECORD_BYTES} bytes ({})",self.publication.size))),
+            3=>self.inner.record(out),
+            _=>unreachable!(),
+        }''')
+    s=change(s,'let mapped = match event {','''let (kind,index)=match &event {
+                    AppleDeviceEvent::Pointer{..}=>(1,0),
+                    #[cfg(exact_game_two_contacts)]
+                    AppleDeviceEvent::Contact{..}=>(2,0),
+                    AppleDeviceEvent::PadLeft{..}=>(3,0),
+                    AppleDeviceEvent::Action{..}=>(4,0),
+                    AppleDeviceEvent::PadButton{button,..}=>(5,*button),
+                    AppleDeviceEvent::PadAxis{axis,..}=>(6,*axis),
+                    AppleDeviceEvent::Step(_)=>(0,0),
+                };
+                let route=crate::k::aw_map_device(kind,index).unwrap();
+                if route==7 { return Err(Refusal("supply a standard gamepad button".into())); }
+                if route==8 { return Err(Refusal("supply a standard gamepad axis".into())); }
+                if route==0 { return Ok(()); }
+                assert_eq!(route,kind);
+                let mapped = match event {''')
+    s=change(s,'AppleDeviceEvent::Step(_) => return Ok(()),','AppleDeviceEvent::Step(_) => unreachable!(),')
+    for ty,key in [('Button','button'),('Axis','axis')]:
+        s=region(s,'let '+key+' = Gamepad'+ty+'::ALL',';\n',f'let {key} = &Gamepad{ty}::ALL[usize::from({key})]')
+    return s
+
+def host(s):
+    s=change(s,'untaken.len() < MAX_PENDING_REFUSALS','crate::k::aw_room(untaken.len() as u64).unwrap()')
+    s=body(s,'output','''        let (tag, skipped) = match &value {
+            Output::RecordReady => (1,false),
+            Output::Reading(Reading::Picture { outcome, .. }) =>
+                (2,matches!(outcome,Presentation::PresentSkipped)),
+            Output::Refused(_) => (3,false),
+            _ => (0,false),
+        };
+        let cmd=crate::k::aw_output(tag,skipped).unwrap();
+        if cmd.picture { self.pictures.fetch_add(1,Ordering::Relaxed); }
+        if cmd.frame { self.frames.fetch_add(1,Ordering::Relaxed); }
+        if cmd.refuse {
+            let Output::Refused(why)=value else {unreachable!()};
+            self.refuse(why);
+        }
+        if cmd.wake {wake();}''')
+    s=change(s,'if frame.picture().is_some() {','if crate::k::aw_submit(frame.picture().is_some()).unwrap()==2 {')
+    s=change(s,'!pixels.contains(&0)','crate::k::aw_sized(pixels[0],pixels[1]).unwrap()')
+    s=change(s,'1_000_000_000u64.div_ceil(u64::from(hz.get()))','crate::k::aw_period(hz.get()).unwrap()')
+    s=body(s,'wait','''            let start=self.now();
+            loop {
+                let interrupted=wake.interrupted();
+                let w=crate::k::aw_wait(start,self.now(),self.minimum,bound_ns,
+                    deadline.unwrap_or_default(),deadline.is_some(),self.asking,interrupted).unwrap();
+                match w.action {
+                    0=>std::thread::park(),
+                    1=>return Ok(Wait::Wake),
+                    2=>return Ok(Wait::Deadline),
+                    3=>return Ok(Wait::Update {target:w.target,period:w.period,kind:TargetKind::Forecast,binding:()}),
+                    4=>return Ok(Wait::Rest),
+                    5=>std::thread::park_timeout(Duration::from_nanos(w.delay)),
+                    _=>unreachable!(),
+                }
+            }''')
+    return s
+
+def hosted(s):
+    s=region(s,"fn take_section<'a>",'impl Envelope {','')
+    s=body(s,'write','''        let mut bytes=vec![0;30+sim.len()+queue.len()];
+        let n=crate::k::aw_write(sim,queue,absent_since.map_or(0,|t| t.0),away,origin_byte(origin),&mut bytes).unwrap();
+        assert_eq!(n as usize,bytes.len());
+        bytes''')
+    s=region(s,'        let rest = bytes\n','        let saved = Sim::identity_of(sim)', '''        let w=crate::k::aw_read(bytes).unwrap();
+        match w.error {
+            0=>(),
+            1=>return Err(refuse("is not this host's".into())),
+            2=>return Err(damaged()),
+            3=>return Err(refuse(format!("has version {}; this build reads {ENVELOPE_VERSION}",bytes[4]))),
+            _=>unreachable!(),
+        }
+        let sim=&bytes[9..9+w.sim as usize];
+        let offset=13+w.sim as usize;
+        let queue=&bytes[offset..offset+w.queue as usize];
+        let mark=w.mark;
+        let origin=[Origin::Device,Origin::Wake,Origin::Tool,Origin::App][w.origin as usize];
+''')
+    s=change(s,'away: u64::from_le_bytes(*away)','away: w.away')
+    s=body(s,'with_origin','''    let mut b=vec![0;record.len()+20];
+    let n=crate::k::aw_origin(record.as_bytes(),origin_byte(origin),&mut b).unwrap();
+    b.truncate(n as usize);
+    String::from_utf8(b).unwrap()''')
+    s=body(s,'owes_tick','''        crate::k::aw_owes(!self.queue.is_empty(),self.sim.input_waits(),self.pending_steps,self.away).unwrap()''')
+    s=body(s,'ticks_due','''        #[cfg(test)]
+        let single=self.seed==tests::Seed::OneTick;
+        #[cfg(not(test))]
+        let single=false;
+        let t=crate::k::aw_ticks(self.initial_done,self.last_tick.is_some(),self.owes_tick(),
+            self.pending_steps,self.last_tick.map_or(0,|t|t.0),target.0,self.sim_hz.get(),single).unwrap();
+        self.last_tick=t.sampled.then_some(HostTime(t.mark));
+        self.pending_steps=t.remain;
+        (t.count as u8,HostTime(t.began))''')
+    s=body(s,'pointer','''        Pointer {
+            position:at.map(|x| crate::k::aw_position(x).unwrap() as i32),
+            view_size:self.view_points.map(|x| crate::k::aw_extent(x).unwrap()),
+            view:0,phase,ray:None
+        }''')
+    s=change(s,'extra_steps.saturating_add(n.saturating_sub(1))','crate::k::aw_extra(extra_steps,*n).unwrap()')
+    s=body(s,'mark_absence','''        #[cfg(test)]
+        let forget=self.seed==tests::Seed::ForgetAbsence;
+        #[cfg(not(test))]
+        let forget=false;
+        let old=crate::k::AwAbsence {visible:self.visible, active:self.active,
+            marked:self.absent_since.is_some(), since:self.absent_since.map_or(0, |w|w.0), away:self.away,reset:false};
+        let told=self.visible && self.active && self.surface.absence_topic().is_some();
+        let next=crate::k::aw_absence(&old,0,at.0,told,forget).unwrap();
+        self.away=next.away;
+        self.absent_since=next.marked.then_some(WallTime(next.since));
+        if next.reset {self.last_tick=None;}''')
+    s=region(s,'                cue.intensity = if','                queue.push(cue);','''                cue.intensity=crate::k::aw_level(cue.intensity).unwrap();
+                cue.sharpness=crate::k::aw_level(cue.sharpness).unwrap();
+''')
+    s=region(s,'        if next_anchors.len() > MAX_ANCHORS','        if next_anchors != self.last_anchors','''        next_anchors.truncate(crate::k::aw_anchors(next_anchors.len() as u64).unwrap() as usize);
+''')
+    s=change(s,'queue.len() >= MAX_PENDING_HAPTICS','crate::k::aw_cues(queue.len() as u64,1).unwrap()==0')
+    s=body(s,'pressure','''        self.max_hz=NonZeroU32::new(crate::k::aw_hz(memory as u32,thermal as u32).unwrap()).unwrap();''')
+    return s

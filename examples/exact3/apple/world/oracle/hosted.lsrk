@@ -1,0 +1,70 @@
+fn aw_tick_case(initial, has, owed: bool, steps, last, target: u64, hz, count: u32, began, remain, mark: u64) -> bool:
+	let t=aw_ticks(initial:, has:, owed:, steps:, last:, target:, hz:, single: false)
+	return t.count==count and t.began==began and t.remain==remain and t.mark==mark and t.sampled==(has or count!=0)
+
+fn aw_absence_case(visible, active, marked: bool, since, away: u64, kind: u32, at: u64, shown, running, tracked: bool, next, total: u64) -> bool:
+	let s=AwAbsence(visible:, active:, marked:, since:, away:, reset: false)
+	let t=aw_absence(state: s, kind:, at:, told: true, forget: false)
+	return t.visible==shown and t.active==running and t.marked==tracked and t.since==next and t.away==total and t.reset==(shown and running)
+
+fn aw_origin_case(text: Slice[u8], rank: u8, expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=aw_origin(text:, rank:, edit dst: dst.as_mut_slice())
+	return n==expected.len and dst.as_slice().eq_at(0, expected)
+
+fn aw_wire_case(rank: u8, expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 35]=fixed_new()
+	let n=aw_write(sim: b"abc", queue: b"\x01\x00", mark: 77, away: 18446744073709551593, rank:, edit dst: dst.as_mut_slice())
+	if n!=expected.len or not dst.as_slice().eq_at(0, expected): return false
+	let w=aw_read(expected)
+	return w.error==0 and w.sim==3 and w.queue==2 and w.mark==77 and w.away==18446744073709551593 and w.origin==rank
+
+pub fn test_aw_damaged() -> bool:
+	facets fuel
+	var b: FixedArray[u8, 31]=fixed_new()
+	if aw_write(sim: b"ab", queue: b"", mark: 0, away: 0, rank: 1, edit dst: b.as_mut_slice())!=0: return false
+	if aw_write(sim: b"", queue: b"", mark: 0, away: 0, rank: 4, edit dst: b.as_mut_slice())!=0: return false
+	let n=aw_write(sim: b"", queue: b"", mark: 0, away: 0, rank: 3, edit dst: b.as_mut_slice())
+	if n!=30: return false
+	for i in 0..<30:
+		let bad=aw_read(b.as_slice().take(i))
+		if i<4 and bad.error!=1: return false
+		if i>=4 and bad.error!=2: return false
+	let good=aw_read(b.as_slice().take(30))
+	if good.error!=0 or good.origin!=3: return false
+	let longer=aw_read(b.as_slice())
+	if longer.error!=2: return false
+	for i in 0..<4:
+		b[i]=0
+		let wrong=aw_read(b.as_slice().take(30))
+		if wrong.error!=1: return false
+		let magic=b"EXAW"
+		b[i]=magic[i]
+	b[4]=9
+	let version=aw_read(b.as_slice().take(30))
+	if version.error!=3: return false
+	b[4]=1
+	for i in 5..<13:
+		b[i]=255
+		let short=aw_read(b.as_slice().take(30))
+		if short.error!=2: return false
+		b[i]=0
+	b[29]=4
+	let invalid=aw_read(b.as_slice().take(30))
+	return invalid.error==2
+
+pub fn test_aw_batch_boundaries() -> bool:
+	if not aw_owes(queued: true, waits: false, pending: 0, away: 0): return false
+	if not aw_owes(queued: false, waits: true, pending: 0, away: 0): return false
+	if not aw_owes(queued: false, waits: false, pending: 1, away: 0): return false
+	if aw_owes(queued: false, waits: false, pending: 0, away: 999999): return false
+	if not aw_owes(queued: false, waits: false, pending: 0, away: 1000000): return false
+	if aw_extra(steps: 4, count: 0)!=4 or aw_extra(steps: 2, count: 4)!=5: return false
+	if aw_extra(steps: 2, count: AW_MAX)!=AW_MAX: return false
+	if aw_extent(0.0)!=1 or aw_extent(1.0)!=64 or aw_extent(33554432.0)!=2147483648 or aw_extent(67108864.0)!=4294967295: return false
+	if aw_level(-1.0)!=0.0 or aw_level(2.0)!=1.0 or aw_level(0.25)!=0.25 or aw_level(f32_from_bits(0x7fc00000))!=0.5: return false
+	if aw_hz(memory: 1, thermal: 1)!=60 or aw_hz(memory: 2, thermal: 0)!=30 or aw_hz(memory: 0, thermal: 3)!=15: return false
+	let t=aw_ticks(initial: true, has: true, owed: true, steps: 3, last: 0, target: 33400000, hz: 60, single: true)
+	return t.count==1 and t.remain==2 and t.began==33400000

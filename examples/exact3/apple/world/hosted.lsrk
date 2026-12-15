@@ -1,0 +1,107 @@
+@export_abi
+pub fn aw_owes(queued, waits: bool, pending, away: u64) -> bool:
+	return queued or waits or pending!=0 or away>=1000000
+
+// Distinguish exactly four from more than four. Once five are due
+// the original u128 quotient only contributes the late-frame flag.
+@export_abi
+pub fn aw_ticks(initial, has, owed: bool, steps, last, target: u64, hz: u32, single: bool) -> AwTick:
+	var t=AwTick(count: 0, began: target, mark: last, sampled: has, remain: steps)
+	if initial and not owed and steps==0: return t
+	if not has or not initial:
+		t.count=1
+		t.sampled=true
+		t.mark=target
+		t.remain=aw_elapsed(now: steps, start: 1)
+		return t
+	let delta=aw_elapsed(now: target, start: last)
+	let rate=as_u64(hz)
+	if rate==0: return t
+	var due: u64=5
+	if delta<=4999999999/rate: due=delta*rate/1000000000
+	var n=due
+	if n<steps: n=steps
+	if n>4: n=4
+	if single and n>1: n=1
+	if n==0: return t
+	t.remain=aw_elapsed(now: steps, start: n)
+	if due==n and (steps<=due or due>=4):
+		t.began=aw_add(a: last, b: n*(1000000000/rate))
+	t.mark=t.began
+	t.count=as_u32(n)
+	return t
+
+@export_abi
+pub fn aw_position(point: f64) -> u32:
+	let rounded=f64_from_bits(base_round(f64_to_bits(point*64.0)))
+	return as_u32(f64_to_i32_sat(rounded))
+
+@export_abi
+pub fn aw_extent(point: f64) -> u32:
+	let rounded=f64_from_bits(base_round(f64_to_bits(point*64.0)))
+	if not (rounded>1.0): return 1
+	if rounded>=4294967295.0: return 4294967295
+	if rounded>=2147483648.0: return as_u32(f64_to_i32_sat(rounded-2147483648.0))+2147483648
+	return as_u32(f64_to_i32_sat(rounded))
+
+@export_abi
+pub fn aw_absence(state: AwAbsence, kind: u32, at: u64, told, forget: bool) -> AwAbsence:
+	var s=state
+	if kind==1: s.visible=false
+	if kind==2: s.visible=true
+	if kind==3: s.active=false
+	if kind==4: s.active=true
+	s.reset=s.visible and s.active
+	if s.reset:
+		if told and s.marked and not forget:
+			s.away=aw_add(a: s.away, b: aw_elapsed(now: at, start: s.since))
+		s.marked=false
+		s.since=0
+	else if not s.marked:
+		s.since=at
+		s.marked=true
+	return s
+
+@export_abi
+pub fn aw_level(value: f32) -> f32:
+	if not gh_finite(value): return 0.5
+	if value<0.0: return 0.0
+	if value>1.0: return 1.0
+	return value
+
+@export_abi
+pub fn aw_extra(steps, count: u64) -> u64:
+	return aw_add(a: steps, b: aw_elapsed(now: count, start: 1))
+
+@export_abi
+pub fn aw_hz(memory, thermal: u32) -> u32:
+	return gh_pressure_max_hz(memory:, thermal:, ceiling: 60)
+
+@export_abi
+pub fn aw_origin(text: Slice[u8], rank: u8, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if rank>3 or text.len>65536 or not gh_utf8(s: text): return 0
+	let open=aw_skip(s: text, start: 0)
+	if open>=text.len or text[open]!=123: return 0
+	var i=open+1
+	var last: u32=0
+	while i<text.len:
+		let next=base_scalar(s: text, at: i)
+		if not base_whitespace(as_u32(next)): last=as_u32(text[i])
+		i=as_u32(next>>32)
+	if last!=125: return 0
+	if rank==3:
+		if text.len>dst.len: return 0
+		return aw_put(edit dst:, pos: 0, data: text)
+	let start=aw_skip(s: text, start: open+1)
+	var n: u32=18
+	if rank==0: n=20
+	if text[start]!=125: n=n+text.len-start
+	if n>dst.len: return 0
+	var p=aw_put(edit dst:, pos: 0, data: b"{\"_origin\":\"")
+	if rank==0: p=aw_put(edit dst:, pos: p, data: b"device")
+	if rank==1: p=aw_put(edit dst:, pos: p, data: b"wake")
+	if rank==2: p=aw_put(edit dst:, pos: p, data: b"tool")
+	if text[start]==125: return aw_put(edit dst:, pos: p, data: b"\"}")
+	p=aw_put(edit dst:, pos: p, data: b"\",")
+	return aw_put(edit dst:, pos: p, data: text.tail(start))

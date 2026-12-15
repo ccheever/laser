@@ -1,0 +1,30 @@
+pub fn test_aw_pacer() -> bool:
+	if aw_period(0)!=0 or aw_period(1)!=1000000000 or aw_period(60)!=16666667 or aw_period(1000)!=1000000: return false
+	let d=aw_wait(start: 10, now: 20, minimum: 0, bound: 5, deadline: 20, timed: true, asking: true, interrupted: false)
+	if d.action!=2: return false
+	let wake=aw_wait(start: 10, now: 20, minimum: 0, bound: 5, deadline: 20, timed: true, asking: true, interrupted: true)
+	if wake.action!=1: return false
+	let rest=aw_wait(start: 10, now: 15, minimum: 0, bound: 5, deadline: 0, timed: false, asking: true, interrupted: false)
+	if rest.action!=4 or rest.target!=15 or rest.period!=1000000: return false
+	let update=aw_wait(start: 0, now: 1000001, minimum: 1000001, bound: 1000001, deadline: 0, timed: false, asking: true, interrupted: false)
+	if update.action!=3 or update.period!=1000001 or update.target!=1000001: return false
+	let parked=aw_wait(start: 1, now: 2, minimum: 1, bound: 1000001, deadline: 0, timed: false, asking: false, interrupted: false)
+	if parked.action!=0: return false
+	let due=aw_wait(start: 1, now: 2, minimum: 1, bound: 1000001, deadline: 3, timed: true, asking: true, interrupted: false)
+	if due.action!=5 or due.delay!=1: return false
+	let later=aw_wait(start: 1, now: 2, minimum: 1, bound: 1000001, deadline: 2000000, timed: true, asking: false, interrupted: false)
+	if later.action!=5 or later.delay!=1999998: return false
+	let early=aw_wait(start: 1, now: 2, minimum: 1, bound: 1000001, deadline: 2000000, timed: true, asking: true, interrupted: false)
+	return early.action==5 and early.delay==999999
+
+pub fn test_aw_host_outputs() -> bool:
+	for tag in 0..<5:
+		let o=aw_output(tag:, skipped: false)
+		if o.wake!=(tag==1 or tag==3) or o.frame!=(tag==2) or o.picture!=o.frame or o.refuse!=(tag==3): return false
+	let skipped=aw_output(tag: 2, skipped: true)
+	if not skipped.picture or skipped.frame or skipped.wake: return false
+	if aw_submit(true)!=2 or not aw_sized(width: 1, height: 1) or aw_sized(width: 0, height: 1) or aw_sized(width: 1, height: 0): return false
+	if aw_caps(simulator: true, optional: true, base: 1, astc: 2, indirect: 4)!=2: return false
+	if aw_caps(simulator: true, optional: false, base: 1, astc: 2, indirect: 4)!=0: return false
+	if aw_caps(simulator: false, optional: false, base: 1, astc: 2, indirect: 4)!=1: return false
+	return aw_caps(simulator: false, optional: true, base: 1, astc: 2, indirect: 4)==6

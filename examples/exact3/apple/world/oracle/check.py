@@ -50,7 +50,7 @@ def oracle():
 
 def probes():
     from harvest import private_cases
-    data=private_cases(tree('original'),run)
+    data=private_cases(tree('integrated'),run)
     if mode in ('refresh','capture'): P('oracle/answers.txt').write_text(data)
     assert data==P('oracle/answers.txt').read_text()
 

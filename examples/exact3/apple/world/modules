@@ -12,3 +12,8 @@ clocks
 store
 lib
 ffi
+host
+rendered
+vendor/base/libm/integral
+hosted
+envelope

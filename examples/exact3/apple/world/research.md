@@ -39,3 +39,27 @@ at typed call boundaries. The K game core cannot instantiate an arbitrary
 Rust Game, WorldSurface or AudioPull implementation. No local replacement
 of a guest application was made. README and coverage distinguish
 the native state still live in this experiment.
+
+## Frame paths
+
+The wait function returns a timed park, indefinite park, interruption,
+deadline, rest or forecast. Each re-entry consumes fresh observations
+against the original start. K classifies output and limits refusal FIFO
+admission. The native thread performs parks and atomic operations.
+
+The hosted tick planner only needs five classes above zero. Bounding
+the product before the multiply preserves the distinction between
+exactly four and late, including a u32::MAX clock and u64::MAX debt.
+The EXAW decoder checks tag, version, both lengths, exact tail and origin
+before issuing any simulation request. The rendered publication record
+keeps a pending refusal separate from an empty slot and saturates the
+sequence. Both paths share the side queue limits. Native storage holds
+the simulation, application strings and GPU resources. No whole-crate
+replacement claim follows from a passing adapter case.
+
+A concurrent edit during the first private capture joined an older
+implementation with later tests (`unknown K function aw_hid`).
+Rejoining a consistent tree fixed it. The first native clock compile
+gave Rust E0382 for a consumed Result. Passing the optional Duration
+fixed that ownership error. A K test indexing a literal gave
+`index a named slice`. Binding the literal first worked.
