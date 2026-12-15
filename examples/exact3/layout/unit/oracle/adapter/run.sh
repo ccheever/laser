@@ -1,5 +1,6 @@
 set -eu
 d="$OUT_DIR"
+export CARGO_TARGET_DIR="$d/adapter-target"
 mkdir -p "$d/integration/adapter"
 cp oracle/adapter/lib.rs "$d/integration/adapter/"
 "$CC" -shared -fPIC "$d/lib.o" -o "$d/unit.dylib"
@@ -15,8 +16,8 @@ for dir in layout/{unit,api,block,columns,grid,flex,shapes} text/{engine,balance
 done
 cat "$RUST_TREE/layout/unit/Cargo.toml" >layout/unit/Cargo.toml
 printf '\n[lib]\npath = "../../adapter/lib.rs"\n' >>layout/unit/Cargo.toml
-export RUSTFLAGS="-Ldependency=$d --extern laser_unit=$d/liblaser_unit.rlib -C link-arg=$d/lib.o"
-export RUSTDOCFLAGS="$RUSTFLAGS"
+printf -v flags '%s\037%s\037%s\037%s\037%s' "-Ldependency=$d" --extern "laser_unit=$d/liblaser_unit.rlib" -C "link-arg=$d/lib.o"
+export CARGO_ENCODED_RUSTFLAGS="$flags" CARGO_ENCODED_RUSTDOCFLAGS="$flags"
 for package in exact-layout-unit exact-layout-shapes exact-layout; do
     cargo test --offline --locked --release -p "$package" >"$d/$package.log" 2>&1 || { cat "$d/$package.log"; exit 1; }
     echo "$package"

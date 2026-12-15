@@ -1,5 +1,6 @@
 set -eu
 d="$OUT_DIR"
+export CARGO_TARGET_DIR="$d/workspace-target"
 cd "$d/workspace"
 for pkg in exact-layout{,-unit,-block,-flex,-grid,-columns,-shapes} seeded_float_sum; do
     args=(-p "$pkg" --lib)

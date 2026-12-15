@@ -1,5 +1,6 @@
 set -eu
 d="$OUT_DIR"
+export CARGO_TARGET_DIR="$d/workspace-target"
 mkdir -p "$d/workspace"
 cd "$d/workspace"
 for dir in layout/{unit,api,block,columns,grid,flex,shapes} text/{engine,balance,tables}; do
