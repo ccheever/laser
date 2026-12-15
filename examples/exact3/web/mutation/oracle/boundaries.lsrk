@@ -86,18 +86,18 @@ pub fn test_web_mutation_action_bytes() -> bool:
 	let code=b"\x22\x00\x00\x00\x00\x29\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff"
 	ends[0]=5
 	ends[1]=17
-	if web_mutation_actions(code: code.take(16), ends: ends.as_slice(), slots: slots.as_slice(), exports: slots.as_slice(), edit ops: ops.as_mut_slice(), edit first: first.as_mut_slice(), edit second: second.as_mut_slice(), edit error: error.as_mut_slice())!= -3: return false
+	if web_mutation_columns(code: code.take(16), ends: ends.as_slice(), slots: slots.as_slice(), exports: slots.as_slice(), edit ops: ops.as_mut_slice(), edit first: first.as_mut_slice(), edit second: second.as_mut_slice(), edit error: error.as_mut_slice())!= -3: return false
 	ends[1]=4
-	if web_mutation_actions(code: code.take(16), ends: ends.as_slice(), slots: slots.as_slice(), exports: slots.as_slice(), edit ops: ops.as_mut_slice(), edit first: first.as_mut_slice(), edit second: second.as_mut_slice(), edit error: error.as_mut_slice())!= -3: return false
+	if web_mutation_columns(code: code.take(16), ends: ends.as_slice(), slots: slots.as_slice(), exports: slots.as_slice(), edit ops: ops.as_mut_slice(), edit first: first.as_mut_slice(), edit second: second.as_mut_slice(), edit error: error.as_mut_slice())!= -3: return false
 	ends[1]=16
-	if web_mutation_actions(code: code.take(16), ends: ends.as_slice(), slots: slots.as_slice(), exports: slots.as_slice(), edit ops: ops.as_mut_slice().take_mut(0), edit first: first.as_mut_slice(), edit second: second.as_mut_slice(), edit error: error.as_mut_slice())!= -1: return false
-	if web_mutation_actions(code: code.take(16), ends: ends.as_slice(), slots: slots.as_slice(), exports: slots.as_slice(), edit ops: ops.as_mut_slice(), edit first: first.as_mut_slice().take_mut(0), edit second: second.as_mut_slice(), edit error: error.as_mut_slice())!= -1: return false
-	if web_mutation_actions(code: code.take(16), ends: ends.as_slice(), slots: slots.as_slice(), exports: slots.as_slice(), edit ops: ops.as_mut_slice(), edit first: first.as_mut_slice(), edit second: second.as_mut_slice().take_mut(0), edit error: error.as_mut_slice())!= -1: return false
-	if web_mutation_actions(code: code.take(16), ends: ends.as_slice(), slots: slots.as_slice(), exports: slots.as_slice(), edit ops: ops.as_mut_slice(), edit first: first.as_mut_slice(), edit second: second.as_mut_slice(), edit error: error.as_mut_slice())!=3: return false
+	if web_mutation_columns(code: code.take(16), ends: ends.as_slice(), slots: slots.as_slice(), exports: slots.as_slice(), edit ops: ops.as_mut_slice().take_mut(0), edit first: first.as_mut_slice(), edit second: second.as_mut_slice(), edit error: error.as_mut_slice())!= -1: return false
+	if web_mutation_columns(code: code.take(16), ends: ends.as_slice(), slots: slots.as_slice(), exports: slots.as_slice(), edit ops: ops.as_mut_slice(), edit first: first.as_mut_slice().take_mut(0), edit second: second.as_mut_slice(), edit error: error.as_mut_slice())!= -1: return false
+	if web_mutation_columns(code: code.take(16), ends: ends.as_slice(), slots: slots.as_slice(), exports: slots.as_slice(), edit ops: ops.as_mut_slice(), edit first: first.as_mut_slice(), edit second: second.as_mut_slice().take_mut(0), edit error: error.as_mut_slice())!= -1: return false
+	if web_mutation_columns(code: code.take(16), ends: ends.as_slice(), slots: slots.as_slice(), exports: slots.as_slice(), edit ops: ops.as_mut_slice(), edit first: first.as_mut_slice(), edit second: second.as_mut_slice(), edit error: error.as_mut_slice())!=3: return false
 	ends[0]=16
-	if web_mutation_actions(code: code.take(16), ends: ends.as_slice(), slots: slots.as_slice(), exports: slots.as_slice(), edit ops: ops.as_mut_slice(), edit first: first.as_mut_slice(), edit second: second.as_mut_slice(), edit error: error.as_mut_slice())!= -33: return false
+	if web_mutation_columns(code: code.take(16), ends: ends.as_slice(), slots: slots.as_slice(), exports: slots.as_slice(), edit ops: ops.as_mut_slice(), edit first: first.as_mut_slice(), edit second: second.as_mut_slice(), edit error: error.as_mut_slice())!= -33: return false
 	ends[0]=17
-	if web_mutation_actions(code:, ends: ends.as_slice().take(1), slots: slots.as_slice(), exports: slots.as_slice(), edit ops: ops.as_mut_slice(), edit first: first.as_mut_slice(), edit second: second.as_mut_slice(), edit error: error.as_mut_slice())!= -122: return false
+	if web_mutation_columns(code:, ends: ends.as_slice().take(1), slots: slots.as_slice(), exports: slots.as_slice(), edit ops: ops.as_mut_slice(), edit first: first.as_mut_slice(), edit second: second.as_mut_slice(), edit error: error.as_mut_slice())!= -122: return false
 	return error.as_slice().eq_at(0,b"DecodeError { pc: 16 }")
 
 pub fn test_web_mutation_reach() -> bool:
@@ -589,3 +589,22 @@ pub fn test_web_mutation_save_refusal() -> bool:
 	let mixed=b"mutation actions cannot mix sends and mutation assignments;"
 	if web_mutation_refusal(rows: rows.as_slice(), name: b"", edit dst: dst.as_mut_slice())!=as_i64(mixed.len): return false
 	return dst.as_slice().eq_at(0,mixed)
+
+pub fn test_web_mutation_action_spans() -> bool:
+	facets fuel
+	var rows: FixedArray[WebMutationCode, 2]=fixed_new()
+	var writes: FixedArray[WebMutationWrite, 1]=fixed_new()
+	var ends: FixedArray[u32, 2]=fixed_new()
+	var error: FixedArray[u8, 64]=fixed_new()
+	let code=b"\x22\x00\x00\x00\x00\x29\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff"
+	ends[0]=1
+	ends[1]=2
+	rows[0]=WebMutationCode(kind: 0, id: 0, offset: 5, length: 11)
+	rows[1]=WebMutationCode(kind: 0, id: 0, offset: 0, length: 5)
+	if web_mutation_actions(code:, actions: rows.as_slice(), writes: writes.as_slice(), names: b"aa", ends: ends.as_slice(), strings: 1, edit error: error.as_mut_slice())!=3: return false
+	if web_mutation_actions(code:, actions: rows.as_slice(), writes: writes.as_slice(), names: b"ab", ends: ends.as_slice(), strings: 1, edit error: error.as_mut_slice())!=1: return false
+	rows[0]=WebMutationCode(kind: 0, id: 0, offset: 0, length: 16)
+	if web_mutation_actions(code:, actions: rows.as_slice(), writes: writes.as_slice(), names: b"ab", ends: ends.as_slice(), strings: 1, edit error: error.as_mut_slice())!= -33: return false
+	rows[0]=WebMutationCode(kind: 0, id: 0, offset: 0, length: 17)
+	if web_mutation_actions(code:, actions: rows.as_slice(), writes: writes.as_slice(), names: b"ab", ends: ends.as_slice(), strings: 1, edit error: error.as_mut_slice())!= -122: return false
+	return error.as_slice().eq_at(0,b"DecodeError { pc: 16 }")

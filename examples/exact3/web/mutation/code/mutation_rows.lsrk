@@ -29,3 +29,11 @@ pub record WebMutationStyle:
 	middle: u32
 	end: u32
 	flag: u32
+
+// Code spans borrow the plan's single bytecode buffer. A span may be
+// shared by roots with different roles in the same traversal.
+pub record WebMutationCode:
+	kind: u32
+	id: u32
+	offset: u32
+	length: u32

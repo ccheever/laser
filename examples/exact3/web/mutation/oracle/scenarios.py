@@ -19,6 +19,11 @@ mod witness {
 '''+extra+'\n}\n'
     from saves.instrument import observers
     source=source[:-2]+Path('oracle/saves/history.rs').read_text()+'}\n'+observers(original)
+    host=(Path(os.environ['RUST_TREE'])/'web/src/mutation_host.rs').read_text()
+    start=host.index('pub(super) fn mutation_sends')
+    actions=host[start:host.index('\n}',start)+2]
+    code=Path('oracle/bytecode.rs').read_text().replace('INSERT_MUTATION_SENDS',actions)
+    source+='\nmod k {include!("'+bindings+'");}\nmod bytecode {\n'+code+'\n}\n'
     target=tree/'web/tests/mutation_witness.rs'
     log=work/'witness.log'
     cmd=['cargo','test','--offline','--locked','-p','exact-static-web','--test','mutation_witness','--','--nocapture','--test-threads=1']
@@ -36,7 +41,9 @@ mod witness {
     assert max(h[0] for h in histories)==a and len(histories)==5
     product=list(map(int,re.search(r'mutation_product (\d+) (\d+) (\d+) (\d+)',text).groups()))
     assert product[:3]==max(histories)
-    return dict(histories=histories,product=product,command=' '.join(cmd),tests=counts,candidates=a,blocking=b,replies=c)
+    decoded=list(map(int,re.search(r'mutation_actions (\d+) (\d+) (\d+)',text).groups()))
+    assert sum(decoded)==1000000 and min(decoded)>0
+    return dict(actions=decoded,histories=histories,product=product,command=' '.join(cmd),tests=counts,candidates=a,blocking=b,replies=c)
 
 def fixtures(work,run,refresh=False):
     import shutil

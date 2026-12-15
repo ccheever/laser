@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 web/src/mutation.rs,1500,src,partial,2,mutation.lsrk request.lsrk code/slots.lsrk code/mutation_index.lsrk code/tables.lsrk code/schema.lsrk code/mutation_rows.lsrk,"K owns slot map and edits, activation drafts, scheduler and development JSON. Rust still coordinates Page, Census and projection calls in script"
 web/src/mutation_gates.rs,309,src,partial,2,gates.lsrk templates.lsrk code/walk.lsrk,Closures and guards. Rust owns selected view and facts cache
-web/src/mutation_host.rs,410,src,partial,2,assets.lsrk development.lsrk host.lsrk templates.lsrk errors.lsrk code/actions.lsrk,Host script save and reply hooks delivery selection inspector and action classification. Rust supplies plan facts and transport
+web/src/mutation_host.rs,410,src,partial,2,development.lsrk assets.lsrk host.lsrk templates.lsrk errors.lsrk code/actions.lsrk code/mutation_rows.lsrk,"K owns action code spans, store index and app export membership. Rust still calls drawing::turn and routes::requests::wire_transport"
 web/src/mutation_template_tests.rs,248,test,partial,0,oracle/fixtures.json.gz,8 cases captured. Mount test stays with resource
 web/tests/collection.rs,27,test,replayed,2,oracle/fixtures.json.gz,1 refusal case entered the linked writers
 web/tests/saves.rs,539,test,partial,0,oracle/fixtures.json.gz oracle/saves/history.lsrk,K computes full digest equality and first occurrences for aliases and range reconstruction. Pending full candidate comparison

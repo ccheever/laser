@@ -63,6 +63,7 @@ def host(src):
         src=edit(src,'local_request_rows',setup+'''
         let err=k::write(128,|dst| k::web_mutation_local_rows(mask,a.as_bytes(),b.as_bytes(),c.as_bytes(),dst))?;
         if err.is_empty(){Ok(())}else{Err(err)}''')
+        src=src.replace('fn mutation_sends(plan: &Plan)', 'fn mutation_sends(plan: &Plan, writes:&[k::WebMutationWrite])')
         src=edit(src,'mutation_sends',Path('oracle/adapter/actions.rs').read_text())
     at=src.index('    if DELIVERY_MARKERS')
     draw=src.index('    let source = crate::drawing::turn',at)
@@ -154,8 +155,13 @@ def prepare(work,reference,run):
     return tree
 
 def script(src):
+    src=src.replace('    let (mut reply_source, app_mutations) = host::mutation_sends(plan)?;',
+        '''    let mutation_slots:Vec<_>=plan.mutations.iter().map(|m|k::WebMutationWrite{
+        slot:m.slot.0,queued:(m.mode==exact_plan::MutationMode::Queue) as u8,
+        follows:m.then.is_some() as u8}).collect();
+    let (mut reply_source, app_mutations) = host::mutation_sends(plan,&mutation_slots)?;''')
     start=src.index('    let deferred_local =')
-    end=src.index('    let (mut reply_source',start)
+    end=src.index('    let mutation_slots:',start)
     src=src[:start]+'''    let deferred_local=census.split_regions && !cold && no_requests;
     let facts=[
         cold,!plan.fetches.is_empty(),!plan.resources.is_empty(),!plan.mutations.is_empty(),
@@ -191,10 +197,7 @@ def script(src):
     src=src[:start]+Path("oracle/adapter/slots.rs").read_text()+src[end:]
     start=src.index('    let values = (0..reached.len())')
     end=src.index('    if crate::resource::sources::extended(plan)',start)
-    src=src[:start]+"""    let mutation_slots:Vec<_>=plan.mutations.iter().map(|m|k::WebMutationWrite{
-        slot:m.slot.0,queued:(m.mode==exact_plan::MutationMode::Queue) as u8,
-        follows:m.then.is_some() as u8}).collect();
-    js.push_str(&k::write(64+reached.len()*16,|dst|k::web_mutation_slots(&reached,&mutation_slots,mutation_slots.len().try_into().unwrap(),dst))?);
+    src=src[:start]+"""    js.push_str(&k::write(64+reached.len()*16,|dst|k::web_mutation_slots(&reached,&mutation_slots,mutation_slots.len().try_into().unwrap(),dst))?);
 """+src[end:]
     start=src.index('        let template = host::request_template(')
     end=src.index('        let template = crate::admission::auth::reply_fields',start)
