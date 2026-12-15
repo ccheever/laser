@@ -22,7 +22,10 @@ place/order.lsrk	149	>	>=	Writing a span equal to the current maximum leaves tha
 place/cursors.lsrk	82	>	>=	A lock with equal minor coordinate rewrites the identical value.
 place/repeat.lsrk	40	>	>=	At fixed 4096 the preceding guard has excluded zero tracks. Every positive track count exceeds the remaining room of zero and returns the same limit.
 place/repeat.lsrk	72	<	<=	At gap zero the new assignment writes zero again.
-sizing/axis.lsrk	116	>	>=	The only extra assignment writes zero to s.free immediately after the unconditional reset to zero.
-sizing/groups.lsrk	132	len==1	true	The new assignment for longer spans changes only the local copy of start.item. Only the single-track branch writes start back to slots. Neither this field nor the local row is read again for longer spans.
 shared/lookup.lsrk	8	0	1	The second literal is the unused value argument on a miss. gd_coverage_reply writes zero whenever found is false. Changing the comparison instead fails the lookup test.
 shared/baseline.lsrk	17	>	>=	The two comparisons differ only at equal distances. Replacing a present cell with the same distance and presence bit does not change any result or the arena length.
+sizing/flex.lsrk	14	<	<=	When the low limb equals GD_ONE_FR and the high limb is zero, the replacement denominator has exactly these two limbs.
+sizing/flex.lsrk	34	<	<=	Only x equal to zero could change the sign test. Its product is zero and the preceding check for a high limb of 2^63 cannot pass.
+sizing/groups.lsrk	148	>	>=	A nonflexible one-track span can reach the search only with an empty single slot. Earlier spans of length one then have different starts. Both paths append the same item.
+sizing/groups.lsrk	154	and	or	Every item on this nonflexible list has length span.end minus span.start. At a fixed length, either equal endpoint implies the other endpoint is equal.
+sizing/spread.lsrk	103	>	>=	At equality the extra assignment writes the existing increment and leaves all fields unchanged.

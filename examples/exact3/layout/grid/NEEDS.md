@@ -7,9 +7,10 @@ fork those declarations. The operations below concern the live
 resources of a host job. They are not requests to redeclare a record.
 
 All paths in the table are relative to `layout/grid/src/`. The counts
-are newline counts. A source may use more than one interface. All
-current source rows are marked complete, so these are the consumers
-of the loans and not additional partial coverage.
+are newline counts. A source may use more than one interface. The
+initial inventory had no partial source rows. The sizing lane later
+reopened sizing.rs for arithmetic and audit work. These counts refer
+to the files that consume each loan.
 
 | Rust type | Owner | K interface used or needed | Consumers | Lines |
 |---|---|---|---|---:|

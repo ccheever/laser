@@ -687,3 +687,34 @@ In simple_inline/support.rs, returning a frame to the pool clears both
 ends on both axes. Make each Distances.clear drop its session. The next
 user gets a fresh owner. No element or borrowed output slice can outlive
 the preceding frame. The three consumers of this map have 2,502 lines.
+
+## Sizing update at 549c1a092f
+
+### sizing
+
+The incoming ledger reopens sizing.rs at rung 2. Its one row has 1,015
+lines. Placement.coverage is now available. The combined adapter already
+passes a loan of Placement to AxisSizing.step. Delete the Rust BTreeMap
+import and replace the coverage argument and read with the exact edits
+in `sizing()` in [seams.py](oracle/seams.py). Keep the debug arithmetic
+flag and overflow result handling. See [the coverage check](oracle/seam-runs/coverage.json)
+for the skipped lookup, substituted answer and retirement comparisons.
+
+For the new sample, twelve of the nineteen initial survivors match
+fixed seeds exactly. [Two additional checks](oracle/sizing_followup.py)
+reject changing the candidate allocation failure to arithmetic overflow
+and enabling checked arithmetic by default. The remaining five
+[explanations](mutation-survivors.tsv) include the recent-span comparison.
+Each nonflexible list has a single span length. Equality of either
+endpoint proves equality of both endpoints in that list.
+
+After the two profile sweeps, live calls, altered replies and the
+combined tests pass, the sizing writer can publish the following
+replacement for the partial row. Keep the two test cases replayed.
+
+```csv
+layout/grid/src/sizing.rs,1015,src,complete,3,sizing/axis.lsrk sizing/flex.lsrk sizing/groups.lsrk sizing/step.lsrk sizing/spread.lsrk sizing/owner.lsrk shared/coverage.lsrk shared/lookup.lsrk,K owns sizing and reads coverage through the placement session. Track and repeat requests use the joined K providers. Both arithmetic profiles and altered K replies are checked.
+```
+
+The lead has kept the group publication intact. See [the combined
+inventory](oracle/groups.py) for how the root reads every ledger.

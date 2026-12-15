@@ -177,6 +177,14 @@ def integration(abi):
     for group in ('tracks','sizing'):
         if (abi/(group+'.rs')).exists():
             info['bypassed'].append('layout/grid/src/'+group+'.rs')
+    if (abi/'sizing.rs').exists():
+        # A live replacement can run on the integrated tests while the
+        # owning group still has outstanding differential checks.
+        import groups
+        row,=[r for r in groups.coverage_rows() if r['rust_path']=='layout/grid/src/sizing.rs']
+        if row['status']=='partial':
+            info['partial'][row['rust_path']]=[row['notes']]
+        assert 'check_products(0, cfg!(debug_assertions))' in (dst/row['rust_path']).read_text()
     if (abi/'lanes.rs').exists():
         assert (abi/'waterfall.rs').exists()
         info['bypassed'].append('layout/grid/src/lanes.rs')
