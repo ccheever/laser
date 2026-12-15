@@ -17,4 +17,4 @@ with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as d:
                             stdout=subprocess.PIPE, check=True, text=True)
     report = json.loads(result.stdout)
     assert report['ok'] and len(report['arms']) == 3
-    assert report['passed'] == src.count('pub fn test_')
+    assert report['passed'] == src.count('fn test_')
