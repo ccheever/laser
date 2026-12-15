@@ -54,3 +54,23 @@ body("ast/spelling","suggestion","""
     }).collect::<Vec<_>>();
     let i=tree_ffi::cs_suggestion(name.as_bytes(),&text,&ends).unwrap();
     words.get(i as usize).copied()""")
+lib=src/"lib.rs"
+lib.write_text(lib.read_text()+"\nmod tree_view { use crate::*;\n"+(adapter/"packed.rs").read_text()+"\n}\n")
+ctl="ast/controls"
+p=src/(ctl+".rs")
+p.write_text(p.read_text().split("/// The control an `input`'s literal")[0].rstrip()+"\n" +
+             "/// The first unsupported type.\npub fn unsupported_input_type(value:&Expr)->Option<&str>{}\n"+
+             "/// True for a text type.\npub fn text_input_type(value:&Expr)->bool{}\n" +
+             (adapter/"controls.rs").read_text()+"\nconst CONTROLS:&[&str]=&"+json.dumps(rom("controls","TREE_CONTROLS").split("\0")[:-1])+";\n")
+for name in ("is_scroll_document","is_input_multiple","is_input_switch"):
+    body(ctl,name,f"let (kind,word)=position(positional); tree_ffi::cs_{name}(tag.as_bytes(),kind,word).unwrap()")
+for name in ("input_control","payload_control"):
+    body(ctl,name,f"""let (data,fields)=control_args(attrs);
+    let i=tree_ffi::cs_{name}(tag.as_bytes(),&data,&fields).unwrap();
+    CONTROLS.get(i as usize).copied()""")
+body(ctl,"edits_text",'tree_ffi::cs_edits_text(control.unwrap_or("").as_bytes()).unwrap()')
+for name,ret in [("unsupported_input_type","v.strings.get(i as usize).copied()"),("text_input_type","assert_ne!(i,u32::MAX); i==1")]:
+    body(ctl,name,f"""let mut v=crate::tree_view::View::default();
+    let root=v.control(value);
+    let i=tree_ffi::cs_{name}(root,&v.rows,&v.cells,&v.ranges,&v.edges,&v.bytes,&mut vec![0;root as usize+1]).unwrap();
+    {ret}""")

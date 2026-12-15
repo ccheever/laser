@@ -5,8 +5,8 @@
   "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "module_sha256": "357e68ea91bfda737f13c1faff85efbed63416f6c3380f96239bb57c93034887",
-  "tests_sha256": "2d956db28d4fe231450856dd350a3f24cc7eec6b8bce93ae22b7d573a25552e2",
+  "module_sha256": "156b39d1eb92a30392647eff7f0eb9a3a701960ab3f94f4f98a5c6ac8ebca0db",
+  "tests_sha256": "ef4ce72ec17537b3e40201323e6a983bc2b834aa8ea641f863fc59afae6aea48",
   "rungs": {
     "3": {
       "commands": [
@@ -23,9 +23,9 @@
         "laser build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_state_of",
         "node oracle/wasm.js"
       ],
-      "sites": 1141,
-      "approved": 649,
-      "residual": 492,
+      "sites": 1342,
+      "approved": 766,
+      "residual": 576,
       "wasm_queries": 4
     },
     "2": {
@@ -40,9 +40,13 @@
       "harvest_tests": 167,
       "calls": 749,
       "unique": 41,
-      "vectors": 200,
-      "parity_tests": 11,
+      "vectors": 424,
+      "parity_tests": 21,
       "rejected": [
+        "store",
+        "control",
+        "arms",
+        "text",
         "part",
         "state",
         "spelling",

@@ -44,3 +44,24 @@ and consumes even a suffix Rust might skip. The three bodies for state
 and part and both for spelling are replaced in the integration copy.
 The suites passed 167 syntax tests and one validator regression. Spelling
 coverage comes primarily from the linked oracle, including random swaps.
+
+## Document and controls
+
+The fixed join is still necessary for CsRow and CsTree with nested fields.
+The shared declarations supply IDs and field order. A frozen compact field
+table gives the builder a check for each child type, optional, list, enum
+ordinal, bool and nonzero integer. Document allocation uses disjoint loans
+and a cursor snapshot. The builder writes no suffix on ordinary refusal.
+Unlike directory and layout_graph the portable store cannot use Arena.
+One range costs two words and one kind byte. A row uses four words plus
+eight bytes per field. K owns the logical allocation, the harness lends
+the capacity. There is no external motion call in these ten paths.
+
+The control query computes one result per preceding expression, using four
+bytes per row instead of recursion. This scans unrelated rows in a large
+document. The Rust boundary projects only the relevant subtree and retains
+borrowed strings. Its packing cost is outside the splitter baseline. After
+the control slice there were 424 vectors and 21 parity tests. Eight faults
+were refused. The original suites passed again. The type-only files have
+no handwritten Rust methods. Their current evidence is weaker than that
+for controls. Runtime row checks need targeted fixtures.
