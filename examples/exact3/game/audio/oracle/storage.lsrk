@@ -65,6 +65,7 @@ pub fn test_ga_findings_storage() -> bool:
 
 @export_abi
 pub fn test_ga_modal_storage() -> bool:
+	if ga_mode_bank(1)!=259 or ga_mode_bank(4)!=1028 or ga_mode_bank(5)!=GD_NONE: return false
 	var mix: FixedArray[f32,160]=fixed_new()
 	var pcm: FixedArray[i32,159]=fixed_new()
 	pcm[0]=91
