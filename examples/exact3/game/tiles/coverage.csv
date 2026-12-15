@@ -4,7 +4,7 @@ game/tiles/examples/picture_wait_wasm.rs,87,example,untouched,0,,Pending
 game/tiles/src/kept.rs,145,src,untouched,0,,Pending
 game/tiles/src/lib.rs,232,src,partial,2,lib.lsrk text.lsrk types.lsrk,cell edits and text only
 game/tiles/src/picture.rs,377,src,untouched,0,,Pending
-game/tiles/src/query.rs,334,src,partial,2,query.lsrk,crosses_top only
+game/tiles/src/query.rs,334,src,partial,2,query.lsrk,one-way overlap ray and box contacts. Source callbacks await integration
 game/tiles/tests/allocations.rs,205,test,untouched,0,,Pending
 game/tiles/tests/character.rs,75,test,untouched,0,,Pending
 game/tiles/tests/common/mod.rs,235,test,untouched,0,,Pending

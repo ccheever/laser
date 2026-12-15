@@ -40,3 +40,10 @@ pub fn test_refusals() -> bool:
 	var book: FixedArray[u32,2]=fixed_new()
 	if gt_parse(x: 0,y: 0,text: b"\xff",book: book.as_slice(),edit writes: a.as_mut_slice())!= -5: return false
 	return a[0]==77
+
+fn gt_replay_query(op: u32,flags: i32,x,y,h,dx,dy,limit: f32,edit state: Slice[i32]) -> u32:
+	var rows: FixedArray[i32,66]=fixed_new()
+	for i in 2..<10: rows[i]=1+flags*65536
+	var shape: FixedArray[u64,1]=fixed_new()
+	let zero: f32=0.0
+	return gt_query(rows: rows.as_slice(),placed: shape.as_slice().take(0),seeds: 0,op:,x:,y:,hx: h,hy: h,dx:,dy:,dz: zero,limit:,edit state:)

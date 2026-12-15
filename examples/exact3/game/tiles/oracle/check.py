@@ -43,6 +43,7 @@ for i,t in enumerate(tests,1): wasm+=f'\tif not {t}(): return {i}\n'
 (s/'wasm.lsrk').write_text(wasm+'\treturn 0\n')
 run(laser,'build','wasm.lsrk','--release','--lean','--target=wasm32','-o','suite.wasm')
 run('node',Path('oracle/wasm.mjs').resolve())
+if mode=='replay': sys.exit()
 killed=[]
 for line in Path('oracle/mutations.tsv').read_text().splitlines():
     name,old,new=line.split('\t')
@@ -50,6 +51,7 @@ for line in Path('oracle/mutations.tsv').read_text().splitlines():
     (s/'fault.lsrk').write_text(src.replace(old,new,1)+'\n'+vectors)
     log=run(laser,'test','fault.lsrk',fail=True)
     assert 'FAIL' in log, log[-500:]
+    print('refused',name,flush=True)
     killed.append(name)
 evidence=dict(exact3='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',compiler='dc92ac9bdf9c69cb80b57c2959c232341494323a',
     host=platform.platform(),rung1=dict(commands=['laser verify tiles.lsrk --lean --json','laser build tiles.lsrk --release --lean --emit-abi abi --static-lib libtiles.a'],

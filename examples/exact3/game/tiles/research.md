@@ -14,3 +14,11 @@ This is a cost regression risk against persistent paths. The differential
 checks the 64 by 24 fixture, CRLF and non-BMP text with unchanged base
 003 scalar functions, and reads back edits at both signed limits.
 It does not establish save layout or iterator behaviour on its own.
+
+The query kernel uses collide's unchanged wide, near, pair and placement
+modules. It builds axis-aligned tiles, clips each swept row, caches sixteen
+chunk lookups, converts contacts and resumes after each yielded touch. The
+adapter exposes two collision record conversions in a scratch copy. They
+are necessary because Placed fields are private and Touch is non-exhaustive.
+49 query cases compare hit presence and every published float bit. These
+are single queries. Dynamic walks and allocation counts require integration.

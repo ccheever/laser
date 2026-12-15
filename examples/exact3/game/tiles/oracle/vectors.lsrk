@@ -194,6 +194,422 @@ pub fn test_edits() -> bool:
 	if not gt_replay_edit(edit store:,edit used:,x: 3,y: -13,value: 814788,count: 25,solid: false,platform: false): return false
 	if not gt_replay_edit(edit store:,edit used:,x: -14,y: 4,value: 502611,count: 25,solid: false,platform: true): return false
 	return true
+pub fn test_query_0() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 1,x: f32_from_bits(1075838976),y: f32_from_bits(1082130432),h: f32_from_bits(0),dx: f32_from_bits(0),dy: f32_from_bits(3212836864),limit: f32_from_bits(1090519040),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 2: return false
+	if got[1]!= 0: return false
+	if got[2]!= 1077936127: return false
+	if got[3]!= 0: return false
+	if got[4]!= 1075838976: return false
+	if got[5]!= 1065353216: return false
+	if got[6]!= 0: return false
+	if got[7]!= 0: return false
+	if got[8]!= 1065353216: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_1() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 0,flags: 1,x: f32_from_bits(1075838976),y: f32_from_bits(1056964608),h: f32_from_bits(1045220557),dx: f32_from_bits(0),dy: f32_from_bits(0),limit: f32_from_bits(0),edit state: got.as_mut_slice())!=1: return false
+	return true
+pub fn test_query_2() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 2,x: f32_from_bits(1075838976),y: f32_from_bits(3221225472),h: f32_from_bits(1048576000),dx: f32_from_bits(0),dy: f32_from_bits(1086324736),limit: f32_from_bits(0),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_3() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 2,x: f32_from_bits(1075838976),y: f32_from_bits(1077936128),h: f32_from_bits(1048576000),dx: f32_from_bits(0),dy: f32_from_bits(3233808384),limit: f32_from_bits(0),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 2: return false
+	if got[1]!= 0: return false
+	if got[2]!= 1071644670: return false
+	if got[3]!= 0: return false
+	if got[4]!= 1074790400: return false
+	if got[5]!= 1065353216: return false
+	if got[6]!= 0: return false
+	if got[7]!= 0: return false
+	if got[8]!= 1065353216: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_4() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 1,x: f32_from_bits(3212836864),y: f32_from_bits(1056964608),h: f32_from_bits(0),dx: f32_from_bits(1),dy: f32_from_bits(0),limit: f32_from_bits(1077936128),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 0: return false
+	if got[1]!= 0: return false
+	if got[2]!= 1065353213: return false
+	if got[3]!= 0: return false
+	if got[4]!= 0: return false
+	if got[5]!= 1056964608: return false
+	if got[6]!= 0: return false
+	if got[7]!= -1082130432: return false
+	if got[8]!= 0: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_5() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 1,x: f32_from_bits(3212836864),y: f32_from_bits(1056964608),h: f32_from_bits(0),dx: f32_from_bits(2139095039),dy: f32_from_bits(0),limit: f32_from_bits(1077936128),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 0: return false
+	if got[1]!= 0: return false
+	if got[2]!= 1065353213: return false
+	if got[3]!= 0: return false
+	if got[4]!= 0: return false
+	if got[5]!= 1056964608: return false
+	if got[6]!= 0: return false
+	if got[7]!= -1082130432: return false
+	if got[8]!= 0: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_6() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 1,x: f32_from_bits(3212836864),y: f32_from_bits(1056964608),h: f32_from_bits(0),dx: f32_from_bits(1065353216),dy: f32_from_bits(0),limit: f32_from_bits(1077936128),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 0: return false
+	if got[1]!= 0: return false
+	if got[2]!= 1065353213: return false
+	if got[3]!= 0: return false
+	if got[4]!= 0: return false
+	if got[5]!= 1056964608: return false
+	if got[6]!= 0: return false
+	if got[7]!= -1082130432: return false
+	if got[8]!= 0: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_7() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 1,x: f32_from_bits(1056964608),y: f32_from_bits(1056964608),h: f32_from_bits(0),dx: f32_from_bits(1065353216),dy: f32_from_bits(0),limit: f32_from_bits(1077936128),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 0: return false
+	if got[1]!= 0: return false
+	if got[2]!= 0: return false
+	if got[3]!= 0: return false
+	if got[4]!= 1056964608: return false
+	if got[5]!= 1056964608: return false
+	if got[6]!= 0: return false
+	if got[7]!= 0: return false
+	if got[8]!= 0: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_8() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 1,x: f32_from_bits(1056964608),y: f32_from_bits(1056964608),h: f32_from_bits(0),dx: f32_from_bits(1065353216),dy: f32_from_bits(0),limit: f32_from_bits(0),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 0: return false
+	if got[1]!= 0: return false
+	if got[2]!= 0: return false
+	if got[3]!= 1056964608: return false
+	if got[4]!= 1065353216: return false
+	if got[5]!= 1056964608: return false
+	if got[6]!= 0: return false
+	if got[7]!= 1065353216: return false
+	if got[8]!= 0: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_9() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 0,flags: 2,x: f32_from_bits(1056964608),y: f32_from_bits(1056964608),h: f32_from_bits(1045220557),dx: f32_from_bits(0),dy: f32_from_bits(0),limit: f32_from_bits(0),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_10() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 0,flags: 2,x: f32_from_bits(1056964608),y: f32_from_bits(1067450368),h: f32_from_bits(1048576000),dx: f32_from_bits(0),dy: f32_from_bits(0),limit: f32_from_bits(0),edit state: got.as_mut_slice())!=1: return false
+	return true
+pub fn test_query_11() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 1,x: f32_from_bits(1065353216),y: f32_from_bits(1073741824),h: f32_from_bits(0),dx: f32_from_bits(0),dy: f32_from_bits(3212836864),limit: f32_from_bits(1077936128),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 0: return false
+	if got[1]!= 0: return false
+	if got[2]!= 1065353213: return false
+	if got[3]!= 0: return false
+	if got[4]!= 1065353216: return false
+	if got[5]!= 1065353216: return false
+	if got[6]!= 0: return false
+	if got[7]!= 0: return false
+	if got[8]!= 1065353216: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_12() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 1,x: f32_from_bits(1065353216),y: f32_from_bits(1073741824),h: f32_from_bits(0),dx: f32_from_bits(0),dy: f32_from_bits(3221225472),limit: f32_from_bits(0),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 0: return false
+	if got[1]!= 0: return false
+	if got[2]!= 1065353213: return false
+	if got[3]!= 0: return false
+	if got[4]!= 1065353216: return false
+	if got[5]!= 1065353216: return false
+	if got[6]!= 0: return false
+	if got[7]!= 0: return false
+	if got[8]!= 1065353216: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_13() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 0,flags: 0,x: f32_from_bits(3397386236),y: f32_from_bits(0),h: f32_from_bits(0),dx: f32_from_bits(0),dy: f32_from_bits(0),limit: f32_from_bits(0),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_14() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 0,x: f32_from_bits(3397386236),y: f32_from_bits(0),h: f32_from_bits(0),dx: f32_from_bits(1249902588),dy: f32_from_bits(2147483648),limit: f32_from_bits(1065353216),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_15() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 0,x: f32_from_bits(3397386236),y: f32_from_bits(0),h: f32_from_bits(0),dx: f32_from_bits(0),dy: f32_from_bits(0),limit: f32_from_bits(0),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_16() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 0,flags: 0,x: f32_from_bits(0),y: f32_from_bits(3397386236),h: f32_from_bits(0),dx: f32_from_bits(0),dy: f32_from_bits(0),limit: f32_from_bits(0),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_17() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 0,x: f32_from_bits(0),y: f32_from_bits(3397386236),h: f32_from_bits(0),dx: f32_from_bits(2147483648),dy: f32_from_bits(1249902588),limit: f32_from_bits(1065353216),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_18() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 0,x: f32_from_bits(0),y: f32_from_bits(3397386236),h: f32_from_bits(0),dx: f32_from_bits(0),dy: f32_from_bits(0),limit: f32_from_bits(0),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_19() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 0,flags: 0,x: f32_from_bits(1249902588),y: f32_from_bits(0),h: f32_from_bits(0),dx: f32_from_bits(0),dy: f32_from_bits(0),limit: f32_from_bits(0),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_20() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 0,x: f32_from_bits(1249902588),y: f32_from_bits(0),h: f32_from_bits(0),dx: f32_from_bits(3397386236),dy: f32_from_bits(2147483648),limit: f32_from_bits(1065353216),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_21() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 0,x: f32_from_bits(1249902588),y: f32_from_bits(0),h: f32_from_bits(0),dx: f32_from_bits(0),dy: f32_from_bits(0),limit: f32_from_bits(0),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_22() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 0,flags: 0,x: f32_from_bits(0),y: f32_from_bits(1249902588),h: f32_from_bits(0),dx: f32_from_bits(0),dy: f32_from_bits(0),limit: f32_from_bits(0),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_23() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 0,x: f32_from_bits(0),y: f32_from_bits(1249902588),h: f32_from_bits(0),dx: f32_from_bits(2147483648),dy: f32_from_bits(3397386236),limit: f32_from_bits(1065353216),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_24() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 0,x: f32_from_bits(0),y: f32_from_bits(1249902588),h: f32_from_bits(0),dx: f32_from_bits(0),dy: f32_from_bits(0),limit: f32_from_bits(0),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_25() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 3,x: f32_from_bits(1081291572),y: f32_from_bits(1044381696),h: f32_from_bits(0),dx: f32_from_bits(3225643008),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_26() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 2,x: f32_from_bits(1089051034),y: f32_from_bits(3216244736),h: f32_from_bits(1048576000),dx: f32_from_bits(1074427392),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_27() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 2,x: f32_from_bits(1082969293),y: f32_from_bits(3187671040),h: f32_from_bits(0),dx: f32_from_bits(3193192448),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_28() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 3,x: f32_from_bits(1083598438),y: f32_from_bits(1031798784),h: f32_from_bits(1048576000),dx: f32_from_bits(1057564672),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_29() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 3,x: f32_from_bits(1085066445),y: f32_from_bits(3219128320),h: f32_from_bits(0),dx: f32_from_bits(3227484160),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_30() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 2,x: f32_from_bits(1082340147),y: f32_from_bits(3209691136),h: f32_from_bits(1048576000),dx: f32_from_bits(3219489792),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_31() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 1,x: f32_from_bits(1070386380),y: f32_from_bits(3209166848),h: f32_from_bits(0),dx: f32_from_bits(1078387712),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_32() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 3,x: f32_from_bits(1076677837),y: f32_from_bits(1073872896),h: f32_from_bits(1048576000),dx: f32_from_bits(1079529984),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 3: return false
+	if got[1]!= 0: return false
+	if got[2]!= 1065544635: return false
+	if got[3]!= 0: return false
+	if got[4]!= 1078398161: return false
+	if got[5]!= 1065353216: return false
+	if got[6]!= 0: return false
+	if got[7]!= 0: return false
+	if got[8]!= 1065353216: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_33() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 2,x: f32_from_bits(1083388723),y: f32_from_bits(1083834368),h: f32_from_bits(0),dx: f32_from_bits(3219271680),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 2: return false
+	if got[1]!= 0: return false
+	if got[2]!= 1082482666: return false
+	if got[3]!= 0: return false
+	if got[4]!= 1077582726: return false
+	if got[5]!= 1065353216: return false
+	if got[6]!= 0: return false
+	if got[7]!= 0: return false
+	if got[8]!= 1065353216: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_34() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 1,x: f32_from_bits(1083179008),y: f32_from_bits(3209166848),h: f32_from_bits(1048576000),dx: f32_from_bits(1075348992),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_35() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 2,x: f32_from_bits(1082130432),y: f32_from_bits(1083047936),h: f32_from_bits(0),dx: f32_from_bits(3228988416),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 0: return false
+	if got[1]!= 0: return false
+	if got[2]!= 1083748539: return false
+	if got[3]!= 0: return false
+	if got[4]!= 1060163906: return false
+	if got[5]!= 1065353216: return false
+	if got[6]!= 0: return false
+	if got[7]!= 0: return false
+	if got[8]!= 1065353216: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_36() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 3,x: f32_from_bits(1086953882),y: f32_from_bits(3207593984),h: f32_from_bits(1048576000),dx: f32_from_bits(3226805760),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_37() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 1,x: f32_from_bits(1088421888),y: f32_from_bits(1064304640),h: f32_from_bits(0),dx: f32_from_bits(3196157952),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 6: return false
+	if got[1]!= 0: return false
+	if got[2]!= 0: return false
+	if got[3]!= 0: return false
+	if got[4]!= 1088421888: return false
+	if got[5]!= 1064304640: return false
+	if got[6]!= 0: return false
+	if got[7]!= 0: return false
+	if got[8]!= 0: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_38() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 3,x: f32_from_bits(1063675494),y: f32_from_bits(3198156800),h: f32_from_bits(1048576000),dx: f32_from_bits(3191545856),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_39() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 1,x: f32_from_bits(1090519040),y: f32_from_bits(3209166848),h: f32_from_bits(0),dx: f32_from_bits(1069901824),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_40() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 1,x: f32_from_bits(1072902964),y: f32_from_bits(1081212928),h: f32_from_bits(1048576000),dx: f32_from_bits(1075962368),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 3: return false
+	if got[1]!= 0: return false
+	if got[2]!= 1077914648: return false
+	if got[3]!= 0: return false
+	if got[4]!= 1078987422: return false
+	if got[5]!= 1065353216: return false
+	if got[6]!= 0: return false
+	if got[7]!= 0: return false
+	if got[8]!= 1065353216: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_41() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 1,x: f32_from_bits(1079613850),y: f32_from_bits(1075838976),h: f32_from_bits(0),dx: f32_from_bits(1059905536),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 3: return false
+	if got[1]!= 0: return false
+	if got[2]!= 1069725573: return false
+	if got[3]!= 0: return false
+	if got[4]!= 1080675994: return false
+	if got[5]!= 1065353216: return false
+	if got[6]!= 0: return false
+	if got[7]!= 0: return false
+	if got[8]!= 1065353216: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_42() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 1,x: f32_from_bits(1075838976),y: f32_from_bits(1082720256),h: f32_from_bits(1048576000),dx: f32_from_bits(1070672896),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 3: return false
+	if got[1]!= 0: return false
+	if got[2]!= 1079087284: return false
+	if got[3]!= 0: return false
+	if got[4]!= 1079984556: return false
+	if got[5]!= 1065353216: return false
+	if got[6]!= 0: return false
+	if got[7]!= 0: return false
+	if got[8]!= 1065353216: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_43() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 1,x: f32_from_bits(1085485875),y: f32_from_bits(1061158912),h: f32_from_bits(0),dx: f32_from_bits(1081760768),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 5: return false
+	if got[1]!= 0: return false
+	if got[2]!= 0: return false
+	if got[3]!= 0: return false
+	if got[4]!= 1085485875: return false
+	if got[5]!= 1061158912: return false
+	if got[6]!= 0: return false
+	if got[7]!= 0: return false
+	if got[8]!= 0: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_44() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 2,x: f32_from_bits(1081711002),y: f32_from_bits(1079115776),h: f32_from_bits(1048576000),dx: f32_from_bits(3225064960),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 2: return false
+	if got[1]!= 0: return false
+	if got[2]!= 1075895692: return false
+	if got[3]!= 0: return false
+	if got[4]!= 1074452846: return false
+	if got[5]!= 1065353216: return false
+	if got[6]!= 0: return false
+	if got[7]!= 0: return false
+	if got[8]!= 1065353216: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_45() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 3,x: f32_from_bits(1074580685),y: f32_from_bits(1075707904),h: f32_from_bits(0),dx: f32_from_bits(1076436992),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 3: return false
+	if got[1]!= 0: return false
+	if got[2]!= 1071731298: return false
+	if got[3]!= 0: return false
+	if got[4]!= 1078650509: return false
+	if got[5]!= 1065353216: return false
+	if got[6]!= 0: return false
+	if got[7]!= 0: return false
+	if got[8]!= 1065353216: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_46() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 3,x: f32_from_bits(3197737370),y: f32_from_bits(3211788288),h: f32_from_bits(1048576000),dx: f32_from_bits(3225592320),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_47() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 1,x: f32_from_bits(1088841318),y: f32_from_bits(1067712512),h: f32_from_bits(0),dx: f32_from_bits(3221715968),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 7: return false
+	if got[1]!= 0: return false
+	if got[2]!= 1050864720: return false
+	if got[3]!= 0: return false
+	if got[4]!= 1088529162: return false
+	if got[5]!= 1065353216: return false
+	if got[6]!= 0: return false
+	if got[7]!= 0: return false
+	if got[8]!= 1065353216: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_48() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 3,x: f32_from_bits(1090833613),y: f32_from_bits(3201302528),h: f32_from_bits(1048576000),dx: f32_from_bits(3217366016),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=0: return false
+	return true
 pub fn test_crossings() -> bool:
 	if gt_crosses_top(down: true, bottom: f64_from_bits(4613374868287651840), top: f64_from_bits(4607182418800017408))!=true: return false
 	if gt_crosses_top(down: false, bottom: f64_from_bits(13835621005235585024), top: f64_from_bits(4607182418800017408))!=false: return false
