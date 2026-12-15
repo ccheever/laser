@@ -8,6 +8,7 @@ def replay(lines):
         op,*args=row.split(' ')
         if op=='string':
             limit,s,code,used,parts=args
+            if parts==".": parts=""
             yield f"""pub fn test_http_{i}() -> bool:
 	return http_trial(s: {lit(s)}, limit: {limit}, code: {code}, used: {used}, parts: {lit(parts)})
 """

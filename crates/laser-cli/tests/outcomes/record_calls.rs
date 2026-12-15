@@ -309,3 +309,88 @@ fn provider_declares_its_record_and_client_only_infers_the_result() {
             .any(|d| d.code == "LSR0203" && d.message.contains("inconsistent imported layout"))
     );
 }
+
+// @ref LLP 0043.001#bit-comparisons — include aggregates on both sides
+// of the pointer threshold. Copy the bits through the provider, not an
+// arithmetic expression whose NaN payload can change.
+#[test]
+fn shared_floats_cross_the_size_boundary_and_rebuild_on_reorder() {
+    use std::fmt::Write;
+    let t = Trial::new("shared-float");
+    let mut fields = String::from(
+        "pub record Mixed:\n  x:f64\n  id:u8\npub record Tagged:\n  x:f32\n  id:u32\n",
+    );
+    let imports = "from \"fields.lsrk\" import Mixed, Tagged, V3, V4, V5\n";
+    let mut math = format!(
+        "{imports}pub fn same(p:Mixed) -> Mixed:\n  return p\npub fn tag(p:Tagged) -> Tagged:\n  return p\n"
+    );
+    let mut app = format!(
+        "{imports}from \"math.lsrk\" import same, tag, copy3, copy4, copy5\n@export_abi\npub fn test_copy() -> bool:\n"
+    );
+    for n in 3..=5 {
+        writeln!(fields, "pub record V{n}:").unwrap();
+        let mut args = Vec::new();
+        for i in 0..n {
+            writeln!(fields, "  f{i}:f32").unwrap();
+            let bits = [0x80000000_u32, 1, 0x7fc00001, 0x3f800001, 0x7f7fffff][i];
+            args.push(format!("f{i}:f32_from_bits({bits})"));
+        }
+        writeln!(math, "pub fn copy{n}(x:V{n}) -> V{n}:\n  return x").unwrap();
+        writeln!(app, "  let v{n}=copy{n}(V{n}({}))", args.join(",")).unwrap();
+        for i in 0..n {
+            let bits = [0x80000000_u32, 1, 0x7fc00001, 0x3f800001, 0x7f7fffff][i];
+            let mask = if i == 2 { 0x7fc00000 } else { u32::MAX };
+            writeln!(
+                app,
+                "  if (f32_to_bits(v{n}.f{i})&{mask})!={}: return false",
+                bits & mask
+            )
+            .unwrap();
+        }
+    }
+    app.push_str("  let d=same(Mixed(x:f64_from_bits(9223372036854775808),id:7))\n  if d.id!=7 or f64_to_bits(d.x)!=9223372036854775808: return false\n  let pair=tag(Tagged(x:f32_from_bits(1),id:123))\n  return f32_to_bits(pair.x)==1 and pair.id==123\n");
+    graph(&t, &fields, &math, &app);
+    t.run(LASER, &["test", "app.lsrk", "--json"], true);
+    t.run(LASER, BUILD, true);
+    let old = fs::read_to_string(t.0.join("fields.h")).unwrap();
+    let swap = fields.replace("  f0:f32\n  f1:f32", "  f1:f32\n  f0:f32");
+    t.write("fields.lsrk", &swap);
+    // Constructors are ordered. Rechecking an unchanged client after
+    // a same-size provider edit must fail before linking.
+    assert!(
+        t.run(LASER, BUILD, false)
+            .contains("expected constructor field")
+    );
+    t.write(
+        "app.lsrk",
+        &app.replace(
+            "f0:f32_from_bits(2147483648),f1:f32_from_bits(1)",
+            "f1:f32_from_bits(1),f0:f32_from_bits(2147483648)",
+        ),
+    );
+    t.run(LASER, BUILD, true);
+    assert_ne!(old, fs::read_to_string(t.0.join("fields.h")).unwrap());
+    t.run(LASER, &["test", "app.lsrk", "--json"], true);
+    t.run(
+        LASER,
+        &[
+            "build",
+            "app.lsrk",
+            "--target=wasm32",
+            "--release",
+            "--lean",
+            "-o",
+            "app.wasm",
+        ],
+        true,
+    );
+    t.write("run.cjs",r#"const assert=require("node:assert/strict");
+const k=new WebAssembly.Instance(new WebAssembly.Module(require("node:fs").readFileSync("app.wasm"))).exports;
+const p=k.memory.grow(1)*65536;
+assert.equal(k.laser_test_copy(p),0);
+assert.equal(new Uint8Array(k.memory.buffer)[p],1);
+"#);
+    t.run("node", &["run.cjs"], true);
+    t.write("fields.lsrk", &fields.replace("  f0:f32", "  f0:f64"));
+    t.run(LASER, BUILD, false);
+}

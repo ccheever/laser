@@ -1,7 +1,19 @@
 include!(env!("BINDINGS"));
 use exact_vector::record::*;
+#[cfg(grammar_test)]
+mod generated {
+    use super::*;
+    include!("grammar.rs");
+    use exact_vector as subject;
+    include!("probe.rs");
+}
 fn main() {
     if let Some(mode) = std::env::args().nth(1) {
+        #[cfg(grammar_test)]
+        if mode == "probe" {
+            print!("{}", generated::audit_probe());
+            return;
+        }
         return bench(&mode);
     }
     let mut seed = 0x12345u32;
@@ -32,6 +44,8 @@ fn main() {
     }
     println!("{count} dash checks");
     wire_cases();
+    #[cfg(grammar_test)]
+    generated::grammar();
 }
 
 include!("fixture.rs");
@@ -57,7 +71,9 @@ fn wire_cases() {
     let mut ok = 0;
     let mut buf = vec![0u32; 131072];
     let mut dst = vec![0u8; 65536];
-    for i in 0..20000 {
+    let mut total = 0;
+    for i in 0..1_000_000 {
+        total += 1;
         let mut bytes = encode(&fixture(i));
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
         let j = seed as usize % bytes.len();
@@ -66,6 +82,8 @@ fn wire_cases() {
             1 => bytes.push(7),
             2 => {}
             3 if i < 10 => bytes.resize(65537, 0),
+            3 if i >= 20_000 => bytes[1] = (i / 10) as u8,
+            4 if i >= 20_000 => bytes[25] = 0xff,
             _ => bytes[j] ^= (seed >> 16) as u8,
         }
         let reference = decode_runtime(&bytes);
@@ -75,7 +93,7 @@ fn wire_cases() {
         assert_eq!(
             errors[status as usize],
             reference.as_ref().err().copied().unwrap_or(""),
-            "case {i} offset {j}"
+            "wire case {i} offset {j} input {bytes:?}"
         );
         if let Ok(record) = reference {
             let tape = &buf[..(result >> 32) as usize];
@@ -85,7 +103,7 @@ fn wire_cases() {
             ok += 1;
         }
     }
-    println!("20000 wire cases, {ok} canonical reencodings, Swift guards");
+    println!("{total} wire cases, {ok} canonical reencodings, Swift guards");
 }
 fn workload() -> Vec<u8> {
     encode(&fixture(0))

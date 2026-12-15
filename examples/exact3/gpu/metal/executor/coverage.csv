@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+gpu/metal/src/frame_executor.rs,1213,src,partial,2,gm_executor.lsrk,K determines forecast cadence and wake deadline display and park actions. Rust keeps bindings and clocks and the recovery workflow.
+gpu/metal/tests/m3_m4.rs,700,test,untouched,0,,Original Rust fixture or implementation.

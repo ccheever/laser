@@ -53,6 +53,22 @@ def overlay(root,work):
     s=replace(s,'pub fn frame_metrics(', 'pub fn write(',adapter[adapter.index('pub fn frame_metrics'):])
     held.write_text(s)
     install(src)
+    # Preserve the workspace's dev optimization, debug assertions and
+    # overflow checks. Drop only debugger symbols for the many test binaries.
+    cfg=game/'.cargo/config.toml'
+    cfg.parent.mkdir(exist_ok=True)
+    with cfg.open('a') as out:
+        out.write('[profile.test.package.exact-game-native]\ndebug = 0\n')
+    if os.environ.get('GN_STAGE'):
+        # Reuse compilation of a byte-identical, privately prebuilt tree.
+        # Preserve timestamps only for identical inputs. Cargo owns its
+        # fingerprints, dependency graph, link flags and target directory.
+        built=P(os.environ['GN_STAGE']).parent/'prebuilt/game'
+        for folder in [native/'src',native/'examples',shim]:
+            for path in folder.rglob('*.rs'):
+                prior=built/path.relative_to(game)
+                if prior.is_file() and prior.read_bytes()==path.read_bytes():
+                    shutil.copystat(prior,path)
     return game
 
 def install(src):

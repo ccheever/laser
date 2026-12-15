@@ -22,6 +22,8 @@ def install(dest,integrated=False):
     for folder in entries():
         if integrated:
             runpy.run_path(str(folder/"overlay.py"))["apply"](dest)
+        if (folder/"observe.py").exists():
+            runpy.run_path(str(folder/"observe.py"))["install"](root,integrated)
         if (folder/"access.rs").exists():
             with (root/"src/style.rs").open("a") as out:
                 out.write("\n"+(folder/"access.rs").read_text())

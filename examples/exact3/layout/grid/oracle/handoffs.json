@@ -17,6 +17,7 @@
     "bash support/check.sh build",
     "bash lane_updates/check.sh build",
     "bash patch/check.sh build",
+    "bash position/check.sh build",
     "cargo test --offline --locked --target-dir $WORK/integrated -p exact-layout-grid -- --include-ignored",
     "cargo test --offline --locked --target-dir $WORK/integrated -p exact-layout-block",
     "cargo test --offline --locked --target-dir $WORK/integrated -p exact-layout-grid --lib harvest_support -- --nocapture --test-threads=1",
@@ -36,7 +37,8 @@
       "layout/grid/src/simple_inline/support.rs",
       "layout/grid/src/lanes/incremental.rs",
       "layout/grid/src/simple_inline/patch.rs",
-      "layout/grid/src/simple_inline/patch_env.rs"
+      "layout/grid/src/simple_inline/patch_env.rs",
+      "layout/grid/src/position.rs"
     ],
     "partial": {
       "layout/grid/src/geometry.rs": [
