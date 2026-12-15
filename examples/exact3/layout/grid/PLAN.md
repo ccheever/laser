@@ -16,7 +16,7 @@ is done. The repeat-count assertion in repeated_lines.rs uses the
 place implementation in the root overlay. The first published file assignments are fixed.
 The lead owns geometry, place, lanes, support, lane_updates, patch and position. Tracks and sizing delivered
 their native adapters and handoff reports. Names, tracks, place, sizing,
-lanes, support and lane_updates have passed the joined native tests. A new writer needs a state
+lanes, support, lane_updates and patch have passed the joined native tests. A new writer needs a state
 change before starting work.
 
 ## Frozen values and linking

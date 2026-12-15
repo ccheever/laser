@@ -1172,3 +1172,35 @@ indices on the stack. At 4,096 children with 32 columns the two input
 payloads formerly totaled 459,920 bytes before capacity rounding.
 The larger payload is 360,464 bytes. The cell output takes another
 131,344 bytes. Neither figure includes the API's typed holds or list.
+
+### Patch measurements and integration
+
+[observed] The section and joined benchmarks each check 16 initial
+trees with 32 edits, comparing canonical trees, charges and child
+question counts after commit or rollback. The timed region starts
+at transaction begin and ends after commit or rollback. The input
+is eight trees with 32 transactions each, under unlimited credit.
+Both builds share the same layout API and registered block solver.
+The section changes the two patch modules. The joined version includes
+the nine other replacements and geometry helpers. The Rust comparison
+uses the pinned shipping source with the same optimization flags.
+
+| 15 paired runs | Median change | Ranks 4 and 12 | Median Rust RSS in bytes | Median K RSS in bytes |
+|---|---|---|---|---|
+| [Sparse section](patch/oracle/section-sparse.csv) | +23.62% | +4.93 to +25.00% | 5,308,416 | 5,423,104 |
+| [Dense section](patch/oracle/section-dense.csv) | +11.92% | +4.40 to +23.85% | 5,406,720 | 5,586,944 |
+| [Sparse joined](patch/oracle/joined-sparse.csv) | +38.90% | +25.49 to +40.97% | 5,046,272 | 5,455,872 |
+| [Dense joined](patch/oracle/joined-dense.csv) | +33.06% | +18.05 to +39.50% | 5,455,872 | 5,505,024 |
+
+The first comparison had substantial control variation. The pairs
+compare K with Rust within each run. They do not isolate a causal
+effect of reusing the loan across runs. The observed regressions
+exclude adoption. Keep Rust.
+
+The [patch evidence](patch/evidence.json) records 448 distinct Rust
+vectors, 28 trial sequences, 66 tests per build and 45 rejected fixed
+faults. Wasm ran both sets and 12 private checks. The joined handoff
+check passed 65 grid and 192 enabled block tests with all four patch
+cases present. The 21 ignored block cases include the shared failure
+at uncached seed 1. The allocation guards cover the stated bounded
+trial. They do not establish general recovery from a failing allocator.

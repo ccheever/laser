@@ -447,3 +447,11 @@ The typed adapter has no body from either original patch module. Its
 separate comparison matched 89 decisions and 84 snapshots, including
 the 41 trials where Rust published a patch. The group stays with the
 lead pending combined results and mutation checks.
+
+### patch and position
+
+Both patch modules are bypassed in the joined native tests and the
+separate transaction comparison. The compiler pin is 2f0700f0. K
+checks the previous fragment before borrowing its space. The lead
+reserved position in 7b638aec9 after the 05:49 fetch confirmed no
+directory upstream. It and simple each supply the frame.
