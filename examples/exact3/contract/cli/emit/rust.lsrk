@@ -26,25 +26,23 @@ fn cli_emit_reserved(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], n
 fn cli_emit_json_key(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], id: u32, comma: bool) -> bool:
 	facets fuel
 	let span=cli_emit_str(p:, i: id)
-	if span.size>715827881:
-		w.status=-3
-		return false
-	var scratch: Arena[u8]=arena_new(0)
-	let size=span.size*6+4
-	for i in 0..<size:
-		if not scratch.push(0):
-			w.status=-3
-			return false
-	var start: u32=0
+	let s=p.tail(p.read_u32_le(96)+span.offset).take(span.size)
+	// Debug-format a JSON key without a six-times-length temporary.
+	let _=cli_emit_byte(edit w:, edit dst:, c: 34)
 	if comma:
-		scratch[0]=44
-		start=1
-	let n=base_quote(s: p.tail(p.read_u32_le(96)+span.offset).take(span.size), edit dst: scratch.as_mut_slice().tail_mut(start))
-	if n<0:
-		w.status=n
-		return false
-	scratch[start+as_u32(n)]=58
-	return cli_emit_debug(edit w:, edit dst:, s: scratch.as_slice().take(start+as_u32(n)+1))
+		let _=cli_emit_byte(edit w:, edit dst:, c: 44)
+	let _=cli_emit_put(edit w:, edit dst:, s: b"\\\"")
+	var scratch: FixedArray[u8,8]=fixed_new()
+	var i: u32=0
+	while i<s.len:
+		let end=as_u32(base_scalar(s:, at: i)>>32)
+		let n=base_quote(s: s.tail(i).take(end-i), edit dst: scratch.as_mut_slice())
+		if n<0:
+			w.status=n
+			return false
+		if not cli_emit_debug_body(edit w:, edit dst:, s: scratch.as_slice().tail(1).take(as_u32(n)-2)): return false
+		i=end
+	return cli_emit_put(edit w:, edit dst:, s: b"\\\":\"")
 
 fn cli_emit_struct(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], t: CliEmitType, opts: CliRustOptions) -> bool:
 	facets fuel

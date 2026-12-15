@@ -43,6 +43,11 @@ fn cli_emit_intern(edit keys: Arena[CliEmitKey], key: Slice[u8], item: u32) -> i
 	keys[at]=node
 	return -1
 
+// Saturate at the slice limit so the last retry is still representable.
+fn cli_emit_grow(size: u32) -> u32:
+	if size>2147483647: return CLI_EMIT_NONE
+	return size*2
+
 fn cli_emit_index(p: Slice[u8], edit keys: Arena[CliEmitKey], id, item: u32, field: bool) -> i64:
 	facets fuel
 	let span=cli_emit_str(p:, i: id)
@@ -56,10 +61,7 @@ fn cli_emit_index(p: Slice[u8], edit keys: Arena[CliEmitKey], id, item: u32, fie
 	var cap: u32=128
 	while cap<CLI_EMIT_NONE:
 		let start=scratch.len
-		if cap<=2147483647:
-			cap=cap*2
-		else:
-			cap=CLI_EMIT_NONE
+		cap=cli_emit_grow(size: cap)
 		for i in start..<cap:
 			if not scratch.push(0): return -3
 		let size=cli_emit_ident(s:, field:, edit dst: scratch.as_mut_slice())
