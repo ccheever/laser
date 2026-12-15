@@ -1,4 +1,5 @@
 vendor/base/text
+vendor/base/number
 vendor/vector/types
 vendor/vector/utf8
 vendor/vector/geometry
@@ -30,3 +31,7 @@ math
 template
 push
 demo
+expr_parser
+vendor/base/json
+jsonl
+example
