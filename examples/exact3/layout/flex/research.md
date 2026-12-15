@@ -815,3 +815,14 @@ and remains slower than shipping. No primary set meets the adoption
 threshold. The 9d7587d8 build retains runtime guards where Lean no
 longer discharges a bound, including one fewer approved site in
 support than the previous run. No guard was removed to recover a count.
+
+## Synchronous layout
+
+[observed] The [simple solver study](simple/research.md) measures
+the private inline path with the validated subtree flag. Over 20
+rotating pairs the linked driver took 7.739 times shipping Rust on
+rows and 7.893 times on columns. The matched comparison isolates
+adding simple layout over the same dependency stack. Its ratios were
+4.029 and 4.094. The complete share_edges driver took 1.155 times
+shipping Rust. Profile item transfers and allocation in the joined
+solver before making a performance claim. Keep shipping Rust.

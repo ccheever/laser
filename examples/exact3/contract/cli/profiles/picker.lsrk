@@ -1,0 +1,175 @@
+// The manifest loan contains the ordered object/array rows of the JSON
+// value. Non-arrays and non-string extensions contribute no declarations.
+fn cli_picker_field(m: Slice[u8], obj: u32, key: Slice[u8]) -> u32:
+	if cli_pr_kind(s: m, i: obj)!=20: return m.len
+	let k=cli_pr_get(s: m, parent: obj, kind: 24, key:)
+	return cli_pr_child(s: m, i: k)
+
+fn cli_picker_lower(text: Slice[u8], edit dst: Slice[u8], p: u32) -> u32:
+	facets no_gc, fuel
+	if p>dst.len or text.len>dst.len-p: return CLI_PR_FULL
+	for i in 0..<text.len:
+		dst[p+i]=cs_tree_lower(text[i])
+	return p+text.len
+
+fn cli_picker_declare(m: Slice[u8], i: u32, edit dst: Slice[u8], p: u32) -> u32:
+	let n=cli_pr_len(s: m, i:)
+	let q=cli_pr_word(edit dst:, p:, word: n)
+	return cli_picker_lower(text: m.tail(i+13).take(n), edit dst:, p: q)
+
+@export_abi
+pub fn cli_handled(m: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not cli_pr_valid(m): return -2
+	let handlers=cli_picker_field(m:, obj: 0, key: b"file_handlers")
+	if cli_pr_kind(s: m, i: handlers)!=21: return 0
+	var p: u32=0
+	var h=cli_pr_first(s: m, i: handlers)
+	while h<cli_pr_end(s: m, i: handlers):
+		let accept=cli_picker_field(m:, obj: h, key: b"accept")
+		h=cli_pr_end(s: m, i: h)
+		if cli_pr_kind(s: m, i: accept)!=20: continue
+		var k=cli_pr_first(s: m, i: accept)
+		while k<cli_pr_end(s: m, i: accept):
+			p=cli_picker_declare(m:, i: k, edit dst:, p:)
+			let list=cli_pr_child(s: m, i: k)
+			k=cli_pr_end(s: m, i: k)
+			if cli_pr_kind(s: m, i: list)!=21: continue
+			var e=cli_pr_first(s: m, i: list)
+			while e<cli_pr_end(s: m, i: list):
+				if cli_pr_kind(s: m, i: e)==22: p=cli_picker_declare(m:, i: e, edit dst:, p:)
+				e=cli_pr_end(s: m, i: e)
+	return cli_pr_result(p)
+
+fn cli_picker_file(s: Slice[u8], i: u32) -> bool:
+	if not cli_pr_is(s:, i:, key: b"input"): return false
+	let attr=cli_pr_attr(s:, parent: i, key: b"type")
+	let v=cli_pr_child(s:, i: attr)
+	if cli_pr_kind(s:, i: v)!=CLI_PR_STR: return false
+	return cs_tree_control_type(s.tail(v+13).take(cli_pr_len(s:, i: v)))==2
+
+// A dynamic ID anywhere prevents a proof of absence, even in another
+// component. Scan on demand so the common case with no command allocates nothing.
+fn cli_picker_possible(s: Slice[u8], wanted: u32) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<s.len:
+		if cli_pr_kind(s:, i:)==CLI_PR_ELEMENT and cli_picker_file(s:, i:):
+			let id=cli_pr_attr(s:, parent: i, key: b"id")
+			if id!=s.len:
+				let v=cli_pr_child(s:, i: id)
+				if cli_pr_kind(s:, i: v)!=CLI_PR_STR or cli_pr_same(s:, i: v, j: wanted): return true
+		i=cli_pr_first(s:, i:)
+	return false
+
+fn cli_picker_targets(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	var i: u32=0
+	while i<s.len:
+		let cmd=i
+		i=cli_pr_first(s:, i:)
+		if cli_pr_kind(s:, i: cmd)!=CLI_PR_COMMAND or not cli_pr_is(s:, i: cmd, key: b"showPicker"): continue
+		let id=cli_pr_child(s:, i: cmd)
+		if cli_pr_kind(s:, i: id)!=CLI_PR_STR or cli_picker_possible(s:, wanted: id): continue
+		var q=cli_pr_start(edit dst:, p:, span: cli_pr_span(s:, i: cmd), id: b"bake-picker-id")
+		q=cli_pr_put(edit dst:, p: q, text: b"showPicker(\"")
+		q=cli_pr_copy(s:, i: id, edit dst:, p: q)
+		q=cli_pr_put(edit dst:, p: q, text: b"\") names no file input id: give input type=\"file\" id=\"")
+		q=cli_pr_copy(s:, i: id, edit dst:, p: q)
+		q=cli_pr_put(edit dst:, p: q, text: b"\"; testId is a separate identifier used by tests")
+		p=cli_pr_finish(edit dst:, p:, end: q, unique: false)
+	return p
+
+fn cli_picker_media(t: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if t.len==3 and t.eq_at(0,b"*/*"): return true
+	if t.len<=6: return false
+	if not cs_tree_case_eq(a: t.take(6), b: b"image/") and not cs_tree_case_eq(a: t.take(6), b: b"video/"): return false
+	for i in 6..<t.len:
+		let b=cs_tree_lower(t[i])
+		if b>=97 and b<=122: continue
+		if b>=48 and b<=57: continue
+		if b!=42 and b!=46 and b!=43 and b!=45 and b!=95: return false
+	return true
+
+fn cli_picker_known(t, names: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<names.len:
+		let n=names.read_u32_le(i)
+		i+=4
+		if cs_tree_case_eq(a: t, b: names.tail(i).take(n)): return true
+		i+=n
+	return false
+
+fn cli_picker_refuse(t, names: Slice[u8], span: u32, edit dst: Slice[u8], p: u32) -> u32:
+	facets no_gc, fuel
+	var q=cli_pr_start(edit dst:, p:, span:, id: b"bake-picker-accept")
+	q=cli_pr_put(edit dst:, p: q, text: b"`accept` names `")
+	q=cli_picker_lower(text: t, edit dst:, p: q)
+	q=cli_pr_put(edit dst:, p: q, text: b"`, which is neither an image or video type nor one the app opens (")
+	if names.len==0:
+		q=cli_pr_put(edit dst:, p: q, text: b"the app's `file_handlers` declares no types")
+	else:
+		q=cli_pr_put(edit dst:, p: q, text: b"its `file_handlers` declares ")
+		var j: u32=0
+		while j<names.len:
+			if j>0: q=cli_pr_put(edit dst:, p: q, text: b", ")
+			let n=names.read_u32_le(j)
+			j+=4
+			q=cli_pr_put(edit dst:, p: q, text: names.tail(j).take(n))
+			j+=n
+	q=cli_pr_put(edit dst:, p: q, text: b"): An unrestricted file input is admitted; `capture` stays refused and specific `accept` types are bounded to media or the app's `file_handlers`")
+	return cli_pr_finish(edit dst:, p:, end: q, unique: false)
+
+fn cli_pr_trim(text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	var end: u32=0
+	while i<text.len:
+		let step=base_scalar(s: text, at: i)
+		i=as_u32(step>>32)
+		if not base_whitespace(as_u32(step)): end=i
+	return end
+
+fn cli_picker_tokens(list, names: Slice[u8], span: u32, edit dst: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var p=start
+	var i: u32=0
+	while i<list.len:
+		i=ks_trim_start(text: list, at: i)
+		let a=i
+		while i<list.len and list[i]!=44: i+=1
+		let raw=list.tail(a).take(i-a)
+		let t=raw.take(cli_pr_trim(raw))
+		if t.len>0 and not cli_picker_media(t) and not cli_picker_known(t:, names:):
+			p=cli_picker_refuse(t:, names:, span:, edit dst:, p:)
+		if i<list.len: i+=1
+	return p
+
+@export_abi
+pub fn cli_picker_check_manifest(s, m, names: Slice[u8], edit scratch: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not cli_pr_valid(s) or not cli_pr_valid(m): return -2
+	var i: u32=0
+	while i<names.len:
+		if names.len-i<4: return -2
+		let n=names.read_u32_le(i)
+		i+=4
+		if n>names.len-i or base_validate(names.tail(i).take(n))!=as_u64(n): return -2
+		i+=n
+	var p=cli_picker_targets(s:, edit dst:)
+	p=cli_picker_share(s:, m:, edit h: scratch, edit dst:, p:)
+	i=0
+	while i<s.len:
+		if cli_pr_kind(s:, i:)==CLI_PR_ELEMENT and cli_picker_file(s:, i:):
+			var a=cli_pr_first(s:, i:)
+			while a<cli_pr_end(s:, i:) and cli_pr_kind(s:, i: a)==CLI_PR_ATTR:
+				let v=cli_pr_child(s:, i: a)
+				if cli_pr_is(s:, i: a, key: b"accept") and cli_pr_kind(s:, i: v)==CLI_PR_STR:
+					let list=s.tail(v+13).take(cli_pr_len(s:, i: v))
+					p=cli_picker_tokens(list:, names:, span: cli_pr_span(s:, i: a), edit dst:, start: p)
+				a=cli_pr_end(s:, i: a)
+		i=cli_pr_first(s:, i:)
+	return cli_pr_result(p)

@@ -1,4 +1,5 @@
 {
+  "compiler_sha256": "875913d4e1366abb6081411e90899aa56ac4d7d786279352ea72195ebf4592d4",
   "base": {
     "vendor/base/ascii.lsrk": "006",
     "vendor/base/cursor.lsrk": "006",
@@ -6,7 +7,7 @@
     "vendor/base/radix.lsrk": "006",
     "vendor/base/text.lsrk": "006"
   },
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "records": {
     "records": 97,
@@ -70,12 +71,30 @@
       "selection/access.lsrk",
       "vendor/apple/stamp/classify.lsrk",
       "selection/styles.lsrk",
-      "selection/grid.lsrk"
+      "selection/grid.lsrk",
+      "selection/parents.lsrk",
+      "selection/viewport.lsrk",
+      "vendor/engine/core_plan/types.lsrk",
+      "vendor/engine/core_plan/bytecode/vendor/core-eval/strings.lsrk",
+      "vendor/engine/core_plan/bytecode/vendor/core-eval/wire.lsrk",
+      "vendor/engine/core_plan/bytecode/vendor/selected.lsrk",
+      "vendor/engine/core_plan/bytecode/scan.lsrk",
+      "vendor/engine/core_plan/bytecode/flow.lsrk",
+      "vendor/engine/core_plan/bytecode/tables.lsrk",
+      "vendor/engine/core_plan/bytecode/branch.lsrk",
+      "vendor/engine/core_plan/bytecode/domains.lsrk",
+      "vendor/engine/core_plan/bytecode/queries.lsrk",
+      "selection/wake.lsrk",
+      "selection/kinds.lsrk",
+      "selection/pin.lsrk",
+      "vendor/engine/core_plan/display/diagnostic.lsrk",
+      "selection/vectors.lsrk",
+      "selection/tier.lsrk"
     ],
     "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
-    "sha256": "449aa24b88344727655075d1eae45377765e529b57c90cb14ecd3b7377793613",
-    "approved": 1655,
-    "residual": 460
+    "sha256": "aec85dd04240425832cb7e51718a70b57ca8dde39c14c80cd6f9ae33f09eb99b",
+    "approved": 2153,
+    "residual": 1065
   },
   "linked": [
     {
@@ -155,10 +174,27 @@
       "selection_typography": 378,
       "selection_registry": 84,
       "selection_link_border_grid": 2,
+      "selection_inline_paragraphs": 149,
+      "selection_accessibility_hidden": 149,
+      "selection_alerts": 149,
+      "selection_header_search": 149,
+      "selection_prompt_fields": 149,
+      "selection_viewport_preferences": 192,
+      "selection_fold_env": 192,
+      "selection_style_reads": 565,
+      "selection_sdui": 192,
+      "selection_clock": 153,
+      "selection_app_sources": 26,
+      "selection_press_haptics": 153,
+      "selection_kind_refusals": 146,
+      "selection_pinned_headers": 149,
+      "selection_vector_sites": 171,
+      "selection_tier2_text_promotions": 57,
+      "selection_needs_tier2_text": 57,
       "selection_app_drawers_requested": 66,
       "selection_check_canvas_colour": 60
     },
-    "bypasses_refused": 55
+    "bypasses_refused": 72
   },
   "checks": {
     "controls": {

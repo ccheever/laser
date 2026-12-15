@@ -5,6 +5,7 @@ sys.path.insert(0,"oracle")
 from integration import summarize
 group=sys.argv[1]
 sys.path.insert(0,group+"/oracle")
+import project
 from project import install, suites
 
 game=Path(os.environ["RUST_TREE"])/"game"
@@ -26,7 +27,8 @@ flags=f"-Ldependency={build} --extern group_bridge={build}/libgroup_bridge.rlib"
 env=dict(os.environ,RUSTFLAGS=flags,RUSTDOCFLAGS=flags,CARGO_PROFILE_DEV_DEBUG="0")
 results={}
 data=dict(exact3=os.environ["EXACT3_PIN"],compiler=os.getenv("K_PIN") or os.environ["LASER_PIN"],
-          adapter={str(p):digest(p) for p in sorted(Path(group+"/oracle/adapter").glob("*.rs"))},
+          adapter={str(p):digest(p) for provider in [group,*getattr(project,"projections",())]
+                   for p in sorted(Path(provider+"/oracle/adapter").glob("*.rs"))},
           bindings=digest(build/("abi/"+group+".rs")),source=digest(build/(group+".lsrk")),
           object=digest(build/"group.o"),results=results)
 for label,pkg,args in suites:

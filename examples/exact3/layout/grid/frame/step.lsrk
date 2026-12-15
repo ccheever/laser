@@ -1,0 +1,208 @@
+// The job keeps the typed pending value. The numeric projection uses
+// Phase order from the frame definition and reserves pending zero for none.
+// An action consumes one credit, including a resumption. Budget exhaustion
+// leaves the complete projection unchanged.
+@export_abi
+fn gd_frame_step(a: Slice[i64]) -> u32:
+	if a.len!=12 or a[0]<0 or a[0]>10 or a[1]<0 or a[1]>5: return 0
+	if a[2]==0: return 1
+	if a[1]!=0: return 20+as_u32(a[1])
+	let phase=as_u32(a[0])
+	if phase<4: return 2+phase
+	if phase==4:
+		if a[3]<a[4]: return 6
+		if a[5]!=0: return 7
+		if a[6]!=0: return 8
+		return 9
+	if phase==5:
+		if a[3]<a[7]: return 10
+		return 11
+	if phase==6:
+		if a[3]<a[8]: return 12
+		if a[9]!=0 or a[10]!=0: return 13
+		return 14
+	if phase==7: return 15
+	if phase==8: return 16
+	if phase==9: return 17
+	if a[11]!=0: return 18
+	return 19
+
+@export_abi
+fn gd_frame_forward(index,count: u64,flow: u32) -> u32:
+	if index>=count: return 0
+	if index+1<count: return 7
+	if flow!=0: return 6
+	return 8
+
+@export_abi
+fn gd_frame_solve(display: u32) -> u32:
+	if display==LA_DISPLAY_FLEX or display==LA_DISPLAY_INLINE_FLEX: return 2
+	if display==LA_DISPLAY_GRID or display==LA_DISPLAY_INLINE_GRID or display==LA_DISPLAY_GRID_LANES or display==LA_DISPLAY_INLINE_GRID_LANES: return 3
+	if display==LA_DISPLAY_TABLE: return 4
+	return 1
+
+@export_abi
+fn gd_frame_lanes(active,initial,lanes: u32) -> u32:
+	if active!=0 or (initial!=0 and lanes!=0): return 1
+	return 0
+
+@export_abi
+fn gd_frame_drop(held,length,rows: u64,placed: u32) -> u32:
+	var mask: u32=0
+	if held<length: mask=1
+	if rows!=0: mask=mask|2
+	if placed!=0: mask=mask|4
+	return mask
+
+@export_abi
+fn gd_frame_repeat(axis,done: u32) -> u32:
+	if done==0: return 0
+	if axis==0: return 1
+	return 2
+
+// Select the next axis pass. A repeat with an intrinsic inline constraint
+// restarts placement once. Percentage retries keep the measured children.
+@export_abi
+fn gd_frame_finish_axis(a: Slice[i64]) -> u32:
+	if a.len!=10 or a[0]<0 or a[0]>1: return 0
+	let columns=a[0]==0
+	let intrinsic=a[1]!=0
+	let review=a[7]!=0 and a[8]==0
+	if not intrinsic and columns and a[2]==0 and a[3]!=0 and a[4]==0 and a[5]!=0: return 1
+	if (not intrinsic or not columns) and a[6]!=0: return 2
+	if columns:
+		if intrinsic and not review: return 3
+		if not intrinsic and a[9]==0: return 4
+		return 5
+	if review: return 6
+	return 7
+
+@export_abi
+fn gd_frame_axis(a: Slice[i64],edit dst: Slice[i64]) -> u32:
+	if a.len!=8 or dst.len<4: return 0
+	dst[0]=0
+	if a[0]>0: dst[0]=a[0]
+	dst[1]=as_i64(a[1]==0 and ((a[2]!=0 and a[3]==0) or (a[2]==0 and a[4]!=0)))
+	dst[2]=as_i64(a[1]==0 and a[5]!=0)
+	dst[3]=0
+	if a[6]==0: dst[3]=1
+	else if a[7]==0: dst[3]=2
+	return 1
+
+@export_abi
+fn gd_frame_reuse(a: Slice[i64]) -> u32:
+	if a.len!=12 or a[0]==0 or a[1]==0: return 0
+	if a[2]!=0:
+		if a[3]==0: return 0
+	else if a[4]!=0 or a[5]==0 or a[6]==0: return 0
+	if a[7]!=0: return 1
+	if a[8]!=0 or a[9]==0 or a[10]==0: return 0
+	if a[11]<0: return 2
+	return as_u32(a[11]!=0)
+
+// Ask fit intrinsic, layout, unsaved measure, or a saveable measurement.
+// Query natural height only after the dependency checks permit reuse.
+@export_abi
+fn gd_frame_question(a: Slice[i64],edit dst: Slice[i64]) -> u32:
+	facets fuel
+	if a.len!=24 or dst.len<3: return 0
+	dst[0]=as_i64(a[1]!=0 or a[2]!=0 or a[3]!=0)
+	dst[1]=0
+	dst[2]=0
+	if a[0]!=0: return 1
+	if a[4]==0: return 2
+	if a[5]!=0 or (a[6]!=0 and a[7]==0): return 3
+	for i in 8..<14:
+		if a[i]!=0: return 3
+	if a[14]==0: return 4
+	let natural=a[15]!=0
+	let fixed=a[16]==0 and (a[17]==0 or a[18]==0 or a[19]!=0 or a[20]==0 or a[21]==0)
+	if natural or fixed:
+		dst[1]=1
+		dst[2]=as_i64(not natural)
+		if a[22]!=0: return 5
+	return 3
+
+@export_abi
+fn gd_frame_collect(a: Slice[i64]) -> u32:
+	facets fuel
+	if a.len!=14: return 0
+	for i in 0..<9:
+		if a[i]!=0:
+			if a[13]!=0: return 2
+			return 3
+	if a[9]!=0 or (a[10]!=0 and (a[11]!=0 or a[12]==0)): return 1
+	if a[13]!=0: return 2
+	return 3
+
+@export_abi
+fn gd_frame_cached(index,key: u64,revised,reviewed,pass_matches: u32) -> u32:
+	if key<index: return 1
+	if key>index: return 0
+	if revised!=0 and reviewed!=0 and pass_matches!=0: return 3
+	return 2
+
+@export_abi
+fn gd_frame_orthogonal(a: Slice[i64],edit dst: Slice[i64]) -> u32:
+	facets fuel
+	if a.len!=6 or dst.len<2: return 0
+	dst[0]=2147483648
+	dst[1]=0
+	if a[0]!=2147483648:
+		let one=lu_sub(a: as_i32(a[0]),b: as_i32(a[1]))
+		let size=lu_sub(a: one,b: as_i32(a[2]))
+		dst[0]=0
+		if size>0: dst[0]=as_i64(size)
+		dst[1]=as_i64(a[3]!=0 and a[4]!=0 and a[5]!=0)
+	return 1
+
+// Debit on entry. No callback or allocation occurs on the yield path.
+@export_abi
+fn gd_frame_charge(a: Slice[i64],edit credit: Slice[u32]) -> u32:
+	if a.len!=12 or credit.len!=2: return 0
+	let action=gd_frame_step(a)
+	if action<=1: return action
+	var budget=LaBudget(remaining: credit[0],spent: credit[1])
+	if not la_budget_charge(edit budget:,units: 1): return 1
+	credit[0]=budget.remaining
+	credit[1]=budget.spent
+	return action
+
+@export_abi
+fn gd_frame_new(measured: u32,edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if dst.len!=10 or measured>1: return 0
+	for i in 0..<10: dst[i]=0
+	dst[8]=1
+	dst[9]=measured
+	return 1
+
+@export_abi
+fn gd_register_grid() -> u32:
+	return 0
+
+@export_abi
+fn gd_register_measured_grid() -> u32:
+	return 1
+
+@export_abi
+fn gd_frame_extent(inner,edges: i32) -> i32:
+	facets fuel
+	return lu_add(a: inner,b: edges)
+
+@export_abi
+fn gd_frame_offer(inner,edges: i32,minimum: i64) -> i32:
+	facets fuel
+	let answer=lu_add(a: inner,b: edges)
+	if minimum!=2147483648 and minimum>as_i64(answer): return as_i32(minimum)
+	return answer
+
+@export_abi
+fn gd_frame_fragment(scroll,flow,owned,forward: u32) -> u32:
+	var action: u32=0
+	if scroll!=0:
+		action=1
+		if flow==0: action=2
+	if owned!=0: action=action|4
+	if forward!=0: action=action|8
+	return action

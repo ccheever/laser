@@ -61,11 +61,21 @@ python3 "$AR_DIR/oracle/vectors.py"
 cmp vectors.tsv "$AR_DIR/oracle/vectors.tsv"
 cmp small.lsrk "$AR_DIR/oracle/small.lsrk"
 cmp refusals.lsrk "$AR_DIR/oracle/refusals.lsrk"
+# Rust labels systematic edits of real and boundary roots, deltas and saves.
+# K answers every one natively through the same entries the host calls.
+CARGO_PKG_NAME=exact-game-core rustc "${flags[@]}" -O "$AR_DIR/oracle/corpus.rs" -o corpus
+./corpus > corpus.lsrk 2> corpus.log
+cat corpus.log
+cmp corpus.lsrk "$AR_DIR/oracle/corpus.lsrk"
+cat archive.lsrk "$AR_DIR/oracle/corpus.lsrk" "$AR_DIR/oracle/corpus_tests.lsrk" > corpus_run.lsrk
+"$LASER" build corpus_run.lsrk --exe corpus_run --entry gc_archives_corpus_run --release > /dev/null
+./corpus_run > corpus_run.log
+[[ $(tr -d '[:space:]' < corpus_run.log) == 0 ]] || { echo "corpus differs: $(cat corpus_run.log)"; exit 1; }
 # Cargo uses its own target tree. It can compile while the K replays run.
 bash "$AR_DIR/oracle/adapter/test.sh" &
 integration=$!
 trap 'wait "$integration" || true' EXIT
-cat archive.lsrk prefix.lsrk small.lsrk refusals.lsrk "$AR_DIR/oracle/tests.lsrk" > replay.lsrk
+cat archive.lsrk prefix.lsrk small.lsrk refusals.lsrk "$AR_DIR/oracle/tests.lsrk" "$AR_DIR/oracle/boundaries.lsrk" > replay.lsrk
 "$LASER" test replay.lsrk | tee replay.log
 python3 "$AR_DIR/oracle/mutate.py" | tee mutations.log
 source "$AR_DIR/oracle/paired.sh"

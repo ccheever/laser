@@ -18,7 +18,7 @@ def part(name):
 def patch(code):
     code='use viewport_k as k;\nfn verdict(code:u32)->Verdict {Verdict::ALL[code as usize]}\nmod transport {\n'+part('transport')+'\n}\n'+code
     code=section(code,'    pub fn update_controller_regions(', '    pub fn keyboard_policy(',part('owner'))
-    code=section(code,'    #[cfg(not(exact_core_no_std))]\n    pub(super) fn resize_recorded_viewport', '    /// LLP 1263.002',part('resize'))
+    code=section(code,'    #[cfg(not(exact_core_no_std))]\n    pub(super) fn resize_recorded_viewport', '    /// LLP 1263.002',part('resize').replace('        // CLOCK_EXCHANGE',part('clock')))
     code=replace(code,'resize_with_insets','self.viewport_call(3,ViewportSample{safe_area:insets,..ViewportSample::from_viewport(viewport)},0.,None).0')
     code=replace(code,'viewport_sample','let mut dst=[0;55]; assert!(k::ce_viewport_sample(&self.viewport_row(),&mut dst).unwrap()); transport::unpack(&dst)')
     code=replace(code,'sample','''
@@ -27,7 +27,20 @@ def patch(code):
         0=>Ok(Some((Constraints::new(dst[0] as _,dst[1] as _),BodyFont::from_points(f32::from_bits(dst[2])).unwrap()))),
         1=>Ok(None),2=>Err(LayoutRefusalKey::FontRange),_=>unreachable!()
     }''','')
-    return code
+    code=section(code,'    /// LLP 1263.002','    /// Return the current committed [', '')
+    code=section(code,'    pub fn keyboard_policy(', '    fn viewport_row(',part('scroll'))
+    code=code[:code.index('    use super::publication::side;',code.index('pub(super) fn publish_overflow'))]+part('overflow')+'}\n'
+    code=code.replace("if snapshot.rows::<exact_scene::ViewportFit>().is_empty() {","let fits=!snapshot.rows::<exact_scene::ViewportFit>().is_empty(); if !k::ce_navigation_scroll_clearances(fits,1).unwrap() {")
+    code=code.replace("if node == 0 {","if !k::ce_navigation_scroll_clearances(fits,node).unwrap() {")
+    code=replace(code,'viewport_cover',part('cover'))
+    code=section(code,'/// The run style of a measured text','#[cfg(exact_core_no_std)]\npub(super) fn measure_points',part('measure'))
+    code=section(code,'#[cfg(exact_core_no_std)]\npub(super) fn measure_points','/// The room a turn list',part('nostd'))
+    for src,dst in [('to_core_env','unpack_env'),('from_core_env','pack_env'),('from_core_fold','pack_fold')]:
+        code=code.replace('pub(super) fn '+src+'(', 'fn '+dst+'(')
+    code+=part('env')
+    code=code.replace('std::array::from_fn','core::array::from_fn')
+    from . import host
+    return host.patch(code,replace,section)
 
 def install(rust,tree,abi):
     pkg=tree/package

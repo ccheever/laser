@@ -1,0 +1,21 @@
+file	line	was	became	reason
+bindings.lsrk	29	v==0	false	gd_view sets w[15]!=0 on returning 0; w[2] is in bounds (gd_start==128), gd_texture calls gd_get which returns 0 immediately on w[15]!=0 without reading w[h], and line 31 returns w[15]
+bindings.lsrk	31	d==0	false	gd_view on line 28 already checked gd_texture(w, w[v+2])!=0 with w[15]==0 and no intervening table mutation, so d is always nonzero when line 29 does not return
+bindings.lsrk	88	true	false	private helper gd_forget; all three callers (validate.lsrk:11,21,37) discard its bool return value
+compute.lsrk	12	d==0	false	gd_view on line 8 already checked gd_texture(w, w[v+2])!=0 with w[15]==0 and no intervening table mutation, so d is always nonzero when line 9 does not return
+compute.lsrk	76	g==0	false	lines 59-66 already verified gd_get(kind: 6, h: bound)!=0 for every slot in 0..<n with w[15]==0 and no intervening table mutation, so g is always nonzero
+javascript.lsrk	10	top>2048	false	private helper gd_json is called only by gd_schema on static roots gd_Frame and gd_Reply whose peak stack depth is at most 1817 (< 2048)
+javascript.lsrk	13	>=	>	name tokens are pushed as 100000+offset into gd_names; offset 0 is primitive u8 emitted directly on line 26, so every name token has t>=100003
+javascript.lsrk	92	top>2048	false	private helper gd_json is called only by gd_schema on static roots gd_Frame and gd_Reply whose peak stack depth is at most 1817 (< 2048)
+javascript.lsrk	114	true	false	gd_example on line 113 already generated only web-visible variants (gd_cases[p+1]==0), and during gd_encode (op==1) web only filters gd_cases[p+1]==0 in gd_variant
+recorder.lsrk	156	w[p+5]==6	true	every reply allocates 12+text words; w[p+8] is read by gd_encode only for tag 6 (Refused) and is unread padding inside the 12-word record for tags 0, 7 and 8
+render.lsrk	133	view==0	false	color views were validated live at BeginRenderPass and Destroy is refused during a pass; even if view==0, gd_view sets w[15]!=0, gd_texture returns 0 immediately, and line 135 returns w[15]
+table.lsrk	10	true	false	private helper gd_store64; every caller discards its bool return value
+table.lsrk	19	true	false	private helper gd_charge; every caller discards its bool return value
+table.lsrk	48	m==0	false	private helper gd_find; every caller passes an initialized map (w[12], w[14], pass maps from gd_pass_init, or checked gd_map allocations)
+types.lsrk	7	1	2	gd_block(fmt) returns only 1, 4 or 8, so gd_block(fmt)>1 and gd_block(fmt)>2 agree for every u32
+vendor/base/003/radix.lsrk	43	<	<=	assigning size=width when size==width is a no-op
+vendor/base/003/radix.lsrk	44	>	>=	the digit loop always writes at least one digit (size>=1), so when at==dst.len, size>dst.len-at (size>0) already returns -1
+view.lsrk	24	d==0	false	gd_view on line 15 already checked gd_texture(w, w[v+2])!=0 with w[15]==0 and no intervening table mutation, so d is always nonzero when line 16 does not return
+view.lsrk	63	>=	>	every candidate prefix "unknown <Kind> handle <n>;" has length at least 24, so line 74 (p<=msg.len) is false whenever msg.len==8
+wire.lsrk	226	prefix==1	true	when prefix==0 (form 6, 9 or 10), every schema record, option and fixed array has count>=1, so the first field overwrites w[ptr] before it is read

@@ -1,0 +1,24 @@
+{
+  "workload": "columns",
+  "pairs": 15,
+  "k_change_percent": [
+    151.93,
+    181.88,
+    183.91
+  ],
+  "rust_control_change_percent": [
+    -0.12,
+    0.16,
+    6.59
+  ],
+  "rust_rss_bytes": [
+    2506752,
+    2506752,
+    2506752
+  ],
+  "k_rss_bytes": [
+    2523136,
+    2523136,
+    2523136
+  ]
+}

@@ -119,3 +119,22 @@ pub fn test_gc_scratch_sizes() -> bool:
 	if gc_scratch_words(0)!=4 or gc_scratch_words(1)!=10: return false
 	if gc_scratch_words(715827881)!=4294967290: return false
 	return gc_scratch_words(715827882)==0 and gc_scratch_words(4294967295)==0
+
+pub fn test_gc_scratch_probe_boundaries() -> bool:
+	facets no_gc
+	let past=gc_scratch_probe(count: 0, checked: 1, matched: false)
+	if past.action!=0 or past.slot!=0: return false
+	if gc_scratch_probe(count: 1, checked: 2, matched: true).action!=0: return false
+	if gc_scratch_probe(count: 1, checked: 0, matched: true).action!=0: return false
+	let first=gc_scratch_probe(count: 1, checked: 1, matched: true)
+	if first.action!=2 or first.slot!=0: return false
+	let empty=gc_scratch_probe(count: 0, checked: 0, matched: false)
+	if empty.action!=3 or empty.slot!=0: return false
+	let middle=gc_scratch_probe(count: 3, checked: 1, matched: false)
+	if middle.action!=1 or middle.slot!=1: return false
+	let missing=gc_scratch_probe(count: 3, checked: 3, matched: false)
+	if missing.action!=3 or missing.slot!=3: return false
+	let limit=gc_scratch_probe(count: 4294967295, checked: 4294967295, matched: true)
+	if limit.action!=2 or limit.slot!=4294967294: return false
+	let end=gc_scratch_probe(count: 4294967295, checked: 4294967295, matched: false)
+	return end.action==3 and end.slot==4294967295

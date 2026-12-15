@@ -9,8 +9,8 @@ commands = []
 
 def run(args, cwd=here, capture=False, ok=True, **opts):
     print(*args, flush=True)
-    commands.append(' '.join(map(str, args)).replace(str(work), '$TMPDIR').replace(laser,'$LASER'))
-    result = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE if capture else None, **opts)
+    commands.append(' '.join(map(str, args)).replace(str(work), '$TMPDIR').replace(laser,'$LASER').replace(str(here),'$GROUP'))
+    result = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE if capture else opts.pop('stdout_file',None), **opts)
     if ok and result.returncode:
         print(result.stdout or '')
         result.check_returncode()
@@ -23,8 +23,12 @@ def harvest():
     shutil.copytree(rust, tree, symlinks=True, ignore=shutil.ignore_patterns('.git','target'))
     src = tree/'web/src'
     shutil.copy('oracle/harvest.rs', src/'web_records_harvest.rs')
+    shutil.copy("oracle/fields.rs", src/"web_records_fields.rs")
     with (src/'provenance.rs').open('a') as f:
         f.write('\n#[cfg(test)] #[path="web_records_harvest.rs"] mod web_records_harvest;\n')
+    shutil.copy('oracle/receipt.rs', src/'web_records_receipt.rs')
+    with (src/'build_record.rs').open('a') as f:
+        f.write('\n#[cfg(test)] #[path="web_records_receipt.rs"] pub(crate) mod web_records_receipt;\n')
     vec = work/'vectors.json'
     run(['cargo','test','--offline','--locked','-p','exact-static-web','--lib','web_records_harvest'], tree,
         env=dict(os.environ, WEB_VECTORS=str(vec)))
@@ -36,8 +40,28 @@ def join():
     from join import join as assemble
     return assemble(sorted(here.glob('*.lsrk')))
 
+def negative_controls(evidence):
+    from bypass import controls
+    assert (work/'librecords.a').read_bytes()==(work/'reference/web/records-k/librecords.a').read_bytes()
+    previous=len(commands)
+    evidence['negative_controls']=controls(run,work)
+    if evidence['commands'] is not commands:
+        evidence['commands'].extend(commands[previous:])
+    Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+
 def main():
     run(['python3','../../base/refresh.py','vendor/base'])
+    from join import integrated
+    integrated()
+    if 'seeds' in sys.argv:
+        run(['python3','-B','oracle/seeds.py'])
+        return
+    if 'controls' in sys.argv:
+        data=json.loads(Path('evidence.json').read_text())
+        assert data['compiler']==os.environ['LASER_PIN']
+        assert (work/'records.lsrk').read_text()==join()
+        negative_controls(data)
+        return
     if 'bench' in sys.argv:
         from bench import bench
         src = work/'records.lsrk'
@@ -45,7 +69,12 @@ def main():
         run([laser,'build',src,'--release','--lean','--emit-abi',work/'abi','--static-lib',work/'librecords.a'])
         bench(run,rust,work)
         return
-    harvest()
+    replay_only='replay' in sys.argv
+    if replay_only:
+        assert json.loads((work/'vectors.json').read_bytes())==json.loads(Path('oracle/vectors.json').read_bytes())
+        assert (work/'records.lsrk').read_text()==join()
+    else:
+        harvest()
     rows = json.loads(Path('oracle/vectors.json').read_text())
     src = work/'records.lsrk'
     src.write_text(join()+'\n'+tests(rows))
@@ -75,7 +104,27 @@ def main():
     evidence = dict(compiler=os.environ["LASER_PIN"], exact3=os.environ["EXACT3_PIN"],
                     rustc=run(['rustc','--version'],capture=True).stdout.strip(),
                     host=platform.platform(), commands=commands, native=native, wasm=wasm, replay=arm, faults=[x[0] for x in faults], rejected_tests=len(failures), vectors=len(rows))
-    Path('evidence.json').write_text(json.dumps(evidence, indent=2)+'\n')
+    if replay_only:
+        # Keep integration from the same binary when adding test-only cases.
+        original=json.loads(Path('evidence.json').read_text())
+        for field in ('compiler','exact3','rustc','host','native','vectors'):
+            assert evidence[field]==original[field],field
+        original.update(replay=arm,wasm=wasm,faults=evidence['faults'],rejected_tests=len(failures))
+        original['commands'].extend(commands)
+        negative_controls(original)
+        return
+    def record():
+        Path("evidence.json").write_text(json.dumps(evidence, indent=2)+"\n")
+    record()
+    from adapter.run import integration
+    result=integration(work,rust,run)
+    evidence['integration']=result
+    observed=result['provenance']['observed']
+    evidence['integration']['provenance']['all_cases_reached_k']=len(observed)==9
+    record()
+    negative_controls(evidence)
+    if not (len(observed)==9 and all(item['exit']==0 for item in result.values())):
+        raise SystemExit('Integration incomplete. See evidence.json and oracle/failures.')
 
 if __name__ == '__main__':
     main()

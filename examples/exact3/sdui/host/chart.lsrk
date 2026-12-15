@@ -194,11 +194,13 @@ fn sh_wedge(edit r: Slice[u32], start, i: u32, cx,cy,radius: f32, angle,sweep: f
 	return p+1
 
 fn sh_pie(edit r: Slice[u32], start: u32, edit t: Slice[u64], series: u32, raw: Slice[u64], d: ShDomain) -> u32:
-	let cx=d.vw*0.5
-	let cy=d.vh*0.5
+	let half: f32=0.5
+	let label_radius: f32=0.65
+	let cx=d.vw*half
+	let cy=d.vh*half
 	var radius=d.w
 	if d.h<radius: radius=d.h
-	radius=sw_max_pt(a: radius*0.5,b: 1.0)
+	radius=sw_max_pt(a: radius*half,b: 1.0)
 	var angle: f64= -1.5707963267948966
 	var p=start
 	let n=raw.len/2
@@ -212,8 +214,8 @@ fn sh_pie(edit r: Slice[u32], start: u32, edit t: Slice[u64], series: u32, raw: 
 		let count=r[2]
 		p=sh_wedge(edit r:, start: p, i:, cx:, cy:, radius:, angle:, sweep:)
 		let mid=angle+sweep*0.5
-		let x1=cx+radius*0.65*f64_to_f32(sh_cos(mid))
-		let y1=cy+radius*0.65*f64_to_f32(sh_sin(mid))
+		let x1=cx+radius*label_radius*f64_to_f32(sh_cos(mid))
+		let y1=cy+radius*label_radius*f64_to_f32(sh_sin(mid))
 		sh_target(edit t:, count:, series:, i:, x: x1,y: y1,raw:)
 		angle+=sweep
 	return p
@@ -223,7 +225,10 @@ fn sh_plot(edit r: Slice[u32], start: u32, edit t: Slice[u64], mark, series: u32
 	let n=raw.len/2
 	let base_y=sh_y(d:, y: d.ymin)
 	let slot=d.w/f64_to_f32(u32_to_f64(n))
-	let bar=sw_max_pt(a: slot*0.72,b: 1.0)
+	let width_ratio: f32=0.72
+	let half: f32=0.5
+	let quarter: f32=0.25
+	let bar=sw_max_pt(a: slot*width_ratio,b: 1.0)
 	var p=start
 	var passes: u32=1
 	if mark==2: passes=2
@@ -244,17 +249,17 @@ fn sh_plot(edit r: Slice[u32], start: u32, edit t: Slice[u64], mark, series: u32
 			var x=d.pad+f64_to_f32((f64_from_bits(raw[i*2])-d.xmin)/d.dx)*d.w
 			let y=sh_y(d:, y: f64_from_bits(raw[i*2+1]))
 			if mark==1:
-				x=d.pad+(f64_to_f32(u32_to_f64(i))+0.5)*slot
+				x=d.pad+(f64_to_f32(u32_to_f64(i))+half)*slot
 				var top=y
 				if top>base_y or not vector_finite(top): top=base_y
 				let height=sw_max_pt(a: f32_from_bits(f32_to_bits(base_y-y)&0x7fffffff),b: 1.0)
 				p=sh_shape(edit r:,p:,kind: 3,light: SH_LIGHT,dark: SH_DARK,stroke: 0.0)
-				r[p]=f32_to_bits(x-bar*0.5)
+				r[p]=f32_to_bits(x-bar*half)
 				r[p+1]=f32_to_bits(top)
 				r[p+2]=f32_to_bits(bar)
 				r[p+3]=f32_to_bits(height)
-				var rx=bar*0.25
-				var ry=height*0.25
+				var rx=bar*quarter
+				var ry=height*quarter
 				if rx>2.0: rx=2.0
 				if ry>2.0: ry=2.0
 				r[p+4]=f32_to_bits(rx)
@@ -302,8 +307,9 @@ fn sh_domain(mark: u32, raw: Slice[u64], vw,vh: f32) -> ShDomain:
 	if dy<1.0e-12: dy=1.0
 	var pad: f32=8.0
 	if mark==5: pad=2.0
-	let w=sw_max_pt(a: vw-pad*2.0,b: 1.0)
-	let h=sw_max_pt(a: vh-pad*2.0,b: 1.0)
+	let both_sides: f32=2.0
+	let w=sw_max_pt(a: vw-pad*both_sides,b: 1.0)
+	let h=sw_max_pt(a: vh-pad*both_sides,b: 1.0)
 	return ShDomain(xmin:,xmax:,ymin:,ymax:,dx:,dy:,total:,pad:,w:,h:,vw:,vh:)
 
 fn sh_tick(edit b: Slice[u8], edit c: SwIO, v: f64, fmt: u32) -> u64:

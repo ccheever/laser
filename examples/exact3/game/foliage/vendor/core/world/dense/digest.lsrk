@@ -61,13 +61,14 @@ fn gc_twin_hash(rows: Slice[u32], layout: GcTwinLayout, high, tick: u32) -> u64:
 	s=gc_twin_word(v: s, word: 60)
 	s=gc_twin_word(v: s, word: 5)
 	s=gc_twin_word(v: s, word: gd_fnv1a(b"exact.chance.mix64.1"))
-	// Layout encodes n, two booleans and a zero panic_at word.
-	var fields: u32=0
-	if layout.holes: fields=1
+	// Layout encodes n, two booleans and a little-endian panic_at word.
+	var fields: u32=layout.panic_at<<16
+	if layout.holes: fields=fields|1
 	if layout.empty: fields=fields|256
 	s=gc_twin_word(v: s, word: 10)
 	s=gc_twin_pair(v: s, lo: layout.n, hi: fields)
-	s=gd_hash_raw(v: s, data: b"\x00\x00", rounds: 1)
+	s.tail=as_u64(layout.panic_at>>16)
+	s.count+=2
 	s=gc_twin_word(v: s, word: gc_twin_finish(pool))
 	let pending=gc_twin_word(v: gd_hasher(), word: 8)
 	s=gc_twin_word(v: s, word: gc_twin_finish(gc_twin_word(v: pending, word: 0)))
@@ -93,9 +94,17 @@ fn gc_twin_fold(edit rows: Slice[u32], layout: GcTwinLayout, ticks: u32, start: 
 pub fn gc_dense_digest(ticks: u32) -> u64:
 	var storage: FixedArray[u32, 14640]=fixed_new()
 	let rows=storage.as_mut_slice()
-	let one=GcTwinLayout(n: 1, holes: false, empty: false)
-	let two=GcTwinLayout(n: 513, holes: false, empty: false)
-	let last=GcTwinLayout(n: 1600, holes: true, empty: true)
+	let one=GcTwinLayout(n: 1, holes: false, empty: false, panic_at: 0)
+	let two=GcTwinLayout(n: 513, holes: false, empty: false, panic_at: 0)
+	let last=GcTwinLayout(n: 1600, holes: true, empty: true, panic_at: 0)
 	let a=gc_twin_fold(edit rows:, layout: one, ticks:, start: 0xcbf29ce484222325)
 	let b=gc_twin_fold(edit rows:, layout: two, ticks:, start: a)
 	return gc_twin_fold(edit rows:, layout: last, ticks:, start: b)
+
+record GcTwinRead:
+	poison: bool
+	hash: u64
+
+fn gc_twin_read(rows: Slice[u32], layout: GcTwinLayout, high, tick: u32, watch: GcTwinWrite) -> GcTwinRead:
+	if watch.poison: return GcTwinRead(poison: true, hash: 0)
+	return GcTwinRead(poison: false, hash: gc_twin_hash(rows:, layout:, high:, tick:))

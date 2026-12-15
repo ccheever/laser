@@ -26,7 +26,9 @@ wasm=int((w/"wasm.rows").read_text().split()[1])
 assert wasm==rect+rig
 assert int((w/'wasm.rows').read_text().splitlines()[1].split()[0])==len((w/'results').read_text().splitlines())
 pin=os.environ['LASER_PIN']
+from bypass import PROBES
 bypass=json.loads((w/'bypass.json').read_text())
+assert bypass==list(PROBES)
 generated,rect_errors,look_errors=map(int,(w/'generated.log').read_text().split())
 assert generated>=1_000_000 and 0<rect_errors<generated and 0<look_errors<generated
 errors=sum(len((w/(name+'.errors')).read_text().splitlines()) for name in ['rect','rigs'])

@@ -1,0 +1,208 @@
+fn xcli_p_accepts(g: Slice[u8], op: XcliOp, line: Slice[u8], tok: XcliToken) -> bool:
+	if tok.value==0: return xcli_p_takes(g:, op:, name: b"help")
+	return xcli_p_takes(g:, op:, name: line.tail(tok.value).take(xcli_p_end(line:, i: tok.first)-tok.value))
+
+fn xcli_p_arg_slot(g: Slice[u8], op: XcliOp, ref: u32) -> u32:
+	let n=g.read_u32_le(op.args)
+	let name=g.tail(ref+4).take(g.read_u32_le(ref))
+	for i in 0..<n:
+		let key=g.read_u32_le(xcli_elem(data: g, list: op.args, i:))
+		if xcli_p_equal(g:, ref: key, text: name): return i
+	return n
+
+fn xcli_p_validation(g, value: Slice[u8], arg: XcliArg, edit bits: Slice[u64]) -> bool:
+	if base_integer(s: value, is_signed: true, edit dst: bits)!=0: return false
+	if arg.bounds==0: return true
+	let lo=as_i64(xcli_p_wide(g:, i: arg.bounds))
+	let hi=as_i64(xcli_p_wide(g:, i: arg.bounds+8))
+	return as_i64(bits[0])>=lo and as_i64(bits[0])<=hi
+
+// Each argument slot carries a nonzero token ordinal and optional integer bits.
+// Re-entry resets slots. Only a recorded completion skips a stat.
+fn xcli_p_args(g, line, history: Slice[u8], op: XcliOp, count: u32, help: bool, edit t: Slice[u32], edit d: Slice[u8], edit p: u32, edit errors: u32) -> bool:
+	facets fuel
+	let base=11*line.read_u32_le(0)+1
+	let n=g.read_u32_le(op.args)
+	for j in 0..<n:
+		t[base+3*j]=0
+	var consumed: u32=0
+	for i in 0..<count:
+		let tok=xcli_p_token(t:, i:)
+		if tok.tag!=2: continue
+		let arg=xcli_arg(data: g, row: tok.spec)
+		let slot=base+3*xcli_p_arg_slot(g:, op:, ref: arg.name)
+		var code: u32=0
+		if t[slot]!=0: code=5
+		else:
+			t[slot]=i+1
+			if tok.value==0: code=4
+			else:
+				let end=xcli_p_end(line:, i: tok.last)
+				let value=line.tail(tok.value).take(end-tok.value)
+				if arg.kind==1:
+					if consumed>=history.len:
+						p=0
+						xcli_p_u(edit d:, edit p:, x: 2)
+						xcli_p_s(edit d:, edit p:, s: value)
+						return false
+					if history[consumed]==0: code=7
+					consumed+=1
+				else if arg.kind==2:
+					var bits: FixedArray[u64, 1]=fixed_new()
+					if not xcli_p_validation(g:, value:, arg:, edit bits: bits.as_mut_slice()): code=7
+					t[slot+1]=as_u32(bits[0])
+					t[slot+2]=as_u32(bits[0]>>32)
+		if code!=0:
+			xcli_p_bad_arg(edit d:, edit p:, g:, line:, op:, tok:, code:)
+			errors+=1
+	if not help:
+		for i in 0..<n:
+			let arg=xcli_arg(data: g, row: xcli_elem(data: g, list: op.args, i: i))
+			if arg.required!=0 and t[base+3*xcli_p_arg_slot(g:, op:, ref: arg.name)]==0:
+				xcli_p_missing(edit d:, edit p:, g:, line:, op:, kind: 2, ref: arg.name)
+				errors+=1
+	return true
+
+fn xcli_p_flag_bits(g, line: Slice[u8], list: u32, t: Slice[u32], count: u32, version: bool, edit d: Slice[u8], edit p: u32) -> unit:
+	let n=g.read_u32_le(list)
+	for i in 0..<n:
+		let ref=g.read_u32_le(xcli_elem(data: g, list:, i:))
+		let name=g.tail(ref+4).take(g.read_u32_le(ref))
+		var bit: u32=0
+		if xcli_p_given(line:, t:, count:, name:): bit=1
+		if version and xcli_p_equal(g:, ref:, text: b"version"): bit=0
+		xcli_p_u(edit d:, edit p:, x: bit)
+
+fn xcli_p_request(g, line: Slice[u8], op: XcliOp, host, target, help_target: u32, version, no_args: bool, t: Slice[u32], count: u32, edit d: Slice[u8]) -> u32:
+	var p: u32=0
+	xcli_p_u(edit d:, edit p:, x: 0)
+	xcli_p_u(edit d:, edit p:, x: op.handler)
+	xcli_p_u(edit d:, edit p:, x: host)
+	if help_target!=0: xcli_p_rs(edit d:, edit p:, g:, ref: help_target)
+	else if target!=0: xcli_p_line_word(edit d:, edit p:, line:, i: target)
+	else: xcli_p_u(edit d:, edit p:, x: 0xffffffff)
+	xcli_p_flag_bits(g:, line:, list: g.read_u32_le(12), t:, count:, version:, edit d:, edit p:)
+	xcli_p_flag_bits(g:, line:, list: op.flags, t:, count:, version:, edit d:, edit p:)
+	if no_args:
+		xcli_p_u(edit d:, edit p:, x: 0)
+		return p
+	let n=g.read_u32_le(op.args)
+	xcli_p_u(edit d:, edit p:, x: n)
+	let base=11*line.read_u32_le(0)+1
+	for j in 0..<n:
+		let arg=xcli_arg(data: g, row: xcli_elem(data: g, list: op.args, i: j))
+		let slot=base+3*xcli_p_arg_slot(g:, op:, ref: arg.name)
+		if t[slot]==0: xcli_p_u(edit d:, edit p:, x: 0)
+		else:
+			let tok=xcli_p_token(t:, i: t[slot]-1)
+			let kind=g.read_u32_le(tok.spec+4)
+			xcli_p_u(edit d:, edit p:, x: kind+1)
+			if kind==2:
+				xcli_p_u(edit d:, edit p:, x: t[slot+1])
+				xcli_p_u(edit d:, edit p:, x: t[slot+2])
+			else:
+				let end=xcli_p_end(line:, i: tok.last)
+				xcli_p_s(edit d:, edit p:, s: line.tail(tok.value).take(end-tok.value))
+	return p
+
+fn xcli_p_host(g: Slice[u8], list: u32, line: Slice[u8], at: u32) -> u32:
+	let a=xcli_p_start(line:, i: at)
+	let word=line.tail(a).take(xcli_p_end(line:, i: at)-a)
+	let n=g.read_u32_le(list)
+	for j in 0..<n:
+		if xcli_p_equal(g:, ref: xcli_elem(data: g, list:, i: j), text: word): return j+1
+	return 0
+
+// Output 0 request, 1 findings, 2 file check. -1 retry with larger
+// scratch. -2 indicates a caller-supplied grammar without a help row.
+@export_abi
+pub fn xcli_parse(g, line, history: Slice[u8], edit t: Slice[u32], edit row: Slice[u32], edit d: Slice[u8]) -> i64:
+	facets fuel
+	let n=line.read_u32_le(0)
+	if as_u64(n)*11+1>as_u64(t.len): return -1
+	let list=g.read_u32_le(4)
+	let helper=xcli_p_find(g:, list:, text: b"help")
+	if helper==0: return -2
+	let verb=xcli_p_first(line)
+	var selected=helper
+	var p: u32=8
+	var errors: u32=0
+	xcli_p_set(edit dst: d, i: 0, x: 1)
+	if verb!=0:
+		selected=xcli_p_operation(g:, line:, at: verb)
+		if selected==0:
+			xcli_p_set(edit dst: d, i: 4, x: 1)
+			if not xcli_p_unknown(edit d:, edit p:, g:, line:, local_flags: 0, verb: 0, at: verb, flag: false, edit row:): return -1
+			return as_i64(p)
+	let flags=xcli_p_tokens(g:, line:, op: xcli_op(data: g, row: selected), verb:, edit t:)
+	let asked=xcli_p_given(line:, t:, count: flags, name: b"help")
+	var version=false
+	if verb==0 and not asked:
+		let v=xcli_p_find(g:, list:, text: b"version")
+		if v!=0 and xcli_p_given(line:, t:, count: flags, name: b"version"):
+			selected=v
+			version=true
+		else:
+			xcli_p_set(edit dst: d, i: 4, x: 1)
+			xcli_p_head(edit d:, edit p:, line:, code: 1, first: n, last: n)
+			xcli_p_s(edit d:, edit p:, s: b"no verb was given")
+			xcli_p_s(edit d:, edit p:, s: b"`exact <verb> [host] [target]`")
+			xcli_p_quote(edit d:, edit p:, s: line.tail(line.read_u32_le(4)))
+			xcli_p_help_only(edit d:, edit p:, g:, verb: 0)
+			return as_i64(p)
+	let op=xcli_op(data: g, row: selected)
+	let specs=g.read_u32_le(op.args)
+	if as_u64(n)*11+1+as_u64(specs)*3>as_u64(t.len): return -1
+	var count=flags
+	var host: u32=0
+	var target: u32=0
+	if verb!=0:
+		let words=t[11*n]
+		let base=10*n
+		var start=xcli_p_verb_words(g:, ref: op.verb)
+		let hosts=g.read_u32_le(8)
+		if start<words:
+			let at=t[base+start]
+			let known=xcli_p_host(g:, list: hosts, line:, at:)
+			if known!=0:
+				start+=1
+				if xcli_p_host(g:, list: op.hosts, line:, at:)!=0: host=known
+				else:
+					xcli_p_host_error(edit d:, edit p:, g:, line:, op:, at:)
+					errors+=1
+		if host==0 and g.read_u32_le(op.hosts)!=0 and op.engine==0 and op.host_optional==0 and errors==0 and not asked:
+			xcli_p_missing(edit d:, edit p:, g:, line:, op:, kind: 0, ref: 0)
+			errors+=1
+		if op.target!=0:
+			let spec=xcli_target(data: g, row: op.target)
+			if start<words:
+				target=t[base+start]
+				start+=1
+			else if spec.required!=0 and not asked:
+				xcli_p_missing(edit d:, edit p:, g:, line:, op:, kind: 1, ref: spec.name)
+				errors+=1
+		for j in 0..<specs:
+			let ref=xcli_elem(data: g, list: op.args, i: j)
+			if g.read_u32_le(ref+8)!=0 and start<words:
+				let word=t[base+start]
+				xcli_p_push(edit t:, i: count, tag: 2, first: word, last: word, spec: ref, value: xcli_p_start(line:, i: word))
+				count+=1
+				start+=1
+		if start<words:
+			xcli_p_extra(edit d:, edit p:, g:, line:, op:, rest: t.tail(base+start).take(words-start))
+			errors+=1
+	for i in 0..<flags:
+		let tok=xcli_p_token(t:, i:)
+		if tok.tag==1:
+			if version and xcli_p_flag(line:, tok:, name: b"version"): continue
+			if not xcli_p_accepts(g:, op:, line:, tok:):
+				if not xcli_p_unknown(edit d:, edit p:, g:, line:, local_flags: op.flags, verb: op.verb, at: tok.first, flag: true, edit row:): return -1
+				errors+=1
+	if verb!=0:
+		if not xcli_p_args(g:, line:, history:, op:, count:, help: asked, edit t:, edit d:, edit p:, edit errors:): return as_i64(p)
+	if errors!=0:
+		xcli_p_set(edit dst: d, i: 4, x: errors)
+		return as_i64(p)
+	if asked and verb!=0:
+		return as_i64(xcli_p_request(g:, line:, op: xcli_op(data: g, row: helper), host: 0, target: 0, help_target: op.verb, version: false, no_args: true, t:, count: flags, edit d:))
+	return as_i64(xcli_p_request(g:, line:, op:, host:, target:, help_target: 0, version:, no_args: verb==0, t:, count: flags, edit d:))

@@ -1,0 +1,147 @@
+{
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "failures": [],
+  "rung1": {
+    "commands": [
+      "$LASER build $TMPDIR/weblower.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libweblower.a",
+      "$LASER build $TMPDIR/weblower.lsrk --release --lean --target=wasm32 -o $TMPDIR/weblower.wasm"
+    ],
+    "native64": {
+      "approved": 1045,
+      "residual": 601
+    },
+    "wasm32": {
+      "approved": 1045,
+      "residual": 601
+    }
+  },
+  "rung2": {
+    "commands": [
+      "rustc --version",
+      "cargo build --offline --locked -p exact-plan --release --message-format=json --target-dir $CARGO_TARGET_DIR/roster",
+      "rustc --edition=2021 -O -Cpanic=abort $TMPDIR/roster.rs -o $TMPDIR/roster --extern exact_plan=$CARGO_TARGET_DIR/roster/release/libexact_plan.rlib -L $CARGO_TARGET_DIR/roster/release -L $CARGO_TARGET_DIR/roster/release/build/arcstr/82028859d7d42e07/out -L $CARGO_TARGET_DIR/roster/release/build/block-buffer/5f31f383e62714b7/out -L $CARGO_TARGET_DIR/roster/release/build/cfg-if/0ec0214b33ad56ae/out -L $CARGO_TARGET_DIR/roster/release/build/cpufeatures/c7c8e347c62fbbc6/out -L $CARGO_TARGET_DIR/roster/release/build/crypto-common/3e808061153672bc/out -L $CARGO_TARGET_DIR/roster/release/build/digest/149639c8384022b1/out -L $CARGO_TARGET_DIR/roster/release/build/exact-num/ce37a458ea4fdb8e/out -L $CARGO_TARGET_DIR/roster/release/build/form_urlencoded/8f98e4920846665c/out -L $CARGO_TARGET_DIR/roster/release/build/generic-array/d9aa64a177a340e6/out -L $CARGO_TARGET_DIR/roster/release/build/itoa/7f898d42a9e6e4da/out -L $CARGO_TARGET_DIR/roster/release/build/memchr/ab56b39818ac68b6/out -L $CARGO_TARGET_DIR/roster/release/build/percent-encoding/fb9eadb2e68770e0/out -L $CARGO_TARGET_DIR/roster/release/build/proc-macro2/633ed8aa4201256f/out -L $CARGO_TARGET_DIR/roster/release/build/quote/6111edd72d7a5f32/out -L $CARGO_TARGET_DIR/roster/release/build/serde/c776992adf349118/out -L $CARGO_TARGET_DIR/roster/release/build/serde_core/5e1dc1dd18aaa30b/out -L $CARGO_TARGET_DIR/roster/release/build/serde_json/790b96c0bdb3ef7c/out -L $CARGO_TARGET_DIR/roster/release/build/sha2/131ce983bdf77fa8/out -L $CARGO_TARGET_DIR/roster/release/build/syn/784c7b9fbdd2da20/out -L $CARGO_TARGET_DIR/roster/release/build/triomphe/87c6757f9f410f9a/out -L $CARGO_TARGET_DIR/roster/release/build/typenum/ba47803d355b4883/out -L $CARGO_TARGET_DIR/roster/release/build/unicode-ident/b1990406b7255420/out -L $CARGO_TARGET_DIR/roster/release/build/version_check/2842dc2337f832e9/out -L $CARGO_TARGET_DIR/roster/release/build/zmij/16d9e580b58434bb/out",
+      "$TMPDIR/roster",
+      "cargo test --offline --locked -p exact-static-web --lib lower_vectors",
+      "rustc --edition=2021 -O -Cpanic=abort @$TMPDIR/link.args oracle/native.rs -L $TMPDIR -lstatic=weblower -o $TMPDIR/native",
+      "$TMPDIR/native",
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "node oracle/wasm.mjs $TMPDIR/weblower.wasm"
+    ],
+    "roster": 63,
+    "web_vectors": 447,
+    "concat_generated_per_writer": {
+      "valid": 1100000,
+      "invalid": 100000
+    },
+    "passed": 543,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "refused": [
+      {
+        "file": "expr_calls",
+        "original": "extent(f): return 3",
+        "fault": "extent(f): return 2",
+        "failed": 7
+      },
+      {
+        "file": "expr_calls",
+        "original": "return web_call_check(f)!=0",
+        "fault": "return false",
+        "failed": 28
+      },
+      {
+        "file": "expr_helpers",
+        "original": "selected&6144",
+        "fault": "selected&0",
+        "failed": 7
+      },
+      {
+        "file": "expr_helpers",
+        "original": "return web_lower_concat_js(a:, b:, checked: true",
+        "fault": "return web_lower_concat_js(a:, b:, checked: false",
+        "failed": 4
+      },
+      {
+        "file": "expr_helpers",
+        "original": "if helper==14:",
+        "fault": "if helper==99:",
+        "failed": 1
+      },
+      {
+        "file": "expr_analysis",
+        "original": "if read or end!=0",
+        "fault": "if read and end!=0",
+        "failed": 12
+      },
+      {
+        "file": "expr_alternatives",
+        "original": "if leaves==WEB_LOWER_LIMIT",
+        "fault": "if leaves==63",
+        "failed": 1
+      },
+      {
+        "file": "expr_alternatives",
+        "original": "count=65",
+        "fault": "count=64",
+        "failed": 1
+      },
+      {
+        "file": "witness",
+        "original": "if pos>=56",
+        "fault": "if pos>56",
+        "failed": 1
+      },
+      {
+        "file": "witness",
+        "original": "return as_i64(pos)",
+        "fault": "return as_i64(pos)+1",
+        "failed": 12
+      },
+      {
+        "file": "expr_finite",
+        "original": "if op==6 or",
+        "fault": "if op==61 or",
+        "failed": 1
+      },
+      {
+        "file": "lowering",
+        "original": "if frame.stack==0: return -6",
+        "fault": "if frame.stack==0: return -7",
+        "failed": 2
+      },
+      {
+        "file": "lowering",
+        "original": "or op==19 or (op==33",
+        "fault": "or op==17 or (op==33",
+        "failed": 14
+      },
+      {
+        "file": "lower_print",
+        "original": "b\"e.target.value\"",
+        "fault": "b\"e.value\"",
+        "failed": 1
+      }
+    ],
+    "wasm": 63
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

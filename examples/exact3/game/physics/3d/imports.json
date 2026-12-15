@@ -48,22 +48,22 @@
     "P3Sym": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..31): module `fields` does not export public symbol `P3Sym`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 412: public record fields require a fixed-width integer"
+      "public_probe": "ok"
     },
     "P3Basis": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..33): module `fields` does not export public symbol `P3Basis`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 420: public record fields require a fixed-width integer"
+      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 420: public record fields require a fixed-width integer, f32 or f64"
     },
     "P3Rotation": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..36): module `fields` does not export public symbol `P3Rotation`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 425: public record fields require a fixed-width integer"
+      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 425: public record fields require a fixed-width integer, f32 or f64"
     },
     "P3Tensor": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..34): module `fields` does not export public symbol `P3Tensor`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 428: public record fields require a fixed-width integer"
+      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 428: public record fields require a fixed-width integer, f32 or f64"
     },
     "P3Axes": {
       "kind": "sum",
@@ -73,57 +73,57 @@
     "P3Spin": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..32): module `fields` does not export public symbol `P3Spin`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 438: public record fields require a fixed-width integer"
+      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 438: public record fields require a fixed-width integer, f32 or f64"
     },
     "P3FreeSpin": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..36): module `fields` does not export public symbol `P3FreeSpin`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 446: public record fields require a fixed-width integer"
+      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 446: public record fields require a fixed-width integer, f32 or f64"
     },
     "P3Turn": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..32): module `fields` does not export public symbol `P3Turn`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 453: public record fields require a fixed-width integer"
+      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 453: public record fields require a fixed-width integer, f32 or f64"
     },
     "P3VolumeMoment": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..40): module `fields` does not export public symbol `P3VolumeMoment`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 458: public record fields require a fixed-width integer"
+      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 459: public record fields require a fixed-width integer, f32 or f64"
     },
     "P3Mass": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..32): module `fields` does not export public symbol `P3Mass`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 463: public record fields require a fixed-width integer"
+      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 463: public record fields require a fixed-width integer, f32 or f64"
     },
     "P3MassProperties": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..42): module `fields` does not export public symbol `P3MassProperties`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 468: public record fields require a fixed-width integer"
+      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 468: public record fields require a fixed-width integer, f32 or f64"
     },
     "P3Body": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..32): module `fields` does not export public symbol `P3Body`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 476: public record fields require a fixed-width integer"
+      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 476: public record fields require a fixed-width integer, f32 or f64"
     },
     "P3Box": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..31): module `fields` does not export public symbol `P3Box`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 501: public record fields require a fixed-width integer"
+      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 501: public record fields require a fixed-width integer, f32 or f64"
     },
     "P3Hull": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..32): module `fields` does not export public symbol `P3Hull`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 505: public record fields require a fixed-width integer"
+      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 505: public record fields require a fixed-width integer, f32 or f64"
     },
     "P3Mesh": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..32): module `fields` does not export public symbol `P3Mesh`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 513: public record fields require a fixed-width integer"
+      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 513: public record fields require a fixed-width integer, f32 or f64"
     },
     "P3Shapes": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..34): module `fields` does not export public symbol `P3Shapes`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 527: public record fields require a fixed-width integer"
+      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 527: public record fields require a fixed-width integer, f32 or f64"
     },
     "P3Kind": {
       "kind": "sum",
@@ -133,67 +133,67 @@
     "P3Geometry": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..36): module `fields` does not export public symbol `P3Geometry`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 538: public record fields require a fixed-width integer"
+      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 538: public record fields require a fixed-width integer, f32 or f64"
     },
     "P3Part": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..32): module `fields` does not export public symbol `P3Part`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 548: public record fields require a fixed-width integer"
+      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 548: public record fields require a fixed-width integer, f32 or f64"
     },
     "P3Witness": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..35): module `fields` does not export public symbol `P3Witness`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 552: public record fields require a fixed-width integer"
+      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 552: public record fields require a fixed-width integer, f32 or f64"
     },
     "P3Patch": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..33): module `fields` does not export public symbol `P3Patch`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 558: public record fields require a fixed-width integer"
+      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 558: public record fields require a fixed-width integer, f32 or f64"
     },
     "P3GeoScratch": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..38): module `fields` does not export public symbol `P3GeoScratch`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 569: public record fields require a fixed-width integer"
+      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 569: public record fields require a fixed-width integer, f32 or f64"
     },
     "P3Proxy": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..33): module `fields` does not export public symbol `P3Proxy`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 584: public record fields require a fixed-width integer"
+      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 584: public record fields require a fixed-width integer, f32 or f64"
     },
     "P3Derived": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..35): module `fields` does not export public symbol `P3Derived`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 595: public record fields require a fixed-width integer"
+      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 595: public record fields require a fixed-width integer, f32 or f64"
     },
     "P3BodyVel": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..35): module `fields` does not export public symbol `P3BodyVel`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 614: public record fields require a fixed-width integer"
+      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 614: public record fields require a fixed-width integer, f32 or f64"
     },
     "P3BodyPose": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..36): module `fields` does not export public symbol `P3BodyPose`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 618: public record fields require a fixed-width integer"
+      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 618: public record fields require a fixed-width integer, f32 or f64"
     },
     "P3Roll": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..32): module `fields` does not export public symbol `P3Roll`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 622: public record fields require a fixed-width integer"
+      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 623: public record fields require a fixed-width integer, f32 or f64"
     },
     "P3Row": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..31): module `fields` does not export public symbol `P3Row`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 627: public record fields require a fixed-width integer"
+      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 627: public record fields require a fixed-width integer, f32 or f64"
     },
     "P3RowPoints": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..37): module `fields` does not export public symbol `P3RowPoints`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 648: public record fields require a fixed-width integer"
+      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 649: public record fields require a fixed-width integer, f32 or f64"
     },
     "P3Group": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..33): module `fields` does not export public symbol `P3Group`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 654: public record fields require a fixed-width integer"
+      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 654: public record fields require a fixed-width integer, f32 or f64"
     },
     "P3Op": {
       "kind": "sum",
@@ -203,7 +203,7 @@
     "P3Sweep": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..33): module `fields` does not export public symbol `P3Sweep`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 669: public record fields require a fixed-width integer"
+      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 669: public record fields require a fixed-width integer, f32 or f64"
     },
     "P3Event": {
       "kind": "sum",
@@ -213,27 +213,27 @@
     "P3Hit": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..31): module `fields` does not export public symbol `P3Hit`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 681: public record fields require a fixed-width integer"
+      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 681: public record fields require a fixed-width integer, f32 or f64"
     },
     "P3Flight": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..34): module `fields` does not export public symbol `P3Flight`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 690: public record fields require a fixed-width integer"
+      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 691: public record fields require a fixed-width integer, f32 or f64"
     },
     "P3Drift": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..33): module `fields` does not export public symbol `P3Drift`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 703: public record fields require a fixed-width integer"
+      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 703: public record fields require a fixed-width integer, f32 or f64"
     },
     "P3Solver": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..34): module `fields` does not export public symbol `P3Solver`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 715: public record fields require a fixed-width integer"
+      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 715: public record fields require a fixed-width integer, f32 or f64"
     },
     "P3ToolReport": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..38): module `fields` does not export public symbol `P3ToolReport`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 735: public record fields require a fixed-width integer"
+      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 735: public record fields require a fixed-width integer, f32 or f64"
     },
     "P3Kernel": {
       "kind": "sum",
@@ -243,7 +243,7 @@
     "P3Physics": {
       "kind": "record",
       "frozen": "probe.lsrk:   [LSR0203] Error line 1:1 (0..35): module `fields` does not export public symbol `P3Physics`",
-      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 751: public record fields require a fixed-width integer"
+      "public_probe": "probe.lsrk: K line 1: expose.lsrk: K line 751: public record fields require a fixed-width integer, f32 or f64"
     }
   }
 }

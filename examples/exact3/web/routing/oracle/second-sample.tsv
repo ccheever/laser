@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+document.lsrk	15	1	false	true	refused	3	var reads=false
+document.lsrk	22	1	<	<=	refused	4	while i<count:
+launch.lsrk	6	1	offsets.len==0 or offsets[0]!=0	true	refused	3	if offsets.len==0 or offsets[0]!=0: return false
+launch.lsrk	110	1	!=	==	refused	3	if rows.len%4!=0: return -3
+publication.lsrk	7	1	true	false	SURVIVED	2	if pattern.len==1: return true
+publication.lsrk	15	1	<=	<	SURVIVED	6	if not ((c>=65 and c<=90) or (c>=97 and c<=122) or (c>=48 and c<=57) or c==45 or c==95): return false
+scripts.lsrk	11	1	or	and	SURVIVED	2	if script.len<width or not script.eq_at(script.len-width,WEB_ROUTING_END):
+scripts.lsrk	39	1	not web_routing_valid(s)	true	SURVIVED	3	if not web_routing_valid(s): return -2
