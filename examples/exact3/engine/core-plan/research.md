@@ -1586,3 +1586,36 @@ also exercise invalid public preconditions. On wasm32 an invalid call
 returns status 4 and preserves the output sentinel. The sole surviving
 shared mutation is the redundant internal bound in
 `mutation-survivors.tsv`.
+
+## Pairing an admission with a boot
+
+The original boot row has three provider requests. It transfers a
+plan, inspects it through the selected links, then checks support on
+the returned admission. The last two calls can refuse. A linked
+launch must reject a bad clock or absent column before transferring
+the plan. Direct construction of an admission has no clock gate.
+The K cursor retains the pairing and issues each request once. The
+adapter exposes one heterogeneous table of provider loans per
+admission. Getting a loan first asks K for the handle. The five
+backing words have no interpretation in the Rust shim. The separate
+provider implementations remain charged to links.rs, lib.rs,
+admission_support.rs and the external exact-core and exact-plan
+interfaces. The initial setting is absent, and the settings hook
+updates the K pairing before the next mount.
+
+The fixture compiles the unchanged Rust module with a capture
+function in place of mount. The first 512 launches reuse the same
+plan for every option mask at eight widths, including i32::MIN and
+i32::MAX. The other 42 exercise the three linked entry points,
+seven clock bit patterns and both states of the style column.
+A second invocation exercises the public package itself. It checks
+that the count map is the one returned by admission, measures actual
+IntoPlan conversions and compares failures to the original. The
+mounted check reads the option mask and delivered geometry for all
+seven successful calls. No call to a host provider is used to
+compute a K answer. The provider returns only its own typed result.
+
+The initial private error buffer test used 60 bytes. The original
+launch clock message has 61 UTF-8 bytes. The revised test supplies
+60 and 61, checks the short loan remains untouched and compares
+the complete error with the original on both targets.

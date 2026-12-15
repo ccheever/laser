@@ -32,3 +32,33 @@ Import the following functions from `shared/settings.lsrk`.
 The caller supplies the host store and loans its value to the schema
 checker. K retains no host pointers. Native and wasm32 tests are in
 `shared/settings_tests.lsrk` and run in `./check.sh joined`.
+
+## Admission and boot
+
+Use the original `CpAdmitted` from the crate's `types.lsrk`. Put
+that file beside `shared/admission_types.lsrk` and
+`shared/admission.lsrk` at build time. The former exports
+`CpBootCursor` with `entry: CpAdmitted` and `step: u32`, in that
+order. Import the following calls from the latter.
+
+- `cp_admitted_new(links)` starts with a nonzero links handle. Each
+  cursor refers to a separate table of typed provider loans.
+- `cp_admitted_answer(edit boot, reply, handle)` accepts the
+  outstanding request number and result. Step 1 transfers the plan.
+  Step 2 obtains the admission and counts. Step 3 requires support
+  for that same admission. Step 4 makes the pairing public. A zero
+  handle returns 5 and drops the private association. Return 8
+  rejects an out-of-order or mismatched completion without an edit.
+- `cp_admitted_member(boot, member)` returns a handle for plan (1),
+  links (2), counts (3) or store (4). Zero means absent or unpublished.
+- `cp_admitted_set_root_settings(edit boot, store)` changes only
+  the store and returns false before publication.
+- `cp_admitted_boot(boot, entry, offered)` selects loans for a
+  repeated boot. The entry values 0 through 3 select boot, facts,
+  options and kept. Low bits 0 through 3 select facts, explicit split
+  geometry, rooted launch and kept answers. An invalid entry or
+  unpublished admission returns `0xffffffff`.
+
+The cursor owns the association. Providers own the referenced plan,
+links, counts and host store. A session can retain its own loans when
+the caller drops the admission.

@@ -57,6 +57,9 @@ def adapted_session(work, dest, env, records):
 
     def run(rung, *cmd, cwd=build, wrapper=None):
         config = env.copy()
+        if cmd[-1] == "--boot-check":
+            config.pop("CP_TRACE_NUMBERS", None)
+            config["CP_BOOT_TRACE"] = "1"
         if wrapper:
             config.update(CP_INNER_WRAPPER=env["RUSTC_WORKSPACE_WRAPPER"], RUSTC_WORKSPACE_WRAPPER=str(wrapper))
         if cmd[0] == "rustc":
@@ -81,6 +84,8 @@ def adapted_session(work, dest, env, records):
     records.append(item)
     actual = harvest(run, dest, build)
     (build / "actual.tsv").write_text(actual)
+    from faults import check_boot
+    check_boot((work / "adapted-session.log").read_text(), expected, item)
     calls = re.findall(r"^K action (\d+) stores (\d+)$", (work / "adapted-session.log").read_text(), re.M)
     item.update(numeric_actions=len(calls), numeric_stores=sum(int(n) for _, n in calls))
     # Unknown ids, bad arity and nonfinite parameters fail before evaluation.

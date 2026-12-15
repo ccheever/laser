@@ -57,12 +57,7 @@ def install(root):
         assert_eq!(self.port.call(17, &mut msg), 0);
         self.now_ms = f64::from_bits(msg[0]);
         self.state.as_mut().unwrap().now_ms = self.now_ms;""")
-    replace(directory / "boot.rs", "    if !(0. ..=MAX_CLOCK)", "\n}", """    match port::native::ffi::cp_session_launchable(now_ms.to_bits(), links.style_column.is_some()).unwrap() {
-        0 => Ok(()),
-        1 => Err("launch clock must fit the exact nonnegative millisecond range".into()),
-        2 => Err("supply the host metric column before boot".into()),
-        code => panic!("launch status {code}"),
-    }""")
+    shutil.copyfile(Path(__file__).with_name("boot.rs"), directory / "boot.rs")
     mount = directory / "mount.rs"
     replace(mount, "    let mut session = Session {", "\n", """    let port = port::Port::new();
     let mut session = Session {
@@ -894,9 +889,18 @@ def install_live_time(root, state, turns):
 
 
 def install_settings(directory):
+    replace(directory / "hooks.rs", "        self.settings = Some(settings);", "\n",
+            "        self.attach(settings);")
+    mount = directory / "mount.rs"
+    replace(mount, "    let (plan, links, used) = (&admitted.plan", "\n",
+            "    let (plan, links, used) = (admitted.plan_ref(), admitted.links(), admitted.used());")
+    replace(mount, "    let (links, used) = (admitted.links,", "\n",
+            "    let (links, used) = (admitted.links(), admitted.used());")
+    replace(mount, "        settings: admitted.settings.clone()", "\n",
+            "        settings: admitted.settings().cloned(),")
     replace(directory / "mount.rs", "    let mut state = State {", "\n",
             """    #[cfg(not(exact_core_no_std))]
-    session.port.bind_settings(admitted.settings.is_some());
+    session.port.bind_settings(admitted.settings().is_some());
     let mut state = State {""")
     replace(directory / "mount.rs", "    if let Some(store) = &state.settings {", "    #[cfg(exact_core_no_std)]",
             "    return state.session_port.as_ref().unwrap().restore_setting(plan, state, index);\n")
@@ -916,9 +920,8 @@ def install_viewport(directory):
     );
 """)
     turns = directory / "turns.rs"
-    for path in [directory / "boot.rs", turns]:
-        replace(path, "u32::try_from((space.width / 64).max(0)).unwrap_or(0)", ";",
-                "super::port::native::ffi::cp_session_split_pixels(space.width).unwrap()")
+    replace(turns, "u32::try_from((space.width / 64).max(0)).unwrap_or(0)", ";",
+            "super::port::native::ffi::cp_session_split_pixels(space.width).unwrap()")
     replace(turns, "[space.width as f32 / 64., space.height as f32 / 64.]", ",\n",
             "super::port::layout_points(space)")
     replace(turns, "                    let next = exact_core_data::viewport::Sample", "\n                })",

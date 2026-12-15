@@ -11,7 +11,8 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,770 and 3,295 production K lines respectively. All twenty
+and session, 1,770 and 3,399 production K lines respectively.
+The shared modules contain another 134 production lines. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through b6a8643bd7. The
 lead answered their notes without changing the shared layout. All
@@ -22,9 +23,9 @@ group dependency files still match older snapshots. See LEAD-NOTES.md.
 |---|---:|---:|---|
 | 0 | 74 | 38,739 | All untouched including 42 tests |
 | 1 | 1 | 1,000 | Partial bytecode implementation under audit |
-| 2 | 40 | 17,659 | 28 complete, 11 partial, one replayed test file |
+| 2 | 40 | 17,659 | 29 complete, 10 partial, one replayed test file |
 | 3 or 4 | 0 | 0 | No integrated or audit credit |
-| Total | 115 | 57,398 | 28 complete files |
+| Total | 115 | 57,398 | 29 complete files |
 
 The brief counts a trailing empty split on every file, 57,513 lines.
 Run `python3 -B oracle/ledger.py --all` for all physical counts at the pin.
@@ -38,7 +39,7 @@ and journal queues, host frames and dense or sparse root tables. K can stage dir
 writes, evaluate numeric, Boolean and bounded value actions and check one candidate derive.
 K serializes the canonical clock and slot prefix, router and visit map, resource and mutation cells, modal names, timer deadlines and the scene in preorder.
 A commit selects the first occurrence of each UTF-8 journal line.
-The full evaluator, arbitrary values, hooks, admission, mounted graph, resource and
+The full evaluator, arbitrary values, hooks, inspection, mounted graph, resource and
 layout turns still use Rust. See the two group READMEs.
 
 ## Checks
@@ -1007,3 +1008,36 @@ The joined build passed all 17 steps, including the two owners,
 whole archive link, four shared tests per target and the wasm32
 contract checks for invalid phases and bounds. All 463 vendor
 modules and three bridge files matched upstream at 21:45 UTC.
+
+## Admission closes the first waiting row
+
+`state/boot.rs` advances from partial to complete at rung 2. This
+frees one file and 169 lines of the 4,818 waiting on RootSettings.
+The shared admission pairing also serves `state/mount.rs` (1,222
+combined lines before the promotion). The original weights in
+SEAMS.tsv retain the overlap. The outstanding partial population
+is now eleven files and 8,557 lines, including the rung 1 audit.
+
+`shared/admission_types.lsrk` and `shared/admission.lsrk` use the
+unchanged CpAdmitted record. The adapter resolves K-selected loans
+to provider objects. PlanRef conversion, inspection of a linked
+plan, the support checker and the actual mount remain separate
+provider work. The cursor requests these operations, handles
+refusals and publishes the selected plan, links, counts and store.
+It selects the optional arguments on every subsequent launch.
+
+The joined build passed all 20 steps. Session replay passed 393/393
+on native and wasm32 with 316 traces, 9,117 operations and 292
+portable vectors. All 554 original boot comparisons passed. Seven
+live mounted option selections matched the unmodified module. Both
+control runs passed. Seven of seven adapter faults failed in the
+original settings test. The admission module refused 129/129
+mutations and its session conversion refused 108/108. The settings
+protocol refused 137/147. All ten remaining changes are equivalent,
+with reasons in mutation-survivors.tsv. Mounted replay matched
+9,117/9,117. The dependent components passed 2/2 and kept order
+and allocation each passed 1/1. The updated package again matched
+stock at 457 passes and the same census failure and hash above.
+Cost passed 25/25, six ignored. Held memory was 154,892 bytes for
+one row and 81,683,068 for 10,000 rows. The last merge at 22:00
+UTC was already current. The compiler and vendor pins were unchanged.

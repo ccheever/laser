@@ -17,7 +17,8 @@ def exercise(work, dest, env, records, test, variable, seeds):
             ok = result.returncode == 0 and passed == [test] and not failed
         else:
             ok = (result.returncode != 0 and failed == [test] and not passed
-                  and "assertion `left == right` failed" in output and expected in output)
+                  and "panicked at engine/core-plan/src/state/settings_tests.rs:" in output
+                  and expected in output)
         entry = dict(command=" ".join(cmd), fault_variable=variable, variant=seed,
                      status=result.returncode, exit=int(not ok))
         if expected:
@@ -33,3 +34,25 @@ def settings_faults(work, dest, env, records):
              "state::settings_tests::root_settings_arrive_before_initializers_and_follow_accepted_changes",
              "CP_SETTINGS_FAULT", dict(bind="left: Some(Number(12.0))", load="left: Some(Number(12.0))",
                                        reply="left: Some(Number(12.0))", save="left: []"))
+    exercise(work, dest, env, records,
+             "state::settings_tests::root_settings_arrive_before_initializers_and_follow_accepted_changes",
+             "CP_BOOT_FAULT", dict(admit='Err` value: "skipped admission"', launch='Err` value: "skipped launch"',
+                                   reply="left: Some(Number(12.0))"))
+
+
+def check_boot(log, expected, item):
+    """Match live option loans with the unmodified boot.rs mount arguments."""
+    results = {}
+    for line in expected.splitlines():
+        if line.startswith("admission\t126\t"):
+            _, _, _, _, args, status, output = line.split("\t")
+            entry, offered, width, now, column, linked = map(int, args.split(","))
+            if not linked and width == 390 * 64 and status == "0":
+                flags, pixels, conversions = map(int, output.split(","))
+                results[entry, offered] = (flags, pixels)
+    calls = re.findall(r"^K boot (\d+) (\d+) (\d+) (\d+)$", log, re.M)
+    received = [tuple(map(int, row)) for row in calls]
+    inputs = [(0, 0), (1, 1), (2, 7), (3, 15)] + [(0, 0)] * 3
+    if received != [(entry, offered, *results[entry, offered]) for entry, offered in inputs]:
+        raise RuntimeError(f"boot options differ from stock {received}")
+    item["boot_options"] = received

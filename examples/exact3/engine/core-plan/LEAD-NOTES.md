@@ -642,3 +642,34 @@ Keep `state/settings_tests.rs` unchanged. The settings flow in
 `session/oracle/inputs.py` projects its reads, typed outcomes and
 committed writes. Preserve the clean boot, wrong type, oversized
 list, no-op write and rejected batch when combining fixtures.
+
+### session
+
+Use the frozen `CpAdmitted` from `types.lsrk`, `CpBootCursor` from
+`shared/admission_types.lsrk`, and `cp_admitted_new`,
+`cp_admitted_answer`, `cp_admitted_member`,
+`cp_admitted_set_root_settings` and `cp_admitted_boot` from
+`shared/admission.lsrk`. `session/admitted.lsrk` does the native
+conversion, launch gate, width projection and error text. Replace
+the whole `state/boot.rs` with the adapter in
+`session/oracle/adapter/boot.rs`. `state/hooks.rs` attaches a store
+through the admission cursor. In `state/mount.rs` acquire plan, links,
+counts and optional store only through that cursor. The original boot
+module is compiled separately by the reference harness. This covers
+the 169-line boot row. Actual inspection, IntoPlan implementation
+and layout installation belong to separate rows.
+
+### admission
+
+Return an admission loan from `Links::admit_linked`. Use the same
+nonzero loan for the positive `require_supported` reply. A refusal
+uses zero and carries the original provider error separately. No
+change to `CpAdmitted` or `CpLinks` is needed. The mounting
+consumer holds a loan for the accepted counts.
+
+### links
+
+The first boot request is now `IntoPlan`. Return the handle to
+the selected shared plan. Release it if either admission step fails.
+The admission cursor preserves the pairing across repeated boots.
+This does not complete the independent work on `src/links.rs`.

@@ -585,7 +585,11 @@ fn after_guard(body:&[u8], router_slot_idx:Option<u32>, hold_slot_idx:Option<u32
 }
 """
     (work / "setting_test.rs").write_text(settings)
-    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs", "parent.rs", "marked.rs", "forward_cases.rs", "changes.rs", "urls.rs", "answers.rs", "effects.rs","agenda.rs","region_work.rs","values.rs"]:
+    shutil.copy(pin / "engine/core-plan/src/state/boot.rs", work / "stock_boot.rs")
+    state = (pin / "engine/core-plan/src/state.rs").read_text()
+    maximum, = re.findall(r"^pub const MAX_CLOCK: .*?;", state, re.M)
+    (work / "max_clock.rs").write_text(maximum + "\n")
+    for name in ["harvest.rs", "boot_reference.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs", "parent.rs", "marked.rs", "forward_cases.rs", "changes.rs", "urls.rs", "answers.rs", "effects.rs","agenda.rs","region_work.rs","values.rs"]:
         shutil.copy(Path(__file__).with_name(name), work)
     shutil.copy(Path(__file__).with_name("adapter") / "params.rs", work)
     shutil.copy(Path(__file__).with_name("adapter") / "forward.rs", work)
@@ -618,6 +622,8 @@ def project(run, rust, work, appkit):
     flags = dependencies(run, rust, appkit)
     run(2, "rustc", "--edition=2024", *flags,
         work / "harvest.rs", "-o", work / "harvest", cwd=rust)
+    if not appkit:
+        run(2, "./harvest", "--boot-check")
     return run(2, "./harvest")
 
 

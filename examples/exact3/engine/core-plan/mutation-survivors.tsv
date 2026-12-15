@@ -1,2 +1,12 @@
 file	line	change	reason
 shared/settings.lsrk	24	and to or	cp_settings_find is private. Its only caller cp_settings_next checks both bounds on the same fields and slice before the call. Neither value can change between checks.
+session/settings.lsrk	10	committed false to true	Idle registration has phase 0. Only saves in phase 2 inspect the commit bit.
+session/settings.lsrk	17	store max 0xffffffff to 0x100000000	The one extra store truncates to 0. No request can be pending for an absent store, so the reply still fails without publishing.
+session/settings.lsrk	18	present comparison 0 to 1	The only conforming reply is status 2. Statuses 0 and 1 both keep the initializer regardless of the presence bit.
+session/settings.lsrk	33	store 1 to 2	The local compactor uses one nonzero id for both issue and reply and returns only slot ids.
+session/settings.lsrk	34	committed false to true	The compactor uses the load phase. Only saves inspect the commit bit.
+session/settings.lsrk	40	present false to true	The local reply has conforms false and thus returns 0.
+session/settings.lsrk	40	conforms false to true	The local reply has present false and thus returns 0.
+session/settings.lsrk	40	error 0xffffffff to 0xfffffffe	The immediate local reply matches the issued store and slot and supplies no value. This error is unreachable.
+session/settings.lsrk	45	committed false to true	The empty registration has no store or save request.
+session/settings.lsrk	45	phase 0 to 1	The absent store forces phase 0 in cp_settings_start.

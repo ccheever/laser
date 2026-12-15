@@ -150,9 +150,12 @@ def shared_declarations():
     # Executable imports cannot be used by --owner. Preserve the same
     # bodies that ordinary clients import from the shared modules.
     folder = Path(__file__).resolve().parents[2] / "shared"
-    for filename in ("settings_types.lsrk", "settings.lsrk"):
+    for filename in ("settings_types.lsrk", "settings.lsrk", "admission_types.lsrk", "admission.lsrk"):
         path = folder / filename
-        source = path.read_text().removeprefix('from "settings_types.lsrk" import CpRootSettings\n')
+        source = path.read_text()
+        for header in ['from "types.lsrk" import CpAdmitted', 'from "settings_types.lsrk" import CpRootSettings',
+                       'from "admission_types.lsrk" import CpBootCursor']:
+            source = source.removeprefix(header + "\n")
         yield "shared/" + filename, source
 
 
@@ -197,7 +200,7 @@ def implementation():
 
 
 def private_tests():
-    return "\n".join(Path("oracle", name).read_text() for name in ("private.lsrk", "command_private.lsrk", "setting_private.lsrk"))
+    return "\n".join(Path("oracle", name).read_text() for name in ("private.lsrk", "command_private.lsrk", "setting_private.lsrk", "boot_private.lsrk"))
 
 
 def tests(data):
@@ -257,7 +260,7 @@ def tests(data):
         literal = "".join(f"\\x{b:02x}" for b in urls)
         wire = "".join(f"\\x{b:02x}" for word in plan for b in struct.pack("<I", word))
         code += "\n" + case.replace("PLAN_DATA", wire).replace("PLAN_WORDS", str(len(plan))).replace("URL_DATA", literal)
-    return code + private_tests(), len(traces) + int(bool(parameters)) + int(bool(urls))
+    return Path("oracle/admission_trace.lsrk").read_text() + "\n" + code + private_tests(), len(traces) + int(bool(parameters)) + int(bool(urls))
 
 
 def portable(data):

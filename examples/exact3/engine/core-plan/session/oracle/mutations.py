@@ -791,3 +791,14 @@ EDITS.update({
     'call_contains': ('mem:, value: index>=0)', 'mem:, value: index>0)'),
     'call_round': ('rounded=ce_round_op(id:, raw:)', 'rounded=ce_round_op(id: 5, raw:)'),
 })
+
+EDITS.update({
+    'admitted_preflight': ('if code!=0: return 5+code', 'if code==0: return 5+code'),
+    'admitted_phase': ('boot.step=reply+1', 'boot.step=reply'),
+    'admitted_counts': ('if reply==2: row.used=handle', 'if reply==2: row.used=row.plan'),
+    'admitted_attach': ('row.settings=store', 'row.settings=0'),
+    'admitted_split': ('if entry==1: return offered&1', 'if entry==1: return offered&3'),
+    'admitted_kept': ('return (offered&13)|2', 'return (offered&5)|2'),
+    'setting_issue': ('msg[0]=as_u64(request)\n\tmsg[1]=as_u64(cursor.slot)', 'msg[0]=0\n\tmsg[1]=as_u64(cursor.slot)'),
+    'setting_decision': ('msg[2]=as_u64(decision)\n\treturn 0', 'msg[2]=0\n\treturn 0'),
+})

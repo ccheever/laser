@@ -1,3 +1,6 @@
+extern crate alloc;
+use exact_core_plan::{Counts, IntoPlan, LaunchRoute, Links, PlanRef, require_supported};
+mod boot_reference;
 use exact_core::SlotId;
 use exact_core_plan::{ActionError, Session, StyleColumn};
 use exact_plan::Plan;
@@ -166,6 +169,7 @@ include!("agenda.rs");
 include!("region_work.rs");
 include!("values.rs");
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--boot-check") { return boot_reference::live(); }
     if cfg!(cp_appkit) { return delivered_args(); }
     scalar_turns();
     write_sites();
@@ -233,6 +237,7 @@ fn main() {
     callback_cases();
     source_cases();
     setting_candidates();
+    boot_reference::cases(&stateful);
     viewport_cases();
     mount_cases();
     boot_partitions();

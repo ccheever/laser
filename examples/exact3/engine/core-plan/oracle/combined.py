@@ -386,6 +386,7 @@ def build(records, work, landed):
     execute(records, "loans_node", ["node", "wasm.js", "loan.wasm", "test_cp_loans"], probe)
     shared = work / "shared"
     shutil.copytree("shared", shared)
+    shutil.copyfile("types.lsrk", shared / "types.lsrk")
     for path in sorted(shared.glob("*_tests.lsrk")):
         name = path.stem
         total = len(re.findall(r"^pub fn test_", path.read_text(), re.M))

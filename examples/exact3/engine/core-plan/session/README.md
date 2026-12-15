@@ -926,3 +926,24 @@ Op 48 selects the delivered frames. Op 122 acknowledges delivery
 and releases their pooled references. No further drain can overwrite
 an outstanding delivery. Token-only operations 11–14, 29 and 47
 cannot access the pooled queue.
+
+## Admission and launch
+
+The boot adapter stores five opaque u32 words beside the provider
+loans. `cp_session_boot_enter` checks the optional linked launch
+before conversion. `cp_session_admit` drives the three requests in
+`../shared/admission.lsrk`. An error clears the pairing. The Rust
+shim returns the provider's original error or copies K's launch
+diagnostic. It resolves only the handle that `cp_session_admitted`
+selects. `cp_session_boot` packs the option mask in the low word
+and the default width in the high word. A supplied split remains a
+whole loan, including its hinge. The immutable admission supports
+repeated launch without another conversion or inspection.
+
+Replay op 126 keeps one admission for all the repeated launches.
+The reference compiles the pinned boot module unchanged, observes
+IntoPlan transfers and captures the arguments passed to mount. The
+live probe runs all four methods and the three linked entry points
+against the package. The check compares both selected option bits
+and the effective split width. Tests also seed faults at the
+admission, launch and root settings boundaries.

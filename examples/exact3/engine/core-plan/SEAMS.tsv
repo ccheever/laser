@@ -24,7 +24,7 @@ Turn before_settlement callback	callback	engine/core-plan/src/state.rs,engine/co
 Prepared candidate and effect storage	storage	engine/core-plan/src/state.rs,engine/core-plan/src/state/settlement.rs	2427	open
 RegionChange rows and reader set	payload	engine/core-plan/src/state.rs,engine/core-plan/src/state/settlement.rs	2427	open
 SizeIndex allocation refusal accounting	storage	engine/core-plan/src/lists/index/geometry.rs,engine/core-plan/src/lists/index/sum_tree.rs,engine/core-plan/src/lists/index/work.rs	1639	open
-Admitted links and construct counts	object	engine/core-plan/src/state/boot.rs,engine/core-plan/src/state/mount.rs	1222	open
+Admitted links and construct counts	object	engine/core-plan/src/state/boot.rs,engine/core-plan/src/state/mount.rs	1222	adopted
 Anchor survivor and resolve callbacks	callback	engine/core-plan/src/lists/index/geometry.rs	1177	open
 SizeIndex Debug view	object	engine/core-plan/src/lists/index/geometry.rs	1177	open
 SizeIndex borrowed ordered keys	payload	engine/core-plan/src/lists/index/geometry.rs	1177	open
