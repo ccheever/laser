@@ -32,3 +32,39 @@ pub fn co_publish(on: u32,extent_equal,layers_present: bool,prior: u32,offset: b
 		else: result=result|4
 	if offset and (seeds&0x40000)==0: result=result|8
 	return result
+
+// Select typed read requests by bit. 1 derived, 2 strays, 4 removed
+// owners, 8 offsets. A full scan has no prior change marks.
+@export_abi
+pub fn co_columns(plan,seeds: u32,offsets: bool) -> u32:
+	var mask: u32=0
+	if plan==2:
+		if (seeds&0x8000)==0: mask=1
+		if (seeds&0x4000)!=0: mask=mask|2
+	if plan==1:
+		if (seeds&1024)==0: mask=4
+		if offsets and (seeds&0x80000)==0: mask=mask|8
+	return mask
+
+// Compact a sorted permutation. Each ordinal is a borrowed entity handle.
+@export_abi
+pub fn co_dirty(keys: Slice[u64],edit indices: MutSlice[u32]) -> u32:
+	facets no_gc, fuel
+	if not base_sort64(keys:,edit p: indices): return 0xffffffff
+	var count: u32=0
+	var prev: u64=0
+	for i in 0..<keys.len:
+		let slot=indices[i]
+		let key=keys[slot]
+		if count==0 or prev!=key:
+			indices[count]=slot
+			prev=key
+			count+=1
+	return count
+
+@export_abi
+pub fn co_seed(bits,index: u32,add: bool) -> u32:
+	if index>=32: return 0
+	let mask: u32=1<<index
+	if add: return bits|mask
+	return bits&mask

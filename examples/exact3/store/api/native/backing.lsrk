@@ -1,0 +1,14 @@
+owner SaBacking:
+	data: Arena[u8]=arena_new(0)
+	leases: Arena[u64]=arena_new(0)
+	stage: Arena[u8]=arena_new(0)
+
+	fn reserve(bytes, words, work: u32) -> bool:
+		facets no_gc, fuel
+		while data.len<bytes:
+			if not data.push(0): return false
+		while leases.len<words:
+			if not leases.push(0): return false
+		while stage.len<work:
+			if not stage.push(0): return false
+		return true

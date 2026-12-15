@@ -71,3 +71,36 @@ local	ids[slot]=0	ids[slot]=1
 local	ids[0]+=1	ids[0]+=2
 local	ids[1]!=0 and unsettled	ids[1]!=0 or unsettled
 local	if ok: dst[n+1]=43	if ok: dst[n+1]=45
+host	left>65536	left>=65536
+host	offset==4096 and success	offset==4096 and not success
+host	length<=buffer-offset	length<buffer-offset
+host	b"-384"	b"-348"
+host	if probe: return 8	if probe: return 7
+capsec	words[2]=1	words[2]=0
+capsec	words[1]=1	words[1]=0
+capsec	current==expected	current!=expected
+capsec	return app and package	return app or package
+capsec_carriers	done==3 and failed	done==2 and failed
+capsec_carriers	done==6 and failed	done==5 and failed
+capsec_carriers	hop>=10	hop>10
+capsec_carriers	post and status<=302	post and status<302
+carrier	if replaced: counter[0]+=1	if not replaced: counter[0]+=1
+carrier	done==1 and not success	done==2 and not success
+carrier	done==3: return 1	done==3: return 0
+carrier	done==7 or done==9	done==7 or done==8
+runtime	cursor[1]<params	cursor[1]<=params
+runtime	done==2: return 6	done==2: return 7
+runtime	kind==1 and decoded	kind==1 and not decoded
+intl	minimum<=maximum	minimum<maximum
+intl	magnitude>0	magnitude>=0
+intl	b"narrowSymbol"	b"narrowsymbol"
+intl	b"ordinal"	b"ORDINAL"
+intl	b"disjunction"	b"conjunction"
+intl	b"always"	b"Always"
+lib	if contained: return 3	if contained: return 2
+lib	thrown and observed	thrown or observed
+lib	micro or observed	micro and observed
+lib	state==rejected	state!=rejected
+web_events	if aborted: return 0	if not aborted: return 0
+web_events	if done==5: return 6	if done==5: return 7
+web_events	if done==6: return 7	if done==6: return 8

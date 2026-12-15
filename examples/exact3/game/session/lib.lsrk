@@ -1,0 +1,28 @@
+const GS_MOST: u32=8192
+
+fn gs_positive(x: f32) -> bool:
+	return x>0.0 and f32_to_bits(x)<2139095040
+
+@export_abi
+pub fn gs_size(w, h, scale: f32) -> bool:
+	return gs_positive(w) and gs_positive(h) and gs_positive(scale)
+
+// Local projection of game/core View::size_pixels. Keep binary32 rounding
+// after both operations, especially just below a half pixel.
+@export_abi
+pub fn gs_side(points, scale: f32, truncate: bool) -> u32:
+	var v=points*scale
+	if not truncate: v=v+0.5
+	if not (v>0.0): return 0
+	if v>=4294967296.0: return 4294967295
+	return as_u32(f64_to_i64_sat(f32_to_f64(v)))
+
+@export_abi
+pub fn gs_within(x, y: u32) -> u64:
+	if x==0 or y==0 or x>GS_MOST or y>GS_MOST: return 0
+	return as_u64(x)|(as_u64(y)<<32)
+
+@export_abi
+pub fn gs_pixels(w, h, scale: f32) -> u64:
+	if not gs_size(w:, h:, scale:): return 0
+	return gs_within(x: gs_side(points: w, scale:, truncate: false), y: gs_side(points: h, scale:, truncate: false))

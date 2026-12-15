@@ -95,6 +95,17 @@ def replay(name, parts, vectors):
     path.write_text(path.read_text()+block)
     run(2,laser,'test',path,'--target=native64','--json',output=name+'-test.json')
 
+def symbols(tree,label,rung):
+    # The two ignored nm checks require a symbol table on both binaries.
+    log=run(rung,'env','CARGO_PROFILE_TEST_STRIP=none','CARGO_PROFILE_TEST_DEBUG=0',
+            f'CARGO_TARGET_DIR={work}/sym-{label}','cargo','test','--offline','--locked',
+            '-p','exact-plan','--test','list_maxima','--test','collection','--','--ignored',
+            cwd=tree,output='symbols-'+label+'.log')
+    result=evidence['rungs'][str(rung)][-1]
+    assert result['passed']==2 and result['ignored']==0
+    assert 'test selected_collection_symbols_are_detected_by_the_link_check ... ok' in log
+    assert 'test a_plan_without_a_collection_never_reaches_selected_code ... ok' in log
+
 def integrated():
     bridge=[p for p in groups.sources() if (p.parent==src and p.stem in groups.lead)
             or 'vendor' in p.parts or p.parent.name=='envelopes'
@@ -128,6 +139,7 @@ def integrated():
             seen = set(re.findall(r'K adapter called: (\w+)',log))
             result.update(observed=sorted(seen))
             assert set(calls) <= seen, (package,calls,seen)
+    symbols(work/'exact3','adapted',3)
 
 def bench():
     print('entry_identifier: 200000 calls per sample on five fixed inputs',flush=True)
@@ -180,6 +192,12 @@ def fixtures():
     blocks=json.loads(report)
     assert blocks['total']==251 and blocks['distinct']==32
     assert blocks['counts']==dict(DIGEST=235,ORIGIN_ORDER_DIGEST=3,SERVED_DIGEST=9,SERVED_EXTENDED_DIGEST=4)
+    pinned=json.loads((oracle/'fixture_hashes.json').read_text())
+    assert pinned['exact3_pin']==evidence['exact3_pin']
+    assert rows.keys()==pinned['fixtures'].keys()
+    for group in pinned['fixtures']:
+        assert rows[group]==pinned['fixtures'][group],group
+    assert pinned['declaration_blocks']==blocks
     evidence['declaration_blocks']=blocks
     assert hashlib.sha256((work/'blocks.bin').read_bytes()).hexdigest()==blocks['sha256']
     build('blocks')
@@ -230,6 +248,8 @@ def main():
     run(2,'python3',oracle/'mutate.py','pool_vectors')
     build('pool')
     run(2,'cargo','test','--offline','--locked','--release','-p','exact-plan',cwd=rust,output='stock.log')
+    assert evidence['rungs']['2'][-1]['passed']==164 and evidence['rungs']['2'][-1]['ignored']==3
+    symbols(rust,'stock',2)
     fixtures()
     stock=Path(env["CARGO_TARGET_DIR"])
     integrated()

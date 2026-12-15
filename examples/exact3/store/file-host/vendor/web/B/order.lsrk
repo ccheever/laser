@@ -1,0 +1,152 @@
+// Merge consecutive rising runs. The extra words after a gathered handle
+// are the first eight key bytes in big-endian order. Ties borrow the
+// actual keys, since a short key may be followed by embedded zeroes.
+// The caller lends two six-word arrays and the run boundary vector.
+// Phases discover runs (1), choose a pair (2), and merge it (3).
+
+fn sw_rows_compare(edit s: Slice[u32], src: Slice[u32], i, j: u32, a, b: Slice[u8]) -> i32:
+	if s[12]!=0:
+		s[12]=0
+		return sa_compare(a:, b:)
+	s[10]+=1
+	let x=6*i
+	let y=6*j
+	if src[x+4]<src[y+4]: return -1
+	if src[x+4]>src[y+4]: return 1
+	if src[x+5]<src[y+5]: return -1
+	if src[x+5]>src[y+5]: return 1
+	s[12]=1
+	s[8]=i
+	s[9]=j
+	return 2
+
+// Ask for the exact logical length. An already sorted stream needs
+// neither the directory nor a destination allocation.
+fn sw_rows_discover(edit s: Slice[u32], src: Slice[u32], edit runs: Slice[u32], a, b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s[2]>runs.len: return 1
+	if s[2]>0: runs[s[2]-1]=s[13]
+	while s[1]<s[15]:
+		let at=s[1]
+		let cmp=sw_rows_compare(edit s:, src:, i: at-1, j: at, a:, b:)
+		if cmp==2: return 4
+		s[1]+=1
+		if cmp>=0:
+			if s[2]==0: s[2]=1
+			s[2]+=1
+			s[13]=at
+			return 1
+	if s[2]==0: return 0
+	s[2]+=1
+	s[0]=2
+	return 2
+
+fn sw_rows_pair(edit s: Slice[u32], edit runs: Slice[u32]) -> u32:
+	if s[2]>runs.len: return SW_NONE
+	let pair=s[3]
+	if pair==0:
+		runs[0]=0
+		runs[s[2]-1]=s[15]
+		if s[2]<=2: return 0
+	if pair+1>=s[2]:
+		s[11]+=s[15]
+		s[15]=s[7]
+		s[7]=0
+		s[2]=s[2]/2+1
+		s[3]=0
+		return 3
+	s[4]=runs[pair]
+	s[5]=runs[pair+1]
+	s[6]=s[5]
+	if pair+2<s[2]: s[6]=runs[pair+2]
+	s[0]=3
+	return 5
+
+fn sw_rows_emit(src: Slice[u32], edit dst: Slice[u32], from, at: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<6:
+		dst[at*6+i]=src[from*6+i]
+	return true
+
+fn sw_rows_combine(edit s: Slice[u32], src: Slice[u32], edit dst: Slice[u32], edit runs: Slice[u32], a, b: Slice[u8], stale: bool) -> u32:
+	facets no_gc, fuel
+	let mid=runs[s[3]+1]
+	while s[4]<mid or s[5]<s[6]:
+		var cmp: i32=-1
+		if s[4]>=mid:
+			cmp=1
+		else:
+			if s[5]<s[6]:
+				let i=s[4]
+				let j=s[5]
+				cmp=sw_rows_compare(edit s:, src:, i:, j:, a:, b:)
+				if cmp==2: return 4
+		var from=s[4]
+		if cmp>0:
+			from=s[5]
+			s[5]+=1
+		else:
+			s[4]+=1
+			if cmp==0 and not stale: continue
+		let copied=sw_rows_emit(src:, edit dst:, from:, at: s[7])
+		s[7]+=1
+	s[3]+=2
+	runs[s[3]/2]=s[7]
+	s[0]=2
+	return 5
+
+// 1 resize directory, 2 reserve destination and last boundary,
+// 3 swap arrays, 4 lend the keys at positions 8 and 9, 0 done.
+// The final live length is word 15. Work totals are at 10 and 11.
+@export_abi
+pub fn sw_rows_merge(edit s: Slice[u32], src: Slice[u32], edit dst: Slice[u32], edit runs: Slice[u32], a, b: Slice[u8], stale: bool) -> u32:
+	facets no_gc, fuel
+	if s.len!=16 or src.len%6!=0: return SW_NONE
+	if s[0]==0:
+		s[0]=1
+		s[1]=1
+		s[15]=src.len/6
+	if s[0]==1: return sw_rows_discover(edit s:, src:, edit runs:, a:, b:)
+	if dst.len<src.len: return SW_NONE
+	var op: u32=5
+	while op==5:
+		if s[0]==2:
+			op=sw_rows_pair(edit s:, edit runs:)
+		else:
+			op=sw_rows_combine(edit s:, src:, edit dst:, edit runs:, a:, b:, stale:)
+	return op
+
+@export_abi
+pub fn sw_rows_order(src: Slice[u32], edit handles: Slice[u32], edit leaves: Slice[u32], edit stats: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let n=src.len/6
+	let count=(n+255)/256
+	if stats.len<3 or handles.len/1024!=count or leaves.len/2!=count: return false
+	var longest: u32=0
+	var bytes: u64=0
+	for i in 0..<n:
+		let at=i/256
+		leaves[2*at]=at
+		leaves[2*at+1]=i%256+1
+		let row=src.tail(i*6)
+		let set=sw_rows_set(edit handles:, index: i, row:)
+		if row[3]!=SW_NONE:
+			bytes+=sw_rows_charge(key: row[2], value: row[3])
+			if row[2]>=longest: longest=row[2]+1
+	stats[0]=bytes
+	stats[1]=as_u64(longest)
+	stats[2]=as_u64(n)
+	return true
+
+@export_abi
+pub fn sw_rows_histogram(src: Slice[u32], edit counts: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	let entries=src.len/6
+	for i in 0..<entries:
+		if src[6*i+3]!=SW_NONE:
+			let key=src[6*i+2]
+			if key>=counts.len: return SW_NONE
+			counts[key]+=1
+			if n<=key: n=key+1
+	return n

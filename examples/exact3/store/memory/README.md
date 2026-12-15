@@ -2,10 +2,9 @@
 
 The concrete functions below replace StoreDirectory, Store and StoreRead
 trait objects. The K registry owns the directory index, values, leases,
-read pins, epoch changes and reclamation within caller-supplied storage.
+read pins, epoch changes, arena growth and reclamation.
 Use one registry for all handles on the same directories. Close each
-handle once, including on cancellation. Discarding the entire registry
-releases the backing loan. No host file I/O is involved.
+handle once, including on cancellation. Dropping the final native owner releases all three arenas. No host file I/O is involved.
 
 | Rust | K | Owner |
 |---|---|---|
@@ -40,28 +39,54 @@ The adapter marshals batches made by the unmodified Rust API. K uses
 store/api directly for the underlying row and read operations. The
 dependent is exact-store-conformance, including its SQLite comparison.
 
+## Using the K interface
+
+Join **../api/store.lsrk** once, followed by **types.lsrk**,
+**registry.lsrk**, **reads.lsrk**, **writes.lsrk**, **protocol.lsrk**
+and **storage.lsrk**. Use sm_request for the shared SaRequest protocol
+documented in [store/api](../api/README.md). Direct calls use the table
+above. Neither path requires the oracle. Portable callers can supply
+fixed, disjoint storage. Preserve registry state over every call.
+
+sm_plan sizes the database, five-word leases and work storage before
+narrowing lengths. The owner retains the high water mark. On short reads
+the K ABI requests growth and retries before publishing any result.
+A caller that tries to finish a pinned admission receives Busy. End the
+cursor and retry or cancel the lease. A refused commit leaves the old
+table visible. The limit is 4,294,967,295 bytes across all directories,
+including 24 bytes per directory plus path bytes and six bytes per row
+plus its key and value. A conservative reservation can refuse earlier.
+Lookup scans sorted rows. A merge copies the directory and can move
+later directories. A full reverse visit is quadratic.
+
+The native implementation also builds **store/api/native/backing.lsrk**
+from the Exact3 examples root with --owner SaBacking. K owns the arenas,
+growth and cleanup. The C shim allocates the generated owner slot and
+reborrows its arena buffers because the compiler cannot turn an Arena
+into a Slice. This relies on the pinned compiler's generated field order.
+Rust marshals inputs and copies public results. Wasm uses disjoint loans.
+
 ## Reproduce
 
-Run from the lane root in Bash on the pinned macOS host.
+Run `./check.sh` here or invoke it by path. Set LASER, LASER_LEAN_CHECK,
+LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE. Use the compiler and
+Exact3 pins in [evidence.json](evidence.json). K_PIN and EXACT3_PIN
+override the recorded pin labels when supplied. Use Bash, Python 3.9+,
+Node, Clang, ar, lld and an offline Cargo cache. A Linux host without
+wasm-ld records the skipped link and replay explicitly. Set SDKROOT on
+macOS if the default SDK is incompatible with lld.
 
-```bash
-source "$PWD/lane-env.sh"
-cd "$LANE_ROOT/laser/examples/exact3/store/memory"
-./check.sh
-./check.sh bench
-```
+`./check.sh k` tests and builds the committed K with no Rust tree.
+The full check also reharvests Rust, compares both frozen vectors and
+their K encoding, rejects mutations, compares native and Wasm outputs
+and runs Cargo integration. Results go to
+`$CARGO_TARGET_DIR/exact3-sm/evidence.json`. The checked-in copy
+records the last measured run. `./check.sh bench` adds three alternating
+pairs after a warmup and an integrated 4,096-row comparison. A trap invalidates unpublished work. Keep all
+editable storage disjoint.
 
-The check builds isolated scratch copies using Cargo offline and locked,
-checks the Rust vectors against the compressed input and output in
-`oracle/`, embeds them in a generated K test, runs mutations, verifies
-and builds both targets, compares the full native and Wasm traces and
-runs the adapter tests. See [evidence.json](evidence.json) for counts.
-The bench command reuses the release build. Run the check first after
-any source or pin change. A trap discards unpublished work with unknown
-charge. All editable storage loans must be disjoint.
-
-The differential harness here has 410 source lines plus 360
-shared lines in store/api/oracle. The adapter has 406 local
-lines plus 29 shared lines. Counts exclude the entry script,
-mutation data, vectors, generated bindings and original Rust declarations
-and tests copied at build time. No scaffolding counts as a port.
+The differential harness has 483 local lines and 394 shared lines
+in store/api/oracle. The adapter has 341 local lines and 169
+shared lines. Counts exclude the entry script, mutation data, generated
+vectors and bindings, and original Rust declarations and tests copied
+during the run. None count as ported source.

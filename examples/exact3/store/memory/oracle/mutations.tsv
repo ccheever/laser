@@ -12,3 +12,12 @@ path	if start!=0 and p-start==1	if start==0 and p-start==1
 pins	if sm_pinned(leases:, id:): return sa_result(SA_BUSY)	if false: return sa_result(SA_BUSY)
 rollback	let erased=sm_destroy(edit reg:, edit db:, leases:, path:)	let erased=0
 epoch-reason	b"the epoch cannot advance"	b"epoch exhausted"
+root	if p==0: return SmPart	if false: return SmPart
+leading-curdir	if start!=0 and p-start==1 and path	if p-start==1 and path
+pending-open	exclusive or leases[s+3]%4!=0	exclusive or leases[s+3]%4==1
+pinned-open	or leases[s+4]!=0: return true	or false: return true
+many-validates-first	check=sa_keys(keys)	check=sa_result(0)
+owner-header	db+=24+x	db+=23+x
+owner-leases	leases=meta[3]	leases=5
+owner-merge	stage=db	stage=db-1
+owner-overflow	db>4294967295	db>4294967296

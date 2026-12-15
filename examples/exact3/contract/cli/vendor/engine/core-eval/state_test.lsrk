@@ -29,3 +29,60 @@ pub fn test_ce_marker() -> bool:
 	pair[0]=steps[2]
 	if not ce_projected_length(slot: 2, index: 10, edit step: pair.as_mut_slice()): return false
 	return pair[0]==0x10000003e and pair[1]==0x20000000a
+
+// Exercise the largest production locals on the actual wasm stack.
+pub fn test_ce_styled_stack() -> bool:
+	var buf: FixedArray[u8, 512]=fixed_new()
+	let arg=b"\x0e\x02\x00\x00\x00\x00\xff\xff\xff\xff\xff\xff\xef\xff\x02\x07\x00\x00\x00decimal"
+	let n=ce_format(f: 30, args: arg, data: b"", edit dst: buf.as_mut_slice())
+	return n==412 and buf[0]==45 and buf[1]==49 and buf[2]==55 and buf[3]==57 and buf[4]==44
+
+pub fn test_ce_rebase() -> bool:
+	var state: FixedArray[u64, 20]=fixed_new()
+	var src: FixedArray[u32, 32]=fixed_new()
+	var dst: FixedArray[u32, 64]=fixed_new()
+	state[0]=1
+	state[3]=1
+	state[5]=9
+	state[6]=29
+	state[16]=161
+	src[0]=12
+	src[8]=51
+	src[20]=8
+	if not ce_rebase(edit state: state.as_mut_slice(), src: src.as_slice(), edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=12 or dst[16]!=51 or dst[36]!=16 or state[5]!=17 or state[6]!=45: return false
+	if not ce_delegate(edit state: state.as_mut_slice(), token: 545, pc: 3, operand: 0): return false
+	return state[17]==1 and state[18]==0x300000221 and state[19]==1
+
+pub fn test_ce_context() -> bool:
+	var e: FixedArray[u32, 12]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	e[0]=22
+	e[4]=3
+	e[7]=1
+	e[8]=6
+	e[9]=2
+	let n=ce_chain(e: e.as_slice(), names: b"r", text: b"x", request: true, edit dst: dst.as_mut_slice())
+	let expected=b"Trap(Constraint(\x22x\x22)) in resource \x22r\x22 argument 3"
+	return n==expected.len and ce_match(s: dst.as_slice(), t: expected, i: 0)
+
+pub fn test_ce_handles() -> bool:
+	var f=ce_frame(n: 0, limit: 4, depth: 0)
+	f.track=true
+	var mem: FixedArray[u32, 16]=fixed_new()
+	var copy: FixedArray[u32, 32]=fixed_new()
+	var state: FixedArray[u64, 21]=fixed_new()
+	state[0]=1
+	state[5]=4
+	state[6]=8
+	if not ce_alias(edit f:, edit mem: mem.as_mut_slice(), at: 16, source: 3, size: 4): return false
+	if not ce_alias(edit f:, edit mem: mem.as_mut_slice(), at: 30, source: 14, size: 8): return false
+	if ce_alias(edit f:, edit mem: mem.as_mut_slice(), at: 43, source: 2, size: 1): return false
+	state[20]=as_u64(f.aliases)
+	if not ce_rebase(edit state: state.as_mut_slice(), src: mem.as_slice(), edit dst: copy.as_mut_slice()): return false
+	let s=state.as_slice()
+	let h=copy.as_slice()
+	if ce_origin(state: s, mem: h, at: 32)!=3: return false
+	if ce_origin(state: s, mem: h, at: 35)!=6: return false
+	if ce_origin(state: s, mem: h, at: 36)!=20: return false
+	return ce_origin(state: s, mem: h, at: 38)==38

@@ -1,5 +1,4 @@
-#!/bin/bash
-source /home/ccheever/k-port/lanes/gpu-device/lane-env.sh
+#!/usr/bin/env bash
 set -euo pipefail
 rustc --edition=2021 oracle/native.rs --extern exact_gpu_device="$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib" -o "$S/native-stock"
 "$S/native-stock" >"$S/native-stock.txt"

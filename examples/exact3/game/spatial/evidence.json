@@ -13,10 +13,10 @@
         "node oracle/wasm.mjs"
       ],
       "native64": {
-        "approved": 314,
-        "residual": 151,
-        "total": 465,
-        "functions": 98
+        "approved": 486,
+        "residual": 395,
+        "total": 881,
+        "functions": 151
       },
       "wasm_checks": 226,
       "wasm_lean": {
@@ -38,10 +38,10 @@
         "functions": 24
       },
       "members_lean": {
-        "approved": 51,
-        "residual": 97,
-        "total": 148,
-        "functions": 19
+        "approved": 112,
+        "residual": 136,
+        "total": 248,
+        "functions": 31
       }
     },
     "2": {
@@ -58,7 +58,9 @@
         "source oracle/examples.sh",
         "bash oracle/runs.sh",
         "bash oracle/run_native.sh",
-        "bash oracle/run_mutate.sh"
+        "bash oracle/run_mutate.sh",
+        "bash oracle/graph_store.sh",
+        "bash oracle/table.sh"
       ],
       "harvest_checks": 14,
       "three_arm_tests": 150,
@@ -80,22 +82,30 @@
       "example_checks": 2,
       "members": {
         "harvest": 4,
-        "grouped": 4,
+        "grouped": 5,
         "individual": [
           "masks_grow_and_recycle matched 152 edits",
           "edits_name_only_run_occupancy_changes matched 6 edits",
           "seeded_linear_growth_is_refused matched 507 edits",
           "set_growth_is_counted_and_amortized matched 128000 edits"
         ],
-        "controls": 3,
-        "mutations_rejected": 3
+        "controls": 4,
+        "mutations_rejected": 5
       },
       "narrowing": {
         "three_arm_tests": 17,
         "mutations_rejected": 1
       },
-      "total_three_arm_tests_excluding_controls": 500,
-      "total_mutations_rejected": 22
+      "cell_table": {
+        "three_arm_tests": 1,
+        "mutations_rejected": 1
+      },
+      "persistent_graph": {
+        "three_arm_tests": 2,
+        "mutations_rejected": 2
+      },
+      "total_three_arm_tests_excluding_controls": 504,
+      "total_mutations_rejected": 27
     },
     "3": {
       "commands": [
@@ -103,13 +113,19 @@
         "cargo test --offline --locked --no-fail-fast -p exact-game-spatial -p exact-game-steer",
         "cargo run --release --offline --locked -p exact-game-spatial --example geometry"
       ],
-      "scope": "shape and grid arithmetic only. Rust maintains the ECS, index and traversal in this adapter.",
-      "passed": 188,
+      "scope": "Shape, grid arithmetic and persistent overlap graph, cell tables and membership runs. Rust maintains the ECS, index and traversal in this adapter.",
+      "graph_trace": 1,
+      "passed": 189,
       "spatial": 123,
       "steer": 65,
       "ignored_in_steer": 2,
       "geometry": "300000 box placements, 100000 query and grid inputs. Tie mask 0xee, sign differences 0.",
-      "adapter": "oracle/adapter/spatial.patch"
+      "adapters": [
+        "oracle/adapter/spatial.patch",
+        "oracle/adapter/overlap.rs",
+        "oracle/adapter/members.rs",
+        "oracle/adapter/cells.rs"
+      ]
     }
   },
   "native_only": {

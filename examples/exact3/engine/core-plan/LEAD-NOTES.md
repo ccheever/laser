@@ -1,0 +1,17 @@
+# Core-plan integration
+
+The frozen schema has no changes. Native sibling imports work for every
+record. See PLAN.md for the tested recipe and the group build convention.
+The first sync at e1c90be60 had no group NOTES.md requests. Group writers
+retain their own checks and coverage. Keep changes in the assigned group.
+
+## index
+
+The lead maintains this partial owner. The original and K-backed census
+still need a passing upstream ledger. Do not alter the oracle.
+
+## session
+
+Reserved by the lead in e601eb47c. Start with the launch and session
+state interfaces that can be tested independently. The linked settlement
+path still needs admission, clocks, tabs, windows and data.

@@ -155,6 +155,12 @@ fn scene_emit_layout(b: Slice[u8], prior: Slice[u64], first, last: bool, edit lo
 		let count=b.read_u32_le(next)
 		if count==0 or count>32: return -2
 		let kind=b.read_u32_le(next+4)
+		if kind>=2 and kind-2>=prior.len/2:
+			var error_writer=SceneEmitter(split: 0, pos: 0, too_small: false, mod_at: m, name_at: r, field_at: i, ty_at: ty, repeat_count: 0, number: 0)
+			let _=scene_template(b:, fmt: b"@R.@F: @T has no published scene layout; use a fixed-width scalar or an earlier record", edit dst:, edit w: error_writer)
+			if error_writer.too_small: return -1
+			meta[2]=as_u64(error_writer.pos)
+			return -3
 		if not scene_place(kind:, count: as_u64(count), i: j, prior:, edit dst: layout, edit state:): return -2
 		locations[2*j]=i
 		locations[2*j+1]=ty

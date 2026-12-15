@@ -86,3 +86,56 @@ pub fn diagnostic_streams(src: &str) -> (usize, Vec<SyntaxError>) {
     }
     (n, errors)
 }
+
+/// Parser messages are private. Pass the original lexical inputs to
+/// unchanged methods and return only the observable refusal and position.
+pub fn name_capture(src: &str, mode: usize) -> (String, usize) {
+    let mut p = Parser::for_file(Lexer::tokenize(src, 1).unwrap(), src);
+    let state = if mode == 3 { "derive" } else { "state" };
+    let msg = match mode {
+        0 => names::timer_hint("timer", &p.tokens),
+        1 => names::timer_hint("interval", &p.tokens),
+        2 | 3 | 4 | 5 => p
+            .type_annotation(
+                state,
+                "count",
+                match mode {
+                    2 => ":",
+                    4 => "as none",
+                    _ => "as",
+                },
+            )
+            .err()
+            .map(|e| e.message)
+            .unwrap_or_default(),
+        6 | 7 => match p.persist_word(if mode == 6 { "state" } else { "derive" }, "count") {
+            Ok(Some(_)) => "persist".into(),
+            Ok(None) => String::new(),
+            Err(e) => e.message,
+        },
+        8 => {
+            p.next();
+            p.skip_newlines();
+            p.continued_expression::<()>("syntax-expected-declaration")
+                .map(|r| r.unwrap_err().message)
+                .unwrap_or_default()
+        }
+        9 => {
+            p.next();
+            p.on_its_line("derive")
+                .err()
+                .map(|e| e.message)
+                .unwrap_or_default()
+        }
+        10 => {
+            if p.platform_attr_ahead() {
+                let (name, span) = p.platform_attr_name();
+                format!("{} {}", name, span.end_col)
+            } else {
+                String::new()
+            }
+        }
+        _ => unreachable!(),
+    };
+    (msg, p.pos)
+}

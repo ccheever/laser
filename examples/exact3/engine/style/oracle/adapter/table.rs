@@ -128,11 +128,11 @@ impl SelectionTable {
         visits: &mut usize,
     ) -> Result<Option<OmittedReader>, String> {
         let t = &self.2;
-        let mut scan = 0;
-        #[cfg(test)]
-        if self.1["seed_scan"] == true {
-            scan = t.count;
-        }
+        let scan = if cfg!(test) && self.1["seed_scan"] == true {
+            t.count
+        } else {
+            0
+        };
         let mut v = [*visits as u64];
         let r = ffi::es_omitted(&t.index, key, scan, &mut v).unwrap();
         *visits = v[0] as usize;
@@ -153,12 +153,13 @@ impl SelectionTable {
             }
             1 => Err(t.string(a)),
             2 => Err("invalid omitted chain; rebuild development sites".into()),
-            3 => Err(
-                "invalid omitted chain: missing field `alias`; rebuild development sites".into(),
-            ),
+            k @ 3..=9 => {
+                let field=["alias","token","applying","dial","declaration","kind","value"][k as usize-3];
+                Err(format!("invalid omitted chain: missing field `{field}`; rebuild development sites"))
+            }
             k => Err(format!(
-                "invalid omitted chain: unknown field `{}`; rebuild development sites",
-                t.string(k)
+                "invalid omitted chain: unknown field `{}`, expected one of `token`, `applying`, `alias`, `dial`, `declaration`, `kind`, `value`; rebuild development sites",
+                t.string(k-32)
             )),
         }
     }

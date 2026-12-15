@@ -24,6 +24,10 @@
       "exit": 0
     },
     {
+      "command": "node $ROOT/oracle/wasm.mjs",
+      "exit": 0
+    },
+    {
       "command": "cargo test --offline --locked -p exact-game-starter-2d --lib port_oracle::harvest",
       "exit": 0,
       "passed": 1,
@@ -36,12 +40,114 @@
     {
       "command": "$LASER test mutant0.lsrk",
       "exit": 1
+    },
+    {
+      "command": "$LASER test mutant1.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant2.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant3.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant4.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant5.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant6.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant7.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant8.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant9.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant10.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant11.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant12.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant13.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant14.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant15.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant16.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant17.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-starter-2d --no-fail-fast",
+      "exit": 0,
+      "passed": 8,
+      "failed": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --example drive -- write $WORK/drive.bin",
+      "exit": 0,
+      "passed": 0,
+      "failed": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --example drive -- run $WORK/drive.bin",
+      "exit": 0,
+      "passed": 0,
+      "failed": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --example schema",
+      "exit": 0,
+      "passed": 0,
+      "failed": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --bin exact-game-starter-2d -- --held --ticks 60 --hash",
+      "exit": 0,
+      "passed": 0,
+      "failed": 0
     }
   ],
   "lean": {
-    "approved": 0,
-    "residual": 0
+    "approved": 62,
+    "residual": 6
   },
-  "three_arm_tests": 1,
-  "refused_mutations": 1
+  "three_arm_tests": 16,
+  "refused_mutations": 18,
+  "integrated": {
+    "dependent": null,
+    "passed": 8
+  }
 }
