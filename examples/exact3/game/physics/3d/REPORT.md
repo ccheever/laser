@@ -8,10 +8,10 @@ The files are under laser/examples/exact3/game/physics/3d.
 |---|---:|---:|
 | 2, complete source | 9 | 3,173 |
 | 2, replayed tests | 3 | 555 |
-| 1, partial source | 8 | 4,329 |
+| 1, partial source | 12 | 4,813 |
 | 3 or 4 | 0 | 0 |
 | 1, replayed test files | 10 | 2,522 |
-| 0, remaining and unclaimed | 81 | 24,907 |
+| 0, remaining and unclaimed | 77 | 24,423 |
 | Total | 111 | 35,486 |
 
 The 14 groups in GROUPS.tsv are in dependency order. The partition check
@@ -62,7 +62,7 @@ statuses and assertion text matched after removing thread IDs.
    5143, expected 5544. Byte 882 is 2 versus 0.
 3. Whole-crate K ownership needs the mesh, geometry, bodies,
    broad, terrain, packs, search, drift, solver, commit and step
-   groups. The 297 vendored K files include ten physics-sources files.
+   groups. The 301 vendored K files include ten physics-sources files.
    Neither rotation nor mesh uses a provider stand-in.
 
 For both assertions the pin's compact_save on the original fixture
@@ -75,8 +75,8 @@ limits of the samples and BLOCKERS.md in the lane root for reproducers.
 ## Current group status
 
 The revised steer assigns open groups to this lane in dependency order.
-Rotation, convex and scalar rows have K providers. Mesh, geometry, bodies and
-packs are partial. Broad is in progress. Six groups remain open. No additional group directory was present at
+Rotation, convex and scalar rows have K providers. Mesh, geometry, bodies, broad and
+packs are partial. Terrain is in progress. Five groups remain open. No additional group directory was present at
 the last merge.
 
 The mesh check
@@ -168,3 +168,10 @@ Lean approved 2,856 sites with 1,160 residual checks on each target.
 All eleven native bypasses changed observations. The checked-in
 evidence records the verification stage. Full mutation and Cargo
 replays of this combined projection remain pending.
+
+The eight-group build including broad verified on both targets with
+3,239 approved sites and 1,208 residual checks. The terrain observer
+matched 363 cases on the three arms and WebAssembly. These include
+163 direction requests, 64 source patches, 64 retry histories and
+72 indexed walks. Lean approved 3,008 sites and retained 1,299 on
+each target. Native and mutation checks are in progress.

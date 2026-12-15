@@ -270,3 +270,16 @@ small worlds which never request an overlap batch to reserve no
 movement space. The cache limit stays independent of the temporary
 output buffer. The original ignored test at 16,000 masked boxes passed
 through the projection with a 1,024-pair transfer buffer.
+
+## Projecting a transient source
+
+For an ordinary mesh, incident rows and normals cover the entire
+topology. A transient source has no normals for ghost triangles and
+no lists for ghost vertices. Its lower and upper corners refer only
+to the visible patch. A common store can serve both if the source
+builder limits the tree to visible ordinals and repeats the final
+incident offset for unused vertices. The observer compares padding
+as well as live entries. The closest direction test tries the request,
+then each circle projection followed by both signs of intersections
+with earlier circles. Updating on a tie would change the selected
+direction at a ridge.
