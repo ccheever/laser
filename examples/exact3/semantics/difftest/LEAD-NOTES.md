@@ -155,6 +155,7 @@ Import `shared/strings.lsrk` for `lowering.rs`, `expansion.rs`. Use push and nex
 * For `lowering.rs`, replace `lowering::Entry` with `DtLowerEntry` via `shared/validation_rows.lsrk`. Use `dt_lower_entry_` with add, find, set. Pair a case with its optional ready or preparation failure handles.
 * For `lowering.rs`, replace `lowering::PrepFailure` with `DtPrepFailure` via `shared/validation_rows.lsrk`. Use `dt_prep_failure_` with add, find, set. Distinguish refused input, emission failure and unsupported lowering.
 * For `lowering.rs`, replace `lowering::Ready` with `DtLowerReady` via `shared/validation_rows.lsrk`. Use `dt_lower_ready_` with add, find, set. Associate emitted Lean with its plan text.
+* For `lowering.rs`, replace `lowering::Report` with `DtLowerReport` via `shared/validation_rows.lsrk`. Use `dt_lower_report_` with add, find, set. Hold output lines, the seven counter totals and the boot-refusal flag.
 
 ### verification
 

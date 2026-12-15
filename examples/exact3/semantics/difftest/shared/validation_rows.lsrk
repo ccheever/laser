@@ -75,3 +75,31 @@ pub fn dt_lower_ready_set(edit rows: Arena[DtLowerReady], id: u32, value: DtLowe
 	requires id<rows.len
 	rows[id]=value
 	return true
+
+// lowering::Report. Hold output lines, the seven counter totals and the boot-refusal flag.
+pub record DtLowerReport:
+	lines: u32
+	sums: u32
+	boot_refused: u8
+
+pub fn dt_lower_report_find(rows: Arena[DtLowerReport], lines: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.lines==lines: return i
+	return 0xffffffff
+
+pub fn dt_lower_report_add(edit rows: Arena[DtLowerReport], value: DtLowerReport, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.boot_refused>1: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_lower_report_set(edit rows: Arena[DtLowerReport], id: u32, value: DtLowerReport) -> bool:
+	requires id<rows.len
+	if value.boot_refused>1: return false
+	rows[id]=value
+	return true
