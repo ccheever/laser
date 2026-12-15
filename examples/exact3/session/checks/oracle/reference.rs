@@ -2,7 +2,13 @@
 use exact_engine_api::{CallFailureKind as C, FailureKind as F, Reply};
 use exact_session::test_driver::Failure::{Call, Fetch};
 
+#[path = "traces.rs"]
+mod traces;
+mod requests;
+mod pack;
 fn main() {
+    traces::emit();
+    requests::emit();
     let laws = include_str!("../src/test_faults_tests.rs");
     let mut names = vec![String::new(), "a\0\nÿ".into(), "x".repeat(165)];
     for literal in [

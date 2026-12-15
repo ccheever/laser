@@ -17,7 +17,7 @@ laser = os.environ["LASER"]
 target = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
 target.mkdir(parents=True, exist_ok=True)
 dest = Path(tempfile.mkdtemp(prefix="session_", dir=target))
-tree = target / "session_oracle"
+tree = target / ("session_measure" if sys.argv[1:]==["bench"] else "session_oracle")
 os.environ.update(TMPDIR=str(dest), CARGO_PROFILE_DEV_DEBUG="0", CARGO_PROFILE_TEST_DEBUG="0",
                   CARGO_NET_OFFLINE="true", RUST_TEST_THREADS="2")
 mode = sys.argv[1] if len(sys.argv)>1 else "all"
@@ -52,10 +52,18 @@ def replay():
     lines=Path("oracle/replay.lsrk").read_text()
     rows=frozen.read_text().splitlines()
     for i,row in enumerate(rows):
+        if json.loads(row)[0] in ("parse","match"):
+            from render import request
+            lines+=request(json.loads(row),i,literal)
+            continue
+        if json.loads(row)[0] in ("law","trace"):
+            from render import table
+            lines+=table(json.loads(row),i,literal)
+            continue
         kind,name,variant,message=json.loads(row)
         lines+=f'\npub fn test_ses_reply_{i}() -> bool:\n'
         lines+=f'\treturn ses_reply_case(kind: {kind}, name: {literal(name)}, variant: {variant}, expected: {literal(message)})\n'
-    return lines
+    return lines+Path("oracle/table_tests.lsrk").read_text()+Path("oracle/body_tests.lsrk").read_text()
 
 
 def check(source, tests):
@@ -71,7 +79,24 @@ def check(source, tests):
 
 def main():
     global phase
-    source=Path("failure.lsrk").read_text()
+    for f in Path("vendor/base").glob("*.lsrk"):
+        if mode!="replay":
+            snap=sorted(Path("../../base/snapshot").glob("[0-9][0-9][0-9]"))[-1]
+            assert f.read_bytes()==(snap/f.name).read_bytes(), f
+            report.setdefault("base",{})[f.name]=snap.name
+            print(f.name,"matches base",snap.name,flush=True)
+        shutil.copyfile(f,dest/f.name)
+    files=["shared","lex/lib","lex/text","lex/debug_ranges","lex/type_display","lex/grammar_table","members/tool","members/test_steps"]
+    imports='from "number.lsrk" import base_digits\nfrom "text.lsrk" import base_compare, base_scalar, base_validate, base_encode_scalar\nfrom "radix.lsrk" import base_nibble\n'
+    contract=imports
+    for name in files:
+        f=Path("vendor/contract/syntax")/(name+".lsrk")
+        if mode!="replay":
+            assert f.read_bytes()==(Path("../..")/f.relative_to("vendor")).read_bytes(),f
+        contract+=f.read_text()+"\n"
+    (dest/"cs.lsrk").write_text(contract+Path("debug.lsrk").read_text())
+    source='from "number.lsrk" import base_digits, base_integer\nfrom "text.lsrk" import base_compare, base_validate\nfrom "cs.lsrk" import cs_failure_line, ses_debug_word, ses_debug_byte\nfrom "json.lsrk" import base_unquote\nfrom "pull.lsrk" import base_pull\n'
+    source+="\n".join(Path(f).read_text() for f in ("failure.lsrk","faults.lsrk","body.lsrk","wire.lsrk"))
     impl=dest/"session.lsrk"
     impl.write_text(source)
     if mode=="replay":
@@ -100,8 +125,12 @@ def main():
             Path("bench.json").write_text(json.dumps(report,indent=2)+"\n")
             return
         shutil.copyfile("oracle/reference.rs",examples/"ses_reference.rs")
+        for name in ("traces.rs","pack.rs","requests.rs"):
+            shutil.copyfile(Path("oracle")/name,examples/name)
         actual=cargo("run","--quiet","-p","exact-session","--example","ses_reference").stdout
         assert actual==frozen.read_text(),"reference vectors changed"
+        for name in ("ses_reference.rs","traces.rs","requests.rs","pack.rs"):
+            (examples/name).unlink()
     tests=replay()
     suite,stats=check(source,tests)
     run(laser,"build",suite,"--lean","--release","--target=wasm32","-o",dest/"suite.wasm")
@@ -114,14 +143,22 @@ def main():
     rejected=[]
     for i,mutation in enumerate(Path("oracle/seeds.tsv").read_text().splitlines()):
         old,new=mutation.split("\t")
-        assert source.count(old)==1,old
+        assert old in source,old
         path=dest/f"mutant_{i}.lsrk"
-        path.write_text(source.replace(old,new)+"\n"+tests)
+        path.write_text(source.replace(old,new,1)+"\n"+tests)
         p=run(laser,"test",path,"--json",expect=False)
         assert p.returncode!=0 and json.loads(p.stdout)["failed"]>0, (mutation,p.stdout[:300])
         rejected.append(mutation)
     report[phase]["rejected"]=rejected
+    phase="rung3"
+    from adapter import integrated
+    # The reference adds a digest, pid and timestamp to the socket basename.
+    with tempfile.TemporaryDirectory(prefix="",dir=target.parent) as short:
+        os.environ["TMPDIR"]=short
+        ok=integrated(run,tree,dest,report.setdefault(phase,{}))
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+    if not ok:
+        raise SystemExit(1)
 
 
 try:

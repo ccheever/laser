@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-session/src/request_json.rs,274,src,untouched,0,,Rust parses and matches requests
-session/src/test_faults.rs,312,src,partial,2,failure.lsrk,K constructs reply text. Rust owns selector tables and deliveries
-session/src/test_faults_tests.rs,146,test,untouched,0,,Four cases in the Rust oracle
+session/src/request_json.rs,274,src,partial,1,body.lsrk wire.lsrk,K parses and matches requests. Adapter projects typed bodies. New mutation and integration runs pending
+session/src/test_faults.rs,312,src,partial,2,failure.lsrk faults.lsrk debug.lsrk,K selects and spends rules. Rust holds opaque replies and projected events and the host door
+session/src/test_faults_tests.rs,146,test,replayed,2,oracle/traces.rs oracle/table_tests.lsrk,Four cases with both seeded and ordinary probes

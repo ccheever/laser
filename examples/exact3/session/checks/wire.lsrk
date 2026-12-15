@@ -1,0 +1,148 @@
+// Canonical assertion packet. A scalar has one byte of tag. Strings
+// and decimal coefficients have u32 lengths. A number ends with its i64
+// scale. A container has a u32 count followed by its children, with a
+// length-prefixed key before each object value. All words are little endian.
+fn ses_le(edit dst: Slice[u8], pos: i64, v: u64, width: u32) -> i64:
+	if pos<0 or pos>as_i64(dst.len)-as_i64(width): return -1
+	for j in 0..<width: dst[as_u32(pos)+j]=as_u8(v>>(j*8))
+	return pos+as_i64(width)
+
+fn ses_text(edit dst: Slice[u8], pos: i64, data: Slice[u8], span: u64) -> i64:
+	let n=as_u32(span)
+	let start=as_u32(span>>32)
+	let k=ses_le(edit dst:, pos:, v: as_u64(n), width: 4)
+	return ses_append(edit dst:, pos: k, data: data.tail(start).take(n))
+
+fn ses_write(t: Slice[u64], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var p=SES_NODE
+	var n: i64=0
+	while p!=0:
+		let parent=as_u32(t[p+5])
+		if parent!=0 and t[parent]==6:
+			n=ses_text(edit dst:, pos: n, data:, span: t[p+1])
+		let tag=t[p]
+		n=ses_le(edit dst:, pos: n, v: tag, width: 1)
+		if n<0: return -1
+		if tag>=5:
+			n=ses_le(edit dst:, pos: n, v: t[p+3], width: 4)
+			if t[p+2]!=0:
+				p=as_u32(t[p+2])
+				continue
+		else:
+			if tag>=3:
+				n=ses_text(edit dst:, pos: n, data:, span: t[p+2])
+				if tag==4: n=ses_le(edit dst:, pos: n, v: t[p+3], width: 8)
+		while p!=0 and t[p+4]==0: p=as_u32(t[p+5])
+		if p!=0: p=as_u32(t[p+4])
+	return n
+
+fn ses_str_error(edit dst: Slice[u8], pos: i64, code: u32) -> i64:
+	if code==18: return ses_append(edit dst:, pos:, data: b"EOF while parsing a string")
+	if code==25: return ses_append(edit dst:, pos:, data: b"invalid escape")
+	if code==29: return ses_append(edit dst:, pos:, data: b"control character (\\u0000-\\u001F) found while parsing a string")
+	if code==31: return ses_append(edit dst:, pos:, data: b"lone leading surrogate in hex escape")
+	return ses_append(edit dst:, pos:, data: b"unexpected end of hex escape")
+
+fn ses_json_message(s, data: Slice[u8], c: SesParser, code: u32, prefix: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var pos: i64=0
+	if prefix: pos=ses_append(edit dst:, pos:, data: b"expected JSON body: ")
+	if pos<0: return -1
+	if code==2: return ses_append(edit dst:, pos:, data: b"unterminated JSON string")
+	if code==3: return ses_append(edit dst:, pos:, data: b"invalid JSON number")
+	if code==4: return ses_append(edit dst:, pos:, data: b"invalid JSON fraction")
+	if code==5: return ses_append(edit dst:, pos:, data: b"invalid JSON exponent")
+	if code==6: return ses_append(edit dst:, pos:, data: b"expected string key in JSON object")
+	if code==7:
+		let k=ses_append(edit dst:, pos:, data: b"duplicate JSON member ")
+		if k<0: return -1
+		let n=ses_debug_word(text: data.tail(c.extra).take(c.size), edit dst: dst.tail_mut(as_u32(k)))
+		if n==SES_NONE: return -1
+		return k+as_i64(n)
+	if code==8: return ses_append(edit dst:, pos:, data: b"expected ':' after JSON object key")
+	if code==9: return ses_append(edit dst:, pos:, data: b"EOF while parsing a JSON value")
+	if code==10: return ses_append(edit dst:, pos:, data: b"invalid JSON literal")
+	if code==11:
+		let k=ses_append(edit dst:, pos:, data: b"unexpected byte '")
+		if k<0: return -1
+		let n=ses_debug_byte(byte: as_u8(c.extra), edit dst: dst.tail_mut(as_u32(k)))
+		if n==SES_NONE: return -1
+		return ses_append(edit dst:, pos: k+as_i64(n), data: b"' in JSON")
+	if code==12: return ses_append(edit dst:, pos:, data: b"trailing characters after JSON value")
+	if code==13: return ses_append(edit dst:, pos:, data: b"expected ',' or ']' in JSON array")
+	if code==14: return ses_append(edit dst:, pos:, data: b"expected ',' or '}' in JSON object")
+	if code==40: return ses_append(edit dst:, pos:, data: b"the request check cannot represent this JSON exponent")
+	if code==41: return ses_append(edit dst:, pos:, data: b"the request check supports JSON nested up to 128 levels")
+	let desc=ses_str_error(edit dst:, pos:, code:)
+	var line: u64=1
+	var col: u64=0
+	for j in 0..<c.extra:
+		if s[c.pos+j]==10:
+			line+=1
+			col=0
+		else: col+=1
+	let k=ses_append(edit dst:, pos: desc, data: b" at line ")
+	if k<0: return -1
+	let n=base_digits(bits: line, is_signed: false, edit dst: dst.tail_mut(as_u32(k)))
+	if n<0: return -1
+	let at=ses_append(edit dst:, pos: k+n, data: b" column ")
+	if at<0: return -1
+	let m=base_digits(bits: col, is_signed: false, edit dst: dst.tail_mut(as_u32(at)))
+	if m<0: return -1
+	return at+m
+
+// Negative status requests larger loans (-1) or rejects a non-str ABI
+// input (-2). The upper word otherwise distinguishes success, invalid and
+// unsupported. Only the low word's byte prefix may be published.
+@export_abi
+pub fn ses_body_parse(s: Slice[u8], prefix: bool, edit t: Slice[u64], edit data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return -2
+	var c=SesParser(pos: 0, used: 0, extra: 0, size: 0)
+	let err=ses_read(s:, edit c:, edit t:, edit data:)
+	if err==1: return -1
+	if err==0: return ses_write(t:, data:, edit dst:)
+	let n=ses_json_message(s:, data:, c:, code: err, prefix:, edit dst:)
+	if n<0: return -1
+	if err>=40: return 8589934592+n
+	return 4294967296+n
+
+@export_abi
+pub fn ses_parse_expected(s: Slice[u8], present: bool, edit t: Slice[u64], edit data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not present: return 0
+	return ses_body_parse(s:, prefix: true, edit t:, edit data:, edit dst:)
+
+@export_abi
+pub fn ses_body_equal(a, b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0, b)
+
+@export_abi
+pub fn ses_matches_request(method, url, expected: Slice[u8], count: u64, actual_method, actual_url, body: Slice[u8], edit t: Slice[u64], edit data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if count!=1: return 0
+	if not ses_body_equal(a: method, b: actual_method) or not ses_body_equal(a: url, b: actual_url): return 0
+	if expected.len==0:
+		if body.len==0: return 1
+		return 0
+	if body.len==0:
+		if expected.len==1 and expected[0]==0: return 1
+		return 0
+	let n=ses_body_parse(s: body, prefix: false, edit t:, edit data:, edit dst:)
+	if n== -1 or n>=8589934592: return n
+	if n<0 or n>=4294967296: return 0
+	if ses_body_equal(a: expected, b: dst.take(as_u32(n))): return 1
+	return 0
+
+// Seven words per possible node plus the null link. The longest output
+// per input byte is a single decimal digit with a tag, length and scale.
+@export_abi
+pub fn ses_body_storage(n: u32, edit sizes: Slice[u32]) -> bool:
+	if sizes.len<3: return false
+	let words=as_u64(n)*7+14
+	let bytes=as_u64(n)*14+128
+	sizes[0]=as_u32(words)
+	if words>4294967295: sizes[0]=4294967295
+	sizes[1]=n
+	sizes[2]=as_u32(bytes)
+	if bytes>4294967295: sizes[2]=4294967295
+	return true

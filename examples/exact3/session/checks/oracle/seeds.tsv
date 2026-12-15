@@ -3,3 +3,7 @@ kind==0	kind==1
 "Decode"	"Status"
 pos>as_i64(dst.len)	pos>=as_i64(dst.len)
 kind>7	kind>8
+if not admitted: return 0	if admitted: return 0
+if found!=0: best=found	if best==0: best=found
+if pass and i<name.len	if pass and i<=name.len
+step[2]=1	step[2]=2
