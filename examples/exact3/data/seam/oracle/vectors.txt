@@ -1,0 +1,43 @@
+seam_request_http_preload(b"feed")==true
+seam_request_http_preload(b"a")==true
+seam_request_http_preload(b"feed-2")==true
+seam_request_http_preload(b"a-")==true
+seam_request_http_preload(b"")==false
+seam_request_http_preload(b"Feed")==false
+seam_request_http_preload(b"2feed")==false
+seam_request_http_preload(b"feed_name")==false
+seam_request_http_preload(b"feed.name")==false
+seam_request_http_preload(b"feed\x0a")==false
+seam_request_http_preload(b"f\xc3\xa9e")==false
+seam_request_http_preload(b"k")==true
+seam_request_http_preload(b"k<")==false
+seam_request_http_preload(b"kA'")==false
+seam_request_http_preload(b"ktvm")==true
+seam_request_http_preload(b"kC@e`")==false
+seam_request_http_preload(b"kMq`'2")==false
+seam_request_http_preload(b"k)O{#K\x5c")==false
+seam_request_http_preload(b"k2G\x22'tts")==false
+seam_request_http_preload(b"kfV<5_~h<")==false
+seam_request_http_preload(b"kY2}(l4i;a")==false
+seam_request_http_preload(b"kW'\x5cIKZ }&@")==false
+seam_request_http_preload(b"kkvf1D\x22);@xU")==false
+seam_request_http_preload(b"k!,'*1|I\x5c6h|y")==false
+seam_request_http_preload(b"kR51BV2<6tz&$l")==false
+seam_request_http_preload(b"kPg^+/){jL!&{;#")==false
+seam_request_http_preload(b"kl]x%Aj[7/@)]\x5c5\x5c")==false
+seam_request_http_preload(b"k#hjYFWjl-S9^'F\x5cq")==false
+seam_request_http_preload(b"k2% rA,N@R#Y1 #)\x5cY")==false
+seam_request_http_preload(b"kP175!a8f.S+RG;Fr-L")==false
+seam_request_http_preload(b"kg(?v[.M$$3AiK~>#7F3")==false
+seam_request_http_preload(b"k}s_\x22~_`MQ=>F/~>=$;gT")==false
+seam_request_http_preload(b"kYZx?:8Yb^]!3B\x22.ut=`r\x5c")==false
+seam_request_http_preload(b"kY=S=0$)D!%b(td`##9a?dn")==false
+seam_request_http_preload(b"k=2fb'f&AgK)idA;{jz0DrO,")==false
+seam_request_http_preload(b"ko76D1`IpTN9a:1,MUJ>8-ch8")==false
+seam_request_http_preload(b"k]UQm>J\x22xQ^WkwRPn_t0@ @b.o")==false
+seam_request_http_preload(b"k)9J\x22a}MaC:f_KqzrZ<5;c+O^Kw")==false
+seam_request_http_preload(b"keW7.ofmqOL+fK7?4Og*7+bdIYR\x22")==false
+seam_request_http_preload(b"k% b>2tr|>_PdG.y2krT;f2*=VagR")==false
+seam_request_http_preload(b"kCJ2nzcq@5:*#5qA{Xe#JxfXFsx`@@")==false
+seam_request_http_preload(b"kw`g8w,rj(!O}6{Qns3WmF{z#.1DD7q")==false
+seam_request_http_preload(b"k~+Reqa)[JU| bkjAz?RwW-%$,4Xz<CT")==false

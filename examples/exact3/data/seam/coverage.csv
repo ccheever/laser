@@ -14,7 +14,7 @@ data/seam/src/local_network.rs,241,src,untouched,0,,Rust reference
 data/seam/src/presence.rs,48,src,untouched,0,,Rust reference
 data/seam/src/process.rs,176,src,untouched,0,,Rust reference
 data/seam/src/request.rs,1440,src,untouched,0,,Rust reference
-data/seam/src/request_http.rs,117,src,untouched,0,,Rust reference
+data/seam/src/request_http.rs,117,src,partial,2,request_http.lsrk,Preload grammar only
 data/seam/src/request_preload.rs,210,src,untouched,0,,Rust reference
 data/seam/src/request_reply_tests.rs,83,test,untouched,0,,Rust reference
 data/seam/src/request_socket.rs,106,src,untouched,0,,Rust reference

@@ -1,0 +1,58 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "binary_sha256": "b499928dfd1c5c1b0aae1b272b9828232220d4065f1f7333a3160e912959ac01",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "reference": [
+    5,
+    60,
+    2,
+    28,
+    0,
+    1,
+    0
+  ],
+  "commands": [
+    "bash oracle/stock.sh",
+    "cargo build --offline --locked --manifest-path $TMPDIR/stock/Cargo.toml --release -p exact-data-seam",
+    "$LASER build $TMPDIR/seam.lsrk --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/libseam.a",
+    "$LASER verify $TMPDIR/seam.lsrk --lean --target=native64 --json",
+    "$LASER verify $TMPDIR/seam.lsrk --lean --target=wasm32 --json",
+    "rustc --edition=2021 -O -Clto=thin -Ccodegen-units=1 -Cpanic=abort -L dependency=$TMPDIR/target/release/deps --extern exact_data_seam=$TMPDIR/target/release/libexact_data_seam.rlib oracle/vectors.rs -o $TMPDIR/vectors",
+    "$TMPDIR/vectors",
+    "$LASER test $TMPDIR/replay.lsrk --json",
+    "$LASER build $TMPDIR/replay.lsrk --release --lean --target=wasm32 -o $TMPDIR/replay.wasm",
+    "node oracle/wasm.js $TMPDIR/replay.wasm",
+    "$LASER test $TMPDIR/mutant0.lsrk --json"
+  ],
+  "k_sha256": "fb5ebe2a78120cc4937cae0ce3ed42c3bf0bb0cec3467597fa12c4d9a349d87e",
+  "rung1": {
+    "native64": {
+      "approved": 1,
+      "residual": 0,
+      "functions": 1
+    },
+    "wasm32": {
+      "approved": 1,
+      "residual": 0,
+      "functions": 1
+    }
+  },
+  "rung2": {
+    "vectors": 43,
+    "tests": 4,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": 4,
+    "refused": [
+      [
+        "request_http",
+        "if i==0: return false",
+        1
+      ]
+    ]
+  }
+}
