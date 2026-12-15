@@ -22,9 +22,11 @@ def compare(ctx,oracle,tree):
     args=[x for lib in ctx.REFERENCE[1:] for x in ("--extern",ctx.external(lib.replace("-","_")))]
     for folder,name in [(work/"reference","before"),(src,"after")]:
         for path in oracle.glob("*.rs"):shutil.copy(path,folder)
+        if name=="after":
+            with (folder/"checks.rs").open("a") as f:f.write('\ninclude!("probes.rs");\n')
         path=folder/"lib.rs"
         code=path.read_text().removesuffix("\nmod harvest;\nfn main(){harvest::run();}\n")
-        path.write_text(code+"\nmod harvest;\n\nfn main(){harvest::run();}\n")
+        path.write_text(code+"\nmod harvest;\n\nfn main(){harvest::run();harvest::region_cases::application();}\n")
         flags=[] if name=="before" else ["--extern",f"checks_ffi={library}"]
         ctx.run("rustc","--edition=2021","-O","-Clto=thin","-Cpanic=abort",path,*ctx.dependencies(),*args,*flags,"-o",work/name,cwd=ctx.rust)
     before=ctx.run("./before")

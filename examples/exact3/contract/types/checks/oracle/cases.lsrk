@@ -39,3 +39,188 @@ pub fn test_ct_checks_midi_list() -> bool:
 	p[42]=0x406f0000
 	if ct_ck_midi_list(p: p.as_slice(),edit h: h.as_mut_slice().take_mut(0),edit dst: text.as_mut_slice())!=0xffffffffffffffff: return false
 	return ct_ck_midi_list(p: p.as_slice(),edit h: h.as_mut_slice(),edit dst: text.as_mut_slice())==0
+
+pub fn test_ct_checks_generic_inference() -> bool:
+	var p: FixedArray[u32,38]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	p[0]=2
+	p[13]=0xffffffff
+	p[29]=0xffffffff
+	if ct_ck_default(p: p.as_slice(),a: b"focus",edit dst: dst.as_mut_slice())!=0x8000000000000000: return false
+	p[13]=4
+	return ct_ck_default(p: p.as_slice(),a: b"focus",edit dst: dst.as_mut_slice())==0x8000000100000000
+
+pub fn test_ct_checks_number_retry() -> bool:
+	var dst: FixedArray[u8,3]=fixed_new()
+	if ct_ck_double(bits: 0,pos: 4,edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if ct_ck_double(bits: 0,pos: 3,edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	return ct_ck_double(bits: 0,pos: 2,edit dst: dst.as_mut_slice())==3
+
+pub fn test_ct_checks_type_requests() -> bool:
+	if ct_ck_want(k: 0,want: 3): return false
+	if not ct_ck_want(k: 0,want: 4): return false
+	if not ct_ck_want(k: 12,want: 3): return false
+	if ct_ck_want(k: 3,want: 4): return false
+	if not ct_ck_want(k: 4,want: 4): return false
+	var p: FixedArray[u32,38]=fixed_new()
+	p[6]=1
+	p[22]=5
+	if ct_ck_before(p: p.as_slice(),b: b"",i: 1): return false
+	p[6]=5
+	return ct_ck_before(p: p.as_slice(),b: b"",i: 1)
+
+pub fn test_ct_checks_scroll_requests() -> bool:
+	var p: FixedArray[u32,70]=fixed_new()
+	var dst: FixedArray[u8,384]=fixed_new()
+	p[0]=3
+	p[6]=5
+	p[8]=3
+	p[11]=3
+	p[22]=1
+	p[38]=2
+	p[45]=0xffffffff
+	return ct_ck_scroll(p: p.as_slice(),b: b"row",edit dst: dst.as_mut_slice())==0x8000000200000000
+
+pub fn test_ct_checks_haptic_capacity() -> bool:
+	var p: FixedArray[u32,70]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	var h: FixedArray[u32,2]=fixed_new()
+	p[0]=1
+	p[13]=4
+	p[6]=13
+	if ct_ck_haptic(p: p.as_slice(),b: b"",edit h: h.as_mut_slice().take_mut(1),edit dst: dst.as_mut_slice())!=0: return false
+	p[6]=7
+	p[11]=1
+	p[12]=3
+	p[38]=13
+	p[54]=13
+	if ct_ck_haptic(p: p.as_slice(),b: b"",edit h: h.as_mut_slice().take_mut(1),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	return ct_ck_haptic(p: p.as_slice(),b: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())==0
+
+fn ct_checks_steps(p: Slice[u32],owners: bool,code: u32,want: Slice[u8]) -> bool:
+	var h: FixedArray[u32,20]=fixed_new()
+	var dst: FixedArray[u8,192]=fixed_new()
+	var r: u64=0
+	if owners: r=ct_checks_owners(p:,a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())
+	else: r=ct_checks_visit(p:,a: b"inputmultiplesurfaceattr",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return ct_checks_same(got: r,code:,expected: want,dst: dst.as_slice())
+
+pub fn test_ct_checks_walk_protocol() -> bool:
+	var p: FixedArray[u32,74]=fixed_new()
+	p[1]=10
+	for i in 0..<10: p[2+6*i]=i
+	p[10]=5
+	p[11]=2
+	p[12]=2
+	p[13]=62
+	p[18]=2
+	p[62]=13
+	p[63]=5
+	p[64]=8
+	p[65]=1
+	p[66]=5
+	p[67]=8
+	p[69]=13
+	p[70]=7
+	p[72]=20
+	p[73]=4
+	if not ct_checks_steps(p: p.as_slice(),owners: false,code: 0,want: b"::-psac:cuu:?te:f:m:r:l:w:z"): return false
+	p[0]=1
+	if not ct_checks_steps(p: p.as_slice(),owners: false,code: 0,want: b"::c:c:01te:F:M:A:L:b:b"): return false
+	p[0]=2
+	p[1]=1
+	if not ct_checks_steps(p: p.as_slice().take(2),owners: false,code: 1,want: b""): return false
+	if not ct_checks_steps(p: p.as_slice().take(3),owners: false,code: 0,want: b""): return false
+	p[0]=3
+	if not ct_checks_steps(p: p.as_slice().take(3),owners: false,code: 0,want: b"+-"): return false
+	p[1]=0
+	if not ct_checks_steps(p: p.as_slice().take(3),owners: false,code: 0,want: b"-"): return false
+	p[2]=1
+	return ct_checks_steps(p: p.as_slice().take(3),owners: false,code: 0,want: b"!")
+
+pub fn test_ct_checks_settlement_protocol() -> bool:
+	var p: FixedArray[u32,16]=fixed_new()
+	p[0]=2
+	p[2]=2
+	p[3]=1
+	p[4]=1
+	p[5]=1
+	p[6]=2
+	p[7]=5
+	p[10]=1
+	p[12]=2
+	p[13]=1
+	p[14]=2
+	if not ct_checks_steps(p: p.as_slice(),owners: true,code: 0,want: b"ddrm|pii|BIBRBBB"): return false
+	p[1]=1
+	if not ct_checks_steps(p: p.as_slice(),owners: true,code: 0,want: b"ddrm|pii|BIBRB!"): return false
+	p[0]=4
+	p[1]=0
+	if not ct_checks_steps(p: p.as_slice().take(1),owners: true,code: 0,want: b""): return false
+	p[2]=1
+	if not ct_checks_steps(p: p.as_slice().take(4),owners: true,code: 2,want: b""): return false
+	p[0]=5
+	if not ct_checks_steps(p: p.as_slice().take(2),owners: true,code: 1,want: b""): return false
+	p[1]=1
+	if not ct_checks_steps(p: p.as_slice().take(2),owners: true,code: 0,want: b""): return false
+	p[0]=6
+	p[2]=0
+	return ct_checks_steps(p: p.as_slice().take(4),owners: true,code: 0,want: b"+-+")
+
+pub fn test_ct_checks_distance_capacity() -> bool:
+	var p: FixedArray[u32,8]=fixed_new()
+	var h: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	p[2]=1
+	p[3]=6
+	p[7]=3
+	return ct_ck_declared(p: p.as_slice(),b: b"abc",path: b"ab",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())==0xffffffffffffffff
+
+fn ct_ck_route(q: Slice[u32],name: Slice[u8],target: u32) -> bool:
+	var h: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,16]=fixed_new()
+	return ct_checks_attr(p: q,a: name,b: b"DataTransfer",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())==(as_u64(target)<<32)
+
+pub fn test_ct_checks_attribute_providers() -> bool:
+	var q: FixedArray[u32,54]=fixed_new()
+	q[3]=1
+	q[4]=2
+	q[5]=1
+	q[6]=6
+	q[8]=12
+	q[11]=1
+	q[12]=1
+	q[13]=0xffffffff
+	if not ct_ck_route(q: q.as_slice(),name: b"press",target: 202): return false
+	q[3]=0
+	if not ct_ck_route(q: q.as_slice(),name: b"title",target: 0x80000000): return false
+	q[3]=1
+	q[5]=0
+	if not ct_ck_route(q: q.as_slice(),name: b"press",target: 0x80000000): return false
+	q[5]=1
+	q[6]=13
+	if not ct_ck_route(q: q.as_slice(),name: b"press",target: 0x80000000): return false
+	q[2]=1
+	if not ct_ck_route(q: q.as_slice(),name: b"glassGroup",target: 200): return false
+	q[2]=0
+	if not ct_ck_route(q: q.as_slice(),name: b"glassGroup",target: 201): return false
+	q[6]=6
+	q[22]=5
+	q[27]=2
+	q[45]=0xffffffff
+	return ct_ck_route(q: q.as_slice(),name: b"dataTransfer",target: 0x80000002)
+
+pub fn test_ct_checks_surface_capacity() -> bool:
+	var q: FixedArray[u32,38]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	q[6]=4
+	q[11]=1
+	q[12]=1
+	q[29]=0xffffffff
+	if ct_ck_surface(p: q.as_slice(),b: b"",edit dst: dst.as_mut_slice())!=0: return false
+	q[6]=6
+	if ct_ck_surface(p: q.as_slice(),b: b"",edit dst: dst.as_mut_slice())!=0x8000000100000000: return false
+	q[29]=5
+	if ct_ck_surface(p: q.as_slice(),b: b"",edit dst: dst.as_mut_slice().take_mut(0))!=0xffffffffffffffff: return false
+	if ct_ck_surface(p: q.as_slice(),b: b"",edit dst: dst.as_mut_slice())!=1: return false
+	return dst[0]==5

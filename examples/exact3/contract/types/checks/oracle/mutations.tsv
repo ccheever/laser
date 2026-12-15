@@ -1,0 +1,83 @@
+vocabulary	if not found: return false	if found: return false
+id-direction	if k==1 and m>n	if k==1 and m<n
+list-direction	if k==9 and n>m	if k==9 and n<m
+typed-action	if k==11 and m!=n	if k==11 and m==n
+roster-spelling	number | string | bool	bool | string | number
+format-prefix	f==6 and a.len>=5	f==5 and a.len>=5
+roster-list	as_u32(list or k==0 or k==4)	as_u32(list or k==0 or k==5)
+arity-optional	b[ends[i]-1]!=63	b[ends[i]-1]==63
+arity-method	if method and given!=0	if method and given>1
+unknown-boolean	write `bool` instead	write `bool` here
+unknown-field	" has no field "	" has no key "
+unknown-props	this component declares no props	this component needs no props
+suggestion	"; did you mean "	"; did you spell "
+option-field	unwrap the optional value	unwrap the optional field
+option-left	compare as options (`opt	compare as values (`opt
+option-right	compare as options (`some	compare as values (`some
+recursion	a traversal is the data crate's	a traversal belongs elsewhere
+recursive-type	plan values are finite trees	plan trees are finite
+shape-error	if kind==5: return ct_ck_need(p[edge+5])	if kind==5: return 0
+graph-resolve	if h[slot]==0: continue	if h[slot]!=0: continue
+unknown-host	is not a host command; the hosts	is not a command; the hosts
+action-owner	pass it as an `action` prop	pass it as an action prop
+notifications	Exact's `@exact/notifications`	Exact's `notifications`
+copy-arity	`copyText(value)` takes	`copyText(text)` takes
+relaunch	`relaunch()` takes	`restart()` takes
+prevent-default	it prevents the default action	it cancels the default action
+fullscreen	leaves full screen	exits full screen
+opacity	n>=0.0 and n<=1.0: return 0\n\t\t\telse	n>0.0 and n<=1.0: return 0\n\t\t\telse
+window-hide	the session's window is put away	the window is put away
+close-dialog	p[0]>1 and ct_ag_eq(a:,b: b"close")	p[0]>2 and ct_ag_eq(a:,b: b"close")
+propagation	so no ancestor's handler hears it	so nobody hears it
+remove-ranges	`removeAllRanges()` takes	`removeRanges()` takes
+zoom	`setPageZoom(factor)`	`setPageZoom(amount)`
+root-size	num_css_percent(s:).status==0	num_css_percent(s:).status!=0
+mode	takes two strings: `setMode	takes one string: `setMode
+message-target	the target is a string naming	the target names
+scroll-by	pixels to move by	pixels to move
+scroll-id	the list is named by its literal	the list is named with a literal
+scroll-options	auto, instant, smooth	auto, smooth, instant
+offset	number of CSS pixels into	number of CSS pixels after
+permission-mode	word: b"readwrite"	word: b"write"
+permission-arity	id: 17,least: 3	id: 17,least: 2
+url	id: 16,least: 1	id: 16,least: 2
+picker	second: 5,usage:	second: 4,usage:
+save-named	`saveFile` takes three strings	`saveFile` takes strings
+share-files	`files=[]` shares nothing	`files=[]` is empty
+share-path	s[0]==35: continue	s[0]==36: continue
+observe-record	the attributes are a shape	the attributes are a record
+observe-type	k!=3 and k!=4 and k!=5	k!=3 or k!=4 and k!=5
+midi-request	it asks for the MIDI ports	it asks for MIDI ports
+midi-status	status==242: return 3	status==242: return 2
+midi-byte	(n<<shift)!=mantissa	(n<<shift)==mantissa
+midi-short	"the message at byte "	"the packet at byte "
+midi-range	a whole number 0–255	a whole number 0–256
+midi-optional	`at=` is given twice	`at=` is repeated
+haptic-selection	is not a haptic kind $b	is not a haptic type $b
+haptic-trim	lower.tail(skip)	lower.tail(0)
+sound-name	declared, nearest first	declared, closest first
+hits-required	p[19]<4 or p[19]>6	p[19]<5 or p[19]>6
+hits-kind	the list holds `$a`	the list contains `$a`
+gain	0–1: a gain is	0–2: a gain is
+pan	−1 is the left speaker	−1 is the right speaker
+rate	n>=0.25 and n<=4.0	n>0.25 and n<=4.0
+ramp	0 and up: milliseconds	1 and up: milliseconds
+set-sounds	nothing to set: $a	no setting: $a
+stop-sounds	ends every voice	ends each voice
+play-sounds	after the sound, each	after the sound, every
+sound-types	`group=` is a string	`group=` needs a string
+spacing-auto	glass and kind==1 and	glass and kind==2 and
+style-clear	not glass and kind==11	not glass and kind==12
+let-source	if spacing==1:	if spacing==0:
+mixed-dimension	(x==3 and ct_ck_string(y))	(x==5 and ct_ck_string(y))
+class-condition	a condition must be a bool, given	a condition must be boolean, given
+class-name	names a style declared with	names a style defined with
+surface-dupe	duplicate surface argument	repeated surface argument
+surface-mixed	use either named or positional	use named or positional
+handler-owner	$d=` names an action of its own component	$d=` names an action of this component
+handler-fn	is a `fn`, not an action	is a function, not an action
+condition	`if` needs a bool	`if` needs a boolean
+positional	ct_ag_eq(a: word,b: b"switch")	ct_ag_eq(a: word,b: b"switches")
+owner-region	has no owning region	has no parent region
+owner-arm	p[i]==2 or (mode==1	p[i]==3 or (mode==1
+owner-instance	mode==1 and p[i]==1	mode==1 and p[i]==3

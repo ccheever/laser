@@ -9,7 +9,16 @@ fn hex(s: &[u8]) -> String {
     }
     text
 }
-fn record(op: &str, p: &[u32], a: &str, b: &str, c: &str, d: &str, code: u32, output: &[u8]) {
+pub(crate) fn record(
+    op: &str,
+    p: &[u32],
+    a: &str,
+    b: &str,
+    c: &str,
+    d: &str,
+    code: u32,
+    output: &[u8],
+) {
     let words = p.iter().flat_map(|x| x.to_le_bytes()).collect::<Vec<_>>();
     println!(
         "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}!",
@@ -28,9 +37,11 @@ use crate::checks::*;
 use contract_syntax::IdCarrier;
 use exact_plan::Stdlib;
 #[path = "ck_input.rs"]
-mod input;
+pub(crate) mod input;
 pub fn run() {
+    crate::checks::probes();
     graph_cases::run();
+    region_cases::run();
     command::run();
     let site = Span::at(3, 9, 2, 4);
     let number = || Box::new(Ty::Number);
@@ -301,12 +312,14 @@ pub fn run() {
     }
 }
 
-use input as ck_input;
+pub(crate) use input as ck_input;
 #[path = "arg_input.rs"]
-mod arg_input;
+pub(crate) mod arg_input;
 #[path = "cmd_cases.rs"]
 mod command;
 #[path = "graph_cases.rs"]
 mod graph_cases;
 #[path = "graph_input.rs"]
 mod graph_input;
+#[path = "region_cases.rs"]
+pub(crate) mod region_cases;

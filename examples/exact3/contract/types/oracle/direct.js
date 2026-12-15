@@ -126,7 +126,7 @@ function replay(line, i) {
   }
   function regular() {
     if (api['laser_ct_' + prefix + '_' + op].length === 8) args.push(scratch(4096))
-    if (prefix === 'checks' && op === 'command') {
+    if (prefix === 'checks' && (op === 'command' || op === 'attr')) {
       // Start with no inference answers, just as the Rust adapter does.
       const data = result(P, input[0].length)
       const offset = i => (13 + 16 * i) * 4

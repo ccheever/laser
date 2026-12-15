@@ -45,18 +45,27 @@ impl<'a> Args<'a> {
     }
     pub fn new(name: &str, args: &'a [Expr], s: &Shapes) -> Self {
         let owner = s.actions.get(name);
+        let mut t = Self::raw(args);
+        t.p[2] = s.sounds.len() as u32;
+        t.p[3] = t.p.len() as u32;
+        t.p[4] = owner.is_some() as u32;
+        t.p[5] = crate::frame_commands::is(name) as u32;
+        t.owner = owner.cloned().unwrap_or_default();
+        for key in &s.sounds {
+            let pair = t.text(key);
+            t.p.extend(pair)
+        }
+        t
+    }
+    pub fn expr(e: &'a Expr) -> Self {
+        Self::raw(std::slice::from_ref(e))
+    }
+    pub fn raw(args: &'a [Expr]) -> Self {
         let mut t = Self {
-            p: vec![
-                args.len() as u32,
-                0,
-                s.sounds.len() as u32,
-                0,
-                owner.is_some() as u32,
-                crate::frame_commands::is(name) as u32,
-            ],
+            p: vec![args.len() as u32, 0, 0, 0, 0, 0],
             names: String::new(),
+            owner: String::new(),
             items: args.iter().collect(),
-            owner: owner.cloned().unwrap_or_default(),
         };
         let mut i = 0;
         while i < t.items.len() {
@@ -139,11 +148,6 @@ impl<'a> Args<'a> {
             i += 1;
         }
         t.p[1] = t.items.len() as u32;
-        t.p[3] = t.p.len() as u32;
-        for key in &s.sounds {
-            let pair = t.text(key);
-            t.p.extend(pair)
-        }
         t
     }
     pub fn reply(&mut self, i: usize, ty: &Ty, s: &Shapes) {
@@ -169,3 +173,38 @@ impl<'a> Args<'a> {
         }
     }
 }
+
+impl<'a> Args<'a> {
+    pub fn attr(
+        a: &'a contract_syntax::Attr,
+        scope: &crate::Scope,
+        s: &Shapes,
+        surface: bool,
+    ) -> Self {
+        use crate::{Ref, Ty};
+        let mut q = Self::expr(&a.value);
+        q.p[0] = surface as u32;
+        q.p[2] = s.style_attr.is_some_and(|test| test(&a.name)) as u32;
+        q.p[3] = crate::component::handler_attr(&a.name) as u32;
+        if let Expr::Ident(key, _) | Expr::Call(key, ..) = &a.value {
+            q.p[4] = match scope.lookup(key) {
+                None => 0,
+                Some((Ref::Prop(_) | Ref::Action(_), Ty::Action(_))) => 2,
+                Some(_) => 1,
+            };
+            q.p[5] = s.fns.contains_key(key) as u32;
+            if let Some(owner) = s.actions.get(key) {
+                q.p[4] |= 4;
+                q.owner = owner.clone();
+            }
+        }
+        q
+    }
+}
+pub const ATTR_IDS: &[&str] = &[
+    "",
+    "type-surface-argument",
+    "type-class-name",
+    "type-condition",
+    "type-handler-action",
+];

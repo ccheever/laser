@@ -7,8 +7,8 @@ evidence.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 24 | 13,935 |
-| 1 | 7 | 2,135 |
+| 0 | 23 | 13,850 |
+| 1 | 8 | 2,220 |
 | 2 | 0 | 0 |
 | 3 | 36 | 10,653 |
 | 4 | 0 | 0 |
@@ -625,3 +625,22 @@ and the all-answers call. A private test exercises short buffers
 and nonliteral list items. The repeat refused all three.
 The graph harness then added 468 comparisons for the two cycle
 checks. All 4,090 observations passed Wasm.
+
+## Checks and scope overlay
+
+All seven implementation files now have replacements. The gate is
+still running. The K-only native build approved 1,154 sites and kept
+1,101 checks. Wasm matched 5,042 vectors. The scratch application
+matched 5,414 observations and detected every one of 11 suppressed
+exports. One million generated iterations compared each entry with
+Rust. View and state observations include final slots, arm lookup,
+region depth and ordered diagnostics.
+
+The initial sample for files, observe, scroll, simple commands and
+argument helpers left 1, 12, 2, 1 and 6 mutations respectively.
+A misplaced named save argument, observation calls with primitive
+or constructed values, incremental replies and exact workspace
+limits now reject the live changes. Haptic left 5 changes before
+capacity tests. Two number-display guards and three spelling checks
+are equivalent on the pinned vocabulary and output contract. All
+unexplained mutations in those files failed in the repeat.

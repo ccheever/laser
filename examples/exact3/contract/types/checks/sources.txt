@@ -14,3 +14,7 @@ hits.lsrk
 sounds.lsrk
 command.lsrk
 cycles.lsrk
+values.lsrk
+attributes.lsrk
+visit.lsrk
+owners.lsrk

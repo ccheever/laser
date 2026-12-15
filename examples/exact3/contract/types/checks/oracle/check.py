@@ -33,6 +33,7 @@ def harvest():
     src=work/"reference"
     shutil.copytree(ctx.src,src)
     for path in oracle.glob("*.rs"):shutil.copy(path,src)
+    with (src/"checks.rs").open("a") as f:f.write('\ninclude!("probes.rs");\n')
     with (src/"lib.rs").open("a") as stream:
         stream.write("\nmod harvest;\nfn main(){harvest::run();}\n")
     args=[x for lib in ctx.REFERENCE[1:] for x in ("--extern",ctx.external(lib.replace("-","_")))]
@@ -139,17 +140,27 @@ def generated(tree):
     stage=ctx.step("generated")
     ctx.build_reference()
     src=work/"generated"
-    shutil.copytree(tree/"contract/types/src",src)
-    shutil.copy(oracle/"generated.rs",src)
+    shutil.copytree(ctx.src,src)
+    installed=tree/"contract/types/src"
+    for path in (oracle/"adapter").glob("*.rs"):shutil.copy(path,src)
+    for module in ("arg_input","graph_input","ck_input","view_input","generated"):
+        shutil.copy(oracle/(module+".rs"),src)
+    path=src/"ck_accept.rs"
+    path.write_text(path.read_text().replace("fn unknown_type(","fn generated_unknown_type(").replace("fn unknown_field(","fn generated_unknown_field("))
+    hook="\npub(crate) fn value_probe(e:&Expr,scope:&Scope,s:&Shapes,glass:bool)->Result<Ty,TypeError>{if glass{glass_group_value(e,scope,s)}else{style_value(e,scope,s)}}\n"
+    (src/"ported.rs").write_text((installed/"checks.rs").read_text().replace('checks/values.rs','ck_values.rs')+hook)
+    with (src/"checks.rs").open("a") as f:f.write(hook)
     with (src/"lib.rs").open("a") as f:
-        f.write("\nmod generated; fn main(){generated::run()}\n")
+        f.write("\nmod ck; mod ck_input; mod arg_input; mod graph_input; mod view_input; mod ported; mod generated; fn main(){generated::run()}\n")
     args=[x for lib in ctx.REFERENCE for x in ("--extern",ctx.external(lib.replace("-","_")))]
     ctx.run("rustc","--edition=2021","-O","-Clto=thin","-Cpanic=abort",src/"lib.rs",*ctx.dependencies(),*args,
             "--extern",f"checks_ffi={work}/libchecks_ffi.rlib","-o",work/"roster",cwd=ctx.rust)
     stage["per_entry"]=int(ctx.run("./roster"))
     stage["generator"]=ctx.sha(oracle/"generated.rs")
     assert stage["per_entry"]>=1_000_000
-    print("Generated selectors",stage["per_entry"])
+    stage["entries"]=re.findall(r"(?m)^pub fn (ct_checks_\w+)\(",(work/"checks.lsrk").read_text())
+    assert len(stage["entries"])==11
+    print("Generated comparisons",stage["per_entry"],stage["entries"])
 
 def integrated():
     tree=overlay()
@@ -158,7 +169,8 @@ def integrated():
         bypass.compare(ctx,oracle,tree)
         generated(tree)
     stage=ctx.step("rung3")
-    stage["bypassed"]=[p.name for p in sorted((oracle/"adapter").glob("*.rs")) if (ctx.src/p.name).is_file()]
+    stage["bypassed"]=[str(p.relative_to(ctx.src)) for p in [ctx.src/"checks.rs",*sorted((ctx.src/"checks").glob("*.rs"))] if not p.name.endswith("_tests.rs") and (not (tree/"contract/types/src"/p.relative_to(ctx.src)).exists() or ctx.sha(tree/"contract/types/src"/p.relative_to(ctx.src))!=ctx.sha(p))]
+    assert len(stage["bypassed"])==7
     stage["adapter"]={p.name:ctx.sha(p) for p in sorted((oracle/"adapter").glob("*.rs"))}
     packages=["contract-types","contract-analyze"]
     expected=baseline(ctx.run,ctx.rust,work,packages)
@@ -179,6 +191,8 @@ def main():
     mode=sys.argv[1:]
     if mode!=['harvest']:code=source()
     if mode==["mutant"]:return direct_mutation(code)
+    import haptic
+    report["haptic_neighbors"]=haptic.prove(base/"vendor/plan/semantics/sources.lsrk")
     if mode==["bench"]:
         import bench
         build(code)

@@ -1,3 +1,8 @@
 file	line	was	became	reason
 accept.lsrk	31	k==1 or k==2 or k==10	true	The other admitted equal tags have empty name slices. Comparing them adds no rejection.
 unknown.lsrk	39	>=	>	The search returns an index below count or one of two reserved words above count. It cannot return count.
+args.lsrk	55	>	>=	An empty suffix cannot hold a display. base_display returns -1 and the same retry sentinel for every bit pattern.
+args.lsrk	57	<	<=	base_display returns -1 or a positive byte count. A number always needs at least one byte.
+haptic.lsrk	10	>=	>	Exactly notification- leaves an empty outcome. Neither it nor the unstripped prefix is a Plan kind.
+haptic.lsrk	17	>	>=	No seven-byte Plan kind starts with impact-.
+haptic.lsrk	22	near==0xfffffffffffffffe	false	The Plan roster has disjoint one-ASCII-edit neighborhoods. oracle/haptic.py checks all edits including transposition.

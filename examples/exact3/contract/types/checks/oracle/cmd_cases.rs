@@ -260,6 +260,21 @@ pub fn run() {
         ],
     );
     standard("sendMIDI", vec![word("x", 1), named("at", num(1., 5), 4)]);
+    for (a, b) in [
+        ("text", "suggestedName"),
+        ("suggestedName", "text"),
+        ("bogus", "suggestedName"),
+        ("text", "bogus"),
+    ] {
+        standard(
+            "saveFile",
+            vec![
+                word("x", 1),
+                named(a, word("", 4), 2),
+                named(b, word("", 5), 3),
+            ],
+        );
+    }
     audio();
     s.actions.insert("other".into(), "Elsewhere".into());
     s.actions.insert("local".into(), "Main".into());
@@ -446,4 +461,29 @@ fn audio() {
         &s,
     );
     cmd("observe", vec![word("test", 1), ctor(), flag(3)], &s);
+    for t in [
+        Ty::String,
+        Ty::Number,
+        Ty::Bool,
+        Ty::Unit,
+        Ty::Record("Hit".into()),
+    ] {
+        s.fns.insert("mk".into(), (vec![], t.clone()));
+        s.fns.insert("wrap".into(), (vec![Ty::Number], t));
+        cmd(
+            "observeAttributes",
+            vec![Expr::Call("mk".into(), vec![], site(2))],
+            &s,
+        );
+        cmd(
+            "observeAttributes",
+            vec![Expr::Call("wrap".into(), vec![num(1., 3)], site(2))],
+            &s,
+        );
+    }
+    cmd(
+        "sendMIDI",
+        vec![word("out", 1), list(vec![num(0., 3), id("sample", 4)], 2)],
+        &s,
+    );
 }
