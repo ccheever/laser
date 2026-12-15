@@ -180,8 +180,11 @@ also builds three independent probes for rarely called bindings. It
 runs an individual case for each of 36 bindings with an injected early
 return. The guard checks calls logged after successful K completion
 against the case's normal trace. A default answer that happens to pass
-the Rust assertion still fails the guard. These three probes and the
-bypass trials do not count as original Rust test cases.
+the Rust assertion still fails the guard. The original cases exercised
+32 bindings. With the probes there were 36 unique bindings. Eighteen
+early returns caused nonzero exits. For the other 18 the missing call
+was the only rejection in that trial. These probes and bypass trials do
+not count as original Rust test cases.
 
 ## Small compiler reproducer
 
@@ -254,19 +257,31 @@ test result is checked against the same Rust assertion on the string set.
 The linked run used the library, all 86 Cargo integration targets in
 batches of at most six and rustdoc. The Rust library passed 451 tests,
 failed four on unavailable pinned esbuild and ignored 117. The integration
-targets passed 582, failed 46 and ignored 133. The compile-fail doctest
-passed. Total results were 1,034 passes, 50 failures and 250 ignored.
-The trace recorded 930,967 entries, including 2,701 collections during
+targets passed 576, failed 52 and ignored 133. The compile-fail doctest
+passed. Total results were 1,028 passes, 56 failures and 250 ignored.
+The trace recorded 930,572 entries, including 2,701 collections during
 the passing mechanism matrix. All five root asset tests passed again.
 
 The parser counts the final libtest result for each Cargo target.
 The browser fixture embeds two failing child results, and dimensions
-embeds one passing child. Counting these twice yielded 1,035 and 52 in
-the first tally. Recounting the original log by target corrected both.
+embeds one passing child. Including these twice would inflate both totals.
 The [linked failures](oracle/failures/exact-static-web.txt) and the
 [lead's unmodified control](../oracle/failures/stock-exact-static-web.txt)
-had the same multiset of failed names and Rust panic locations, including
-the nested failures. This comparison does not imply byte-identical logs.
+share 50 failing tests. All stock failure names and panic locations
+occurred in the linked run, including the two nested failures. Six more
+cases failed in caltrain-home when the shared filesystem filled during
+a drawer build and artifact writes. The [whole target retry](oracle/failures/retry-caltrain-home.txt)
+passed 35 and ignored 17 with 861 calls into K, up from 29 passed and
+six failed. Both results are recorded. Substituting only the retry for
+that target gives 1,034 passes and 50 failures. The multiset of failed
+names and Rust panic locations then matches the stock control.
 Missing esbuild, unavailable loopback, stale digests, byte ceilings,
 fixture anchors, missing route records and retired syntax remain visible.
 Neither suite meets the integration gate.
+
+The first check.sh invocation on this revision continued the package
+suites after its mutation job stopped at the unchanged control. After
+the test split, I reran the remaining nine mutation files, the 44 named
+seeds and the vectors stage, then combined these with the full run
+using check.sh evidence. The K sources did not change between stages.
+See NOTES.md for the separate lead join and its sibling collisions.
