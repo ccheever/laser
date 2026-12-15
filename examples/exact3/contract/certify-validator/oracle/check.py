@@ -103,8 +103,9 @@ run(2,*cargo,'--','-L',str(d),'-l','static='+p)
 if bench:
     run(2,'python3','bench.py')
     sys.exit(0)
-native=run(2,exe,inp='cases.jsonl',out='native.jsonl')
-assert '1 deep typed comparison' in native
+run(2,exe,inp='cases.jsonl',out='native.jsonl')
+typed=run(2,exe,'typed',out='typed.jsonl')
+assert '1 deep typed comparison' in typed
 report['rungs']['2']['deep_typed']=1
 assert (d/'native.jsonl').read_bytes()==(d/'answers.jsonl').read_bytes()
 count=len((d/'cases.jsonl').read_bytes().splitlines())
