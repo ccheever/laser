@@ -227,3 +227,23 @@ the compiler's one-indent-style rule. The local Canvas test once called
 a Python helper named base as if it were a list of provider symbols.
 The harness now checks the metadata type. Neither failure was classified
 as a successful differential run.
+
+## Post-merge verification
+
+[Root check history](oracle/group-checks.json) keeps the inventory commit,
+harness revision, link count, stock and adapted summaries and failure
+diagnostics. Checks ran serially on isolated copies. The queued session
+and window checks included the provider-selection correction. The session
+and window retry also include the refreshed validator and measured
+generator counts. Only the session run has the current set of adapters.
+The earlier window inventory included the superseded local gestures
+implementation. The retry did not modify the incoming group's files.
+
+The first optional Canvas run stopped after stock with the diagnostic
+"AttributeError: 'function' object has no attribute 'split'". The corrected
+run includes min-content shaping and both queued-input cases. All three
+passed on each side. All five carrier tests passed in each configuration,
+including the Swift host and timeout recovery. The combined default run
+retains the two pinned Swift failures and reports the incoming group's
+missing check separately. The root command returns 1. The repository
+gate passed all 22 regression checks and verified 1,889 references.

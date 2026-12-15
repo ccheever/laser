@@ -49,7 +49,7 @@ on macOS arm64. All reference sources and tests are unchanged.
   At 9d7587d8 the medians were 2.897167 ms for K and 3.473542 ms
   for Rust. The repeat reversed their order and reached 5,603,328 bytes
   maximum RSS. The measurements do not establish a speedup.
-* The latest offline npm run check passed in 16.13 seconds with 22
+* The offline npm run check passed in 16.13 seconds with 22
   regression checks, 299 LLP documents and 1,889 references. The
   checker reported zero errors and zero unchecked references.
 
@@ -79,7 +79,11 @@ shaping test. Both issues are fixed in the recorded comparison.
 
 The initial window run reported a stale Plan validator after the merge.
 The exact provider is refreshed at a020b0dc7. The combined check passed
-the provider comparison and the isolated window retry is running.
+the provider comparison. The window retry linked all ten archives from
+its earlier inventory and reproduced only the two Swift failures. The
+[per-group log](oracle/group-checks.json) records each run. Only the
+session run describes the current inventory. Root checks used isolated
+copies so that later edits could not change an active build.
 
 ## Blockers and handoff
 
