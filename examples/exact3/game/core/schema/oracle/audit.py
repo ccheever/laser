@@ -1,5 +1,6 @@
 from hashlib import sha256
 """Run the transitive test set for one implementation in a kmutate copy."""
+import importlib.util
 import os
 from pathlib import Path
 import re
@@ -30,6 +31,10 @@ def join(core, root):
                 if name and not name.startswith('#')]
     base = ''.join(manifest(core,'base/join'))
     base += ''.join(manifest(core,'base/data.join'))
+    spec = importlib.util.spec_from_file_location('core_shared', core/'oracle/shared.py')
+    shared = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(shared)
+    base += shared.internal((core/'shared/payload.lsrk').resolve())
     return base+''.join(manifest(root,'join'))
 
 
@@ -57,7 +62,7 @@ def fixtures(root):
     private += 'record GDSeq:'+ (vendor/'types.lsrk').read_text().split('record GDSeq:')[1].split('record GDHint:')[0]
     private += ''.join((vendor/(name+'.lsrk')).read_text()+'\n' for name in ['wire','fixed','slots','escape','view'])
     private += (pinned/'description.lsrk').read_text()
-    return private + (root/'oracle/private.lsrk').read_text()
+    return private + (root/'oracle/private.lsrk').read_text() + (root/'oracle/resource_test.lsrk').read_text()
 
 
 def focus(text, subject, entries=None):
