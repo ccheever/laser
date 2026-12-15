@@ -881,3 +881,32 @@ Fourteen edits were refused. The new World join approved 796
 of 1,468 sites per target. The separate omission audit passed
 24 tests with one upstream ignore, then rejected 40 skipped calls.
 The host supplies the schema lookup, typed encoding and effects.
+
+[observed] The 13:58 build at 880a95fb7 joined 183 sources.
+Both targets approved 6,275 of 11,373 sites, leaving 5,098 checked
+at runtime. Wasm size 755,730 bytes. The first combined run passed
+Tree with 90 matching cases and 82 refused changes. Content passed
+887 core tests with 19 ignored and 127 scene tests with two ignored.
+The full run remains open.
+
+[observed] Resource access failures use the registered name for
+immutable content and the Rust type name for a frozen world.
+Checking read-only access first changes the diagnostic when both
+apply. The [observer](world/oracle/resource_text/observe.rs) recorded
+11 public calls including this overlap. Both three-arm checks and
+the 1,576-byte Wasm replay matched. Twelve targeted edits and all
+44 automatic changes failed. The separate runtime audit passed
+25 controls with one upstream ignore and refused 41 omissions.
+The standalone World build approved 803 of 1,475 sites per target.
+
+[observed] The [closed-game proof](world/oracle/proof/games.lsrk)
+computed 111 simulation hashes from the scratch payloads, Total
+and one optional default Transform. The derived Delayed row resets
+on load and survives checkpoint open. Its next use can change
+Total. Checking the live game against only one of these histories
+misses a seeded divergence. All 37 iterations matched Rust with
+seven disagreements. The three-arm and Wasm replay rejected 12
+targeted changes. In the independent load test the original save
+matched all 492 bytes, then all 27 hashes. Two earlier Lean failures
+in the nested restore loop cleared after splitting the forward
+steps from the rewind and sharing the hash comparison.

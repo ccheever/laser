@@ -100,6 +100,9 @@ if 'scratch_restore' in proof['2']:
     paths, notes = changes['tests/scratch.rs']
     changes['tests/scratch.rs'] = (paths + ' oracle/scratch_restore/replay.lsrk',
         notes.replace('Rust supplies', 'K writes and loads Example and rewinds its checkpoint. Rust supplies'))
+if 'scratch_edges' in proof['2']:
+    changes['tests/scratch_boundaries.rs'] = ('oracle/scratch_edges/replay.lsrk oracle/scratch_edges/frame.lsrk oracle/scratch_restore/schema.lsrk',
+        'K executes the two edit and rebuild rounds, load, restore, clear retries and poison transitions. The Rust host unwinds and invokes arbitrary typed callbacks.')
 if 'resource_refusals' in proof['2']:
     paths, notes = changes['src/resources.rs']
     changes['src/resources.rs'] = (paths + ' resource_text.lsrk', notes + ' K formats access refusals.')

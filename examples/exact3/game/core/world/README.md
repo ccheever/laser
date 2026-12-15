@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 10,410 lines of oracle code include the Rust observers, K replay driver,
+Its 10,733 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -622,3 +622,17 @@ its own frame through gc_saves_parse and resumes a fresh set of
 scratch slots. After the eight forward ticks the first game resets
 Total to its checkpoint, advances the scratch epoch and repeats the
 same ticks. Only the observations come from the Rust recording.
+
+## Edits, rebuilds and escaping callbacks
+
+The [boundary replay](oracle/scratch_edges/replay.lsrk) uses History's
+tick, restore, edit and rebuild operations. It runs both edit rounds
+directly, after load and after restore. A load rebuilds Cache before
+the first edit. The restore keeps the captured derived state and
+begins a new scratch epoch. Every path checks the callback's actual
+buffer length, the written Total, the rebuilt Cache value and a
+complete save. An escaping callback must return the scratch ticket
+without committing the epoch and leave the simulation poisoned.
+A subsequent step must report Poisoned and complete zero ticks.
+The separate [retry replay](oracle/callbacks/replay.lsrk) covers
+unwinding caught inside an edit.

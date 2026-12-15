@@ -722,3 +722,20 @@ loops and sharing the hash comparison passed with 884 of 1,436.
 The original Rust control passed and the K replay matched its 492
 save bytes and 27 hashes on the three native arms and Wasm. Ten
 Wasm edits reached their expected byte or history comparisons.
+
+## Scratch edit boundaries and poison
+
+History's production transitions and the saved-state codec drive the
+two original boundary tests in a separate replay. The callback trace
+matched 35 observations, including the additional rebuild only on
+load. Each path wrote the same 564 bytes. The escaping callback case
+checks both the completed tick count and the Poisoned status. Wasm
+and all three native arms agreed on 1,128 comparison bytes and ten
+targeted changes failed. The earlier caught-panic test continues
+through the existing callback replay. Rust still unwinds the calls.
+
+The automatic scratch_text sweep encountered two nonterminating
+edits in the binary search. Replacing lo<hi by lo<=hi stalls on a
+one-sided interval. Replacing hi-lo by hi+lo can choose a midpoint
+outside the remaining interval. I stopped both native mutant arms
+for edits 30 and 75. They are not successful comparisons.
