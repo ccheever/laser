@@ -37,9 +37,15 @@ fn ks_input_kind(image: Slice[u8], node: u32) -> u32:
 fn ks_input_number(image: Slice[u8], node: u32) -> u64:
 	facets no_gc, fuel
 	let tail=image.tail(node+5)
-	let value=num_css_f64(tail.take(ks_input_count(image:, node:)))
-	if value.status!=0 or (value.bits&0x7ff0000000000000)==0x7ff0000000000000: return 0x7ff0000000000000
-	return value.bits
+	let word=tail.take(ks_input_count(image:,node:))
+	var state: FixedArray[u32,8]=fixed_new()
+	let tag=base_read_number(s: word,start: 0,edit state: state.as_mut_slice())
+	if state[0]!=word.len or tag<9 or tag>11: return 0x7ff0000000000000
+	let bits=as_u64(state[5])|(as_u64(state[6])<<32)
+	if tag==11: return bits
+	if tag==9 and bits>=0x8000000000000000:
+		return f64_to_bits(i64_to_f64(as_i64((bits>>1)|(bits&1)))*2.0)
+	return f64_to_bits(i64_to_f64(as_i64(bits)))
 
 fn ks_input_values(image: Slice[u8], node, at: u32, edit nums: Slice[u64]) -> u32:
 	facets no_gc, fuel
@@ -170,7 +176,10 @@ fn ks_build_schema(s: Slice[u8], edit image: Slice[u8], edit refs: Slice[u32], e
 	facets fuel
 	if image.len==0: return -1
 	image[0]=0
-	let end=sc_compile(s:, edit dst: image, edit refs:)
+	var end=sc_compile(s:, edit dst: image, edit refs:)
+	if end==0 and ks_skip_unknown(s:,edit stack: colors,edit key: image,edit dst: scratch):
+		image[0]=0
+		end=sc_compile(s: scratch.take(s.len),edit dst: image,edit refs:)
 	if end==0 or image[1]!=123: return -1
 	if not ks_input_metadata(image): return -1
 	let version=ks_input_field(image:, node: 1, name: b"schemaVersion")

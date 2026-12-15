@@ -1,0 +1,150 @@
+// A cluster query borrows one mesh and keeps only the nearest rounded
+// witness and the two limiting points of an admitted face span.
+record P3GeoCarrier:
+	g: P3Geometry
+	m: P3Mesh
+	cluster: u32
+	normal: GMV3
+	n: GMV3
+	r: f32
+	seg: P3ConvexPair
+
+record P3GeoLimit:
+	present: bool
+	t: f32
+	hit: P3Witness
+
+record P3GeoRound:
+	selected: GMV3
+	nearest: f32
+	found: bool
+	hit: P3Witness
+	lo: P3GeoLimit
+	hi: P3GeoLimit
+	extended: bool
+
+fn p3_geo_round_start(n: GMV3) -> P3GeoRound:
+	let hit=p3_convex_blank()
+	let empty=P3GeoLimit(present: false, t: 0.0, hit:)
+	return P3GeoRound(selected: n, nearest: f32_from_bits(0x7f800000), found: false, hit:, lo: empty, hi: empty, extended: false)
+
+fn p3_mesh_pair_hit(c: P3GeoCarrier, q, p, dir: GMV3, id: u32) -> P3Witness:
+	let a=p3_convex_vertex(g: c.g, v: q)
+	let b=gm_v3_sub(a: p3_convex_vertex(g: c.g, v: p), b: gm_v3_scale(a: dir, k: c.r))
+	return P3Witness(a:, b:, i: id, j: 0)
+
+fn p3_geo_region_test(c: P3GeoCarrier, s: Slice[u32], tri: u32, p: GMV3, region: P3MeshRegion, initial: P3GeoRound) -> P3GeoRound:
+	facets fuel
+	var q=region.p
+	var feature=region.feature
+	if feature<6 and (s[c.m.interior.start+tri]&(1<<feature))!=0:
+		let a=p3_mesh_corner(s:, m: c.m, tri:, j: 0)
+		q=p3_mesh_project(p:, n: c.normal, origin: a)
+		if not p3_mesh_holds(s:, m: c.m, tri:, n: c.normal, p: q): return initial
+		feature=6
+	let delta=gm_v3_sub(a: p, b: q)
+	var dir=c.normal
+	if feature!=6 and not gm_v3_eq(a: delta, b: gm_v3_zero()): dir=gm_v3_unit(delta)
+	if gm_v3_dot(a: dir, b: c.normal)<0.0: return initial
+	if not p3_mesh_admits(s:, m: c.m, tri:, feature:, q:, n: dir): return initial
+	let gap=gm_v3_dot(a: delta, b: dir)-c.r
+	if not (gap<initial.nearest): return initial
+	let id=p3_mesh_canonical(s:, m: c.m, cluster: c.cluster, feature: 7*tri+feature)
+	var state=initial
+	state.nearest=gap
+	state.selected=p3_convex_vector(g: c.g, v: dir)
+	state.found=true
+	state.hit=p3_mesh_pair_hit(c:, q:, p:, dir: state.selected, id:)
+	return state
+
+fn p3_geo_span_limit(c: P3GeoCarrier, s: Slice[u32], tri: u32, axis, origin: GMV3, t: f32, seed: bool) -> P3GeoLimit:
+	facets fuel
+	let p=p3_convex_along(a: c.seg.a, d: axis, t:)
+	let q=p3_mesh_project(p:, n: c.normal, origin:)
+	let cell=p3_mesh_region(s:, m: c.m, tri:, n: c.normal, p: q)
+	let id=p3_mesh_canonical(s:, m: c.m, cluster: c.cluster, feature: tri*7+cell.feature)
+	let hit=p3_mesh_pair_hit(c:, q:, p:, dir: c.n, id:)
+	let present=p3_mesh_admits(s:, m: c.m, tri:, feature: cell.feature, q:, n: c.normal) or seed
+	return P3GeoLimit(present:, t:, hit:)
+
+fn p3_geo_span_step(c: P3GeoCarrier, s: Slice[u32], tri: u32, initial: P3GeoRound, seed: bool) -> P3GeoRound:
+	facets fuel
+	var state=initial
+	for j in 0..<2:
+		var p=c.seg.a
+		if j==1: p=c.seg.b
+		let region=p3_mesh_region(s:, m: c.m, tri:, n: c.normal, p:)
+		state=p3_geo_region_test(c:, s:, tri:, p:, region:, initial: state)
+	var interval=P3ConvexInterval(lo: 0.0, hi: 1.0)
+	for j in 0..<3:
+		let k=(j+1)%3
+		let a=p3_mesh_corner(s:, m: c.m, tri:, j:)
+		let b=p3_mesh_corner(s:, m: c.m, tri:, j: k)
+		let inward=gm_cross(a: c.normal, b: gm_v3_sub(a: b, b: a))
+		let d0=p3_round_distance(p: c.seg.a, origin: a, n: inward)
+		let d1=p3_round_distance(p: c.seg.b, origin: a, n: inward)
+		interval=p3_convex_clip_interval(lo: interval.lo, hi: interval.hi, a: d0, b: d1)
+		let pair=p3_convex_segments(a: c.seg.a, b: c.seg.b, c: a, d: b)
+		var feature=3+j
+		if gm_v3_eq(a: pair.b, b: a): feature=j
+		else if gm_v3_eq(a: pair.b, b: b): feature=k
+		state=p3_geo_region_test(c:, s:, tri:, p: pair.a, region: P3MeshRegion(p: pair.b, feature:), initial: state)
+	if not (interval.lo<=interval.hi): return state
+	let axis=gm_v3_sub(a: c.seg.b, b: c.seg.a)
+	let origin=p3_mesh_corner(s:, m: c.m, tri:, j: 0)
+	var t=interval.lo
+	if gm_v3_dot(a: axis, b: c.normal)<0.0: t=interval.hi
+	let p=p3_convex_along(a: c.seg.a, d: axis, t:)
+	let q=p3_mesh_project(p:, n: c.normal, origin:)
+	state=p3_geo_region_test(c:, s:, tri:, p:, region: P3MeshRegion(p: q, feature: 6), initial: state)
+	if p3_convex_spans_face(axis:, normal: c.normal):
+		let lo=p3_geo_span_limit(c:, s:, tri:, axis:, origin:, t: interval.lo, seed:)
+		let hi=p3_geo_span_limit(c:, s:, tri:, axis:, origin:, t: interval.hi, seed:)
+		if lo.present and (not state.lo.present or lo.t<state.lo.t): state.lo=lo
+		if hi.present and (not state.hi.present or hi.t>state.hi.t): state.hi=hi
+	return state
+
+fn p3_geo_extend(c: P3GeoCarrier, s: Slice[u32], initial: P3GeoRound, crossing: P3MeshCrossing, right: bool) -> P3GeoRound:
+	if not crossing.live or not p3_mesh_has_point(crossing): return initial
+	var prior=initial.lo
+	var t: f32=0.0
+	var p=c.seg.a
+	if right:
+		prior=initial.hi
+		t=1.0
+		p=c.seg.b
+	if prior.present and prior.t==t: return initial
+	let id=s[c.m.representatives.start+c.cluster]*7+6
+	let hit=p3_mesh_pair_hit(c:, q: p3_mesh_crossed_point(crossing), p:, dir: c.n, id:)
+	let gap=p3_convex_depth(w: hit, n: c.n)
+	if gap<=0.0 and initial.nearest>0.0: return initial
+	var state=initial
+	let end=P3GeoLimit(present: true, t:, hit:)
+	state.extended=true
+	if right: state.hi=end
+	else: state.lo=end
+	if gap<state.nearest:
+		state.nearest=gap
+		state.selected=c.n
+		state.found=true
+		state.hit=hit
+	return state
+
+fn p3_geo_finish(c: P3GeoCarrier, state: P3GeoRound) -> P3Patch:
+	if state.lo.present and state.hi.present:
+		var a=state.lo.hit
+		var b=state.hi.hit
+		let depth=gm_min(a: p3_convex_depth(w: a, n: c.n), b: p3_convex_depth(w: b, n: c.n))
+		var extent=gm_v3_sub(a: b.a, b: a.a)
+		if state.extended: extent=gm_v3_sub(a: b.b, b: a.b)
+		if gm_v3_length_squared(extent)>1.0e-10 and state.nearest>=depth-1.0e-5:
+			a.j=0x40000000
+			b.j=0x40000001
+			var span=p3_convex_empty(c.n)
+			span.p0=a
+			span.p1=b
+			span.count=2
+			return p3_convex_order(span)
+	if not state.found: return p3_convex_empty(state.selected)
+	let hit=state.hit
+	return p3_convex_single(n: state.selected, a: hit.a, b: hit.b, i: hit.i, j: hit.j)

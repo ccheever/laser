@@ -6,3 +6,5 @@ vendor/base/radix.lsrk
 vendor/base/ascii.lsrk
 http.lsrk
 transport.lsrk
+deadlines.lsrk
+local_calls.lsrk

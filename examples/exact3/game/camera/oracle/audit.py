@@ -13,7 +13,7 @@ known={key(r) for r in read(Path('mutation-survivors.tsv')) if r['reason'].strip
 results=[]
 for src in sorted(Path('.').glob('*.lsrk')):
     rows=read(Path(sys.argv[1])/(src.name+'.tsv'))
-    assert len(rows)==(0 if src.name=='types.lsrk' else 8),src
+    assert len(rows)==(0 if src.name=='types.lsrk' else 16),src
     lines=src.read_text().splitlines()
     for row in rows:
         assert row['file']==src.name and lines[int(row['line'])-1].strip()==row['source'],row

@@ -68,10 +68,17 @@ loop {
             let mut table=Table::new(PageIo{parts:self,files,out:Some(&mut out)});
             table.moving=pages.then_some(victim);
             let root=table.rewrite(Some(self.list[at].root),&remove,&insert)?.expect("a cleaned table lists its parts");
-            let mut parts=held.to_vec();
-            for part in &mut parts {
-                let id=k::sw_job_lookup(&state,pins.as_flattened(),part.file,part.offset).unwrap();
-                if id!=u32::MAX { *part=copies[id as usize].clone(); }
+            let mut parts=Vec::with_capacity(held.len());
+            let mut places=[[0;2];32];
+            let mut handles=[0;32];
+            for group in held.chunks(places.len()){
+                for (slot,part) in places.iter_mut().zip(group){*slot=[u64::from(part.file),part.offset];}
+                let loans=&mut handles[..group.len()];
+                assert!(k::sw_clean_places(&state,pins.as_flattened(),places[..group.len()].as_flattened(),loans).unwrap());
+                parts.extend(group.iter().zip(loans.iter()).map(|(p,&id)|match id{
+                    u32::MAX=>p.clone(),
+                    _=>copies[id as usize].clone(),
+                }));
             }
             let run=self.run_of(files,root,parts)?;
             run.adjacent.set(self.list[at].adjacent.get());

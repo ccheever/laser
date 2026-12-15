@@ -11,6 +11,8 @@ include!(concat!(env!("LOC_ORACLE"), "/audit.rs"));
 
 include!(concat!(env!("LOC_ORACLE"), "/round2.rs"));
 
+include!(concat!(env!("LOC_ORACLE"), "/round3.rs"));
+
 struct Vectors {
     file: BufWriter<File>,
     n: usize,
@@ -148,6 +150,8 @@ fn main() {
     refusal_edges(&mut v);
     sweep_edges(&mut v);
     std::fs::write(std::path::Path::new(env!("S")).join("round2-count"), v.n.to_string()).unwrap();
+    round3(&mut v);
+    std::fs::write(std::path::Path::new(env!("S")).join("round3-count"), v.n.to_string()).unwrap();
     loan_probes();
     browsers(&mut v);
     browser_edges(&mut v);

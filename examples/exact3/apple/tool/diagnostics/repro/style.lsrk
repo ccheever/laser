@@ -1,0 +1,4 @@
+// Minimal name-resolution probe. The shared graph needs the selection
+// provider for the plain text versus container style comparison.
+pub fn test_at_style_provider() -> bool:
+	return at_selection_style_refusals(0)==0

@@ -3,12 +3,18 @@ set -euo pipefail
 export E="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
-export CARGO_TARGET_DIR="$(realpath "$CARGO_TARGET_DIR")" LASER_CACHE_DIR="$(realpath "$LASER_CACHE_DIR")"
-export PYTHONDONTWRITEBYTECODE=1
-if [[ -x "$HOME/.bun-1.4.5/bin/bun" ]]; then export PATH="$HOME/.bun-1.4.5/bin:$PATH"; fi
+export CARGO_TARGET_DIR="$(cd "$CARGO_TARGET_DIR" && pwd -P)" LASER_CACHE_DIR="$(cd "$LASER_CACHE_DIR" && pwd -P)"
+export PYTHONDONTWRITEBYTECODE=1 CARGO_PROFILE_RELEASE_LTO=false
 export LASER="$(command -v "$LASER")"
 if [[ ${1:-check} != build && ${1:-check} != mutations ]]; then
-    export RUST_TREE="$(realpath "${RUST_TREE:?}")"
+    RUST_TREE="$(cd "${RUST_TREE:?}" && pwd -P)"
+    export RUST_TREE
+    # Prefer the tool on PATH. Also support a versioned BUN_INSTALL.
+    pin=$(node -p "require(process.argv[1]).packageManager.split('@')[1]" "$RUST_TREE/package.json")
+    install="${BUN_INSTALL:-$HOME/.bun}-$pin"
+    if [[ $(bun --version 2>/dev/null || true) != "$pin" && -x "$install/bin/bun" ]]; then
+        export PATH="$install/bin:$PATH"
+    fi
 fi
 export TMPDIR="$(mktemp -d "$CARGO_TARGET_DIR/events.XXXXXXXX")"
 echo "events scratch $TMPDIR"
@@ -27,13 +33,8 @@ done
 export EVENTS_ABI="$TMPDIR/abi/events.rs"
 cd "$RUST_TREE/game"
 cargo build --offline --locked --release -p exact-game-core --message-format=json >"$TMPDIR/cargo.jsonl"
-mapfile -t libs < <(python3 -c 'import json,sys,os
-for d in sorted({os.path.dirname(f) for j in map(json.loads,sys.stdin) for f in j.get("filenames",[])}):
-    print("-Ldependency="+d)' <"$TMPDIR/cargo.jsonl")
 compile_oracle() {
-    rustc --edition 2021 -O -C overflow-checks=yes -C codegen-units=1 \
-        --extern exact_game_core="$CARGO_TARGET_DIR/release/libexact_game_core.rlib" \
-        "${libs[@]}" "$@"
+    python3 "$E/oracle/compile.py" "$TMPDIR/cargo.jsonl" "$@"
 }
 if [[ ${1:-check} == bench ]]; then
     compile_oracle -Lnative="$TMPDIR" -lstatic=events "$E/oracle/bench.rs" -o "$TMPDIR/bench"
@@ -49,10 +50,14 @@ sed 's@^//!@//@' core/tests/development_delivery.rs >"$TMPDIR/delivery.rs"
 cp core/tests/input_tags.rs "$TMPDIR/tags.rs"
 cp core/src/input/contacts.rs "$TMPDIR/contacts.rs"
 compile_oracle --test --cfg exact_game_two_contacts "$TMPDIR/topics.rs" -o "$TMPDIR/topics"
+python3 "$E/oracle/grammar.py"
+cp "$E/oracle/generated.rs" "$TMPDIR/"
+compile_oracle --cfg exact_game_two_contacts -Lnative="$TMPDIR" -lstatic=events "$TMPDIR/generated.rs" -o "$TMPDIR/generated"
 cd "$TMPDIR"
+./generated | tee generated.log
 ./topics --include-ignored --nocapture --test-threads=1 >topics.log
 bash "$E/oracle/harvest.sh"
-bash "$E/oracle/queries.sh" "$TMPDIR/harvest-target"
+bash "$E/oracle/queries.sh"
 ( cd "$RUST_TREE/game"; compile_oracle -Lnative="$TMPDIR" -lstatic=events "$E/oracle/trace.rs" -o "$TMPDIR/trace" )
 ./trace | tee native.log
 node "$E/oracle/wasm.mjs" | tee wasm.log

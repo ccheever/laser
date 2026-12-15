@@ -71,10 +71,10 @@ binding or comparison to request and what to publish. The adapter can
 allocate and eagerly materialize an iterator even where Rust streams it.
 Only the two group files are replaced in these runs.
 
-There are 534 production K lines in this directory. Excluded scaffolding
-comprises 72 lines of check.sh, 1,699 lines of test and oracle code
-(tests.lsrk and the source files directly under oracle), and 942 lines
-under oracle/adapter. Counts exclude data, generated source and bindings.
+There are 534 production K lines in this directory (`wc -l` of
+binds.lsrk, spans.lsrk and walk.lsrk). Excluded scaffolding: 74 lines of check.sh, 1,976 lines of test and oracle code
+(tests.lsrk and every file directly under oracle except the .txt and
+.tsv data), and 942 lines under oracle/adapter.
 
 ## Bounds and failures
 

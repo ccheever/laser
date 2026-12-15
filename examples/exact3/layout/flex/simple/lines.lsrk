@@ -1,0 +1,91 @@
+// One line followed by container metrics, an optional item and
+// per-pass scalars. Preserve signed 64-bit sums until publication.
+fn fx_i_sum(d: Slice[u32], j: u32) -> i64:
+	return as_i64(as_i32(d[j]))
+
+fn fx_i_before(axis: u32) -> u32:
+	return 3*(1-axis)
+
+fn fx_i_append(d,m,it: Slice[u32], edit q: Slice[u32]) -> void:
+	facets fuel
+	let a=m[1]
+	let extras=fx_s_margins(d: it.tail(12), a:)+fx_i_sum(d: it, j: 10+a)
+	let outer=extras+fx_i_sum(d: it, j: 38)
+	var gap=fx_i_sum(d: m, j: 20+a)
+	let used=fx_s_long(d:, i: 4)
+	if d[108]==0 and d[1]>d[0] and fx_has(mask: m[15], axis: a) and used+gap+outer>fx_i_sum(d: m, j: 13+a):
+		fx_s_empty_line(start: d[1], edit q:)
+		q[19]=1
+	else:
+		for j in 0..<19: q[j]=d[j]
+	if q[0]==q[1]: gap=0
+	q[1]=q[1]+1
+	fx_s_put(edit q:, i: 2, x: fx_s_long(d: q, i: 2)+extras+gap)
+	fx_s_put(edit q:, i: 4, x: fx_s_long(d: q, i: 4)+gap+outer)
+	let weight=fx_factor(v: f32_from_bits(it[32]))
+	if weight>0.0:
+		if it[18+a]!=FX_OPT_NONE or it[38]!=it[36]: q[8]=1
+		let total=f64_from_bits(as_u64(fx_s_long(d: q, i: 6)))+weight
+		fx_s_put(edit q:, i: 6, x: as_i64(f64_to_bits(total)))
+	if f32_from_bits(it[33])>0.0: q[9]=1
+	q[10]=q[10]+as_u32(fx_has(mask: it[26], axis: fx_i_before(a)))+as_u32(fx_has(mask: it[26], axis: a+1))
+
+fn fx_i_used(m: Slice[u32], axis: u32, sum: i64, edit q: Slice[u32]) -> void:
+	if axis>1: return
+	let border=fx_p_add(x: as_u32(fx_unit(sum)), y: m[6+axis])
+	if axis==0 and m[18]!=0:
+		if as_i32(border)>as_i32(m[17]) or ((m[12]&1)!=0 and as_i32(border)>as_i32(m[10])): return
+	q[0]=1
+	q[1]=m[13+axis]
+	if not fx_has(mask: m[15], axis:): q[1]=fx_p_sub(x: fx_i_clamp(m:, axis:, value: border), y: m[6+axis])
+
+fn fx_i_distribute(d: Slice[u32], edit q: Slice[u32]) -> void:
+	let capacity=fx_i_sum(d:, j: 108)-fx_s_long(d:, i: 2)
+	let free=capacity-(fx_s_long(d:, i: 4)-fx_s_long(d:, i: 2))
+	let total=f64_from_bits(as_u64(fx_s_long(d:, i: 6)))
+	if free>0 and total>0.0:
+		if d[8]==0 and total>=1.0:
+			q[0]=1
+			fx_s_put(edit q:, i: 1, x: free)
+			return
+		q[0]=2
+	else if free<0 and d[9]!=0: q[0]=3
+	if q[0]!=0: fx_s_put(edit q:, i: 1, x: capacity)
+
+fn fx_i_next(it: Slice[u32], remaining: i64, edit q: Slice[u32]) -> void:
+	let share=fx_share(remaining:, weight: fx_factor(v: f32_from_bits(it[32])), through: f64_from_bits(as_u64(fx_s_long(d: it, i: 34))))
+	q[0]=as_u32(fx_clamp(raw: fx_i_sum(d: it, j: 36)+share, low: 0, high: LU_MAX))
+	fx_s_put(edit q:, i: 1, x: remaining-share)
+
+fn fx_i_pack(d,m: Slice[u32], cursor: i64, edit q: Slice[u32]) -> void:
+	let free=fx_i_sum(d:, j: 108)-fx_s_long(d:, i: 111)
+	let align=d[113]
+	let index=d[114]
+	let count=d[115]
+	if count==0 or index>=count: return
+	var offset=cursor
+	var cross=d[11]
+	if d[116]!=0: cross=d[108]
+	else if (align==LA_ALIGN_CONTENT_STRETCH or align==LA_ALIGN_CONTENT_NORMAL) and free>0:
+		let after=fx_share_prefix(free:, index: index+1, count:, reverse: false)
+		let before=fx_share_prefix(free:, index:, count:, reverse: false)
+		cross=fx_p_add(x: cross, y: as_u32(fx_unit(after-before)))
+	else: offset=offset+fx_before(pack: fx_lines(keyword: align, reverse: false), index:, count:, free:)
+	q[0]=cross
+	fx_s_put(edit q:, i: 1, x: offset)
+	fx_s_put(edit q:, i: 3, x: cursor+as_i64(as_i32(cross))+fx_i_sum(d: m, j: 21-m[1]))
+
+@export_abi
+fn fx_i_line(d: Slice[u32], edit q: Slice[u32]) -> void:
+	facets no_gc, fuel
+	requires d.len>=117 and q.len>=20
+	for j in 0..<20: q[j]=0
+	let m=d.tail(20)
+	if m[1]>1: return
+	let it=d.tail(48)
+	let sum=fx_s_long(d:, i: 109)
+	if d[19]==10: fx_i_append(d:, m:, it:, edit q:)
+	else if d[19]==11: fx_i_used(m:, axis: d[108], sum:, edit q:)
+	else if d[19]==12: fx_i_distribute(d:, edit q:)
+	else if d[19]==13: fx_i_next(it:, remaining: sum, edit q:)
+	else if d[19]==14: fx_i_pack(d:, m:, cursor: sum, edit q:)

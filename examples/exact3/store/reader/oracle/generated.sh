@@ -1,0 +1,18 @@
+# Rust and K read the same seeded native images in one process (oracle/generated.rs).
+# GEN_IMAGES sets the count; the cases kept for the K replay go to generated/images.bin.
+set -euo pipefail
+here=$PWD
+source oracle/workspace.sh generated
+mkdir -p kchecks/src
+cp "$S/full/full.rs" kchecks/src/lib.rs
+printf '[package]\nname="kchecks"\nversion="0.1.0"\nedition="2021"\n' >kchecks/Cargo.toml
+printf 'fn main(){println!("cargo:rerun-if-changed=%s/libfull.a");println!("cargo:rustc-link-search=native=%s");println!("cargo:rustc-link-lib=static=full");}\n' "$S" "$S" >kchecks/build.rs
+awk '{print} /^\[dependencies\]/ {print "kchecks={path=\"../kchecks\"}"}' reader/Cargo.toml >reader/Cargo.toml.new
+mv reader/Cargo.toml.new reader/Cargo.toml
+cp "$here/oracle/adapter/read.rs" reader/src/adapter.rs
+cp "$here/oracle/harvest.rs" reader/src/kcheck.rs
+cat "$here/oracle/generated.rs" >>reader/src/native_chain_tests.rs
+printf '\n#[cfg(test)]\nmod adapter;\n#[cfg(test)]\nmod kcheck;\n' >>reader/src/lib.rs
+cargo generate-lockfile --offline
+export GEN_OUT="$W/images.bin" GEN_IMAGES="${GEN_IMAGES:-200000}"
+cargo test --target-dir "$S/target-generated" --offline --locked --release -p exact-store-reader --lib generated_ -- --test-threads=2 --nocapture

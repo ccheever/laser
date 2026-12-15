@@ -52,3 +52,27 @@ fn ca_typed_status(spec: Slice[u32], top, tag, root: u32, edit h: Slice[u64]) ->
 	if d==0: return as_u32(h[1])
 	let ok=ca_valid_record(edit h:, d:, tag:, p: root)
 	return as_u32(h[1])
+
+// A Rust parts iterator can exceed u32 bytes in total. Keep the chaining
+// words and the pending block across calls. Only each part has a u32 size.
+@export_abi
+fn ca_digest_part(finalize: bool, length: u64, part: Slice[u8], edit state: Slice[u64]) -> u64:
+	if state.len!=25 or length!=as_u64(part.len): return 0x200000000
+	var v=ca_start()
+	var w: FixedArray[u32, 64]=fixed_new()
+	var n=state[0]
+	if n!=0:
+		for i in 0..<8: v[i]=as_u32(state[i+1])
+		for i in 0..<16: w[i]=as_u32(state[i+9])
+	if finalize: return as_u64(ca_finish_hash(edit v:, edit w:, n:))
+	if not ca_utf8(part): return 0x600000000
+	for j in 0..<4:
+		let ok=ca_feed(edit v:, edit w:, at: n, byte: as_u8(part.len>>(24-j*8)))
+		n=n+1
+	for j in 0..<part.len:
+		let ok=ca_feed(edit v:, edit w:, at: n, byte: part[j])
+		n=n+1
+	state[0]=n
+	for i in 0..<8: state[i+1]=as_u64(v[i])
+	for i in 0..<16: state[i+9]=as_u64(w[i])
+	return 0
