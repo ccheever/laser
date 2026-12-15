@@ -169,3 +169,18 @@ fn audit_frame_commands() -> bool:
 	if idp_finish(state: no, edit ops: ops.as_mut_slice()).commands!=0: return false
 	if idp_finish(state: r, edit ops: exact.as_mut_slice()).status!=2: return false
 	return idp_finish(state: s, edit ops: ops.as_mut_slice()).commands==18
+
+fn audit_scene_wire() -> bool:
+	let c=IdpScene(width: 1, height: 1, base: 0, generation: 0, readback: 1)
+	var s=IdpFrame(next: 0, offset: 0, commands: 0, prepared: 0, status: 0)
+	var rows: FixedArray[u32, 4]=fixed_new()
+	var ids: FixedArray[u32, 1]=fixed_new()
+	var slots: FixedArray[u32, 1]=fixed_new()
+	var wire: FixedArray[u8, 32]=fixed_new()
+	ids[0]=7
+	if idp_target(ids: ids.as_slice(), rows: rows.as_slice(), keys: b"", kind: 0, a: 0, b: 0, key: b"", edit slots: slots.as_mut_slice())!=0: return false
+	if idp_scene_wire(c:, s:, ops: b"", shader: b"", payload: b"", rows: rows.as_slice(), edit dst: wire.as_mut_slice())!=32: return false
+	if idp_scene_wire(c:, s:, ops: b"", shader: b"x", payload: b"", rows: rows.as_slice(), edit dst: wire.as_mut_slice())!=0: return false
+	if idp_scene_wire(c:, s:, ops: b"", shader: b"", payload: b"x", rows: rows.as_slice(), edit dst: wire.as_mut_slice())!=0: return false
+	s.status=2
+	return idp_scene_wire(c:, s:, ops: b"", shader: b"", payload: b"", rows: rows.as_slice(), edit dst: wire.as_mut_slice())==0
