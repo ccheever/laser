@@ -1,6 +1,6 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "laser": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "sources": [
@@ -37,8 +37,51 @@
     "scene/canonical_bytes.lsrk",
     "scene/canonical.lsrk"
   ],
-  "joined_sha256": "c7312be22a381541a1d2be71f05eaac200283d8935d0c2bd485b4a4423304954",
+  "joined_sha256": "e2922514a56f0c96315652cca7e01544b73c295faa7548df21409db5c73a2336",
   "complete": true,
+  "base": {
+    "latest": "006",
+    "matches": {
+      "lengths/vendor/base/005/libm/cube.lsrk": [
+        "005",
+        "006"
+      ],
+      "lengths/vendor/base/005/libm/fused.lsrk": [
+        "005",
+        "006"
+      ],
+      "lengths/vendor/base/005/libm/integral.lsrk": [
+        "005",
+        "006"
+      ],
+      "lengths/vendor/base/005/libm/libm-LICENSE.txt": [
+        "005",
+        "006"
+      ],
+      "lengths/vendor/base/005/libm/power.lsrk": [
+        "005",
+        "006"
+      ],
+      "lengths/vendor/base/005/libm/selection.lsrk": [
+        "005",
+        "006"
+      ],
+      "text/vendor/base/text.lsrk": [
+        "005",
+        "006"
+      ],
+      "tree/vendor/base/002/text.lsrk": [
+        "001",
+        "002"
+      ],
+      "vendor/base/table.lsrk": [
+        "003",
+        "004",
+        "005",
+        "006"
+      ]
+    }
+  },
   "rung1": {
     "commands": [
       "laser verify scene.lsrk --target={native64,wasm32} --lean --json",
@@ -46,14 +89,14 @@
       "laser build scene.lsrk --target=wasm32 --release --lean -o scene.wasm --json"
     ],
     "native64": {
-      "approved": 2182,
-      "total": 4100,
-      "residual": 1918
+      "approved": 2387,
+      "total": 4512,
+      "residual": 2125
     },
     "wasm32": {
-      "approved": 2182,
-      "total": 4100,
-      "residual": 1918
+      "approved": 2387,
+      "total": 4512,
+      "residual": 2125
     }
   },
   "scope": {
@@ -96,9 +139,9 @@
       "la_fresh_walk": "caller failed",
       "la_interim_installed": "caller failed",
       "la_interim_job_cancel": "caller failed",
-      "la_interim_job_drop": "missing dispatch",
-      "la_interim_job_job_cancel": "missing dispatch",
-      "la_interim_job_job_deliver_shaping": "missing dispatch",
+      "la_interim_job_drop": "caller failed",
+      "la_interim_job_job_cancel": "caller failed",
+      "la_interim_job_job_deliver_shaping": "caller failed",
       "la_interim_job_job_step": "caller failed",
       "la_interim_job_new": "caller failed",
       "la_interim_job_step": "caller failed",
@@ -108,23 +151,101 @@
       "la_layout_job_published_child": "caller failed",
       "la_layout_receipt_to_bytes": "output changed",
       "la_line_record_encode_into": "output changed",
-      "la_scene_directory_blocks": "missing dispatch",
+      "la_scene_directory_blocks": "caller failed",
       "la_scene_geometry": "caller failed",
       "la_scene_job/0": "caller failed",
       "la_scene_job/1": "caller failed",
       "la_scene_job/2": "caller failed",
-      "la_scene_job/3": "missing dispatch",
+      "la_scene_job/3": "output changed",
       "la_scene_live": "caller failed",
       "la_scene_page_words": "caller failed",
       "la_scene_patch_table": "caller failed",
       "la_scene_poll": "caller failed",
-      "la_scene_retire": "missing dispatch",
+      "la_scene_retire": "output changed",
       "la_scene_root": "caller failed"
+    },
+    "comparisons": {
+      "dag4": {
+        "ops": 85,
+        "bytes": 8671,
+        "budgets": [
+          "1 0"
+        ],
+        "sha256": "0be2c07edf194f517dc56d3c9417df2413b606aec265da5b759c0c6874446b59"
+      },
+      "dag2": {
+        "ops": 2047,
+        "bytes": 208795,
+        "budgets": [
+          "8 56"
+        ],
+        "sha256": "8b609123aba8cc3d36bc8b5d43de77c658d47a361c4bb5eebe51ab5d9659d7ad"
+      },
+      "dag7": {
+        "ops": 78,
+        "bytes": 7957,
+        "budgets": [
+          "1 0"
+        ],
+        "sha256": "ae3fd8cd1252b3e51c7e8e359d5138f2e26ef1319f45c1f5ecb5eb81379b5275"
+      },
+      "dag16": {
+        "ops": 90,
+        "bytes": 1276,
+        "budgets": [
+          "1 0"
+        ],
+        "sha256": "de19ef6e9a0e6b31e2c2c4ed76816a9c3274553f76c91cdf42510d6486647c5a"
+      },
+      "chunked": {
+        "ops": 2047,
+        "bytes": 208795,
+        "budgets": [
+          "1 0",
+          "1 0",
+          "1 0",
+          "1 0",
+          "1 0",
+          "1 0",
+          "1 0",
+          "1 0",
+          "1 0",
+          "1 0",
+          "1 0",
+          "1 0",
+          "1 0",
+          "1 0",
+          "1 0",
+          "1 0",
+          "1 0",
+          "1 0",
+          "1 0",
+          "1 0",
+          "1 0",
+          "1 0",
+          "1 0"
+        ],
+        "sha256": "8b609123aba8cc3d36bc8b5d43de77c658d47a361c4bb5eebe51ab5d9659d7ad"
+      },
+      "unwind": {
+        "state": "Some(\"called `Option::unwrap()` on a `None` value\") Some(FragmentId(9)) 1 None Some(SceneRecord { geometry: Geometry { size: LayoutSize { width: LayoutUnit(0), height: LayoutUnit(0) }, overflow: LayoutRect { x: LayoutUnit(0), y: LayoutUnit(0), width: LayoutUnit(0), height: LayoutUnit(0) }, scroll: None, padding: LayoutSides { top: LayoutUnit(0), right: LayoutUnit(0), bottom: LayoutUnit(0), left: LayoutUnit(0) }, border: LayoutSides { top: LayoutUnit(0), right: LayoutUnit(0), bottom: LayoutUnit(0), left: LayoutUnit(0) }, lines: None, baselines: Baselines { first: None, last: None } }, placement: Placement { parent: None, offset: LayoutPoint { x: LayoutUnit(0), y: LayoutUnit(0) }, ordinal: 77 } })"
+      },
+      "random": {
+        "rounds": 2000,
+        "sha256": "0e156816059b7a6eacb623c38572f00666f31ebb457f858586fb03254f0fc872",
+        "cold_ops": 1301973,
+        "warm_receipts": 2000,
+        "applied_ok": 1903,
+        "applied_panics": 97,
+        "diff_panics": 0,
+        "canonical_panics": 0,
+        "fresh_equal": 1270
+      }
     }
   },
   "rung2": {
     "commands": [
-      "cargo build --offline --locked --release -p exact-layout --message-format=json",
+      "CARGO_PROFILE_RELEASE_LTO=false cargo build --release --offline --locked -p exact-layout --message-format=json",
       "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 --extern exact_layout=<rlib> observe.rs -o observe",
       "./observe",
       "node oracle/wasm.mjs scene.wasm wasm-input.json",
@@ -142,21 +263,78 @@
     "roots": 5,
     "wasm32": 188,
     "vector_tests": 195,
-    "private_tests": 27,
+    "private_tests": 35,
     "test": {
       "ok": true,
-      "passed": 222,
+      "passed": 230,
       "failed": 0,
+      "pilot_fuel": 5000000,
+      "fuel_exhausted": 0,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 246314.649
+      "failures": [],
+      "elapsed_ms": 97311.9
     },
     "mutations": {
-      "rejected": 66,
+      "rejected": 75,
       "seeds": [
+        [
+          "odd_chunk",
+          "scene_advance",
+          "idx%32==0",
+          "idx%64==0"
+        ],
+        [
+          "walk_range",
+          "fresh_walk",
+          "if start>edges.len or n>(edges.len-start)/3",
+          "if false"
+        ],
+        [
+          "exact_write",
+          "scene_put",
+          "if w.pos>as_u64(dst.len)",
+          "if w.pos>=as_u64(dst.len)"
+        ],
+        [
+          "plan_suffix",
+          "interim_next",
+          "as_u64(index)<state[10]",
+          "at+5<plan.len"
+        ],
+        [
+          "reuse_key",
+          "interim_reuse",
+          "0..<candidate.len",
+          "1..<candidate.len"
+        ],
+        [
+          "unwind_prefix",
+          "apply_receipt",
+          "state[3]=as_u64(live)",
+          "state[3]=as_u64(count)"
+        ],
+        [
+          "reloan",
+          "scene_poll",
+          "s[24]=la_graph_bit(j.direct)",
+          "s[24]=0"
+        ],
+        [
+          "reloan",
+          "scene_job",
+          "if s.len>=25",
+          "if s.len>25"
+        ],
+        [
+          "skip_end",
+          "receipt_diff_job_step",
+          "if i%32==0 and edges[pa+2]!=0 and edges[pa+2]==edges[pb+2]",
+          "if false"
+        ],
         [
           "root_0",
           "constraint_space_root",
@@ -322,8 +500,8 @@
         [
           115,
           "receipt_diff_job_step",
-          "0..<256",
-          "0..<257"
+          "first..<256",
+          "first..<257"
         ],
         [
           "apply",
@@ -555,7 +733,7 @@
         ]
       ]
     },
-    "mutations_rejected": 66
+    "mutations_rejected": 75
   },
   "rung3": {
     "commands": [

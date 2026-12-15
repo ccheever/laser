@@ -89,6 +89,30 @@ def audit(out):
     return exercise(tmp, labels)
 
 
+def generated(tmp):
+    """Seeded arenas: trees, DAGs, shared chunks. Stock and K print the same lines."""
+    rounds = os.environ.get("SCENE_ROUNDS", "2000")
+    env = dict(os.environ, SCENE_SKIP="", SCENE_ROUNDS=rounds)
+    stock, adapted = [subprocess.run([tmp / kind, "random"], cwd=tmp, capture_output=True, text=True,
+                      timeout=3600, env=env) for kind in ("stock", "adapted")]
+    assert stock.returncode == adapted.returncode == 0, (stock.stderr[-2000:], adapted.stderr[-2000:])
+    a, b = stock.stdout.splitlines(), adapted.stdout.splitlines()
+    assert len(a) == int(rounds), (len(a), rounds)
+    for x, y in zip(a, b):
+        assert x == y, f"first difference\nstock   {x}\nadapted {y}"
+    assert len(a) == len(b)
+    for entry in ("la_scene_poll", "la_canonicalize_fragment_tree", "la_absolute_boxes",
+                  "la_fresh_walk", "la_apply_receipt", "la_layout_receipt_to_bytes"):
+        assert f"HIT {entry}\n" in adapted.stderr, entry
+    text = stock.stdout
+    return dict(rounds=len(a), sha256=hashlib.sha256(text.encode()).hexdigest(),
+                cold_ops=sum(int(re.search(r"cold\[ops=(\d+)", l)[1]) for l in a if "cold[ops=" in l),
+                warm_receipts=text.count("warm[ops="), applied_ok=text.count("apply=Ok(Ok(()))"),
+                applied_panics=text.count("apply=Err("), diff_panics=text.count("[PANIC"),
+                canonical_panics=text.count("canon=PANIC"), fresh_equal=sum(
+                    l.split(" scene=")[1].split()[0] == l.split(" fresh=")[1] for l in a if " fresh=" in l))
+
+
 def exercise(tmp, labels):
     def invoke(kind, mode, skip=""):
         return subprocess.run([tmp / kind, mode], env=dict(os.environ, SCENE_SKIP=skip),
@@ -144,6 +168,7 @@ def exercise(tmp, labels):
             data = data[header.end():]
             comparisons[mode] = dict(ops=int(header[1]), bytes=len(data),
                 budgets=header[0].decode().splitlines()[:-1], sha256=hashlib.sha256(data).hexdigest())
+    comparisons["random"] = generated(tmp)
     reasons = Counter()
     skipped = {}
     for label in sorted(labels):

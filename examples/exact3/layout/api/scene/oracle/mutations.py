@@ -16,6 +16,8 @@ SEEDS=[
     ("reuse_key","interim_reuse","0..<candidate.len","1..<candidate.len"),
     ("unwind_prefix","apply_receipt","state[3]=as_u64(live)","state[3]=as_u64(count)"),
     ("reloan","scene_poll","s[24]=la_graph_bit(j.direct)","s[24]=0"),
+    ("reloan","scene_job","if s.len>=25","if s.len>25"),
+    ("skip_end","receipt_diff_job_step","if i%32==0 and edges[pa+2]!=0 and edges[pa+2]==edges[pb+2]", "if false"),
     ("root_0","constraint_space_root","a.tag==LA_AVAILABLE_DEFINITE","a.tag!=LA_AVAILABLE_DEFINITE"),
     (198,"interim_job_new","live!=node","live==node"),
     (198,"interim_job_new","expected[i]!=space[i]","false"),

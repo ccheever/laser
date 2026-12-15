@@ -59,6 +59,10 @@ pub fn run() {
     if mode == "unwind" {
         return unwind_edits();
     }
+    if mode == "random" {
+        let rounds = std::env::var("SCENE_ROUNDS").map_or(2000, |v| v.parse().unwrap());
+        return random(rounds);
+    }
     std::panic::set_hook(Box::new(|info| {
         let p = info.payload();
         let msg = p
@@ -386,4 +390,190 @@ fn unwind_edits() {
         scene.records.get(&a),
         scene.records.get(&b)
     );
+}
+
+// Seeded differential over generated arenas: trees, DAGs reached through
+// many paths, shared 32-child chunks with sparse replacements, repeated
+// node keys and extreme offsets. Every result and every panic is printed.
+struct Rng(u64);
+impl Rng {
+    fn next(&mut self) -> u64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        self.0
+    }
+    fn below(&mut self, n: u64) -> u64 {
+        self.next() % n
+    }
+}
+
+fn fnv(bytes: &[u8]) -> u64 {
+    bytes.iter().fold(0xcbf29ce484222325, |h, &b| (h ^ u64::from(b)).wrapping_mul(0x100000001b3))
+}
+
+struct Gen<'a> {
+    a: &'a FragmentArena,
+    rng: Rng,
+    made: Vec<FragmentId>,
+    nodes: u32,
+}
+
+impl Gen<'_> {
+    fn unit(&mut self) -> i32 {
+        match self.rng.below(8) {
+            0 => i32::MAX,
+            1 => i32::MIN,
+            2 => -(self.rng.below(5) as i32),
+            _ => self.rng.below(5) as i32,
+        }
+    }
+    fn fragment(&mut self, children: ChildList) -> FragmentId {
+        // A small key space makes repeated node keys and equal geometry common.
+        let index = if self.nodes > 0 && self.rng.below(6) == 0 { 1 + self.rng.below(u64::from(self.nodes)) as u32 } else {
+            self.nodes += 1;
+            self.nodes
+        };
+        let width = self.unit();
+        let id = self.a.insert(Fragment {
+            node: node(index),
+            index: self.rng.below(3) as u32,
+            size: LayoutSize { width: LayoutUnit::from_raw(width), ..Default::default() },
+            children,
+            ..Default::default()
+        });
+        self.made.push(id);
+        id
+    }
+    fn child(&mut self, fragment: FragmentId) -> PlacedChild {
+        PlacedChild { fragment, offset: LayoutPoint { x: LayoutUnit::from_raw(self.unit()), y: LayoutUnit::from_raw(self.unit()) } }
+    }
+    fn tree(&mut self, depth: u32) -> FragmentId {
+        if !self.made.is_empty() && self.rng.below(5) == 0 {
+            // Reuse: a DAG when the fragment is already reachable.
+            return self.made[self.rng.below(self.made.len() as u64) as usize];
+        }
+        if depth == 0 || self.rng.below(3) == 0 {
+            return self.fragment(ChildList::default());
+        }
+        let width = match self.rng.below(10) {
+            0 => 33 + self.rng.below(110),
+            1 => 0,
+            _ => 1 + self.rng.below(5),
+        };
+        let mut list = Vec::new();
+        for _ in 0..width {
+            let id = if width > 8 && self.rng.below(2) == 0 { self.fragment(ChildList::default()) } else { self.tree(depth - 1) };
+            list.push(self.child(id));
+        }
+        self.fragment(list.into())
+    }
+    // A new version of `old`: shares chunks of its child list, edits a few entries.
+    fn revise(&mut self, old: FragmentId, depth: u32) -> FragmentId {
+        let f = self.a.get(old);
+        let mut list = f.children.clone();
+        let len = list.len();
+        for _ in 0..self.rng.below(4) {
+            if len == 0 {
+                break;
+            }
+            let idx = self.rng.below(len as u64) as usize;
+            let mut c = *list.get(idx).unwrap();
+            match self.rng.below(4) {
+                0 => c.offset.y = LayoutUnit::from_raw(self.unit()),
+                1 if depth > 0 => c.fragment = self.revise(c.fragment, depth - 1),
+                2 => c.fragment = self.tree(1),
+                _ => c = *list.get(self.rng.below(len as u64) as usize).unwrap(),
+            }
+            list.replace(self.a, idx, c);
+        }
+        if self.rng.below(4) == 0 {
+            let id = self.tree(1);
+            // Appending to a shared chunk is not allowed; rebuild unshared.
+            let mut v: Vec<PlacedChild> = list.iter().copied().collect();
+            v.push(self.child(id));
+            list = v.into();
+        }
+        let mut copy = (*f).clone();
+        copy.children = list;
+        if self.rng.below(3) == 0 {
+            copy.size.width = LayoutUnit::from_raw(self.unit());
+        }
+        let id = self.a.insert(copy);
+        self.made.push(id);
+        id
+    }
+}
+
+fn caught<R>(f: impl FnOnce() -> R) -> Result<R, String> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)).map_err(|p| {
+        p.downcast_ref::<String>().cloned().or_else(|| p.downcast_ref::<&str>().map(|s| s.to_string())).unwrap_or_default()
+    })
+}
+
+fn sorted(scene: &SceneModel) -> u64 {
+    let mut v: Vec<_> = scene.records.iter().collect();
+    v.sort_by_key(|r| *r.0);
+    fnv(format!("{:?} {v:?}", scene.root).as_bytes())
+}
+
+fn run_diff(rng: &mut Rng, a: &FragmentArena, base: Option<FragmentId>, root: FragmentId) -> (String, Option<LayoutReceipt>) {
+    let mut trace = String::new();
+    let result = caught(|| {
+        let mut job = ReceiptDiffJob::new(a, base, root);
+        assert!(job.step(&mut Budget::new(0)).is_none());
+        for _ in 0..100_000 {
+            let credits = [1, 1, 2, 7, 63, 64, 65, 1000][rng.below(8) as usize];
+            let mut b = Budget::new(credits);
+            let receipt = job.step(&mut b);
+            trace.push_str(&format!("{},", b.spent));
+            if let Some(r) = receipt {
+                return r;
+            }
+        }
+        panic!("diff did not finish")
+    });
+    match result {
+        Ok(r) => (format!("ops={} bytes={:016x} trace={:016x}", r.ops.len(), fnv(&r.to_bytes()), fnv(trace.as_bytes())), Some(r)),
+        Err(m) => (format!("PANIC {m}"), None),
+    }
+}
+
+pub fn random(rounds: u64) {
+    use std::io::Write;
+    // Panics inside caught() are results. Report the location on stderr only.
+    std::panic::set_hook(Box::new(|info| eprintln!("caught {info}")));
+    let mut out = std::io::stdout().lock();
+    for round in 0..rounds {
+        let a = FragmentArena::default();
+        let mut g = Gen { a: &a, rng: Rng(0x9e3779b97f4a7c15 ^ (round + 1).wrapping_mul(0x2545f4914f6cdd1d)), made: vec![], nodes: 0 };
+        let old = g.tree(4);
+        let new = if g.rng.below(5) == 0 { g.tree(4) } else { g.revise(old, 3) };
+        let mut rng = Rng(g.rng.next() | 1);
+        let mut line = format!("{round} n={}", a.fragment_count());
+        let canonical = caught(|| canonicalize_fragment_tree(&a, new).to_bytes());
+        line += &match canonical {
+            Ok(b) => format!(" canon={}:{:016x}", b.len(), fnv(&b)),
+            Err(m) => format!(" canon=PANIC {m}"),
+        };
+        let origin = [LayoutPos::from_raw([i64::MAX - 3, i64::MIN + 3, 7][rng.below(3) as usize]); 2];
+        line += &match caught(|| {
+            let mut v: Vec<_> = absolute_boxes(&a, new, origin).into_iter().collect();
+            v.sort_by_key(|r| r.0);
+            fnv(format!("{v:?}").as_bytes())
+        }) {
+            Ok(h) => format!(" abs={h:016x}"),
+            Err(m) => format!(" abs=PANIC {m}"),
+        };
+        let (cold, _) = run_diff(&mut rng, &a, None, new);
+        let (warm, receipt) = run_diff(&mut rng, &a, Some(old), new);
+        line += &format!(" cold[{cold}] warm[{warm}]");
+        if let Some(r) = receipt {
+            let mut scene = fresh_walk(&a, old);
+            let applied = caught(|| apply_receipt(&mut scene, &r));
+            let fresh = sorted(&fresh_walk(&a, new));
+            line += &format!(" apply={:?} scene={:016x} fresh={fresh:016x}", applied, sorted(&scene));
+        }
+        writeln!(out, "{line}").unwrap();
+    }
 }

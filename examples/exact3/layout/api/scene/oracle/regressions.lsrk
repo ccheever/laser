@@ -122,13 +122,17 @@ pub fn test_la_scene_reloan() -> bool:
 	rows[0]=7
 	rows[26]=8
 	rows[30]=4
+	state[22]=1
+	state[23]=2
+	state[24]=3
 	let _=la_scene_job(edit s: state.as_mut_slice(), cmd: 0, base: LA_SCENE_NONE, root: 1)
+	if state[22]!=0 or state[23]!=0 or state[24]!=0: return false
 	state[12]=64
-	if la_scene_poll(edit s: state.as_mut_slice(), rows: rows.as_slice(), edges: edges.as_slice(), patches: edges.as_slice().take(0), edit stack: stack.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit pending: pending.as_mut_slice(), edit heap: heap.as_mut_slice(), edit ops: small.as_mut_slice(), edit consumed: consumed.as_mut_slice()): return false
+	if la_scene_poll(edit s: state.as_mut_slice(), rows: rows.as_slice(), edges: edges.as_slice(), patches: edges.as_slice().take(0), edit stack: stack.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit pending: pending.as_mut_slice(), edit heap: heap.as_mut_slice(), edit ops: small.as_mut_slice(), edit consumed: consumed.as_mut_slice().take_mut(0)): return false
 	if state[22]!=4294967428 or state[23]!=3 or state[24]!=1 or state[7]!=3 or stack[1]!=2: return false
 	for i in 0..<66:
 		large[i]=small[i]
-	if not la_scene_poll(edit s: state.as_mut_slice(), rows: rows.as_slice(), edges: edges.as_slice(), patches: edges.as_slice().take(0), edit stack: stack.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit pending: pending.as_mut_slice(), edit heap: heap.as_mut_slice(), edit ops: large.as_mut_slice(), edit consumed: consumed.as_mut_slice()): return false
+	if not la_scene_poll(edit s: state.as_mut_slice(), rows: rows.as_slice(), edges: edges.as_slice(), patches: edges.as_slice().take(0), edit stack: stack.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit pending: pending.as_mut_slice(), edit heap: heap.as_mut_slice(), edit ops: large.as_mut_slice(), edit consumed: consumed.as_mut_slice().take_mut(0)): return false
 	return state[7]==5 and state[12]==63 and state[13]==1 and state[22]==0 and state[23]==0 and state[24]==1 and large[1]==8 and large[89]==7 and large[94]==3
 
 pub fn test_la_scene_request() -> bool:
