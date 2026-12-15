@@ -41,3 +41,16 @@ The implementation is 127 K lines. The 155 K lines of replay, ten
 shell lines, 137 Python lines for setup and substitution, 28 Rust
 adapter lines, 50 shared Rust loan lines and 237 Rust lines for
 capture, boundary cases and generation are scaffolding.
+
+Run `./window/check.sh` for the capture, replacement, replay,
+directed edits and review. Use `audit` for a fresh mechanical
+sample or `bench` for the three timing arms. The mechanical
+sample refused 80 of 82 edits. Both survivors use the scalar
+loop in place of some or all repeated-word skips. The signed-zero
+case found in the initial sample now rejects a strict comparison.
+
+The [group check](evidence.json) passed 93 reference tests, 92
+replacement tests, 64 distinct cases in eight three-arm tests and
+Wasm, a million generated URLs, nine bypass faults and 16 directed
+changes. Both Rust runs skipped the history APK and the predictive
+Back JVM case. The latter is covered separately in the host report.

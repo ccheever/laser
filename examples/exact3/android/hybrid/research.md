@@ -585,3 +585,26 @@ is one live input on a small tree. The 64-byte row loan and 72-byte
 metadata loan are on the stack. The comparison excludes boot and
 does not measure an entire input turn. See
 [session measurements](session/oracle/bench.tsv).
+
+## Window
+
+A mechanical change to the maximum comparison exposed a real
+difference between the first K version and the pinned Rust binary.
+For opposite signed zeros, Rust selected the second operand on
+this host in debug and release. The revised tests send both
+orders to resize and compare the raw padding bits. The maximum
+also handles a NaN on either side. The two surviving naming edits
+use the scalar path for some or all of an already validated repeated
+byte. That optimization only runs after the 65th scheme byte.
+
+[Window measurements](window/oracle/bench.tsv) use the Rust
+function from the pin, the generated ABI and that ABI followed
+by constructing the same owned string. Median times were 78.18,
+21.95 and 57.68 ns. The final run compiled the extracted original
+function and window/oracle/native.rs together with rustc --test -O,
+linking the same release archive as the comparison. The check's
+bench mode builds that driver in the full package. Nine rotated
+batches of 200,000 calls after warmup cycle four short inputs.
+The K name buffer is 65 bytes independent of input length. A
+four-megabyte scheme is covered by replay, outside the timing set.
+The Rust call still owns the public error string and formatting.

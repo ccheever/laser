@@ -436,7 +436,7 @@ exact-android, so the hostless adapter alone cannot establish rung 3.
 
 By physical lines the Rust oracle uses 371 for harvest and 341 for
 stress and timing. The test adapter uses 169 plus 13 for its build
-script. Replay tests use 226 K lines. The parent driver uses 1,142 Python,
+script. Replay tests use 226 K lines. The parent driver uses 1,153 Python,
 95 JavaScript and 18 shell lines. These counts exclude vectors, reports,
 generated bindings and the unchanged vendor files. None earn port
 credit. The four field implementation files total 222 K lines.
