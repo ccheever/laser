@@ -75,3 +75,26 @@ frame loop passed three-arm tests but failed Lean for Wasm. The bounded
 replay now tests each request and final stop. Initial stock tiles failed
 every_test_file_is_registered with "Bun 1.4.2 is older than the pinned
 Bun 1.4.5". Selecting the existing pinned binary restored that check.
+
+## Particle, layer and record transitions
+
+[observed] The oracle takes the budget list from particle_admission.rs.
+It lifts the admission expression, display time and arrived byte writes
+from the pinned sources. Whole-owner refusal sticks even with a later
+zero debit. Compare both credits after every step. The generation key
+distinguishes a missing seed from zero. The ring probe substitutes a
+capacity value without simulating history. These are bounded transitions
+inside a producer whose host still owns its row collection and release.
+
+[observed] Use a 62-bit pixel limit before multiplying by the layer
+count then shift by two. The equivalent all-ones u64 bound divided by
+stride made Wasm require __multi3. A pixel buffer still must fit a u32
+slice. Layer sample assumes a validated placement, as the original does.
+The original parallax table stores signed layer and float pairs. The
+adapter stores their bits contiguously. This changes derived debug output
+and signed-zero equality. Restore the typed table for public parity.
+
+[observed] An early sort-fault oracle aborted at 0x7fffffff. The float
+interpretation is NaN. Catch the Rust refusal as the ordinary sort oracle
+does and check the reserved result. Reuse checks distinguish missing
+payload from 48 zero bytes. The adapter keeps full opaque payload ids.

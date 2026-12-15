@@ -79,36 +79,56 @@
       "log": "log14"
     },
     {
-      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name g2_58c9236e3c8967e7 abi/g2.rs -Lnative=. -lstatic=g2 -o $CARGO_TARGET_DIR/g2-ffi/libg2_58c9236e3c8967e7.rlib",
-      "exit": 0,
+      "command": "$LASER test seeds96.lsrk",
+      "exit": 1,
       "log": "log15"
     },
     {
-      "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/g2-ffi/libg2_58c9236e3c8967e7.rlib $crate/oracle/adapter/constants.rs -o constants",
-      "exit": 0,
+      "command": "$LASER test seeds112.lsrk",
+      "exit": 1,
       "log": "log16"
     },
     {
-      "command": "./constants",
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name g2_3fb1bcad0b6dfdab abi/g2.rs -Lnative=. -lstatic=g2 -o $CARGO_TARGET_DIR/g2-ffi/libg2_3fb1bcad0b6dfdab.rlib",
       "exit": 0,
       "log": "log17"
     },
     {
-      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-2d -p exact-game-tiles -- --test-threads=2",
+      "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/g2-ffi/libg2_3fb1bcad0b6dfdab.rlib $crate/oracle/adapter/constants.rs -o constants",
       "exit": 0,
       "log": "log18"
+    },
+    {
+      "command": "./constants",
+      "exit": 0,
+      "log": "log19"
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-2d -p exact-game-tiles -- --test-threads=2",
+      "exit": 0,
+      "log": "log20"
     }
   ],
   "rungs": {
     "1": {
-      "approved": 212,
-      "residual": 178,
-      "functions": 49
+      "approved": 243,
+      "residual": 200,
+      "functions": 63
     },
     "2": {
-      "tests": 66,
-      "wasm": 66,
+      "tests": 90,
+      "wasm": 90,
       "vectors": {
+        "defaults": 1,
+        "credit": 100,
+        "entries": 8,
+        "generation": 27,
+        "clock": 36,
+        "pixel": 8,
+        "arrived": 32,
+        "lib": 32,
+        "layerbytes": 7,
+        "layer": 64,
         "quad": 1,
         "kind": 10,
         "encode": 48,
@@ -214,7 +234,39 @@
         "end<before",
         "order^0x80000000",
         "w<=0x80000000",
-        "if not g2_positive(size): return as_u32(2)"
+        "if not g2_positive(size): return as_u32(2)",
+        "count>G2_MAX_LAYERS",
+        "w==0 or h==0: return 0",
+        "pixels*%as_u64(count)",
+        "layer>=count",
+        "words[4]=x|(y<<16)",
+        "(11+linear)",
+        "kind!=11 and kind!=12",
+        "((layer*h+y)*w+x)",
+        "settings[0]=60",
+        "settings[1]=16384",
+        "settings[2]=65536",
+        "or credit[2]==0",
+        "slots>credit[0]",
+        "entries>credit[1]",
+        "credit[0]-slots",
+        "credit[1]-entries",
+        "if a[i]!=b[i]",
+        "a[5]==0 or a[6]==b[6]",
+        "return capacity+1",
+        "return blocked",
+        "return tick-1",
+        "units: f32=256.0",
+        "phase>0x3f800000: return 255",
+        "not g2_finite(factor)",
+        "if table[i*2]==layer: return 295",
+        "return table[i*2+1]",
+        "if not ignore:",
+        "if i==6: at=40",
+        "var at=8+i*4",
+        "if not enabled: return false",
+        "rgba[i*4+3]!=255",
+        "debug and (flags"
       ]
     },
     "3": {
@@ -228,7 +280,7 @@
           "ignored": 0
         }
       },
-      "archive_sha256": "58c9236e3c8967e746a96a93343a6a82c3488231143ab4fca37683f742318043"
+      "archive_sha256": "3fb1bcad0b6dfdabf56ae21e4f5c3d62ef394f1cd913eff63795808a1cf9bdbf"
     }
   }
 }

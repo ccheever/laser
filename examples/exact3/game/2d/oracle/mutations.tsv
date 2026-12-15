@@ -56,7 +56,7 @@ layout	width=width+k	width=width-k
 layout	pen=pen+f32_from_bits(kerns	pen=pen-f32_from_bits(kerns
 layout	if x1>right	if x1<right
 digest	0xcbf29ce484222325	0xcbf29ce484222324
-shape	return 205	return 206
+shape	g2_positive(a): return 205	g2_positive(a): return 206
 shape	hx=x+y*half	hx=x+y
 shape	not g2_finite(d)	not g2_finite(c)
 shape	radius>y	radius>=y
@@ -82,3 +82,59 @@ anchor	end<before	end>before
 hudkey	order^0x80000000	order^0x80000001
 hudvalid	w<=0x80000000	w<0x80000000
 hudvalid	if not g2_positive(size): return as_u32(2)	if not g2_finite(size): return 2
+layerbytes	count>G2_MAX_LAYERS	count>=G2_MAX_LAYERS
+layerbytes	w==0 or h==0: return 0	w==0 or h==0: return 4
+layerbytes	pixels*%as_u64(count)	pixels*%as_u64(1)
+layer	layer>=count	layer>count
+layer	words[4]=x|(y<<16)	words[4]=x|(y<<15)
+layer	(11+linear)	(12+linear)
+layer	kind!=11 and kind!=12	kind!=11 and kind!=13
+layer	((layer*h+y)*w+x)	((layer*h+y)*w)
+defaults	settings[0]=60	settings[0]=61
+defaults	settings[1]=16384	settings[1]=16383
+defaults	settings[2]=65536	settings[2]=65535
+credit	or credit[2]==0	or credit[2]==2
+credit	slots>credit[0]	slots>=credit[0]
+credit	entries>credit[1]	entries>=credit[1]
+credit	credit[0]-slots	credit[0]
+credit	credit[1]-entries	credit[1]
+generation	if a[i]!=b[i]	if i>0 and a[i]!=b[i]
+generation	a[5]==0 or a[6]==b[6]	a[5]==b[5]
+entries	return capacity+1	return capacity
+entries	return blocked	return 0
+clock	return tick-1	return tick
+clock	units: f32=256.0	units: f32=255.0
+clock	phase>0x3f800000: return 255	phase>0x3f800000: return 254
+pixel	not g2_finite(factor)	factor==0
+pixel	if table[i*2]==layer: return 295	if table[i*2]==3: return 295
+pixel	return table[i*2+1]	return table[i*2]
+pixel	if not ignore:	if ignore:
+arrived	if i==6: at=40	if i==6: at=36
+arrived	var at=8+i*4	var at=4+i*4
+lib	if not enabled: return false	if not enabled: return true
+lib	rgba[i*4+3]!=255	rgba[i*4+2]!=255
+lib	debug and (flags	debug or (flags
+digit	not g2_size_valid(size:)	g2_size_valid(size:)
+digit	3+col	4+col
+digit	count-1-col	count-col
+digit	line=7.0	line=6.0
+digit	g2_float(glyph+1)	g2_float(glyph+2)
+digit	-height*half	+height*half
+digit	g2_float(col+1)	g2_float(col+2)
+syncorder	flags&8	flags&16
+syncorder	flags&1)	flags&2)
+syncorder	w=0xffffff	w=0xffff00
+syncorder	w=0xff000000	w=0xff000100
+syncorder	packed&0xffffffffffffff80	packed&0xffffffffffffffff
+reuse	bytes[i]))*%0x100000001b3	bytes[i]))*%0x100000001b5
+reuse	rewrite or old_key	false or old_key
+reuse	old_key!=key	old_key==key
+reuse	old_colour!=colour	false
+reuse	old_meta!=meta	false
+reuse	old[i]!=next[i]	old[i]!=next[i] and i!=47
+delivery	id==1: return 0x114	id==1: return 0x144
+delivery	id==0: return 217	id==0: return 218
+delivery	id==37: return 279	id==37: return 298
+delivery	dst[i*2+1]=raw[i]	dst[i*2+1]=raw[0]
+delivery	(schema>>(raw.len*4))!=0	(schema>>(raw.len*4))==0
+delivery	(schema>>((raw.len-1)*4))==0	(schema>>((raw.len-1)*4))!=0

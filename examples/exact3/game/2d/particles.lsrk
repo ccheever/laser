@@ -1,0 +1,31 @@
+// A whole owner's generations fit or none do. Once an earlier owner
+// failed, later owners cannot spend even a smaller amount.
+@export_abi
+pub fn g2_admit(edit credit: Slice[u32], slots, entries: u32) -> bool:
+	if credit.len!=3 or credit[2]==0: return false
+	if slots>credit[0] or entries>credit[1]:
+		credit[2]=0
+		return false
+	credit[0]=credit[0]-slots
+	credit[1]=credit[1]-entries
+	return true
+
+@export_abi
+pub fn g2_generation(a, b: Slice[u32]) -> bool:
+	if a.len!=7 or b.len!=7: return false
+	for i in 0..<6:
+		if a[i]!=b[i]: return false
+	return a[5]==0 or a[6]==b[6]
+
+@export_abi
+pub fn g2_entries(has_ring, capacity, blocked: u32) -> u32:
+	if has_ring!=0: return capacity+1
+	return blocked
+
+@export_abi
+pub fn g2_defaults(edit settings: Slice[u32]) -> bool:
+	if settings.len!=3: return false
+	settings[0]=60
+	settings[1]=16384
+	settings[2]=65536
+	return true

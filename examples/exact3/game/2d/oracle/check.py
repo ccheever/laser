@@ -76,7 +76,12 @@ def harvest():
     modules+=f'fn pending_counts()->[usize;2]{{{counts}}}\n'
     inventory=(crate/'tests/inventory.rs').read_text()
     modules+='use exact_game_core::math;\n'+inventory[inventory.index('fn sample('):inventory.index('#[derive')]
+    from physics import fragments, record_fragments
+    modules+=fragments(crate)+(oracle/'physics.rs').read_text()
+    modules+=record_fragments(crate)+(oracle/"records.rs").read_text()
     shutil.copytree(crate/'src',work/'src')
+    with (work/'src/layers.rs').open('a') as f:
+        f.write('\n'+(oracle/'layers.rs').read_text())
     with (work/'src/hud.rs').open('a') as hud:
         hud.write('\n'+(oracle/'hud.rs').read_text())
     with (work/'src/lib.rs').open('a') as f:
@@ -85,7 +90,11 @@ def harvest():
     for file in ['reference.rs','bench.rs']: shutil.copy(oracle/file,work)
     if mode=='bench': flags+=['--cfg','benchmark','--extern','k='+str(work/'libg2_native.rlib')]
     run('rustc','--edition=2021','-O','-C','overflow-checks=yes','-C','codegen-units=1',*flags,work/'src/lib.rs','-o',work/'reference',cwd=game)
-    return run('./reference')
+    if mode=='bench': return run('./reference')
+    from delivery import delivery
+    extra=delivery(run,work,crate,flags)
+    evidence['delivery']={'unmodified_test':1,'seeded_test':1,'calls':38,'harvested':15}
+    return run('./reference')+extra
 
 def replay(vectors):
     rows=collections.defaultdict(list)

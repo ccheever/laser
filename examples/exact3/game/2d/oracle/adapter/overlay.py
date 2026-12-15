@@ -4,6 +4,10 @@ from pathlib import Path
 here=Path(__file__).resolve().parent
 
 def patch(src,constants):
+    from . import physics
+    physics.patch(src)
+    path=src/'refusal.rs'
+    path.write_text(path.read_text().replace('raise($code, vec!', 'deliver(stringify!($name), vec!')+(here/'refusal.rs').read_text())
     bands,rest=constants.split('// quad')
     rest,metrics=rest.split('// metrics')
     (src/'metrics.rs').write_text(metrics)

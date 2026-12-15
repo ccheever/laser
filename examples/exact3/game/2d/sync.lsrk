@@ -1,0 +1,34 @@
+// Fold the byte runs in PayloadId order. The payload owner retains ids.
+@export_abi
+pub fn g2_cache_hash(previous: u64, bytes: Slice[u8]) -> u64:
+	facets fuel
+	var h=previous
+	for i in 0..<bytes.len: h=(h^as_u64(bytes[i]))*%0x100000001b3
+	return h
+
+@export_abi
+pub fn g2_reuse(rewrite: bool, old_key, key: u64, old_colour, colour, old_meta, meta: u32, old, next: Slice[u8]) -> bool:
+	if rewrite or old_key!=key or old_colour!=colour or old_meta!=meta: return false
+	if old.len!=48 or next.len!=48: return false
+	for i in 0..<48:
+		if old[i]!=next[i]: return false
+	return true
+
+@export_abi
+pub fn g2_sync_order(blend, layer, mode, word, flags: u32) -> u64:
+	var l=layer
+	var m=mode
+	var w=word
+	if (flags&8)!=0 and blend!=0:
+		l=0
+		m=1
+		w=0
+	else if (flags&1)!=0 and mode==0:
+		m=1
+		w=0
+	if (flags&32768)!=0 and m!=0:
+		if w>0xffffff and w<0x80000000: w=0xffffff
+		if w>=0x80000000 and w<0xff000000: w=0xff000000
+	let packed=g2_pack(blend:, layer: l, mode: m, word: w)
+	if packed==G2_REJECT or (flags&32768)==0: return packed
+	return packed&0xffffffffffffff80

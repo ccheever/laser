@@ -1,0 +1,135 @@
+// Delivery directory. One nibble per argument in declaration order.
+// 1 unsigned, 2 signed, 3 binary32, 4 borrowed UTF-8 handle.
+fn g2_schema(id: u32) -> u32:
+	// picture_wait
+	if id==0: return 0x0
+	// particle_rate
+	if id==1: return 0x114
+	// particle
+	if id==2: return 0x4444
+	// atlas_size
+	if id==3: return 0x1111
+	// atlas_grid
+	if id==4: return 0x1111
+	// cell
+	if id==5: return 0x11
+	// region
+	if id==6: return 0x111111
+	// alpha
+	if id==7: return 0x4
+	// circle
+	if id==8: return 0x3
+	// ring
+	if id==9: return 0x33
+	// arc
+	if id==10: return 0x3333
+	// box_corner
+	if id==11: return 0x333
+	// line
+	if id==12: return 0x333
+	// capsule
+	if id==13: return 0x333
+	// outline
+	if id==14: return 0x3
+	// number
+	if id==15: return 0x3
+	// order_y
+	if id==16: return 0x3
+	// text_length
+	if id==17: return 0x11
+	// text_size
+	if id==18: return 0x3
+	// text_gap
+	if id==19: return 0x3
+	// text_set
+	if id==20: return 0x1
+	// glyph_image
+	if id==21: return 0x1111
+	// glyph_lines
+	if id==22: return 0x1
+	// glyph_duplicate
+	if id==23: return 0x1
+	// glyph_cell
+	if id==24: return 0x11
+	// glyph_advance
+	if id==25: return 0x11
+	// glyph_offset
+	if id==26: return 0x11
+	// glyph_kerning
+	if id==27: return 0x1
+	// glyph_replacement
+	if id==28: return 0x11
+	// glyph_set_id
+	if id==29: return 0x1
+	// pixel_art_twice
+	if id==30: return 0x0
+	// parallax
+	if id==31: return 0x32
+	// parallax_twice
+	if id==32: return 0x2
+	// glyph_set_builtin
+	if id==33: return 0x0
+	// glyph_image_limit
+	if id==34: return 0x1111
+	// glyph_atlas_limit
+	if id==35: return 0x1
+	// layers
+	if id==36: return 0x1111
+	// layer
+	if id==37: return 0x1111
+	return 0
+
+fn g2_code(id: u32) -> u32:
+	if id==0: return 217
+	if id==1: return 851
+	if id==2: return 850
+	if id==3: return 200
+	if id==4: return 201
+	if id==5: return 202
+	if id==6: return 203
+	if id==7: return 204
+	if id==8: return 205
+	if id==9: return 206
+	if id==10: return 207
+	if id==11: return 208
+	if id==12: return 209
+	if id==13: return 210
+	if id==14: return 211
+	if id==15: return 212
+	if id==16: return 213
+	if id==17: return 280
+	if id==18: return 281
+	if id==19: return 282
+	if id==20: return 283
+	if id==21: return 284
+	if id==22: return 285
+	if id==23: return 286
+	if id==24: return 287
+	if id==25: return 288
+	if id==26: return 289
+	if id==27: return 290
+	if id==28: return 291
+	if id==29: return 292
+	if id==30: return 293
+	if id==31: return 294
+	if id==32: return 295
+	if id==33: return 296
+	if id==34: return 297
+	if id==35: return 298
+	if id==36: return 299
+	if id==37: return 279
+	return 0
+
+// Check the entire signature before publishing a single argument.
+@export_abi
+pub fn g2_refuse(id: u32, raw: Slice[u64], edit dst: Slice[u64]) -> u32:
+	let code=g2_code(id:)
+	let schema=g2_schema(id:)
+	if code==0 or raw.len>6 or dst.len<raw.len*2: return 0
+	if (schema>>(raw.len*4))!=0: return 0
+	if raw.len>0 and (schema>>((raw.len-1)*4))==0: return 0
+	for i in 0..<raw.len:
+		let tag=(schema>>(i*4))&15
+		dst[i*2]=as_u64(tag)
+		dst[i*2+1]=raw[i]
+	return code

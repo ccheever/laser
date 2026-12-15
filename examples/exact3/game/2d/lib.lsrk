@@ -1,0 +1,12 @@
+@export_abi
+pub fn g2_cutout(enabled: bool, rgba: Slice[u8]) -> bool:
+	facets fuel
+	if not enabled: return false
+	let count=rgba.len/4
+	for i in 0..<count:
+		if rgba[i*4+3]!=255: return true
+	return false
+
+@export_abi
+pub fn g2_fault(debug: bool, flags, bit: u32) -> bool:
+	return debug and (flags&(1<<bit))!=0
