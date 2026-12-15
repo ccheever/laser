@@ -376,3 +376,70 @@ pub fn test_gd_sz_plan_state() -> bool:
 	if gd_sz_spread_step(edit s:, tracks:, edit plans:, edit dirty:): return false
 	let refused=plans[0]
 	return not refused.dirty and refused.increase==0
+
+// E01 compares the low signed 128 bits in release. In checked mode both
+// E01 and E03 must stop before publishing the arithmetic result.
+pub fn test_gd_sz_saturated() -> bool:
+	facets no_gc, fuel
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var t=gd_sz_fixture(base: 1, bits: 1065353216)
+	t.min_tag=GD_AUTO
+	t.max_weight_hi=LU_SUM_MAX
+	t.max_weight_lo=0xffffffffffffffff
+	for i in 0..<3:
+		if not tracks.push(t): return false
+	if gd_sz_simple_mode(edit tracks:, gap: 0, definite: true, basis: 100, lower: 0, upper: LU_MAX, align: 0, checked: true)!=LU_SUM_MAX: return false
+	if gd_finalize_simple_tracks(edit tracks:, gap: 0, definite: true, basis: 100, lower: 0, upper: LU_MAX, align: 0)!=100: return false
+	for i in 0..<3:
+		let row=tracks[i]
+		if row.base!=LU_MAX or row.start!=as_i64(i)*2147483647 or row.fr_frozen!=1: return false
+	var other: Arena[GdTrack]=arena_new(0)
+	t.base=5
+	t.max_weight_hi=LU_SUM_MIN
+	t.max_weight_lo=0
+	if not other.push(t): return false
+	if not other.push(gd_sz_fixture(base: 0, bits: 1065353216)): return false
+	if gd_sz_simple_mode(edit tracks: other, gap: 0, definite: true, basis: 100, lower: 0, upper: LU_MAX, align: 0, checked: true)!=LU_SUM_MAX: return false
+	if gd_finalize_simple_tracks(edit tracks: other, gap: 0, definite: true, basis: 100, lower: 0, upper: LU_MAX, align: 0)!=100: return false
+	let first=other[0]
+	let last=other[1]
+	return first.base==5 and first.fr_frozen==1 and last.base==95 and last.start==5
+
+// E29 and E30 both clamp the negative sum to one fr.
+pub fn test_gd_sz_negative_sum() -> bool:
+	facets no_gc, fuel
+	var tracks: Arena[GdTrack]=arena_new(0)
+	for i in 0..<2:
+		if not tracks.push(gd_track_collapsed()): return false
+	for i in 0..<2:
+		var t=gd_sz_fixture(base: 0, bits: 1065353216)
+		t.min_tag=GD_AUTO
+		t.max_weight_hi=-1
+		t.max_weight_lo=0-%((2+as_u64(i))*GD_ONE_FR)
+		tracks[0]=t
+		tracks[1]=gd_sz_fixture(base: 2*as_i32(i), bits: 1065353216)
+		if gd_finalize_simple_tracks(edit tracks:, gap: 0, definite: true, basis: 10, lower: 0, upper: LU_MAX, align: 0)!=10: return false
+		let first=tracks[0]
+		let last=tracks[1]
+		if first.base!=0 or last.base!=10 or last.fr_frozen!=0: return false
+	return true
+
+pub fn test_gd_sz_cross() -> bool:
+	facets no_gc, fuel
+	let max=LuWide(hi: LU_SIGN-1, lo: 0xffffffffffffffff)
+	let min=LuWide(hi: LU_SIGN, lo: 0)
+	if gd_sz_overflow(x: 1, y: max) or gd_sz_overflow(x: 1, y: min): return false
+	if not gd_sz_overflow(x: -1, y: min) or not gd_sz_overflow(x: 2, y: max): return false
+	if gd_sz_overflow(x: -2, y: LuWide(hi: LU_SIGN/2, lo: 0)): return false
+	if not gd_sz_overflow(x: -2, y: LuWide(hi: LU_SIGN/2, lo: 1)): return false
+	let a=gd_sz_fraction(n: 2, d: lu_wide(GD_ONE_FR))
+	let b=gd_sz_fraction(n: 1, d: max)
+	let choice=gd_sz_include(a:, b:)
+	if choice.n!=1: return false
+	let w=gd_sz_cross(x: -2, y: max)
+	if w.hi!=0 or w.lo!=2: return false
+	var s=gd_axis_sizing_new(first: 0, count: 0, gap: 0, definite: false, basis: 0, lower: 0, upper: LU_MAX, min_content: false, align: 0)
+	s.checked=true
+	s.fraction=a
+	if gd_sz_include_checked(edit s:, b:): return false
+	return s.overflow
