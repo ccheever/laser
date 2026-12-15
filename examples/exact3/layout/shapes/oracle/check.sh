@@ -3,6 +3,8 @@ source "$LANE_ROOT/lane-env.sh"
 cd "$LANE_ROOT/laser/examples/exact3/layout/shapes"
 d="$LANE_ROOT/scratch"
 export TMPDIR="$d" PYTHONDONTWRITEBYTECODE=1
+python3 oracle/reference.py
+bash oracle/harvest.sh
 cat unit.lsrk geometry.lsrk model.lsrk edge.lsrk mask.lsrk spans.lsrk polygon.lsrk lib.lsrk > "$d/library.lsrk"
 cat "$d/library.lsrk" exclusions.lsrk > "$d/shapes.lsrk"
 "$LASER" test "$d/shapes.lsrk" --target=native64 --json
@@ -29,7 +31,8 @@ for mode in release forced; do
         --extern exact_layout_shapes="$r/libexact_layout_shapes.rlib" \
         --extern exact_layout_unit="$r/libexact_layout_unit.rlib" \
         -C link-arg="$abi/shapes.o" oracle/compare.rs -o "$abi/compare"
-    "$abi/compare"
+    SHAPE_CASES="$abi/replay.jsonl" "$abi/compare"
+    cmp "$abi/replay.jsonl" "$d/cases.jsonl"
     "$LASER" build "$d/shapes.lsrk" --target=wasm32 "${flags[@]}" -o "$abi/shapes.wasm"
     node oracle/replay.mjs "$abi/shapes.wasm" "$d/cases.jsonl"
 done

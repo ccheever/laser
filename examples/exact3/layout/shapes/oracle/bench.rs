@@ -1,5 +1,7 @@
 use super::*;
+#[cfg(not(harvest))]
 use std::hint::black_box;
+#[cfg(not(harvest))]
 use std::time::Instant;
 
 pub fn mixed() -> Vec<PlacedShape> {
@@ -66,10 +68,12 @@ pub fn mixed() -> Vec<PlacedShape> {
         .collect()
 }
 
+#[cfg(not(harvest))]
 fn mix(h: u64, word: u64) -> u64 {
     h.rotate_left(7).wrapping_mul(0x100000001b3) ^ word
 }
 
+#[cfg(not(harvest))]
 pub fn measure(mode: &str) {
     let shapes = mixed();
     let batch = Batch::encode(&shapes);

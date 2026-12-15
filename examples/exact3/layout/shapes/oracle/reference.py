@@ -37,5 +37,5 @@ names = re.findall(r"#\[test\]\nfn (\w+)\(", tests)
 assert len(names) == 7
 (dst.parent / "fixtures.rs").write_text(
     tests.replace("#[test]", "") + "\npub fn run() {\n"
-    + "".join(f"    {name}();\n" for name in names) + "}\n"
+    + "".join(f'    super::fixture("{name}", {name});\n'  for name in names) + "}\n"
 )
