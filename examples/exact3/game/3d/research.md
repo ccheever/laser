@@ -42,7 +42,7 @@ renderer. The replay and the integration cover different boundaries.
 The manifest in vendor/sources.sha256 pins unchanged copies. Providers
 are game asset, clips and its indexed module, core, render-core and GPU
 device, with the required files of game math, game data and base snapshot
-005. The build selects the original base UTF-8 functions, game data FNV,
+006. The build selects the original base UTF-8 functions, game data FNV,
 reader and writer primitives and the game math dot product. Their bodies
 are not reimplemented. No local substitute or platform transcendental
 function is used. The origin merge refreshed the available core modules.

@@ -22,6 +22,8 @@ src = tree/'game/3d/src'
 info = dict(compiler=os.environ.get('K_PIN') or os.environ['LASER_PIN'],
             exact3=os.environ['EXACT3_PIN'], host=platform.platform(), commands=[], rungs={})
 print(work, flush=True)
+from snapshots import compare
+info["base_snapshots"]=compare()
 
 def run(*args, cwd=work, refuse=False, binary=False, merged=False):
     cmd = list(map(str,args))
@@ -102,7 +104,7 @@ def literal(name,data):
     return 'const '+name+': Slice[u8]=b"'+''.join('\\x%02x'%b for b in data)+'"\n'
 
 def join():
-    util=Path('vendor/base/005/text.lsrk').read_text()
+    util=Path('vendor/base/006/text.lsrk').read_text()
     # Lift only the two UTF-8 functions, with their original bodies.
     util=util[util.index('pub fn base_scalar'):util.index('// Case data')].replace('@export_abi\n','')
     digest=Path('vendor/game/data/digest.lsrk').read_text()
