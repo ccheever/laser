@@ -398,3 +398,13 @@ pub fn test_cl_assets_file_text() -> bool:
   if cl_assets_utf8(s: b"\xf0\x91\x912",edit dst: dst.as_mut_slice())!=bad.len or not dst.as_slice().eq_at(0,bad): return false
   let short=b"incomplete utf-8 byte sequence from index 1"
   return cl_assets_utf8(s: b"a\xe0\xb5",edit dst: dst.as_mut_slice())==short.len and dst.as_slice().eq_at(0,short)
+
+@export_abi
+pub fn test_cl_assets_loading_match() -> bool:
+  facets no_gc, fuel
+  var ends: FixedArray[u32,2]=fixed_new()
+  ends[0]=4
+  ends[1]=9
+  var dst: FixedArray[u8,192]=fixed_new()
+  let expr=b"\x02\x00\x04\x00\x00\x00lazy\x00\x05\x00\x00\x00eager"
+  return cl_images_check_value(prop: b"loading",allowed: b"lazyeager",ends: ends.as_slice(),expr:,edit dst: dst.as_mut_slice())==0
