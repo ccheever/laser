@@ -22,8 +22,8 @@ def scan(out, prod):
     accepted = Counter()
     for file in files:
         command = f"python3 -B oracle/fault.py {file.stem}"
-        if "LANE_ROOT" in env and (Path(env["LANE_ROOT"])/"lane-env.sh").is_file():
-            command = '. "$LANE_ROOT/lane-env.sh"; ' + command
+        if env.get("SCENE_SHELL_ENV"):
+            command = '. "$SCENE_SHELL_ENV"; ' + command
         report = out / (file.stem + ".tsv")
         report.unlink(missing_ok=True)
         result = subprocess.run(["kmutate", file, "--root", ".", "--seed", "1",

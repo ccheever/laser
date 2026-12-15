@@ -19,7 +19,7 @@ fn la_scene_lookup(map, records: Slice[u64], node, index: u64) -> u32:
 		i=(i+1)%map.len
 	return LA_SCENE_NONE
 
-fn la_scene_edit(edit records: Slice[u64], edit map: Slice[u64], ops: Slice[u64], n, start: u32) -> u32:
+fn la_scene_edit(edit records: Slice[u64], edit map: Slice[u64], ops: Slice[u64], n, start: u32) -> u64:
 	facets fuel
 	var count=start
 	for pass in 0..<2:
@@ -30,7 +30,7 @@ fn la_scene_edit(edit records: Slice[u64], edit map: Slice[u64], ops: Slice[u64]
 			let p=la_scene_lookup(map:, records:, node: ops[src+1], index: ops[src+2])
 			if map[p]==0:
 				if tag==LA_SCENE_REMOVE: continue
-				if tag!=LA_SCENE_INSERT: return LA_SCENE_NONE
+				if tag!=LA_SCENE_INSERT: return as_u64(count)|4294967296
 				count+=1
 				map[p]=as_u64(count)
 			let at=(as_u32(map[p])-1)*LA_SCENE_ROW
@@ -41,7 +41,7 @@ fn la_scene_edit(edit records: Slice[u64], edit map: Slice[u64], ops: Slice[u64]
 				for k in 0..<22:
 					records[at+k]=ops[src+k]
 				continue
-			if records[at]==LA_SCENE_REMOVE: return LA_SCENE_NONE
+			if records[at]==LA_SCENE_REMOVE: return as_u64(count)|4294967296
 			if tag==LA_SCENE_UPDATE:
 				for k in 7..<22:
 					records[at+k]=ops[src+k]
@@ -49,7 +49,7 @@ fn la_scene_edit(edit records: Slice[u64], edit map: Slice[u64], ops: Slice[u64]
 				for k in 3..<6:
 					records[at+k]=ops[src+k]
 			if tag==LA_SCENE_REORDER: records[at+6]=ops[src+6]
-	return count
+	return as_u64(count)
 
 @export_abi
 fn la_apply_receipt(edit state: Slice[u64], edit records: Slice[u64], edit map: Slice[u64], ops: Slice[u64]) -> u32:
@@ -64,8 +64,10 @@ fn la_apply_receipt(edit state: Slice[u64], edit records: Slice[u64], edit map: 
 		let at=i*LA_SCENE_ROW
 		let p=la_scene_lookup(map:, records:, node: records[at+1], index: records[at+2])
 		map[p]=as_u64(i)+1
-	let count=la_scene_edit(edit records:, edit map:, ops:, n:, start:)
-	if count==LA_SCENE_NONE: return 2
+	let result=la_scene_edit(edit records:, edit map:, ops:, n:, start:)
+	// Commit the removals and successful edit prefix even if the next
+	// edit panics. Only a successful transition publishes the new root.
+	let count=as_u32(result)
 	var live: u32=0
 	for i in 0..<count:
 		if records[i*LA_SCENE_ROW]==LA_SCENE_REMOVE: continue
@@ -74,6 +76,7 @@ fn la_apply_receipt(edit state: Slice[u64], edit records: Slice[u64], edit map: 
 				records[live*LA_SCENE_ROW+k]=records[i*LA_SCENE_ROW+k]
 		live+=1
 	state[3]=as_u64(live)
+	if (result>>32)!=0: return 2
 	state[0]=state[2]
 	return 0
 

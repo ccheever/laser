@@ -9,11 +9,11 @@ import sys
 import replay
 
 cases = {
-    "interim": ([198], ["cancel", "capacity", "interim_loans", "order", "plan_end"]),
-    "walk": ([198], ["walk", "apply", "walk_loans", "hold_limits", "walk_bounds", "compact"]),
+    "interim": ([198], ["cancel", "capacity", "interim_loans", "order", "plan_end","plan_suffix","reuse_key"]),
+    "walk": ([198], ["walk", "apply", "walk_loans", "hold_limits", "walk_bounds","walk_range","unwind_prefix", "compact"]),
     "canonical": ([46, 108, 227], ["collision", "tree_loans", "ref_sizes", "empty_break"]),
-    "canonical_bytes": ([46, 96, 108, 109, 110, 200, 201, 202, 205, 226, 227, 234], ["capacity","sizes", "short_fields"]),
-    "receipt": ([109, 110, 111, 113, 197], ["patches", "capacity", "priority", "refusal", "cursor", "last_visit", "pending_slot", "skip_end", "direct_limit", "single_side", "again"]),
+    "canonical_bytes": ([46, 96, 108, 109, 110, 200, 201, 202, 205, 226, 227, 234], ["capacity","sizes", "short_fields","exact_write"]),
+    "receipt": ([109, 110, 111, 113, 197], ["patches", "capacity", "priority", "refusal", "cursor", "last_visit", "pending_slot", "skip_end", "direct_limit", "single_side", "again","odd_chunk","reloan","request"]),
 }
 stem = sys.argv[1]
 ids, private = cases[stem]
@@ -21,7 +21,7 @@ vectors = json.loads(lzma.decompress(Path("oracle/vectors.xz").read_bytes()))
 source = Path(os.environ["SCENE_PREFIX"]).read_text()
 source += "\n".join(Path(f).read_text() for f in Path("SOURCES").read_text().split())
 source += Path("oracle/replay.lsrk").read_text() + Path("oracle/private.lsrk").read_text()
-source += Path("oracle/fault.lsrk").read_text()
+source += Path("oracle/fault.lsrk").read_text() + Path("oracle/regressions.lsrk").read_text()
 source += replay.tests([vectors[i] for i in ids])[0]
 source += replay.root_tests(Path("oracle/roots.txt").read_text().splitlines())
 # Compile the transitive callees of these tests only.
