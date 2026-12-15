@@ -1,43 +1,43 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/scene-text/src/bake.rs,851,src,partial,3,bake.lsrk,K memoizes emission and expanded shape sizes and charges row and schema budgets and hashes look parts. Rust assembles schemas and expands the bundle.
+game/scene-text/src/bake.rs,851,src,partial,3,bake.lsrk,"K memoizes emission and shape sizes, charges schema and row bytes, and hashes look parts. Rust expands instances and assembles schemas and bundles."
 game/scene-text/src/command.rs,580,src,partial,3,command.lsrk,"K admits flags and directs lock acquisition, staging, callbacks, cleanup and rename. Rust handles input discovery, asset preparation and host calls."
 game/scene-text/src/command_defaults.rs,112,src,partial,3,desc.lsrk development.lsrk,Test module classified as src in scope. Two of three tests reach K. The first exercises core export alone.
 game/scene-text/src/desc.rs,508,src,partial,3,desc.lsrk,"Envelope, graph validation and depth, name limits, type spelling, parameter compatibility, command extents and path ceiling. Rust decodes description, indexes names and resolves tools."
-game/scene-text/src/describe.rs,280,src,partial,2,describe.lsrk,K unwraps positional records, selects fields and writes controls. Rust walks shapes and decodes nonliteral defaults. Literal rendering has replay evidence.
-game/scene-text/src/development.rs,103,src,partial,2,development.lsrk,"K selects tools and variants, writes catalogs and topics, and directs admission. Adapter serves parse and field checks."
-game/scene-text/src/edit.rs,309,src,partial,1,edit.lsrk grammar.lsrk,K schedules lookup, splice, checking and publication, detects conflicts, selects rows and writes refusal text. Rust services checker and description requests.
+game/scene-text/src/describe.rs,280,src,partial,3,describe.lsrk,"K unwraps positional records, selects fields and writes controls. Rust walks shapes and decodes nonliteral defaults. Literal rendering has replay evidence."
+game/scene-text/src/development.rs,103,src,complete,3,development.lsrk,"K selects tools and variants, writes catalogs and topics, and directs admission. Adapter serves parse and field checks."
+game/scene-text/src/edit.rs,309,src,complete,3,edit.lsrk grammar.lsrk lib.lsrk,"K schedules lookup, splice, checking and publication, detects conflicts, selects rows and writes refusal text. Rust services checker and description requests."
 game/scene-text/src/edit_tests.rs,537,test,replayed,3,edit.lsrk grammar.lsrk,10 of 10 cases traced to K.
-game/scene-text/src/inspect.rs,117,src,partial,2,inspect.lsrk,K directs nested visits and paths and renders tuning JSON and compares checked rows. Rust projects Checked and runs member callbacks.
+game/scene-text/src/inspect.rs,117,src,partial,3,inspect.lsrk,"K directs nested visits, generates paths, renders tuning JSON and compares checked rows. Rust walks typed inputs and short-circuits failed reads."
 game/scene-text/src/lex.rs,295,src,complete,3,lex.lsrk,K lexes the full grammar with decoded strings and diagnostics. Adapter materializes Rust tokens.
 game/scene-text/src/lib.rs,405,src,partial,3,lib.lsrk types.lsrk,K renders diagnostic and report text and nearest fixes. Rust holds Fault and Verdict objects.
 game/scene-text/src/main.rs,10,src,untouched,0,,Native process boundary only. Collects std::env arguments and returns ExitCode from command.
-game/scene-text/src/near.rs,151,src,partial,0,near.lsrk,"K owns credit, row charges, candidate requests, winner storage, UTF-8 distance and suggestions. Rust lends the state and services iterator requests."
+game/scene-text/src/near.rs,151,src,complete,3,near.lsrk,"K owns credit, row charges, candidate requests, winner storage, UTF-8 distance and suggestions. Rust lends the state and services iterator requests."
 game/scene-text/src/parse.rs,588,src,complete,3,parse.lsrk grammar.lsrk,"K parses parts and single values with recovery, spans and diagnostics. Adapter materializes Rust AST and fault IDs."
 game/scene-text/src/resident.rs,365,src,partial,3,resident.lsrk,"K requests session reads and writes, validates frames, decodes inline descriptions, routes operations and renders replies. Rust retains values, diagnostic lists, edit replies and I/O."
-game/scene-text/src/scene.rs,1163,src,partial,3,scene.lsrk,K detects cycles with visit accounting and emits postorder and chain text. K charges expansion, include depth and retained paths. Rust resolves names and checks rows.
+game/scene-text/src/scene.rs,1163,src,partial,3,scene.lsrk,"K computes cycles, postorder, chain text, depth, expansion and retained path limits. Rust resolves names and checks rows."
 game/scene-text/src/shape_tests.rs,369,test,replayed,3,desc.lsrk grammar.lsrk value.lsrk,3 of 3 cases traced to K.
 game/scene-text/src/value.rs,906,src,partial,3,value.lsrk vendor/base/number.lsrk,"K decodes srgb8 colours and owns digits, decimal grammar, exact tick multiplication, binary32 and binary64 rounding. Rust walks shapes, constructs diagnostics and emits values."
 game/scene-text/tests/acceptance.rs,590,test,partial,3,grammar.lsrk desc.lsrk,"15 of 19 cases traced to K. Also tests independent digest, save, schema and key collision laws."
 game/scene-text/tests/assets.rs,750,test,replayed,3,command.lsrk grammar.lsrk,21 of 21 cases traced to K.
 game/scene-text/tests/bake.rs,146,test,replayed,3,bake.lsrk,5 of 5 cases traced to K.
-game/scene-text/tests/common/mod.rs,340,test,partial,3,desc.lsrk grammar.lsrk,Rust fixture builders exercise description import and the checker. No independent test cases.
+game/scene-text/tests/common/mod.rs,340,test,partial,3,desc.lsrk grammar.lsrk,Shared Rust fixture builders. No independent test cases.
 game/scene-text/tests/delivery.rs,168,test,partial,3,desc.lsrk,1 of 4 cases traced to K. Also tests core metadata and exports outside this crate.
 game/scene-text/tests/development.rs,111,test,partial,3,development.lsrk resident.lsrk,2 of 3 cases traced to K. Includes a core-only export refusal.
-game/scene-text/tests/fuzz.rs,173,test,replayed,3,lex.lsrk grammar.lsrk,3 of 3 cases traced to K. Includes isolated worker or process runs.
+game/scene-text/tests/fuzz.rs,173,test,replayed,3,lex.lsrk grammar.lsrk,3 of 3 cases traced to K. Including isolated worker or process runs.
 game/scene-text/tests/hints.rs,90,test,replayed,3,desc.lsrk resident.lsrk,2 of 2 cases traced to K.
 game/scene-text/tests/hostile_bake.rs,216,test,replayed,3,bake.lsrk,7 of 7 cases traced to K.
-game/scene-text/tests/limits.rs,340,test,replayed,3,scene.lsrk grammar.lsrk,17 of 17 cases traced to K. Includes isolated worker or process runs.
-game/scene-text/tests/linear.rs,594,test,replayed,3,grammar.lsrk scene.lsrk near.lsrk,28 of 28 cases traced to K. Includes isolated worker or process runs.
+game/scene-text/tests/limits.rs,340,test,replayed,3,scene.lsrk grammar.lsrk,17 of 17 cases traced to K. Including isolated worker or process runs.
+game/scene-text/tests/linear.rs,594,test,replayed,3,grammar.lsrk scene.lsrk near.lsrk,28 of 28 cases traced to K. Including isolated worker or process runs.
 game/scene-text/tests/linked.rs,52,test,untouched,0,,Pure Cargo normal-edge check and seeded tree. Neither calls scene-text.
 game/scene-text/tests/look_build.rs,459,test,partial,3,desc.lsrk,"1 of 5 cases traced to K. Also tests Cargo JSON parsing, delivery and external build fixtures."
 game/scene-text/tests/look_constants.rs,68,test,replayed,3,bake.lsrk desc.lsrk,2 of 2 cases traced to K.
 game/scene-text/tests/look_part.rs,283,test,replayed,3,bake.lsrk,8 of 8 cases traced to K.
-game/scene-text/tests/measure.rs,80,test,replayed,3,grammar.lsrk scene.lsrk,The one case reached K in the separate optimized measurement.
+game/scene-text/tests/measure.rs,80,test,replayed,3,grammar.lsrk scene.lsrk,1 of 1 cases traced to K. Includes separate optimized measurement.
 game/scene-text/tests/names.rs,232,test,partial,3,near.lsrk desc.lsrk,11 of 12 cases traced to K. Includes an independent hash collision check.
-game/scene-text/tests/publication.rs,239,test,replayed,3,command.lsrk,5 of 5 cases traced to K. Includes isolated worker or process runs.
+game/scene-text/tests/publication.rs,239,test,replayed,3,command.lsrk,5 of 5 cases traced to K. Including isolated worker or process runs.
 game/scene-text/tests/refusals.rs,175,test,replayed,3,grammar.lsrk lib.lsrk,7 of 7 cases traced to K.
 game/scene-text/tests/required_looks.rs,127,test,replayed,3,bake.lsrk desc.lsrk,4 of 4 cases traced to K.
-game/scene-text/tests/resident.rs,380,test,replayed,3,resident.lsrk,6 of 6 cases traced to K. Includes isolated worker or process runs. Includes separate optimized measurement.
+game/scene-text/tests/resident.rs,380,test,replayed,3,resident.lsrk,6 of 6 cases traced to K. Including isolated worker or process runs. Includes separate optimized measurement.
 game/scene-text/tests/resident_looks.rs,179,test,partial,3,resident.lsrk edit.lsrk,5 of 6 cases traced to K. Includes an export-only helper.
 game/scene-text/tests/values.rs,535,test,replayed,3,value.lsrk,22 of 22 cases traced to K.
 game/scene-text/tests/work.rs,216,test,replayed,3,near.lsrk scene.lsrk,8 of 8 cases traced to K.

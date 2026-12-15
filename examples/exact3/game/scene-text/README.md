@@ -94,7 +94,7 @@ comparison. The Darwin compiler driver uses the SDK linker.
 
 The 3,645 lines of differential and build scaffolding include check.sh,
 the top-level Rust, Python, K and Node files under oracle. Integration
-adds 2,029 lines in oracle/adapter and 157 lines of vendored core adapter
+adds 2,028 lines in oracle/adapter and 157 lines of vendored core adapter
 source. These counts exclude generated bindings, vectors, logs, provider
 implementations and documents. None is credited as ported Rust.
 
