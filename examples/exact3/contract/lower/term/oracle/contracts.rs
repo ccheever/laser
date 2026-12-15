@@ -81,4 +81,32 @@ component App:
     text feed.length.toString()
 "#,
     ),
+    // The previous cursor is next's second parameter; mapping its field
+    // makes the next expression's steps depend on that cursor.
+    (
+        "pages_cursor_bounded",
+        r#"type Cursor = { ids: string[2] }
+component App:
+  resource feed = read((c?.ids ?? []).map(i => i))
+    pages c: Cursor
+    next (p, prev) => (prev?.ids ?? []).map(i => i).length > 0 ? none : some(Cursor(ids=[p]))
+    limit 2
+    as shape string
+  view:
+    text feed.length.toString()
+"#,
+    ),
+    (
+        "pages_cursor_unbounded",
+        r#"type Cursor = { ids: string[] }
+component App:
+  resource feed = read((c?.ids ?? []).map(i => i))
+    pages c: Cursor
+    next (p, prev) => (prev?.ids ?? []).map(i => i).length > 0 ? none : some(Cursor(ids=[p]))
+    limit 2
+    as shape string
+  view:
+    text feed.length.toString()
+"#,
+    ),
 ];
