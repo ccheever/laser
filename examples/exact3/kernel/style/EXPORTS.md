@@ -205,3 +205,22 @@ text byte and three f32 outputs for width, height and baseline.
 Status 1 includes the first baseline. Empty text without an inline
 box returns 0 and zero metrics. Status 2 rejects a bad projection
 or short buffer. Ranges in one call must fit u32.
+
+### ThemeScope for contract/cli
+
+Vendor entry `theme` from [theme.lsrk](shared/linked/theme.lsrk).
+Import KsThemeContext, KsThemeBinding, KsThemeScope, ks_theme_new,
+ks_theme_bind, ks_theme_find and ks_theme_restore. See the
+[nested binding example](shared/oracle/theme_tests.lsrk).
+This request covers 420 lines.
+
+Each emitter owns a context with a unique u64 thread identity,
+a u32 table handle, and u64 last and top tokens. Start with
+ks_theme_new. The caller holds immutable table storage. Keep
+the previous and new tables alive through restoration. Bind
+returns the saved scope, parent token and a fresh token. A zero
+token refuses the call without changing the context. Find returns
+the active handle or u32::MAX when absent or on another thread.
+After child emission, including on error, call ks_theme_restore
+with the binding. Restore rejects stale, out-of-order and cross-
+thread use without changing state. Do not share a mutable context.

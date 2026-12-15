@@ -104,7 +104,7 @@ wide::WideMark	storage	kernel/style/src/style/roles/session.rs,kernel/style/src/
 Env::local_inset_diagnostic	object	kernel/style/src/style/env.rs	937	open
 calc::Calc	object	kernel/style/src/style/calc/owner.rs,kernel/style/src/style/calc/parse.rs	934	open
 calc::Mode	object	kernel/style/src/style/calc/owner.rs,kernel/style/src/style/calc/parse.rs	934	open
-ThemeScope	storage	contract/cli/src/bake/tree.rs,kernel/style/src/style/theme.rs	915	open
+ThemeScope	storage	contract/cli/src/bake/tree.rs,kernel/style/src/style/theme.rs	915	published
 intern::Table	map	kernel/style/src/style/calc/mod.rs,kernel/style/src/style/intern.rs	906	open
 intern::Value	storage	kernel/style/src/style/calc/mod.rs,kernel/style/src/style/intern.rs	906	open
 intern::Weak_upgrade	callback	kernel/style/src/style/calc/mod.rs,kernel/style/src/style/intern.rs	906	open

@@ -249,3 +249,10 @@ The mono entry from shared/vendor.py exposes the measurement body
 from mono_text.rs. In bake/layout.rs import ks_monospace_measure
 and call with offers 2, 1, then 0 for a known width or 1 otherwise.
 The layout host retains the original paragraph and text runs.
+
+### lengths and contract/cli theme scopes
+
+Use the theme entry in shared/vendor.py. In style/theme.rs and
+bake/tree.rs, store the ks_theme_bind result through child emission
+and call ks_theme_restore on success and on failure. Keep both
+table IDs live in the emitter. The emitter owns the context.
