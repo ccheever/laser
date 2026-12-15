@@ -202,3 +202,18 @@ pub fn test_fs_injection_edges() -> bool:
 	let two=b"\x89PNG\x0d\x0a\x1a\x0a\x00\x00\x00\x00IEND\xaeB\x60\x82\x00\x00\x00\x00IEND\xaeB\x60\x82"
 	let r=fs_scan(src: two,save: b"",edit dst: buf.as_mut_slice(),inject: true,check: false,logic: 0,content: 0,tick: 0)
 	return r.code==0 and r.size==78
+
+fn fs_reason_case(code: u32,expected,found: u64,detail,msg: Slice[u8]) -> bool:
+	var dest: FixedArray[u8,256]=fixed_new()
+	if fs_reason(code:,expected:,found:,detail:,edit dst: dest.as_mut_slice())!=msg.len: return false
+	for i in 0..<msg.len:
+		if dest[i]!=msg[i]: return false
+	return true
+
+pub fn test_fs_error_buffer() -> bool:
+	var tiny: FixedArray[u8,3]=fixed_new()
+	if fs_reason(code: 6,expected: 0,found: 1,detail: b"",edit dst: tiny.as_mut_slice())!=GD_NONE: return false
+	if fs_reason(code: 5,expected: 0,found: 1,detail: b"",edit dst: tiny.as_mut_slice())!=GD_NONE: return false
+	var ticks: FixedArray[u64,1]=fixed_new()
+	if fs_window_empty(ticks.as_slice()) or not fs_window_empty(ticks.as_slice().take(0)): return false
+	return fs_reason_case(code: 9,expected: 0,found: 0,detail: b"closed",msg: b"carry send refused: closed")
