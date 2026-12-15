@@ -627,7 +627,9 @@ pub fn test_cc_max_insert() -> bool:
 	facets fuel
 	var d: FixedArray[u8, 32]=fixed_new()
 	if cc_body(n: 0xffffffff, op: 5, at: 0, edit dst: d.as_mut_slice())!=EC_SHORT or d[0]!=0: return false
-	return cc_body(n: 0xfffffffe, op: 5, at: 0, edit dst: d.as_mut_slice())==EC_SHORT and d[0]==91
+	if cc_body(n: 0xfffffffe, op: 5, at: 0, edit dst: d.as_mut_slice())!=EC_SHORT or d[0]!=91 or d[1]!=0: return false
+	if cc_body(n: 33, op: 0, at: 0, edit dst: d.as_mut_slice())!=EC_SHORT or d[1]!=0: return false
+	return cc_body(n: 32, op: 0, at: 0, edit dst: d.as_mut_slice())==EC_SHORT and d[1]==123
 
 pub fn test_cc_trim_space() -> bool:
 	facets fuel
