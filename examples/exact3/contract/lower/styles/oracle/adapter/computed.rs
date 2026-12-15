@@ -1,7 +1,6 @@
 // The reference caller supplies a pure function-body map. Preserve calls by
 // name and share one root for each definition, including recursive calls.
 use contract_syntax::{BinOp, Expr, Span, TemplatePart};
-use std::collections::HashMap;
 
 #[derive(Default)]
 pub struct Graph {
@@ -22,11 +21,10 @@ impl Graph {
         let mut graph = Graph::default();
         graph.nodes.extend(0u32.to_le_bytes());
         graph.node(value);
-        let mut known = HashMap::new();
+        let mut known = Roots::<true>::default();
         while let Some((offset, name)) = graph.calls.pop() {
-            let root = *known
-                .entry(name.clone())
-                .or_insert_with(|| body(&name).map_or(u32::MAX, |e| graph.node(e)));
+            let root = known.previous(&graph.nodes, offset, &name)
+                .unwrap_or_else(|| body(&name).map_or(u32::MAX, |e| graph.node(e)));
             graph.nodes[offset..offset + 4].copy_from_slice(&root.to_le_bytes());
         }
         graph.nodes[..4].copy_from_slice(&u32::try_from(graph.spans.len()).unwrap().to_le_bytes());

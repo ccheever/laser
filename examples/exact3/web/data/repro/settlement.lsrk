@@ -1,0 +1,9 @@
+// Boundary from seed_literals and fold. A closed callback can be
+// dispatched in K. The engine must supply the settled plan for the key.
+pub fn web_data_repro_settle(request: u32, answers: Slice[u32]) -> u32:
+	if request>=answers.len: return 3
+	return answers[request]
+
+pub fn test_web_data_repro_settle() -> bool:
+	var empty: FixedArray[u32,1]=fixed_new()
+	return web_data_repro_settle(request: 0, answers: empty.as_slice().take(0))==3

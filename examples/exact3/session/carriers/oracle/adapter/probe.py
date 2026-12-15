@@ -48,6 +48,10 @@ fn main(){
     c.carried.ask(0,CapabilityInfo{ticket:0},"s0".into(),vec![]);
     c.retire();
     assert!(!c.is_pending());
+    assert!(c.session_owned());
+    let mut state=[0;4];
+    assert_eq!(ses_carrier_begin(&mut state,1,2,1).unwrap(),10);
+    assert_eq!(ses_carrier_finish(&mut state,1,2,1,true,false).unwrap(),11);
     assert_eq!(ses_carrier_links(true,true).unwrap(),31);
     assert_eq!(ses_carrier_select(0,true).unwrap(),1);
     assert_eq!(ses_carrier_start(true,false,false).unwrap(),3);
