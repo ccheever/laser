@@ -15,6 +15,7 @@ def collect(record=False):
         shutil.copyfile(original/path, tree/'web'/path)
     src=tree/'web/src'
     shutil.copyfile('oracle/plans.rs',src/'web_resources_oracle.rs')
+    shutil.copyfile('oracle/plan_headings.rs',src/'plan_headings.rs')
     with (src/'lib.rs').open('a') as lib:
         lib.write('\n#[cfg(test)] mod web_resources_oracle;\n')
     path=work/'plans.tsv'
@@ -25,12 +26,17 @@ def collect(record=False):
             env=dict(os.environ,RESOURCE_VECTORS=str(path),RUST_TEST_THREADS='2'))
     if task.returncode or 'test result: ok. 1 passed' not in log.read_text():
         raise RuntimeError(log.read_text()[-4000:])
-    if record: shutil.copyfile(path,vectors)
-    assert vectors.read_bytes()==path.read_bytes()
-    return dict(command=args,passed=1,vectors=len(vectors.read_text().splitlines()))
+    # An explicit dash represents an empty final byte string in the TSV.
+    stored=path.read_bytes().replace(b'\t\n',b'\t-\n')
+    if record: vectors.write_bytes(stored)
+    assert vectors.read_bytes()==stored
+    receipt=dict(command=args,passed=1,vectors=len(vectors.read_text().splitlines()))
+    if record:
+        import json
+        P('oracle/plan-harvest.json').write_text(json.dumps(receipt,indent=2)+'\n')
+    return receipt
 
 def cases(lit):
-    if not vectors.exists(): return
     for i,line in enumerate(vectors.read_text().splitlines()):
         kind,label,*parts=line.split('\t')
         lines=[f'pub fn test_web_resources_plan_{kind}_{i}() -> bool:', 'facets no_gc, fuel']
@@ -40,13 +46,15 @@ def cases(lit):
             args=', '.join(f'{f}: {b}' for f,b in zip(fields,bits))
             lines.append(f'return web_resource_repeat_keys_qualified({args})=={answer}')
         else:
-            data=bytes.fromhex(parts.pop())
+            value=parts.pop()
+            data=b'' if value=='-' else bytes.fromhex(value)
             n=len(data)
             lines.append(f'var dst: FixedArray[u8,{max(n,2)}]=fixed_new()')
-            if kind=='heading':
+            if kind in ('heading','tag'):
                 level,status=parts
                 lines+= [f'let a=web_resource_heading_step(state: 0, binding: 1, kind: 0, text: b"{label}", level: 0)',
                          f'let b=web_resource_heading_step(state: as_u32(a), binding: 2, kind: 1, text: b"", level: {level})']
+                if kind=='tag' and level=='0': lines[-1]='let b=a'
                 call='web_resource_heading_emit(state: as_u32(b), edit dst: dst.as_mut_slice())'
                 if int(status):
                     lines.append(f'if {call}!={status}: return false')

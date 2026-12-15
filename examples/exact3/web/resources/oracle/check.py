@@ -131,6 +131,7 @@ def main():
     for file in sorted(P('oracle').glob('*.lsrk')):
         cases.extend('pub fn test_web_'+t for t in file.read_text().split('pub fn test_web_')[1:])
     replay.write_text(body+'\n'+'\n'.join(cases))
+    stage['plan_reference']=json.loads(P('oracle/plan-harvest.json').read_text())
     stage['vectors']={f.stem:len(f.read_text().splitlines()) for f in sorted(P('oracle').glob('*.tsv'))}
     result=json.loads(run(laser,'test',replay,'--json','--pilot-fuel','200000000'))
     assert result['ok'] and result['passed']==len(cases) and result['arms']==['native-o3','native-asan-ubsan','pilot']
@@ -138,7 +139,9 @@ def main():
     print(result,flush=True)
     if mode=='replay': return
     bad=work/'fault.lsrk'
-    faults=[('tag.len==6 and tag.eq_at','tag.len==6 or tag.eq_at','property()'),('code==31: return web_expr_print','code==99: return web_expr_print','fragment_31'),('code==6:', 'code==16:', 'projection_decisions()'),('control==2','control==3','nodes()'),('hit!=n','hit==n','each_3'),('level>6','level>=6','heading()'),
+    faults=[('level==0: level=2','level==0: level=3','plan_tag_73'),('session==1 and uses==1','session==1 or uses==1','plan_keys_3'),
+            ('web_escape_inline_script(raw: scratch.take(as_u32(n)),','web_escape_inline_script(raw: scratch.take(as_u32(n)-1),','plan_quote_6'),
+            ('tag.len==6 and tag.eq_at','tag.len==6 or tag.eq_at','property()'),('code==31: return web_expr_print','code==99: return web_expr_print','fragment_31'),('code==6:', 'code==16:', 'projection_decisions()'),('control==2','control==3','nodes()'),('hit!=n','hit==n','each_3'),('level>6','level>=6','heading()'),
             ('b==126','b==127','substitute_5'),('flags>7','flags>=7','region_15'),('order[prev]<=order[i]','order[prev]<order[i]','view_rows')]
     changed=body
     selected=[]

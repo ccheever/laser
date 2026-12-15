@@ -95,4 +95,7 @@ fn web_resources_harvest() {
             writeln!(out, "heading\t{role}\t{n}\t{status}\t{}", hex(&answer)).unwrap();
         }
     }
+    harvest_headings(&mut out);
 }
+
+include!("plan_headings.rs");

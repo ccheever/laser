@@ -116,3 +116,17 @@ specialize a private visitor on a known K function. The missing
 providers here need the captured expression environment and mutable
 census, or a host callback. A static operation alone cannot supply them.
 The children and navigation loops already own their working arenas in K.
+
+## Compiled reference data
+
+The test module in oracle/plans.rs runs beside the original source files.
+The seven Contract inputs cover the root site, feed, reuse, item and
+constructor sources, initializer state and dialog commands. The initial
+Cargo harvest produced 14 runtime edits, 28 repeat-key selections, 11
+quoted strings and 20 projections of kernel heading metadata. The expanded
+test binary built with the locked Cargo dependencies reproduced those 73
+records byte for byte and exercised the actual private heading reader
+seven more times, once without a level and once per HTML level. The
+source uses the same role and aria-level syntax as the Contract heading
+test. The K replay receives the lowered values. It earns no credit for
+compilation, bridge conversion or parsing the input Contract.
