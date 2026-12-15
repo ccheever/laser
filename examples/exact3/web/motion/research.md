@@ -212,8 +212,12 @@ event publication and a wide request with a stale reply in memory. The
 supporting modules use a separate sample with both the session and
 browser traces in a native development build. Private checks watch the
 tracker count after takeover of either half of a transform and preserve
-the nonzero target of a cancelled pan. See mutation-survivors.tsv for
-equivalences and oracle/kmutate for results per source site.
+the nonzero target of a cancelled pan. The 14 files yielded 138 refusals and four equivalent survivors in
+142 samples. Two dispatcher guards preserve identical word counts or
+compare against an unreachable odd count. The other two survivors
+round to identical binary64 bits or change an unused color flag. See
+mutation-survivors.tsv for the reasons, including two earlier samples,
+and oracle/kmutate for results per source site.
 
 ## Timing and memory
 
