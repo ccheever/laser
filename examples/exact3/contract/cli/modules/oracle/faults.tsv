@@ -1,0 +1,1 @@
+same	if tag!=3 and tag!=4: return false	if tag!=3 or tag!=4: return false

@@ -27,4 +27,4 @@ order in which the pass encounters them. A trap discards the attempt.
 Run `./check.sh` with the port environment and RUST_TREE pointing to
 the pinned Rust tree. Use `./check.sh bench` for paired raw samples.
 The test groups keep the original Rust assertions. Oracle and adapter
-scaffolding currently have zero lines each.
+scaffolding currently have 58 and 50 Rust lines respectively.

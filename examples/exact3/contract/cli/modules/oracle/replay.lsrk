@@ -1,0 +1,28 @@
+fn cli_m_load(edit d: Slice[u64], data: Slice[u8]) -> bool:
+	facets fuel
+	d[0]=8
+	var p: u32=0
+	while p<data.len:
+		let kind=data.read_u32_le(p)
+		let tag=data.read_u32_le(p+4)
+		let n=data.read_u32_le(p+8)
+		p+=12
+		if kind==0 and tag==0:
+			let s=cli_m_string(edit d:, at: data.read_u32_le(p), n:)
+			p+=4
+		else:
+			let row=cli_m_row(edit d:, kind:, tag:, n:)
+			if row==CLI_M_NONE: return false
+			let at=cli_m_at(d:, id: row)
+			for i in 0..<n:
+				d[at+i]=data.read_u64_le(p)
+				p+=8
+	return d[3]==0
+
+fn cli_m_replay(op, a, c: u32, data, text, expected: Slice[u8]) -> bool:
+	facets fuel
+	var words: FixedArray[u64,512]=fixed_new()
+	let d=words.as_mut_slice()
+	if not cli_m_load(edit d:, data:): return false
+	if op==0: return cli_module_same(d:, b: text, left: a, right: c)==(expected[0]==1)
+	return false

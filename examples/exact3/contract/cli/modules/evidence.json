@@ -1,0 +1,57 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rungs": {
+    "1": [
+      {
+        "name": "verify",
+        "command": "$LASER verify modules.lsrk --lean",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 35,
+        "residual": 36
+      }
+    ],
+    "2": [
+      {
+        "name": "artifacts",
+        "command": "cargo build --offline --locked --message-format=json -p contract --lib",
+        "cwd": "$RUST_TREE",
+        "exit": 0
+      },
+      {
+        "name": "compile_oracle",
+        "command": "rustc @rust.args",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "harvest",
+        "command": "./harvest",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "replay",
+        "command": "$LASER test tests.lsrk",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 72,
+        "tests": 72
+      },
+      {
+        "name": "fault_same",
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 60,
+        "tests": 72,
+        "refused": true
+      }
+    ],
+    "3": []
+  },
+  "vectors": 72
+}
