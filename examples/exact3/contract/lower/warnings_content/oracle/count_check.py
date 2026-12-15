@@ -14,6 +14,7 @@ def compare(run,tree,work,oracle):
     (d/'abi/content.rs').write_text(bindings)
     shutil.copyfile(tree/'contract/lower/src/warnings/counts.rs',d/'original.rs')
     shutil.copyfile(oracle/'count_random.rs',d/'probe.rs')
+    shutil.copyfile(oracle/'count_bounds.rs',d/'count_bounds.rs')
     shutil.copyfile(oracle/'count_cases.inc',d/'cases.inc')
     adapter=oracle/'adapter'
     shutil.copyfile(adapter/'tree.rs',d/'wc/tree.rs')
@@ -31,8 +32,12 @@ def compare(run,tree,work,oracle):
     run(['rustc','--edition=2021','-Cpanic=abort','-O','-Awarnings','probe.rs','-L..','-lstatic=content',*flags],d)
     skipped=run(['./probe','--substitute-rust'],d,failure=True)
     assert 'count adapter bypassed K' in skipped
+    bounds=run(['./probe','--bounds'],d)
+    malformed,depth=map(int,re.findall(r'\d+',bounds))
+    assert malformed>0 and depth>=16384
+    print(bounds.strip(),flush=True)
     result=run(['./probe'],d)
     cases,diagnostics=map(int,result.split())
     assert cases>=1_000_000 and diagnostics>0
     print(f'Exact count visitor comparison: {cases} jobs, {diagnostics} diagnostics',flush=True)
-    return dict(jobs=cases,diagnostics=diagnostics,seed=813,rust_substitution_rejected=True)
+    return dict(malformed=malformed,depth=depth,jobs=cases,diagnostics=diagnostics,seed=813,rust_substitution_rejected=True)

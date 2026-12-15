@@ -36,18 +36,29 @@ fn cl_wc_color(raw:Slice[u8]) -> ColorParsed:
   return color_parse(text.as_slice())
 
 fn cl_wc_channel(byte:u32) -> f32:
-  let c=f64_to_f32(i64_to_f64(as_i64(byte&255)))/255.0
-  if c<=0.04045: return c/12.92
-  return base_m_f_powf(x:(c+0.055)/1.055,y:2.4)
+  let scale:f32=255.0
+  let knee:f32=0.04045
+  let slope:f32=12.92
+  let offset:f32=0.055
+  let divisor:f32=1.055
+  let power:f32=2.4
+  let c=f64_to_f32(i64_to_f64(as_i64(byte&255)))/scale
+  if c<=knee: return c/slope
+  return base_m_f_powf(x:(c+offset)/divisor,y:power)
 
 fn cl_wc_white(c:ColorParsed) -> bool:
   if c.tag!=1 or color_magnitude(c.alpha-1.0)>=0.0001: return false
   let r=cl_wc_channel(c.rgb>>16)
   let g=cl_wc_channel(c.rgb>>8)
   let b=cl_wc_channel(c.rgb)
-  let lum=r*0.2126+g*0.7152+b*0.0722
+  let red:f32=0.2126
+  let green:f32=0.7152
+  let blue:f32=0.0722
+  let lum=r*red+g*green+b*blue
   let white:f32=1.05
-  return white/(lum+0.05)>=3.0
+  let offset:f32=0.05
+  let minimum:f32=3.0
+  return white/(lum+offset)>=minimum
 
 fn cl_wc_pair(raw:Slice[u8],same:bool) -> bool:
   facets no_gc, fuel

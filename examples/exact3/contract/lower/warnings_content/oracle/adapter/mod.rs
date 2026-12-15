@@ -34,8 +34,8 @@ pub(super) fn capture(mut t:Tree,op:u32,out:&[LowerError]){
     t.end();
     let mut bytes=vec![];
     for e in out {
-        let code=IDS.iter().position(|&s|s==e.id).unwrap() as u32;
-        bytes.extend(((bytes.len()+12+e.message.len()) as u32).to_le_bytes());
+        let code=u32::try_from(IDS.iter().position(|&s|s==e.id).unwrap()).unwrap();
+        bytes.extend(u32::try_from(bytes.len()+12+e.message.len()).unwrap().to_le_bytes());
         bytes.extend(t.coordinates[&e.span].to_le_bytes());
         bytes.extend(code.to_le_bytes());
         bytes.extend(e.message.as_bytes());

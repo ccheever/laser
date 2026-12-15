@@ -2,7 +2,7 @@
 // Frame lifetimes and the identity of each query come from K.
 use contract_types::{Ref,Scope,Ty,infer};
 fn params(names:&[contract_syntax::Param],types:&[Ty])->Vec<(String,Ref,Ty)>{
-    names.iter().enumerate().map(|(i,a)|(a.name.clone(),Ref::Param(i as u32),
+    names.iter().enumerate().map(|(i,a)|(a.name.clone(),Ref::Param(u32::try_from(i).unwrap()),
         types.get(i).cloned().unwrap_or(Ty::Unknown))).collect()
 }
 impl Tree{

@@ -35,9 +35,9 @@ impl Tree {
     fn pos(&self)->u32 { self.data.len().try_into().unwrap() }
     pub fn start(&mut self,kind:u8,text:&str,span:Span) {
         let at=self.pos();
-        let next=self.coordinates.len() as u32;
+        let next=u32::try_from(self.coordinates.len()).unwrap();
         let key=*self.coordinates.entry(span).or_insert(next);
-        for v in [0,self.parent,key,u32::try_from(text.len()).unwrap(),self.sites.len() as u32] {
+        for v in [0,self.parent,key,u32::try_from(text.len()).unwrap(),u32::try_from(self.sites.len()).unwrap()] {
             self.data.extend(v.to_le_bytes());
         }
         self.sites.push(span);

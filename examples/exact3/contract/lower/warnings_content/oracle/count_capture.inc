@@ -17,7 +17,7 @@ impl Tree{
         let replies=ANSWERS.with(|a|a.take());
         for (index,input) in inputs.iter().enumerate(){
             let span=tree.sites[index];
-            let next=tree.coordinates.len() as u32;
+            let next=u32::try_from(tree.coordinates.len()).unwrap();
             let code=*tree.coordinates.entry(span).or_insert(next);
             tree.data[p+8..p+12].copy_from_slice(&code.to_le_bytes());
             if tree.data[p+20]==54{

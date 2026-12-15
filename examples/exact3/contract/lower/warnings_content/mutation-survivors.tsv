@@ -1,0 +1,2 @@
+file	line	was	became	reason
+text_styles.lsrk	6	>	>=	At p == keys.len the next guard also refuses because keys.len - p is zero and the header needs 24 bytes. Both return false before any read. All other p compare identically.

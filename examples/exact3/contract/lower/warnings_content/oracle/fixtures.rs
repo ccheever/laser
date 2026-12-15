@@ -150,6 +150,13 @@ fn contrast_cases(){
         contrast::dark_accent_fill(&Expr::Ternary(Box::new(Expr::Bool(true,span(3))),Box::new(y),Box::new(x),span(4)));
     }
     contrast::dark_accent_fill(&Expr::Number(42.,span(3)));
+    for name in ["AccentColor","light-dark(black,black)"]{
+        contrast::dark_accent_fill(&Expr::Ident(name.into(),span(4)));
+        for body in [Expr::Ident(name.into(),span(4)),Expr::Str(name.into(),span(4))]{
+            contrast::dark_accent_fill(&Expr::Let{name:"x".into(),value:Box::new(Expr::Number(1.,span(2))),
+                body:Box::new(body),span:span(5)});
+        }
+    }
 }
 #[test]
 fn wire_cases(){
@@ -233,11 +240,11 @@ fn style_cases(){
         (3,1,2,0,0,"title"),(3,1,2,0,0,"box"),(3,1,2,0,1,"box"),(3,1,2,2,1,"box"),
         (3,1,3,2,1,"box"),(3,1,3,2,1,"box"),(3,2,3,2,0,"é"),(0,u32::MAX,2,2,1,"é")]{
         let key=(Span::at(line,col,end,src),i,tag.to_string());
-        for n in [line,col,end,src,i,tag.len() as u32]{data.extend(n.to_le_bytes());}
+        for n in [line,col,end,src,i,u32::try_from(tag.len()).unwrap()]{data.extend(n.to_le_bytes());}
         data.extend(tag.as_bytes());
-        result.extend((map.range(..key.clone()).count() as u32).to_le_bytes());
+        result.extend(u32::try_from(map.range(..key.clone()).count()).unwrap().to_le_bytes());
         let id=keys.iter().position(|k|k==&key);
-        result.extend(id.map_or(u32::MAX,|n|n as u32).to_le_bytes());
+        result.extend(id.map_or(u32::MAX,|n|u32::try_from(n).unwrap()).to_le_bytes());
         if map.insert(key.clone(),None).is_none(){keys.push(key);}
     }
     wc::save(22,&data,&result);

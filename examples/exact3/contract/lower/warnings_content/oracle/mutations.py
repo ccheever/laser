@@ -16,7 +16,7 @@ specs=[
     (11,'cl_wc_sound_path','text.eq_at(0,b"assets/")','text.eq_at(0,b"Assets/")'),
     (12,'cl_warnings_split_light_dark','depth==0','depth!=0'),
     (13,'cl_wc_pair','alpha>0','alpha==0'),
-    (14,'cl_wc_white','>=3.0','>=4.0'),
+    (14,'cl_wc_white','minimum:f32=3.0','minimum:f32=4.0'),
     (15,'cl_wc_space','c==9','c==11'),
     (16,'cl_warnings_swipe','content==0','content!=0'),
     (17,'cl_warnings_navigation_keys','key!=1 and t[route','key==1 and t[route'),

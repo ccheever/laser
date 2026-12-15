@@ -4,9 +4,9 @@ pub(super) fn split_light_dark(raw:&str)->Option<(&str,&str)>{
     let mut bytes=vec![];
     if let Some((a,b))=result{
         for s in [a,b] {
-            let start=(s.as_ptr() as usize-raw.as_ptr() as usize) as u32;
+            let start=u32::try_from(s.as_ptr() as usize-raw.as_ptr() as usize).unwrap();
             bytes.extend(start.to_le_bytes());
-            bytes.extend((start+s.len() as u32).to_le_bytes());
+            bytes.extend(start.checked_add(u32::try_from(s.len()).unwrap()).unwrap().to_le_bytes());
         }
     }
     save(12,raw.as_bytes(),&bytes);

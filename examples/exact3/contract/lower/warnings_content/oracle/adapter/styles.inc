@@ -7,7 +7,8 @@ pub(crate) struct TextStyles{
     slots:Vec<u32>,
 }
 fn append(dst:&mut Vec<u8>,(s,i,tag):&Key)->u32{
-    let start=dst.len().try_into().unwrap();
+    let start=u32::try_from(dst.len()).unwrap();
+    start.checked_add(24).and_then(|n|n.checked_add(u32::try_from(tag.len()).ok()?)).expect("style key extent");
     for v in [s.line,s.col,s.end_col,s.source_id,*i,tag.len().try_into().unwrap()]{dst.extend(v.to_le_bytes());}
     dst.extend(tag.as_bytes());
     start
@@ -17,27 +18,27 @@ impl TextStyles{
     fn find(&self,key:&Key)->(usize,usize){
         let mut keys=self.keys.clone();
         let start=append(&mut keys,key);
-        let r=super::wc::api::cl_warnings_style_find(&keys,&self.rows,self.values.len() as u32,start).unwrap();
+        let r=super::wc::api::cl_warnings_style_find(&keys,&self.rows,u32::try_from(self.values.len()).unwrap(),start).unwrap();
         assert_ne!(r,u64::MAX);
         ((r>>32) as usize,r as u32 as usize)
     }
     // The nodes callback and width visitor borrow the actual Attr values.
     // Only the K payload table maps slots to a live job value or unknown.
     fn value(&self,slot:usize)->&Value{
-        let handle=super::wc::api::cl_warnings_style_value(&self.slots,slot as u32,2).unwrap();
+        let handle=super::wc::api::cl_warnings_style_value(&self.slots,u32::try_from(slot).unwrap(),2).unwrap();
         if handle==0 {return &None;}
         &self.values[(handle-1) as usize].1
     }
     fn publish(&mut self,slot:usize){
         let flag=|v:Option<bool>|v.map_or(0,|b|1+b as u32);
-        let id=slot as u32+1;
+        let id=u32::try_from(slot).unwrap().checked_add(1).unwrap();
         let (native,font,layout,parent)=match &self.values[slot].1 {
             None=>(0,0,0,0),
             Some(v)=>(flag(v.native),if v.font.is_some(){id}else{0},id,flag(v.parent_horizontal_flex))
         };
         self.slots.resize(4*self.values.len(),0);
-        let result=super::wc::api::cl_warnings_style_store(&mut self.slots,slot as u32,native,font,layout,parent).unwrap();
-        assert_eq!(result,slot as u32);
+        let result=super::wc::api::cl_warnings_style_store(&mut self.slots,u32::try_from(slot).unwrap(),native,font,layout,parent).unwrap();
+        assert_eq!(result,u32::try_from(slot).unwrap());
     }
     pub(crate) fn get(&self,key:&Key)->Option<&Value>{
         let slot=self.find(key).1;

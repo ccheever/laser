@@ -76,6 +76,10 @@ def install(lower,work,harvest=False):
         if harvest:
             (warnings/'wc_fixtures.rs').write_text((here/'fixtures.rs').read_text()+(here/'count_cases.inc').read_text())
             f.write('#[cfg(test)] mod wc_fixtures;\n')
+        else:
+            helpers=(here/'fixtures.rs').read_text().split('#[test]')[0]
+            (warnings/'wc_reach.rs').write_text(helpers+(here/'reach.inc').read_text())
+            f.write('#[cfg(test)] mod wc_reach;\n')
     for module in sorted({r[0] for r in entries}):
         path=warnings/(module+'.rs')
         original=path.read_text()

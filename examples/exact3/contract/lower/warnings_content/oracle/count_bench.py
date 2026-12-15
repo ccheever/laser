@@ -21,6 +21,10 @@ samples=run(['./measure'],d)
 print(samples,end='')
 hits={int(row.split()[-1]) for row in samples.splitlines()}
 for arm in ['Rust','K']:
-    output=run(['/usr/bin/time','-l','./measure',arm],d)
-    assert hits=={int(output.splitlines()[0])}
-    print(arm,'peak RSS',re.search(r'(\d+)\s+maximum resident set size',output)[1],file=sys.stderr)
+    # wait4 reports this child only. Darwin counts bytes, Linux KiB.
+    with (d/'hits.txt').open('w') as stream:
+        child=subprocess.Popen(['./measure',arm],cwd=d,stdout=stream)
+        _,code,usage=os.wait4(child.pid,0)
+        child.returncode=os.waitstatus_to_exitcode(code)
+    assert child.returncode==0 and hits=={int((d/'hits.txt').read_text())}
+    print(arm,'peak RSS',usage.ru_maxrss*(1 if sys.platform=='darwin' else 1024),file=sys.stderr)

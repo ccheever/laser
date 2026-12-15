@@ -2,7 +2,7 @@
 use crate::wc_ffi::{cl_warnings_counts as visit,cl_warnings_count_plan as plan};
 
 fn row(t:&mut Vec<u8>, end:u32, parent:u32, index:u32, tag:u8, data:&[u8]){
-    for word in [end,parent,0,data.len() as u32,index]{t.extend(word.to_le_bytes());}
+    for word in [end,parent,0,u32::try_from(data.len()).unwrap(),index]{t.extend(word.to_le_bytes());}
     t.push(tag);
     t.extend(data);
 }
@@ -33,6 +33,7 @@ pub fn check(){
     }
     // Nested arrows end together. Every frame is live at the innermost
     // identifier, then every frame must be popped before publication.
+    let mut deepest=0;
     for depth in [0,1,2,127,128,16384u32]{
         let last=21*depth;
         let end=last+143;
@@ -54,10 +55,11 @@ pub fn check(){
         assert_eq!(plan(&t,&mut cmds[..n-1]).unwrap(),u32::MAX-1);
         assert_eq!(plan(&t,&mut cmds).unwrap() as usize,n);
         assert_eq!(cmds,expected);
+        deepest=deepest.max(depth);
         let mut msg=[0;512];
         let used=visit(&t,&mut msg).unwrap() as usize;
         assert!(used>12 && used<=msg.len());
         assert_eq!(visit(&t,&mut msg[..used-1]).unwrap(),u32::MAX-1);
     }
-    eprintln!("Rejected {bad} malformed projections at both entry points. Depth 16384 passed.");
+    eprintln!("Rejected {bad} malformed projections at both entry points. Depth {deepest} passed.");
 }

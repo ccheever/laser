@@ -4,6 +4,7 @@ pub use contract_lower::LowerError;
 #[path="abi/content.rs"]
 pub mod wc_ffi;
 mod wc;
+mod count_bounds;
 mod original;
 include!("cases.inc");
 
@@ -11,6 +12,7 @@ use std::sync::atomic::{AtomicUsize,Ordering};
 static PLANS:AtomicUsize=AtomicUsize::new(0);
 static VISITS:AtomicUsize=AtomicUsize::new(0);
 fn main(){
+    if std::env::args().any(|s|s=="--bounds"){ count_bounds::check();return }
     let substitute=std::env::args().any(|s|s=="--substitute-rust");
     let base=contract_syntax::parse("component App:\n  view:\n    text \"x\"\n").unwrap();
     let mut c=contract_types::check(&base,contract_lower::tags::style).unwrap();

@@ -39,7 +39,7 @@ pub fn cl_warnings_style_insert(keys:Slice[u8],edit rows:Slice[u32],size,key:u32
   facets no_gc, fuel
   let found=cl_warnings_style_find(keys:,rows:,size:,key:)
   let rank=as_u32(found>>32)
-  if rank>size: return CL_WC_BAD
+  if rank==CL_WC_BAD or rank>size: return CL_WC_BAD
   if as_u32(found)!=CL_WC_BAD: return as_u32(found)
   if size>=rows.len/2: return CL_WC_FULL
   var i=size*2

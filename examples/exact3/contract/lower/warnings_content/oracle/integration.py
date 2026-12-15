@@ -28,12 +28,28 @@ def cargo(run,tree,work,harvest):
     else:
         trace.write_text('')
     args=['cargo','test','--offline','--locked','-p','contract-lower','-p','exact-engine-origin','--no-fail-fast']
+    if not harvest:
+        args+=['--','--skip','wc_reach::wc_live_entries']
     log=run(args,overlay,logfile=dest)
     stats=counts(log)
     if not harvest:
         calls=Counter(trace.read_text().splitlines())
         assert calls['op6'] and calls['cl_warnings_sound_fits'] and calls['cl_warnings_count_plan'],calls
         stats['calls']=dict(sorted(calls.items()))
+        extra=work/'reach.txt'
+        extra.write_text('')
+        os.environ['WC_TRACE']=str(extra)
+        probe=run(['cargo','test','--offline','--locked','-p','contract-lower','--lib','wc_reach::wc_live_entries'],
+                  overlay,logfile=work/'reach.log')
+        assert 'wc_reach::wc_live_entries ... ok' in probe
+        more=Counter(extra.read_text().splitlines())
+        required={'op'+str(n) for n in [*range(1,12),*range(16,20),21]}
+        required.update('cl_warnings_'+n for n in ['sound_fits','count_plan','applied','names_may_match',
+            'split_light_dark','same_light_dark','dark_accent_fill','style_insert','style_find','style_store','style_value'])
+        missing=required-set(calls)-set(more)
+        assert not missing,missing
+        stats['additional_calls']=dict(sorted(more.items()))
+        stats['entries_exercised']=len(required)
     print(stats,flush=True)
     return stats
 

@@ -67,9 +67,13 @@ tests one identifier with a missing, numeric or nonnumeric reply.
 
 Run `./check.sh` with the parent environment and RUST_TREE pointing to
 the pinned Exact3 tree. The driver uses LASER, LASER_LEAN_CHECK,
-LASER_CACHE_DIR, CARGO_TARGET_DIR, EXACT3_PIN and K_PIN. Scratch lives
+LASER_CACHE_DIR, CARGO_TARGET_DIR, EXACT3_PIN, K_PIN and RUSTUP_TOOLCHAIN. Scratch lives
 under CARGO_TARGET_DIR/lower_content. Use a fresh target directory when
-changing the Rust checkout. Cargo runs offline and locked. Only the
+changing the Rust checkout. Cargo runs offline and locked. The driver
+checks the actual compiler commit and rustc version against the environment.
+It writes evidence to `$CARGO_TARGET_DIR/lower_content/evidence.json`.
+Keep the tracked snapshot for review. A successful run leaves the checkout
+alone. Record mode puts canonical.tsv and vectors.tsv in scratch as well. Only the
 disposable copy receives interception functions or replacement bodies.
 Each recorded call contains a complete request and its ordered reply.
 Sorting and deduplicating whole calls removes parallel test scheduling
@@ -79,14 +83,14 @@ from the corpus. Within a call, repeats and order matter.
 |---|---|
 | `./check.sh` | Reharvest, compare with committed visitor and path vectors, run the checks below and the two Cargo suites, write evidence.json |
 | `./check.sh k` | Replay the committed corpus on three arms, build with Lean, run Wasm and the native ABI, reject K faults and skipped calls without the Rust checkout |
-| `./check.sh mutate` | Sample one kmutate fault per production file with seed 813, compare reachable visitors to committed answers |
+| `./check.sh mutate` | With seed 813 sample ten faults each for contrast and text styles and one for each other implementation file. The raw command exits nonzero for the documented equivalent mutation. |
 | `./check.sh styles` | After a full build, compare seeded entry, lookup and ordered range operations with the original Rust TextStyles map |
 | `./check.sh bench` | Alternate the prepared path matchers and repeat Rust as a noise control. Columns are pair, implementation, calls, nanoseconds and hits |
 
 Run `python3 -B oracle/count_bench.py` after the full check for the
 count comparison, including projection and type requests. A separate
 process checks malformed rows, capacity and 16,384 live frames. Timings use
-the same columns as the matcher. On macOS it also measures peak RSS in
+the same columns as the matcher. It uses wait4 to measure peak RSS in
 separate invocations of each arm with identical prepared inputs.
 
 The implementation uses base snapshot 006. The remaining vendored
@@ -94,7 +98,25 @@ dependencies are listed in sources.txt. The lead joins one copy of each
 dependency and imports the records from ../types.lsrk. No production K
 source or table is generated from the Rust checkout.
 
-The adapter directory contains 640 lines. Other harness sources directly
-in oracle contain 1,685 lines, including the installer, constructed
+The adapter directory contains 641 lines. Other harness sources directly
+in oracle contain 1,982 lines, including the installer, constructed
 fixtures and replay driver. These counts exclude TSV data, generated
 bindings and the top-level check script. Scaffolding earns no coverage.
+
+## Audit details
+
+The K-only command needs rustc for native ABI probes and Node for Wasm.
+It reads no Rust tree. The fully linked Rust run compares 256 channel
+values with libm 0.2.16 and records differences against platform powf.
+No channel can be NaN. The count and role tests preserve input NaN bits
+and signed zero. The role predicate follows Rust PartialEq on numeric
+operands. There is no NaN-valued floating output on these interfaces.
+
+The default check verifies one ledger owner per assigned path, compares
+the 17 base sources with the newest numbered snapshot, and runs the
+style and count stress probes. A separate adapter test checks entries
+the stock tests can miss. Its calls are recorded under additional_calls.
+The text generator compares sound masks, template compatibility and
+ARIA token selection against the pinned helpers on one million cases
+each. The color generator also checks the fill predicate on each case.
+See mutation-survivors.tsv for the equivalent fault in the style index.

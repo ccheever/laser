@@ -1,7 +1,7 @@
 """Compare the original private helpers and the native, checked, Pilot and Wasm builds."""
 from pathlib import Path
-import library, integration, generated, mutations, bypass, count_check
-import os, sys, json, platform, re, shutil, subprocess, hashlib
+import library, integration, generated, mutations, bypass, count_check, style_stress
+import csv, os, sys, json, platform, re, shutil, subprocess, hashlib
 
 oracle = Path(__file__).resolve().parent
 root = oracle.parent
@@ -89,6 +89,30 @@ def parity(source, tests, name="suite", failure=False):
     assert (passed<total)==failure
     return total
 
+def coverage(tree):
+    ledger=root/'coverage.csv'
+    rows=list(csv.DictReader(ledger.read_text().splitlines()))
+    files={r['rust_path'] for r in rows}
+    assert len(files)==len(rows)
+    ownership={name:0 for name in files}
+    for path in root.parent.rglob('coverage.csv'):
+        with path.open() as stream:
+            for row in csv.DictReader(stream):
+                name=row.get('rust_path')
+                if name in ownership:ownership[name]+=1
+    assert all(n==1 for n in ownership.values()),ownership
+    totals={}
+    for row in rows:
+        name=row['rust_path']
+        lines=(tree/name).read_bytes().count(b'\n')
+        assert lines==int(row['rust_lines']),name
+        assert all((root.parent/k).is_file() for k in row['k_paths'].split()),name
+        assert row['kind']=='src' or row['status']!='complete',name
+        group=totals.setdefault(row['rung'],dict(files=0,lines=0))
+        group['files']+=1
+        group['lines']+=lines
+    return totals
+
 def main():
     vectors=oracle/"vectors.tsv"
     visitors=oracle/"visitors.tsv"
@@ -97,22 +121,33 @@ def main():
     digest=lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
     compiler=Path(shutil.which(laser))
     tool_hash=digest(compiler)
+    version=run([laser,'--version']).strip()
+    pin=re.search(r'\bgit=([0-9a-f]{40})\b',version)[1]
+    assert pin==env["K_PIN"],(version,env["K_PIN"])
+    rustc=run(["rustc","--version"]).strip()
+    assert rustc.split()[1]==env['RUSTUP_TOOLCHAIN'],rustc
     checker=Path(shutil.which(env["LASER_LEAN_CHECK"]))
     lean_hash=digest(checker)
     base=root/"vendor/base"
-    snapshot=root.parents[2]/"base/snapshot/006"
-    if snapshot.exists():
-        for path in base.rglob("*.lsrk"):
-            assert path.read_bytes()==(snapshot/path.relative_to(base)).read_bytes(),path
+    snapshots=root.parents[2]/"base/snapshot"
+    snapshot=max(p for p in snapshots.iterdir() if p.is_dir() and p.name.isdigit())
+    assert (base/"SNAPSHOT").read_text().strip()==snapshot.name
+    vendored=sorted(p for p in base.rglob("*") if p.is_file() and p.name!="SNAPSHOT")
+    assert vendored
+    for path in vendored:
+        assert path.read_bytes()==(snapshot/path.relative_to(base)).read_bytes(),path
+    print(f"Base {snapshot.name}: {len(vendored)} files matched",file=sys.stderr,flush=True)
     if mode in ("record","check"):
         tree=Path(env["RUST_TREE"]).resolve()
+        inventory=coverage(tree)
         print("Harvesting contract-lower and exact-engine-origin",flush=True)
         control=integration.cargo(run,tree,work,True)
         canonical=integration.canonical(work)
-        if mode=="record":
-            visitors.write_text(canonical)
         (work/"canonical.tsv").write_text(canonical)
-        assert canonical==visitors.read_text(), "visitor oracle drift, see canonical.tsv"
+        if mode=="record":
+            visitors=work/"canonical.tsv"
+        else:
+            assert canonical==visitors.read_text(), "visitor oracle drift, see canonical.tsv"
     if mode=="bench":
         (work/"content.lsrk").write_text(source)
         run([laser,"build","content.lsrk","--release","--lean","--static-lib","libcontent.a","--emit-abi","abi"])
@@ -121,10 +156,11 @@ def main():
     if mode not in ("k","replay"):
         live=harvest()
         if mode in ("record","extract"):
+            vectors=work/"vectors.tsv"
             vectors.write_text(live)
         assert live==vectors.read_text(), "oracle drift"
     rows=vectors.read_text().splitlines()
-    extra=(oracle/"visitors.tsv").read_text().splitlines()
+    extra=visitors.read_text().splitlines()
     tests=replay(rows)+library.tests(extra,literal)
     total=parity(source,tests)
     if mode=="replay": return
@@ -149,8 +185,9 @@ def main():
     probes=bypass.verify(run,work,oracle,extra)
     print(f"{len(refused)} visitor faults and {len(probes)} skipped calls rejected",flush=True)
     if mode not in ("check","record"): return
-    random=generated.compare(run,tree,work,source,laser,oracle)
+    random,text=generated.compare(run,tree,work,source,laser,oracle)
     scoped=count_check.compare(run,tree,work,oracle)
+    styles=style_stress.compare(run,tree,work,oracle)
     print("Testing the K adapter",flush=True)
     integrated=integration.cargo(run,tree,work,False)
     fixtures=(oracle/"fixtures.rs").read_text().count("#[test]")
@@ -159,17 +196,20 @@ def main():
     assert control["lower"]["ignored"]==integrated["lower"]["ignored"]
     assert digest(compiler)==tool_hash and digest(checker)==lean_hash, "tools changed during check"
     assert source==library.join(work), "input changed during check"
-    evidence=dict(rust_pin=env["EXACT3_PIN"],compiler=env["K_PIN"],rustc=run(["rustc","--version"]).strip(),
+    evidence=dict(rust_pin=env["EXACT3_PIN"],compiler=pin,laser_version=version,rustc=rustc,
         host=platform.platform(),source_sha256=hashlib.sha256(source.encode()).hexdigest(),
-        compiler_sha256=tool_hash,checker_sha256=lean_hash,base_snapshot="006",vectors_sha256=digest(vectors),visitors_sha256=digest(visitors),
-        harvest=control,added_fixtures=fixtures,
+        compiler_sha256=tool_hash,checker_sha256=lean_hash,base_snapshot=snapshot.name,base_files=len(vendored),vectors_sha256=digest(vectors),visitors_sha256=digest(visitors),
+        harvest=control,added_fixtures=fixtures,coverage=inventory,ledger_sha256=digest(root/"coverage.csv"),
+        captured_calls=len((work/"live.tsv").read_text().splitlines()),
         rung1=dict(approved=approved,residual=sites-approved),
         rung2=dict(path_vectors=len(rows),visitor_vectors=len(extra),passed=total,wasm=len(exports)//2,
                    native=len(extra),path_fault_refused=True,visitor_faults_refused=refused,
-                   bypasses_refused=probes,contrast=random,counts=scoped,
+                   bypasses_refused=probes,contrast=random,counts=scoped,styles=styles,text=text,channels_sha256=digest(oracle/"channels.tsv"),
                    scope_traces=len((oracle/"scopes.tsv").read_text().splitlines()),scope_vectors_sha256=digest(oracle/"scopes.tsv")),
         rung3=integrated,commands=commands)
-    (root/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+    (work/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+
+    print("Evidence written to",work/"evidence.json",flush=True)
 
 if __name__=="__main__":
     main()

@@ -31,15 +31,15 @@ fn main(){
                 let mut values=vec![];
                 dst.clear();
                 while key<data.len(){
-                    let size=rows.len() as u32/2;
-                    let found=api::cl_warnings_style_find(&data,&rows,size,key as u32).unwrap();
+                    let size=u32::try_from(rows.len()/2).unwrap();
+                    let found=api::cl_warnings_style_find(&data,&rows,size,u32::try_from(key).unwrap()).unwrap();
                     dst.extend(((found>>32) as u32).to_le_bytes());
                     dst.extend((found as u32).to_le_bytes());
                     if found as u32==u32::MAX {
-                        assert_eq!(api::cl_warnings_style_insert(&data,&mut rows,size,key as u32).unwrap(),u32::MAX-1);
+                        assert_eq!(api::cl_warnings_style_insert(&data,&mut rows,size,u32::try_from(key).unwrap()).unwrap(),u32::MAX-1);
                         rows.extend([0,0]);
                     }
-                    let slot=api::cl_warnings_style_insert(&data,&mut rows,size,key as u32).unwrap();
+                    let slot=api::cl_warnings_style_insert(&data,&mut rows,size,u32::try_from(key).unwrap()).unwrap();
                     assert_eq!(slot,(found as u32).min(size));
                     values.resize(rows.len()*2,0);
                     assert_eq!(api::cl_warnings_style_store(&mut values,slot,1,4,slot+1,2).unwrap(),slot);
