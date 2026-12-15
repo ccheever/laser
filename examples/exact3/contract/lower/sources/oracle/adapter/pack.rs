@@ -47,3 +47,29 @@ impl Pack {
         }
     }
 }
+pub fn ty(t:&contract_types::Ty)->u32 {
+    use contract_types::Ty::*;
+    match t {
+        Enum(_)=>0,Id(..)=>1,TaggedEnum(_)=>2,Number=>3,String=>4,Bool=>5,Unit=>6,
+        Option(_)=>7,List(_)=>8,BoundedList(..)=>9,Record(_)=>10,Action(_)=>11,Unknown=>12,
+    }
+}
+impl Pack {
+    pub fn actions(&mut self, root:&contract_syntax::Component) {
+        for a in &root.actions {
+            let r=self.text(&a.name);
+            self.rows.extend(r);
+        }
+    }
+    pub fn options(&mut self,t:&contract_syntax::Task) {
+        use contract_syntax::Expr;
+        for (k,v,_) in &t.options {
+            let [a,b]=self.text(k);
+            let (tag,name,bits)=match v {
+                Expr::Number(x,_)=>(2,"",x.to_bits()),Expr::Ident(n,_)=>(1,n.as_str(),0),_=>(0,"",0)
+            };
+            let [c,d]=self.text(name);
+            self.rows.extend([a,b,tag,c,d,bits as u32,(bits>>32) as u32]);
+        }
+    }
+}

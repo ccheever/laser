@@ -36,3 +36,23 @@ The K template scan validates the entire line before emitting its first
 secret. Statement projection retains lexical order and span identity.
 A preliminary kmutate invocation could not run the bash source builtin
 under sh (exit 127). The runner now invokes bash explicitly.
+
+## Pages, signatures and schedules
+
+The Rust driver links exact-plan and contract-types, uses the pinned
+pages and timers modules unchanged and supplies literal expression
+completions. A load_item instruction supplies a failing query key.
+The K request dispatcher stops on the original scope or query-key
+failure and retains the full cap. The timer vectors compare name lookup,
+all schedule fields, gate selection, defaults, offending option and exact
+error bytes, including infinity and NaN. The base 005 number renderer
+supplies milliseconds. Sequence vectors compare all eight code requests
+and the ended action. The signature stack visits ordered record fields
+and handles a shape referring to itself. Borrowed payloads require a
+live Ct generation until the builder copies them.
+
+The first adapter build failed with `error: missing documentation for a
+function` for header_secrets and send_using. After documenting those
+functions the default contract-lower suite passed 205 tests. These tests
+exercise source loading and the name map. They provide no timing claim
+or guarantee that every surface and timer branch was reached.

@@ -17,6 +17,7 @@ fn expressions(s:&str)->Result<Vec<&str>,String>{
         _=>unreachable!()
     }
 }
+/// Borrow every kept secret and the span of its header.
 pub fn header_secrets(decl:&SourceDecl)->impl Iterator<Item=(&str,Span)> {
     let mut p=Pack::default();
     p.lines(decl);
@@ -29,6 +30,7 @@ pub fn header_secrets(decl:&SourceDecl)->impl Iterator<Item=(&str,Span)> {
         (&s[at as usize..(at+r[2]) as usize],line.span)
     }).collect::<Vec<_>>().into_iter()
 }
+/// Find the first use of a source in lexical statement order.
 pub fn send_using(body:&[Stmt],name:&str,commands:bool)->Option<Span>{
     let mut p=Pack::default();
     p.statements(body);

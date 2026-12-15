@@ -52,6 +52,10 @@ def replay(raw):
     tests = []
     for line in raw.splitlines():
         kind, data, *fields, want = line.split('\t')
+        if kind=='packet':
+            op,rows,args,result=fields
+            tests.append(f'  if not cl_sources_packet(op: {op}, data: {literal(data)}, raw: {literal(rows)}, args: {literal(args)}, expected: {literal(result)}, message: {literal(want)}): return false\n')
+            continue
         if kind in ('grant','expressions','secrets','send'):
             f=fields
             if kind=='grant':
@@ -103,6 +107,11 @@ for crate in ['contract_syntax','contract_types','exact_plan']:
     deps.extend(['--extern',f'{crate}={target}/release/lib{crate}.rlib'])
 shutil.copyfile(tree/'contract/lower/src/root_names.rs',work/'root_names.rs')
 shutil.copyfile(oracle/'roots.rs',work/'roots.rs')
+for name in ['timers','pages']:
+    shutil.copyfile(tree/('contract/lower/src/'+name+'.rs'),work/(name+'.rs'))
+shutil.copyfile(oracle/'fixtures.rs',work/'fixtures.rs')
+surface=(tree/'contract/lower/src/surface_signatures.rs').read_text()
+(work/'surface.rs').write_text(surface[:surface.index('impl Lowerer')]+(oracle/'surfaces.rs').read_text())
 driver('vectors',*deps)
 raw=run('./vectors',log='vectors')
 if sys.argv[1:]==['harvest']:

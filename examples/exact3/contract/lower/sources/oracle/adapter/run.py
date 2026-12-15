@@ -14,6 +14,9 @@ with (lower/'lib.rs').open('a') as f:
 for f in here.glob('*.rs'):
     code=f.read_text()
     original=lower/f.name
+    if f.stem=='surface_signatures':
+        s=original.read_text()
+        code=s[s.index('/// A surface argument'):s.index('#[derive(Clone, Copy)]')]+code
     if f.stem=='fetches':
         s=original.read_text()
         for start,end in [('fn expressions(', '/// Whether `name`'), ('pub fn header_secrets(', '/// A kept secret'),('pub fn send_using(', 'impl crate::Lowerer'),('fn pointer_ok(', '#[cfg(test)]')]:

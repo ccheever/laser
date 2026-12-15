@@ -9,7 +9,10 @@ mod pack;
 use pack::Pack;
 include!("fetch.rs");
 include!("fetch_private.rs");
+include!("fixtures.rs");
 fn main() {
+    fixtures();
+    surface::vectors();
     roots();
     fetch_vectors();
     // Keep the reference crate linked even for the private helper slice.

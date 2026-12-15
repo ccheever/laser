@@ -10,7 +10,7 @@ fn fetch_vectors() {
     let mut decl=file.sources[0].clone();
     let mut samples=expression_inputs();
     samples.extend(["", "}{", "{}", "{a}{b}{c}", "{secret:}", "π{secret:z}{secret:x.y}", "{secret:a}bad{", "{a}{b}}","secret:x", "{x:}{secret:π}"]);
-    let mut s=String::new();
+    
     for (i,sample) in samples.iter().enumerate() {
         let mut spans=Vec::new();
         let tag=match expressions(sample) {
@@ -23,7 +23,6 @@ fn fetch_vectors() {
             Err(msg)=>if msg.starts_with("a `{`"){1}else{2}
         };
         println!("expressions\t{}\t{tag}\t{}",hex(sample.as_bytes()),words(&spans));
-        s.push_str(sample);
         let mut span=decl.span;
         span.line=i as u32+10;
         decl.lines.push(SourceLine{key:"header".into(),span,words:vec![SourceWord::Bare("X".into()),SourceWord::Quoted(sample.to_string())]});
