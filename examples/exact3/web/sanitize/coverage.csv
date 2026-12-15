@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/sanitize.rs,329,src,partial,1,sanitize.lsrk,Script writer only
+web/src/sanitize.rs,329,src,complete,1,sanitize.lsrk,All bodies and K URL reexports implemented. Mutation audit pending
 web/src/sanitize_tests.rs,1142,test,untouched,0,,Pending adapter
 web/tests/llp1184_regressions.rs,1477,test,untouched,0,,Pending adapter
 web/tests/llp1184_web_p1.rs,999,test,untouched,0,,Pending adapter

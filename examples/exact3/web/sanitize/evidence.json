@@ -11,12 +11,20 @@
       "$LASER build $TMPDIR/sanitize.lsrk --release --lean --target=wasm32 -o $TMPDIR/sanitize.wasm"
     ],
     "native64": {
-      "approved": 15,
-      "residual": 12
+      "approved": 124,
+      "residual": 43,
+      "full_graph": {
+        "approved": 496,
+        "residual": 280
+      }
     },
     "wasm32": {
-      "approved": 15,
-      "residual": 12
+      "approved": 124,
+      "residual": 43,
+      "full_graph": {
+        "approved": 496,
+        "residual": 280
+      }
     }
   },
   "rung2": {
@@ -25,19 +33,24 @@
       "cargo build --offline --locked --manifest-path $RUST_TREE/Cargo.toml -p exact-static-web --message-format=json",
       "rustc oracle/harvest.rs -O --edition=2021 @$TMPDIR/libs -o $TMPDIR/harvest",
       "$TMPDIR/harvest",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json"
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER build $TMPDIR/replay.lsrk --release --lean --target=wasm32 -o $TMPDIR/rows.wasm",
+      "node oracle/wasm.mjs $TMPDIR/rows.wasm $TMPDIR/rows.bin"
     ],
-    "passed": 12,
+    "passed": 23,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "vectors": 11,
-    "refused": [
-      "script opening delimiter"
-    ]
+    "vectors": 1675,
+    "observed_inputs": 808,
+    "pilot_fuel": 200000000,
+    "fuel_exhausted": 0,
+    "wasm": {
+      "bytes": 168717,
+      "private_cases": 2
+    }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

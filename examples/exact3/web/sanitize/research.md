@@ -18,3 +18,26 @@ precede eight alternating samples. K was slower on the initial run and
 both paths requested 7,296,000 bytes in 4,000 calls per sample. No
 shipping performance conclusion follows from a single string on a shared
 machine. The K path repeats validation and byte scanning on capacity retry.
+
+## Whole module
+
+Base snapshot 006 supplies scalar decoding, validation, Unicode whitespace
+and controls, ASCII case comparison, search and decimal formatting.
+The URL imports are unchanged copies of contract/types/shared.lsrk and
+contract/types/lead/url.lsrk. Sibling imports of WebDynamicSanitizeRefusal
+and the contract records worked on both targets. No standalone K port of
+the events helper was available. The only required part is one fixed
+replace-once operation. `web_wrap_fragment_href` uses two searches for
+that anchor, checks uniqueness and preserves the exact Rust error text.
+
+The script and style writers preserve the source bytes of untouched
+ranges. SVG and CSS scan for compact tokens while leaving the source
+intact for exact local URL matching after Unicode trimming. This avoids
+the unbounded temporary compact string of the Rust SVG implementation.
+The record-based ownership examples provided the capacity and refusal
+pattern. No arena or long-lived object is needed here.
+
+The stock trace covered 808 distinct requests in 26 tests. The publisher
+lint and the JavaScript style trace have no sanitizer calls. Replaying
+the requests directly keeps Rust in charge of all adjacent publications
+and of the test code. Full integration and mutation results follow.

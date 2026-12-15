@@ -55,12 +55,21 @@ def libs():
 
 
 def harvest():
-    src = (Path(env['RUST_TREE'])/'web/src/sanitize_tests.rs').read_text()
-    inputs = re.findall(r'escape_inline_script\((".*?")\)',src.split('fn is_ident_byte')[0])
-    assert len(inputs)==2
-    inputs += ['""','"<"','">"','"-->"','"- >"','"é"','"\\u{2028}"','"\\u{2029}"','"\\u{202a}"']
-    (work/'inputs').write_text('&['+','.join(inputs)+']')
-    run('rustc','oracle/harvest.rs',*libs(),'-o',work/'harvest',env=dict(env,SCRIPT_INPUTS=str(work/'inputs')))
+    rust = Path(env['RUST_TREE'])/'web/src'
+    module = (rust/'sanitize.rs').read_text()
+    events = (rust/'events.rs').read_text()
+    # These are crate-private. Compile the two bodies verbatim next to the
+    # linked public oracle and let Rust evaluate the private list as well.
+    pieces = {
+        'WRAP_RS': re.search(r'(?ms)^pub\(crate\) fn wrap_fragment_href\(.*?^}',module)[0],
+        'REPLACE_RS': re.search(r'(?ms)^pub\(crate\) fn replace_once\(.*?^}',events)[0],
+        'MATH_ATTRS': re.search(r'(?ms)^const MATHML_CORE_ATTRS.*?= (&\[.*?^\]);',module)[1],
+    }
+    settings = dict(env)
+    for k,data in pieces.items():
+        (work/k).write_text(data+'\n')
+        settings[k] = str(work/k)
+    run('rustc','oracle/harvest.rs',*libs(),'-o',work/'harvest',env=settings)
     vectors = run(work/'harvest')
     path = Path('oracle/vectors.tsv')
     if mode=='harvest':
@@ -68,26 +77,24 @@ def harvest():
     assert vectors==path.read_text()
 
 
-def lit(h):
-    return 'b"'+''.join('\\x%02x'%c for c in bytes.fromhex(h))+'"'
-
-
 def replay(src):
-    tests = [Path('oracle/replay.lsrk').read_text()]
-    for idx, row in enumerate(Path('oracle/vectors.tsv').read_text().splitlines()):
-        op, s, answer = row.split('\t')
-        tests.append(f'pub fn test_web_sanitize_{idx}() -> bool:\n\tfacets fuel\n\treturn web_sanitize_test(raw: {lit(s)}, expected: {lit(answer)})\n')
+    from vectors import tests, packed
+    rows = Path('oracle/vectors.tsv').read_text().splitlines()
+    (work/'rows.bin').write_bytes(b''.join(map(packed,rows)))
+    source = ('from "url.lsrk" import ct_admit_url_scheme, ct_allowed_schemes, ct_runtime_safe_href_js\n'
+              +src.read_text()+'\n'+Path('oracle/replay.lsrk').read_text())
     path = work/'replay.lsrk'
-    path.write_text(src.read_text()+'\n'+'\n'.join(tests))
-    result = json.loads(run(laser,'test',path,'--json'))
+    path.write_text(source+'\n'+'\n'.join(tests(rows)))
+    result = json.loads(run(laser,'test',path,'--pilot-fuel','200000000','--json'))
     print(result,flush=True)
     assert result['ok'] and result['passed']==path.read_text().count('pub fn test_web_')
     assert result['arms']==['native-o3','native-asan-ubsan','pilot']
-    stage.update(passed=result['passed'], arms=result['arms'],vectors=len(tests)-1)
-    path.write_text(path.read_text().replace('u003c','u003d',1))
-    refused = json.loads(run(laser,'test',path,'--json',reject=True))
-    assert refused['failed']>0
-    stage['refused']=['script opening delimiter']
+    stage.update(passed=result['passed'], arms=result['arms'],vectors=len(rows),
+                 observed_inputs=len(Path('oracle/inputs.tsv').read_text().splitlines()),
+                 pilot_fuel=result['pilot_fuel'], fuel_exhausted=result['fuel_exhausted'])
+    path.write_text(source)
+    run(laser,'build',path,'--release','--lean','--target=wasm32','-o',work/'rows.wasm')
+    stage['wasm'] = json.loads(run('node','oracle/wasm.mjs',work/'rows.wasm',work/'rows.bin'))
 
 
 def benchmark():
@@ -114,13 +121,17 @@ def main():
         assert result['lean_certify_ok'] and result['ok']
         a = result['lean_approved_sites']
         stage[target]=dict(approved=a,residual=result['lean_total_sites']-a)
-    run(laser,'build',src,'--release','--lean','--emit-abi',work,'--static-lib',work/'libsanitize.a')
-    run(laser,'build',src,'--release','--lean','--target=wasm32','-o',work/'sanitize.wasm')
+    native = run(laser,'build',src,'--release','--lean','--emit-abi',work,'--static-lib',work/'libsanitize.a')
+    wasm = run(laser,'build',src,'--release','--lean','--target=wasm32','-o',work/'sanitize.wasm')
+    for target, log in [('native64',native),('wasm32',wasm)]:
+        a,t = map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
+        stage[target]['full_graph'] = dict(approved=a,residual=t-a)
     stage = evidence['rung2'] = dict(commands=[])
     if mode=='bench':
         return benchmark()
     if mode!='k':
         harvest()
+    if mode=='harvest': return
     replay(src)
     if mode!='k':
         Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

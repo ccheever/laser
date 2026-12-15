@@ -1,13 +1,107 @@
-fn web_sanitize_test(raw, expected: Slice[u8]) -> bool:
+fn web_sanitize_try(op, num: u32, a, b, c, custom: Slice[u8], ends: Slice[u32], status: i64, edit dst: Slice[u8]) -> i64:
 	facets fuel
-	var dst: FixedArray[u8, 1024]=fixed_new()
-	let n=expected.len
-	if n>0:
-		if web_escape_inline_script(raw:, edit dst: dst.as_mut_slice().take_mut(n-1))!=-1: return false
-	if web_escape_inline_script(raw:, edit dst: dst.as_mut_slice().take_mut(n))!=as_i64(n): return false
-	return dst.as_slice().eq_at(0,expected)
+	if op==0: return web_escape_inline_script(raw: a, edit dst:)
+	if op==1: return web_escape_inline_style(raw: a, edit dst:)
+	if op==2: return web_image_runtime_js(edit dst:)
+	if op==3: return web_media_runtime_js(edit dst:)
+	if op==4: return web_href_runtime_js(custom:, ends:, edit dst:)
+	if op==5: return web_route_href_runtime_js(custom:, ends:, edit dst:)
+	if op==6: return web_fragment_href_runtime_js(custom:, ends:, edit dst:)
+	if op==7:
+		let rc=web_wrap_fragment_href(source: a, edit dst:)
+		if status!= -10: return rc
+		if rc!= -10: return -99
+		return web_sanitize_hook_error(edit dst:)
+	if op==8: return web_admit_dynamic_svg_tag(tag: a, depth: num)
+	if op==9: return web_namespace_svg_def_id(sub_arena_id: num, raw_id: a, edit dst:)
+	if op==10: return web_svg_local_ref(sub_arena_id: num, raw_id: a, edit dst:)
+	if op==11: return web_admit_dynamic_svg_attr(attr: a, value: b)
+	if op==12: return web_admit_dynamic_css_value(a)
+	if op==13: return web_admit_mathml_tag_and_attr(tag: a, present: as_u8(num), name: b, value: c)
+	if op==19: return web_sanitize_table(which: num, edit dst:)
+	var word: u64=0
+	if op==14: word=ct_admit_url_scheme(raw: a, sink: num, custom:, ends:, edit dst:)
+	if op==15: word=ct_allowed_schemes(sink: num, custom:, ends:, edit dst:)
+	if op==16: word=ct_allowed_schemes_pattern(sink: num, custom:, ends:, edit dst:)
+	if op==17: word=ct_runtime_safe_href_js(custom:, ends:, edit dst:)
+	if op==18: word=ct_raster_pattern(edit dst:)
+	if (word>>32)==7: return -1
+	if as_i64(word>>32)!=status: return -99
+	return as_i64(as_u32(word))
 
-pub fn test_web_sanitize_invalid() -> bool:
+// Header is nine little-endian u32s followed by scheme ends and five fields.
+// Return the one-based index of the first mismatch in this batch.
+@export_abi
+pub fn web_sanitize_rows(rows: Slice[u8]) -> u32:
 	facets fuel
-	var dst: FixedArray[u8, 4]=fixed_new()
-	return web_escape_inline_script(raw: b"\xff", edit dst: dst.as_mut_slice())==-2
+	var ends: FixedArray[u32, 32]=fixed_new()
+	var dst: FixedArray[u8, 16384]=fixed_new()
+	var pos: u32=0
+	var row: u32=0
+	while pos<rows.len:
+		row+=1
+		let h=rows.tail(pos)
+		let op=h.read_u32_le(0)
+		let num=h.read_u32_le(4)
+		let status=as_i64(h.read_u32_le(8))-10
+		let count=h.read_u32_le(12)
+		for j in 0..<count:
+			ends[j]=h.read_u32_le(36+j*4)
+		pos+=36+count*4
+		let a=rows.tail(pos).take(h.read_u32_le(16))
+		pos+=a.len
+		let b=rows.tail(pos).take(h.read_u32_le(20))
+		pos+=b.len
+		let c=rows.tail(pos).take(h.read_u32_le(24))
+		pos+=c.len
+		let expected=rows.tail(pos).take(h.read_u32_le(28))
+		pos+=expected.len
+		let custom=rows.tail(pos).take(h.read_u32_le(32))
+		pos+=custom.len
+		var want=as_i64(expected.len)
+		if status<0 and status!= -10: want=status
+		let rc=web_sanitize_try(op:, num:, a:, b:, c:, custom:, ends: ends.as_slice().take(count), status:, edit dst: dst.as_mut_slice().take_mut(expected.len))
+		if rc!=want or not dst.as_slice().eq_at(0,expected): return row
+		if expected.len>0:
+			let short=web_sanitize_try(op:, num:, a:, b:, c:, custom:, ends: ends.as_slice().take(count), status:, edit dst: dst.as_mut_slice().take_mut(expected.len-1))
+			if short!= -1: return row
+	return 0
+
+pub fn test_web_sanitize_malformed() -> bool:
+	facets fuel
+	var d: FixedArray[u8, 12]=fixed_new()
+	let bad=b"\xed\xa0\x80"
+	if web_escape_inline_script(raw: bad, edit dst: d.as_mut_slice())!= -2: return false
+	if web_escape_inline_style(raw: bad, edit dst: d.as_mut_slice())!= -2: return false
+	if web_wrap_fragment_href(source: bad, edit dst: d.as_mut_slice())!= -2: return false
+	if web_svg_local_ref(sub_arena_id: 0, raw_id: bad, edit dst: d.as_mut_slice())!= -2: return false
+	if web_namespace_svg_def_id(sub_arena_id: 0, raw_id: bad, edit dst: d.as_mut_slice())!= -2: return false
+	if web_admit_dynamic_svg_tag(tag: bad, depth: 0)!= -2: return false
+	if web_admit_dynamic_svg_attr(attr: bad, value: b"")!= -2: return false
+	if web_admit_dynamic_svg_attr(attr: b"on", value: bad)!= -2: return false
+	if web_admit_dynamic_css_value(bad)!= -2: return false
+	if web_admit_mathml_tag_and_attr(tag: bad, present: 0, name: b"", value: b"")!= -2: return false
+	if web_admit_mathml_tag_and_attr(tag: b"mi", present: 1, name: bad, value: b"")!= -2: return false
+	if web_admit_mathml_tag_and_attr(tag: b"mi", present: 1, name: b"dir", value: bad)!= -2: return false
+	if web_admit_mathml_tag_and_attr(tag: b"mi", present: 0, name: bad, value: bad)!=0: return false
+	if web_admit_mathml_tag_and_attr(tag: b"mi", present: 2, name: b"", value: b"")!= -3: return false
+	if web_sanitize_table(which: 3, edit dst: d.as_mut_slice())!= -3: return false
+	var ends: FixedArray[u32, 1]=fixed_new()
+	ends[0]=bad.len
+	if web_href_runtime_js(custom: bad, ends: ends.as_slice(), edit dst: d.as_mut_slice())!= -2: return false
+	if web_route_href_runtime_js(custom: bad, ends: ends.as_slice(), edit dst: d.as_mut_slice())!= -2: return false
+	return web_fragment_href_runtime_js(custom: b"x", ends: ends.as_slice(), edit dst: d.as_mut_slice())== -2
+
+pub fn test_web_sanitize_loans() -> bool:
+	facets fuel
+	var d: FixedArray[u8, 1024]=fixed_new()
+	var empty: FixedArray[u32, 1]=fixed_new()
+	let ends=empty.as_slice().take(0)
+	for op in 0..<8:
+		let n=web_sanitize_try(op:, num: 0, a: b"function routeHref(<!--</style", b: b"", c: b"", custom: b"", ends:, status: 0, edit dst: d.as_mut_slice())
+		if n<=0: return false
+		for i in 0..<as_u32(n):
+			if web_sanitize_try(op:, num: 0, a: b"function routeHref(<!--</style", b: b"", c: b"", custom: b"", ends:, status: 0, edit dst: d.as_mut_slice().take_mut(i))!= -1: return false
+	for i in 0..<19:
+		if web_svg_local_ref(sub_arena_id: 12345, raw_id: b"abc", edit dst: d.as_mut_slice().take_mut(i))!= -1: return false
+	return true

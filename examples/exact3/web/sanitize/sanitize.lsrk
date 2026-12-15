@@ -1,4 +1,8 @@
-from "text.lsrk" import base_validate
+from "text.lsrk" import base_validate, base_scalar, base_whitespace, base_control, base_find
+from "types.lsrk" import WebDynamicSanitizeRefusal
+from "ascii.lsrk" import base_ascii_eq, base_ascii_byte
+from "number.lsrk" import base_digits
+from "url.lsrk" import ct_allowed_schemes_pattern, ct_raster_pattern
 
 // A failed append leaves the entire draft unpublished.
 fn web_sanitize_append(s: Slice[u8], edit dst: Slice[u8], edit n: u32) -> bool:
@@ -33,3 +37,278 @@ pub fn web_escape_inline_script(raw: Slice[u8], edit dst: Slice[u8]) -> i64:
 			n+=1
 		i+=1
 	return as_i64(n)
+
+@export_abi
+pub fn web_escape_inline_style(raw: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(raw)!=as_u64(raw.len): return -2
+	var n: u32=0
+	var i: u32=0
+	while i<raw.len:
+		if raw[i]==60:
+			let rest=raw.tail(i)
+			if rest.len>=7 and base_ascii_eq(a: rest.take(7), b: b"</style"):
+				if not web_sanitize_append(s: b"<\\2f style", edit dst:, edit n:): return -1
+				i+=7
+				continue
+			if rest.len>=4 and rest.eq_at(0,b"<!--"):
+				if not web_sanitize_append(s: b"\\3c !--", edit dst:, edit n:): return -1
+				i+=4
+				continue
+		if n==dst.len: return -1
+		dst[n]=raw[i]
+		n+=1
+		i+=1
+	return as_i64(n)
+
+// Preserve malformed input precedence even on a short loan.
+// Contract types validates every string and owns the regex escaping.
+fn web_sanitize_guard(head, tail: Slice[u8], sink: u32, custom: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	let start=web_sanitize_append(s: head, edit dst:, edit n:)
+	let pattern=ct_allowed_schemes_pattern(sink:, custom:, ends:, edit dst: dst.tail_mut(n))
+	if (pattern>>32)==6: return -2
+	if not start or (pattern>>32)==7: return -1
+	n+=as_u32(pattern)
+	if sink==1:
+		if not web_sanitize_append(s: b"):|", edit dst:, edit n:): return -1
+		let raster=ct_raster_pattern(edit dst: dst.tail_mut(n))
+		if (raster>>32)==7: return -1
+		n+=as_u32(raster)
+	if not web_sanitize_append(s: tail, edit dst:, edit n:): return -1
+	return as_i64(n)
+
+@export_abi
+pub fn web_image_runtime_js(edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let head=b"function $image(s){if(typeof s!='string'||/\\p{Cc}|^ *[/\\\\]{2}/u.test(s)||/^ *[^/?#\\\\:]*:/.test(s)&&!/^ *(?:(?:"
+	let tail=b")/i.test(s))throw Error('imageSource needs http, https or a relative browser URL');return s;}"
+	var empty: FixedArray[u32, 1]=fixed_new()
+	return web_sanitize_guard(head:, tail:, sink: 1, custom: b"", ends: empty.as_slice().take(0), edit dst:)
+
+@export_abi
+pub fn web_media_runtime_js(edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let head=b"function $media(s){if(typeof s!='string'||/\\p{Cc}|^ *[/\\\\]{2}/u.test(s)||/^ *[^/?#\\\\:]*:/.test(s)&&!/^ *(?:"
+	let tail=b"):/i.test(s))throw Error('media src needs http, https or a relative browser URL');return s;}"
+	var empty: FixedArray[u32, 1]=fixed_new()
+	return web_sanitize_guard(head:, tail:, sink: 2, custom: b"", ends: empty.as_slice().take(0), edit dst:)
+
+@export_abi
+pub fn web_href_runtime_js(custom: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let head=b"function $href(s){if(typeof s!='string'||/\\p{Cc}|^ *[/\\\\]{2}/u.test(s)||/^ *[^/?#\\\\:]*:/.test(s)&&!/^ *(?:"
+	let tail=b"):/i.test(s))throw Error('href needs http, https, mailto, tel or a relative browser URL');return s;}"
+	return web_sanitize_guard(head:, tail:, sink: 0, custom:, ends:, edit dst:)
+
+const WEB_SANITIZE_ROUTE: Slice[u8]=b"function routeHref("
+const WEB_SANITIZE_BASE: Slice[u8]=b"function routeHrefBase("
+const WEB_SANITIZE_WRAPPER: Slice[u8]=b"function routeHref(r){let i;if(typeof r!=='string'||/\\p{Cc}/u.test(r)||(i=r.indexOf('#'))<=0)return routeHrefBase(r);return routeHrefBase(r.slice(0,i))+r.slice(i);}"
+
+fn web_sanitize_route(name: Slice[u8], custom: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let head=b"r){if(typeof r!='string'||/\\p{Cc}/u.test(r)||(r=r.replace(/^ +| +$/g,''),/^[/\\\\]{2}|^(?!(?:"
+	let tail=b"):)[^/?#\\\\:]*:/i.test(r)))throw Error('Unsafe href');return /^[/\\\\]/.test(r)?routeURL(r.replace(/^[^?]*/,p=>p.replace(/\\\\/g,'/'))).url:r;}"
+	var n: u32=0
+	let start=web_sanitize_append(s: name, edit dst:, edit n:)
+	let size=web_sanitize_guard(head:, tail:, sink: 0, custom:, ends:, edit dst: dst.tail_mut(n))
+	if size<0: return size
+	return as_i64(n)+size
+
+@export_abi
+pub fn web_route_href_runtime_js(custom: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return web_sanitize_route(name: WEB_SANITIZE_ROUTE, custom:, ends:, edit dst:)
+
+// This fixed template has exactly one route function. Choose its name while
+// writing the header, avoiding a temporary string and a second scan.
+@export_abi
+pub fn web_fragment_href_runtime_js(custom: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let size=web_sanitize_route(name: WEB_SANITIZE_BASE, custom:, ends:, edit dst:)
+	if size<0: return size
+	var n=as_u32(size)
+	if not web_sanitize_append(s: WEB_SANITIZE_WRAPPER, edit dst:, edit n:): return -1
+	return as_i64(n)
+
+@export_abi
+pub fn web_wrap_fragment_href(source: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(source)!=as_u64(source.len): return -2
+	let at=base_find(s: source, needle: WEB_SANITIZE_ROUTE, start: 0)
+	if at<0: return -10
+	let end=as_u32(at)+WEB_SANITIZE_ROUTE.len
+	if base_find(s: source, needle: WEB_SANITIZE_ROUTE, start: end)>=0: return -10
+	var n: u32=0
+	if not web_sanitize_append(s: source.take(as_u32(at)), edit dst:, edit n:): return -1
+	if not web_sanitize_append(s: WEB_SANITIZE_BASE, edit dst:, edit n:): return -1
+	if not web_sanitize_append(s: source.tail(end), edit dst:, edit n:): return -1
+	if not web_sanitize_append(s: WEB_SANITIZE_WRAPPER, edit dst:, edit n:): return -1
+	return as_i64(n)
+
+@export_abi
+pub fn web_sanitize_hook_error(edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	let message=b"event attachment needs exactly one \"function routeHref(\" hook; restore the DOM attachment seam"
+	if not web_sanitize_append(s: message, edit dst:, edit n:): return -1
+	return as_i64(n)
+
+const WEB_DYNAMIC_SVG_CORE_TAGS: Slice[u8]=b"svg,g,path,rect,circle,ellipse,line,polyline,polygon,text,tspan"
+const WEB_DYNAMIC_SVG_LOCAL_DEFS_TAGS: Slice[u8]=b"defs,linearGradient,radialGradient,stop,clipPath"
+const WEB_MATHML_CORE_TAGS: Slice[u8]=b"math,mrow,mi,mn,mo,ms,mtext,mspace,mfrac,msqrt,mroot,msub,msup,msubsup,munder,mover,munderover,mmultiscripts,mprescripts,mtable,mtr,mtd,mpadded,mphantom,mstyle"
+const WEB_SANITIZE_MATH_ATTRS: Slice[u8]=b"display,mathvariant,mathsize,linethickness,stretchy,symmetric,maxsize,minsize,lspace,rspace,width,height,depth,columnalign,rowalign,columnspacing,rowspacing,columnlines,rowlines,frame,accent,accentunder,dir,fence,separator,largeop,movablelimits,form,scriptlevel,displaystyle"
+const WEB_SANITIZE_FORBIDDEN: Slice[u8]=b"href,xlink:href,data-symbol,style,filter,mask,src"
+
+@export_abi
+pub fn web_sanitize_table(which: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	if which==0:
+		if not web_sanitize_append(s: WEB_DYNAMIC_SVG_CORE_TAGS, edit dst:, edit n:): return -1
+	else if which==1:
+		if not web_sanitize_append(s: WEB_DYNAMIC_SVG_LOCAL_DEFS_TAGS, edit dst:, edit n:): return -1
+	else if which==2:
+		if not web_sanitize_append(s: WEB_MATHML_CORE_TAGS, edit dst:, edit n:): return -1
+	else: return -3
+	return as_i64(n)
+
+fn web_sanitize_member(table, name: Slice[u8], fold: bool) -> bool:
+	facets no_gc, fuel
+	var start: u32=0
+	for i in 0..<table.len+1:
+		if i<table.len and table[i]!=44: continue
+		let token=table.tail(start).take(i-start)
+		if fold:
+			if base_ascii_eq(a: token, b: name): return true
+		else if token.len==name.len and token.eq_at(0,name): return true
+		start=i+1
+	return false
+
+fn web_sanitize_refuse(tag: u32) -> i64:
+	let refusal=WebDynamicSanitizeRefusal(tag:)
+	return -4-as_i64(refusal.tag)
+
+@export_abi
+pub fn web_admit_dynamic_svg_tag(tag: Slice[u8], depth: u32) -> i64:
+	facets no_gc, fuel
+	if base_validate(tag)!=as_u64(tag.len): return -2
+	if tag.len==3 and tag.eq_at(0,b"svg") and depth!=0: return web_sanitize_refuse(1)
+	if web_sanitize_member(table: WEB_DYNAMIC_SVG_CORE_TAGS, name: tag, fold: false): return 0
+	if web_sanitize_member(table: WEB_DYNAMIC_SVG_LOCAL_DEFS_TAGS, name: tag, fold: false): return 0
+	return web_sanitize_refuse(0)
+
+fn web_sanitize_local_id(id: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if id.len==0 or id.len>64: return false
+	for i in 0..<id.len:
+		let c=id[i]
+		if c>=48 and c<=57: continue
+		if c>=65 and c<=90: continue
+		if c>=97 and c<=122: continue
+		if c!=95 and c!=45: return false
+	return true
+
+fn web_sanitize_id(sub_arena_id: u32, raw_id: Slice[u8], paint: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(raw_id)!=as_u64(raw_id.len): return -2
+	if not web_sanitize_local_id(raw_id): return web_sanitize_refuse(4)
+	var n: u32=0
+	if paint:
+		if not web_sanitize_append(s: b"url(#", edit dst:, edit n:): return -1
+	if not web_sanitize_append(s: b"x3a-", edit dst:, edit n:): return -1
+	let digits=base_digits(bits: as_u64(sub_arena_id), is_signed: false, edit dst: dst.tail_mut(n))
+	if digits<0: return -1
+	n+=as_u32(digits)
+	if not web_sanitize_append(s: b"-", edit dst:, edit n:): return -1
+	if not web_sanitize_append(s: raw_id, edit dst:, edit n:): return -1
+	if paint:
+		if not web_sanitize_append(s: b")", edit dst:, edit n:): return -1
+	return as_i64(n)
+
+@export_abi
+pub fn web_namespace_svg_def_id(sub_arena_id: u32, raw_id: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return web_sanitize_id(sub_arena_id:, raw_id:, paint: false, edit dst:)
+
+@export_abi
+pub fn web_svg_local_ref(sub_arena_id: u32, raw_id: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return web_sanitize_id(sub_arena_id:, raw_id:, paint: true, edit dst:)
+
+// The only non-control ASCII whitespace is space. Compare a compacted
+// token in place so unbounded SVG values never need a second string.
+fn web_sanitize_token(s: Slice[u8], at: u32, word: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var pos=at
+	for i in 0..<word.len:
+		while pos<s.len and s[pos]==32: pos+=1
+		if pos==s.len or base_ascii_byte(c: s[pos], upper: false)!=word[i]: return false
+		pos+=1
+	return true
+
+fn web_sanitize_value(s: Slice[u8], css: bool) -> bool:
+	facets no_gc, fuel
+	var first=s.len
+	var last: u32=0
+	var url=false
+	var at: u32=0
+	while at<s.len:
+		let scalar=base_scalar(s:, at:)
+		let code=as_u32(scalar)
+		let next=as_u32(scalar>>32)
+		if base_control(code): return false
+		if not base_whitespace(code):
+			if first==s.len: first=at
+			last=next
+		let c=base_ascii_byte(c: s[at], upper: false)
+		if c==92: return false
+		if c==106 and web_sanitize_token(s:, at:, word: b"javascript:"): return false
+		if c==100 and web_sanitize_token(s:, at:, word: b"data:"): return false
+		if c==117 and web_sanitize_token(s:, at:, word: b"url("):
+			if css: return false
+			url=true
+		if css:
+			if c==59 or c==123 or c==125 or c==60 or c==62: return false
+			if c==105 and web_sanitize_token(s:, at:, word: b"image-set("): return false
+			if c==64 and web_sanitize_token(s:, at:, word: b"@import"): return false
+			if c==101 and web_sanitize_token(s:, at:, word: b"expression("): return false
+			if c==47 and web_sanitize_token(s:, at:, word: b"/*"): return false
+		at=next
+	if not url: return true
+	// Only the exact, case-sensitive local reference survives the compact scan.
+	let trimmed=s.tail(first).take(last-first)
+	if trimmed.len<6 or not trimmed.eq_at(0,b"url(#") or trimmed[trimmed.len-1]!=41: return false
+	return web_sanitize_local_id(trimmed.tail(5).take(trimmed.len-6))
+
+@export_abi
+pub fn web_admit_dynamic_svg_attr(attr, value: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(attr)!=as_u64(attr.len) or base_validate(value)!=as_u64(value.len): return -2
+	if attr.len>=2 and base_ascii_eq(a: attr.take(2), b: b"on"): return web_sanitize_refuse(2)
+	if web_sanitize_member(table: WEB_SANITIZE_FORBIDDEN, name: attr, fold: true): return web_sanitize_refuse(2)
+	if not web_sanitize_value(s: value, css: false): return web_sanitize_refuse(3)
+	return 0
+
+fn web_sanitize_css(value: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if value.len==0 or value.len>256 or not web_sanitize_value(s: value, css: true): return web_sanitize_refuse(5)
+	return 0
+
+@export_abi
+pub fn web_admit_dynamic_css_value(value: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(value)!=as_u64(value.len): return -2
+	return web_sanitize_css(value)
+
+@export_abi
+pub fn web_admit_mathml_tag_and_attr(tag: Slice[u8], present: u8, name, value: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if present>1: return -3
+	if base_validate(tag)!=as_u64(tag.len): return -2
+	if present==1 and (base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len)): return -2
+	if not web_sanitize_member(table: WEB_MATHML_CORE_TAGS, name: tag, fold: false): return web_sanitize_refuse(0)
+	if present==0: return 0
+	if not web_sanitize_member(table: WEB_SANITIZE_MATH_ATTRS, name:, fold: false): return web_sanitize_refuse(2)
+	return web_sanitize_css(value)
