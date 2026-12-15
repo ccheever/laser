@@ -240,6 +240,9 @@ def lease(s):
     s=s.replace("    io,","")
     s=s[:s.index("    fn lock(")]+s[s.index("    fn path("):]
     s=s[:s.index("    fn read_live(")]+s[s.index("    pub fn list("):]
+    s=replace(s,"read(","""
+        let bytes=fs::read(path).map_err(|e|format!("{}: {e}",path.display()))?;
+        decode(path,&bytes)""","impl Registry")
     s=replace(s,"alive(","""
         let p=process_identity(self.holder.pid)?;
         self.alive=k::host_alive(p.is_some(),p.as_deref().unwrap_or("").as_bytes(),self.holder.process.as_bytes()).unwrap();

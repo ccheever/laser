@@ -462,6 +462,8 @@ fn files() {
         if i == 2 {
             item.alive = false
         }
+        let raw=serde_json::to_vec(&Row{lease:&item,token}).unwrap();
+        case(&format!("lease_load_{i}"),&format!("var text: FixedArray[u8, 256]=fixed_new()\nvar fields: FixedArray[u64, 10]=fixed_new()\nlet n=host_load(s: {}, edit text: text.as_mut_slice(), edit slots: fields.as_mut_slice())\nreturn n>0 and fields[5]==12 and fields[6]==0 and fields[7]=={} and fields[8]=={} and fields[9]=={} and as_u32(fields[1])=={} and text.as_slice().eq_at(as_u32(fields[1]>>32),{})",b(&raw),item.expires_at_ms.unwrap_or(0),item.alive as u8,item.expires_at_ms.is_some()as u8,token.len(),b(token)));
         output(
             &format!("lease_wire_{i}"),
             &format!(

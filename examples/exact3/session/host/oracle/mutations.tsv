@@ -96,3 +96,4 @@ b"invalid type: sequence"	b"invalid type: array"
 b"invalid type: string \""	b"invalid type: text \""
 b"invalid type: floating point \x60"	b"invalid type: float \x60"
 if event==5 and st[1]==1:	if event==5 and st[1]==2:
+if field==7: slots[9]=1	if field==7: slots[9]=0

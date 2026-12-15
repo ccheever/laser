@@ -11,6 +11,13 @@ mod reader {
 }
 use exact_session_host::{read_reply, splice_range, stage::Stage};
 use serde_json::{json, Value};
+// Oracle only. Stored is private and flattens the public Lease.
+#[derive(serde::Serialize, serde::Deserialize)]
+struct Stored {
+    #[serde(flatten)]
+    lease: exact_session_host::lease::Lease,
+    token: String,
+}
 fn main() {
     let mut x = 0x9337abcd73152465u64;
     let mut dst = vec![0; 16384];
@@ -153,9 +160,93 @@ fn main() {
             serde_json::to_vec(&work).unwrap(),
             "{i} {work:?}"
         );
+        let lease = exact_session_host::lease::Lease {
+            resource: name.clone(),
+            holder: exact_session_host::lease::Holder {
+                session: format!("{i}"),
+                app: q.clone(),
+                pid: x as u32,
+                process: format!("pid {t}"),
+            },
+            taken_at_ms: x,
+            expires_at_ms: (x & 256 != 0).then_some(t),
+            alive: x & 512 != 0,
+        };
+        let record = Stored {
+            lease,
+            token: format!("{name}-token"),
+        };
+        let mut data = serde_json::to_vec(&record).unwrap();
+        let v = &record.lease;
+        let h = &v.holder;
+        let l = k::host_store(
+            v.resource.as_bytes(),
+            h.session.as_bytes(),
+            h.app.as_bytes(),
+            h.pid,
+            h.process.as_bytes(),
+            x,
+            v.expires_at_ms.is_some(),
+            v.expires_at_ms.unwrap_or(0),
+            v.alive,
+            record.token.as_bytes(),
+            &mut dst,
+        )
+        .unwrap();
+        assert_eq!(&dst[..l as usize], data, "{i}");
+        match i % 9 {
+            0 => data.truncate(n % data.len()),
+            1 => data.insert(13, (i / 9) as u8),
+            2 => {
+                data.splice(1..1, br#""a":[{},[]],"#.iter().copied());
+            }
+            3 => {
+                data.splice(1..1, br#""token":"duplicate","#.iter().copied());
+            }
+            4 => {
+                data.splice(1..1, br#""resource":"duplicate","#.iter().copied());
+            }
+            _ => (),
+        }
+        let mut slots = [0; 10];
+        let status = k::host_load(&data, &mut dst, &mut slots).unwrap();
+        match serde_json::from_slice::<Stored>(&data) {
+            Err(_) => assert_eq!(status, -2, "{i} {data:?}"),
+            Ok(row) => {
+                assert!(status >= 0, "{i} {data:?}");
+                let h = &row.lease.holder;
+                for (slot, want) in slots.iter().zip([
+                    &row.lease.resource,
+                    &row.token,
+                    &h.session,
+                    &h.app,
+                    &h.process,
+                ]) {
+                    let at = (slot >> 32) as usize;
+                    assert_eq!(
+                        &dst[at..at + *slot as u32 as usize],
+                        want.as_bytes(),
+                        "{i} {data:?}"
+                    )
+                }
+                assert_eq!(
+                    &slots[5..],
+                    &[
+                        h.pid as u64,
+                        row.lease.taken_at_ms,
+                        row.lease.expires_at_ms.unwrap_or(0),
+                        row.lease.alive as u64,
+                        row.lease.expires_at_ms.is_some() as u64
+                    ],
+                    "{i} {data:?}"
+                )
+            }
+        }
         count += 1;
     }
     for key in [
+        "lease_load",
+        "lease_store",
         "stage_read",
         "stage_json",
         "design",
