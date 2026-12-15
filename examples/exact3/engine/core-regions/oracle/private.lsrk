@@ -579,11 +579,15 @@ pub fn test_cr_mut_landing() -> bool:
 	if cr_delivered(edit state: state.as_mut_slice(), places: places.as_slice(), size: 1, runs: true, answer: 1)!=0: return false
 	var slots: FixedArray[u64, 4]=fixed_new()
 	if cr_fresh(runs: places.as_slice().take(0), old: 0, keys: b"\xff", start: 0, edit slots: slots.as_mut_slice()): return false
+	if not cr_fresh(runs: places.as_slice().take(0), old: 0, keys: b"t", start: 1, edit slots: slots.as_mut_slice()): return false
 	return cr_landing(phase: 0, ok: false, fields: 0, bits: 0)==1
 
 pub fn test_cr_mut_lib() -> bool:
 	var dst: FixedArray[u8, 4]=fixed_new()
 	if cr_typed(tag: 2, bits: 0, text: b"ok", edit dst: dst.as_mut_slice())!=4: return false
+	var kept: FixedArray[u64, 4]=fixed_new()
+	if cr_numbered(data: b"\xff", offset: 0, kept: true, edit slots: kept.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	if cr_numbered(data: b"t", offset: 1, kept: true, edit slots: kept.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
 	var slots: FixedArray[u64, 2]=fixed_new()
 	if cr_numbered(data: b"d2:t", offset: 0, kept: false, edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
 	if cr_numbered(data: b"d2:t", offset: 4, kept: false, edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false

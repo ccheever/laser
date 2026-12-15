@@ -64,3 +64,19 @@ forest.lsrk	leaf_plan	if text: return 2	if text: return 1
 matching.lsrk	end_edits	if size<old: len=size	if size<old: len=0
 mounted.lsrk	registration	if explicit: return occurrence	if not explicit: return occurrence
 mounted.lsrk	registration	phase!=1 or not shown	phase!=1 or shown
+lib.lsrk	mut_lib	if offset>data.len or not plan_utf8	if offset>data.len and not plan_utf8
+lib.lsrk	mut_lib	kept and offset<data.len	kept and offset<=data.len
+landing.lsrk	mut_landing	if start>keys.len or	if start>=keys.len or
+landing.lsrk	run_overflow	if a>18446744073709551615-n: return 2	if a>18446744073709551615-n: return 0
+landing.lsrk	run_overflow	if b>18446744073709551615-n: return 2	if b>18446744073709551615-n: return 0
+landing.lsrk	run_overflow	if a+n>as_u64(old): return 0	if a+n>as_u64(old): return 2
+landing.lsrk	run_precedence	if beyond and debug: return 2	if beyond or debug: return 2
+lib.lsrk	extent_limit	count>as_u64((CR_NONE-extra)/stride)	count>=as_u64((CR_NONE-extra)/stride)
+gated.lsrk	gates	i=ends[i]	i+=1
+mounted.lsrk	events	if c!=b[i]: return false	if c==b[i]: return false
+mounted.lsrk	events	return lo*2	return rows.len
+topology.lsrk	topo_3	arms[a]==region: return true	arms[a]==region: return false
+topology.lsrk	topo_2	work[pos]=work[pos]+1	work[pos]=work[pos]+2
+event.lsrk	named	if depth==0 and c==44: return i	if depth==0 and c==44: return s.len
+event.lsrk	named	if as_u32(unit)==0: return j==name.len	if as_u32(unit)==0: return false
+landing.lsrk	run_overflow	if bits>=0x43f0000000000000: return 18446744073709551615	if bits>=0x43f0000000000000: return 0

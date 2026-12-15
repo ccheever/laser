@@ -47,3 +47,59 @@ def summarize(section, exports):
     assert seen <= exports
     section["observed_exports"] = len(seen)
     section["unobserved_exports"] = sorted(exports - seen)
+
+
+def functions(report, work):
+    """Give each implementation body the strongest direct evidence we have."""
+    import csv
+    from collections import Counter
+
+    suites = report["rung3"]["completed_calls"]
+    vectors = Path("oracle/vectors.lsrk").read_text()
+    seeds = {}
+    for line in Path("oracle/mutations.tsv").read_text().splitlines():
+        file, case, before, _ = line.split("\t")
+        source = Path(file).read_text()
+        # reject_mutant already required a unique site and a failed case.
+        name = re.findall(r"(?m)^(?:pub )?fn (cr_\w+)\(", source[:source.index(before)])[-1]
+        seeds.setdefault(name, set()).add(case)
+
+    counts = Counter()
+    with (work / "functions.csv").open("w", newline="") as f:
+        writer = csv.writer(f, lineterminator="\n")
+        writer.writerow(["file", "function", "rung", "completed_in", "rejected_by"])
+        for file in Path("order").read_text().split():
+            for name in re.findall(r"(?m)^(?:pub )?fn (cr_\w+)\(", Path(file).read_text()):
+                stages = [stage for stage in suites if name in suites[stage]]
+                cases = sorted(seeds.get(name, []))
+                rung = 1
+                if stages or any("pub fn test_cr_" + c + "(" in vectors for c in cases):
+                    rung = 2
+                if any(stage.startswith("exact-core-") for stage in stages):
+                    rung = 3
+                writer.writerow([file, name, rung, " ".join(stages), " ".join(cases)])
+                counts[rung] += 1
+    report["function_rungs"] = dict(counts)
+
+
+def coverage(report, rust):
+    """Cross-check row counts and the named runtime claims against this run."""
+    import csv
+    calls = report["rung3"]["completed_calls"]
+    reached = set().union(*(set(names) for stage, names in calls.items()
+                            if stage.startswith("exact-core-")))
+    files = {p.relative_to(rust).as_posix(): p.read_bytes().count(b"\n")
+             for p in (rust / "engine/core-regions/src").rglob("*.rs")}
+    with open("coverage.csv", newline="") as f:
+        rows = list(csv.DictReader(f))
+    assert len(rows) == len(files)
+    assert {r["rust_path"]: int(r["rust_lines"]) for r in rows} == files
+    for row in rows:
+        paths = row["k_paths"].split()
+        assert set(paths) <= set(Path("order").read_text().split())
+        if row["rung"] == "3":
+            claims = set(re.findall(r"\bcr_\w+", row["notes"]))
+            bodies = set().union(*(set(re.findall(r"(?m)^pub fn (cr_\w+)\(", Path(p).read_text()))
+                                   for p in paths))
+            assert claims and claims <= bodies & reached, (row, claims - (bodies & reached))
+    report["rust_lines"] = files

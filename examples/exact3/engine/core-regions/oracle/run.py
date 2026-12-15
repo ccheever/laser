@@ -202,6 +202,9 @@ crate=ws/"engine/core-regions"
 reset()
 assert run("rustc","--version",cwd=ws).strip()==report["rustc"]
 integrate(run, section, abi, ws, work)
+from runtime import coverage, functions
+functions(report,work)
+coverage(report,rust)
 report["scaffolding_lines"]={"check.sh":Path("check.sh").read_bytes().count(b"\n")}
 for f in sorted(Path("oracle").rglob("*")):
     if f.suffix in {".rs",".py",".js",".lsrk",".tsv"}:
