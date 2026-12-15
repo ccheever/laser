@@ -855,3 +855,13 @@ The state and direct class suite passed all 1,965 tests natively and
 in Wasm with 30,125 captured Rust answers. Upstream was unchanged
 at 16:52 UTC. The older 3b5476346 integration passed its three limit
 and two session cases.
+
+## Completion of the 3b5476346 run
+
+The staged root check finished at 16:58 UTC with three group
+failures. The group statuses and all six adapter suite results
+are in join_3b5.root_check. Term and params lacked linkable bitcode.
+Collections failed a selector mutation and a doctest dependency.
+See the recorded isolated reruns and subsequent group changes above.
+The seven other group drivers passed. The root check retained
+partial.json. It did not replace any published full-run evidence.
