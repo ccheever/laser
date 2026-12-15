@@ -52,6 +52,7 @@ with Path('scratch.rs').open('a') as f:
     f.write((world/'proof/seed.rs').read_text())
 with Path('boundary.rs').open('a') as f:
     f.write((world/'construct/seed.rs').read_text())
+    f.write((world/'capabilities/absent.rs').read_text())
 shutil.copy(world/'difference/observe.rs', 'difference.rs')
 shutil.copy(world/'missing/observe.rs', 'missing.rs')
 shutil.copy(world/'missing/observed.txt', 'missing.txt')

@@ -50,7 +50,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 14,764 lines of oracle code include the Rust observers, K replay driver,
+Its 14,851 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -865,3 +865,14 @@ keeps the typed Entity conversion and provides backing storage.
 [The replay](oracle/pending_breaks/replay.lsrk) compares every
 queued handle with the bounded World owner and checks the six
 flat-world presentations from the original Rust game.
+
+### Missing capabilities
+
+Both search modes finish with action zero after an unsuccessful
+comparison walk. Pass the original type path to
+gc_world_capability_missing. The output requires 70 bytes plus
+the type name. A short loan returns zero and remains untouched.
+The [recorded reasons](oracle/capabilities/capability_reasons.txt)
+come from the original World using the same Rust module name
+as the adapter. The K replay compares every refusal as it occurs,
+after checking the access mode and sequence of as_any calls.

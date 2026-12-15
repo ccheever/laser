@@ -174,6 +174,9 @@ if proof['2'].get('pending_breaks', {}).get('rows') == 103:
         paths, notes = changes[source]
         changes[source] = (paths + ' pending_breaks.lsrk',
             notes + ' K owns the pending pose break queue through the hierarchy drain.')
+if 'capability_errors_sha256' in proof['2']:
+    paths, notes = changes['src/world.rs']
+    changes['src/world.rs'] = (paths, notes + ' K formats absent capability diagnostics.')
 if 'resource_refusals' in proof['2']:
     paths, notes = changes['src/resources.rs']
     changes['src/resources.rs'] = (paths + ' resource_text.lsrk', notes + ' K formats access refusals.')

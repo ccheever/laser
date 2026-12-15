@@ -87,10 +87,15 @@ capabilities = json.loads(Path('capabilities/counts.json').read_text())
 assert capabilities == dict(searches=102, refused=62, r=150, w=19)
 assert '4 passed; 0 failed' in Path('capabilities/rust.log').read_text()
 assert 'Wasm matched capabilities/capabilities.bin' in Path('wasm.log').read_text()
-assert '2/2 passed' in Path('capabilities/tests.log').read_text()
+assert '3/3 passed' in Path('capabilities/tests.log').read_text()
 capability_edits = [line.split()[1] for line in Path('capabilities/mutations.log').read_text().splitlines()
                     if line.startswith('rejected ')]
-assert len(set(capability_edits)) == len(capability_edits) == 10
+assert len(set(capability_edits)) == len(capability_edits) == 16
+missing_caps = Path('capabilities/capability_reasons.txt').read_bytes()
+assert missing_caps == (root/'oracle/capabilities/capability_reasons.txt').read_bytes()
+assert len(missing_caps.splitlines()) == capabilities['refused']
+assert Path('access/capability_reasons.txt').read_bytes() == missing_caps
+assert Path('capabilities/capabilities.bin').stat().st_size == 7208
 assert '1 passed; 0 failed' in Path('difference/rust.log').read_text()
 assert '1 passed; 0 failed' in Path('access/difference.log').read_text()
 assert digest('access/differences.txt') == digest('difference/differences.txt')
@@ -555,6 +560,7 @@ assert digest('bypass/factories.txt') == digest('construct/factories.txt')
 assert bypasses['gc_scratch_busy'] == 'nested_scratch'
 for function in ('words', 'push', 'take', 'entity'):
     assert bypasses['gc_pending_break_'+function] == 'break_publication'
+assert bypasses['gc_world_capability_missing'] == 'boundary::missing_capability'
 assert bypasses['gc_world_missing'] == 'required_components'
 assert 'gc_world_emission' in bypasses and 'gc_resource_reason' in bypasses
 assert 'gc_scratch_text' in bypasses and 'gc_scratch_probe' in bypasses and 'gc_delivery_loan' in bypasses
@@ -590,6 +596,7 @@ evidence = {
               'callback_events': callback_events, 'callback_sha256': digest('callbacks.bin'),
               'callback_rust': {'passed': 9, 'ignored': 1},
               'construction': construction, 'construction_sha256': digest('construct/construct.bin'),
+              'capability_errors_sha256': digest('capabilities/capability_reasons.txt'),
               'capabilities': capabilities, 'capabilities_vectors_sha256': digest('capabilities/capabilities.bin'),
               'retained_comparisons': diff_count, 'difference_vectors_sha256': digest('difference/differences.bin'),
               'transform_operations': transform_rows, 'transform_sha256': digest('transform/transform.bin'),

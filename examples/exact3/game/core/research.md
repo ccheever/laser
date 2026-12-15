@@ -1346,3 +1346,12 @@ paired changes had a middle half of −41.44% to −26.46% and median
 −36.69%. The repeated Rust arm had −22.66% to +19.42% with median
 +0.36%. The checksum was 3377166750727705179 on all 48 launches.
 These figures describe the roll loop on the shared machine.
+
+[observed] The missing capability observer ran all four Rust
+tests. The 102 searches recorded 150 shared calls, 19 exclusive
+calls and 62 refusals. The complete tape, including the failing
+type paths and error messages, matched 7,208 bytes on Wasm and
+three native tests. All 16 targeted edits failed. The runtime
+observer reproduced all 6,204 bytes of the name and error table.
+The native World archive approved 919/1,742. Its omission check
+passed 30 controls with one ignored and refused 50 skipped calls.
