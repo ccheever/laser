@@ -12,7 +12,7 @@ plan/src/bytecode.rs,398,src,complete,3,code/bytecode.lsrk code/decode.lsrk code
 plan/src/bytes.rs,284,src,complete,3,types.lsrk reader.lsrk writer.lsrk,Reader and Sticky on both targets. Owned string reads and Writer on native.
 plan/src/collection.rs,1262,src,partial,2,collection/pointers.lsrk collection/declaration.lsrk collection/frame.lsrk,K owns raw GraphQL roots and unescaped RFC 6901 tokens and stable field conflict reporting plus reader selection and EXCL declaration framing. Body admission and write validation pending.
 plan/src/collection/account.rs,510,src,untouched,0,,account group
-plan/src/collection/body.rs,338,src,untouched,0,,collection group
+plan/src/collection/body.rs,338,src,complete,2,collection/body.lsrk,K owns sparse guard scanning and all row and pair checks. Returns a checked guard offset. No Cargo substitution yet.
 plan/src/collection/paging.rs,178,src,untouched,0,,account group
 plan/src/collection/write_sites.rs,110,src,partial,2,collection/write_sites.lsrk,K rows and shared counters under one serialized owner. Host thread sharing and arbitrary Vec edits outside the range are unsupported.
 plan/src/components.rs,245,src,complete,3,semantics/components.lsrk,Runtime typed lookups and framed DAG validation in native K

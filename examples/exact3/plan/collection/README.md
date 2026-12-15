@@ -23,7 +23,7 @@ probe links exact-plan and includes the unmodified counter module
 under the same parent visibility to sample private encodes. The 35
 observations cover five row counts. Two tests run on all three arms,
 including private checks of invalid handles, wrap and disabled work.
-Four edited programs must fail. The oracle has 611 lines and the shell
+Four edited programs must fail. The oracle has 905 lines and the shell
 launcher has five. Rust can also share counters across threads with
 atomics. K serializes the charges in one session and represents row
 access as ranges. Growing a row vector requires detaching its range.
@@ -45,3 +45,21 @@ reproduce the exact block bytes. The counter examples include zero and
 multiple declarations with the same otherwise valid payload. Eight
 edits cover magic, selection, count, pitch, projected order, trailing
 bytes, admission and arena rollback.
+
+## Body guard
+
+The guard reader checks sparse directory entries and borrows just the
+rows through nodes. An EXCL input expects kind 255. An ordinary body
+expects kind 2. Use plan_collection_body_space to size the u64
+workspace for header slots and repeated write pairs. Only a successful
+guard pass returns a byte offset for rewriting that kind. The ordinary
+decoder applies the base mask to the normalized copy.
+
+The private Rust oracle compiles the original body.rs with the pinned
+parent's generated constants and two private functions, alongside
+the stock public reader. It checks all 251 accepted fixture calls
+(66 distinct envelopes), truncations and corruptions and one million
+seeded changes. The test trace keeps 30 representative inputs with
+the complete result tuple. Every accepted case compares the guard
+offset. Every refusal compares its kind and operands. Eight deliberate
+edits fail in the three-arm replay.
