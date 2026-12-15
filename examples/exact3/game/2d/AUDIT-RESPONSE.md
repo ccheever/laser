@@ -83,3 +83,13 @@ optimized side-by-side run. Rust retains the asset catalogue and
 record API, the live engine instances and the captured renderer loan.
 The row stays partial. See [the blockers](BLOCKERS.md) for the other
 remaining owners.
+
+## Reproduction after the fixes
+
+The clean local run at 7dbb37e7b7 with compiler 3214567e exited
+zero. The archive manifest stayed unchanged across the Rust-free
+build and full run. The 257 primary tests, 94 captured tests and 269
+combined unoptimized Wasm tests passed. Both original packages and
+the ready and waiting page probes passed with a device available.
+See [the evidence](evidence.json) for per-command exits and hashes.
+Rung 4 assignments remain with the coordinator.
