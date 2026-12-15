@@ -19,7 +19,10 @@ def load(name):
 def rust_counts(path):
     log = read(path)
     assert 'test result: FAILED' not in log
-    return list(map(int, re.findall(r'test result: ok\. (\d+) passed; 0 failed', log)))
+    passed = sum(map(int, re.findall(r'test result: ok\. (\d+) passed; 0 failed', log)))
+    tests = re.findall(r'^test (.+) \.\.\. ok$', log, re.MULTILINE)
+    assert len(tests) == passed and passed > 0, path
+    return tests
 
 def build(name):
     obj = load(name)
@@ -54,7 +57,12 @@ omitted = {key: n-counts['pilot'][key] for key,n in counts['total'].items()
            if n!=counts['pilot'][key]}
 assert omitted=={} and counts['wide_count']==2 and counts['long_count']==800
 assert counts['elements']==2949 and counts['widest_bytes']==38164
-assert (d/'shapes.lsrk').read_text().count('fn test_jv_batch_')>=400
+# Each direction supplies one 250-member chunk per consecutive key group.
+chunk_size = 250
+with (d/'shapes.lsrk').open() as src:
+    wide_chunks = sum(1 for line in src if line.lstrip().startswith(r'return jv_batch(b"\x02')
+                      and line.count(',') == 2*(chunk_size-1))
+assert wide_chunks*chunk_size==counts['wide_count']*50000
 assert read('value.lsrk')==read('adapter-build/value.lsrk')
 root = Path(os.environ['RUST_TREE'])
 pinned=root/'js/value'
@@ -88,17 +96,25 @@ assert len(mutations)==33 and all(row['refused'] and row['status']==1 for row in
 oracle = rust_counts('rust.log')
 adapter = rust_counts('adapter.log')
 ibex = rust_counts('ibex.log')
-assert ibex==[1] and 'ibex_seam_typed_slab_parity_matches_exact_js_value_utf8_and_utf16 ... ok' in read('ibex.log')
-assert oracle == [3,29,0] and adapter == [9,2,3,29,0,0]
+assert ibex==['ibex_seam_typed_slab_parity_matches_exact_js_value_utf8_and_utf16']
+# Cargo can vary the order and number of test binaries by host.
+# Match each original test by name before counting the dependent tests.
+dependent = adapter.copy()
+for name in oracle:
+    dependent.remove(name)
+assert dependent
 cases = [a.decode() for op,a,_,_ in records() if op==0]
 names = [x for x in cases if '::' in x]
-assert len(set(names))==32
+assert sorted(names)==sorted(name.replace('::tests::', '::') for name in oracle)
 verify = load('verify')
 assert verify['ok'] and verify['certify_ok'] and verify['verification_mode']=='lean4'
 assert (d/'vectors').read_bytes()==(d/'adapter-vectors').read_bytes()
 wasm = load('wasm-results')
 assert wasm['vectors'] == sum(expected.values())
-assert load('wasm')['ok']
+wasm_build = load('wasm')
+assert wasm_build['ok'] and wasm_build['verification_mode']=='lean4'
+wasm['build'] = {k:wasm_build[k] for k in ('wasm_bytes','lean_approved','lean_total',
+                                           'checks_emitted','checks_elided')}
 index_checks = int(read('index.log').split()[0])
 groups = {g:test(g) for g in ('tests','writer','reader','shapes','trace')}
 evidence = dict(
@@ -132,7 +148,7 @@ evidence = dict(
                            'laser test trace.lsrk --target=native64 --pilot-fuel 4000000000 --json',
                            'python3 oracle/mutate.py', 'bash oracle/link.sh value', 'run_value vectors',
                            'bash oracle/sanitize.sh'],
-                 rust_cases=sum(oracle), cases=names,
+                 rust_cases=len(oracle), cases=names,
                  vectors_sha256=hashlib.sha256((d/'vectors').read_bytes()).hexdigest(),
                  native_and_sanitized_each=sum(expected.values()), by_opcode=counts,
                  three_arm_vectors=sum(counts['pilot'].values()),
@@ -141,8 +157,10 @@ evidence = dict(
                  mutations_refused=len(mutations), mutations=[r['label'] for r in mutations],
                  complete_groups=['declared sources','plans','text decode and ordinary replies','slabs','wide objects','cache trace'],
                  pilot_fuel={name:load(name)['pilot_fuel'] for name in groups},
+                 elapsed_ms={name:load(name)['elapsed_ms'] for name in groups},
+                 fuel_exhausted=sum(load(name)['fuel_exhausted'] for name in groups),
                  wide_objects=counts['wide_count'], ordered_cache_calls=counts['long_count'],
-                 additional_three_arm=dict(wide_object_chunks=400,members_per_chunk=250,
+                 additional_three_arm=dict(wide_object_chunks=wide_chunks,members_per_chunk=chunk_size,
                     distinct_window_rows=counts['elements'], widest_window_bytes=counts['widest_bytes'],
                     widest_window_decodes=2, short_cache_calls=counts['pilot']['7']-counts['long_count']),
                  gaps=[]),
@@ -153,9 +171,9 @@ evidence = dict(
                            'bash oracle/adapter/ibex.sh',
                            'cargo test --offline --locked -p exact-js-ibex --test ota_fuzz_and_profiles ibex_seam_typed_slab_parity_matches_exact_js_value_utf8_and_utf16 -- --exact'],
                  grammar=grammar, adapter_gate=gate, scaling_samples=scaling,
-                 panic_and_precedence_cases=len(refusals), crate_passed=sum(adapter[2:4]), dependent='exact-core-fetch',
-                 dependent_passed=sum(adapter[:2]), failed=0,
-                 additional_dependent='exact-js-ibex', ibex_slab_parity_passed=sum(ibex),
+                 panic_and_precedence_cases=len(refusals), crate_passed=len(adapter)-len(dependent), dependent='exact-core-fetch',
+                 dependent_passed=len(dependent), failed=0,
+                 additional_dependent='exact-js-ibex', ibex_slab_parity_passed=len(ibex),
                  adapter_lean=build('adapter-build'), adapter_vectors=sum(expected.values()),
                  bypassed=['declared.rs','slab.rs','decode.rs','json.rs','parse.rs','lib.rs'],
                  unmodified_tests_verified=True,
