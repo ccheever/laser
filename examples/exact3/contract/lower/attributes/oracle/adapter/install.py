@@ -37,6 +37,8 @@ def install(lower):
     code=code[:code.index("            route_ids.push(")]+(here/"settings.rs").read_text()+code[code.index("            let map_kind ="):]
     code=code[:code.index("        for rd in &routes.redirects")]+(here/"redirects.rs").read_text()+code[code.index("        // @"+'ref LLP 1116.009 D2'):]
     code=code[:code.index("/// Possible links from the first")]+code[code.index("fn may_name("):]
+    start=code.index('        let default_pending =', code.index('fn compile_route_guards('))
+    code=code[:start]+(here/'guards.rs').read_text()+'\n'+code[code.index('    pub(crate) fn compile_path(',start):]
     routes.write_text(code+'\n'+(here/'routes.rs').read_text())
 
     path=lower/'match_view.rs'
