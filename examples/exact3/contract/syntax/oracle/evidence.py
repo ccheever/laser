@@ -138,7 +138,9 @@ def combined():
     assert numbers('joined.verify.log',r'(\d+)/(\d+) sites Lean-certified')==(approved,total)
     assert numbers('joined.wasm.log',r'LEAN (\d+)/(\d+)')==(approved,total)
     graph=json.loads(get("graph.json"))
-    assert (graph["approved"],graph["sites"])==(approved,total)
+    assert graph["sites"]+graph["standalone_calls"]==total
+    assert graph["residual"]+graph["standalone_residual"]==residual
+    assert graph["approved"]+graph["residual"]==graph["sites"]
     assert numbers("graph.replay.log",r"(\d+) Wasm scans matched (\d+) raw tokens")==numbers("wasm.log",r"(\d+) Wasm scans matched (\d+) raw tokens")
     graph["replay"]="node oracle/wasm.js graph.wasm"
     accepted,declared,sums=numbers("records.log",r"(\d+)/(\d+) records accepted (\d+) sums")

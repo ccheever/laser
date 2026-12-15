@@ -30,6 +30,10 @@ grep "LEAN " joined.verify.log
 # Run the production graph as well as the standalone mutation input.
 "$LASER" verify graph.lsrk --lean --target=native64 > graph.verify.log || { tail -30 graph.verify.log; exit 1; }
 grep "LEAN " graph.verify.log
+while read -r module; do
+    "$LASER" verify "$module" --lean --target=native64 > "$module.verify.log"
+    grep "LEAN " "$module.verify.log"
+done < "$src/shared/sources.txt"
 "$LASER" build graph.lsrk --release --lean --target=native64 --emit-abi "$here/graph_abi" --static-lib "$here/libgraph.a" > graph.native.log
 "$LASER" build graph.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_known_unit_static --wasm-export laser_cs_scan_raw --wasm-export laser_cs_lex --wasm-export laser_cs_p_action_line --wasm-export laser_cs_p_action > graph.wasm.log
 python3 -B "$src/oracle/graph.py"
