@@ -110,9 +110,9 @@ A caller of the protocol cannot infer that the walked snapshot was applied.
 
 Run from this directory with LASER, LASER_LEAN_CHECK, CARGO_TARGET_DIR,
 LASER_CACHE_DIR and RUST_TREE set. RUST_TREE points to the pinned workspace
-containing scene/. The default compiler and Exact3 pins are recorded in
-oracle/check.py. Override them with COMPILER_PIN and EXACT3_PIN when testing
-a different revision. Use a build directory outside the Rust source tree.
+containing scene/. Export K_PIN or LASER_PIN and EXACT3_PIN from the environment
+used to build the tools. The driver records the compiler hash and the Rust
+version from the pinned workspace. Use a build directory outside the Rust source tree.
 
 ```bash
 ./check.sh build   # K only, also works without RUST_TREE
@@ -146,9 +146,9 @@ cost more than Rust. It never issues the same request twice on resume.
 The harness checks visit counts for the two sorted-window fixtures.
 The const mask entry point remains Rust.
 
-The scaffold is excluded from coverage. There are 3,066 lines directly
+The scaffold is excluded from coverage. There are 3,714 lines directly
 under oracle/ including the recorders, K replay driver and check scripts,
-701 under oracle/adapter/ and 14 in check.sh. The vendored base files
+765 under oracle/adapter/ and 14 in check.sh. The vendored base files
 are unchanged from snapshot 003, recorded in vendor/base/SNAPSHOT. The exact-schema
 payload declarations are pinned in vendor/schema/SNAPSHOT.
 The original pixel tests remain as additional checks. All three original
@@ -207,3 +207,38 @@ preserves the original entry read counts without reproducing the cost
 of a tree insertion. The recorder compares every key, request, covered
 and modal set and the references to outlet 7 after 44 changes in the
 portable and native configurations.
+
+## Independent checks
+
+The recorder resolves Rust libraries from the current Cargo JSON messages.
+Each of the 28 packets in oracle/vectors/ is compared byte for byte with a
+fresh Rust recording. The K-only build uses the committed K declarations
+and needs neither a Rust tree nor the oracle packets. The joined source
+audit rejects duplicate names, unresolved calls and the known unsafe
+forms. The portable build reserves a MiB for the stack.
+
+The seeded native comparison covers at least a million samples per raw
+and base64 EXGL, motion and shadow decoder. It includes truncation,
+insertion, arbitrary tag bytes, control characters, UTF-8 damage and
+padding changes. The role tests cover both catalogues and every Unicode
+scalar's whitespace classification. Computed NaNs compare by class in
+the frame comparison. Other frame values, including signed zeros, and
+wire payloads compare bit for bit. The codecs preserve transmitted bits.
+The generated Rust binding probes return early from each of the 19 calls
+in the direct comparison, one at a time. The comparison must fail after
+the skipped call. This probes the direct ABI. The Cargo tests exercise
+the separate integration adapter.
+
+To repeat a sampled mutation run from this directory, set TMPDIR to a
+writable build directory and use a module name from oracle/fault.py.
+
+\`\`\`bash
+module=entry_index
+kmutate "$module.lsrk" --root . --max 4 --jobs 1 --seed 1 \
+    --run "python3 oracle/fault.py $module"
+\`\`\`
+
+This replays the selected committed packets and tests, including their
+transitive K declarations. The sample is separate from the fixed mutants
+in check.sh. The sample does not exhaust the possible mutations.
+See mutation-survivors.tsv for equivalent changes.
