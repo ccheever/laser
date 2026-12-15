@@ -55,6 +55,17 @@ eleven libm siblings. The check verifies the 15 base files including
 the license before every join, and records the matching snapshots.
 I also verified that a one-byte edit to a scratch copy fails validation.
 
+### Clean rerun on compiler update 4
+
+The [current evidence](evidence.json) comes from an archive of 2cde915c2
+on Linux x86-64 at compiler 9d7587d8. All 290 tests passed in each K
+build. All 25 seeded changes and six bypasses failed tests. For the new
+bound mutation, the only failure was test_lc_pushed_before_resume on
+all three arms, with zero Pilot fuel exhaustions. The three Rust cases
+and the Wasm test passed. Stock and native traces were identical.
+The owner also built with RUST_TREE unset. Neither run changed a file
+in the archive.
+
 ## Earlier review
 
 The review of 57ddbe47c found two wrong answers and a missing test.
@@ -139,7 +150,7 @@ require an actual test failure in the three-arm runner.
 
 The full [check](check.sh) passed from an archive of 39834a954 on Linux
 x86-64 at compiler 2f0700f0. It also built the owner with RUST_TREE unset.
-The [evidence](evidence.json) records 289 tests in each K build, all 24
+The evidence at 6dadc874a recorded 289 tests in each K build, all 24
 independent seeds rejected and 55 of 55 substituted diagnostics detected.
 The crossing, absent-width and first-line seeds failed two, one and two
 tests respectively. All six bypasses failed at runtime. Stock and native
@@ -148,7 +159,7 @@ The original columns suite passed all 22 tests. The default block suite
 passed 181 and ignored four. One supplemental ignored case still fails
 identically on both trees, as documented in [REPORT.md](REPORT.md).
 
-The new sweep sampled 608 edits across all 16 implementation files.
+The first post-review sweep sampled 608 edits across all 16 implementation files.
 Of these, 603 produced nonzero exits, including compile failures, and
 none timed out. I reapplied the five survivors with the extended frame
 vectors. All five remained equivalent on inspection. Each edit has an
