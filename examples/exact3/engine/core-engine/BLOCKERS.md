@@ -18,6 +18,23 @@ fixture in core-link lacks it. The lane cannot repair that pin. The diagnostic
 run calls exact_core_link::emit in scratch and replaces only the external
 fixture there. This is separate from results with the unmodified fixture.
 
+## Native reference also fails the mirror
+
+The combined group's stock cargo test --offline --locked -p
+exact-core-engine --test oracle with exact_native and exact_typography
+passed 12 tests and failed three at semantics/difftest/src/mirror.rs:176:35.
+The native group recorded this independently before the lead run.
+
+```text
+insertion index (is 278848) should be <= len (is 0)
+insertion index (is 3670016) should be <= len (is 0)
+insertion index (is 1094713344) should be <= len (is 0)
+```
+
+The affected tests were a_direct_action_matches_lean_after_commit_and_after_refusal,
+programs_match_ledger and seeded_observation. This is separate from the
+default product and the contract compilation error.
+
 ## Limits on full replacement
 
 The lead holds paint and engine. The coordinator owns assignment of

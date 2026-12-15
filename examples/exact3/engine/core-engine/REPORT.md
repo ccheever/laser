@@ -46,7 +46,12 @@ on E0063. The fields group passed 217 tests on each arm and Wasm,
 rejected 32 targeted changes and passed 41 worker tests, 89 library
 tests with four ignored and 159 separate integration tests with two
 ignored. Both contract builds returned 101 with the same E0063.
-The combined runner has advanced to native.
+For native the stock oracle with exact_native and exact_typography
+passed 12 tests and failed three before installing the group adapter.
+The empty-vector insertion panics in mirror.rs:176:35 are recorded
+in BLOCKERS.md. The new base audit found 36 published copies.
+All 19 lead files match 006. Ten older exact copies remain across
+five group directories. The refresh requests are in LEAD-NOTES.md.
 
 The launch continuation at 31c804df5 passed 19 tests on each native
 arm and Wasm. Its 307 observations matched Rust, with 78 targeted

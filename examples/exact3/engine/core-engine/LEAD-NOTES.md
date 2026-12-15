@@ -289,3 +289,14 @@ text already matches 006. The lead supplies 006 digest in the joined graph.
 
 Refresh vendor/base/005/json.lsrk along with the strict radix dependency
 if used. The existing text file already matches 006.
+
+## native oracle at aa1a78cb3
+
+The combined run confirmed the stock reference failure in your report.
+With exact_native and exact_typography the oracle target passed 12
+tests and failed three. semantics/difftest/src/mirror.rs:176:35
+tried to insert at 278848, 3670016 and 1094713344 in an empty vector.
+The tests were a_direct_action_matches_lean_after_commit_and_after_refusal,
+programs_match_ledger and seeded_observation. Lake was available here.
+Keep the stock comparison and report the mirror error separately from
+the missing clipboard field. No changes to the pinned Rust tree.
