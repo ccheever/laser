@@ -109,8 +109,13 @@ def main():
             path=Path(tmp)
             build(path)
             return driver.driver(run,tree,work,path,'bench')
-    evidence = dict(passed=False,host=platform.platform(),laser=os.environ['K_PIN'],
-                    exact3=os.environ['EXACT3_PIN'],rustc=run(['rustc','--version']).strip(),
+    pin = os.environ.get('EXACT3_PIN')
+    if (tree/'.git').exists():
+        pin = run(['git','rev-parse','HEAD'],cwd=tree).strip()
+    compiler = os.environ.get('K_PIN') or os.environ['LASER_PIN']
+    assert pin and compiler
+    evidence = dict(passed=False,host=platform.platform(),laser=compiler,
+                    exact3=pin,rustc=run(['rustc','--version']).strip(),
                     source_sha256=hashlib.sha256(source.encode()).hexdigest(),
                     rank_sha256=hashlib.sha256(Path('oracle/rank.tsv').read_bytes()).hexdigest(),
                     events_sha256=hashlib.sha256(Path('oracle/events.jsonl').read_bytes()).hexdigest(),

@@ -86,24 +86,36 @@ def dependencies():
 
 def inventory():
     tree = Path(os.environ['RUST_TREE']).resolve()
-    seen, groups, lead = set(), set(), set()
+    seen, groups, strongest = set(), set(), {}
     with Path('GROUPS.tsv').open() as stream:
         for group in csv.DictReader(stream, delimiter='\t'):
-            assert group['group'] not in groups
+            key = group['group']
+            assert key not in groups
             assert set(group['needs'].split(',')) <= groups | {'-'}
-            groups.add(group['group'])
-            for name in group['paths'].split(','):
+            groups.add(key)
+            owned = group['paths'].split(',')
+            for name in owned:
                 assert name not in seen, name
                 seen.add(name)
-                if group['group'] == 'schedule':
-                    lead.add(name)
+            ledger = Path('coverage.csv') if key == 'schedule' else Path(key)/'coverage.csv'
+            if key not in ('schedule','units') and not ledger.exists():
+                continue
+            covered = set()
+            with ledger.open() as f:
+                for row in csv.DictReader(f):
+                    name = row['rust_path']
+                    assert name in owned and name not in covered, (ledger, name)
+                    covered.add(name)
+                    assert int(row['rust_lines']) == len((tree / name).read_bytes().splitlines()), name
+                    rung = int(row['rung'])
+                    assert 0 <= rung <= 4, (ledger, name, rung)
+                    strongest[name] = max(strongest.get(name,0),rung)
+            if key in ('schedule','units'):
+                assert covered == set(owned), (ledger, set(owned)-covered)
     assert seen == {p.relative_to(tree).as_posix() for p in (tree / 'loop').rglob('*.rs')}
-    with Path('coverage.csv').open() as stream:
-        for row in csv.DictReader(stream):
-            name = row['rust_path']
-            lead.remove(name)
-            assert int(row['rust_lines']) == len((tree / name).read_bytes().splitlines())
-    assert not lead
+    def totals(paths):
+        return dict(files=len(paths),lines=sum(len((tree/name).read_bytes().splitlines()) for name in paths))
+    by_rung = {str(r): totals([p for p,v in strongest.items() if v==r]) for r in range(5)}
     cmd = ['cargo', 'metadata', '--offline', '--locked', '--no-deps', '--format-version', '1']
     output = run(cmd, cwd=tree, env=cargo_env('stock'))
     metadata, = [json.loads(line) for line in output.splitlines() if line.startswith('{')]
@@ -111,7 +123,7 @@ def inventory():
                   if any(d['name'] == 'exact-loop' for d in p['dependencies'])]
     return dict(command=' '.join(cmd), groups=len(groups), files=len(seen),
                 lines=sum(len((tree / name).read_bytes().splitlines()) for name in seen),
-                dependents=dependents)
+                coverage=by_rung, unreported=totals(seen-strongest.keys()), dependents=dependents)
 
 
 def audit_record():

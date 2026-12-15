@@ -109,7 +109,10 @@ bash check.sh fault
 kmutate schedule/admission.lsrk --root . --run 'bash check.sh fault' --max 500 --jobs 2 --timeout 40
 ```
 
-The check writes [evidence.json](evidence.json). The combined entry
+The check writes [evidence.json](evidence.json). Its inventory counts
+the physical lines for each highest reported rung. Unreported groups
+remain separate from rung zero until their coverage tables land.
+The combined entry
 records which group sources landed, their checks in dependency order,
 the native and Wasm builds and the cross-module record round trips.
 See [the recipe](PLAN.md#combined-check) and [lead notes](LEAD-NOTES.md).
@@ -134,7 +137,7 @@ and [raw paired times](oracle/bench.csv). Keep shipping Rust.
 
 Physical lines exclude generated build products and reference tests.
 The oracle outside adapter/ uses 753 Rust lines (capture, frozen, bench),
-669 Python lines, 127 JavaScript lines and a 54-line K test template.
+687 Python lines, 127 JavaScript lines and a 54-line K test template.
 The adapter directory contains 270 lines of Rust marshalling, constants
 and forwarding, 34 lines of test code and a 37-line Python installer.
 The 21-line Bash launcher is separate. None counts as ported Rust.
