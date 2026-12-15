@@ -899,3 +899,15 @@ batch contained 10,000 submissions. Both targets passed 227 cases.
 All five mutations were detected, including narrowing the accepted
 router range by one. Rust still moves the winning Value loans and
 stages them through the graph and component contexts.
+
+## Spending tickets and ordering guard writes
+
+All 233 cases passed natively and under wasm32, covering 3,450
+operations with SHA-256
+240cc04b081907567b1aefc2e7498e5efaa2e5f6744532f1fc58147b22cec3f9.
+The harvest copies the pinned settlement branches for disposition
+and guards, with a small receiver recording stage order. It covers
+12 combinations of ticket and verdict inputs, 72 dependency checks
+and 64 guard decisions. A separate mounted fixture exercises a
+guard on a derived Boolean and a derive reading the router itself.
+The Rust fixture checked active route names across four actions.

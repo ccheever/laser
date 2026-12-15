@@ -209,6 +209,8 @@ def install(root):
     install_window(directory)
     install_value_checks(directory / "settlement.rs")
     install_fold(state, directory / "settlement.rs")
+    install_spend(directory / "settlement.rs")
+    install_guard(directory / "settlement.rs")
     replace(hooks, "    fn component_use_chain(", "slot: SlotId) -> Vec<u32>",
             "    pub fn component_use_chain(&self, ")
     replace(hooks, "        let digits = |text: &str|", "\n    }",
@@ -650,3 +652,76 @@ def install_fold(state, settle):
             "                        let next_val = router_value?;")
     replace(settle, "                                let mut check = BTreeMap::new();", "                                    return Err(refuse(",
             "                                if !admits(state, &self.plan, Some(&router)) {\n")
+
+
+def install_spend(path):
+    replace(path, "        let reply_outcome = match &reply", "        #[cfg(not(exact_core_no_std))]", """        let failure = reply.as_ref().and_then(|(_, value)| value.as_ref().err())
+            .map(|cause| cause.message().map(str::to_owned));
+""")
+    replace(path, "            if matches!(result, Ok(_) | Err(CoreVerdict::Refused(_))) {",
+            "                let cause = result", """            let verdict = match &result {
+                Ok(_) => 0,
+                Err(CoreVerdict::Refused(_)) => 1,
+                Err(_) => 2,
+            };
+            let disposition = port::native::ffi::cp_session_spend(failure.is_some(), landed, verdict).unwrap();
+            if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+                std::eprintln!("K spend {} {} {verdict} {disposition}", failure.is_some() as u8, landed as u8);
+            }
+            if disposition != 0 {
+""")
+    replace(path, "                let outcome = match (&result, &reply_outcome)", "                data.spent(",
+            """                let outcome = match disposition {
+                    1 => Ok(()),
+                    2 => Err(failure.as_ref().unwrap().as_deref()),
+                    3 => Err(None),
+                    _ => unreachable!(),
+                };
+""")
+
+
+def install_guard(path):
+    replace(path, "                    let is_pre_guard_derive =", "                    if !is_pre_guard_derive", """                    let reads = binding.reads.iter().map(|&r| r as u64).collect::<Vec<_>>();
+                    let independent = matches!(binding.target, Destination::Derive(..));
+                    let is_pre_guard_derive = port::native::ffi::cp_session_before_guard(
+                        independent, router_slot_idx.map_or(1 << 32, |i| i as u64),
+                        hold_slot_idx.map_or(1 << 32, |i| i as u64), &reads).unwrap();
+                    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+                        std::eprintln!("K before guard {} {}", independent as u8, is_pre_guard_derive as u8);
+                    }
+""")
+    replace(path, "                        match guards::evaluate_active_and_tabs::<DATA>(",
+            "                            &self.plan,", """                        let verdict = guards::evaluate_active_and_tabs::<DATA>(
+""")
+    replace(path, "                            was_holding,\n                        ) {",
+            "\n                    }\n                }\n            }\n            if did_reset", """                            was_holding,
+                        );
+                        let (kind, slot, router, reset) = match verdict {
+                            guards::GuardEval::Refused => (0, None, None, false),
+                            guards::GuardEval::Hold { hold_slot } => (1, hold_slot, None, false),
+                            guards::GuardEval::Allow { hold_slot } => (2, hold_slot, None, false),
+                            guards::GuardEval::Redirect { router, hold_slot, is_reset } =>
+                                (3, hold_slot, Some(router), is_reset),
+                        };
+                        let admitted = router.as_ref().is_none_or(|r| admits(state, &self.plan, Some(r)));
+                        let writes = port::native::ffi::cp_session_guard_writes(
+                            kind, slot.is_some(), was_holding, reset, admitted).unwrap();
+                        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+                            std::eprintln!("K guard {kind} {} {} {} {} {writes}",
+                                slot.is_some() as u8, was_holding as u8, reset as u8, admitted as u8);
+                        }
+                        if writes & 1 != 0 {
+                            return Err(refuse(ActionError::RouterRefused, CoreFault::InvalidPlan));
+                        }
+                        if writes & 8 != 0 {
+                            candidate.stage(&state.graph, turn, router_slot.0 as usize, router.unwrap(),
+                                &mut affected, exact_core_eval::equivalent)?;
+                        }
+                        if writes & 6 != 0 {
+                            candidate.stage(&state.graph, turn, slot.unwrap().0 as usize, Value::Bool(writes & 2 != 0),
+                                &mut affected, exact_core_eval::equivalent)?;
+                        }
+                        if writes & 16 != 0 {
+                            did_reset = true;
+                            settled_view.clear();
+                        }""")

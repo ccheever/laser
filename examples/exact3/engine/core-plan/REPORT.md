@@ -10,7 +10,7 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,650 and 1,983 production K lines respectively. All twenty
+and session, 1,650 and 2,020 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through 74a884c05. The
 lead answered their notes without changing the shared layout. All
@@ -48,14 +48,14 @@ layout turns still use Rust. See the two group READMEs.
 | Index scalars | 1/1 and Node | 54 Rust vectors |
 | Index owner | 34/34 native and wasm32 | 2,171 operations in 29 traces plus five private tests |
 | Native index surface | 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
-| Session owner | 227/227 native and wasm32 | 3,301 operations in 186 traces plus 41 private tests |
-| Session portable subset | Node passed | 223 launch and modal cases |
+| Session owner | 233/233 native and wasm32 | 3,450 operations in 190 traces plus 43 private tests |
+| Session portable subset | Node passed | 224 launch and modal cases |
 | Native session adapter | 3,301/3,301 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and numeric actions |
-| Joined graph | 10/10 | Eleven groups through op 76 on base 006 with the upstream static site archive |
+| Joined graph | 10/10 | Eleven groups through op 79 on base 006 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 1,978 references in 299 LLP documents |
 
-Lean certified 615/1,229 sites on the index trace, 2,167/3,195 on the
-session trace and 5,784/11,403 on the joined helpers. Focused replay evidence is separate from the
+Lean certified 615/1,229 sites on the index trace, 2,193/3,222 on the
+session trace and 5,786/11,405 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
 targeted end, rollback and visit mutations were detected. All five error formatting mutations, seven resource visibility changes, six page failure changes and two journal rollback changes were caught. The earlier 1,059-call command slice
@@ -326,3 +326,10 @@ target and returned E0460 for exact_core and contract_syntax.
 Serializing the Rust harvest fixed the probe. It passed 229/229
 native cases. The next guard probe passed 233/233 native cases.
 These are pending integration.
+
+The ticket and guard replay now passes 233/233 on both targets,
+with 3,450 operations. All 13 targeted mutations were detected.
+The joined build passed all ten stages on base 006. K decides
+whether to spend on a refused turn, when to run a derive and how
+to stage the provider's guard verdict. The data book and predicates
+remain outside this slice. The mounted check is pending.

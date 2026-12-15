@@ -1027,3 +1027,9 @@ pub fn test_cp_fold_order() -> bool:
 	if cp_session_fold(ids: ids.as_slice(), router: 0x100000001, edit order: order.as_mut_slice())!=0xffffffffffffffff: return false
 	if cp_session_fold(ids: ids.as_slice(), router: 0x100000000, edit order: order.as_mut_slice())!=0x200000002: return false
 	return order[0]==1 and order[1]==2
+
+pub fn test_cp_spend_verdict() -> bool:
+	return cp_session_spend(failed: false, landed: false, verdict: 3)==8
+
+pub fn test_cp_guard_tag() -> bool:
+	return cp_session_guard_writes(kind: 4, slot: true, holding: true, reset: false, admitted: true)==1

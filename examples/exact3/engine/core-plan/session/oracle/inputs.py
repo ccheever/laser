@@ -45,6 +45,101 @@ def fixtures(rust, work):
     # Exercise the actual guard prefix independently of the lowered
     # evaluator. Even in the overlay, take this oracle from the pin.
     import os
+    # Extract the pinned disposition policy without constructing an
+    # artificial ticket or modifying the product's private interface.
+    settlement = (Path(os.environ["RUST_TREE"]) / "engine/core-plan/src/state/settlement.rs").read_text()
+    begin = settlement.index("        let reply_outcome =")
+    end = settlement.index("        #[cfg", begin)
+    consume = settlement.index("            if matches!(result, Ok(_) | Err(CoreVerdict::Refused(_)))")
+    cause = settlement.index("                let cause = result", consume)
+    decide = settlement.index("                let outcome = match (&result, &reply_outcome)")
+    spent = settlement.index("                data.spent(", decide)
+    (work / "spent.rs").write_text("""
+fn original_spend(failed: bool, landed: bool, verdict: u64) -> u64 {
+    use exact_core::{CoreVerdict, CoreFault, RefusalCause};
+    let answer = if failed { Err(exact_core_data::Failure::unspecified()) } else { Ok(()) };
+    let reply = Some(((), answer));
+    let result = match verdict {
+        0 => Ok(()),
+        1 => Err(CoreVerdict::Refused(RefusalCause::Fault(CoreFault::InvalidPlan))),
+        _ => Err(CoreVerdict::ResourceExhausted),
+    };
+""" + settlement[begin:end] + settlement[consume:cause] + settlement[decide:spent] + """
+        match outcome { Ok(()) => 1, Err(Some(_)) => 2, Err(None) => 3 }
+    } else { 0 }
+}
+""")
+    # Keep both original decisions intact. The small test receiver
+    # supplies the guard verdict and records calls to candidate.stage.
+    start = settlement.index("                    let is_pre_guard_derive =")
+    stop = settlement.index("                    if !is_pre_guard_derive", start)
+    arms = settlement.index("                            guards::GuardEval::Refused =>")
+    close = settlement.index("\n                    }\n                }\n            }\n            if did_reset", arms)
+    (work / "guard.rs").write_text("""
+fn original_before(derive: bool, router_slot_idx: Option<usize>, hold_slot_idx: Option<usize>, reads: &[usize]) -> bool {
+    enum Destination { Derive(()), Other }
+    struct Binding<'a> { target: Destination, reads: &'a [usize] }
+    let binding = Binding { target: if derive { Destination::Derive(()) } else { Destination::Other }, reads };
+""" + settlement[start:stop] + """
+    is_pre_guard_derive
+}
+mod guard_test {
+    use super::{Value, SlotsId, ActionError};
+    use exact_core::CoreFault;
+    use std::collections::BTreeMap;
+    mod guards {
+        use super::{Value,SlotsId};
+        pub enum GuardEval {
+            Refused, Hold { hold_slot: Option<SlotsId> }, Allow { hold_slot: Option<SlotsId> },
+            Redirect { router: Value, hold_slot: Option<SlotsId>, is_reset: bool },
+        }
+    }
+    struct Stages(u64);
+    impl Stages {
+        fn stage<F>(&mut self, _: &(), _: (), id: usize, value: Value, _: &mut (), _: F) -> Result<(),CoreFault> {
+            self.0 |= match (id, value) {
+                (1, Value::Bool(true)) => 2,
+                (1, Value::Bool(false)) => 4,
+                (2, Value::Unit) if self.0 == 0 => 8,
+                _ => panic!("guard write out of order"),
+            };
+            Ok(())
+        }
+    }
+    struct Probe { plan: () }
+    struct Input { graph: (), admitted: bool }
+    fn admits(state: &Input, _: &(), slots: &BTreeMap<SlotsId,Value>) -> bool {
+        assert_eq!(slots.get(&SlotsId(2)), Some(&Value::Unit));
+        state.admitted
+    }
+    impl Probe {
+        fn writes(&self, kind: u64, slot: bool, was_holding: bool, is_reset: bool, admitted: bool) -> Result<u64,CoreFault> {
+            let router_slot = SlotsId(2);
+            let hold_slot = slot.then_some(SlotsId(1));
+            let mut settled_view = vec![1];
+            let mut did_reset = false;
+            let turn = ();
+            let mut affected = ();
+            let state = &Input { graph: (), admitted };
+            let mut candidate = Stages(0);
+            let refuse = |_:ActionError, fault| fault;
+            let verdict = match kind {
+                0 => guards::GuardEval::Refused,
+                1 => guards::GuardEval::Hold { hold_slot },
+                2 => guards::GuardEval::Allow { hold_slot },
+                _ => guards::GuardEval::Redirect { router: Value::Unit, hold_slot, is_reset }
+            };
+            match verdict {
+""" + settlement[arms:close] + """
+            assert_eq!(did_reset, settled_view.is_empty());
+            Ok(candidate.0 | ((did_reset as u64) << 4))
+        }
+    }
+    pub fn writes(kind: u64, flags: u64) -> u64 {
+        Probe { plan: () }.writes(kind, flags&1!=0, flags&2!=0, flags&4!=0, flags&8!=0).unwrap_or(1)
+    }
+}
+""")
     pinned = (Path(os.environ["RUST_TREE"]) / "engine/core-plan/src/state/hooks.rs").read_text()
     start = pinned.index("        if self.depth == 64", pinned.index("    fn derive(&mut self,"))
     end = pinned.index("        let Ok(steps)", start)
@@ -60,7 +155,7 @@ impl Budget<'_> {
     }
 }
 """)
-    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs"]:
+    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs"]:
         shutil.copy(Path(__file__).with_name(name), work)
     shutil.copy(Path(__file__).with_name("adapter") / "params.rs", work)
     shutil.copy(Path(__file__).with_name("adapter") / "window.rs", work)

@@ -605,3 +605,22 @@ Replay op 76 uses a small message for inspection. The mounted ABI
 takes two slices sized by the original batch. The adapter passes the
 selected value directly to router admission and reset detection.
 A redirect already supplies the single candidate router value.
+
+## Ticket outcomes and guard staging
+
+Op 77 calls cp_session_spend with answer failure, decoder landing
+and core verdict. A successful turn spends the ticket as success
+or reports the supplied message. A landed body counts as success
+even when the decoder uses a failure placeholder for staging. A
+refused turn spends the ticket and drops the answer's message.
+Other core errors leave the ticket live. The data book still owns
+the ticket and its cause.
+
+Op 78 selects derives that can run before the route guard decision.
+Each read index is compared with the router and hold slots. The
+absent sentinel is 2^32. Op 79 consumes a refusal, hold, allow or
+redirect from the guard provider and the result of router admission.
+K chooses refusal or staged writes. Router replacement precedes
+any write to the hold slot. A reset redirect also clears the
+settled resources. The adapter passes the selected writes to
+the candidate graph. Guard evaluation belongs to the data group.

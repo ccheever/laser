@@ -1162,3 +1162,14 @@ objects unchanged. The session comparison checked 248 mounted
 batches and another 1,000,004 generated inputs. All five targeted
 mutants differed from Rust. The repository gate passed 22/22 test
 cases and checked 1,978 references in 299 LLP documents.
+
+## Ticket spend and route-dependent settlement
+
+The session replays all 233 cases in both native and wasm32 builds.
+The before-guard reader distinguishes the absent slot sentinel from
+slot 0 and the maximum u32 slot. A write mask stages an admitted
+router first, followed by any hold change and guard resource reset.
+Five disposition mutations and eight scheduling mutations were
+detected. The joined graph passed ten steps with 5,786 of 11,405
+sites certified. The original session overlay through op 76 remains
+the last mounted result while the new adapter runs.

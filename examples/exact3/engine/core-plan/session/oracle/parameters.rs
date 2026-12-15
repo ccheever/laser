@@ -177,3 +177,16 @@ fn fold_cases() {
         }
     }
 }
+
+include!("spent.rs");
+
+fn spend_cases() {
+    for failed in [false, true] {
+        for landed in [false, true] {
+            for verdict in 0..=2 {
+                let out = original_spend(failed, landed, verdict);
+                record("spent", 77, "", &[], &[failed as u64, landed as u64, verdict], 0, &[out]);
+            }
+        }
+    }
+}

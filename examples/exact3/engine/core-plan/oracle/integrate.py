@@ -244,6 +244,22 @@ def adapted_session(work, dest, env, records):
     if not authored or not any(batches[i:i+len(authored)] == authored for i in range(len(batches))):
         raise RuntimeError(f"did not see the original write batches {authored}")
     item.update(folded_batches=len(batches), folded_routers=routers)
+    guards = {tuple(r[4].split(",")): r[6] for r in
+              (line.split("\t") for line in expected.splitlines()) if r[1] == "79"}
+    observed = re.findall(r"^K guard (\d) (\d) (\d) (\d) (\d) (\d+)$", log, re.M)
+    if len(guards) != 64 or not {"2", "3"}.issubset({r[0] for r in observed}) or any(
+            guards[r[:5]] != r[5] for r in observed):
+        raise RuntimeError(f"guard writes differ from stock {observed}")
+    deps = re.findall(r"^K before guard (\d) (\d)$", log, re.M)
+    if not {("1", "1"), ("1", "0")}.issubset(deps):
+        raise RuntimeError(f"missing ordered derives {deps}")
+    item.update(guard_writes=len(observed), guard_dependencies=len(deps))
+    spends = {tuple(r[4].split(",")): r[6] for r in
+              (line.split("\t") for line in expected.splitlines()) if r[1] == "77"}
+    observed = re.findall(r"^K spend ([01]) ([01]) ([012]) (\d+)$", log, re.M)
+    if len(spends) != 12 or not observed or any(spends[(a,b,c)] != out for a,b,c,out in observed):
+        raise RuntimeError(f"ticket outcomes differ from stock {observed}")
+    item.update(ticket_outcomes=dict(Counter(out for _,_,_,out in observed)))
     candidates = re.findall(r"^K candidate ([123]) (\d+) (\d+)$", log, re.M)
     verdicts = {kind: [int(status) for k, _, status in candidates if k == kind] for kind in "123"}
     if not {0, 1, 2}.issubset(verdicts["1"]) or not {0, 2}.issubset(verdicts["2"]) or not {0, 4}.issubset(verdicts["3"]):

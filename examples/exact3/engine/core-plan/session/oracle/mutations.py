@@ -454,3 +454,22 @@ EDITS.update({
     "fold_new_high": ("route=as_u64(kept)", "route=as_u64(kept-1)"),
     "fold_new_limit": ("router>0x100000000 or not base_sort32", "router>=0x100000000 or not base_sort32"),
 })
+
+EDITS.update({
+    "spend_new_live": ("if verdict==2: return 0", "if verdict==2: return 3"),
+    "spend_new_refuse": ("if verdict==1: return 3", "if verdict==1: return 2"),
+    "spend_new_landed": ("if failed and not landed: return 2", "if failed: return 2"),
+    "spend_new_success": ("if failed and not landed: return 2", "if not landed: return 2"),
+    "spend_new_bad": ("if verdict>2: return 8", "if verdict>3: return 8"),
+})
+
+EDITS.update({
+    "gate_new_kind": ("if not derive: return false", "if not derive: return true"),
+    "gate_new_router": ("router<=0xffffffff and slot==router", "router<0xffffffff and slot==router"),
+    "gate_new_hold": ("hold<=0xffffffff and slot==hold", "hold<=0xffffffff and slot!=hold"),
+    "gate_new_refuse": ("if kind==0: return 1\n\tif kind==1:", "if kind==0: return 0\n\tif kind==1:"),
+    "gate_new_set": ("if slot: return 2", "if slot: return 4"),
+    "gate_new_reset": ("if reset: writes=24", "if reset: writes=8"),
+    "gate_new_clear": ("if slot and holding: writes+=4", "if slot or holding: writes+=4"),
+    "gate_new_admit": ("if not admitted: return 1", "if not admitted: return 8"),
+})
