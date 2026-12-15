@@ -1,16 +1,15 @@
 {
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "source_sha256": "98e00dbfdd0058c8fcdbd91d17119b249ea4eafe365d700ab2c6df8a184c653c",
+  "source_sha256": "43b5faff85bea90e67062bea3896521ad9fc78d4e7f7641a9774c95150933cfc",
   "rung1": {
     "commands": [
-      "git rev-parse --verify '2f0700f0c59dbe568fb89bcc0548a577065dcede^{commit}'",
-      "git diff --exit-code 2f0700f0c59dbe568fb89bcc0548a577065dcede HEAD -- :/crates :/lean :/std",
       "$LASER verify $CARGO_TARGET_DIR/oauth-check/oauth.lsrk --lean --json",
       "$LASER build $CARGO_TARGET_DIR/oauth-check/oauth.lsrk --lean --release --emit-abi $CARGO_TARGET_DIR/oauth-check/abi --static-lib $CARGO_TARGET_DIR/oauth-check/abi/libport.a"
     ],
-    "approved": 2183,
-    "residual": 1417
+    "compiler_tree": "archive without Git metadata",
+    "approved": 2222,
+    "residual": 1490
   },
   "compiler_sha256": "fc1a4ae021e8f0dd46e923a743451f92d4c76f16beecd0c64c897ad1c48a83bb",
   "tools": {
@@ -20,9 +19,189 @@
   },
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "file_store_tests": {
+    "auth/oauth/src/tests/expiry.rs": {
+      "cases": [
+        [
+          "subsecond_expiry_survives_reload",
+          255,
+          307
+        ],
+        [
+          "seeded_slow_exchange_counts_against_token_lifetime",
+          467,
+          491
+        ],
+        [
+          "seeded_lease_timeout_discards_an_expired_callback",
+          493,
+          498
+        ],
+        [
+          "seeded_expiry_during_metadata_staging_refuses_the_rename",
+          540,
+          577
+        ],
+        [
+          "seeded_first_sign_in_expiry_at_install_rolls_back_every_record",
+          579,
+          584
+        ],
+        [
+          "seeded_header_access_read_cannot_return_a_bearer_that_just_expired",
+          623,
+          652
+        ],
+        [
+          "seeded_restrictive_umask_keeps_installed_credentials_readable",
+          694,
+          753
+        ]
+      ],
+      "lines": 218,
+      "total": 753,
+      "not_run": [
+        "subsecond_expiry_survives_reload",
+        "seeded_slow_exchange_counts_against_token_lifetime",
+        "seeded_lease_timeout_discards_an_expired_callback",
+        "seeded_expiry_during_metadata_staging_refuses_the_rename",
+        "seeded_first_sign_in_expiry_at_install_rolls_back_every_record",
+        "seeded_header_access_read_cannot_return_a_bearer_that_just_expired",
+        "seeded_restrictive_umask_keeps_installed_credentials_readable"
+      ]
+    },
+    "auth/oauth/tests/session.rs": {
+      "cases": [
+        [
+          "oauth_sign_in_and_sign_out_against_real_loopback_idp",
+          105,
+          246
+        ]
+      ],
+      "lines": 142,
+      "total": 1456,
+      "not_run": [
+        "oauth_sign_in_and_sign_out_against_real_loopback_idp"
+      ]
+    },
+    "auth/oauth/tests/session/regressions.rs": {
+      "cases": [
+        [
+          "busy_callback_reuses_the_exchanged_payload_and_expiry",
+          207,
+          264
+        ],
+        [
+          "independent_file_handles_preserve_bob_across_a_stale_sign_out",
+          502,
+          506
+        ],
+        [
+          "seeded_early_lease_drop_allows_a_second_callback_to_commit",
+          508,
+          515
+        ],
+        [
+          "exchange_expiry_runs_while_callback_waits_for_the_file_lease",
+          727,
+          733
+        ],
+        [
+          "seeded_expiry_during_staging_preserves_the_committed_records",
+          796,
+          853
+        ],
+        [
+          "another_thread_acquires_the_lease_only_after_the_first_handle_releases_it",
+          1078,
+          1099
+        ],
+        [
+          "held_file_lease_returns_busy_within_the_wait_bound",
+          1101,
+          1115
+        ],
+        [
+          "logged_file_lease_is_exclusive_between_processes",
+          1117,
+          1141
+        ],
+        [
+          "seeded_missing_file_lock_is_detected_by_the_other_process",
+          1143,
+          1154
+        ],
+        [
+          "load_reports_a_corrupt_session_file_after_cleanup_failed",
+          1181,
+          1207
+        ],
+        [
+          "relative_file_store_remains_bound_across_callback_leases",
+          1328,
+          1382
+        ],
+        [
+          "restore_unlinks_unreadable_inactive_refresh_in_a_writable_directory",
+          1384,
+          1408
+        ]
+      ],
+      "lines": 317,
+      "total": 1408,
+      "not_run": [
+        "busy_callback_reuses_the_exchanged_payload_and_expiry",
+        "independent_file_handles_preserve_bob_across_a_stale_sign_out",
+        "seeded_early_lease_drop_allows_a_second_callback_to_commit",
+        "exchange_expiry_runs_while_callback_waits_for_the_file_lease",
+        "seeded_expiry_during_staging_preserves_the_committed_records",
+        "another_thread_acquires_the_lease_only_after_the_first_handle_releases_it",
+        "held_file_lease_returns_busy_within_the_wait_bound",
+        "logged_file_lease_is_exclusive_between_processes",
+        "seeded_missing_file_lock_is_detected_by_the_other_process",
+        "load_reports_a_corrupt_session_file_after_cleanup_failed",
+        "relative_file_store_remains_bound_across_callback_leases",
+        "restore_unlinks_unreadable_inactive_refresh_in_a_writable_directory"
+      ]
+    },
+    "auth/oauth/tests/session/storage_regressions.rs": {
+      "cases": [
+        [
+          "seeded_exposed_credential_directory_cannot_restore_an_account",
+          29,
+          54
+        ],
+        [
+          "seeded_replaced_directory_cannot_receive_an_open_sign_in",
+          56,
+          89
+        ],
+        [
+          "seeded_missing_readiness_marker_does_not_release_the_directory_lease",
+          91,
+          107
+        ],
+        [
+          "seeded_invalid_utf8_is_reported_as_corrupt_session_metadata",
+          200,
+          220
+        ]
+      ],
+      "lines": 98,
+      "total": 563,
+      "not_run": [
+        "seeded_exposed_credential_directory_cannot_restore_an_account",
+        "seeded_replaced_directory_cannot_receive_an_open_sign_in",
+        "seeded_missing_readiness_marker_does_not_release_the_directory_lease",
+        "seeded_invalid_utf8_is_reported_as_corrupt_session_metadata"
+      ]
+    }
+  },
   "rung2": {
     "commands": [
+      "cargo run --offline --locked -p exact-auth-oauth --quiet --example file_store",
       "cargo run --offline --locked -p exact-auth-oauth --quiet --example vectors",
+      "cargo run --offline --locked -p exact-auth-oauth --quiet --example edges",
       "cargo run --offline --locked -p exact-auth-oauth --quiet --example traces",
       "$LASER test $CARGO_TARGET_DIR/oauth-check/cases.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/oauth-check/seed0.lsrk --json",
@@ -46,12 +225,15 @@
       "$LASER test $CARGO_TARGET_DIR/oauth-check/seed18.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/oauth-check/seed19.lsrk --json"
     ],
-    "oracle": 271,
-    "sha256": "53404a9f3b8cc18b5c6271638b2daef69dcff4161ead298855e3410d0d5e4455",
+    "file_store_probe": "Err(Unavailable(\"OAuth requires a leased device-only Keychain or Keystore backend\"))",
+    "oracle": 278,
+    "sha256": "70d3d5e7446541fce80764dc358e9abb389585a59bb1b8e202a69d8f62189fd7",
+    "validation_order": 8,
     "traces": 82,
     "trace_sha256": "3a9c27006db38e6e1257c4f77c7c8e0abd1006b3d6956897825db6b230b7daf9",
-    "private": 13,
-    "tests": 366,
+    "boundaries": 17,
+    "private": 24,
+    "tests": 409,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -71,12 +253,12 @@
       [
         "status==400 or status==401",
         "status==400 or status==402",
-        3
+        4
       ],
       [
         "if not oa_bearer(a)",
         "if oa_bearer(a)",
-        87
+        90
       ],
       [
         "port>65535",
@@ -86,12 +268,12 @@
       [
         "if role==7: return sec_name",
         "if role==6: return sec_name",
-        14
+        15
       ],
       [
         "r[2]>1: return false",
         "r[2]>=0: return false",
-        39
+        46
       ],
       [
         "if oa_len(code)==0: return OA_InvalidCallback",
@@ -116,7 +298,7 @@
       [
         "if pc==83:",
         "if pc!=83:",
-        68
+        69
       ],
       [
         "if standing!=0: return oa_finished",
@@ -126,12 +308,12 @@
       [
         "if m[14]==2:",
         "if m[14]!=2:",
-        1
+        2
       ],
       [
         "if port==standard: return p",
         "if port!=standard: return p",
-        2
+        4
       ],
       [
         "t[OA_SECRET]=t[55]",
@@ -156,7 +338,7 @@
       [
         "if op==9 and i==OA_FORM:",
         "if op>=9 and i==OA_FORM:",
-        1
+        2
       ]
     ]
   },
@@ -170,7 +352,8 @@
       "refusal": 1000000,
       "callback_scheme": 1000000,
       "endpoint": 1000000,
-      "record": 1000000
+      "record": 1000000,
+      "complete_callback": 1000000
     }
   },
   "wasm32": {
@@ -180,7 +363,7 @@
       "$LASER build $CARGO_TARGET_DIR/oauth-check/cases.lsrk --target=wasm32 --lean --release --wasm-ld-arg -zstack-size=2097152 -o $CARGO_TARGET_DIR/oauth-check/oauth.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/oauth-check/oauth.wasm"
     ],
-    "passed": 366
+    "passed": 409
   },
   "reference": {
     "commands": [
@@ -326,7 +509,8 @@
       "cargo test --offline --locked -p exact-auth-oauth --no-fail-fast -- --test-threads=2",
       "cargo test --offline --locked -p exact-apple-auth --no-fail-fast -- --test-threads=1 --include-ignored",
       "cargo run --offline --locked -p exact-auth-oauth --quiet --example detached",
-      "cargo test --offline --locked -p exact-auth-oauth --lib seeded_skips_state_check"
+      "cargo test --offline --locked -p exact-auth-oauth -p exact-apple-auth --tests -- --nocapture --test-threads=2",
+      "cargo test --offline --locked -p exact-auth-oauth --tests --no-run --message-format=json"
     ],
     "exact-auth-oauth": {
       "passed": 85,
@@ -460,6 +644,69 @@
       ]
     },
     "detached_probe": "detached: Refresh { endpoint: \"https://example.test/token\", revision: 1, turn: 0 }",
+    "public_entries": [
+      "config.rs:23:validate",
+      "config.rs:73:callback_scheme",
+      "lib.rs:11:account_key",
+      "refresh.rs:78:result",
+      "refresh.rs:87:revision",
+      "refresh.rs:90:turn",
+      "refresh.rs:105:run",
+      "refresh.rs:110:send",
+      "refresh.rs:147:commit",
+      "refresh.rs:254:refresh",
+      "refresh.rs:264:turn",
+      "refresh.rs:267:begin_refresh",
+      "refresh.rs:272:complete_refresh",
+      "refresh.rs:286:refresh_access",
+      "session.rs:243:new",
+      "session.rs:267:snapshot",
+      "session.rs:270:load_initial",
+      "session.rs:274:try_follow_store",
+      "session.rs:278:committed",
+      "session.rs:281:retry_unlock",
+      "session.rs:285:begin_sign_in",
+      "session.rs:293:cancel_sign_in",
+      "session.rs:298:complete_callback",
+      "session.rs:325:sign_out",
+      "session.rs:335:read_secret_for_header",
+      "session.rs:338:try_read_secret_for_header",
+      "session.rs:356:committed_revision",
+      "transport.rs:10:from_json",
+      "transport.rs:21:expires_in",
+      "transport.rs:24:received_at",
+      "transport.rs:35:refusal"
+    ],
+    "bypasses": {
+      "oa_account_key": "account_identity_has_canonical_length_prefixed_bytes",
+      "oa_bank_room": "public_probe",
+      "oa_compact": "public_probe",
+      "oa_detach": "public_probe",
+      "oa_entropy": "public_probe",
+      "oa_error": "public_probe",
+      "oa_expiry": "public_probe",
+      "oa_help": "public_probe",
+      "oa_http_result": "a_refresh_rotates_the_pair_and_keeps_the_login",
+      "oa_key": "session::tests::expiry::seeded_replacement_identity_cannot_project_either_committed_credential",
+      "oa_open": "public_probe",
+      "oa_post_plan": "a_refresh_rotates_the_pair_and_keeps_the_login",
+      "oa_receive": "public_probe",
+      "oa_refusal": "seeded_an_array_naming_invalid_grant_signs_out",
+      "oa_revision": "public_probe",
+      "oa_room": "public_probe",
+      "oa_route": "public_probe",
+      "oa_save": "public_probe",
+      "oa_secret_error": "locked_keychain_defers_without_clearing_session",
+      "oa_send": "public_probe",
+      "oa_snapshot": "public_probe",
+      "oa_stamp": "regressions::header_refuses_access_at_expiry_after_relaunch",
+      "oa_standing": "session::tests::refresh::seeded_another_stores_later_turn_discards_the_answer",
+      "oa_step": "session::tests::seeded_skips_state_check",
+      "oa_success": "public_probe",
+      "oa_tag": "session::tests::expiry::seeded_out_of_range_disk_expiry_is_corrupt",
+      "oa_token": "public_probe",
+      "oa_url": "public_probe"
+    },
     "bypass_rejected": true
   }
 }
