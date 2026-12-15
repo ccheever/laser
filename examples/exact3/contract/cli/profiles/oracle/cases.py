@@ -42,7 +42,8 @@ def collect():
 def replay(group, files, mutants):
     from join import dependencies
     src=Path('walk.lsrk').read_text()+'\n'+(oracle/'case_common.lsrk').read_text()+'\n'+(oracle/(group+'.lsrk')).read_text()
-    src=dependencies(src,(oracle/'vendor/lower').glob('*.lsrk'))+'\n'+src
+    extra=[f for folder in ['lower','libm','forma'] for f in (oracle/'vendor'/folder).glob('*.lsrk')]
+    src=dependencies(src,extra)+'\n'+src
     src=re.sub('(?m)^ +',lambda m:'\t'*(len(m[0])//2),src)
     tests=[]
     for file in files:
@@ -80,6 +81,37 @@ def locks():
     ])
 
 
+def sweep():
+    from join import dependencies
+    script=(oracle/'locks.lsrk').read_text().split('@export_abi')[1]
+    put=Path('walk.lsrk').read_text().split('fn cli_pr_put(')[1].split('fn cli_pr_copy')[0]
+    decimal=(oracle/'case_common.lsrk').read_text().split('fn cli_case_decimal(')[1]
+    src='const CLI_PR_FULL: u32=0xffffffff\nfn cli_pr_put('+put+'fn cli_case_decimal('+decimal+'\n@export_abi'+script
+    src=re.sub('(?m)^ +',lambda m:'\t'*(len(m[0])//2),dependencies(src))+'\n'+src
+    (work/'script.lsrk').write_text(src)
+    run(2,'script_build',[laser,'build','script.lsrk','--release','--lean','--emit-abi','case-abi','--static-lib','libscript.a'])
+    code=(oracle/'cases.rs').read_text()
+    (work/'answer.rs').write_text(code[code.index('fn script_answer'):code.index('fn script(')])
+    shutil.copyfile(oracle/'script_sweep.rs',work/'script_sweep.rs')
+    compile_rs('script_sweep','script',source=work/'script_sweep.rs')
+    answer=run(2,'script_sweep',['./script_sweep'])
+    counts=answer.split()
+    metrics={counts[i]:int(counts[i+1]) for i in range(0,len(counts),2)}
+    assert metrics['inputs']>=1000000 and 0<metrics['refusals']<metrics['inputs']
+    steps['2'][-1].update(metrics)
+
+
+def roles():
+    replay('roles',['roles'],[
+        ('ownership','if a==s.len: a=', 'if a!=s.len: a='),
+        ('inherit','if value==s.len: return around','if value==s.len: return false'),
+        ('branches','let name=cli_case_arm(s:, expr: cls, branch:)', 'let name=cli_case_arm(s:, expr: cls, branch: 1)'),
+        ('disabled','if disabled: return 7','if disabled: return 8'),
+        ('contrast','f64_from_bits(best)>=3.0','f64_from_bits(best)>=1.0'),
+        ('grouping','if prior: p=', 'if not prior: p='),
+    ])
+
+
 if __name__=='__main__':
     data=collect()
     for tag,name,count in [('C','roles',28),('W','locks',6),('S','steps',7)]:
@@ -87,4 +119,6 @@ if __name__=='__main__':
         assert len(rows)==count,(name,len(rows))
         record(name, ''.join(l+'\n' if not l.endswith('\t') else l+'-\n' for l in rows))
     locks()
+    roles()
+    sweep()
     (work/"cases.json").write_text(json.dumps(steps["2"],indent=2))

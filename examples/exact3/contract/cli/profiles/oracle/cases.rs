@@ -57,8 +57,8 @@ fn wakelock(src: &str) {
     };
     println!("W\t{}\t{}", hex(&v.data), hex(result.as_bytes()));
 }
-fn script(src: &str) {
-    let answer = match contract::tests(src) {
+fn script_answer(src: &str) -> String {
+    match contract::tests(src) {
         Ok(t) => {
             assert_eq!(t.len(), 1);
             let mut text = t[0].name.clone();
@@ -71,7 +71,10 @@ fn script(src: &str) {
             text
         }
         Err(e) => format!("{}\0{}", e.id, e.message),
-    };
+    }
+}
+fn script(src: &str) {
+    let answer = script_answer(src);
     println!("S\t{}\t{}", hex(src.as_bytes()), hex(answer.as_bytes()));
 }
 include!("case_inputs.rs");
