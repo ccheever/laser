@@ -11,7 +11,7 @@ and measurements. There are no assigned Exact3 source files.
 |---|---|---|---|
 | text | slice cmp, windows, split, ASCII case, str::from_utf8, chars, Unicode case | compare, find, split, ascii, validate, scalar, case. Caller owns offsets, buffers and cursor | 2 tests, oracle/text.rs and text.csv |
 | number | u64/i64/f32/f64 FromStr, Display | integer, digits, float, display. K owns scratch, caller keeps bits | 24,000 traces, oracle/number.rs |
-| order | sort_by_key, partition_point | sort32, sort64, sort_signed, lower32, lower64, lower_signed. K writes stable permutation, keys stay put | planned |
+| order | sort_by_key, partition_point | sort32, sort64, sort_signed, lower32, lower64, lower_signed. K writes stable permutation, keys stay put | 3,000 sorts and 9,000 searches |
 | table | HashMap get, insert, remove | map64, map_bytes. K owns probing and mutation in zeroed caller slots, byte keys reference an immutable blob | planned |
 | vector | Vec push, extend, pop, truncate | bytes, records. K owns Arena growth and drop during a command batch, caller keeps snapshot | planned |
 | codec | LowerHex, from_str_radix, base64 STANDARD | hex, unhex, encode64, decode64. K checks capacity and syntax | planned |
@@ -55,3 +55,12 @@ Status 0 succeeds, 1 empty, 2 invalid, 3 positive overflow, 4 negative
 overflow and 5 missing output. Writers return length or -1 without writes.
 display with json=false uses Rust Display. json=true is for finite
 binary64 serde_json output. The parser builds on ../../decimal/decimal.lsrk.
+
+## Order
+
+sort writes stable original indices into p, returning false without
+writes on insufficient length. lower returns the first sorted position
+with key >= the query, or keys.len. Supply the matching permutation.
+A short or encountered invalid index returns -1. The signed variants
+take u64 storage holding i64 bits and compare as i64 with an i64 query.
+See the signed slice reproducer in the lane BLOCKERS.md.

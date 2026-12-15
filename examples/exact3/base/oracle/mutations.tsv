@@ -9,3 +9,7 @@ number	if neg: n=0-%n	if neg: n=1-%n
 number	if neg: dst[0]=45	if neg: dst[0]=43
 number	dst[0]=parsed.bits	dst[0]=parsed.bits^1
 number	as_u8(d+48)	as_u8(d+47)
+order	if not base_less32(keys:, a: v	if base_less32(keys:, a: v
+order	if not base_less64(keys:, a: v	if base_less64(keys:, a: v
+order	if not base_less_signed(keys:, a: v	if base_less_signed(keys:, a: v
+order	keys[p[mid]]<key	keys[p[mid]]<=key
