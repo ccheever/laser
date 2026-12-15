@@ -45,3 +45,17 @@ if depth==0 and tag==6: meta[1]=count => if depth!=0 and tag==6: meta[1]=count
 if depth==0 and tag==6: meta[1]=count => if depth==0 and tag!=6: meta[1]=count
 while depth>0 and left[depth]==0: => while false:
 while depth>0 and left[depth]==0:\n\t\t\tif render and bracket[depth]!=0 => while depth>0 and left[depth]==0:\n\t\t\tif true
+if completion==0: return 4 => if false: return 4
+if completion==0: return 4 => if completion==0: return 3
+if state==1: return 2 => if true: return 2
+if state==2: return 3 => if false: return 3
+if completion==0: return style_write(edit dst:, p:, s: b"the arguments are not one list value") => if true: return style_write(edit dst:, p:, s: b"the arguments are not one list value")
+if completion==0: return style_write(edit dst:, p:, s: b"the arguments are not one list value") => if completion!=0: return style_write(edit dst:, p:, s: b"the arguments are not one list value")
+if completion==5: p=style_write(edit dst:, p:, s: b"the function panicked: ") => if completion!=5: p=style_write(edit dst:, p:, s: b"the function panicked: ")
+p=ec_quote(s: data, edit dst:, pos: p, plan: false) => p=ec_quote(s: data, edit dst:, pos: p, plan: true)
+if a==0 or a==STYLE_BAD: return 0 => if false: return 0
+if called!=r+8 or t[r+2]!=t[called+2]: return 0 => if called!=r+8 and t[r+2]!=t[called+2]: return 0
+if err==0 or err!=called+8 or t[called+2]!=t[err+2]: return 0 => if false: return 0
+let len=ec_unquote(b:, t:, a: src, edit dst: text)\n\t\tif len==STYLE_BAD: return 0 => let len=ec_unquote(b:, t:, a: src, edit dst: text)\n\t\tif false: return 0
+if data==0 or b[t[data]]!=91: return 0 => if false: return 0
+if tag==10: p=style_write(edit dst:, p:, s: b"the carrier did not start: ") => if false: p=style_write(edit dst:, p:, s: b"the carrier did not start: ")

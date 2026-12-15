@@ -245,3 +245,25 @@ pub fn test_ec_container_tags() -> bool:
 	if ec_args(s: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00", render: true, edit dst: dst.as_mut_slice().tail_mut(32), edit meta: m.as_mut_slice())!=9: return false
 	if ec_digits(n: 5, edit dst: dst.as_mut_slice(), p: 32)!=STYLE_BAD: return false
 	return ec_render(s: b"\x02\x01\x00\x00\x00\x0c", expected: b"\"\\u000c\"")
+
+pub fn test_ec_pipe_errors() -> bool:
+	if ec_process(state: 1, event: 0)!=2 or ec_process(state: 2, event: 0)!=3 or ec_process(state: 4, event: 0)!=5: return false
+	var d: FixedArray[u8, 180]=fixed_new()
+	let n=ec_failure(source: b"s", why: b"bad", completion: 5, edit dst: d.as_mut_slice())
+	if base_compare(a: d.as_slice().take(n), b: b"s: the function panicked: bad")!=0: return false
+	let m=ec_failure(source: b"s", why: b"bad", completion: 0, edit dst: d.as_mut_slice())
+	if base_compare(a: d.as_slice().take(m), b: b"s: the arguments are not one list value")!=0: return false
+	let k=ec_failure(source: b"s", why: b"bad", completion: 4, edit dst: d.as_mut_slice())
+	if base_compare(a: d.as_slice().take(k), b: b"s: bad")!=0: return false
+	let t=ec_io_error(tag: 10, why: b"err", edit dst: d.as_mut_slice())
+	if base_compare(a: d.as_slice().take(t), b: b"the carrier did not start: err")!=0: return false
+	let a=ec_answer_line(key: 1, kind: 3, data: b"\x08", edit dst: d.as_mut_slice())
+	return base_compare(a: d.as_slice().take(a), b: b"\nexact-carrier {\"key\":1,\"reply\":{\"Called\":{\"Err\":{\"kind\":\"Unavailable\",\"message\":\"\\b\"}}}}\n")==0
+
+pub fn test_ec_envelope_errors() -> bool:
+	var t: FixedArray[u32, 4]=fixed_new()
+	if ec_get(b: b"", t: t.as_slice(), a: STYLE_BAD, key: b"")!=0: return false
+	if not ec_check(line: b"{\"key\":1,\"reply\":{\"Called\":{\"Ok\":[]},\"extra\":0}}", reply: true, key: 1, tag: 0, text: b"", data: b""): return false
+	if not ec_check(line: b"{\"key\":1,\"reply\":{\"Called\":{\"Err\":{\"kind\":\"Unavailable\",\"message\":\"\"},\"extra\":0}}}", reply: true, key: 1, tag: 0, text: b"", data: b""): return false
+	if not ec_check(line: b"{\"key\":1,\"source\":null,\"args\":[]}", reply: false, key: 1, tag: 0, text: b"", data: b""): return false
+	return ec_check(line: b"{\"key\":1,\"source\":\"s\",\"args\":false}", reply: false, key: 1, tag: 0, text: b"", data: b"")
