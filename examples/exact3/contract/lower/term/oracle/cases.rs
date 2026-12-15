@@ -243,4 +243,66 @@ pub fn cases(mut add: impl FnMut(&str, exact_plan::Plan)) {
             }),
         );
     }
+    // Slice ignores a start that is not finite. 1/0 is +inf.
+    for (name, num) in [("slice_inf_start", 1.0), ("slice_nan_start", 0.0), ("slice_neg_inf_start", -1.0)] {
+        add(
+            name,
+            action(|a, _| {
+                a.number(5.0)
+                    .call(Stdlib::Range)
+                    .number(num)
+                    .number(0.0)
+                    .simple(Opcode::Div)
+                    .number(3.0)
+                    .call(Stdlib::Slice);
+            }),
+        );
+    }
+    // Min and Max of a computed NaN give NaN, so Range counts its input.
+    for (name, f) in [("min_nan", Stdlib::Min), ("max_nan", Stdlib::Max)] {
+        for (side, first) in [("left", true), ("right", false)] {
+            add(
+                &format!("{name}_{side}"),
+                action(|a, _| {
+                    if !first {
+                        a.number(3.0);
+                    }
+                    a.number(0.0).number(0.0).simple(Opcode::Div);
+                    if first {
+                        a.number(3.0);
+                    }
+                    a.call(f).call(Stdlib::Range);
+                }),
+            );
+        }
+    }
+    // Only Add and Mul keep two unknown nonnegative numbers nonnegative.
+    for (name, op) in [
+        ("nonneg_add", Opcode::Add),
+        ("nonneg_sub", Opcode::Sub),
+        ("nonneg_mul", Opcode::Mul),
+        ("nonneg_div", Opcode::Div),
+        ("nonneg_rem", Opcode::Rem),
+    ] {
+        add(
+            name,
+            action(|a, b| {
+                use exact_plan::generated::TypeKind;
+                let number = b.primitive(TypeKind::Number);
+                // A bounded list: Add and Mul give a numeric sum or
+                // product, the others a projection that names the slot.
+                let numbers = b.list_with_maximum(number, std::num::NonZeroU32::new(10));
+                let mut init = Asm::new();
+                init.list(0);
+                let code = b.code(init);
+                let slot = b.slot("a", numbers, code);
+                a.load_slot(slot)
+                    .call(Stdlib::Length)
+                    .load_slot(slot)
+                    .call(Stdlib::Length)
+                    .simple(op)
+                    .call(Stdlib::Range);
+            }),
+        );
+    }
 }
