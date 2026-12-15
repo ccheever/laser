@@ -1,18 +1,279 @@
 {
-  "mutations": 1,
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
-  "lean": "7/13 CheckIr sites approved by Lean, 6 residual",
-  "commands": [
-    "cargo run --offline --locked --quiet --features dev-observer -p exact-game-hosted --bin vectors",
-    "laser test suite.lsrk",
-    "laser verify hosted.lsrk --lean --json",
-    "laser build hosted.lsrk --release --lean --emit-abi abi --static-lib libhosted.a"
-  ],
-  "tests": [
-    "3-arm parity test suite.lsrk: 2/2 passed (Native -O3 == ASan/UBSan == Pilot) in 725.38 ms"
-  ],
-  "vectors": 25
+  "rung1": {
+    "commands": [
+      "$LASER verify hosted.lsrk --lean --json",
+      "$LASER build hosted.lsrk --release --lean --emit-abi abi --static-lib libhosted.a"
+    ],
+    "mode": "lean4",
+    "ok": true,
+    "approved": 1152,
+    "total": 2090,
+    "residual": 938
+  },
+  "rung2": {
+    "parity": {
+      "command": "$LASER test suite.lsrk",
+      "passed": 228,
+      "arms": [
+        "-O3",
+        "ASan/UBSan",
+        "Pilot"
+      ]
+    },
+    "vectors": {
+      "vectors": {
+        "command": "cargo run --offline --locked --quiet --features dev-observer -p exact-game-hosted --example vectors",
+        "rows": 25
+      },
+      "answers": {
+        "command": "cargo run --offline --locked --quiet --features dev-observer -p exact-game-hosted --example answers",
+        "rows": 101
+      },
+      "plain": {
+        "command": "cargo run --offline --locked --quiet --features dev-observer -p exact-game-hosted --example plain",
+        "rows": 110
+      }
+    },
+    "mutations": {
+      "envelope.lsrk": {
+        "command": "kmutate envelope.lsrk --root . --run ./oracle/fault.sh envelope.lsrk --max 10 --seed 731 --timeout 60 --out $WORK/envelope.tsv",
+        "seeded": 10,
+        "refused": 10,
+        "equivalent": []
+      },
+      "frame.lsrk": {
+        "command": "kmutate frame.lsrk --root . --run ./oracle/fault.sh frame.lsrk --max 10 --seed 731 --timeout 60 --out $WORK/frame.tsv",
+        "seeded": 10,
+        "refused": 10,
+        "equivalent": []
+      },
+      "observer.lsrk": {
+        "command": "kmutate observer.lsrk --root . --run ./oracle/fault.sh observer.lsrk --max 10 --seed 731 --timeout 60 --out $WORK/observer.tsv",
+        "seeded": 10,
+        "refused": 10,
+        "equivalent": []
+      },
+      "plain.lsrk": {
+        "command": "kmutate plain.lsrk --root . --run ./oracle/fault.sh plain.lsrk --max 10 --seed 731 --timeout 60 --out $WORK/plain.tsv",
+        "seeded": 10,
+        "refused": 10,
+        "equivalent": []
+      },
+      "publications.lsrk": {
+        "command": "kmutate publications.lsrk --root . --run ./oracle/fault.sh publications.lsrk --max 10 --seed 731 --timeout 60 --out $WORK/publications.tsv",
+        "seeded": 10,
+        "refused": 10,
+        "equivalent": []
+      },
+      "types.lsrk": {
+        "command": "kmutate types.lsrk --root . --run ./oracle/fault.sh types.lsrk --max 10 --seed 731 --timeout 60 --out $WORK/types.tsv",
+        "seeded": 10,
+        "refused": 10,
+        "equivalent": []
+      },
+      "world.lsrk": {
+        "command": "kmutate world.lsrk --root . --run ./oracle/fault.sh world.lsrk --max 10 --seed 731 --timeout 60 --out $WORK/world.tsv",
+        "seeded": 10,
+        "refused": 10,
+        "equivalent": []
+      }
+    },
+    "targeted_command": "./oracle/fault.sh --file $WORK/<case>/focused.lsrk",
+    "targeted": {
+      "hw_timing": [
+        "log[0]>=HW_MAX_TIMING_SAMPLES",
+        "log[0]>HW_MAX_TIMING_SAMPLES",
+        "test_hw_ring"
+      ],
+      "hw_names": [
+        "dst[n-1]!=v",
+        "dst[n-1]==v",
+        "test_hw_names"
+      ],
+      "hw_observe": [
+        "named[at]<tick:",
+        "named[at]<=tick:",
+        "test_hw_names"
+      ],
+      "hw_tape": [
+        "if ok: return 4",
+        "if ok: return 8",
+        "test_hw_tape"
+      ],
+      "hw_report": [
+        "saved[0]=0",
+        "saved[0]=1",
+        "test_hw_occupancy"
+      ],
+      "hw_write": [
+        "pos: 17, n: 8",
+        "pos: 18, n: 8",
+        "test_hw_save_87"
+      ],
+      "hw_capture": [
+        "if done<6:",
+        "if done<5:",
+        "test_hw_large_save"
+      ],
+      "hw_load": [
+        "if step==3: return 10",
+        "if step==3: return 4",
+        "test_hw_save_85"
+      ],
+      "hw_pressure": [
+        "ceiling: 120",
+        "ceiling: 119",
+        "test_hw_pressure_0"
+      ],
+      "hw_push": [
+        "n>=GH_MAX_PENDING_HAPTICS",
+        "n+1>=GH_MAX_PENDING_HAPTICS",
+        "test_hw_haptic_93"
+      ],
+      "hw_custom": [
+        "length>65536:",
+        "length>=65536:",
+        "test_hw_custom_99"
+      ],
+      "hw_reply": [
+        "if skipped: w[HW_SKIPPED]=1",
+        "if skipped: w[HW_SKIPPED]=0",
+        "test_hw_draw_order"
+      ],
+      "hw_state": [
+        "effects=effects|4",
+        "effects=effects|8",
+        "test_hw_transitions"
+      ],
+      "hw_bind": [
+        "if not bundle: return 13",
+        "if not bundle: return 12",
+        "test_hw_shader_order"
+      ],
+      "hw_view": [
+        "if same: return 3",
+        "if same: return 2",
+        "test_hw_draw_order"
+      ],
+      "hw_admit": [
+        "length>65536-used",
+        "length>=65536-used",
+        "test_hw_admission"
+      ],
+      "hw_tick": [
+        "w[HW_HAS_LAST]=1",
+        "w[HW_HAS_LAST]=0",
+        "test_hw_tick"
+      ],
+      "hw_draw": [
+        "if not picture: return 5",
+        "if not picture: return 7",
+        "test_hw_draw_order"
+      ],
+      "hw_schedule": [
+        "w[HW_WAIT]>period",
+        "w[HW_WAIT]>=period",
+        "test_hw_schedule"
+      ],
+      "hw_formed": [
+        "if not named: return false",
+        "if not named: return true",
+        "test_hw_shapes"
+      ],
+      "hw_poll": [
+        "if next<65536:",
+        "if next<=65536:",
+        "test_hw_retry"
+      ],
+      "hw_publish": [
+        "if state[1]==HW_MAX: return 2",
+        "if state[1]==HW_MAX: return 0",
+        "test_hw_retry"
+      ],
+      "hw_compact": [
+        "rows[i]=n",
+        "rows[i]=0",
+        "test_hw_retry"
+      ],
+      "hw_snapshot": [
+        "if src.len>HW_LIMIT or not gh_utf8(src):",
+        "if src.len>HW_LIMIT:",
+        "test_hw_malformed_utf8"
+      ]
+    }
+  },
+  "rung3": {
+    "trace_command": "cargo test --offline --locked --features dev-observer -p exact-game-hosted --test trace_contract --test trace_mounted --test trace_render_scale --test trace_state --test trace_tape_and_timing -- --test-threads=1",
+    "trace_cases": 46,
+    "trace_lines": 2528,
+    "trace_sha256": "314778cde3bd5dc83908098f568f89083d51aa18397fc7b7abc1deeb72149e47",
+    "debug_observer": {
+      "command": "cargo test --offline --locked -p exact-game-hosted --features dev-observer",
+      "passed": 46,
+      "groups": [
+        0,
+        13,
+        9,
+        3,
+        19,
+        2,
+        0
+      ]
+    },
+    "release": {
+      "command": "cargo test --offline --locked -p exact-game-hosted --release",
+      "passed": 38,
+      "groups": [
+        0,
+        13,
+        3,
+        3,
+        19,
+        0,
+        0
+      ]
+    },
+    "release_observer": {
+      "command": "cargo test --offline --locked -p exact-game-hosted --release --features dev-observer",
+      "passed": 44,
+      "groups": [
+        0,
+        13,
+        7,
+        3,
+        19,
+        2,
+        0
+      ]
+    },
+    "drift": {
+      "command": "cargo test --offline --locked -p exact-game-drift",
+      "passed": 16,
+      "groups": [
+        0,
+        4,
+        12,
+        0
+      ]
+    },
+    "greybox_gamepad": {
+      "command": "cargo test --offline --locked -p exact-game-greybox --test gamepad",
+      "passed": 3,
+      "groups": [
+        3
+      ]
+    },
+    "reference_trace_command": "cargo test --offline --locked --features dev-observer -p exact-game-hosted --test trace_contract --test trace_mounted --test trace_render_scale --test trace_state --test trace_tape_and_timing -- --test-threads=1",
+    "unique_tests_by_file": {
+      "contract.rs": 14,
+      "mounted.rs": 9,
+      "render_scale.rs": 3,
+      "state.rs": 19,
+      "tape_and_timing.rs": 2
+    }
+  }
 }

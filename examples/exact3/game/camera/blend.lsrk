@@ -1,0 +1,30 @@
+// Slot zero is the destination. Slot one remains a running rig even when
+// the source is itself an interrupted blend.
+fn cam_blend(edit s: CamState, op: u32, a: Slice[u32]) -> u32:
+	if s.phase==0:
+		if op==1: return cam_ask(edit s:, phase: 1, slot: 0, request: 16)
+		if s.pending and not s.has: return 1
+		if s.mixing and s.elapsed==0:
+			return cam_ask(edit s:, phase: 3, slot: 1, request: 17)
+		return cam_ask(edit s:, phase: 1, slot: 0, request: 17)
+	if s.phase==3 and a[15]==0:
+		return cam_ask(edit s:, phase: 4, slot: 0, request: 17)
+	if a[15]==0: return 1
+	let child=cam_input(a)
+	if s.phase==3 or s.phase==4:
+		let moving=not s.empty or a[34]!=0
+		return cam_publish(edit s:, op:, a:, shot: child, moving:, hook: true)
+	if s.phase==1:
+		if not s.mixing: return cam_publish(edit s:, op:, a:, shot: child, moving: child.moving, hook: true)
+		s.second=child
+		if op!=1: return cam_ask(edit s:, phase: 2, slot: 1, request: 17)
+		if s.fault!=14: return cam_ask(edit s:, phase: 2, slot: 1, request: 16)
+	if op==1:
+		if not cam_advance(edit s:):
+			let dest=s.second
+			let ok=cam_publish(edit s:, op:, a:, shot: dest, moving: dest.moving, hook: true)
+			if ok!=0: return ok
+			return 19
+	let mixed=cam_mix(a: child, b: s.second, curve: s.easing, elapsed: s.elapsed, duration: s.span, nearer: s.fault!=13)
+	let motion=op==1 or not s.empty or a[34]!=0
+	return cam_publish(edit s:, op:, a:, shot: mixed, moving: motion, hook: true)

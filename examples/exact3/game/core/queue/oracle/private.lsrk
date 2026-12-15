@@ -106,6 +106,7 @@ pub fn test_gc_queue_routes() -> bool:
 	let late=gc_queue_pause(now: 0, initial: true, folded: false, ticks: ticks.as_slice(), values: b"\x00\x00\x00")
 	let now=gc_queue_pause(now: 1, initial: false, folded: false, ticks: ticks.as_slice(), values: b"\x01\x00\x01")
 	if not late.paused or not late.folded or now.paused or not now.folded: return false
+	if gc_queue_position(ticks: ticks.as_slice(), tags: b"\x04\x04\x05", tick: 2)!=8589934594: return false
 	return gc_queue_position(ticks: ticks.as_slice(), tags: b"\x04\x04\x05", tick: 1)==8589934594
 
 pub fn test_gc_queue_press_limit() -> bool:
@@ -142,3 +143,12 @@ pub fn test_gc_queue_guard_state() -> bool:
 	let _=gc_queue_stop(edit live:, detached: false)
 	if gc_queue_begin(edit live:, capsule: false, pending: b"", reuse: true)!=2: return false
 	return live.next_generation==3 and live.generation==1
+
+pub fn test_gc_queue_empty_payload() -> bool:
+	var buf: FixedArray[u8, 20]=fixed_new()
+	let row=gc_queue_trace(edit log: buf.as_mut_slice(), used: 0, active: true, serial: 2, now: 3, event: b"")
+	if row.status!=0 or row.used!=20 or row.serial!=3: return false
+	let view=gc_sim_inputs_queued(log: buf.as_slice(), since: 0)
+	if view.status!=0 or view.count!=1 or view.bytes!=8 or view.cursor!=3: return false
+	let plan=gc_queue_retain(log: buf.as_slice(), from_tick: 4)
+	return plan.status==0 and plan.at==20 and plan.length==0

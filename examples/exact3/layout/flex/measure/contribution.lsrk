@@ -1,0 +1,85 @@
+// A frame holds two split i64 sums, count, column, baseline, column-child,
+// pending, node, generation, 55 item words, 33 container and 18 input words.
+// The borrowed context carries the API cursor, writing, environment and epoch.
+fn fx_intrinsic_sum(s: Slice[u32], i: u32) -> i64:
+	return as_i64(as_u64(s[2*i])|(as_u64(s[2*i+1])<<32))
+
+fn fx_intrinsic_kw(d: Slice[u32], a: u32) -> bool:
+	return fx_item_intrinsic(d:, a:) or fx_intrinsic_keyword(d:, at: 64+4*a)
+
+fn fx_intrinsic_outer(d, m: Slice[u32], i, a: u32, low, high, basis: i32, use_base, sum: bool) -> i64:
+	let c=d.tail(119)
+	var v=low
+	if i==1: v=high
+	let preferred=(m[39]>>(2*a))&3
+	if preferred==1: v=low
+	else if preferred==2: v=high
+	else if preferred==0 and fx_has(mask: m[16], axis: a): v=as_i32(m[12+a])
+	if use_base:
+		if (d[107]&2147483647)==0 and sum: v=fx_smaller(a: v, b: basis)
+		if (d[108]&2147483647)==0: v=fx_larger(a: v, b: basis)
+	var border=fx_metrics_clamp(axis: a, value: v, m:)
+	if c[7]==0:
+		let floor=lu_add(a: as_i32(m[45]), b: as_i32(m[8+m[33]]))
+		border=fx_larger(a: border, b: floor)
+	return as_i64(border)+fx_item_margin(c:, m:, a: 0)
+
+fn fx_intrinsic_accumulate(event: Slice[u32], low, high: i32, edit s: Slice[u32], edit m: Slice[u32]) -> void:
+	facets fuel
+	let d=event.tail(12)
+	let c=d.tail(119)
+	let a=as_u32(fx_vertical(d[0])!=fx_vertical(c[0]))
+	let row=c[7]==0
+	let basis=lu_add(a: as_i32(m[43]), b: as_i32(m[8+m[33]]))
+	let use_base=row and (m[54]&1)!=0 and (d[105]==0 or not fx_item_intrinsic(d:, a: 1-a))
+	if row:
+		if a==0 and (d[104]!=0 or fx_intrinsic_kw(d:, a:)):
+			let _=fx_resolve_keywords(d:, offer: high, low:, high:, edit m:)
+		let _=fx_supply_content(mode: d[0], low:, high:, replaced: d[105]!=0, edit m:)
+	for i in 0..<2:
+		let sum=row and (i==1 or d[117]==LA_FLEX_WRAP_NOWRAP)
+		let outer=fx_intrinsic_outer(d:, m:, i:, a:, low:, high:, basis:, use_base:, sum:)
+		var value=fx_intrinsic_sum(s:, i:)
+		if sum:
+			value=value+outer
+			if s[4]!=0: value=value+as_i64(as_i32(c[10]))
+		else if outer>value: value=outer
+		s[2*i]=as_u32(value)
+		s[2*i+1]=as_u32(as_u64(value)>>32)
+	if m[40]==LA_ALIGN_ITEMS_BASELINE or m[40]==LA_ALIGN_ITEMS_LAST_BASELINE: s[6]=1
+	if d[3]>=LA_DISPLAY_BLOCK and d[3]<=LA_DISPLAY_INLINE_BLOCK and d[105]==0 and (event[8]!=0 or event[9]!=0): s[7]=1
+	s[4]=s[4]+1
+
+fn fx_intrinsic_skip(event,d,m: Slice[u32], parallel: bool) -> bool:
+	if (m[16]&1)==0 or not parallel or d[104]!=0 or fx_intrinsic_kw(d:, a: 0): return false
+	if d[6]!=0 or event[5]==0 or event[6]!=0 or event[7]!=0: return false
+	return d[126]==1 or (m[54]&3)==3
+
+fn fx_intrinsic_visit(event: Slice[u32], edit s: Slice[u32], edit q: Slice[u32]) -> u32:
+	facets fuel
+	q[20]=1
+	let d=event.tail(12)
+	if not fx_in_flow(d[106]): return 0
+	var m: FixedArray[u32, 55]=fixed_new()
+	let error=fx_item_new(d:, edit m: m.as_mut_slice())
+	if error!=0: return error
+	let c=d.tail(119)
+	let parallel=fx_vertical(d[0])==fx_vertical(c[0])
+	if fx_intrinsic_skip(event:, d:, m: m.as_slice(), parallel:):
+		let _=fx_intrinsic_accumulate(event:, low: 0, high: 0, edit s:, edit m: m.as_mut_slice())
+		return 0
+	let _=fx_base_space(d:, c:, m: m.as_slice(), edit q:)
+	q[1]=fx_solver(d[3])
+	if not parallel: q[0]=1
+	else if c[7]==0 and (m[54]&2)==0:
+		var x: FixedArray[u32, 2]=fixed_new()
+		let _=fx_content_question(d:, c:, m: m.as_slice(), x: x.as_slice(), edit q:)
+	else:
+		let _=fx_as_intrinsic(d:, edit q:)
+	s[8]=1
+	s[9]=event[1]
+	s[10]=event[2]
+	for j in 0..<55: s[11+j]=m[j]
+	q[18]=event[1]
+	q[19]=event[2]
+	return 11

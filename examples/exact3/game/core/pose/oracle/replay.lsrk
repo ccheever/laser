@@ -102,23 +102,25 @@ pub fn gc_pose_packets(data: Slice[u8]) -> u32:
 fn gc_pose_limits() -> bool:
 	facets fuel
 	let max: u64=0xffffffffffffffff
+	// Exercise the last successful increment before a diverted guard can trap.
+	let last=gc_pose_compositions(count: max-1, present: true, faults: 0)
+	if last.overflow or last.count!=max: return false
 	let pass=gc_pose_compositions(count: max, present: false, faults: 134217728)
 	if pass.overflow or pass.count!=max: return false
 	let charged=gc_pose_compositions(count: max, present: true, faults: 134217728)
 	if not charged.overflow or charged.count!=max: return false
 	let missing=gc_pose_compositions(count: max, present: false, faults: 0)
 	if not missing.overflow or missing.count!=max: return false
-	let last=gc_pose_compositions(count: max-1, present: true, faults: 0)
-	if last.overflow or last.count!=max: return false
 	var src: FixedArray[f32, 10]=fixed_new()
 	var dst: FixedArray[f32, 10]=fixed_new()
 	let _=gc_pose_default(edit dst: src.as_mut_slice())
+	var accepted: FixedArray[f32, 10]=fixed_new()
+	let limit=gc_pose_admit(src: src.as_slice(), pages: false, own: false, copy_raw: false, debug: true, count: max-1, edit dst: accepted.as_mut_slice())
+	if limit.overflow or limit.count!=max: return false
 	let full=gc_pose_admit(src: src.as_slice(), pages: true, own: false, copy_raw: false, debug: true, count: max, edit dst: dst.as_mut_slice())
 	if not full.overflow or full.count!=max: return false
 	for i in 0..<10:
 		if f32_to_bits(dst[i])!=0: return false
-	let limit=gc_pose_admit(src: src.as_slice(), pages: false, own: false, copy_raw: false, debug: true, count: max-1, edit dst: dst.as_mut_slice())
-	if limit.overflow or limit.count!=max: return false
 	let row=GcWorldPose(pose: gc_pose_unpack(src.as_slice()))
 	let own=gc_world_admit_world_pose(row:, pages: true, own: true, copy_raw: false, debug: true, count: max)
 	let raw=gc_world_admit_world_pose(row:, pages: false, own: false, copy_raw: true, debug: true, count: max)
@@ -166,8 +168,8 @@ fn gc_pose_check_schema(d: Slice[u8], world: bool) -> bool:
 @export_abi
 pub fn gc_pose_data_vectors(data: Slice[u8]) -> u32:
 	facets fuel
-	if not gc_pose_limits(): return 20
 	if not gc_pose_protocol(): return 15
+	if not gc_pose_limits(): return 20
 	if gc_pose_list_id()!=data.read_u64_le(17468): return 16
 	for j in 0..<5:
 		if gc_pose_column_id(j)!=data.read_u64_le(17476+j*12): return 17

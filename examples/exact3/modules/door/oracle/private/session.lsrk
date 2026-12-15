@@ -1,0 +1,92 @@
+// Test the session's unpublished proposal and private epoch/counter rows.
+@export_abi
+pub fn test_session_boundaries() -> bool:
+	facets no_gc, fuel
+	var r: Arena[DoorRow]=arena_new(0)
+	var x: FixedArray[u64,12]=fixed_new()
+	let zero=door_put(edit r:,v: door_row(t: 0,a: 0,b: 0))
+	let session=door_put(edit r:,v: door_row(t: 80,a: 1,b: 2))
+	let pkg=door_put(edit r:,v: door_row(t: 81,a: 1,b: 0))
+	var op=door_row(t: 82,a: 1,b: 2)
+	op.c=3
+	op.d=1
+	op.e=1
+	let def=door_put(edit r:,v: op)
+	let binding=door_put(edit r:,v: door_row(t: 85,a: 1,b: 4))
+	var support=door_row(t: 83,a: 1,b: 4)
+	support.c=3
+	support.e=1
+	let supported=door_put(edit r:,v: support)
+	x[0]=1
+	x[1]=2
+	if door_start(edit r:,x: x.as_slice())!=14: return false
+	let linked=door_put(edit r:,v: door_row(t: 116,a: 1,b: 3))
+	x[7]=1
+	if door_start(edit r:,x: x.as_slice())!=13: return false
+	x[7]=0
+	x[1]=99
+	if door_admit(edit r:,x: x.as_slice())!=12: return false
+	x[1]=2
+	r[supported].e=0
+	if door_admit(edit r:,x: x.as_slice())!=15: return false
+	r[supported].e=1
+	let unattached=door_put(edit r:,v: door_row(t: 88,a: 0,b: 33))
+	let requirement=door_put(edit r:,v: door_row(t: 88,a: as_u64(def),b: 22))
+	if door_admit(edit r:,x: x.as_slice())!=17: return false
+	let grant=door_put(edit r:,v: door_row(t: 87,a: 22,b: 0))
+	let resource=door_put(edit r:,v: door_row(t: 94,a: as_u64(def),b: 77))
+	if door_start(edit r:,x: x.as_slice())!=1: return false
+	let pending=r.at(door_first(r:,t: 92,a: 3))
+	if pending.f!=1: return false
+	x[0]=3
+	x[1]=99
+	if door_step(edit r:,op: 111,x: x.as_slice())!=0: return false
+	x[1]=1
+	x[2]=2
+	if door_callback(edit r:,op: 110,x: x.as_slice())!=1: return false
+	let n=door_cancel(edit r:,req: 3,stale: false)
+	if door_count(r:,t: 92)!=0: return false
+	let key=r.at(door_first(r:,t: 52,a: 77))
+	if key.b!=0 or key.c!=0: return false
+	x[0]=11
+	x[1]=0
+	if door_durable(edit r:,x: x.as_slice())!=0: return false
+	x[1]=20
+	let saved=door_durable(edit r:,x: x.as_slice())
+	x[1]=0
+	let at=door_durable(edit r:,x: x.as_slice())
+	if at==0: return false
+	let got=r.at(as_u32(at))
+	if got.b!=20 or got.a!=11: return false
+	return door_test_lease_copy()
+
+fn door_test_lease_copy() -> bool:
+	facets no_gc, fuel
+	var r: Arena[DoorRow]=arena_new(0)
+	var x: FixedArray[u64,12]=fixed_new()
+	let zero=door_put(edit r:,v: door_row(t: 0,a: 0,b: 0))
+	for i in 51..<60:
+		let item=door_put(edit r:,v: door_row(t: i,a: 1,b: 2))
+	let reset=door_step(edit r:,op: 116,x: x.as_slice())
+	if door_count(r:,t: 51)!=1 or door_count(r:,t: 59)!=1: return false
+	for i in 52..<59:
+		if door_count(r:,t: i)!=0: return false
+	x[8]=52
+	x[0]=7
+	let key=door_step(edit r:,op: 116,x: x.as_slice())
+	x[8]=54
+	x[0]=3
+	let lease=door_step(edit r:,op: 116,x: x.as_slice())
+	x[8]=56
+	x[1]=7
+	if door_step(edit r:,op: 116,x: x.as_slice())!=0: return false
+	x[9]=55
+	if door_step(edit r:,op: 116,x: x.as_slice())!=0: return false
+	x[9]=54
+	let edge=door_step(edit r:,op: 116,x: x.as_slice())
+	let resource=r.at(as_u32(edge))
+	if resource.a!=lease or resource.c!=key: return false
+	x[8]=57
+	let op=door_step(edit r:,op: 116,x: x.as_slice())
+	let name=r.at(as_u32(op))
+	return name.a==lease and name.b==7 and name.c==0

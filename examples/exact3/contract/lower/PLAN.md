@@ -16,17 +16,17 @@ cases replay, including those needing entry. No credit for declarations.
 [types.lsrk](types.lsrk) SHA-256
 `72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638`
 is the sole source of shared declarations. Bring layout changes to the lead.
-Native consumers import individual names. The 378c10b8 probe constructs
-each record and checks each field in a separate importing module.
-All 143 records and 647 fields passed across three arms. Use native
-record imports in place of a declaration join wherever calls cross with
-scalars or slices. Stage siblings under scratch, e.g.
-`from "types.lsrk" import ClOperand`. Scalar and slice functions can cross
-that boundary. Keep private invariants behind checked functions. Never
-expose an unchecked row as a live job. For calls taking records, sums or
-arena loans, join **one** source with the frozen types once, exact vendored
-dependencies in their build order, then groups in table order, then test
-functions. Omit imports resolved by that join. A group's private work
+Native and Wasm consumers import individual names on 2f0700f0.
+Stage the frozen sibling in scratch and use
+`from "types.lsrk" import ClOperand`. Record arguments and results
+can cross that boundary. The three-module probe calls a constructor
+and a reader in another module for each record. All 143 declarations
+and 647 fields passed on three arms and Wasm. Keep private invariants
+behind checked functions. Never expose an unchecked row as a live job.
+The root driver imports the live records, then joins exact vendored
+dependencies in build order, groups in table order and test functions.
+This still resolves private helpers and constants across fragments.
+A group's private work
 frames stay local. Model cycles between expression, element and component
 visits as work stack operations dispatched by entry. Reuse earlier
 functions by name. Do not fork a dependency's record file.
@@ -177,12 +177,12 @@ own check.sh with the Rust tree, compiler and scratch locations inherited.
 List ordered production files in group-relative sources.txt. A base.txt
 can name additional modules from base snapshot 005. Names are relative
 to vendor/base. The shared prefix already supplies fields, text, checksum,
-radix and cursor. Keep tests under oracle. Record declaration imports
-work unchanged for scalar and slice exports. The aggregate target joins
-the sources exactly once, omitting resolved imports. A cross-module
-record parameter or result raises LSR0203. The portable backend refuses
-all imports. Minimal probes and exact diagnostics are in the lane's
-BLOCKERS.md.
+radix and cursor. Keep tests under oracle. The standalone text returned by oracle/join.py and groups.assemble()
+is retained for group consumers that append their own bodies. The
+root check stages types.lsrk once and calls join.import_records on
+the complete text. Do this after appending the last consumer so the
+import list covers every use. The old LSR0203 and Wasm refusals in
+BLOCKERS.md describe the previous compiler.
 
 ### Landed group order at d45a2a5d3
 

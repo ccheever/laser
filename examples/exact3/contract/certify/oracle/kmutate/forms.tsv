@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+forms.lsrk	18	1	cc_eq(h:, a: h[a], b: name)	false	refused	14	if cc_eq(h:, a: h[a], b: name): return a
+forms.lsrk	18	1	cc_eq(h:, a: h[a], b: name)	true	refused	17	if cc_eq(h:, a: h[a], b: name): return a
+forms.lsrk	40	1	not cc_less(h:, a: key, b: h[item])	true	refused	14	if not cc_less(h:, a: key, b: h[item]): break
+forms.lsrk	43	1	!=	==	refused	19	if a!=0 and cc_eq(h:, a: h[h[a]], b: h[item]): a=h[a+1]
+forms.lsrk	45	1	prev!=0 and h[2]==0	false	refused	16	while prev!=0 and h[2]==0:
+forms.lsrk	64	1	!=	==	refused	15	while p!=0:
+forms.lsrk	67	1	!=	==	refused	39	if d!=0 and h[d+1]==0: return cc_named(edit h:, left: b"`", a: key, right: b"` lacks finiteness (NaN)")
+forms.lsrk	67	1	d!=0 and h[d+1]==0	true	refused	10	if d!=0 and h[d+1]==0: return cc_named(edit h:, left: b"`", a: key, right: b"` lacks finiteness (NaN)")
+forms.lsrk	76	1	!=	==	refused	14	if a!=0:
+forms.lsrk	82	1	xs==4294967295	false	refused	14	if xs==4294967295: return cc_error(edit h:, t: b"overflow")
+forms.lsrk	90	1	==	!=	refused	15	if x.hi==cv_SIGN and x.lo==0: return cc_error(edit h:, t: b"overflow")
+forms.lsrk	90	1	==	!=	refused	31	if x.hi==cv_SIGN and x.lo==0: return cc_error(edit h:, t: b"overflow")
+forms.lsrk	90	1	x.hi==cv_SIGN and x.lo==0	true	refused	19	if x.hi==cv_SIGN and x.lo==0: return cc_error(edit h:, t: b"overflow")
+forms.lsrk	101	1	==	!=	SURVIVED	16	if mag.hi==0 and d.hi==0:
+forms.lsrk	104	1	mag.lo%d.lo==0	false	refused	16	if mag.lo%d.lo==0: return cv_neg(q)
+forms.lsrk	114	1	!=	==	refused	20	if h[d+3]!=0:
+forms.lsrk	114	1	h[d+3]!=0	true	refused	23	if h[d+3]!=0:
+forms.lsrk	118	1	==	!=	refused	18	while it!=0 and h[2]==0:
+forms.lsrk	118	1	it!=0 and h[2]==0	false	refused	15	while it!=0 and h[2]==0:
+forms.lsrk	121	1	==	!=	refused	15	if term!=0 and h[term+2]==0 and cc_eq(h:, a: h[term], b: name):
+forms.lsrk	124	1	>=	>	SURVIVED	17	if c.hi>=cv_SIGN:
+forms.lsrk	126	1	or	and	refused	19	if lo==0 or cv_less(l: cc_w(h:, a: lo), r: b): lo=cc_save(edit h:, x: b)
+forms.lsrk	129	1	==	!=	refused	17	if hi==0 or cv_less(l: b, r: cc_w(h:, a: hi)): hi=cc_save(edit h:, x: b)
+forms.lsrk	143	1	==	!=	refused	11	while p!=0 and h[2]==0:
+forms.lsrk	143	1	p!=0 and h[2]==0	false	refused	17	while p!=0 and h[2]==0:
+forms.lsrk	145	1	==	!=	refused	14	if iv==0 or h[iv]==0 or h[iv+1]==0: return 0
+forms.lsrk	145	1	iv==0 or h[iv]==0 or h[iv+1]==0	true	refused	16	if iv==0 or h[iv]==0 or h[iv+1]==0: return 0
+forms.lsrk	149	1	cv_less(l: a, r: b)	true	SURVIVED	18	if cv_less(l: a, r: b):
+forms.lsrk	163	1	>	>=	refused	12	if x.hi!=0 or x.lo>cv_MAX: return false
+forms.lsrk	163	1	or	and	refused	19	if x.hi!=0 or x.lo>cv_MAX: return false
+forms.lsrk	172	1	op==2 and h[y+2]!=0	false	refused	15	if op==2 and h[y+2]!=0:
+forms.lsrk	178	1	or	and	SURVIVED	12	if not cc_safe(h:, p: l) or not cc_safe(h:, p: r): return cc_error(edit h:, t: msg)
+forms.lsrk	185	1	op==1	true	refused	10	if op==1: result_iv=cc_range(edit h:, a: cv_add(l: al, r: cv_neg(bh)), b: cv_add(l: ah, r: cv_neg(bl)))
+forms.lsrk	186	1	==	!=	refused	26	if op==2:
+forms.lsrk	186	1	op==2	true	refused	17	if op==2:
+forms.lsrk	190	1	cv_less(l: u, r: v)	false	refused	17	if cv_less(l: u, r: v): result_iv=cc_range(edit h:, a: u, b: v)
+forms.lsrk	192	1	not cc_safe(h:, p: result_iv)	true	refused	9	if not cc_safe(h:, p: result_iv): return cc_error(edit h:, t: msg)
+forms.lsrk	195	1	lv==0	true	refused	33	if lv==0: lv=cc_str(edit h:, t: b"$c")
+forms.lsrk	199	1	h[2]!=0	false	SURVIVED	16	if h[2]!=0: return 0
+forms.lsrk	209	1	==	!=	refused	11	if op==1: return cc_scaled(edit h:, a:, b:, factor: cv_neg(cv_small(1)))

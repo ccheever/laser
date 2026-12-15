@@ -6,7 +6,8 @@ partially ported ones. Rust remains the shipping implementation.
 
 ## Ownership and lifetime
 
-A DoorStore owns the session and lease manager. The coordinator registry,
+The session and its replaceable lease manager have distinct DoorStores.
+The coordinator registry,
 handle table, each stream, view gate and published snapshot store have
 independent DoorStores. Each owner has an arena of tagged rows, an
 interned UTF-8 pool and a binary pool. Row zero is a transient result.
@@ -17,7 +18,7 @@ old payloads and interned strings can accumulate until destruction.
 The generated native interface passes scalars and synchronous slices.
 The private step interface takes a command and twelve u64 words. Commands
 0 through 6 inspect or intern rows, 10 through 15 operate on handles,
-20 through 37 manage streams and 40 through 49 manage views. The 50 and
+20 through 38 manage streams and 40 through 49 manage views. The 50 and
 60 ranges serve coordinator and lease actions. The remaining commands
 load typed inputs and apply session operations. Read [owner.lsrk](owner.lsrk)
 and [the command guide](oracle/README.md) together for the command layouts.
@@ -26,8 +27,10 @@ validation. Expected refusals are returned as statuses. A trap invalidates
 the owner. Clone copies the three arenas into a new owner.
 
 Lease admission, queue drain and cancellation run inside K. The adapter
-copies policy and holder rows between the two owners under the registry's
-exclusive Rust borrow. Keys from a caller's ordered set retain that order.
+loans the lease tables and coordinator rows between owners under the
+caller's exclusive Rust borrow. K rebuilds edges by lease or waiter ID.
+Replacing the public manager leaves the session and pending calls intact.
+Keys from a caller's ordered set retain that order.
 K orders effective operation keys by package and resource. It validates
 typed bytes from the actual borrowed buffer lengths, selects and validates
 operation results, requests predicate evaluation from the schema K module
@@ -47,9 +50,9 @@ The final column names the writer.
 | AvailabilityState, is_callable | support row, door_callable | session |
 | CallContext, CallbackAuthority, PendingCall | request and context rows | session |
 | PROTOCOL_VIOLATION, DoorError, DoorTraceEvent | door_reason, status and door_event rows | producing operation |
-| SessionGrants, allow_capability, allow_path_prefix, allow_url_origin, check_spec | capability and scope rows, door_grant | session |
+| SessionGrants, allow_capability, allow_path_prefix, allow_url_origin, check_spec | capability and scope rows, door_allow, door_grant | session |
 | PackageSessionBinding | provider and linked slice rows | session |
-| ModuleDoor, new, bind_package, binding_of, availability | door_session, door_bind, door_availability and schema boundary below | session |
+| ModuleDoor, new, bind_package, binding_of, availability | door_session, door_bind, door_availability, ms_host_support_table_generate and ms_host_support_table_evaluate_declared_support | session |
 | run_opted_in_activations, end_prewarm, is_activation_started | door_activation | session |
 | admit_call, ByteArgs, admit_call_with_bytes | door_start, door_admit, borrowed name and byte counts, door_admit_bytes, door_bytes | session |
 | cancel_call, retire_stale_call | door_cancel | session |
@@ -81,12 +84,20 @@ references. It retains reference targets for pending calls, bindings,
 durable completions, handle records, snapshot maps, discarded commands,
 release order and traces. K retains the underlying typed values and makes
 the state decisions. Stream payloads use tokens. Rust keeps arbitrary T,
-calls Clone and Drop and invokes the supplied closure. Rust also retains
-public SessionGrants collection construction, the schema dependency's
-ModuleSchema::validate, generic serde derives and Debug formatting for
-admission trace errors. External mutation of public fields, exact private
-Debug text, const evaluation and thread traits are outside the verified
-interface. See [the study](research.md) and [compiler probes](BLOCKERS.md).
+calls Clone and Drop and invokes the supplied closure.
+The public grant builder sends indexed buckets to door_allow and
+materializes the resulting Rust collections. The schema library validates
+schemas and generates ordered support rows, including digests. The K
+trace writer handles admission errors. Public session ID, generation,
+target and prewarm fields are read back on calls that consume them.
+
+Five source rows retain generic serde derives and are partial under the
+serialization audit. See [the type inventory](BLOCKERS.md). The runtime
+auth check in lib.rs calls K. Rust constant evaluation cannot call this
+binding. Rust also provides user-defined
+payload operations, Rust object layouts and borrow lifetimes. There is
+no claim for private Debug output, thread traits or running an Arena
+owner in Wasm. See [the study](research.md) and [probes](BLOCKERS.md).
 
 ## Checks
 
@@ -106,12 +117,22 @@ assemble the owner alone, concatenate the .lsrk files in [order](order)
 with a newline between files, then use the owner build command in
 [evidence.json](evidence.json). The schema dependency has its own manifest.
 The integration script extracts declarations only and byte-compares both
-test files. The negative control inverts the K live-session gate and
-requires failures in both packages before rerunning with the good library.
+test files. Two negative controls bypass the common K command channel and
+invert the live-session gate. Both must fail tests in both packages before
+the positive integration can pass. The generated differential compares
+one million paths, one million URLs and every Unicode scalar. A further
+million invalid UTF-8 loans must be refused by all three text entry points.
 
-The committed adapter has 2,301 Rust lines, including 157 unchanged schema
-loan lines. The harness has 1,514 Rust lines and 261 lines of Python, K
-replay and JavaScript. The four-line shell launcher, 37 mutation entries,
+Run `./mutate.sh` for the default sample on every local implementation
+file, or `./mutate.sh views.lsrk` for one file. It replays the committed
+vectors and private boundary cases in each copy. Raw results go under
+door-mutations beside CARGO_TARGET_DIR. See the [sample counts](oracle/mutations-report.tsv)
+and [survivors](mutation-survivors.tsv).
+A surviving edit can give kmutate a nonzero exit even when equivalent.
+
+The committed adapter has 2,474 Rust lines, including 165 unchanged schema
+loan lines. The harness has 1,835 Rust lines and 1,064 lines of Python, K
+replay and JavaScript. The two shell launchers, 37 mutation entries,
 generated ABI files, extracted declarations, vector data and vendored K are
 separate. No scaffolding counts toward port coverage.
 

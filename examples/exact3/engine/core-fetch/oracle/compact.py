@@ -19,6 +19,9 @@ def save():
         names={'failure':'(?:failure|diagnostic)','paged':'cursor'}.get(group,group)
         cases=re.findall(r'(?m)^@export_abi\npub fn test_fetch_'+names+r'_\d+\(\) -> bool:\n(?:\t[^\n]*\n)+',(work/(file+'.lsrk')).read_text())
         assert cases
+        if group=='request':
+            Path('oracle/km/request_more.lsrk').write_text('\n'.join(cases[18:]))
+            cases=cases[:18]
         Path('oracle/km/'+group+'.lsrk').write_text('\n'.join(cases))
 
 if __name__=='__main__': save()

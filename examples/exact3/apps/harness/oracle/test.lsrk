@@ -205,3 +205,28 @@ pub fn test_ha_key_credit() -> bool:
 	if ha_redactions(s: b"x",keys: b"\x01",edit tmp: t.as_mut_slice(),edit b: b.as_mut_slice())!=0xffffffff: return false
 	if ha_redactions(s: b"x",keys: b"\x01\x02\x00\x00\x00x",edit tmp: t.as_mut_slice(),edit b: b.as_mut_slice())!=0xffffffff: return false
 	return ha_key_error(status: 98,path: b"",reason: b"",edit b: b.as_mut_slice())==0
+
+fn ha_selectcase(src,expected: Slice[u8]) -> bool:
+	var b: FixedArray[u8,80]=fixed_new()
+	let n=ha_select(src:,edit b: b.as_mut_slice())
+	return ha_eq(s: b.as_slice().take(n),t: expected)
+
+pub fn test_ha_access() -> bool:
+	for i in 1..<7:
+		if ha_access(op: i,step: 0,ok: true,cancel: false)!=1: return false
+		if ha_access(op: i,step: 1,ok: true,cancel: false)!=i+1: return false
+		if ha_access(op: i,step: i+1,ok: true,cancel: false)!=8: return false
+		if ha_access(op: i,step: 8,ok: true,cancel: false)!=9: return false
+	if ha_access(op: 6,step: 1,ok: false,cancel: false)!=11: return false
+	if ha_access(op: 6,step: 0,ok: true,cancel: true)!=10: return false
+	if ha_access(op: 6,step: 1,ok: true,cancel: true)!=12: return false
+	if ha_access(op: 6,step: 7,ok: false,cancel: false)!=12: return false
+	if ha_access(op: 6,step: 12,ok: true,cancel: false)!=10: return false
+	if not ha_redact_prompt(kind: b"submit",notice: false): return false
+	if ha_redact_prompt(kind: b"submit",notice: true): return false
+	if ha_redact_prompt(kind: b"setKey",notice: false): return false
+	var b: FixedArray[u8,64]=fixed_new()
+	let n=ha_image_path(pid: 111,serial: 42,edit b: b.as_mut_slice())
+	if not ha_eq(s: b.as_slice().take(n),t: b"exact3-harness-111-42.png"): return false
+	let m=ha_update(data: b"",name: b"OPENAI_API_KEY",value: b"x",edit b: b.as_mut_slice())
+	return ha_mask(data: b.as_slice().take(m))==4

@@ -25,8 +25,10 @@ def integrate(s,r,run,evidence,deps):
     assert all(f.read_bytes()==(replay/f.relative_to(r)).read_bytes() for f in inputs)
     shutil.copy('oracle/adapter/bindings.rs',s)
     bindings=s/'abi/gr.rs'
+    os.environ.pop('GR_SKIP_ENTRY',None)
     def observe(m):
-        return m[0]+"""
+        skip='if super::skip_entry("'+m[1]+'") { return Err(LaserError::Fail(731921)); }\n    '
+        return skip+m[0]+"""
     std::thread_local! { static OBSERVED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
     if !OBSERVED.with(|v| v.replace(true)) { super::record_entry("ENTRY"); }""".replace("ENTRY",m[1])
     code,n=re.subn(r'let st = unsafe \{ laser_(gr_\w+)\([^\n]+\n    LaserError::from_status\(st\)\?;',observe,bindings.read_text())
@@ -41,6 +43,8 @@ def integrate(s,r,run,evidence,deps):
     assert entries=={'gr_example','gr_example_field','gr_example_reply'},entries
     evidence['example_exports']=sorted(entries)
     print(evidence["example"],flush=True)
+    from adapter.controls import generated, skipped
+    generated(s,r,src,run,deps,evidence)
     counts={}
     for profile,args in [('release',['--release']),('debug',[])]:
         trace=s/(profile+'.tsv')
@@ -51,6 +55,7 @@ def integrate(s,r,run,evidence,deps):
         assert len(results)>=4 and min(results[:2])>0 and sum(results[2:])>0
         counts[profile]={'replay':sum(results[:2]),'scenario':sum(results[2:])}
         print(profile,counts[profile],flush=True)
+    skipped(s,replay,evidence)
     evidence['integrated']=dict(profiles=counts, unchanged_inputs=len(inputs),
         scope='Selective Rust body replacement only. Remaining Rust owners prevent a crate rung 3 claim.')
 

@@ -1,7 +1,7 @@
 # Grid integration
 
 The initial published assignments apply. Geometry and place belong to
-the lead. Tracks and sizing have active writers. Position remains its
+the lead. Tracks and sizing have handed off their work. Position remains its
 own group. See PLAN.md for the shared layout and call conventions.
 
 Each group should put a file named `SOURCES` beside its check.sh. List
@@ -310,3 +310,44 @@ No shared declaration changes.
 The dedicated GdSizing build keeps the two tracks files above. Keep the
 axis draft and its arenas together across yields. The frame must drop a
 refused draft before answering another request. No schema changes.
+
+### support
+
+The frame can now use [the support calls](support/README.md). Keep the
+intrinsic scratch alive through the final reply. Carry each prebuilt
+hold through transfer or cancellation exactly once. Do not pool until
+the K guard accepts the outstanding counts and measured-row mask.
+The adapter exercises all 56 frame fixtures and 35 release traces.
+
+The layout dependency snapshot stays fixed for this run. The next API
+lengths version includes LA_LENGTHS_NO_STD and la_lengths_core_fraction
+in percentage.lsrk. Remove the separate core_power input when upgrading
+and put base snapshot 005 selection, integral, fused, cube and power
+before percentage. This order built the joined archive in scratch.
+Coordinate the standalone scripts with the lead before switching.
+
+## Merge 9a723f226
+
+### sizing
+
+Accepted request_line with a separate presence result and u64 bits,
+bounds before narrowing indices, GD_SZ_NIL on invalid intrinsic reads
+and both result lengths. The standalone script supplies core_power now.
+The lead removed that staging step. Your extended 96 replay tests
+and 96 owner sequences passed on compiler 2f0700f0.
+
+### Shared records
+
+Both arguments and results now work by value across files for all
+30 frozen grid records, including on Wasm. Use direct sibling imports.
+GdLine now crosses into gd_edge_bits intact. Keep the owner builds
+and the nested layout records joined. Both still fail outside a join.
+
+## Joined run at 793aebcc1
+
+The clean run on compiler 2f0700f0 passed all six groups. The
+native archive retained 1,964 approved sites and 805 residual checks.
+All 65 grid tests and 192 enabled block tests passed together. No
+source edits were needed in staffed directories. The handoff checks
+now also cover the full sizing trace, live pool state and release order.
+The next fetch was already current at 9a723f226. No requests are pending.

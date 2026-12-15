@@ -542,3 +542,139 @@ implementation separately. These samples have no integrated callers.
 An untyped large boundary literal in a generated expression defaulted
 to u32. Explicit u64 locals preserved the intended width. These issues
 needed no language change. The lane brief excludes independent reviews.
+
+## Snapshot 006 after the independent audit
+
+[observed] Compiler 2f0700f0, Rust 1.100.1, macOS arm64. The
+[audit response](AUDIT-RESPONSE.md) describes the failures, the
+[replay instructions](CHECKS.md) identify the commands, and
+[evidence](evidence.json) records the base run from a clean archive.
+The Linux audit counts apply to 005 only.
+
+### Corrections and evidence
+
+[observed] The plus-sign vectors failed before the change. Rust accepts
+a sign in a radix field. JSON escapes require a separate strict call.
+The skip routine already had no recursive limit. The new typed test
+checks cursor movement through the next known field, with exact and
+short storage, against derived Rust results. A preliminary Value pass
+would still reject the 200-deep case. Consumers must change that call
+sequence. No change to the Value depth limit is warranted.
+
+[observed] The optimized run compared 1,015,754 documents including
+596,003 exact errors and 1,412,953 events including EOF. It also checked
+1,000,038 numeric inputs. The four builds cover boundary cases and
+samples of the larger comparisons, including all 1,112,064 Unicode
+scalars. The base suite includes 60 derive assertions, 112 upstream
+tests with the dev cache populated and one import consumer. Each of
+74 generated binding bypasses broke a comparison. Derives only provide
+reference answers. The committed generators and adapters leave no Rust
+runtime work claimed for base K.
+
+[observed] Each hosted arm ran the Tests column. Seeds are separate
+runtime refusals. Bulk and allchars reuse code, so proof counts
+include repeated obligations. A residual is still a runtime check.
+
+| Unit | Groups | Tests | Seeds | Wasm tests | Native approved | Native residual | Wasm approved | Wasm residual |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| text | 53 | 56 | 21 | 56 | 1165 | 42 | 1165 | 42 |
+| vector | 3 | 5 | 6 | 0 | 227 | 14 | 227 | 14 |
+| number | 42 | 43 | 12 | 43 | 1134 | 138 | 1134 | 138 |
+| order | 3 | 9 | 5 | 9 | 176 | 54 | 176 | 54 |
+| table | 3 | 5 | 5 | 5 | 87 | 16 | 87 | 16 |
+| codec | 5 | 9 | 6 | 9 | 168 | 42 | 168 | 42 |
+| json | 26 | 29 | 10 | 29 | 613 | 300 | 613 | 300 |
+| digest | 13 | 15 | 9 | 15 | 265 | 17 | 265 | 17 |
+| radix | 9 | 13 | 7 | 13 | 131 | 11 | 131 | 11 |
+| cursor | 10 | 12 | 5 | 12 | 148 | 9 | 148 | 9 |
+| checksum | 5 | 6 | 3 | 6 | 22 | 2 | 22 | 2 |
+| pull | 89 | 93 | 16 | 93 | 604 | 128 | 604 | 128 |
+| ignore | 62 | 64 | 6 | 64 | 553 | 158 | 553 | 158 |
+| merge | 24 | 25 | 7 | 25 | 741 | 28 | 741 | 28 |
+| ascii | 20 | 21 | 9 | 21 | 161 | 18 | 161 | 18 |
+| narrow | 19 | 19 | 8 | 19 | 301 | 2 | 301 | 2 |
+| sizes | 5 | 6 | 2 | 6 | 16 | 0 | 15 | 1 |
+| bulk | 115 | 115 | 0 | 115 | 363 | 143 | 363 | 143 |
+| allchars | 543 | 543 | 0 | 543 | 622 | 49 | 622 | 49 |
+| Total | 1049 | 1088 | 137 | 1083 | 7497 | 1171 | 7496 | 1172 |
+
+[observed] The compiler still emits an undeclared LaserArena when
+building the five vector tests for Wasm. The remaining 1,083 passed.
+The supplemental mutation pass covered all 32 sources, with 1,146
+refusals and 38 [equivalent changes](mutation-survivors.tsv) in 1,184
+trials. A second pass reproduced the survivor set. This sampling
+cannot rule out other weaknesses.
+
+[observed] The [006 reader](snapshot/006/toml/reader.lsrk) is staged
+separately from the TOML owner's working tree. Its suite ran 215 tests
+per arm, 1,356 documents and 55 mutation refusals. Native comparisons
+included 783 fixtures, 189 edges, a million generated documents,
+500,000 edits and 1,260 documents in the Rust tree, with zero
+mismatches. Each target had 641 approved and 451 residual checks.
+The [math replay](snapshot/006/libm/evidence.json) includes 36,784
+vectors, 333 tests per build, 89 guard cases and 76 mutation refusals.
+Its native sqrtf sweep covered every binary32 input. NaNs compare by
+class and signed zeros retain their bits. These suites have separate
+evidence and do not add base coverage rows.
+
+### Writing and checking K
+
+[observed] JSON can reuse links on the caller's tape for natural
+merges. Restoring source order first makes the right side of a tie
+the last occurrence even for escaped equivalents. The TOML reader
+uses spare event words for a splay tree until it publishes the final
+sibling links. Only construction gets indexed. Repeated get calls on a
+published table still scan siblings. The new tests check reused storage
+because zero-filled buffers cannot detect a missing initialization.
+
+[observed] A named argument in a different position produced a type
+error and an aliasing diagnostic together. Keeping the parameter order
+fixed made the borrowed key and parent index unambiguous. An explicit
+contract for each phase of a reused buffer was more useful here than a
+new syntax proposal. The remaining compiler issue is the Wasm runtime
+declaration. The lane brief excludes a new reviewer panel.
+
+### Nine paired runs per workload
+
+[observed] Times below are separate medians. The last two columns use
+the median and full range of within-pair K/Rust ratios. Units are ms
+unless marked ns. Raw runs are in [text](oracle/text006.csv),
+[merge](oracle/merge006.csv), [JSON](oracle/json006.csv) and
+[TOML](oracle/toml006.csv). The wide JSON check times compact ascending
+objects and checks both writers in three orders. TOML times sorted
+output. All workloads compare against optimized Rust.
+
+| Workload | K | Rust | Ratio | Range |
+| --- | ---: | ---: | ---: | ---: |
+| compare256, ns | 157.19 | 7.12 | 17.248 | 1.007–31.279 |
+| stable permutation 65,536 | 6.762 | 2.643 | 4.591 | 0.479–8.100 |
+| small JSON object, ns | 243.35 | 297.48 | 0.815 | 0.806–0.834 |
+| JSON 5,000 | 0.646 | 0.506 | 1.178 | 0.963–1.315 |
+| JSON 10,000 | 1.333 | 1.383 | 0.947 | 0.815–1.404 |
+| JSON 20,000 | 2.957 | 3.303 | 0.849 | 0.210–2.503 |
+| JSON 40,000 | 7.938 | 6.127 | 1.010 | 0.555–2.197 |
+| TOML 5,000 ascending | 0.57 | 1.51 | 0.367 | 0.312–0.512 |
+| TOML 10,000 ascending | 1.12 | 3.06 | 0.368 | 0.293–0.428 |
+| TOML 20,000 ascending | 2.33 | 6.31 | 0.371 | 0.293–0.422 |
+| TOML 40,000 ascending | 4.00 | 12.85 | 0.301 | 0.279–0.397 |
+| TOML 40,000 descending | 4.63 | 11.10 | 0.405 | 0.319–0.504 |
+| TOML 40,000 mixed | 13.94 | 16.73 | 0.819 | 0.700–2.140 |
+
+[observed] On 005 the Linux auditor measured compare256 at 26.2×
+Rust. The old 18.61× figure was local to macOS. The comparison scans
+borrowed slices. For permutation both sides use 524,288 input bytes,
+262,144 output bytes and 262,144 temporary bytes. K borrows scratch
+and Rust allocates it. At 40,000 keys JSON uses 640,001 input bytes,
+a 2,560,004-byte K tape and a 640,001-byte compact destination. TOML
+uses 708,890 input bytes, an equally long text buffer and 2,080,052
+event bytes. Neither new index requires another caller allocation.
+The K buffers are reused. Rust builds and drops a Value or Table per
+invocation. Parser heap peaks for Rust were not measured.
+
+[inferred] The wide-object growth agrees with a linear scan of ordered
+JSON keys and O(n log n) comparisons in the general case. Key lengths
+also affect comparison costs. The TOML tree bounds aggregate indexing
+work amortized over operations. Timing noise, storage lifetime and
+missing integrated measurements prevent a parity claim. Retain Rust.
+Profile equal prefixes, permutation moves and actual consumer buffer
+reuse in the integrated pass before deciding on adoption.

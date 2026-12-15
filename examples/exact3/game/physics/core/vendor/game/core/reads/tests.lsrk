@@ -121,3 +121,22 @@ pub fn test_gc_read_access() -> bool:
 		else:
 			if phase!=1: return false
 	return gc_read_access(op: 18, recording: true)==GC_READ_FULL
+
+pub fn test_gc_read_tree_provider() -> bool:
+	let entity=GcEntity(index: 7, generation: 1)
+	let context=GcRead(recording: true, active: true, owned: true, owner: entity, faults: 0)
+	var spill: FixedArray[u64, 1]=fixed_new()
+	var entries: FixedArray[u64, 18]=fixed_new()
+	var bank=gc_read_clear()
+	for op in 0..<6:
+		for bit in 0..<7:
+			let effect=gc_read_tree_effect(context:, op:, bit:, links: 72, pose: 17, entity:)
+			if (effect.target!=0)!=((gc_tree_dependency(op)&(as_u32(1)<<bit))!=0): return false
+			if not gc_read_apply(edit bank:, edit spill: spill.as_mut_slice(), edit entries: entries.as_mut_slice(), effect:, earliest: false): return false
+	if bank.words!=1 or spill[0]!=256 or bank.count!=6: return false
+	if entries[0]!=1 or entries[1]!=72: return false
+	if entries[3]!=6 or entries[4]!=7 or entries[6]!=4 or entries[7]!=7: return false
+	if entries[9]!=9 or entries[12]!=1 or entries[13]!=17 or entries[15]!=5: return false
+	let unknown=gc_read_tree_effect(context:, op: 6, bit: 5, links: 72, pose: 17, entity:)
+	let invalid=gc_read_tree_effect(context:, op: 0, bit: 32, links: 72, pose: 17, entity:)
+	return unknown.target==0 and invalid.target==0
