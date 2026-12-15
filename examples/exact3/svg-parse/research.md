@@ -45,3 +45,12 @@ local decimal reader, formatter, UTF-8 validator, CSS component parser
 and hue reduction. The original differential sweep passed again. The
 vendor snapshots have their own prefixed types. Local shared types are
 in types.lsrk. No numbered base snapshot was present in the merge.
+
+Geometry and integration. K stages at most five segments before committing
+a command and records ends even for zero-segment commands. The iterative
+length calculation retains a right child or partial sum in each of 16
+frames. On the first integration run all five unmodified SVG tests,
+147 style unit tests and six style integration tests passed with the
+Rust bodies replaced in a scratch copy. The adapter materializes Rust
+Vecs and Strings and translates fixed-width rows. It cannot provide
+const evaluation of a K FFI call to pack_rgba.
