@@ -24,6 +24,31 @@
     "refused": 25,
     "seeded": 25
   },
+  "encoder": {
+    "command": [
+      "kmutate",
+      "encoder.lsrk",
+      "--root",
+      ".",
+      "--jobs",
+      "2",
+      "--max",
+      "40",
+      "--seed",
+      "1",
+      "--timeout",
+      "60",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" build encoder_tests.lsrk --target=wasm32 --dev --lean && node wasm.cjs encoder_tests.wasm",
+      "--out",
+      "../mutants.tsv"
+    ],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "equivalent": [],
+    "inputs_sha256": "06d67dc98811eed9d69cea175e41f04dee5086b14ade418e70d659464463be2a",
+    "refused": 20,
+    "seeded": 20
+  },
   "native_result": {
     "command": [
       "kmutate",

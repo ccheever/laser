@@ -17,6 +17,10 @@
     "surface": {
       "source": "b3d1a6e2d56bfdbb60474c5d0fe0ccb3d89f0e8aa4a913313e620dfff8f547e6",
       "test": "debe00ccb015b09d39fcc510fb15375c2ef188c2d46bb2fa2ba5875cdf90c119"
+    },
+    "encoder": {
+      "source": "499c992c7b890bf97a373a063ae6cbc7e3800804b570bf8e1899b9bd584456f5",
+      "test": "8f2c5d0d77d3a67cc878e7b823cc38b75e11fdb0ba3ace294735d42b714b75c5"
     }
   },
   "commands": [
@@ -33,17 +37,17 @@
       "exit": 0
     }
   ],
-  "tests": 5,
+  "tests": 6,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "wasm": 5,
-  "contracts": 8,
+  "wasm": 6,
+  "contracts": 9,
   "wasm_lean": [
-    26,
-    33
+    30,
+    38
   ],
-  "sweeps_sha256": "2ddc07de6844a37ea988cb6a3b98367f82708c9c5893117c7c38a5ff8c157061"
+  "sweeps_sha256": "e54f9dc90d0a9d89b4d5eb3fc4fb6c2a93fd0650e832d51adfdb960406e221e6"
 }

@@ -84,11 +84,15 @@ Import [shared/context.lsrk](shared/context.lsrk) for `src/timestamps.rs`, `src/
 
 Import [shared/objects.lsrk](shared/objects.lsrk) for `src/hazards.rs`. Replace the live and staged Objects map keyed by resource namespace and ID. Publish only the matching generation. Use `GvObjectEntry`, `gv_objects_find`, `gv_objects_store`, `gv_objects_publish`.
 
+Import [shared/encoder.lsrk](shared/encoder.lsrk) for `src/ffi/legacy_barriers.rs`, `src/timestamps.rs`, `src/transfer.rs`. Replace OwnedEncoder and its pool loan. A shared or dedicated buffer returns only after its submitted serial completes. Use `GvEncoderLease`, `gv_encoder_find`, `gv_encoder_store`, `gv_encoder_release`.
+
 ### adapter
 
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/ffi.rs`, `src/ffi/submit.rs`, `src/native_result.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
 
 Import [shared/context.lsrk](shared/context.lsrk) for `src/ffi.rs`, `src/ffi/provider.rs`, `src/ffi/submit.rs`. Replace the Context loss cell and retain the device while an idle wait is pending. Use `GvContextLease`, `gv_context_find`, `gv_context_store`, `gv_context_observe`, `gv_context_can_release`.
+
+Import [shared/encoder.lsrk](shared/encoder.lsrk) for `src/ffi/submit.rs`. Replace OwnedEncoder and its pool loan. A shared or dedicated buffer returns only after its submitted serial completes. Use `GvEncoderLease`, `gv_encoder_find`, `gv_encoder_store`, `gv_encoder_release`.
 
 The native_result.rs replacement uses gv_native_render for failure, reason, loss, submission diagnostics and point names. The real and both damaged bindings are checked in adapter/oracle/native.py. This frees the 118-line row. Other consumers still need their device and queue adapters.
 
@@ -100,6 +104,8 @@ Import [shared/context.lsrk](shared/context.lsrk) for `src/ffi/transient.rs`, `s
 
 Import [shared/objects.lsrk](shared/objects.lsrk) for `src/legacy.rs`, `src/resources.rs`. Replace the live and staged Objects map keyed by resource namespace and ID. Publish only the matching generation. Use `GvObjectEntry`, `gv_objects_find`, `gv_objects_store`, `gv_objects_publish`.
 
+Import [shared/encoder.lsrk](shared/encoder.lsrk) for `src/legacy.rs`. Replace OwnedEncoder and its pool loan. A shared or dedicated buffer returns only after its submitted serial completes. Use `GvEncoderLease`, `gv_encoder_find`, `gv_encoder_store`, `gv_encoder_release`.
+
 ### commands
 
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/encode.rs`, `src/ffi/borrowed.rs`, `src/render.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
@@ -108,6 +114,8 @@ Import [shared/objects.lsrk](shared/objects.lsrk) for `src/encode.rs`, `src/rend
 
 Import [shared/surface.lsrk](shared/surface.lsrk) for `src/encode.rs`. Replace the per-view Surface table and keep a retired chain until its release is acknowledged. Use `GvSurfaceEntry`, `gv_surface_find`, `gv_surface_store`, `gv_surface_install`.
 
+Import [shared/encoder.lsrk](shared/encoder.lsrk) for `src/encode.rs`, `src/ffi/borrowed.rs`, `src/render.rs`. Replace OwnedEncoder and its pool loan. A shared or dedicated buffer returns only after its submitted serial completes. Use `GvEncoderLease`, `gv_encoder_find`, `gv_encoder_store`, `gv_encoder_release`.
+
 ### windows
 
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/ffi/present_draw.rs`, `src/ffi/swapchain.rs`, `src/ffi/swapchain/chain.rs`, `src/ffi/swapchain/surface.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
@@ -115,6 +123,8 @@ Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/ffi/prese
 Import [shared/context.lsrk](shared/context.lsrk) for `src/ffi/present_draw.rs`, `src/ffi/swapchain.rs`, `src/ffi/swapchain/surface.rs`. Replace the Context loss cell and retain the device while an idle wait is pending. Use `GvContextLease`, `gv_context_find`, `gv_context_store`, `gv_context_observe`, `gv_context_can_release`.
 
 Import [shared/surface.lsrk](shared/surface.lsrk) for `src/ffi/swapchain.rs`, `src/ffi/swapchain/surface.rs`. Replace the per-view Surface table and keep a retired chain until its release is acknowledged. Use `GvSurfaceEntry`, `gv_surface_find`, `gv_surface_store`, `gv_surface_install`.
+
+Import [shared/encoder.lsrk](shared/encoder.lsrk) for `src/ffi/present_draw.rs`. Replace OwnedEncoder and its pool loan. A shared or dedicated buffer returns only after its submitted serial completes. Use `GvEncoderLease`, `gv_encoder_find`, `gv_encoder_store`, `gv_encoder_release`.
 
 ### present
 
@@ -133,6 +143,8 @@ Import [shared/context.lsrk](shared/context.lsrk) for `src/lib.rs`. Replace the 
 Import [shared/objects.lsrk](shared/objects.lsrk) for `src/lib.rs`. Replace the live and staged Objects map keyed by resource namespace and ID. Publish only the matching generation. Use `GvObjectEntry`, `gv_objects_find`, `gv_objects_store`, `gv_objects_publish`.
 
 Import [shared/surface.lsrk](shared/surface.lsrk) for `src/generation.rs`, `src/host.rs`, `src/lib.rs`. Replace the per-view Surface table and keep a retired chain until its release is acknowledged. Use `GvSurfaceEntry`, `gv_surface_find`, `gv_surface_store`, `gv_surface_install`.
+
+Import [shared/encoder.lsrk](shared/encoder.lsrk) for `src/lib.rs`. Replace OwnedEncoder and its pool loan. A shared or dedicated buffer returns only after its submitted serial completes. Use `GvEncoderLease`, `gv_encoder_find`, `gv_encoder_store`, `gv_encoder_release`.
 
 ### admission
 

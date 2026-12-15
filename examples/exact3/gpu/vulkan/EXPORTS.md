@@ -36,3 +36,9 @@ Replace the live and staged Objects map keyed by resource namespace and ID. Publ
 Replace the per-view Surface table and keep a retired chain until its release is acknowledged.
 
 `GvSurfaceEntry`, `gv_surface_find`, `gv_surface_store`, `gv_surface_install`
+
+## [encoder](shared/encoder.lsrk)
+
+Replace OwnedEncoder and its pool loan. A shared or dedicated buffer returns only after its submitted serial completes.
+
+`GvEncoderLease`, `gv_encoder_find`, `gv_encoder_store`, `gv_encoder_release`
