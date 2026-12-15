@@ -39,7 +39,7 @@ No Debug or colour diagnostic strings cross the input boundary.
 
 Scaffolding totals 333 Rust oracle lines, 52 benchmark lines and
 413 Rust adapter lines. The adapter generator has 26 Python lines,
-the recording helper has 45, and oracle/run.py has 200. The Wasm
+the recording helper has 45, and oracle/run.py has 208. The Wasm
 runner has 11 lines. The replay helper has 10 K lines and private
 tests add 57. Counts exclude generated bindings and generated vectors.
 The bridge reuses the public Rust type declarations. The command
