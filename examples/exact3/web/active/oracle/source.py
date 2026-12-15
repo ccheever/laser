@@ -13,6 +13,8 @@ def source():
     parts.append(edits[edits.index('@export_abi'):edits.index('@export_abi',edits.index('@export_abi')+1)])
     parts.append((siblings/"events/diagnostic.lsrk").read_text().replace('from "text.lsrk" import base_scalar',""))
     parts.append("@export_abi\n"+edits[edits.index("pub fn web_events_hook_error"):edits.index("@export_abi",edits.index("pub fn web_events_hook_error"))])
+    cold=(siblings/'hooks/cold.lsrk').read_text()
+    parts.append(cold[:cold.index('fn web_hooks_choice_values(')])
     for file,first in [('bindings/queries.lsrk','fn web_bindings_writes('),
                        ('draw/projection.lsrk','@export_abi\npub fn web_draw_codes('),
                        ('timers/clock.lsrk','@export_abi\npub fn web_clock_enabled(')]:

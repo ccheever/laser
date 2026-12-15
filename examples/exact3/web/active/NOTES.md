@@ -24,7 +24,9 @@ generation. No service may retain the caller's byte or word slices.
   temporary count. A stage needs a dependency range and emission handle.
   web_active_value_js(plan, value, proposed, edit helpers, edit dst)
   must emit at the proposed slot version, including captured arguments.
-* Hooks needs web_active_control_hooks(plan, cold, fragment, edit flags,
+* Hooks now supplies web_hooks_actions and web_hooks_ordered for cold
+  selection. The missing bridge from the active page to web_control_hooks
+  and web_control_emit is web_active_control_hooks(plan, cold, fragment, edit flags,
   edit activation, edit bootstrap). The bits must include ordinary,
   input_text, activates_early and presses. Preserve text_node as an
   optional site index. Census consumes ordered record, drop and refusal

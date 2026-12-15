@@ -28,6 +28,8 @@ pub fn test_web_active_walk_{i}() -> bool:
         tests+='\treturn true\n'
     for i,row in enumerate(Path('oracle/web.tsv').read_text().splitlines()):
         op,tag,raw,status,want=row.split(' ')
+        if raw=='-': raw=''
+        if want=='-': want=''
         t=lit(raw)
         args={
             'factory':f'auth_factory(declared: {tag}, name: {t}, request: b"\\xc6\\x92"',

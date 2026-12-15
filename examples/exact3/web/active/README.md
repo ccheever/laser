@@ -41,7 +41,7 @@ write. Parse validates and serializes Markdown pieces. Failure clears the
 reported size. K needs no Rust source for either production build.
 
 For publication, the standalone unit joins the exact functions used from
-events, draw, timers and bindings. The wider graph includes those modules
+events, hooks, draw, timers and bindings. The wider graph includes those modules
 once. WebRequest and WebCompletion come from the lead's types.lsrk.
 Build mode zero requests the reference compilation for comparison. Mode
 one requests the K reader. The host resolves paths and executes commands.

@@ -17,6 +17,11 @@ def reset():
     for path in ['src/auth_tests.rs','tests/account_admission.rs','tests/reply_mount.rs','tests/request_retirement_1247.rs']:
         assert (web/path).read_bytes()==(root/'web'/path).read_bytes()
 
+def canonical(answers):
+    # Keep empty bytes distinct without committing trailing whitespace.
+    return b''.join(b' '.join(field or b'-' for field in row.split(b' '))+b'\n'
+                    for row in answers.splitlines())
+
 def harvest(run,record):
     reset()
     os.environ['WALK_VECTORS']=str(D/'walks.tsv')
@@ -26,7 +31,7 @@ def harvest(run,record):
     result=run('cargo','test','--offline','--locked','-p','exact-static-web','--lib','web_active_vectors',cwd=tree)
     assert '1 passed' in result
     file=Path('oracle/web.tsv')
-    answers=(D/'web.tsv').read_bytes()
+    answers=canonical((D/'web.tsv').read_bytes())
     assert file.read_bytes()==answers
     walks=(D/'walks.tsv').read_bytes()
     path=Path('oracle/walks.tsv')

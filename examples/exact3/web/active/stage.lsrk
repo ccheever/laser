@@ -71,3 +71,24 @@ pub fn web_active_handler_end(id, event, extended, control, press, single, submi
 		let _=web_active_n(id:, edit dst:, edit pos:)
 		let _=web_events_put(edit dst:, edit pos:, s: b"._change);")
 	return pos
+
+// The low bits mean action replay and ordered replay. A nonzero high
+// part carries one plus the only button ID for direct draining.
+@export_abi
+pub fn web_active_cold(press, reader, submit: u32, handlers: Slice[u32]) -> i64:
+	facets fuel
+	if handlers.len%2!=0: return -3
+	var flags: u64=0
+	if press!=0: flags=flags|WEB_HOOKS_COLD_PRESS
+	if reader!=0: flags=flags|WEB_HOOKS_COLD_READER
+	if submit!=0: flags=flags|WEB_HOOKS_COLD_SUBMIT
+	var result: i64=0
+	if web_hooks_actions(f: flags): result=1
+	if web_hooks_ordered(f: flags): result+=2
+	if press==0 or reader!=0 or submit!=0: return result
+	var button: i64=0
+	for i in 0..<handlers.len/2:
+		if handlers[i*2+1]!=0: continue
+		if button!=0: return result
+		button=as_i64(handlers[i*2])+1
+	return result+button*4

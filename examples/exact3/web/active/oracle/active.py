@@ -79,6 +79,10 @@ pub(crate) fn in_region(plan:&Plan,node:exact_plan::NodesRow)->bool {
             if e<0 {return Err(failure(e));}''')
     s=s.replace('"const r=document.currentScript.parentElement;".to_string()', 'fragment(0,0,0,0,"")')
     s=s.replace('js.push_str(&format!("let s{id}={};", init.js()));','js.push_str(&fragment(1,*id,0,0,&init.js()));')
+    replace('        let mut buttons = self', '        if single.is_none()', '''        let events:Vec<_>=self.handlers.iter().flat_map(|((id,_),h)|[*id,h.event as u32]).collect();
+        let replay=k::web_active_cold(cold.press as u32,cold.reader as u32,cold.submit as u32,&events).unwrap();
+        let single=u32::try_from(replay/4-1).ok();''')
+    s=s.replace('cold.ordered()', 'replay&2!=0').replace('cold.actions()', 'replay&1!=0')
     replace('        for id in nodes {','        let compact_form = form(plan);','''        for id in nodes {
             js.push_str(&fragment(2,*id,0,self.empty_text.contains(id) as u32,""));
         }''')

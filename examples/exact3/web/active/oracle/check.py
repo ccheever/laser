@@ -161,6 +161,9 @@ def main():
     if mode in ('publication','integrate','all','check','mutation','verify'):
         import integration, source, vectors
         if mode!='mutation':
+            if mode in ('all','check','integrate'):
+                import joint
+                report['joint']=joint.check(run,D)
             report['js_bytes']=templates()
             report['build_commands']=integration.commands(run,False)
         if mode not in ('mutation','verify'):
@@ -177,9 +180,11 @@ def main():
             ('if step==1:', 'if step==0:', 'command_1'),
             ('if stages!=0 or uses>1','if stages!=0 or uses>2','capture'),
             ('if snapshot or guarded or trapping:', 'if guarded or trapping:', 'staging'),
+            ('if button!=0: return result','if button==0: return result','cold'),
             ('jobs[n]=i','jobs[n]=j','stream_jobs'),
             ('done.status==1','done.status==2','build_failure'),
             ('if prop==42 and kind!=11','if prop==42 and kind==11','private_admission'),
+            ('dst[used+3]=ins.arg1','dst[used+3]=ins.arg0','walk_0'),
             ('if op==7:\n\t\t\t\tif id>=derives.len','if op==0:\n\t\t\t\tif id>=derives.len','walk_closure')])
         if mode in ('publication','mutation'):
             report['complete']=True
