@@ -59,3 +59,16 @@ lines	if fit>1: grid[1]=as_u64(fit)	if fit>1: grid[1]=1
 lines	if length>0: lines=(length-1)/wrap+1	if length>0: lines=length/wrap+1
 lines	if clamp!=0 and lines>as_u64(clamp)	if false
 lines	dst[2]=font-font/4	dst[2]=font-font/3
+gaps	prop>=36 and prop<=43	prop>=36 and prop<43
+gaps	(children-1)/tracks>=4096	(children-1)/tracks>4096
+gaps	align!=7 and block	block
+gaps	if position==1 and rows[at+5]!=0	if position==2 and rows[at+5]!=0
+gaps	if a>4096 or b>4096	if a>=4096 or b>4096
+paint	(rows[at+9]&7)!=1	(rows[at+9]&3)!=1
+paint	(rows[root+8]&1)!=0	(rows[root+8]&1)==0
+paint	if rows[root+7]!=0: break	if false: break
+paint	if order: return 1	if order: return 2
+tree	if work[i]>128	if work[i]>=128
+tree	if own!=0: colour=own	if own==2: colour=own
+tree	if not role and work[n+i]!=2	if work[n+i]!=2
+tree	(flags&rows[at+10]&2)==0	(flags&rows[at+10]&2)!=0

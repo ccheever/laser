@@ -24,6 +24,7 @@ fn kinds() {
     std::fs::write("kinds.bin", bytes).unwrap();
 }
 fn main() {
+    gaps::collect();
     points::collect();
     environment::collect();
     plans();
@@ -216,3 +217,4 @@ fn plans() {
 }
 mod environment;
 mod points;
+mod gaps;

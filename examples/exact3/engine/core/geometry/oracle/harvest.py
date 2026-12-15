@@ -12,8 +12,8 @@ def prepare(rust,group,generated,run):
     Path("program.rs").write_text(src[a:src.index("\n#[test]",a)])
 native_cases+=["sections","layouts"]
 focus_keys.update({"dispatch":["traps","limits"],"loader":["sections","interim"],"layout":["layouts"]})
-required+=["core_vm_mount_limit","core_vm_divide","core_vm_load","core_vm_continue"]
-required_calls=[("exact-core-plan","core_kind_child")]
+required+=["core_vm_divide","core_vm_load","core_vm_continue"]
+required_calls=[("exact-core-plan","core_vm_mount_limit"),("exact-core-plan","core_kind_child")]
 
 def generated(lib,run):
     import json
@@ -26,3 +26,5 @@ def generated(lib,run):
 focus_keys.update({"env":["environment"],"driver":["owner","environment"]})
 dependents=["exact-core-layout"]
 focus_keys["points"]=["collapsed","receipt","lines"]
+focus_keys["eligibility"]=["tree","gaps","paint"]
+required+=["core_solver_gaps","core_grid_limit","core_grid_finish"]

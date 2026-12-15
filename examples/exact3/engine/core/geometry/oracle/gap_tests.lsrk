@@ -1,0 +1,78 @@
+fn core_geometry_gaps(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for p in 0..<128:
+		if core_viewport_edge(p)!=(data[p]!=0): return false
+	var rows: FixedArray[u32, 26]=fixed_new()
+	var work: FixedArray[u32, 6]=fixed_new()
+	rows[0]=CORE_NO_PARENT
+	rows[4]=1
+	var pos: u32=128
+	for i in 0..<432:
+		rows[6]=data.read_u32_le(pos)
+		rows[1]=as_u32(data[pos+4])
+		rows[15]=as_u32(data[pos+5])
+		rows[16]=as_u32(data[pos+6])
+		let n=as_u32(data[pos+7])
+		if core_solver_gaps(rows: rows.as_slice(), edit work: work.as_mut_slice())!=2+n: return false
+		pos+=8
+		for j in 0..<n:
+			if work[j+2]!=as_u32(data[pos+j]): return false
+		pos+=n
+	rows[15]=1
+	rows[18]=1
+	if core_solver_gaps(rows: rows.as_slice(), edit work: work.as_mut_slice())!=4 or work[2]!=1 or work[3]!=3: return false
+	if core_grid_limit(children: 4096, a: 0, b: 0) or not core_grid_limit(children: 4097, a: 0, b: 0): return false
+	if core_grid_limit(children: 8192, a: 2, b: 0) or not core_grid_limit(children: 8193, a: 2, b: 0): return false
+	return pos==data.len
+
+@export_abi
+pub fn test_core_geometry_tree() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32, 1677]=fixed_new()
+	var work: FixedArray[u32, 775]=fixed_new()
+	var repeat: FixedArray[u32, 1]=fixed_new()
+	// The first row is the deepest descendant. The last is its root.
+	for i in 0..<128:
+		rows[i*13]=i+1
+	rows[128*13]=CORE_NO_PARENT
+	rows[10]=3
+	rows[23]=3
+	rows[36]=1
+	rows[12]=1
+	rows[25]=1
+	rows[128*13+11]=2
+	rows[11]=1
+	if core_tree_gaps(rows: rows.as_slice(), repeated: repeat.as_slice(), role: false, edit work: work.as_mut_slice())!=391: return false
+	if work[387]!=1 or work[388]!=2 or work[389]!=3 or work[390]!=4: return false
+	if work[0]!=129 or work[1]!=128 or work[128]!=1: return false
+	if core_tree_gaps(rows: rows.as_slice(), repeated: repeat.as_slice(), role: true, edit work: work.as_mut_slice())!=390: return false
+	rows[128*13]=0
+	return core_tree_gaps(rows: rows.as_slice(), repeated: repeat.as_slice(), role: true, edit work: work.as_mut_slice())==CORE_NO_PARENT
+
+@export_abi
+pub fn test_core_geometry_paint() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32, 52]=fixed_new()
+	var gaps: FixedArray[u32, 4]=fixed_new()
+	rows[0]=CORE_NO_PARENT
+	rows[9]=2
+	rows[22]=1
+	rows[26]=1
+	rows[35]=8
+	rows[39]=1
+	rows[48]=8
+	if not core_caption_gaps(rows: rows.as_slice(), edit gaps: gaps.as_mut_slice()) or gaps[1]!=2: return false
+	rows[22]=5
+	if not core_caption_gaps(rows: rows.as_slice(), edit gaps: gaps.as_mut_slice()) or gaps[1]!=CORE_NO_PARENT: return false
+	rows[28]=2
+	rows[33]=1
+	rows[41]=1
+	rows[46]=1
+	if not core_paint_gaps(rows: rows.as_slice(), edit gaps: gaps.as_mut_slice()) or gaps[2]!=2 or gaps[3]!=1: return false
+	rows[8]=2
+	if not core_paint_gaps(rows: rows.as_slice(), edit gaps: gaps.as_mut_slice()) or gaps[2]!=1: return false
+	rows[8]=1
+	rows[26]=0
+	if not core_paint_gaps(rows: rows.as_slice(), edit gaps: gaps.as_mut_slice()) or gaps[2]!=3: return false
+	rows[7]=1
+	return core_paint_gaps(rows: rows.as_slice(), edit gaps: gaps.as_mut_slice()) and gaps[2]==0

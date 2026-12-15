@@ -149,3 +149,6 @@ impl GridLines {
 }
 """
 p.write_text(s)
+p=src/"layout_seam/eligibility.rs"
+s=section(p.read_text(),"/// Report the button", "#[cfg(test)]",(here/"gaps.rs").read_text())
+p.write_text(s)
