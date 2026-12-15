@@ -44,21 +44,25 @@ modules = ["library", "shapes"]
 commands = [f"laser verify $TMPDIR/{m}.lsrk --target={t} --lean --json"
             for t in targets for m in modules]
 commands.append("laser build $TMPDIR/library.lsrk --target=native64 --release --lean --emit-abi $TMPDIR/native --json")
-assert json.loads(read("build-library.json"))["ok"]
-first = {"commands": commands, "builds": int(json.loads(read("build-library.json"))["ok"]),
-         "verifications": len(targets) * len(modules),
-         "lean": {t: {m: lean(m, t) for m in modules} for t in targets}}
+builds = [json.loads(read("build-library.json"))]
+assert all(b["ok"] for b in builds)
+verified = {t: {m: lean(m, t) for m in modules} for t in targets}
+first = {"commands": commands, "builds": len(builds),
+         "verifications": sum(map(len, verified.values())),
+         "lean": verified}
 
 batches = json.loads(read("vectors.json"))
 cases = sum(b["count"] for b in batches)
 vectors = (d / "cases.jsonl").read_bytes()
 assert cases == len(vectors.splitlines()) == 44467
+if platform.system() == "Darwin" and platform.machine() == "arm64":
+    assert vectors.splitlines()[48:54] == Path("oracle/polygons.jsonl").read_bytes().splitlines()
 fixtures = {name: int(n) for name, n in re.findall(r"^fixture (\w+) (\d+)$", read("harvest.log"), re.M)}
 assert len(fixtures) == 7 and sum(fixtures.values()) == 32
 tests = json.loads(read("tests.json"))
 assert tests["ok"] and tests["passed"] == read("shapes.lsrk").count("fn test_sh_") and tests["failed"] == 0
 mutations = re.findall(r"^rejected (.+)$", read("mutations.log"), re.M)
-assert len(mutations) >= 41 and f"{len(mutations)} of {len(mutations)} rejected []" in read("mutations.log")
+assert len(mutations) >= 72 and f"{len(mutations)} of {len(mutations)} rejected []" in read("mutations.log")
 reference = cargo("reference")
 assert reference["passed"] == 7 and not reference["ignored"]
 second = {

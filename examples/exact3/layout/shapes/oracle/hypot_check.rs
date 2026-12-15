@@ -26,6 +26,11 @@ fn main() {
         }
         assert_eq!(l, correct);
         let expected = if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+            assert_eq!(
+                x.hypot(std::hint::black_box(1.0)).to_bits(),
+                m,
+                "host slope {i}"
+            );
             m
         } else {
             l
