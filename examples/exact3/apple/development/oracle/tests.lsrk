@@ -72,3 +72,22 @@ pub fn test_dev_disposition() -> bool:
   if dev_disposition(accepted: true,commit: false,reply: false)!=1: return false
   if dev_disposition(accepted: false,commit: true,reply: false)!=2: return false
   return dev_disposition(accepted: false,commit: false,reply: true)==3
+
+pub fn test_dev_sequence() -> bool:
+  if dev_sequence(previous: 1,current: 1,cached: true,equal: true,abort: true,delivery: true)!=1: return false
+  if dev_sequence(previous: 1,current: 1,cached: true,equal: false,abort: true,delivery: true)!=2: return false
+  if dev_sequence(previous: 1,current: 2,cached: true,equal: false,abort: true,delivery: true)!=3: return false
+  if dev_sequence(previous: 0,current: 1,cached: false,equal: true,abort: true,delivery: false)!=4: return false
+  return dev_sequence(previous: 18446744073709551615,current: 0,cached: true,equal: false,abort: false,delivery: true)==4
+
+pub fn test_dev_held() -> bool:
+  if dev_held(found: false,equal: true,status: 0)!=1 or dev_held(found: true,equal: false,status: 0)!=1: return false
+  if dev_held(found: true,equal: true,status: 4)!=2: return false
+  if dev_held(found: true,equal: true,status: 2)!=3: return false
+  if dev_held(found: true,equal: true,status: 0)!=4: return false
+  if dev_settle(accepted: true,commit: false,reply: false,cancelled: false)!=1: return false
+  if dev_settle(accepted: false,commit: false,reply: true,cancelled: false)!=3: return false
+  if dev_settle(accepted: false,commit: false,reply: false,cancelled: true)!=4: return false
+  if dev_seed(flag: false,value: b"app-calls-scan-history") or dev_seed(flag: true,value: b"app-calls-scan-historY"): return false
+  if dev_seed(flag: true,value: b"app-calls-scan-historyy"): return false
+  return dev_seed(flag: true,value: b"app-calls-scan-history")

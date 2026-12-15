@@ -142,7 +142,7 @@ def save():
     (root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 artifacts('exact-apple-development',('--features','app-calls'))
 probe('sha2')
-controls('dev_bind dev_flags dev_candidate dev_missing dev_role dev_disposition dev_submit dev_design dev_binding'.split(),'sha2')
+controls('dev_bind dev_flags dev_candidate dev_missing dev_role dev_disposition dev_submit dev_design dev_binding dev_sequence dev_held dev_settle dev_seed'.split(),'sha2')
 src=work/'mixed'
 if src.exists(): shutil.rmtree(src)
 shutil.copytree(crate/'src',src)
@@ -156,4 +156,18 @@ compile_rs(src/'lib.rs','mixed_test',deps,'--test')
 report['integrated']=tests('./mixed_test')
 assert any('checked_metadata' in case for case in report['integrated'])
 assert sorted(report['integrated'])==sorted(report['stock'])
+import adapter.calls
+adapter.calls.install(src)
+default=report.pop('stock')
+libs.clear()
+dirs.clear()
+env['RUSTFLAGS']='--cfg exact_app_calls'
+artifacts('exact-apple-development',('--features','app-calls'))
+report['calls_flags']=env['RUSTFLAGS']
+report['calls_stock']=report.pop('stock')
+report['stock']=default
+compile_rs(src/'lib.rs','calls_test',deps+' serde','--test','--cfg','exact_app_calls')
+report['calls_integrated']=tests('./calls_test')
+assert sorted(report['calls_integrated'])==sorted(report['calls_stock'])
+assert any('mistyped' in t for t in report['calls_stock'])
 save()
