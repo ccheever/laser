@@ -151,3 +151,37 @@ is multibyte and slicing splits the scalar. K refuses this case.
 The explicit loans, portable u32 indexing and checked positions can
 also refuse where Rust would overflow or fail an allocation. None
 of the timing observations justifies a shipping replacement.
+
+## Single baseline after the rule change
+
+[observed] Ran ./check.sh bench once on the pinned lane using
+apps/forma-starter/app.contract (900 bytes, 158 tokens). The pair
+columns are microseconds per 2,000 calls. The trace build recorded
+25,070 peak requested heap bytes in 85 allocations for Rust and
+189,228 bytes in four allocations for K's driver. The K library used
+no heap of its own. The fixed error buffer and temporary values on the
+machine stack are excluded from the allocator totals. Three other
+lane-local processes were running full parity shards on this shared
+machine. The Rust control moved sharply in sample 4.
+
+```csv
+workload,sample,rust_us,k_us,repeat_rust_us
+forma-starter/lex,0,12134,23344,12139
+forma-starter/lex,1,12206,23339,12168
+forma-starter/lex,2,12197,23425,12142
+forma-starter/lex,3,12205,23403,12184
+forma-starter/lex,4,13342,34093,20153
+forma-starter/lex,5,19906,36973,19594
+forma-starter/lex,6,19886,35931,18391
+forma-starter/lex,7,19050,32472,19350
+forma-starter/lex,8,19656,34102,20263
+```
+
+[observed] The median paired K/Rust ratio was 1.91
+with range 1.70 to 2.56. The adapter's pessimistic token
+loan alone reserves 158,532 bytes. K was slower on every pair and
+the boundary used more peak heap despite fewer allocations.
+
+[inferred] Reusing document storage and charging against measured
+high-water marks could reduce backing costs in a later integration.
+These single-workload samples do not predict end-to-end parsing speed.
