@@ -218,7 +218,7 @@ def integrated(run,work,crate,reference,scratch):
         finally:
             probe.unlink()
         # Compare internal probes separately. They do not count toward either suite.
-        for file,probe in [("mutations/due.rs","due"),("members/sweeps.rs","order"),("lib.rs","reload"),("lib.rs","binding_controls"),("polls.rs","modules"),("viewport.rs","constructors")]:
+        for file,probe in [("mutations/due.rs","due"),("members/sweeps.rs","order"),("lib.rs","reload"),("lib.rs","binding_controls"),("lib.rs","charges_probe"),("polls.rs","modules"),("viewport.rs","constructors")]:
             with (src/file).open("a") as f:
                 f.write(Path("oracle/"+probe+".rs").read_text())
         log=run("cargo","test","--offline","--locked","-p","exact-core-data","--lib","cd_trace_","--","--nocapture","--test-threads=1",cwd=work)

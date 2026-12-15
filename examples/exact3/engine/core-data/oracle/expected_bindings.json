@@ -70,9 +70,14 @@
     "cd_terminal_default",
     "cd_viewport_from_env",
     "cd_viewport_from_points",
+    "owner_bytes",
+    "owner_find_key",
     "owner_first_at",
     "owner_first_kind",
+    "owner_key_count",
     "owner_open",
+    "owner_record_key",
+    "owner_region",
     "owner_set"
   ],
   "binding_controls": [
@@ -82,6 +87,8 @@
     "cd_conclude",
     "cd_fetch_uses_secret",
     "cd_landing",
+    "cd_poll_event",
+    "cd_project_page",
     "cd_within_steps",
     "cd_work_kind"
   ]
