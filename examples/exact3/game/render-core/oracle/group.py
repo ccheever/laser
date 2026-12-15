@@ -10,6 +10,9 @@ def source(group):
     if group.name=='records':
         from providers import index_data
         pieces.extend([index_data(),pose_math(True,True)])
+    if group.name=='producer':
+        from providers import gpu_rows
+        pieces.extend([gpu_rows(),receipts(True)])
     if group.name=='assets':
         from providers import gpu_rows
         pieces.append(gpu_rows())
@@ -86,7 +89,7 @@ def main(mode):
             '-lstatic=unit','-o',work/'generated',cwd=game)
         result=json.loads(run('./generated'))
         print(result)
-        names=['tables','tokens','namespaces','assembly','hashes'] if group.name=='keys' else ['indices']
+        names=['tables','tokens','namespaces','assembly','hashes'] if group.name=='keys' else (['splice'] if group.name=='producer' else ['indices'])
         assert min(result[k] for k in names)>=1000000
         return result
     if mode=='bench':

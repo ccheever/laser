@@ -98,7 +98,7 @@ def prepare(run, work, rust, target, laser, trace=False):
         order.write_text(module['order_module'](order.read_text()))
         poses=overlay/'game/render-core/src/poses.rs'
         poses.write_text(module['poses_module'](poses.read_text()))
-        for group in ('values','keys','spatial','assets','records'):
+        for group in ('values','keys','spatial','assets','records','producer'):
             script=here.parents[1]/group/'oracle/prepare.py'
             if script.is_file():
                 runpy.run_path(str(script))['install'](overlay/'game/render-core/src')
@@ -226,6 +226,13 @@ def integrate(run, work, rust, target, laser):
         assert set(names)==set(re.findall(r'test counted::(\w+) \.\.\. ignored',log))
         assert (fixture/'counted.frame').read_bytes()!=(fixture/'seeded/counted.frame').read_bytes()
         groups['records']['counted_ignored']=names
+    if (here.parents[1]/'producer/oracle/prepare.py').exists():
+        files+=['adding.rs','producer.rs','producer/registrar.rs','producer/sync.rs','rows.rs','time.rs']
+        groups['producer']={}
+        for key,n in [('changed_looks',4),('displayed_tick',4),('model_limit',2),('pose_reads',9),('producer_time',8),('refusals',27)]:
+            cases=re.findall(r'test '+key+r'::(\w+)(?: - should panic)? \.\.\. ok',log)
+            assert len(cases)==n,(key,cases)
+            groups['producer'][key]=cases
     import bypass
     witnesses=bypass.check(work,overlay,log)
     return dict(files=files,refused_bypasses=witnesses,group_cases=groups,dependent='exact-game-2d',

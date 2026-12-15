@@ -10,9 +10,9 @@ shipping Rust. The whole renderer is incomplete.
 
 | Highest rung | Sources | Tests and fixtures | Files | Rust lines |
 |---|---:|---:|---:|---:|
-| 0 | 28 | 49 | 77 | 27,064 |
+| 0 | 22 | 49 | 71 | 25,302 |
 | 1 | 0 | 0 | 0 | 0 |
-| 2 | 4 | 0 | 4 | 1,666 |
+| 2 | 10 | 0 | 10 | 3,428 |
 | 3 | 21 | 26 | 47 | 12,686 |
 | 4 | 0 | 0 | 0 | 0 |
 | Total | 53 | 75 | 128 | 41,416 |
@@ -309,3 +309,14 @@ entries. Suppressing each entry independently failed its witness.
 The recorded list is a lower bound for subsequent integration runs.
 The retained mirrors, upload queue and device objects remain Rust.
 The sampler descriptor implementation joins the complete sources.
+
+## Producer differential
+
+The initial sample tag assumption was wrong. The Rust harness
+records SampleCount::One as zero. An initial replay build reported
+LSR0010 for missing parentheses on bit masks. The first directed
+run returned AssertionError on alignment. Separating the width and
+height cases fixed that hole. Short destinations exposed a second
+gap in the splice tests. All 22 tests and 25 directed faults now
+pass their gates. Of 235 generated edits, 230 failed and the five
+equivalent edits have individual explanations in mutation-survivors.tsv.

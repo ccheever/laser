@@ -479,3 +479,12 @@ profile plan.
 [The records comparison](records/research.md) includes a distinct-key
 flat Rust baseline, the original tree, and independent probes for the
 counted-work and generational release laws.
+
+## Producer and registration
+
+producer/research.md compares both Rust mip implementations, the
+cost of the level array and the unsigned conversion proposal.
+The splice generator compares one million valid Rust strings,
+including controls, repeated closers and non-ASCII scalars.
+The original API takes a String, so invalid UTF-8 is outside its
+domain. Callback and retained-resource ownership remain open.

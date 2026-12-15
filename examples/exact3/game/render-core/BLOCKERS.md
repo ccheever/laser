@@ -483,3 +483,17 @@ returns LSR0102 on compiler 2f0700f0. rc_edge uses two signed conversions
 and a split at 2147483648.0. A saturating unsigned conversion would
 remove that split. Upper-bound vectors include 3000000000.0 and the
 pass edge rounded to 4294967296.0.
+
+## Producer callback ownership
+
+Reproduce with producer/check.sh and inspect the staged
+producer/sync.rs, producer/registrar.rs and renderer.rs. A producer
+registers a boxed trait object, borrows look and world data, and
+calls back through Records while the renderer is mutably borrowed.
+The current K API has no ownership of that callback or the backing
+maps. Feeding a second renderer its lease does fail in K. The
+remaining step is to suspend and resume each registration or sync
+request with a typed loan for the selected resource. The optional
+displayed-time and shader hooks also still live in Registered.
+The user-facing static Adding borrow remains a Rust restriction.
+See the clip conversion reproducer above for the phase cast.

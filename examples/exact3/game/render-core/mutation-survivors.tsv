@@ -79,3 +79,8 @@ assets/geometry.lsrk	58	<	<=	SURVIVED	Equal unsigned words have identical bits. 
 assets/layers.lsrk	52	<	<=	SURVIVED	When length equals room the difference is zero. The preceding assignment already stored zero for the remaining credit.
 records/counted.lsrk	29	<	<=	SURVIVED	Only duplicate or end-equal keys differ. AVL insertion has one node per key and the subsequent strict end comparison excludes an end-equal candidate.
 records/counted.lsrk	64	<	<=	SURVIVED	The equality arm has already returned. Both conditions therefore choose exactly the same half.
+producer/registrar.lsrk	4	>	>=	SURVIVED	When both sides match assigning height leaves edge unchanged.
+producer/registrar.lsrk	33	>	>=	SURVIVED	Every RGBA byte count and the running total are multiples of four. Their sum cannot equal 0xffffffff. The separate host limit is tested at equality.
+producer/rows.lsrk	13	>	>=	SURVIVED	Both branches return the same extent when held equals need.
+producer/time.lsrk	3	>	>=	SURVIVED	Both signed zeros convert to zero. NaN still takes the early return.
+producer/time.lsrk	18	8	9	SURVIVED	The extra store is inside the validated tail and the first phase byte immediately overwrites it before the loan returns.
