@@ -311,3 +311,18 @@ pub fn test_ec_draw_failures() -> bool:
 	var d: FixedArray[u8, 10]=fixed_new()
 	if ec_draw_message(code: 6, text: b"x", expected: 1, actual: 1, edit dst: d.as_mut_slice())!=STYLE_BAD: return false
 	return ec_draw_message(code: 258, text: b"x", expected: 1, actual: 1, edit dst: d.as_mut_slice())==STYLE_BAD
+
+pub fn test_ec_build_edges() -> bool:
+	var d: FixedArray[u8, 64]=fixed_new()
+	if not ec_impl(lib: b"impl DataSource for X\n", n: 1, expected: b"X"): return false
+	if ec_entry(name: b"abcdef", kind: 1, cycle: false)!=1: return false
+	if ec_entry(name: b"target2", kind: 2, cycle: false)!=2: return false
+	if ec_entry(name: b"file", kind: 2, cycle: true)!=2: return false
+	if ec_entry(name: b"dir", kind: 1, cycle: true)!=0: return false
+	if ec_file(i: 3, edit dst: d.as_mut_slice())!=6 or base_compare(a: d.as_slice().take(6), b: b"config")!=0: return false
+	if ec_file(i: 4, edit dst: d.as_mut_slice())!=11 or base_compare(a: d.as_slice().take(11), b: b"config.toml")!=0: return false
+	if ec_file(i: 5, edit dst: d.as_mut_slice())!=0: return false
+	if ec_command(i: 0, drawing: true, edit dst: d.as_mut_slice())!=5 or base_compare(a: d.as_slice().take(5), b: b"cargo")!=0: return false
+	if ec_command(i: 10, drawing: false, edit dst: d.as_mut_slice())!=4: return false
+	if ec_command(i: 12, drawing: true, edit dst: d.as_mut_slice())!=4: return false
+	return ec_command(i: 13, drawing: true, edit dst: d.as_mut_slice())==0

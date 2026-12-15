@@ -79,3 +79,12 @@ if mode==2 and section!=6 and section!=22: continue => if false: continue
 if at>=end or (s[at]!=34 and s[at]!=39): continue => if false: continue
 if at>=end or (s[at]!=34 and s[at]!=39): return STYLE_BAD-1 => if at>end or (s[at]!=34 and s[at]!=39): return STYLE_BAD-1
 if root.len>0 and root[root.len-1]!=47: q=style_write(edit dst: scratch, p: q, s: b"/") => if root.len>0 or root[root.len-1]!=47: q=style_write(edit dst: scratch, p: q, s: b"/")
+if end<s.len and end>start and s[end-1]==13: stop-=1 => if end<s.len or end>start and s[end-1]==13: stop-=1
+if name.len>0 and name[0]==46: return 0 => if name.len>0 or name[0]==46: return 0
+if name.len==6 and name.eq_at(0,b"target"): return 0 => if name.len==6 or name.eq_at(0,b"target"): return 0
+if kind==1 and cycle: return 0 => if kind!=1 and cycle: return 0
+if i==3: return style_write(edit dst:, p: 0, s: b"config") => if true: return style_write(edit dst:, p: 0, s: b"config")
+if i==3: return style_write(edit dst:, p: 0, s: b"config") => if false: return style_write(edit dst:, p: 0, s: b"config")
+if i==4: return style_write(edit dst:, p: 0, s: b"config.toml") => if true: return style_write(edit dst:, p: 0, s: b"config.toml")
+if i==0: return style_write(edit dst:, p: 0, s: b"cargo") => if false: return style_write(edit dst:, p: 0, s: b"cargo")
+if n==12: return 4 => if n!=12: return 4
