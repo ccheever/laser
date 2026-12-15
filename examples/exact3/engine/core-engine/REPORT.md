@@ -537,3 +537,11 @@ engine/oracle/resources-comparison.json. The dependency is an
 unchanged copy of core-data/kept.lsrk. The aggregate and engine joins
 select its eligibility predicate. The fresh full run includes this
 change. The prior independent engine evidence precedes it.
+
+## Bounded index audit
+
+The bounded implementation completed all 40 sampled changes without a
+timeout. kmutate exited 1 after rejecting 39. The sole survivor at line
+38 is the same equivalent capacity comparison. Its tie and adjacent
+values are tested. The equivalence audit exited zero and the result
+is recorded in oracle/index-audit.json with the implementation hash.
