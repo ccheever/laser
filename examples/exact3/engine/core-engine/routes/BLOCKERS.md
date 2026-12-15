@@ -33,14 +33,29 @@ It would help to have a suggested replacement showing all parameter
 labels in one diagnostic. These were authoring errors. Neither requires
 a compiler change to proceed.
 
-## Ownership and the integrated ABI
+## routing.rs, 883 lines held at partial
 
-A body-free adapter still needs the shared engine's typed session,
-scene-number, publication and queue services. Those files belong to
-other groups. The group bridge still allocates typed Rust containers,
-reads ancestor chains, transports route provider values through
-serde_json, calls session and journal services and retains the native
-flight. README.md lists the exact boundaries. Changing the shared engine
-or the other groups to replace these services is outside this assignment.
-All three production rows stay partial. There is no outstanding Laser
-compiler failure.
+Publication must consume K visit rows with URL spans directly.
+The unmodified publication.rs:345,450 and publish.rs:221,283 require
+Rust Rows<Entry> and BTreeSet<u64> by reference. The numeric row is
+shared across K files. A direct loan of the nested URL cannot be used.
+
+```
+$ laser check repro/publication.lsrk
+repro/publication.lsrk: K line 4: public record fields require a fixed-width integer, float, bool or shared record
+```
+
+K returns an origin index and owns the ordered visit map, inspector
+changes and pushed bits. The Rust publication mirror still materializes
+the strings and typed containers. A shared consumer of the same view
+would remove the mirror without changing the compiler. See NOTES.md
+for the exact lead request. The session, journal and queue are external
+engine services. The line count is the file affected, not unported LOC.
+
+### More friction
+
+The compiler rejected an editable record slice passed to a read-only
+helper (LSR0105, SlabView). ce_routes_lower now borrows edit rows as
+well. Local fixed record arrays did not support as_mut_slice (LSR0107).
+The native oracle lends generated CeRoutesVisit rows instead. Read-only
+reborrows and fixed record arrays in K tests would simplify both.

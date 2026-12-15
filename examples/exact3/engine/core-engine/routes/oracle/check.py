@@ -22,7 +22,7 @@ def run(*cmd,cwd=work):
     return p.stdout
 
 def source():
-    return providers.deps().replace('  ','\t')+'\n'.join(P(p).read_text() for p in P('join.list').read_text().splitlines())+'\n'
+    return providers.deps().replace('  ','\t')+providers.join(P('join.list').read_text().splitlines())
 
 def build():
     global stage
@@ -120,6 +120,16 @@ def refuse(stage):
         assert p.returncode and data['failed'] and not data['ok'] and not data['fuel_exhausted'],p.stdout[-800:]
         stage['refused'][file]=dict(command=name,failed=data['failed'])
 
+def provider_tests():
+    suite=work/'packet_tests.lsrk'
+    suite.write_text(providers.route()+P('oracle/packet_cases.lsrk').read_text().expandtabs(2))
+    results=json.loads(run(laser,'test',suite,'--json'))
+    assert results['ok'] and results['passed'] and len(results['arms'])==3
+    run(laser,'build',suite,'--lean','--release','--target=wasm32','-o',work/'packet_tests.wasm')
+    results['wasm_passed']=int(run('node',P('oracle/wasm.js').resolve(),work/'packet_tests.wasm'))
+    assert results['wasm_passed']==results['passed']
+    return results
+
 def main():
     global stage
     report['rustc']=run('rustc','--version').strip()
@@ -142,15 +152,22 @@ def main():
         return
     providers.compile_route(run,laser,work,abi)
     providers.location(run,laser,work,abi)
+    stage['provider_sha256']=hashlib.sha256(providers.route().encode()).hexdigest()
     report['verified_rung']=1
     stage=report['rungs'][2]={}
     suite_tests(stage)
+    stage['provider_tests']=provider_tests()
     if mode=='k': return
     import csv,integration
     for row in csv.DictReader(P('coverage.csv').open()):
         assert (rust/row['rust_path']).read_bytes().count(b'\n')==int(row['rust_lines'])
     refuse(stage)
     compare(stage)
+    import campaign
+    stage['campaign']=campaign.compare()
+    (work/'book.rs').write_text(P('oracle/book.rs').read_text())
+    run('rustc','--edition=2021','-O','book.rs','-L','abi','-lstatic=routes')
+    run('./book')
     report['verified_rung']=2
     stage=report['rungs'][3]={}
     integration.integration(rust,tree,abi,stage)

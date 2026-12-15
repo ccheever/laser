@@ -5,7 +5,20 @@ import check,providers
 name=sys.argv[1]
 with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as d:
     src=P(d)/'mutant.lsrk'
-    if name=='cache':
+    if name=='packet':
+        code=providers.route()+P('oracle/packet_cases.lsrk').read_text().expandtabs(2)
+    elif name=='visits':
+        src=P(d)/'routes.lsrk'
+        src.write_text(providers.deps().replace('  ','\t')+providers.join(['routing.lsrk','rows.lsrk','visits.lsrk','oracle/visits_test.lsrk']))
+        subprocess.run([os.environ['LASER'],'test',src],check=True)
+        (P(d)/'book.rs').write_text(P('oracle/book.rs').read_text())
+        subprocess.run([os.environ['LASER'],'build',src,'--lean','--target=native64','--release','--emit-abi','abi','--static-lib','abi/libroutes.a'],cwd=d,check=True)
+        subprocess.run(['rustc','--edition=2021','book.rs','-L','abi','-lstatic=routes'],cwd=d,check=True)
+        subprocess.run(['./book'],cwd=d,check=True)
+        sys.exit(0)
+    elif name=='actions':
+        code=providers.take('vendor/windows/window.lsrk','ce_broadcast_auth_fence_if_attached').replace('  ','\t')+providers.join(['navigation.lsrk','actions.lsrk','oracle/actions_test.lsrk'])
+    elif name=='cache':
         code=providers.take('vendor/base/007/number.lsrk','base_integer').replace('  ','\t')+P('cache.lsrk').read_text()+P('oracle/tests.lsrk').read_text()
     elif name=='routing':
         replay=P('oracle/replay.lsrk').read_text()

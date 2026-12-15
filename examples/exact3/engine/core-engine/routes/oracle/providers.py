@@ -10,6 +10,9 @@ def take(file,*names):
         out.append(src[pos:end if end!=-1 else None].expandtabs(2))
     return '\n\n'.join(out)+'\n'
 
+def join(files):
+    return ''.join(re.sub('^from .*\\n','',P(file).read_text(),flags=re.M)+'\n' for file in files)
+
 def deps():
     return take('vendor/base/007/number.lsrk','base_integer')+take('vendor/route/geometry.lsrk','route_hinge')+take('vendor/state/state.lsrk','ce_state_points','ce_state_round','CeStateGeometry','ce_split_geometry_at','ce_state_geometry')+take('vendor/windows/window.lsrk','ce_broadcast_auth_fence_if_attached')
 
@@ -31,7 +34,7 @@ def route():
     src=P('vendor/base/007/text.lsrk').read_text()
     scalar=src[src.index('pub fn base_scalar('):src.index('// Case data')]
     names='geometry values codec vendor/location/store vendor/location/url location table index chain router project runner api'
-    return scalar.replace('@export_abi','').replace('pub fn ','fn ').expandtabs(2)+'\n'.join(P('vendor/route',n+'.lsrk').read_text() for n in names.split())
+    return scalar.replace('@export_abi','').replace('pub fn ','fn ').expandtabs(2)+'\n'.join(P('vendor/route',n+'.lsrk').read_text() for n in names.split())+'\n'+P('packet.lsrk').read_text().expandtabs(2)
 
 def compile_route(run,laser,work,abi):
     path=work/'route.lsrk'

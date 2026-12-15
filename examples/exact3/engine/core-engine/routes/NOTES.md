@@ -2,11 +2,17 @@
 
 ## For the lead
 
-No change to the shared declarations is requested. Keep CeEntries,
-CeCovered and CeDialogState as frozen. Assemble join.list after state
-and windows. The joint graph supplies ce_state_geometry,
-ce_broadcast_auth_fence_if_attached and base_integer once. The check of
-the 138-input production join included all eight files with no diagnostics.
+Please publish the CeRoutesVisit declaration in rows.lsrk verbatim for
+the publisher, state and routes groups. CeEntries.rows should address
+the occupied slice and CeEntries.inspector the seven control words
+documented in visits.lsrk. The origin field indexes the one-based URL
+loan in tab order. Publication needs to accept those rows and URL spans
+directly, including pushed, to retire Rows<Entry> and BTreeSet snapshots.
+For the shared back_fences queue please declare CeRouteFence with
+sequence: u64, present: u64 and visit: u64 in that order. The current
+local representation is a slice of triples. Keep the existing shared
+descriptors. Assemble join.list after state and windows. Strip import
+lines when joining. packet.lsrk belongs to the provider archive only.
 The standalone check extracts the same helpers from byte copies.
 
 ## Binding the group
@@ -25,8 +31,7 @@ and lockfile. Use it only on a fresh isolated copy. For a combined
 engine call the individual covered, routing and dialogs transforms from
 oracle/adapter/install.py on their corresponding modules. Provide the
 routes_k binding path or remap that import to the combined binding
-module. The bridge expects serde and serde_json reexports for the
-route provider wire format. The templates reference the group's oracle
+module. The provider accepts borrowed u64 fields and UTF-8 bytes. The templates reference the group's oracle
 directory relative to this directory. Retain the original tests,
 including their cfg and defect seeding. The development diagnostic
 uses thread-local transport.

@@ -86,8 +86,8 @@ def install(rust,tree,abi,modules):
     root=tree/pkg
     dep=root/'routes-k'
     os.environ['CE_ROUTES_ABI']=str(abi)
-    write(dep/'Cargo.toml','[package]\nname="routes-k"\nversion="0.1.0"\nedition="2021"\n[lib]\npath="lib.rs"\n[dependencies]\nserde="1"\nserde_json="1"\n')
-    write(dep/'lib.rs',(abi/'routes.rs').read_text()+'\npub use {serde,serde_json};\npub mod route {\n'+(abi/'route.rs').read_text()+'\n}\npub mod location {\n'+(abi/'location.rs').read_text()+'\n}\n')
+    write(dep/'Cargo.toml','[package]\nname="routes-k"\nversion="0.1.0"\nedition="2021"\n[lib]\npath="lib.rs"\n')
+    write(dep/'lib.rs',(abi/'routes.rs').read_text()+'\n\npub mod route {\n'+(abi/'route.rs').read_text()+'\n}\npub mod location {\n'+(abi/'location.rs').read_text()+'\n}\n')
     write(dep/'build.rs','''fn main(){
         println!("cargo:rustc-link-search=native={}",env!("CE_ROUTES_ABI"));
         println!("cargo:rustc-link-lib=static=routes");
@@ -100,18 +100,13 @@ def install(rust,tree,abi,modules):
     write(root/'Cargo.toml',(rust/pkg/'Cargo.toml').read_text().replace('[dependencies]','[dependencies]\nroutes-k={path="routes-k"}',1))
     lock=(rust/'Cargo.lock').read_text()
     i=lock.index('dependencies = [',lock.index('name = "exact-core-engine"'))+len('dependencies = [')
-    write(tree/'Cargo.lock',lock[:i]+'\n "routes-k",'+lock[i:]+'\n[[package]]\nname = "routes-k"\nversion = "0.1.0"\ndependencies = ["serde","serde_json"]\n')
+    write(tree/'Cargo.lock',lock[:i]+'\n "routes-k",'+lock[i:]+'\n[[package]]\nname = "routes-k"\nversion = "0.1.0"\n')
     for name in modules:
         path=pkg/'src'/(name+'.rs')
         write(tree/path,globals()[name]((rust/path).read_text()))
 
 def dependency():
-    lib=part('route/lib')
-    project=part('route/project')
-    tags=project[project.index('pub(super) fn tags'):project.index('pub fn compute_column_rects')]
-    steps=lib[lib.index('macro_rules! verb'):lib.index('pub fn validate_restored')]
-    return ('mod wire {\n'+part('transport')+steps.replace('project::tags','tags')+
-            tags+project[project.index('pub fn project_stacks_for_viewport'):]+ '\n}\n')
+    return 'mod wire {\n'+part('transport')+'\n}\n'
 
 def routing(src):
     from .routing import patch
