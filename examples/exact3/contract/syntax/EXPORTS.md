@@ -236,3 +236,35 @@ retired spellings. The File interface orders that set stably.
 
 Run bash shared/diagnostics-check.sh to replay the storage checks
 and the 69 ordinary statement refusals from the Rust capture.
+
+## File or Partial on the parser session
+
+Vendor **shared/partial.lsrk**, **shared/document.lsrk** and
+**shared/session.lsrk**. The first module closes a raw or normalized
+session after its grammar has run. The parser chooses the retained
+error set, including lexical suppression and the refusal limit.
+Use shared/diagnostics.lsrk if the errors do not already have IDs.
+
+* Before File publication, use cs_hidden_add to store CsHiddenView.
+  The name, kind and optional component are text range IDs. The
+  first and last component lines form an inclusive interval. Use
+  0xffffffff for both when the scope is not restricted to lines.
+  cs_hidden_read returns these fields by hidden row ID. A bounded
+  component needs eight row words and six cells. Other declarations
+  use four row words and four cells.
+* Publish the retained File, or an error-only result when recovery
+  cannot keep a root. Call cs_parse_finish with the current session,
+  lease, entry and link arenas, ordered hidden IDs, final token
+  position and the counts of margins and edits. It consumes a
+  successful reply once. A zero generation refuses the operation
+  and leaves the session open. An accepted reply with errors is a
+  Partial. Lexical refusals withhold the File. Keep the edit stream.
+* CsParseReply is a K value containing generation, file, first_error,
+  errors, first_hidden and hidden, all u32. Error and hidden ranges
+  index the link arena of this lease. Use cs_partial_error and
+  cs_partial_hidden to retrieve their original IDs. The File can
+  still be read and edited on the same lease. Retire the reply with
+  that lease. The tree store does not allocate parser result type 146.
+
+Run bash shared/partial-check.sh for completion, recovery, short
+buffer and duplicate response probes.

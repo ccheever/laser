@@ -538,3 +538,14 @@ accepts parser results in source order. The top-level declaration loop,
 unmerged step grammar and normalization still prevent producing an
 arbitrary normalized file directly from source in K. No dependent
 coverage is inferred from this interface.
+
+## File recovery
+
+Use cs_error_record from shared/diagnostics.lsrk for type-145 errors
+and cs_hidden_add from shared/partial.lsrk for type-19 names. The
+parser should keep using cs_p_file_refusals, cs_p_merge_refusals and
+cs_p_retired_id for deciding which errors are retained. Pass their
+IDs at publication. cs_parse_finish consumes the session reply and
+borrows the ordered error and hidden IDs. A lexical failure withholds
+the File while retaining the edits. See EXPORTS.md for vendor files.
+The raw and normalized requests still need their respective grammars.

@@ -13,8 +13,8 @@ block_item	callback	contract/syntax/src/parser.rs,contract/syntax/src/parser/blo
 statement_parser	callback	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs	1842	open
 discarding	callback	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs	1842	open
 pending_calls	storage	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs	1842	open
-hidden_declarations	storage	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs	1842	open
-file_or_partial	payload	contract/syntax/src/parser.rs,contract/syntax/src/parser/migration.rs	1745	open
+hidden_declarations	storage	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs	1842	published
+file_or_partial	payload	contract/syntax/src/parser.rs,contract/syntax/src/parser/migration.rs	1745	published
 file_all	callback	contract/syntax/src/parser.rs,contract/syntax/src/parser/migration.rs	1745	open
 attribute_value	callback	contract/syntax/src/parser.rs,contract/syntax/src/parser/migration.rs	1745	open
 margin_values	map	contract/syntax/src/parser.rs,contract/syntax/src/parser/migration.rs	1745	adopted

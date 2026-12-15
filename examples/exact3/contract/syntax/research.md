@@ -1918,3 +1918,26 @@ accepted 333,692 nested trees and matched 666,308 Rust refusals.
 The installed occurrence table matched one million sessions and
 one million CST and partial-parse comparisons. No source-to-File
 coverage is inferred for open child grammar requests.
+
+## Refusals and hidden names
+
+The first diagnostic test held a read loan on the error ID array
+as a zero-length edge slice. The compiler rejected the simultaneous
+write with LSR1003. A separate empty edge loan fixes the test.
+As a cross-check on ownership, the caller overwrites the message
+bytes immediately after each cs_error_record call. Both messages
+are still available from the published result. The Wasm replay
+also copies 69 captured refusal codes, messages and source sites
+through the same operation.
+
+The first version of cs_parse_finish tried to append a type-146
+tree row and failed the partial-file parity test. The schema generator
+in tree/oracle/schema.py excludes parser results. CsParseReply is now
+a K value borrowing the error and hidden ranges, so the existing tree
+schema stays byte-identical. Partial publication uses the same generation
+as the File. The tests cover the original root, a withheld lexical root,
+an absent parser root and an attempted second completion.
+
+A seeded fault accepted a list range as a hidden component name.
+Another treated the NameSpans row as a hidden declaration. Added
+wrong-kind and out-of-range name checks to the focused test.
