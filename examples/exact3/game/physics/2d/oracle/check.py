@@ -156,12 +156,15 @@ def main():
         subprocess.run([root/'check.sh','reference'],check=True)
     code=join(contacts=mode!='integrate',plan=mode not in ('integrate','contacts'),admit=mode not in ('integrate','contacts','schedule-tests'))
     path=Path('oracle/vectors.jsonl')
+    # These malformed buffer descriptors are specific to the K boundary.
+    # They do not count toward the comparison with valid Rust calls.
+    boundary=list(map(json.loads,Path('oracle/transport.jsonl').read_text().splitlines()))
     if sys.argv[1:]==['audit']:
         from audit import compare
         (s/'p2.lsrk').write_text(code)
         run(laser,'build','p2.lsrk','--dev','--lean','--emit-abi','abi')
         run('clang','-O0','-fPIC','-shared','-ffp-contract=off','abi/p2.c','-lm','-o','audit.so')
-        compare(code,list(map(json.loads,path.read_text().splitlines())),s)
+        compare(code,list(map(json.loads,path.read_text().splitlines()))+boundary,s)
         return
     if sys.argv[1:]==['faults']:
         print(faults(code,list(map(json.loads,path.read_text().splitlines()))))
@@ -229,6 +232,8 @@ def main():
     from audit import compare
     run('clang','-O3','-fPIC','-shared','-ffp-contract=off','abi/p2.c','-lm','-o','audit.so')
     compare(code,rows,s)
+    compare(code,boundary,s)
+    e['native_buffer_refusals']=boundary
     e['rejected_bypasses']=compare(code,rows,s,bypass=True)
     e["three_arm"]=replay(code,rows)["passed"]
     print("Three arms passed",flush=True)
