@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-plan/src/native_tables.rs,798,src,partial,1,words.lsrk;tables.lsrk;targets.lsrk;admit.lsrk;readers.lsrk;scroll.lsrk,K stages requests and decides mounted publication. Rust transports typed properties and effects. Renewing evidence.
-engine/core-plan/src/presentation.rs,524,src,partial,1,presentation.lsrk;nodes.lsrk;tables.lsrk,K stages and resolves declarations by index. Rust projects dependency facts and lends buffers. Renewing evidence.
+engine/core-plan/src/native_tables.rs,798,src,complete,2,words.lsrk;tables.lsrk;targets.lsrk;admit.lsrk;readers.lsrk;scroll.lsrk,K owns dispatch and checks and command state and staged side effects. Rust projects borrowed inputs and applies typed replies to external owners. Stock census blocks rung 3.
+engine/core-plan/src/presentation.rs,524,src,complete,2,presentation.lsrk;nodes.lsrk;tables.lsrk,K owns policy requests and ordered resolution and gesture state. Rust lends plan facts and buffers and reboxes results. Stock census blocks rung 3.
