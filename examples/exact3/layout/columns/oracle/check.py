@@ -39,7 +39,7 @@ def run(r, *args, cwd=s, fail=False, **kw):
     e['rung'+str(r)].setdefault('commands', []).append(cmd)
     p = subprocess.run(args, cwd=cwd, stdout=subprocess.PIPE,
                        stderr=subprocess.STDOUT, text=True, **kw)
-    if bool(p.returncode) != fail:
+    if fail is not None and bool(p.returncode) != fail:
         raise RuntimeError(cmd+'\n'+p.stdout[-3000:])
     return p.stdout
 
@@ -149,12 +149,8 @@ def main():
         assert stock == actual
         for name in ['exact-layout-columns', 'exact-layout-block']:
             e['rung3'][name] = suite(run, s, work, name, name == 'exact-layout-columns')
-        extra = run(3, 'cargo', 'test', '--offline', '--locked', '-p', 'exact-layout-block',
-                    '--test', 'end_to_end_reuse_and_receipts', '--', '--ignored',
-                    '--test-threads=1', cwd=work)
-        assert 'test result: ok. 2 passed; 0 failed' in extra
-        e['rung3']['additional_block_hourly'] = 2
-        print('additional block hourly', 2)
+        from hourly import compare
+        e['supplemental_block_hourly'] = compare(run, s, rust, work)
     except Exception as err:
         e['failure'] = str(err)
         raise
