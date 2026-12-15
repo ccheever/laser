@@ -46,6 +46,7 @@ def rust():
         args+=['--extern',f'exact_game_{c}={d}/libexact_game_{c}.rlib']
     os.environ['PLAYTEST']=str(game/'playtest')
     src=game/"playtest/src"
+    (work/"envelope.rs").write_text("pub(super) fn format_error("+(src/"json/encode.rs").read_text().split("pub(super) fn format_error(")[1].split("pub(super) fn encode_json_scalar")[0])
     (work/'quote.rs').write_text('pub(super) fn quote('+(src/'json/encode.rs').read_text().split('pub(super) fn quote(')[1])
     lines=[]
     for f in [src/'session_tests.rs',*sorted((src.parent/'tests').glob('*.rs'))]:
@@ -167,7 +168,7 @@ def main():
     suite.write_text(body+replay+''.join(groups.values()))
     result=run(laser,'test',suite)
     print(result[-400:],flush=True)
-    run(laser,'build',suite,'--lean','--target=wasm32','--release','-o',work/'suite.wasm')
+    run(laser,'build',suite,'--lean','--target=wasm32','--release','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',work/'suite.wasm')
     wasm=run('node','oracle/wasm.mjs',work/'suite.wasm')
     print(wasm,flush=True)
     killed=[]

@@ -31,10 +31,12 @@ fn codec(src:&[u8], decode:bool) {
 
 fn main() {
     json::run();
+    messages::run();
     looks();
     game::gestures();
     game::leases::run();
     game::advance::run();
+    game::stream::run();
     let fixture=include_str!(concat!(env!("PLAYTEST"),"/tests/stdio_and_interop.rs"));
     let corrupt=fixture.split("base64_encode(b\"").nth(1).unwrap().split('"').next().unwrap();
     codec(corrupt.as_bytes(),false);
@@ -96,6 +98,7 @@ fn looks() {
 }
 
 mod game {
+    pub mod stream { use super::*; include!("stream.rs"); }
     pub mod advance { use super::*; include!("clock.rs"); }
     pub mod leases { use super::*; include!("lease.rs"); }
     use exact_game_playtest::*;
@@ -166,3 +169,4 @@ mod game {
 }
 mod json;
 mod clock { include!("adapter/clock.rs"); }
+mod messages;

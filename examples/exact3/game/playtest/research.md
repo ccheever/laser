@@ -80,3 +80,26 @@ payloads. An early adapter assumed OrderedMap implemented Clone and
 failed with E0599. The corrected copy preserves key order. Packing
 facts on each call adds unmeasured overhead. Only the successful
 integration runs appear in the evidence counts.
+
+## Framing, errors and replay control
+
+K keeps at most 65,537 bytes while scanning a stream. The host supplies
+fill buffers, consumes the exact prefix and writes and flushes each
+response. The first 65,537 bytes determine UTF-8 validity even when the
+unretained suffix would finish a character. A larger Wasm test stack
+accommodates the retained window. Mutations check blank lines, drainage
+and CR handling. The stream oracle checks reply counts and classes.
+
+K dispatches command names, computes batch mutation flags and builds
+the outer envelopes. Each of the 18 error messages is compared with
+Display and two Rust envelopes. The generated library uses private
+template placeholders. No user text is interpreted as a template.
+
+Core, replay and ID pass still supply external handles and operations.
+K decides which pending input to record, which tick to request, whether
+to include recorded digests after a failure, how to combine descriptions,
+which reload path to take and when to step an isolated candidate.
+The adapter still owns rendering some details, lookup of frame ordinals
+and invoking generic game services. Small held-save and capsule vectors
+check decisions. The integrated panic, identity, divergence, input-only
+and pixel tests exercise paths missing from isolated vectors.

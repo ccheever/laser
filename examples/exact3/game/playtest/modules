@@ -10,3 +10,5 @@ encode.lsrk
 input.lsrk
 session.lsrk
 observe.lsrk
+json.lsrk
+interop.lsrk

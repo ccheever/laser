@@ -131,3 +131,124 @@ pub(super) fn hex_encode(s:&[u8])->String{
     f.write_text(code)
     for f in [src/'clock.rs',src/'actionability.rs']:
         f.write_text(f.read_text().replace('#[cfg(not(stock))]',''))
+    f=src/'types.rs'
+    code=splice(f.read_text(),'    pub fn default_phase','/// Deterministic semantic',(here/'errors.rs').read_text())
+    f.write_text(code)
+    f=src/'json/encode.rs'
+    f.write_text(splice(f.read_text(),'pub(super) fn format_ok(', 'pub(super) fn encode_json_scalar', (here/'envelope.rs').read_text()))
+    f=src/'json.rs'
+    code=f.read_text().replace('line.len() > MAX_JSON_LINE_BYTES','!pt::pt_accept_line(line.len() as u64).unwrap()')
+    for domain,var,names in [
+        (0,'op','observe step run_until input checkpoint restore export_drive export_save export_capsule replay_capsule verify_held_save pick_pixel batch'),
+        (1,'kind','press release release_all reset_input tap axis pointer drag flick detent_drag longpress click_owner message')]:
+        code=code.replace('match '+var+' {',f'match pt::pt_dispatch({domain},{var}.as_bytes()).unwrap() {{')
+        for i,name in enumerate(names.split(),1):
+            code=code.replace(f'        "{name}" =>',f'        {i} =>')
+    code=code.replace('other => Err(', '_ => Err(').replace("op '{other}'","op '{op}'").replace("kind '{other}'","kind '{kind}'")
+    code=code.replace('if mask.is_destructive()', 'if pt::pt_destructive(mask.0).unwrap()')
+    code=splice(code,'                        if step_mutated {','                        results.push(format!("{{\\"ok\\":true', '''                        let status=pt::pt_batch(*mutated,step_mutated,true,stop_on_error,idx as u32).unwrap();
+                        *mutated=status&1!=0;''')
+    code=splice(code,'                        if step_mutated {','                            (ErrorPhase::Execute, true)', '''                        let status=pt::pt_batch(*mutated,step_mutated,false,stop_on_error,idx as u32).unwrap();
+                        *mutated=status&1!=0;
+                        if status&2!=0{
+                            *failed_step=Some((status>>32) as usize-1);
+                            return Err(e);
+                        }
+                        let (phase,may)=if status&4!=0 {''')
+    f.write_text(code)
+    f=src/'json/parse.rs'
+    code=f.read_text()
+    for domain,expr,names in [(2,'item.as_str("mask[]")?', 'state facts facts_delta events looks audio screenshot'),
+                             (3,'s','down move up cancel'),
+                             (4,'req(to, "cmp")?.as_str("cmp")?','lt le eq ne ge gt')]:
+        code=code.replace('match '+expr+' {', f'match pt::pt_dispatch({domain},({expr}).as_bytes()).unwrap() {{')
+        for i,name in enumerate(names.split(),1):
+            code=code.replace(f'"{name}" =>',f'{i} =>')
+    code=code.replace('other => {','_ => {\n                let other=item.as_str("mask[]")?;')
+    code=code.replace('other => return Err(PlaytestError::InvalidJson(format!("unknown cmp \'{other}\'")))', '''_ => return Err(PlaytestError::InvalidJson(format!("unknown cmp '{}' ",req(to,"cmp")?.as_str("cmp")?)))'''.replace("' ","'"))
+    f.write_text(code[:code.index('    let (pairs, tail)')]+'''
+    let mut dst=vec![0;s.len()/2];
+    let msg=match pt::pt_unhex(s.as_bytes(),&mut dst).unwrap(){
+        -2=>"odd hex payload length",
+        -3=>"invalid hex UTF-8",
+        -4=>"invalid hex byte",
+        n=>{assert_eq!(n as usize,dst.len());return Ok(dst);}
+    };
+    Err(PlaytestError::InvalidJson(msg.into()))
+}
+''')
+    f=src/'stdio.rs'
+    code=splice(f.read_text(),'    let mut raw = Vec::new();','fn input_difference',(here/'stream.rs').read_text())
+    code=splice(code,'    let index = a','    let describe =','''    let pack=|events:&[InputEvent]|{
+        let mut bytes=Vec::new();
+        for e in events {crate::clock::field(&mut bytes,&exact_game_data::encode(e));}
+        bytes
+    };
+    let index=pt::pt_event_difference(&pack(a),&pack(b)).unwrap() as usize;''')
+    code=splice(code,'        for step in 0..target_tick {','        let capsule = recorder.finish()', '''        let mut step=0;
+        let mut advanced=false;
+        loop {
+            let pending=inputs.peek().map(|x|x.enqueue.0);
+            match pt::pt_record(step,target_tick,pending.is_some(),pending.unwrap_or_default(),advanced).unwrap(){
+                1=>sim.input(inputs.next().unwrap().event.clone()).map_err(|e|PlaytestError::InputRefused(format!("recording tick {step}: {e}")))?,
+                2=>{sim.step(1);advanced=true;},
+                3=>{
+                    recorder.observe(&sim).map_err(|e|PlaytestError::InitFailed(format!("recorder observe failed: {:?}",e.refusal())))?;
+                    step+=1;
+                    advanced=false;
+                }
+                4=>break,
+                _=>unreachable!()
+            }
+        }''')
+    code=code.replace('self.decode_capsule(bytes)?','self.decode_capsule(bytes,false)?',1)
+    code=splice(code,'            let capsule = self.decode_capsule(bytes)?;', '            let report = self.run_capsule', '            let capsule=self.decode_capsule(bytes,true)?;')
+    code=code.replace('fn decode_capsule(&self, bytes: &[u8])','fn decode_capsule(&self, bytes: &[u8],compare:bool)')
+    code=code.replace('if capsule.header().identity != self.identity {','''let header=capsule.header();
+        let start=header.start_tick.0;
+        let end=capsule.end_tick().0;
+        let status=pt::pt_capsule(header.identity.logic,header.identity.content,self.identity.logic,self.identity.content,capsule.crashed(),compare,start,end,self.max_step_budget).unwrap();
+        if status==3{return Err(PlaytestError::BudgetExceeded{requested:end-start,limit:self.max_step_budget});}
+        if status==1 {''').replace('if capsule.crashed() {','if status==2 {')
+    code=code.replace('for tick in capsule.header().start_tick.0..capsule.end_tick().0 {','''let mut tick=capsule.header().start_tick.0;
+        let end=capsule.end_tick().0;
+        while pt::pt_replay(tick,end,replay.sim().tick().0,false).unwrap()==1 {''')
+    code=code.replace('replay.sim().tick() == Tick(tick + 1)','pt::pt_replay(tick,end,replay.sim().tick().0,true).unwrap()==3')
+    code=code.replace('        }\n        let (first_divergence_tick','            tick+=1;\n        }\n        let (first_divergence_tick')
+    code=splice(code,'            report.detail = Some(match (input, state)', '        }\n        Ok(report)', '''            report.detail=Some(match pt::pt_detail(input.is_some(),state.is_some(),input.as_ref().map_or(0,|x|x.len() as u64),state.as_ref().map_or(0,|x|x.len() as u64)).unwrap(){
+                1=>input.unwrap(),
+                2=>state.unwrap(),
+                3=>format!("{}. Saved {}",input.unwrap(),state.unwrap()),
+                _=>"Recorded prefixes differ".into()
+            });''')
+    code=code.replace('if step_ticks > self.max_step_budget {','if pt::pt_held(step_ticks,self.max_step_budget,0,0,false).unwrap()==3 {')
+    code=splice(code,'        let (mut sim, outcome, refusal, identity_changed) =', '        let candidate_save = sim.save();','''        let (candidate,tag,why,changed)=match Sim::adopt_save::<G>(held_save,self.identity,None){
+            Ok((sim,AdoptOutcome::Continued))=>(Some(sim),0,None,false),
+            Ok((sim,AdoptOutcome::Restored(_)))=>(Some(sim),1,None,Sim::identity_of(held_save).ok().is_some_and(|id|id!=self.identity)),
+            Ok((sim,AdoptOutcome::Restarted(s)))=>(Some(sim),2,Some(s),Sim::identity_of(held_save).ok().is_some_and(|id|id!=self.identity)),
+            Err(e)=>(None,3,Some(e.reason),e.identity_changed)
+        };
+        let status=pt::pt_reload(tag,changed).unwrap();
+        let outcome=[ReloadOutcome::Continued,ReloadOutcome::Restored,ReloadOutcome::Restarted][(status&3) as usize];
+        let identity_changed=status&4!=0;
+        let refusal=if status&16!=0{why}else{None};
+        let mut sim=if status&8!=0{
+            Sim::load::<G>(&self.initial_save).map_err(|e|PlaytestError::InitFailed(format!("candidate restart failed: {e}")))?
+        }else{candidate.unwrap()};
+        let mut sent=0;
+        loop{
+            match pt::pt_held(step_ticks,self.max_step_budget,actions.len() as u64,sent as u64,sim.is_paused()).unwrap(){
+                0=>break,
+                1=>{
+                    let _=sim.input(InputEvent{at:sim.tick(),player:Player(0),kind:InputKind::Pressed(actions[sent].clone())});
+                    sent+=1;
+                }
+                2=>{sim.step(step_ticks);break;}
+                _=>unreachable!()
+            }
+        }''')
+    code=code.replace('let hash_matched = base_hash.map(|h| h == world_hash);','''let verdict=pt::pt_parity(base_hash.is_some(),base_hash.unwrap_or_default(),world_hash,true).unwrap();
+            let hash_matched=[None,Some(false),Some(true)][(verdict&3) as usize];''').replace('if hash_matched == Some(true) {','if verdict&4==0 {')
+    code=code.replace('if x >= w || y >= h {','if !pt::pt_pick(x,y,w,h).unwrap() {')
+    f.write_text(code)
+    session.write_text(session.read_text().replace('pub(crate) use input::make_pointer;','').replace('InputEvent, Player, Policy','InputEvent, Policy'))

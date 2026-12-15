@@ -207,3 +207,79 @@ fn pt_check_ring(v: Slice[u8]) -> bool:
 	if pt_session(edit state: state.as_mut_slice(),op: 3,saved: 0)!=0xffffffff: return false
 	return state[2]==0 and state[3]==0
 
+fn pt_check_message(v: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=v.read_u32_le(18)
+	let data=v.tail(22)
+	let want=data.tail(n)
+	if pt_default_phase(tag: as_u32(v[0]),applied: false)!=as_u32(v[1]): return false
+	let size=pt_message(tag: as_u32(v[0]),msg: data.take(n),a: v.read_u64_le(2),b: v.read_u64_le(10),edit dst: dst.as_mut_slice())
+	if size!=as_i64(want.len): return false
+	for i in 0..<want.len:
+		if dst[i]!=want[i]: return false
+	return true
+
+fn pt_check_envelope(v: Slice[u8]) -> bool:
+	let a=v.tail(5)
+	let code=a.take(v.read_u32_le(1))
+	let b=a.tail(code.len)
+	let c=b.tail(4)
+	let phase=c.take(b.read_u32_le(0))
+	let d=c.tail(phase.len)
+	let e=d.tail(4)
+	let data=e.take(d.read_u32_le(0))
+	let want=e.tail(data.len)
+	let ids=b"42"
+	var step: u64=18446744073709551615
+	if v[0]==1: step=3
+	var dst: FixedArray[u8,512]=fixed_new()
+	let n=pt_envelope(ok: false,id: ids.take(as_u32(v[0])*2),tick: 18446744073709551615,data:,code:,phase:,applied: v[0]!=0,failed: step,edit dst: dst.as_mut_slice())
+	if n!=want.len: return false
+	for i in 0..<n:
+		if dst[i]!=want[i]: return false
+	return true
+
+fn pt_check_stream(v: Slice[u8]) -> bool:
+	var saved: FixedArray[u8,65537]=fixed_new()
+	let n=as_u32(v[0])
+	let tail=v.tail(1)
+	let input=tail.take(n)
+	var result=n+1
+	var p: u32=0
+	let limit=n+2
+	for i in 0..<limit:
+		let progress=pt_line(buf: input.tail(p),edit saved: saved.as_mut_slice(),used: 0)
+		let op=as_u32(progress>>56)
+		p+=as_u32(progress)
+		var used=as_u32(progress>>32)&0xffffff
+		if op==0:
+			let fin=pt_line(buf: b"",edit saved: saved.as_mut_slice(),used:)
+			if (fin>>56)!=1: return false
+			used=as_u32(fin>>32)&0xffffff
+		if op==3: return result==v.len
+		if op==2: continue
+		let bytes=saved.as_slice()
+		let line=bytes.take(used)
+		var code: u8=1
+		if pt_bytes_valid(line):
+			code=2
+			if line.len==4 and line.eq_at(0,b"null"): code=3
+			if line.len==2 and line.eq_at(0,b"{}"): code=4
+		if v[result]!=code: return false
+		result+=1
+	return false
+
+fn pt_check_held(v: Slice[u8]) -> bool:
+	let n=v.read_u64_le(0)
+	let req=pt_held(ticks: n,limit: 6000,actions: 0,done: 0,paused: false)
+	if req==3: return v[9]==3
+	let status=pt_reload(adopt: 3*as_u32(v[8]),changed: false)
+	if (status&3)!=as_u32(v[9]): return false
+	if ((status>>4)&1)!=as_u32(v[10]) or ((status>>2)&1)!=as_u32(v[11]): return false
+	if n==0 and req!=0: return false
+	if n>0 and req!=2: return false
+	return n==v.read_u64_le(12)
+
+fn pt_check_capsule(v: Slice[u8]) -> bool:
+	let result=pt_capsule(logic: 7,content: 1,expected_logic: v.read_u64_le(0),expected_content: 1,crashed: false,compare: v[16]!=0,start: 0,end: 2,limit: v.read_u64_le(8))
+	return result==as_u32(v[17])
