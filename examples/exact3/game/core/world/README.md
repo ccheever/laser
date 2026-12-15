@@ -5,6 +5,29 @@ The lead already provides four World chance projections in base. Keep
 the [production order](join) after the shared declarations. All public
 names are mapped in the [core index](../README.md).
 
+## Capability construction
+
+Pass the registration ids and a byte per optional key to
+[gc_world_construct](construct.lsrk). A zero flag means None. A one
+flag with id zero means Some(ListId(0)). Keep both slices and the
+pose id fixed until publication or failure. Action 1 requests one
+factory. Acknowledge it with gc_world_constructed and the requested
+slot. An unexpected slot or invalid next flag leaves the prefix
+unchanged. Action 2 publishes the complete prefix with tick and
+pose revision zero, the initial seed and the built-in pose key.
+Action 3 ends construction and discards the prefix.
+
+The [adapter](../oracle/adapter/construct.rs) binds the fallback
+and creates typed resources first. It invokes only the requested
+factories, keeps their boxes in order and resumes any panic with
+the original payload. Rust drops the unfinished vector on unwind.
+The [probe](oracle/construct/seed.rs) starts observation after
+registration. It opens seven checkpoints, injecting a refusal
+at each possible slot before the successful open. Both Rust test
+executables declare the fixture as bypass::boundary so the generated
+list id is identical. The [replay](oracle/construct/replay.lsrk)
+checks each key, ordinal, refusal and publication.
+
 ## Transform storage and staging
 
 This specialization supports the empty bundle and the built-in Transform
@@ -27,7 +50,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 11,313 lines of oracle code include the Rust observers, K replay driver,
+Its 13,084 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -432,10 +455,11 @@ recording them and checks how many times the callback runs.
 
 ## Body snapshots in the checkpoint fixture
 
-The [Drift test](oracle/drift) starts with the 150 Body rows after
-setup. Only the initial frame supplies entity ids, phases, positions
-and velocities. K computes the subsequent rows using the addressed
-roll and the game/math rotation code. The [page pool](body_pages.lsrk)
+The [Drift test](oracle/drift) places 150 bodies on the 32-column
+grid. It rolls vx and vy for the 75 movers and phase for the 25
+drifters using the numeric key at tick zero. The step uses the
+entity key for jitter and the game/math rotation code. All twelve
+frames, including the initial one, are comparison data. The [page pool](body_pages.lsrk)
 lends three 64-row pages to each of four live roots. A write to a
 shared page copies all 256 words before changing its directory entry.
 The reader of row zero resolves the new page after the adjacent write.
@@ -445,8 +469,20 @@ live rows into independent contiguous storage in one page.
 The observer adds twelve snapshots to the first miri.rs test. It
 keeps the original assertions about hashes, load and fork lifetime.
 The K comparison includes all four raw Body words per entity, tick,
-entity generation and optional Drifter phase. Rust retains setup,
-save encoding, hash, presentation and other columns. The K step only
+entity generation and optional Drifter phase. The [hash](oracle/drift/digest.lsrk)
+folds the allocator, registered arguments, Wind, pending input and
+both saved columns. Each snapshot compares cached and uncached Rust
+hashes. The [frame writer](oracle/drift/frame.lsrk) uses Saves to
+serialize the checkpoint at tick two. It compares all 4,227 bytes of
+the uncompressed frame, including the 25 separate Drifter runs.
+A [second replay](oracle/drift/wide.lsrk) compares the 3,551-byte
+compressed save from Sim::save, clears the source rows and phases,
+and uses the Saves reader to locate and decompress its own output.
+It rebuilds the 25 sparse phases and the 150 live rows in one wide
+page. The two hashes cover the reloaded game and the next step.
+This is a closed game with the pinned script and an unchanged Wind
+resource. Rust still executes presentation and updates the derived
+distance cache. The K step only
 covers the fixture before the first gust and inside the turning
 radius. Both the recorder and the wider suite use ordinary rustc.
 
@@ -657,3 +693,53 @@ it compares with both the actual staged hash and a second world
 built with ordinary spawns. The two saves bracketing the dropped
 staging are written with Saves and checked byte for byte. The
 original Rust tests also run independently against the adapter.
+
+## Anchor hashes
+
+The [digest replay](oracle/anchors/replay.lsrk) runs the held write
+through the same guard stack as the conflict tests. A second game
+retains a checkpoint, despawns row two and inserts Anchor(9) in
+the reused slot. It restores the allocator and the saved column
+together. Each comparison checks the full game digest against both
+the cached and uncached Rust results. Loose and Fragile are derived
+and absent from this fold. The owning-row replay checks their
+contents, allocation identities and release separately. The Drift
+case above exercises the same digest functions for a different game.
+
+## Required components
+
+[Required Transform reads and writes](require.lsrk) use the ordinary
+World guards. Successful loans keep their tickets. A conflicting
+access preserves the borrow error. Only absence writes a diagnostic.
+The [formatter](missing.lsrk) needs the type name length plus 64
+bytes of scratch. Too little space leaves the destination unchanged.
+The native adapter asks Store for the typed loan and supplies K with
+the entity, liveness and type name after a miss. Rust unwinds with the
+returned string. The release Wasm host keeps its numeric error path.
+The [replay](oracle/missing/replay.lsrk) compares ten messages,
+including an old generation after reuse and the maximum handle.
+
+## The ignored scratch assertion
+
+The [isolated check](oracle/attribution/record.sh) runs the ignored
+scratch test explicitly after the ordinary run. It fails on the
+pinned Rust tree. The assertion asks for Leaking alone. The actual
+API returns Buffer and Leaking in that order. K reruns Example with
+retained and fresh scratch, finds the first mismatch at tick one,
+collects both names and compares the entire diagnostic. The other
+[proof replay](oracle/proof/games.lsrk) compares all three histories
+separately. Replaying the ignored input leaves its assertion failing.
+
+## Ordinary traversal and Shown
+
+[Twins by row](dense/ordinary.lsrk) iterates the two matching
+component sets directly and selects the Heat ordinal by counting
+live rows. It shares the row geometry and hash with the dense game.
+[The observer](oracle/ordinary/record.rs) compares both Rust games
+at ticks 0, 1, 2, 36, 37 and 38. For each Count it records the
+entity, generation, Shown value and optional previous value.
+K keeps three words per index and writes five per publication.
+A new generation or an unchanged value has no previous look.
+Both K traversals replay the published rows. The caller lends
+buffers for retained and published rows to keep the Wasm stack
+within 64 KiB. Generic settings and drawing stay with the host.
