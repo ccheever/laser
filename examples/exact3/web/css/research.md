@@ -257,3 +257,21 @@ The linked web library passed 451 with 117 ignored. The four failures
 requested the missing esbuild executable from the pinned TypeScript
 toolchain. The authored_data snapshot differed only in provenance.json
 in the second publication. Its HTML and routes hashes agreed.
+
+The unchanged route binary ran again with the missing report directory
+present and one test thread. Both report writers passed. It finished
+with 86 passed, five failed, 21 ignored. The [retry log](oracle/route-retry-failure.txt)
+retains the failures in region records, split size, keyboard mutation
+anchor and the route source budget. All five names are present in
+the lead's stock-exact-web-routes-check log. The lead's stock web
+log also has the same observed provenance digest beginning e9c94f4f,
+against an expected 2cdb808e.
+
+At merge 4d183e23c9 the upstream script escaper began delegating to
+a streaming implementation. The isolated provider selection now includes
+the new function, its UTF-8 cut helper and the threshold declaration.
+The staged mode predicates and style escaper were byte-identical.
+The integration run in progress began with the preceding script provider
+(SHA-256 6646e7a9a2c2c8a966fd27b6e0289f891541c085241c91fddad3c389d8cc6dbe).
+The K sources in this group did not change. All seven base dependencies
+also match snapshot 007 byte for byte.
