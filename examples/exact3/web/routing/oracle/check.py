@@ -13,7 +13,7 @@ stage = data['rung1'] = {'commands':[]}
 def clean(s):
     for key in ('TMPDIR','RUST_TREE','LASER','CARGO_TARGET_DIR','HOME'):
         s = s.replace(env[key], '$'+key)
-    return s
+    return re.sub(r'(?m)[ \t]+$', '', s)
 
 def run(*args, fail=False, **kw):
     label = clean(shlex.join(list(map(str,args)))).replace(sys.executable,'python3')
@@ -134,9 +134,17 @@ def mutations():
 
 def main():
     global stage
+    if mode=='publication-cost':
+        from publication_cost import measure
+        return measure(w,rust)
     k=stage_k()
     if mode=='replay': return replay(k)
     if mode=='mutations': return mutations()
+    if mode=='siblings':
+        from siblings import join, exercise
+        build(join(k))
+        stage=data['providers']={'commands':[]}
+        return exercise(w,rust,run,stage,clean)
     build(k)
     stage=data['rung2']={'commands':[]}
     reference()
@@ -172,4 +180,5 @@ except Exception as e:
     data['failure']=clean(str(e) or repr(e))
     raise
 finally:
+    if mode=='siblings': Path('providers.json').write_text(json.dumps(data,indent=2)+'\n')
     if mode=='check': Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')
