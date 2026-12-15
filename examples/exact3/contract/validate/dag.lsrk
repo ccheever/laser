@@ -6,6 +6,7 @@ fn vl_new(edit h: Slice[u32],sharing: u32) -> u32:
 	h[5]=0
 	h[6]=0
 	h[7]=0
+	h[18]=0
 	h[8]=vl_alloc(edit h:, n: 257)
 	return 0
 
@@ -17,6 +18,48 @@ fn vl_node(h: Slice[u32],id: u32) -> u32:
 		p=h[p+6]
 	return 0
 
+// A public NodeId is a usize. Built nodes have IDs below their count, so
+// below 2^32. A reference to any other ID is a stub with tag 4294967295,
+// the high half in word 1 and the low half in word 4. Rust indexes its
+// node table only in node() and in unshared weights; there a stub panics.
+fn vl_hi(h: Slice[u32],p: u32) -> u32:
+	facets no_gc, fuel
+	if h[p]==4294967295: return h[p+1]
+	return 0
+
+fn vl_wide(h: Slice[u32],p: u32) -> u64:
+	facets no_gc, fuel
+	return (as_u64(vl_hi(h:, p:))<<32)|as_u64(h[p+4])
+
+fn vl_same(h: Slice[u32],a,b: u32) -> bool:
+	facets no_gc, fuel
+	return h[a+4]==h[b+4] and vl_hi(h:, p: a)==vl_hi(h:, p: b)
+
+fn vl_ref(edit h: Slice[u32],lo,hi: u32) -> u32:
+	facets no_gc, fuel
+	if hi==0 and lo<h[7]: return vl_node(h:, id: lo)
+	let s=vl_alloc(edit h:, n: 8)
+	if h[2]!=0: return 0
+	h[s]=4294967295
+	h[s+1]=hi
+	h[s+4]=lo
+	return s
+
+// Rust looks an ID up when it uses it, so a stub resolves to a node built
+// after the reference was made.
+fn vl_find(h: Slice[u32],p: u32) -> u32:
+	facets no_gc, fuel
+	if h[p]==4294967295 and h[p+1]==0 and h[p+4]<h[7]: return vl_node(h:, id: h[p+4])
+	return p
+
+// DagArena::node. Zero after recording Rust's index panic.
+fn vl_live(edit h: Slice[u32],p: u32) -> u32:
+	facets no_gc, fuel
+	let q=vl_find(h:, p:)
+	if h[q]!=4294967295: return q
+	let done=vl_bounds(edit h:, index: vl_wide(h:, p: q), count: h[7], string: false)
+	return 0
+
 // Shared nodes can contain a NodeId before the corresponding node exists.
 // Compare public IDs so a subsequent insertion can resolve that reference.
 fn vl_same_ids(h: Slice[u32],a,b: u32) -> bool:
@@ -24,7 +67,7 @@ fn vl_same_ids(h: Slice[u32],a,b: u32) -> bool:
 	let n=h[a]
 	if n!=h[b]: return false
 	for i in 0..<n:
-		if h[h[a+1+i]+4]!=h[h[b+1+i]+4]: return false
+		if not vl_same(h:, a: h[a+1+i], b: h[b+1+i]): return false
 	return true
 
 fn vl_mk(edit h: Slice[u32],tag,x,y,args: u32) -> u32:
@@ -41,7 +84,11 @@ fn vl_mk(edit h: Slice[u32],tag,x,y,args: u32) -> u32:
 	var weight: u32=1
 	let limit27=h[args]
 	for i in 0..<limit27:
-		let child=h[args+1+i]
+		var child=vl_find(h:, p: h[args+1+i])
+		if h[4]==0:
+			child=vl_live(edit h:, p: child)
+			if child==0: return 0
+		h[args+1+i]=child
 		hash=hash*%31+%h[child+4]
 		if weight<1000000: weight+=h[child+5]
 	let bucket=h[8]+hash%257
@@ -67,8 +114,22 @@ fn vl_mk(edit h: Slice[u32],tag,x,y,args: u32) -> u32:
 		h[bucket]=a
 	h[6]=a
 	h[7]+=1
-	h[5]+=weight
-	if h[4]==0 and h[5]>10000000: h[5]=10000000
+	// created is a public usize: += 1 when shared, saturating and capped
+	// at ten million when not. Rust panics after the push on overflow.
+	let created=(as_u64(h[18])<<32)|as_u64(h[5])
+	var next: u64=10000000
+	if h[4]!=0:
+		if created==18446744073709551615:
+			h[19]=vl_str(edit h:, t: b"attempt to add with overflow")
+			h[3]=h[19]
+			return a
+		next=created+1
+	else:
+		if created<10000000:
+			next=created+as_u64(weight)
+			if next>10000000: next=10000000
+	h[5]=as_u32(next&4294967295)
+	h[18]=as_u32(next>>32)
 	return a
 
 fn vl_leaf(edit h: Slice[u32],tag,x: u32) -> u32:
@@ -90,24 +151,33 @@ fn vl_op(edit h: Slice[u32],tag,x,a,b,c: u32) -> u32:
 
 fn vl_ternary(edit h: Slice[u32],c,a,b: u32) -> u32:
 	facets no_gc, fuel
-	if a==b: return a
-	if h[c]==2:
-		if h[c+1]!=0: return a
+	if vl_same(h:, a:, b:): return a
+	let x=vl_live(edit h:, p: c)
+	if x==0: return 0
+	if h[x]==2:
+		if h[x+1]!=0: return a
 		return b
-	return vl_op(edit h:, tag: 13, x: 0, a: c, b: a, c: b)
+	return vl_op(edit h:, tag: 13, x: 0, a: x, b: a, c: b)
 
 fn vl_and(edit h: Slice[u32],a,b: u32) -> u32:
 	facets no_gc, fuel
 	let f=vl_leaf(edit h:, tag: 2, x: 0)
-	if h[a]==2 and h[a+1]!=0: return b
-	if h[b]==2 and h[b+1]!=0: return a
-	if h[a]==2 or h[b]==2: return f
-	return vl_ternary(edit h:, c: a, a: b, b: f)
+	if h[19]!=0: return 0
+	let x=vl_live(edit h:, p: a)
+	if x==0: return 0
+	let y=vl_live(edit h:, p: b)
+	if y==0: return 0
+	if h[x]==2 and h[x+1]!=0: return y
+	if h[y]==2 and h[y+1]!=0: return x
+	if h[x]==2 or h[y]==2: return f
+	return vl_ternary(edit h:, c: x, a: y, b: f)
 
 fn vl_not(edit h: Slice[u32],a: u32) -> u32:
 	facets no_gc, fuel
-	if h[a]==2: return vl_leaf(edit h:, tag: 2, x: 1-h[a+1])
-	return vl_op(edit h:, tag: 10, x: 1, a:, b: 0, c: 0)
+	let x=vl_live(edit h:, p: a)
+	if x==0: return 0
+	if h[x]==2: return vl_leaf(edit h:, tag: 2, x: 1-h[x+1])
+	return vl_op(edit h:, tag: 10, x: 1, a: x, b: 0, c: 0)
 
 // Persistent ordered map. Copy the prefix, sharing the unchanged suffix.
 fn vl_get(h: Slice[u32],rows,key: u32) -> u32:
@@ -151,7 +221,7 @@ fn vl_merge(edit h: Slice[u32],cond,base,yes,no: u32) -> u32:
 	for pass in 0..<2:
 		var a=yes
 		if pass==1: a=no
-		while a!=0 and h[2]==0:
+		while a!=0 and h[2]==0 and h[19]==0:
 			let key=h[a]
 			let l=vl_read(edit h:, rows: yes, base:, key:)
 			let r=vl_read(edit h:, rows: no, base:, key:)

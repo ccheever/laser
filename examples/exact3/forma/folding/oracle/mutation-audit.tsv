@@ -1,0 +1,281 @@
+file	line	class	was	became	result	source
+folding/contrast.lsrk	5	1	>=	>	refused	if tuple>=forma_count(s:,field: t+16): return 0
+folding/contrast.lsrk	5	1	tuple>=forma_count(s:,field: t+16)	true	refused	if tuple>=forma_count(s:,field: t+16): return 0
+folding/contrast.lsrk	16	1	<	<=	refused	for i in 0..<forma_count(s:,field: 52):
+folding/contrast.lsrk	19	1	<	<=	refused	for j in 0..<forma_count(s:,field: t+16):
+folding/contrast.lsrk	21	1	off==0 or s.read_u32_le(off)>2	false	refused	if off==0 or s.read_u32_le(off)>2: continue
+folding/contrast.lsrk	21	1	or	and	refused	if off==0 or s.read_u32_le(off)>2: continue
+folding/contrast.lsrk	22	1	<	<=	refused	for k in 0..<2:
+folding/contrast.lsrk	25	1	or	and	refused	if ratio!=0 and (best==0 or ratio<best):
+folding/contrast.lsrk	25	1	and	or	refused	if ratio!=0 and (best==0 or ratio<best):
+folding/contrast.lsrk	38	1	>	>=	refused	while j>i+1:
+folding/contrast.lsrk	38	1	j>i+1	false	refused	while j>i+1:
+folding/contrast.lsrk	45	1	==	!=	refused	if count==0 or index%count==0: continue
+folding/contrast.lsrk	45	1	count==0 or index%count==0	false	refused	if count==0 or index%count==0: continue
+folding/contrast.lsrk	45	1	count==0 or index%count==0	true	refused	if count==0 or index%count==0: continue
+folding/contrast.lsrk	45	1	or	and	refused	if count==0 or index%count==0: continue
+folding/contrast.lsrk	51	1	!=	==	refused	"if p!=pos: p=forma_add(edit dst:,pos: p,s: b"","")"
+folding/contrast.lsrk	51	1	p!=pos	true	refused	"if p!=pos: p=forma_add(edit dst:,pos: p,s: b"","")"
+folding/contrast.lsrk	60	1	>	>=	refused	if n==0 or n>9: return 0
+folding/contrast.lsrk	60	1	or	and	refused	if n==0 or n>9: return 0
+folding/contrast.lsrk	60	1	==	!=	refused	if n==0 or n>9: return 0
+folding/contrast.lsrk	66	1	>	>=	refused	if m==0 or m>9: return 0
+folding/contrast.lsrk	78	1	under!=0	true	refused	if under!=0:
+folding/contrast.lsrk	80	1	==	!=	refused	if bg==0: continue
+folding/contrast.lsrk	80	1	bg==0	true	refused	if bg==0: continue
+folding/contrast.lsrk	83	1	==	!=	refused	if r==0 or r>=low: continue
+folding/contrast.lsrk	83	1	r==0 or r>=low	true	refused	if r==0 or r>=low: continue
+folding/contrast.lsrk	86	1	or	and	refused	if s.read_u32_le(fg)>2 or bg==0 or s.read_u32_le(bg)>2: result=result|0x20000
+folding/contrast.lsrk	86	1	or	and	refused	if s.read_u32_le(fg)>2 or bg==0 or s.read_u32_le(bg)>2: result=result|0x20000
+folding/contrast.lsrk	86	1	s.read_u32_le(fg)>2 or bg==0 or s.read_u32_le(bg)>2	true	refused	if s.read_u32_le(fg)>2 or bg==0 or s.read_u32_le(bg)>2: result=result|0x20000
+folding/contrast.lsrk	86	1	>	>=	refused	if s.read_u32_le(fg)>2 or bg==0 or s.read_u32_le(bg)>2: result=result|0x20000
+folding/contrast.lsrk	100	1	<	<=	refused	"if r%100<10: p=forma_add(edit dst:,pos: p,s: b""0"")"
+folding/contrast.lsrk	104	1	(worst&65536)==0	true	refused	"if (worst&65536)==0: p=forma_add(edit dst:,pos: p,s: b"" light"")"
+folding/contrast.lsrk	107	1	(worst&131072)!=0	false	refused	if (worst&131072)!=0: p=forma_add(edit dst:,pos: p,s: FORMA_FELL)
+folding/contrast.lsrk	120	1	tab[slot+2]==0	false	refused	if tab[slot+2]==0:
+folding/contrast.lsrk	120	1	tab[slot+2]==0	true	refused	if tab[slot+2]==0:
+folding/contrast.lsrk	123	1	<	<=	refused	for i in 0..<n:
+folding/contrast.lsrk	124	1	i>=forma_count(s:,field: 12)	false	refused	if i>=forma_count(s:,field: 12): break
+folding/contrast.lsrk	132	1	worst!=0	false	refused	if worst!=0: p=forma_badge(s:,name: s.tail(s.read_u32_le(t)+4).take(forma_count(s:,field: t)),key:,loc:,worst:,edit dst:,pos: p)
+folding/contrast.lsrk	132	1	worst!=0	true	refused	if worst!=0: p=forma_badge(s:,name: s.tail(s.read_u32_le(t)+4).take(forma_count(s:,field: t)),key:,loc:,worst:,edit dst:,pos: p)
+folding/contrast.lsrk	132	1	!=	==	refused	if worst!=0: p=forma_badge(s:,name: s.tail(s.read_u32_le(t)+4).take(forma_count(s:,field: t)),key:,loc:,worst:,edit dst:,pos: p)
+folding/ir.lsrk	8	1	n>work.len/2	true	refused	if n>work.len/2: return FORMA_SHORT
+folding/ir.lsrk	8	1	>	>=	refused	if n>work.len/2: return FORMA_SHORT
+folding/ir.lsrk	8	1	n>work.len/2	false	refused	if n>work.len/2: return FORMA_SHORT
+folding/ir.lsrk	11	1	<	<=	refused	for i in 0..<n:
+folding/ir.lsrk	15	1	j<count	false	refused	while j<count:
+folding/ir.lsrk	15	1	<	<=	refused	while j<count:
+folding/ir.lsrk	17	1	forma_equal(a: css,b: s.tail(s.read_u32_le(other)+4).take(forma_count(s:,field: other)))	true	refused	if forma_equal(a: css,b: s.tail(s.read_u32_le(other)+4).take(forma_count(s:,field: other))): break
+folding/ir.lsrk	17	1	forma_equal(a: css,b: s.tail(s.read_u32_le(other)+4).take(forma_count(s:,field: other)))	false	refused	if forma_equal(a: css,b: s.tail(s.read_u32_le(other)+4).take(forma_count(s:,field: other))): break
+folding/ir.lsrk	20	1	j==count	false	refused	if j==count:
+folding/ir.lsrk	20	1	j==count	true	refused	if j==count:
+folding/ir.lsrk	20	1	==	!=	refused	if j==count:
+folding/ir.lsrk	21	1	j!=0	false	refused	"if j!=0: p=forma_add(edit dst:,pos: p,s: b"", "")"
+folding/ir.lsrk	21	1	!=	==	refused	"if j!=0: p=forma_add(edit dst:,pos: p,s: b"", "")"
+folding/ir.lsrk	21	1	j!=0	true	refused	"if j!=0: p=forma_add(edit dst:,pos: p,s: b"", "")"
+folding/ir.lsrk	26	1	count<=1	true	refused	"if count<=1: return forma_add(edit dst:,pos: p,s: b""null"")"
+folding/ir.lsrk	26	1	<=	<	refused	"if count<=1: return forma_add(edit dst:,pos: p,s: b""null"")"
+folding/ir.lsrk	26	1	count<=1	false	refused	"if count<=1: return forma_add(edit dst:,pos: p,s: b""null"")"
+folding/ir.lsrk	28	1	<	<=	refused	for i in 0..<n:
+folding/ir.lsrk	29	1	i!=0	true	refused	"if i!=0: p=forma_add(edit dst:,pos: p,s: b"", "")"
+folding/ir.lsrk	29	1	i!=0	false	refused	"if i!=0: p=forma_add(edit dst:,pos: p,s: b"", "")"
+folding/ir.lsrk	29	1	!=	==	refused	"if i!=0: p=forma_add(edit dst:,pos: p,s: b"", "")"
+folding/ir.lsrk	30	2	+	-	refused	p=forma_check_count(edit dst:,pos: p,n: as_u64(work[n+i]))
+folding/ir.lsrk	38	1	<	<=	refused	for i in 0..<n:
+folding/ir.lsrk	47	1	!=	==	refused	if s.read_u32_le(t+12)!=0:
+folding/ir.lsrk	47	1	s.read_u32_le(t+12)!=0	false	refused	if s.read_u32_le(t+12)!=0:
+folding/ir.lsrk	47	1	s.read_u32_le(t+12)!=0	true	refused	if s.read_u32_le(t+12)!=0:
+folding/ir.lsrk	52	1	false	true	refused	p=forma_ir_list(s:,field: t+20,located: false,edit dst:,pos: p)
+folding/ir.lsrk	52	2	+	-	refused	p=forma_ir_list(s:,field: t+20,located: false,edit dst:,pos: p)
+folding/ir.lsrk	55	1	false	true	refused	p=forma_ir_list(s:,field:,located: false,edit dst:,pos: p)
+folding/ir.lsrk	62	1	n==0	false	refused	if n==0: return pos
+folding/ir.lsrk	62	1	==	!=	refused	if n==0: return pos
+folding/ir.lsrk	62	1	n==0	true	refused	if n==0: return pos
+folding/ir.lsrk	65	1	<	<=	refused	for i in 0..<n:
+folding/ir.lsrk	81	1	<	<=	refused	for i in 0..<s.len:
+folding/ir.lsrk	107	1	true	false	refused	p=forma_ir_list(s:,field: 28,located: true,edit dst:,pos: p)
+folding/ir.lsrk	109	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return p
+folding/ir.lsrk	109	1	==	!=	refused	if p==FORMA_SHORT: return p
+folding/ir.lsrk	109	1	p==FORMA_SHORT	false	refused	if p==FORMA_SHORT: return p
+folding/ir.lsrk	112	1	<	<=	refused	for i in 0..<16:
+folding/ir.lsrk	113	2	&	|	refused	dst[slot+i]=digits[as_u32(hash>>as_u64(60-4*i))&15]
+folding/json.lsrk	8	1	<	<=	refused	for i in 0..<s.len:
+folding/json.lsrk	10	1	and	or	refused	if c>=32 and c!=34 and c!=92: continue
+folding/json.lsrk	10	1	!=	==	refused	if c>=32 and c!=34 and c!=92: continue
+folding/json.lsrk	10	1	and	or	refused	if c>=32 and c!=34 and c!=92: continue
+folding/json.lsrk	10	1	c>=32 and c!=34 and c!=92	true	refused	if c>=32 and c!=34 and c!=92: continue
+folding/json.lsrk	10	1	c>=32 and c!=34 and c!=92	false	refused	if c>=32 and c!=34 and c!=92: continue
+folding/json.lsrk	13	1	c==34	false	refused	"if c==34: p=forma_add(edit dst:,pos: p,s: b""\\\"""")"
+folding/json.lsrk	13	1	==	!=	refused	"if c==34: p=forma_add(edit dst:,pos: p,s: b""\\\"""")"
+folding/json.lsrk	15	1	==	!=	refused	"else if c==10: p=forma_add(edit dst:,pos: p,s: b""\\n"")"
+folding/json.lsrk	15	1	c==10	false	refused	"else if c==10: p=forma_add(edit dst:,pos: p,s: b""\\n"")"
+folding/json.lsrk	15	1	c==10	true	refused	"else if c==10: p=forma_add(edit dst:,pos: p,s: b""\\n"")"
+folding/json.lsrk	18	1	p>dst.len or dst.len-p<2	true	refused	if p>dst.len or dst.len-p<2: return FORMA_SHORT
+folding/json.lsrk	18	1	>	>=	SURVIVED	if p>dst.len or dst.len-p<2: return FORMA_SHORT
+folding/json.lsrk	18	1	p>dst.len or dst.len-p<2	false	refused	if p>dst.len or dst.len-p<2: return FORMA_SHORT
+folding/json.lsrk	26	1	==	!=	refused	"if s.read_u32_le(field)==0: return forma_add(edit dst:,pos:,s: b""null"")"
+folding/json.lsrk	26	1	s.read_u32_le(field)==0	false	refused	"if s.read_u32_le(field)==0: return forma_add(edit dst:,pos:,s: b""null"")"
+folding/json.lsrk	31	1	s.read_u32_le(field)==0	true	refused	"if s.read_u32_le(field)==0: return forma_add(edit dst:,pos:,s: b""null"")"
+folding/json.lsrk	31	1	s.read_u32_le(field)==0	false	refused	"if s.read_u32_le(field)==0: return forma_add(edit dst:,pos:,s: b""null"")"
+folding/json.lsrk	33	1	<	<=	refused	for i in 0..<forma_count(s:,field:):
+folding/json.lsrk	34	1	!=	==	refused	"if i!=0: p=forma_add(edit dst:,pos: p,s: b"", "")"
+folding/json.lsrk	34	1	i!=0	true	refused	"if i!=0: p=forma_add(edit dst:,pos: p,s: b"", "")"
+folding/json.lsrk	36	1	located	false	refused	if located: f=s.read_u32_le(f)
+folding/json.lsrk	36	1	located	true	refused	if located: f=s.read_u32_le(f)
+folding/json.lsrk	42	1	i!=0	false	refused	"if i!=0: p=forma_add(edit dst:,pos: p,s: b"","")"
+folding/json.lsrk	42	1	!=	==	refused	"if i!=0: p=forma_add(edit dst:,pos: p,s: b"","")"
+folding/json.lsrk	42	1	i!=0	true	refused	"if i!=0: p=forma_add(edit dst:,pos: p,s: b"","")"
+folding/json.lsrk	47	1	==	!=	refused	"if n==0: return forma_add(edit dst:,pos:,s: b""]"")"
+folding/json.lsrk	47	1	n==0	true	refused	"if n==0: return forma_add(edit dst:,pos:,s: b""]"")"
+folding/json.lsrk	47	1	n==0	false	refused	"if n==0: return forma_add(edit dst:,pos:,s: b""]"")"
+folding/json.lsrk	54	1	<	<=	refused	for i in 0..<n:
+folding/json.lsrk	59	1	false	true	refused	p=forma_ir_list(s:,field: a+16,located: false,edit dst:,pos: p)
+folding/json.lsrk	60	1	s.read_u32_le(a+12)==0	false	refused	if s.read_u32_le(a+12)==0:
+folding/json.lsrk	71	1	<	<=	refused	for i in 0..<n:
+folding/json.lsrk	72	1	i>=forma_count(s:,field: 56)	true	refused	if i>=forma_count(s:,field: 56): break
+folding/json.lsrk	72	1	>=	>	refused	if i>=forma_count(s:,field: 56): break
+folding/json.lsrk	84	1	pair==0	false	refused	if pair==0:
+folding/json.lsrk	93	1	<	<=	refused	for j in 0..<forma_count(s:,field: row+32):
+folding/json.lsrk	95	1	j!=0	false	refused	"if j!=0: p=forma_add(edit dst:,pos: p,s: b"", "")"
+folding/json.lsrk	95	1	j!=0	true	refused	"if j!=0: p=forma_add(edit dst:,pos: p,s: b"", "")"
+folding/json.lsrk	95	1	!=	==	refused	"if j!=0: p=forma_add(edit dst:,pos: p,s: b"", "")"
+folding/pipeline.lsrk	6	1	parsed	false	refused	if parsed: return 1
+folding/pipeline.lsrk	11	1	not	(removed)	refused	return not test
+folding/pipeline.lsrk	15	1	phase==0	true	refused	if phase==0: return 1
+folding/pipeline.lsrk	16	1	phase==1	false	refused	if phase==1:
+folding/pipeline.lsrk	17	1	refusals!=0	true	refused	if refusals!=0: return 0
+folding/pipeline.lsrk	19	1	==	!=	refused	if phase==2: return 3
+folding/pipeline.lsrk	19	1	phase==2	true	refused	if phase==2: return 3
+folding/pipeline.lsrk	20	1	phase==3	false	refused	if phase==3: return 4
+folding/pipeline.lsrk	20	1	==	!=	refused	if phase==3: return 4
+folding/pipeline.lsrk	21	1	refusals!=0	false	refused	if refusals!=0: return 0
+folding/pipeline.lsrk	21	1	!=	==	refused	if refusals!=0: return 0
+folding/pipeline.lsrk	28	1	<	<=	refused	for i in 0..<forma_count(s:,field: 12):
+folding/pipeline.lsrk	32	1	>=	>	refused	"let literal=text.len-start>=5 and text.eq_at(start,b""icon("")"
+folding/pipeline.lsrk	59	1	forma_base_id(s:,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)))!=0	true	refused	if forma_base_id(s:,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)))!=0:
+folding/pipeline.lsrk	59	1	forma_base_id(s:,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)))!=0	false	refused	if forma_base_id(s:,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)))!=0:
+folding/pipeline.lsrk	70	1	==	!=	refused	if checked.len==0: p=forma_icon_errors(s:,icons:,edit dst:,pos: p)
+folding/pipeline.lsrk	71	1	!=	==	refused	let sort=p!=0
+folding/pipeline.lsrk	72	1	<	<=	refused	for i in 0..<kinds.len:
+folding/pipeline.lsrk	73	1	i>=forma_count(s:,field: 12)	true	refused	if i>=forma_count(s:,field: 12): break
+folding/pipeline.lsrk	73	1	i>=forma_count(s:,field: 12)	false	refused	if i>=forma_count(s:,field: 12): break
+folding/pipeline.lsrk	75	1	!=	==	refused	if kinds[i]!=1 and forma_base_id(s:,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)))!=0: p=forma_wrong_base(s:,row:,kind: kinds[i],edit dst:,pos: p)
+folding/pipeline.lsrk	75	1	kinds[i]!=1 and forma_base_id(s:,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)))!=0	true	refused	if kinds[i]!=1 and forma_base_id(s:,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)))!=0: p=forma_wrong_base(s:,row:,kind: kinds[i],edit dst:,pos: p)
+folding/pipeline.lsrk	75	1	and	or	refused	if kinds[i]!=1 and forma_base_id(s:,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)))!=0: p=forma_wrong_base(s:,row:,kind: kinds[i],edit dst:,pos: p)
+folding/pipeline.lsrk	75	1	!=	==	refused	if kinds[i]!=1 and forma_base_id(s:,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)))!=0: p=forma_wrong_base(s:,row:,kind: kinds[i],edit dst:,pos: p)
+folding/pipeline.lsrk	76	1	checked.len!=0	true	refused	if checked.len!=0: p=forma_icon_errors(s:,icons:,edit dst:,pos: p)
+folding/pipeline.lsrk	76	1	checked.len!=0	false	refused	if checked.len!=0: p=forma_icon_errors(s:,icons:,edit dst:,pos: p)
+folding/pipeline.lsrk	87	1	<	<=	SURVIVED	while start<n:
+folding/pipeline.lsrk	87	1	start<n	false	refused	while start<n:
+folding/pipeline.lsrk	89	1	mid>n	false	SURVIVED	if mid>n: mid=n
+folding/pipeline.lsrk	91	1	end>n	false	refused	if end>n: end=n
+folding/pipeline.lsrk	95	1	left==mid or (right<end and forma_location(s:,row: work[base+right])<forma_location(s:,row: work[base+left]))	false	refused	if left==mid or (right<end and forma_location(s:,row: work[base+right])<forma_location(s:,row: work[base+left])):
+folding/pipeline.lsrk	95	1	<	<=	refused	if left==mid or (right<end and forma_location(s:,row: work[base+right])<forma_location(s:,row: work[base+left])):
+folding/pipeline.lsrk	95	1	==	!=	refused	if left==mid or (right<end and forma_location(s:,row: work[base+right])<forma_location(s:,row: work[base+left])):
+folding/pipeline.lsrk	95	1	and	or	refused	if left==mid or (right<end and forma_location(s:,row: work[base+right])<forma_location(s:,row: work[base+left])):
+folding/pipeline.lsrk	95	1	<	<=	refused	if left==mid or (right<end and forma_location(s:,row: work[base+right])<forma_location(s:,row: work[base+left])):
+folding/pipeline.lsrk	109	1	at<s.len	false	refused	while at<s.len:
+folding/pipeline.lsrk	109	1	<	<=	refused	while at<s.len:
+folding/pipeline.lsrk	110	1	n>=work.len/2	false	refused	if n>=work.len/2: return FORMA_SHORT
+folding/pipeline.lsrk	110	1	n>=work.len/2	true	refused	if n>=work.len/2: return FORMA_SHORT
+folding/pipeline.lsrk	120	1	<	<=	refused	for i in 0..<n:
+folding/public.lsrk	6	1	<=	<	refused	if s.len<=1024: return forma_add(edit dst:,pos: 0,s:)
+folding/public.lsrk	6	1	s.len<=1024	true	refused	if s.len<=1024: return forma_add(edit dst:,pos: 0,s:)
+folding/public.lsrk	6	1	s.len<=1024	false	refused	if s.len<=1024: return forma_add(edit dst:,pos: 0,s:)
+folding/public.lsrk	8	1	==	!=	refused	while (s[cut]&192)==128:
+folding/public.lsrk	27	1	and	or	refused	return s.len<=FORMA_VALUE_BYTES and forma_vdepth(s)<=FORMA_VALUE_DEPTH
+folding/public.lsrk	27	1	<=	<	refused	return s.len<=FORMA_VALUE_BYTES and forma_vdepth(s)<=FORMA_VALUE_DEPTH
+folding/public.lsrk	42	1	<	<=	refused	for i in 0..<forma_count(s:,field: 0):
+folding/public.lsrk	46	1	name.len!=0 and forma_vdigit(name[name.len-1])	true	refused	if name.len!=0 and forma_vdigit(name[name.len-1]):
+folding/public.lsrk	46	1	!=	==	refused	if name.len!=0 and forma_vdigit(name[name.len-1]):
+folding/public.lsrk	46	1	and	or	refused	if name.len!=0 and forma_vdigit(name[name.len-1]):
+folding/public.lsrk	52	1	forma_count(s:,field: row+4)!=0	false	refused	if forma_count(s:,field: row+4)!=0: p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4)))
+folding/public.lsrk	53	1	<	<=	refused	for j in 0..<forma_count(s:,field: 4):
+folding/public.lsrk	60	1	forma_key_eq(a: line,b: key,left: 1,right: 1)	false	refused	if forma_key_eq(a: line,b: key,left: 1,right: 1): return true
+folding/public.lsrk	60	1	forma_key_eq(a: line,b: key,left: 1,right: 1)	true	refused	if forma_key_eq(a: line,b: key,left: 1,right: 1): return true
+folding/public.lsrk	60	1	true	false	refused	if forma_key_eq(a: line,b: key,left: 1,right: 1): return true
+folding/public.lsrk	62	1	"key.len-i>=7 and key.eq_at(i,b""-exact-"")"	false	refused	"while key.len-i>=7 and key.eq_at(i,b""-exact-""):"
+folding/public.lsrk	62	1	and	or	refused	"while key.len-i>=7 and key.eq_at(i,b""-exact-""):"
+folding/public.lsrk	68	1	or	and	refused	return forma_equal(a: line,b: name) or (present and (forma_spelled(line:,key: role) or forma_spelled(line:,key: name)))
+folding/public.lsrk	68	1	and	or	refused	return forma_equal(a: line,b: name) or (present and (forma_spelled(line:,key: role) or forma_spelled(line:,key: name)))
+folding/public.lsrk	68	1	or	and	refused	return forma_equal(a: line,b: name) or (present and (forma_spelled(line:,key: role) or forma_spelled(line:,key: name)))
+folding/public.lsrk	75	1	<	<=	refused	for i in 0..<forma_count(s:,field: 52):
+folding/public.lsrk	77	1	not forma_equal(a: s.tail(s.read_u32_le(t)+4).take(forma_count(s:,field: t)),b: name)	false	refused	if not forma_equal(a: s.tail(s.read_u32_le(t)+4).take(forma_count(s:,field: t)),b: name): continue
+folding/public.lsrk	77	1	not	(removed)	refused	if not forma_equal(a: s.tail(s.read_u32_le(t)+4).take(forma_count(s:,field: t)),b: name): continue
+folding/public.lsrk	78	1	>=	>	refused	if tuple>=as_u64(forma_count(s:,field: t+16)): return FORMA_SHORT
+folding/public.lsrk	78	1	tuple>=as_u64(forma_count(s:,field: t+16))	true	refused	if tuple>=as_u64(forma_count(s:,field: t+16)): return FORMA_SHORT
+folding/public.lsrk	78	1	tuple>=as_u64(forma_count(s:,field: t+16))	false	refused	if tuple>=as_u64(forma_count(s:,field: t+16)): return FORMA_SHORT
+folding/public.lsrk	84	1	<	<=	refused	for i in 0..<forma_count(s:,field: 68):
+folding/public.lsrk	86	1	not forma_equal(a: s.tail(s.read_u32_le(axis)+4).take(forma_count(s:,field: axis)),b: s.tail(s.read_u32_le(pair)+4).take(forma_count(s:,field: pair)))	true	refused	if not forma_equal(a: s.tail(s.read_u32_le(axis)+4).take(forma_count(s:,field: axis)),b: s.tail(s.read_u32_le(pair)+4).take(forma_count(s:,field: pair))): continue
+folding/public.lsrk	86	1	not forma_equal(a: s.tail(s.read_u32_le(axis)+4).take(forma_count(s:,field: axis)),b: s.tail(s.read_u32_le(pair)+4).take(forma_count(s:,field: pair)))	false	refused	if not forma_equal(a: s.tail(s.read_u32_le(axis)+4).take(forma_count(s:,field: axis)),b: s.tail(s.read_u32_le(pair)+4).take(forma_count(s:,field: pair))): continue
+folding/public.lsrk	86	1	not	(removed)	refused	if not forma_equal(a: s.tail(s.read_u32_le(axis)+4).take(forma_count(s:,field: axis)),b: s.tail(s.read_u32_le(pair)+4).take(forma_count(s:,field: pair))): continue
+folding/public.lsrk	88	1	<	<=	refused	for j in 0..<forma_count(s:,field: axis+16):
+folding/public.lsrk	90	1	forma_equal(a: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),b: name)	false	refused	if forma_equal(a: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),b: name): return j
+folding/public.lsrk	90	1	forma_equal(a: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),b: name)	true	refused	if forma_equal(a: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),b: name): return j
+folding/public.lsrk	99	1	<	<=	refused	for i in 0..<n:
+folding/public.lsrk	102	1	j==FORMA_SHORT	true	refused	if j==FORMA_SHORT: return 0
+folding/public.lsrk	102	1	j==FORMA_SHORT	false	refused	if j==FORMA_SHORT: return 0
+folding/public.lsrk	102	1	==	!=	refused	if j==FORMA_SHORT: return 0
+folding/public.lsrk	106	1	==	!=	refused	if forma_axis_id(s:,key: s.tail(s.read_u32_le(pair)+4).take(forma_count(s:,field: pair)),limit: n)==FORMA_SHORT: return 0
+folding/public.lsrk	106	1	forma_axis_id(s:,key: s.tail(s.read_u32_le(pair)+4).take(forma_count(s:,field: pair)),limit: n)==FORMA_SHORT	true	refused	if forma_axis_id(s:,key: s.tail(s.read_u32_le(pair)+4).take(forma_count(s:,field: pair)),limit: n)==FORMA_SHORT: return 0
+folding/public.lsrk	106	1	forma_axis_id(s:,key: s.tail(s.read_u32_le(pair)+4).take(forma_count(s:,field: pair)),limit: n)==FORMA_SHORT	false	refused	if forma_axis_id(s:,key: s.tail(s.read_u32_le(pair)+4).take(forma_count(s:,field: pair)),limit: n)==FORMA_SHORT: return 0
+folding/publish.lsrk	4	1	forma_count(s:,field: t+16)==0	false	refused	if forma_count(s:,field: t+16)==0: return forma_write(edit dst:,pos:,v: 0)
+folding/publish.lsrk	4	1	forma_count(s:,field: t+16)==0	true	refused	if forma_count(s:,field: t+16)==0: return forma_write(edit dst:,pos:,v: 0)
+folding/publish.lsrk	4	1	==	!=	refused	if forma_count(s:,field: t+16)==0: return forma_write(edit dst:,pos:,v: 0)
+folding/publish.lsrk	8	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return p
+folding/publish.lsrk	8	1	p==FORMA_SHORT	false	refused	if p==FORMA_SHORT: return p
+folding/publish.lsrk	8	1	==	!=	refused	if p==FORMA_SHORT: return p
+folding/publish.lsrk	9	1	==	!=	refused	if color==0:
+folding/publish.lsrk	9	1	color==0	false	refused	if color==0:
+folding/publish.lsrk	9	1	color==0	true	refused	if color==0:
+folding/publish.lsrk	13	1	n==FORMA_SHORT	true	refused	if n==FORMA_SHORT: return n
+folding/publish.lsrk	13	1	==	!=	refused	if n==FORMA_SHORT: return n
+folding/publish.lsrk	13	1	n==FORMA_SHORT	false	refused	if n==FORMA_SHORT: return n
+folding/publish.lsrk	14	1	n==0	false	refused	if n==0: return forma_write(edit dst:,pos:,v: 0)
+folding/publish.lsrk	19	1	<	<=	refused	for j in 0..<forma_count(s:,field: t+16):
+folding/publish.lsrk	21	1	==	!=	refused	if s.read_u32_le(v+8)==7 and s.read_u32_le(v+12)==0: return true
+folding/publish.lsrk	21	1	and	or	refused	if s.read_u32_le(v+8)==7 and s.read_u32_le(v+12)==0: return true
+folding/publish.lsrk	21	1	true	false	refused	if s.read_u32_le(v+8)==7 and s.read_u32_le(v+12)==0: return true
+folding/publish.lsrk	21	1	==	!=	refused	if s.read_u32_le(v+8)==7 and s.read_u32_le(v+12)==0: return true
+folding/publish.lsrk	22	1	false	true	refused	return false
+folding/publish.lsrk	29	1	<	<=	refused	for i in 0..<n:
+folding/publish.lsrk	31	1	p==FORMA_SHORT	false	refused	if p==FORMA_SHORT: return p
+folding/publish.lsrk	31	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return p
+folding/publish.lsrk	33	1	more==FORMA_SHORT	false	refused	if more==FORMA_SHORT: return more
+folding/publish.lsrk	33	1	more==FORMA_SHORT	true	refused	if more==FORMA_SHORT: return more
+folding/publish.lsrk	36	1	i>=forma_count(s:,field: 12)	false	refused	if i>=forma_count(s:,field: 12): break
+folding/publish.lsrk	36	1	>=	>	refused	if i>=forma_count(s:,field: 12): break
+folding/publish.lsrk	38	1	forma_type_fixed(s:,t:)	true	refused	if forma_type_fixed(s:,t:):
+folding/publish.lsrk	38	1	forma_type_fixed(s:,t:)	false	refused	if forma_type_fixed(s:,t:):
+folding/publish.lsrk	45	1	==	!=	refused	"if tag==0: return forma_add(edit dst:,pos: 0,s: b""inherit"")"
+folding/publish.lsrk	45	1	tag==0	true	refused	"if tag==0: return forma_add(edit dst:,pos: 0,s: b""inherit"")"
+folding/publish.lsrk	45	1	tag==0	false	refused	"if tag==0: return forma_add(edit dst:,pos: 0,s: b""inherit"")"
+folding/publish.lsrk	46	1	==	!=	refused	if tag==1: return forma_folded_css(value:,edit dst:,pos: 0)
+folding/publish.lsrk	46	1	tag==1	false	refused	if tag==1: return forma_folded_css(value:,edit dst:,pos: 0)
+folding/publish.lsrk	46	1	tag==1	true	refused	if tag==1: return forma_folded_css(value:,edit dst:,pos: 0)
+folding/publish.lsrk	48	1	text.status!=0	true	refused	if text.status!=0: return FORMA_SHORT
+folding/publish.lsrk	48	1	text.status!=0	false	refused	if text.status!=0: return FORMA_SHORT
+folding/publish.lsrk	48	1	!=	==	refused	if text.status!=0: return FORMA_SHORT
+folding/publish.lsrk	49	1	tag==3	true	refused	"if tag==3: return forma_add(edit dst:,pos: text.end,s: b""px"")"
+folding/publish.lsrk	49	1	==	!=	refused	"if tag==3: return forma_add(edit dst:,pos: text.end,s: b""px"")"
+folding/publish.lsrk	49	1	tag==3	false	refused	"if tag==3: return forma_add(edit dst:,pos: text.end,s: b""px"")"
+folding/ratio.lsrk	3	1	forma_vdigit(c)	true	refused	if forma_vdigit(c): return as_u32(c)-48
+folding/ratio.lsrk	5	1	and	or	refused	if d>=97 and d<=102: return as_u32(d)-87
+folding/ratio.lsrk	5	1	>=	>	refused	if d>=97 and d<=102: return as_u32(d)-87
+folding/ratio.lsrk	5	1	d>=97 and d<=102	false	refused	if d>=97 and d<=102: return as_u32(d)-87
+folding/ratio.lsrk	9	1	!=	==	refused	if (s.len!=7 and s.len!=9) or s[0]!=35: return false
+folding/ratio.lsrk	9	1	or	and	refused	if (s.len!=7 and s.len!=9) or s[0]!=35: return false
+folding/ratio.lsrk	9	1	!=	==	refused	if (s.len!=7 and s.len!=9) or s[0]!=35: return false
+folding/ratio.lsrk	9	1	!=	==	refused	if (s.len!=7 and s.len!=9) or s[0]!=35: return false
+folding/ratio.lsrk	9	1	false	true	refused	if (s.len!=7 and s.len!=9) or s[0]!=35: return false
+folding/ratio.lsrk	9	1	(s.len!=7 and s.len!=9) or s[0]!=35	true	refused	if (s.len!=7 and s.len!=9) or s[0]!=35: return false
+folding/ratio.lsrk	14	1	a==43	true	refused	if a==43: hi=0
+folding/ratio.lsrk	14	1	a==43	false	refused	if a==43: hi=0
+folding/ratio.lsrk	16	1	==	!=	refused	if hi==16 or lo==16: return false
+folding/ratio.lsrk	16	1	or	and	refused	if hi==16 or lo==16: return false
+folding/ratio.lsrk	16	1	hi==16 or lo==16	false	refused	if hi==16 or lo==16: return false
+folding/ratio.lsrk	16	1	false	true	refused	if hi==16 or lo==16: return false
+folding/ratio.lsrk	21	1	v<=0.04045	true	refused	if v<=0.04045: return v/12.92
+folding/ratio.lsrk	21	1	v<=0.04045	false	refused	if v<=0.04045: return v/12.92
+folding/ratio.lsrk	33	1	not	(removed)	refused	if not forma_rgba(s: fg,edit channels: f.as_mut_slice()): return 0
+folding/ratio.lsrk	33	1	not forma_rgba(s: fg,edit channels: f.as_mut_slice())	false	refused	if not forma_rgba(s: fg,edit channels: f.as_mut_slice()): return 0
+folding/ratio.lsrk	34	1	<	<=	refused	if not forma_rgba(s: bg,edit channels: b.as_mut_slice()) or b[3]<1.0: return 0
+folding/ratio.lsrk	34	1	not forma_rgba(s: bg,edit channels: b.as_mut_slice()) or b[3]<1.0	false	refused	if not forma_rgba(s: bg,edit channels: b.as_mut_slice()) or b[3]<1.0: return 0
+folding/ratio.lsrk	35	1	<	<=	refused	for i in 0..<3:
+folding/ratio.lsrk	39	1	>	>=	SURVIVED	if x>y: return f64_to_bits((x+0.05)/(y+0.05))
+folding/ratio.lsrk	39	1	x>y	true	refused	if x>y: return f64_to_bits((x+0.05)/(y+0.05))
+folding/ratio.lsrk	47	1	not forma_key_eq(a: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),b: key,left: forma_role_mode(s:,role: row),right: 1)	true	refused	if not forma_key_eq(a: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),b: key,left: forma_role_mode(s:,role: row),right: 1): continue
+folding/ratio.lsrk	51	1	==	!=	refused	if parsed.tag==1: return forma_hex(rgb: parsed.rgb,alpha: parsed.alpha,edit dst:,pos:)
+folding/ratio.lsrk	51	1	parsed.tag==1	false	refused	if parsed.tag==1: return forma_hex(rgb: parsed.rgb,alpha: parsed.alpha,edit dst:,pos:)
+folding/ratio.lsrk	51	1	parsed.tag==1	true	refused	if parsed.tag==1: return forma_hex(rgb: parsed.rgb,alpha: parsed.alpha,edit dst:,pos:)
+folding/ratio.lsrk	56	1	==	!=	refused	let at=forma_half_side(value:,dark: side==1)
+folding/ratio.lsrk	57	1	at!=0	false	refused	if at!=0: return forma_half_css(s: value.tail(at),clip: true,edit dst:,pos:)
+folding/ratio.lsrk	57	1	true	false	refused	if at!=0: return forma_half_css(s: value.tail(at),clip: true,edit dst:,pos:)
+folding/ratio.lsrk	59	1	==	!=	refused	if value.read_u32_le(0)==3: return forma_role_side(s:,key: value.tail(8).take(n),side:,edit dst:,pos:)
+folding/ratio.lsrk	59	1	value.read_u32_le(0)==3	true	refused	if value.read_u32_le(0)==3: return forma_role_side(s:,key: value.tail(8).take(n),side:,edit dst:,pos:)
+folding/ratio.lsrk	67	1	<	<=	refused	for side in 0..<2:
+folding/ratio.lsrk	70	1	p==FORMA_SHORT	false	refused	if p==FORMA_SHORT: return p
+folding/ratio.lsrk	70	1	==	!=	refused	if p==FORMA_SHORT: return p
+folding/ratio.lsrk	70	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return p
+folding/ratio.lsrk	72	1	p==0 or p==FORMA_SHORT	true	refused	if p==0 or p==FORMA_SHORT: return p
+folding/ratio.lsrk	72	1	==	!=	refused	if p==0 or p==FORMA_SHORT: return p

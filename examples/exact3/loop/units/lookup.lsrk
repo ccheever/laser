@@ -1,0 +1,63 @@
+// Directory table. A zero slot is empty. Insertions replace the last
+// identical directory as in the catalog's package iteration.
+fn lo_units_dir_slot(name, text: Slice[u8], dirs: Slice[u64], slots: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var hash: u32=2166136261
+	for i in 0..<name.len:
+		hash=(hash^as_u32(name[i]))*%16777619
+	var slot=hash%slots.len
+	for i in 0..<slots.len:
+		let entry=slots[slot]
+		if entry==0: return slot
+		let key=dirs[entry-1]
+		if name.len==as_u32(key) and text.eq_at(as_u32(key>>32),name): return slot
+		slot+=1
+		if slot==slots.len: slot=0
+	return slots.len
+
+@export_abi
+pub fn lo_units_dirs(dirs: Slice[u64], text: Slice[u8], edit slots: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	let need=2*as_u64(dirs.len)+1
+	if need>as_u64(slots.len): return need
+	for i in 0..<slots.len:
+		slots[i]=0
+	for i in 0..<dirs.len:
+		let key=dirs[i]
+		let name=text.tail(as_u32(key>>32)).take(as_u32(key))
+		let slot=lo_units_dir_slot(name:, text:, dirs:, slots:)
+		slots[slot]=i+1
+	return need
+
+// Low 32 bits hold one plus the matched directory index or zero.
+// The high half counts tested prefixes including the final root.
+@export_abi
+pub fn lo_units_owner(path, text: Slice[u8], dirs: Slice[u64], slots: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	var checks: u64=1
+	var end=path.len
+	let entry=slots[lo_units_dir_slot(name: path, text:, dirs:, slots:)]
+	if entry!=0: return (checks<<32)|as_u64(entry)
+	while end>0:
+		end-=1
+		if path[end]==47:
+			checks+=1
+			let here=slots[lo_units_dir_slot(name: path.take(end), text:, dirs:, slots:)]
+			if here!=0: return (checks<<32)|as_u64(here)
+	let root=slots[lo_units_dir_slot(name: b"", text:, dirs:, slots:)]
+	return ((checks+1)<<32)|as_u64(root)
+
+@export_abi
+pub fn lo_units_reads_file(path: Slice[u8], whole, sourced: bool, source: Slice[u8], keys: Slice[u64], text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	if whole: return true
+	if sourced and lo_units_equal(text: path, word: source): return true
+	for i in 0..<keys.len:
+		let key=keys[i]
+		let name=text.tail(as_u32(key>>32)).take(as_u32(key))
+		if lo_units_equal(text: name, word: b"loop/tables/units"): return true
+		if lo_units_equal(text: name, word: path): return true
+	return false

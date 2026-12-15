@@ -15,7 +15,7 @@ def encode(v):
 
 def subset():
     counts = Counter()
-    boundary = int((s/'round2-count').read_text())
+    boundary = int((s/'round3-count').read_text())
     required = {
         b'use a declared outlet name', b'supply the path parameter',
         b'declare the parameter on this destination', b'supply the declared parameter type',

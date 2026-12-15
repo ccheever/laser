@@ -1,0 +1,2 @@
+record AoRegistry:
+	row_pairs: fn(u32) -> u32

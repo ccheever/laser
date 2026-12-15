@@ -1,0 +1,249 @@
+{
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "rung1": {
+    "commands": [
+      "python3 ../../base/refresh.py vendor/base",
+      "$LASER verify $TMPDIR/timers.lsrk --target=native64 --lean --json",
+      "$LASER build $TMPDIR/timers.lsrk --release --lean --static-lib $TMPDIR/libtimers.a --emit-abi $TMPDIR",
+      "$LASER verify $TMPDIR/timers.lsrk --target=wasm32 --lean --json",
+      "$LASER build $TMPDIR/timers.lsrk --release --lean --target=wasm32 -o $TMPDIR/timers.wasm"
+    ],
+    "sha256": "b3f948fe7682f2e68b6bab66e6f0f9d92bcffbfdfb443a716d37ebc7173c0589",
+    "native64": {
+      "approved": 423,
+      "residual": 140,
+      "graph": {
+        "approved": 630,
+        "residual": 322
+      }
+    },
+    "wasm32": {
+      "approved": 423,
+      "residual": 140,
+      "graph": {
+        "approved": 630,
+        "residual": 322
+      }
+    }
+  },
+  "rung2": {
+    "commands": [
+      "rustc --version",
+      "rustc --edition=2021 $TMPDIR/turn.rs -o $TMPDIR/turn",
+      "$TMPDIR/turn",
+      "cargo test --offline --locked --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --lib -- --exact timer_oracle::harvest",
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "node oracle/wasm.mjs $TMPDIR/timers.wasm",
+      "rustc --edition=2021 -O --crate-type=rlib --crate-name timer_k -L native=$TMPDIR -l static=timers $TMPDIR/timers.rs -o $TMPDIR/libtimer_k.rlib",
+      "cargo test --offline --locked --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --lib -- timer_generated::"
+    ],
+    "vectors": {
+      "turn": 36,
+      "action": 17,
+      "enabled": 17,
+      "requirement": 37,
+      "cold": 33,
+      "preflight": 41,
+      "clock": 41,
+      "handoff": 3,
+      "retire": 2,
+      "interval": 3,
+      "reads": 15,
+      "admit": 39,
+      "row": 69,
+      "sample": 15,
+      "events": 15
+    },
+    "sha256": "2acfbc797d6c07dc5c2bb3b1b7b67a6a6154f0e3d06e2fa1fac8f485946af70f",
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 383,
+    "wasm": {
+      "calls": 383,
+      "checks": 334,
+      "refusals": 300,
+      "misuse": 92
+    },
+    "mutations": {
+      "commands": [
+        "python3 -B oracle/mutate.py for each clean control and single edit in oracle/seeds.py"
+      ],
+      "refused": [
+        [
+          "turn_work",
+          "turn",
+          "$work.turns++",
+          "$work.turns--"
+        ],
+        [
+          "turn_work",
+          "turn",
+          "$work.parses++",
+          "$work.parses--"
+        ],
+        [
+          "turn_work",
+          "turn",
+          "$work.rowVisits++",
+          "$work.rowVisits--"
+        ],
+        [
+          "clock",
+          "clock",
+          "2147483647",
+          "2147483646"
+        ],
+        [
+          "clock",
+          "clock",
+          "requestAnimationFrame(",
+          "requestAnimationFramX("
+        ],
+        [
+          "clock",
+          "clock",
+          "repeat:true,",
+          "repeat:false,"
+        ],
+        [
+          "clock",
+          "clock",
+          "frameNow-$clockOrigin",
+          "frameNow+$clockOrigin"
+        ],
+        [
+          "clock",
+          "clock",
+          "sessionElapsed(){const",
+          "sessionElapsed(){let"
+        ],
+        [
+          "clock",
+          "clock",
+          "armClock(timing);",
+          "armClock(delay);"
+        ],
+        [
+          "clock",
+          "clock",
+          "restore exactly one hook",
+          "restore another hook"
+        ],
+        [
+          "clock",
+          "cold",
+          "r._exactClockOrigin===undefined",
+          "r._exactClockOrigin!==undefined"
+        ],
+        [
+          "clock",
+          "handoff",
+          "T[i].at-from",
+          "T[i].at+from"
+        ],
+        [
+          "clock",
+          "requirement",
+          "a timer with wake tolerance",
+          "a timer with jitter"
+        ],
+        [
+          "clock",
+          "retire",
+          "s: b\"retireFrames();\"",
+          "s: b\"retireFrame();\""
+        ],
+        [
+          "clock",
+          "action",
+          "ops[2*i]==33",
+          "ops[2*i]==34"
+        ],
+        [
+          "clock",
+          "interval",
+          "Math.floor(",
+          "Math.ceil("
+        ],
+        [
+          "wall_time",
+          "admit",
+          "takes no arguments",
+          "takes no argument"
+        ],
+        [
+          "wall_time",
+          "admit",
+          "has no field",
+          "needs field"
+        ],
+        [
+          "wall_time",
+          "reads",
+          "ops[op+2]==12",
+          "ops[op+2]==13"
+        ],
+        [
+          "wall_time",
+          "row",
+          "4294967296",
+          "4294967295"
+        ],
+        [
+          "wall_time",
+          "row",
+          "this.value=",
+          "this.values="
+        ],
+        [
+          "wall_time",
+          "row",
+          "'en-US'",
+          "'en-GB'"
+        ],
+        [
+          "wall_time",
+          "sample",
+          "wallEpoch)>1",
+          "wallEpoch)>2"
+        ],
+        [
+          "wall_time",
+          "sample",
+          "tags[0]",
+          "tags[1]"
+        ],
+        [
+          "wall_time",
+          "events",
+          "60000 - Date",
+          "60001 - Date"
+        ],
+        [
+          "wall_time",
+          "events",
+          "removeEventListener('languagechange'",
+          "addEventListener('languagechange'"
+        ],
+        [
+          "writer",
+          "turn",
+          "restore the DOM",
+          "restore a DOM"
+        ]
+      ]
+    },
+    "generated": {
+      "bypassed_entries_refused": 15,
+      "iterations": 1000000,
+      "malformed_utf8": 62500,
+      "seed": "1172011"
+    }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

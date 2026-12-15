@@ -1,0 +1,57 @@
+// Cache rows use one-based external handles for paths, names and blobs.
+// Decode state 0 unknown, 1 inspected without geometry, 2 dimensions.
+// The public maps are projections of the same ordered fingerprint table.
+@export_abi
+pub fn web_assets_dims(rows: Slice[u32], edit output: Slice[u32]) -> i64:
+	if rows.len%5!=0: return -3
+	var n: u32=0
+	for i in 0..<rows.len/5:
+		let at=i*5
+		let state=rows[at+2]
+		if rows[at]==0 or state>2: return -3
+		if state!=2: continue
+		if n>=output.len/3: return -1
+		output[n*3]=rows[at]
+		output[n*3+1]=rows[at+3]
+		output[n*3+2]=rows[at+4]
+		n+=1
+	return as_i64(n)
+
+@export_abi
+pub fn web_assets_urls(rows: Slice[u32], edit output: Slice[u32]) -> i64:
+	if rows.len%5!=0: return -3
+	let n=rows.len/5
+	if n>output.len/2: return -1
+	for i in 0..<n:
+		let at=i*5
+		if rows[at]==0 or rows[at+1]==0: return -3
+		output[i*2]=rows[at]
+		output[i*2+1]=rows[at+1]
+	return as_i64(n)
+
+// A failed stat cannot overwrite the previous installed row. On success
+// the owner transfers exactly one path and its optional compressed length.
+@export_abi
+pub fn web_assets_install(path: u32, stamp: Slice[u64], compressed: bool, bytes: u64, edit installed: Slice[u64]) -> u32:
+	if path==0 or stamp.len!=6 or stamp[5]>1: return 2
+	if installed.len<9: return 1
+	for i in 0..<6: installed[i]=stamp[i]
+	installed[6]=as_u64(path)
+	installed[7]=as_u64(compressed)
+	installed[8]=0
+	if compressed: installed[8]=bytes
+	return 0
+
+// Return the complete digest, path and decoded geometry as one decision.
+// Reuse of emitted bytes is independent of the source timestamp.
+@export_abi
+pub fn web_assets_inspect(name, data, old: Slice[u8], edit dst: Slice[u8], edit facts: Slice[u64]) -> i64:
+	if facts.len<2 or dst.len<64: return -1
+	if web_assets_digest(data:, edit dst: dst.take_mut(64))!=64: return -1
+	var digest: FixedArray[u8,64]=fixed_new()
+	for i in 0..<64: digest[i]=dst[i]
+	let n=web_assets_hashed_path(name:, digest: digest.as_slice(), edit dst: dst.tail_mut(64))
+	if n<0: return n
+	facts[0]=web_img_dims_decode(data)
+	facts[1]=as_u64(web_assets_installed(digest: digest.as_slice(), before: old))
+	return n+64

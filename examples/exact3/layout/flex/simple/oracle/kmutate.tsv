@@ -1,0 +1,321 @@
+file	line	was	became	result
+simple/metrics.lsrk	6	fx_has(mask: m[12], axis:)	true	refused
+simple/metrics.lsrk	20	and	or	refused
+simple/metrics.lsrk	20	d[56+j]!=0 and not fx_s_zero(d:, i: 56+j)	false	refused
+simple/metrics.lsrk	22	not min.ok	true	refused
+simple/metrics.lsrk	24	d[72+j]!=0	true	SURVIVED
+simple/metrics.lsrk	26	not max.ok	true	refused
+simple/metrics.lsrk	27	max.value.present	false	refused
+simple/metrics.lsrk	27	max.value.present	true	refused
+simple/metrics.lsrk	31	not	(removed)	refused
+simple/metrics.lsrk	31	false	true	refused
+simple/metrics.lsrk	36	true	false	refused
+simple/metrics.lsrk	36	!=	==	refused
+simple/metrics.lsrk	44	d[80]==2 or d[80]==3	false	refused
+simple/metrics.lsrk	44	true	false	refused
+simple/metrics.lsrk	45	!=	==	refused
+simple/metrics.lsrk	46	d[81]>=rows.len/7	true	refused
+simple/metrics.lsrk	51	(q[15]&1)==0 and d[98]!=0	false	refused
+simple/metrics.lsrk	60	!=	==	refused
+simple/metrics.lsrk	62	d[5]==LA_FLEX_WRAP_WRAP and (not fx_has(mask: q[15], axis: a) or (a==1 and not definite))	true	refused
+simple/metrics.lsrk	62	d[5]==LA_FLEX_WRAP_WRAP and (not fx_has(mask: q[15], axis: a) or (a==1 and not definite))	false	refused
+simple/metrics.lsrk	62	and	or	refused
+simple/metrics.lsrk	62	==	!=	refused
+simple/metrics.lsrk	63	or	and	refused
+simple/metrics.lsrk	64	==	!=	refused
+simple/metrics.lsrk	65	==	!=	refused
+simple/metrics.lsrk	65	not	(removed)	refused
+simple/metrics.lsrk	66	==	!=	refused
+simple/metrics.lsrk	66	or	and	refused
+simple/metrics.lsrk	66	not	(removed)	refused
+simple/metrics.lsrk	67	d[101]!=0 or d[102]!=0 or fx_i_reads(d:, rows:)	true	refused
+simple/metrics.lsrk	67	or	and	refused
+simple/metrics.lsrk	68	a==0	true	refused
+simple/metrics.lsrk	68	a==0	false	refused
+simple/metrics.lsrk	71	and	or	refused
+simple/metrics.lsrk	71	false	true	refused
+simple/metrics.lsrk	77	>=	>	refused
+simple/metrics.lsrk	79	d[105]>(d.len-106)/3	false	refused
+simple/metrics.lsrk	94	not	(removed)	refused
+simple/metrics.lsrk	96	or	and	refused
+simple/metrics.lsrk	99	fx_has(mask: q[16], axis: a) and d[5]==LA_FLEX_WRAP_NOWRAP	true	refused
+simple/gate.lsrk	3	n<=2	false	refused
+simple/gate.lsrk	4	<=	<	refused
+simple/gate.lsrk	5	<=	<	refused
+simple/gate.lsrk	14	<	<=	refused
+simple/gate.lsrk	15	op==0	true	refused
+simple/gate.lsrk	16	d[0]!=0 or d[1]!=0	false	refused
+simple/gate.lsrk	20	d[2]==0 or d[3]!=0 or d[4]==0	false	refused
+simple/gate.lsrk	20	==	!=	refused
+simple/gate.lsrk	20	!=	==	refused
+simple/gate.lsrk	20	d[2]==0 or d[3]!=0 or d[4]==0	true	refused
+simple/gate.lsrk	23	op==1	true	refused
+simple/gate.lsrk	23	==	!=	refused
+simple/gate.lsrk	25	d[1]!=0	false	refused
+simple/gate.lsrk	25	!=	==	refused
+simple/gate.lsrk	28	d[0]==LA_DISPLAY_BLOCK	true	refused
+simple/gate.lsrk	29	==	!=	refused
+simple/gate.lsrk	29	d[0]==LA_DISPLAY_GRID or d[0]==LA_DISPLAY_GRID_LANES	false	refused
+simple/gate.lsrk	30	==	!=	refused
+simple/gate.lsrk	30	op==2	false	refused
+simple/gate.lsrk	30	op==2	true	refused
+simple/gate.lsrk	33	and	or	refused
+simple/gate.lsrk	33	==	!=	refused
+simple/gate.lsrk	33	and	or	refused
+simple/gate.lsrk	34	==	!=	refused
+simple/gate.lsrk	34	op==3	false	refused
+simple/gate.lsrk	35	or	and	refused
+simple/gate.lsrk	35	d[0]==0 or d[1]!=0 or d[2]!=0 or d[3]==0 or d[3]>16384	true	refused
+simple/gate.lsrk	35	!=	==	refused
+simple/gate.lsrk	35	or	and	refused
+simple/gate.lsrk	38	==	!=	refused
+simple/gate.lsrk	38	op==4	true	refused
+simple/gate.lsrk	42	d[3]==0	true	refused
+simple/gate.lsrk	42	==	!=	refused
+simple/gate.lsrk	43	==	!=	refused
+simple/gate.lsrk	44	==	!=	refused
+simple/gate.lsrk	44	d[0]==0	true	refused
+simple/gate.lsrk	45	d[1]!=0 and d[2]!=LA_POSITION_STATIC	true	refused
+simple/gate.lsrk	45	!=	==	refused
+simple/gate.lsrk	46	==	!=	refused
+simple/gate.lsrk	47	op==6	false	refused
+simple/child.lsrk	7	pad.diagnostic!=0	true	refused
+simple/child.lsrk	7	false	true	refused
+simple/child.lsrk	8	not	(removed)	refused
+simple/child.lsrk	15	false	true	refused
+simple/child.lsrk	26	and	or	refused
+simple/child.lsrk	26	or	and	refused
+simple/child.lsrk	28	not v.ok	false	refused
+simple/child.lsrk	28	not	(removed)	refused
+simple/child.lsrk	31	k==2	false	refused
+simple/child.lsrk	31	k==2	true	refused
+simple/child.lsrk	56	!=	==	refused
+simple/child.lsrk	68	false	true	refused
+simple/child.lsrk	70	true	false	refused
+simple/child.lsrk	74	==	!=	refused
+simple/child.lsrk	74	==	!=	refused
+simple/child.lsrk	80	not	(removed)	refused
+simple/child.lsrk	80	false	true	refused
+simple/child.lsrk	81	v.value.present	false	refused
+simple/child.lsrk	83	d[2]==LA_BOX_SIZING_BORDER_BOX	false	refused
+simple/child.lsrk	84	it[20+a]!=FX_OPT_NONE	false	refused
+simple/child.lsrk	86	cross==FX_OPT_NONE and stretch and single and fx_has(mask: d[115]&d[116], axis: b)	false	refused
+simple/child.lsrk	86	cross==FX_OPT_NONE and stretch and single and fx_has(mask: d[115]&d[116], axis: b)	true	refused
+simple/child.lsrk	86	and	or	refused
+simple/child.lsrk	90	ratio and base==FX_OPT_NONE	false	refused
+simple/child.lsrk	93	known	true	refused
+simple/child.lsrk	94	==	!=	refused
+simple/child.lsrk	95	false	true	refused
+simple/child.lsrk	96	auto	false	refused
+simple/child.lsrk	102	>=	>	refused
+simple/child.lsrk	102	!=	==	refused
+simple/child.lsrk	102	>=	>	refused
+simple/child.lsrk	102	and	or	refused
+simple/child.lsrk	102	and	or	refused
+simple/child.lsrk	108	>=	>	refused
+simple/child.lsrk	115	and	or	refused
+simple/child.lsrk	115	or	and	refused
+simple/child.lsrk	115	==	!=	refused
+simple/child.lsrk	115	==	!=	refused
+simple/child.lsrk	123	d[3]==LA_DISPLAY_INLINE	false	refused
+simple/child.lsrk	126	fx_i_basis(d:, rows:, edit it: q.tail_mut(1))	false	refused
+simple/natural.lsrk	13	a==1 and not known and d[79]==0 and (d[75]&1)==0	false	refused
+simple/natural.lsrk	13	not	(removed)	refused
+simple/natural.lsrk	16	known	false	refused
+simple/natural.lsrk	19	d[99]==0	false	refused
+simple/natural.lsrk	32	and	or	refused
+simple/natural.lsrk	32	not	(removed)	refused
+simple/natural.lsrk	50	w!=FX_OPT_NONE	false	refused
+simple/natural.lsrk	60	<	<=	refused
+simple/natural.lsrk	69	==	!=	refused
+simple/natural.lsrk	70	d[98]==2	false	refused
+simple/natural.lsrk	70	==	!=	refused
+simple/natural.lsrk	70	d[98]==2	true	refused
+simple/natural.lsrk	73	!=	==	refused
+simple/natural.lsrk	77	==	!=	refused
+simple/natural.lsrk	77	a==0 and grow and d[89]==0	true	refused
+simple/natural.lsrk	78	d[91]!=LA_DISPLAY_FLEX	true	refused
+simple/natural.lsrk	79	d[99]==0	false	refused
+simple/natural.lsrk	79	d[99]==0	true	refused
+simple/natural.lsrk	85	or	and	refused
+simple/natural.lsrk	85	d[92]!=0 or (d[93]!=0 and d[94]==0) or d[95]!=0	false	refused
+simple/natural.lsrk	87	stretch and not fx_has(mask: d[76], axis: b) and d[96+b]!=0	true	refused
+simple/natural.lsrk	87	and	or	refused
+simple/natural.lsrk	88	d[99]==0	false	refused
+simple/natural.lsrk	88	==	!=	refused
+simple/natural.lsrk	92	d[40]!=FX_OPT_NONE	false	refused
+simple/natural.lsrk	96	not	(removed)	refused
+simple/natural.lsrk	96	and	or	refused
+simple/natural.lsrk	96	b==0 and not stretch and d[91]==LA_DISPLAY_BLOCK	true	refused
+simple/natural.lsrk	99	==	!=	refused
+simple/natural.lsrk	102	==	!=	refused
+simple/natural.lsrk	102	==	!=	refused
+simple/natural.lsrk	111	>=	>	refused
+simple/natural.lsrk	115	<	<=	refused
+simple/natural.lsrk	118	d[88]!=FX_OPT_NONE	true	refused
+simple/natural.lsrk	120	!=	==	refused
+simple/natural.lsrk	121	d[99]==0	false	refused
+simple/natural.lsrk	121	==	!=	refused
+simple/natural.lsrk	127	or	and	refused
+simple/natural.lsrk	127	child or leaf	false	refused
+simple/natural.lsrk	129	child	true	refused
+simple/lines.lsrk	16	and	or	refused
+simple/lines.lsrk	16	and	or	refused
+simple/lines.lsrk	16	and	or	refused
+simple/lines.lsrk	20	<	<=	refused
+simple/lines.lsrk	21	q[0]==q[1]	false	refused
+simple/lines.lsrk	27	or	and	refused
+simple/lines.lsrk	30	f32_from_bits(it[33])>0.0	false	refused
+simple/lines.lsrk	34	axis>1	true	refused
+simple/lines.lsrk	34	axis>1	false	refused
+simple/lines.lsrk	34	>	>=	refused
+simple/lines.lsrk	37	>	>=	refused
+simple/lines.lsrk	40	not	(removed)	refused
+simple/lines.lsrk	46	>	>=	refused
+simple/lines.lsrk	46	free>0 and total>0.0	true	refused
+simple/lines.lsrk	47	d[8]==0 and total>=1.0	false	refused
+simple/lines.lsrk	47	>=	>	refused
+simple/lines.lsrk	52	and	or	refused
+simple/lines.lsrk	52	!=	==	refused
+simple/lines.lsrk	52	<	<=	refused
+simple/lines.lsrk	53	q[0]!=0	false	refused
+simple/lines.lsrk	53	q[0]!=0	true	refused
+simple/lines.lsrk	65	==	!=	refused
+simple/lines.lsrk	65	>=	>	refused
+simple/lines.lsrk	65	count==0 or index>=count	true	refused
+simple/lines.lsrk	68	d[116]!=0	false	refused
+simple/lines.lsrk	69	or	and	refused
+simple/lines.lsrk	69	==	!=	refused
+simple/lines.lsrk	69	and	or	refused
+simple/lines.lsrk	70	false	true	refused
+simple/lines.lsrk	71	false	true	refused
+simple/lines.lsrk	82	<	<=	refused
+simple/lines.lsrk	84	>	>=	refused
+simple/lines.lsrk	84	m[1]>1	true	refused
+simple/lines.lsrk	87	d[19]==10	false	refused
+simple/lines.lsrk	88	d[19]==11	true	refused
+simple/lines.lsrk	89	==	!=	refused
+simple/lines.lsrk	89	d[19]==12	false	refused
+simple/lines.lsrk	90	==	!=	refused
+simple/lines.lsrk	90	d[19]==13	false	refused
+simple/lines.lsrk	91	d[19]==14	false	refused
+simple/cross.lsrk	12	!=	==	refused
+simple/cross.lsrk	13	reads and d[96]==2	true	refused
+simple/cross.lsrk	17	and	or	refused
+simple/cross.lsrk	21	d[88]!=0 and d[42+a]==main	true	refused
+simple/cross.lsrk	21	d[88]!=0 and d[42+a]==main	false	refused
+simple/cross.lsrk	25	==	!=	refused
+simple/cross.lsrk	25	==	!=	refused
+simple/cross.lsrk	26	d[97]==0	false	refused
+simple/cross.lsrk	35	not again	true	refused
+simple/cross.lsrk	35	not again	false	refused
+simple/cross.lsrk	41	>=	>	refused
+simple/cross.lsrk	41	>=	>	refused
+simple/cross.lsrk	44	a>1	false	refused
+simple/cross.lsrk	48	!=	==	refused
+simple/cross.lsrk	48	again and (d[25]&9)!=9	false	refused
+simple/cross.lsrk	51	(d[25]&8)!=0	false	refused
+simple/cross.lsrk	54	!=	==	refused
+simple/cross.lsrk	61	==	!=	refused
+simple/cross.lsrk	61	cross==FX_OPT_NONE	false	refused
+simple/cross.lsrk	63	!=	==	refused
+simple/cross.lsrk	63	(d[25]&64)!=0	false	refused
+simple/cross.lsrk	63	(d[25]&64)!=0	true	refused
+simple/cross.lsrk	64	a!=0	false	refused
+simple/cross.lsrk	64	!=	==	refused
+simple/cross.lsrk	66	!=	==	refused
+simple/cross.lsrk	78	(it[25]&8)!=0	true	refused
+simple/cross.lsrk	79	==	!=	refused
+simple/cross.lsrk	85	>=	>	refused
+simple/cross.lsrk	87	<	<=	refused
+simple/cross.lsrk	88	>	>=	refused
+simple/cross.lsrk	88	a>1	false	refused
+simple/cross.lsrk	89	d[69]!=0	false	refused
+simple/cross.lsrk	99	a==0 and d[22]==LA_ALIGN_ITEMS_BASELINE and (d[26]&5)==0	false	refused
+simple/cross.lsrk	99	and	or	refused
+simple/cross.lsrk	99	and	or	refused
+simple/cross.lsrk	104	>	>=	SURVIVED
+simple/cross.lsrk	104	==	!=	refused
+simple/cross.lsrk	104	d[62]==0 or as_i32(ascent)>as_i32(d[63])	false	refused
+simple/cross.lsrk	105	d[62]==0 or as_i32(descent)>as_i32(d[64])	true	refused
+simple/cross.lsrk	105	d[62]==0 or as_i32(descent)>as_i32(d[64])	false	refused
+simple/place.lsrk	10	>	>=	refused
+simple/place.lsrk	10	and	or	refused
+simple/place.lsrk	11	>	>=	refused
+simple/place.lsrk	14	false	true	refused
+simple/place.lsrk	26	and	or	refused
+simple/place.lsrk	26	start and free>0	false	refused
+simple/place.lsrk	28	end	true	refused
+simple/place.lsrk	29	and	or	refused
+simple/place.lsrk	29	b==1 and d[22]==LA_ALIGN_ITEMS_BASELINE	false	refused
+simple/place.lsrk	32	false	true	refused
+simple/place.lsrk	39	d[118]!=LA_POSITION_RELATIVE or (d[120]|d[124]|d[128]|d[132])==0	true	refused
+simple/place.lsrk	39	d[118]!=LA_POSITION_RELATIVE or (d[120]|d[124]|d[128]|d[132])==0	false	refused
+simple/place.lsrk	44	shift.diagnostic!=0	true	refused
+simple/place.lsrk	44	shift.diagnostic!=0	false	refused
+simple/place.lsrk	47	true	false	refused
+simple/place.lsrk	51	!=	==	refused
+simple/place.lsrk	55	leaf and a==0 and stretch and cross!=d[41] and d[58]!=0	false	refused
+simple/place.lsrk	55	and	or	refused
+simple/place.lsrk	60	==	!=	refused
+simple/place.lsrk	60	==	!=	refused
+simple/place.lsrk	62	and	or	refused
+simple/place.lsrk	63	!=	==	refused
+simple/place.lsrk	65	a==0	false	refused
+simple/place.lsrk	65	!=	==	refused
+simple/place.lsrk	67	!=	==	refused
+simple/place.lsrk	67	==	!=	refused
+simple/place.lsrk	67	and	or	refused
+simple/place.lsrk	67	or	and	refused
+simple/place.lsrk	67	fixed or d[21]!=FX_OPT_NONE or (a==0 and ratio and not leaf and definite)	true	refused
+simple/place.lsrk	68	==	!=	refused
+simple/place.lsrk	68	and	or	refused
+simple/place.lsrk	73	and	or	refused
+simple/place.lsrk	78	>	>=	refused
+simple/place.lsrk	78	or	and	refused
+simple/place.lsrk	78	a>1 or line[0]>d[107] or d[107]>=line[1]	false	refused
+simple/place.lsrk	82	(d[25]&1)!=0	false	refused
+simple/place.lsrk	82	!=	==	refused
+simple/place.lsrk	89	<	<=	refused
+simple/place.lsrk	93	(d[25]&8)!=0	false	refused
+simple/place.lsrk	93	!=	==	refused
+simple/publish.lsrk	6	and	or	refused
+simple/publish.lsrk	6	>=	>	refused
+simple/publish.lsrk	7	!=	==	refused
+simple/publish.lsrk	8	and	or	refused
+simple/publish.lsrk	9	and	or	refused
+simple/publish.lsrk	20	false	true	refused
+simple/publish.lsrk	34	and	or	refused
+simple/publish.lsrk	34	>=	>	refused
+simple/publish.lsrk	34	>=	>	refused
+simple/publish.lsrk	37	==	!=	refused
+simple/publish.lsrk	38	==	!=	refused
+simple/publish.lsrk	38	and	or	refused
+simple/publish.lsrk	38	==	!=	refused
+simple/publish.lsrk	38	d[58]==0 and (d[60]==0 or (d[64]==0 and aligned))	true	refused
+simple/publish.lsrk	44	==	!=	refused
+simple/publish.lsrk	44	d[58]+1==d[59] and (d[65]==0 or aligned)	false	refused
+simple/publish.lsrk	46	d[53]!=0	true	refused
+simple/publish.lsrk	46	!=	==	refused
+simple/publish.lsrk	46	d[53]!=0	false	refused
+simple/publish.lsrk	50	and	or	refused
+simple/publish.lsrk	50	!=	==	refused
+simple/publish.lsrk	58	<	<=	refused
+simple/publish.lsrk	64	d[55]!=0	false	refused
+simple/publish.lsrk	64	!=	==	refused
+simple/publish.lsrk	64	d[55]!=0	true	refused
+simple/publish.lsrk	66	d[56]!=0	false	refused
+simple/publish.lsrk	66	d[56]!=0	true	refused
+simple/publish.lsrk	68	!=	==	refused
+simple/publish.lsrk	70	count<=1431655764	true	refused
+simple/publish.lsrk	72	and	or	refused
+simple/publish.lsrk	72	(m[16]&m[15]&2)!=0 and m[14]==d[53]	false	refused
+simple/publish.lsrk	72	==	!=	refused
+simple/publish.lsrk	72	!=	==	refused
+simple/publish.lsrk	73	d[58]!=0	true	refused
+simple/publish.lsrk	73	d[58]!=0	false	refused
+simple/publish.lsrk	73	!=	==	refused
+simple/publish.lsrk	76	false	true	refused
+simple/publish.lsrk	85	!=	==	refused
+simple/publish.lsrk	85	==	!=	refused
+simple/publish.lsrk	85	and	or	refused

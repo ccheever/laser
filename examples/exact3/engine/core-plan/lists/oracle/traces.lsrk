@@ -1,0 +1,22 @@
+// Rust plans carry the input tables, ordered query replies and UTF-8 pool.
+// Validate the borrowed snapshot once before replaying its requests.
+fn cp_lists_trace(data:Slice[u8],edit d:Slice[u32],edit dst:Slice[u32]) -> u32:
+	facets fuel
+	let n=data.read_u32_le(0)
+	let end=data.len-data.read_u32_le(4)
+	for i in 0..<n: d[i]=data.read_u32_le(8+4*i)
+	let plan=d.take(n)
+	let text=data.tail(end)
+	if not cp_lists_valid(d:plan,s:text): return 100
+	var at=8+4*n
+	while at<end:
+		let op=data.read_u32_le(at)
+		let id=data.read_u32_le(at+4)
+		let count=data.read_u32_le(at+8)
+		let actual=cp_lists_run(d:plan,s:text,op:,id:,arg:0,edit dst:)
+		if actual!=count: return 1000+op
+		at+=12
+		for i in 0..<count:
+			if dst[i]!=data.read_u32_le(at): return op
+			at+=4
+	return 0

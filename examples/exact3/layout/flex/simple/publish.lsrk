@@ -1,0 +1,86 @@
+// A leaf is either retained from the previous frame or inserted
+// with a fresh observation. Never reuse a patched child.
+@export_abi
+fn fx_i_reuse(d: Slice[u32], edit q: Slice[u32]) -> void:
+	facets no_gc
+	requires d.len>=4 and q.len>=3
+	q[0]=as_u32(d[0]==0 and d[1]!=0)
+	q[1]=as_u32(q[0]!=0 and d[3]!=0)
+	q[2]=as_u32(q[1]==0 and d[2]!=0)
+
+fn fx_i_scroll(d: Slice[u32], edit q: Slice[u32]) -> void:
+	let parent=fx_scroll_style(d)
+	let child=LaLayoutSize(width: as_i32(d[48]), height: as_i32(d[49]))
+	let p=LaLayoutPoint(x: as_i32(d[46]), y: as_i32(d[47]))
+	let r=fx_s_rect(d.tail(42))
+	var c=fx_s_bounds(d.tail(30))
+	if la_box_style_is_scroll_container(parent):
+		let size=LaLayoutSize(width: as_i32(d[28]), height: as_i32(d[29]))
+		let port=la_box_style_scrollport(style: parent, size:)
+		let axes=LaAxes(x: false, y: false)
+		let _=la_scroll_content_include_in_flow(edit c:, r:, p:, port:, reverse: axes)
+		let _=la_scroll_content_include_flow(edit c:, p:, size: child, margin: fx_outer(d.tail(38)), padding: fx_outer(d.tail(24)), reverse: axes)
+	else:
+		let _=la_scroll_content_include(edit c:, r:, p:)
+	fx_s_put(edit q:, i: 0, x: c.left)
+	fx_s_put(edit q:, i: 2, x: c.top)
+	fx_s_put(edit q:, i: 4, x: c.right)
+	fx_s_put(edit q:, i: 6, x: c.bottom)
+	q[15]=c.visits
+
+@export_abi
+fn fx_i_include(d: Slice[u32], edit q: Slice[u32]) -> void:
+	facets no_gc, fuel
+	requires d.len>=68 and q.len>=16
+	fx_i_scroll(d:, edit q:)
+	for j in 0..<6: q[8+j]=d[60+j]
+	let aligned=d[55]==LA_ALIGN_ITEMS_BASELINE and (d[56]&(as_u32(5)<<d[57]))==0
+	if d[58]==0 and (d[60]==0 or (d[64]==0 and aligned)):
+		var first=d[49]
+		if d[51]!=0: first=d[52]
+		q[8]=1
+		q[9]=fx_p_add(x: d[50], y: first)
+		q[12]=as_u32(aligned)
+	if d[58]+1==d[59] and (d[65]==0 or aligned):
+		var last=d[49]
+		if d[53]!=0: last=d[54]
+		q[10]=1
+		q[11]=fx_p_add(x: d[50], y: last)
+		q[13]=as_u32(aligned)
+	q[14]=as_u32(d[66]!=0 and d[67]!=LA_HEIGHT_PROOF_UNPROVED)
+
+// Opening returns the allocation hint and observation request.
+// Closing commits bounds and the proof only after absolute children.
+@export_abi
+fn fx_i_publish(d: Slice[u32], edit q: Slice[u32]) -> void:
+	facets no_gc, fuel
+	requires d.len>=69 and q.len>=24
+	for j in 0..<24: q[j]=0
+	let m=d.tail(24)
+	q[0]=fx_p_add(x: d[52], y: m[6])
+	q[1]=fx_p_add(x: d[53], y: m[7])
+	let count=d[54]+m[26]
+	q[2]=count
+	if d[55]!=0:
+		q[3]=1
+		if d[56]!=0: q[3]=2
+		q[4]=1
+	q[5]=as_u32(m[26]!=0)
+	q[6]=0xffffffff
+	if count<=1431655764: q[6]=count*3+3
+	q[7]=LA_HEIGHT_PROOF_UNPROVED
+	if (m[16]&m[15]&2)!=0 and m[14]==d[53]: q[7]=LA_HEIGHT_PROOF_DEFINITE
+	else if d[58]!=0: q[7]=LA_HEIGHT_PROOF_MEASURED
+	let size=LaLayoutSize(width: as_i32(q[0]), height: as_i32(q[1]))
+	let c=fx_s_bounds(d.tail(61))
+	let scroll=la_scroll_content_finish(c:, style: fx_scroll_style(d), size:, reverse: LaAxes(x: false, y: false))
+	var over=la_scroll_content_border_overflow(c:, size:)
+	if scroll.present:
+		q[8]=1
+		fx_s_rect_output(edit q:, i: 9, r: scroll.value.port)
+		fx_s_rect_output(edit q:, i: 13, r: scroll.value.overflow)
+		over=la_scroll_geometry_border_overflow(scroll: scroll.value, size:)
+	fx_s_rect_output(edit q:, i: 17, r: over)
+	q[21]=d[57]
+	q[22]=as_u32(d[55]!=0 and d[59]!=0 and d[58]!=0 and count==d[60])
+	q[23]=d[54]

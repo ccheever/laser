@@ -1,0 +1,46 @@
+fn web_styles_option_case(args: Slice[u8], m: u32, code: Slice[u8], expected: i64) -> bool:
+	facets fuel
+	var fields: FixedArray[u32, 32]=fixed_new()
+	for i in 0..<args.len:
+		fields[i]=as_u32(args[i])
+	let a=fields.as_slice().take(args.len)
+	let got=web_styles_payload(id: 0, slot: a.take(6), mutations: a.tail(6).take(m), restored: a.tail(6+m).take(2), ends: a.tail(8+m), code:)
+	return got==expected
+
+fn web_styles_option_reason(reason: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 160]=fixed_new()
+	if web_styles_option_error(edit dst: dst.as_mut_slice())!=as_i64(reason.len): return false
+	return dst.as_slice().eq_at(0,reason)
+
+pub fn test_web_styles_option_ranges() -> bool:
+	facets fuel
+	var row: FixedArray[u32, 6]=fixed_new()
+	row[0]=1
+	row[1]=4
+	row[2]=2
+	var end: FixedArray[u32, 1]=fixed_new()
+	let s=row.as_slice()
+	let empty=s.take(0)
+	if web_styles_payload(id: 1, slot: s, mutations: empty, restored: empty, ends: empty, code: b"")!= -1: return false
+	if web_styles_payload(id: 0, slot: s, mutations: empty, restored: empty, ends: empty, code: b"\x03")!= -1: return false
+	end[0]=2
+	return web_styles_payload(id: 0, slot: s, mutations: empty, restored: empty, ends: end.as_slice(), code: b"\x03")== -1
+
+pub fn test_web_styles_proof_edges() -> bool:
+	facets fuel
+	var p: i64= -1
+	let s=b"\x02\x00\x00\x00\x00\x05\x28"
+	if web_styles_prove(code: s, init: true, slot: 0, budget: 1, edit payload: p): return false
+	if web_styles_prove(code: b"\x03\x28\x28", init: true, slot: 0, budget: 0, edit payload: p): return false
+	var slot: FixedArray[u32,6]=fixed_new()
+	slot[0]=4
+	slot[1]=4
+	slot[2]=2
+	var ids: FixedArray[u32,3]=fixed_new()
+	ids[0]=0
+	ids[1]=1
+	ids[2]=3
+	var ends: FixedArray[u32,1]=fixed_new()
+	ends[0]=s.len
+	return web_styles_payload(id: 3, slot: slot.as_slice(), mutations: ids.as_slice().take(0), restored: ids.as_slice(), ends: ends.as_slice(), code: s)== -2

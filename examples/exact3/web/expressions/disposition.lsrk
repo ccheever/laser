@@ -1,0 +1,382 @@
+// Wire order from the pinned plan roster. Each row carries its tag and exact payload.
+// 0 Number
+const WEB_EXPRESSIONS_ROW_0: Slice[u8]=b"a literal"
+// 1 Bool
+const WEB_EXPRESSIONS_ROW_1: Slice[u8]=b"a literal"
+// 2 Str
+const WEB_EXPRESSIONS_ROW_2: Slice[u8]=b"a literal"
+// 3 None
+const WEB_EXPRESSIONS_ROW_3: Slice[u8]=b"null"
+// 4 Unit
+const WEB_EXPRESSIONS_ROW_4: Slice[u8]=b"undefined"
+// 5 Some
+const WEB_EXPRESSIONS_ROW_5: Slice[u8]=b"its value; an option inside an option is refused"
+// 6 LoadSlot
+const WEB_EXPRESSIONS_ROW_6: Slice[u8]=b"the page's state variable"
+// 7 LoadDerive
+const WEB_EXPRESSIONS_ROW_7: Slice[u8]=b"a kept derive slot, pulled from its declared inputs"
+// 8 LoadResource
+const WEB_EXPRESSIONS_ROW_8: Slice[u8]=b"resources[i].value"
+// 9 LoadParam
+const WEB_EXPRESSIONS_ROW_9: Slice[u8]=b"an action's parameter or effect, lowered into the page's turn; compared by the press, feed and saves fixtures"
+// 10 LoadItem
+const WEB_EXPRESSIONS_ROW_10: Slice[u8]=b"the name its enclosing row or arm binds, by depth"
+// 11 LoadBound
+const WEB_EXPRESSIONS_ROW_11: Slice[u8]=b"the name its enclosing row or arm binds, by depth"
+// 12 Field
+const WEB_EXPRESSIONS_ROW_12: Slice[u8]=b"{0}[i]"
+// 13 Record
+const WEB_EXPRESSIONS_ROW_13: Slice[u8]=b"[{0},{1}]"
+// 14 List
+const WEB_EXPRESSIONS_ROW_14: Slice[u8]=b"[{0},{1}]"
+// 15 Add
+const WEB_EXPRESSIONS_ROW_15: Slice[u8]=b"({0}+{1})"
+// 16 Sub
+const WEB_EXPRESSIONS_ROW_16: Slice[u8]=b"({0}-{1})"
+// 17 Mul
+const WEB_EXPRESSIONS_ROW_17: Slice[u8]=b"({0}*{1})"
+// 18 Div
+const WEB_EXPRESSIONS_ROW_18: Slice[u8]=b"({0}/{1})"
+// 19 Rem
+const WEB_EXPRESSIONS_ROW_19: Slice[u8]=b"({0}%{1})"
+// 20 Neg
+const WEB_EXPRESSIONS_ROW_20: Slice[u8]=b"(-{0})"
+// 21 Eq
+const WEB_EXPRESSIONS_ROW_21: Slice[u8]=b"({0}==={1}) beside a scalar, else equal({0},{1})"
+// 22 Ne
+const WEB_EXPRESSIONS_ROW_22: Slice[u8]=b"({0}==={1}) beside a scalar, else equal({0},{1})"
+// 23 Lt
+const WEB_EXPRESSIONS_ROW_23: Slice[u8]=b"({0}<{1})"
+// 24 Le
+const WEB_EXPRESSIONS_ROW_24: Slice[u8]=b"({0}<={1})"
+// 25 Gt
+const WEB_EXPRESSIONS_ROW_25: Slice[u8]=b"({0}>{1})"
+// 26 Ge
+const WEB_EXPRESSIONS_ROW_26: Slice[u8]=b"({0}>={1})"
+// 27 Not
+const WEB_EXPRESSIONS_ROW_27: Slice[u8]=b"(!{0})"
+// 28 Concat
+const WEB_EXPRESSIONS_ROW_28: Slice[u8]=b"({0}+{1})"
+// 29 Jump
+const WEB_EXPRESSIONS_ROW_29: Slice[u8]=b"a conditional expression or statements, with equal arm stack shapes"
+// 30 JumpIfFalse
+const WEB_EXPRESSIONS_ROW_30: Slice[u8]=b"a conditional expression or statements, with equal arm stack shapes"
+// 31 JumpIfNone
+const WEB_EXPRESSIONS_ROW_31: Slice[u8]=b"a conditional expression or statements, with equal arm stack shapes"
+// 32 Unwrap
+const WEB_EXPRESSIONS_ROW_32: Slice[u8]=b"the stack discipline it states"
+// 33 Call
+const WEB_EXPRESSIONS_ROW_33: Slice[u8]=b"by the function's own disposition"
+// 34 StoreSlot
+const WEB_EXPRESSIONS_ROW_34: Slice[u8]=b"an action's parameter or effect, lowered into the page's turn; compared by the press, feed and saves fixtures"
+// 35 Command
+const WEB_EXPRESSIONS_ROW_35: Slice[u8]=b"the declared browser command table, released after commit"
+// 36 Pop
+const WEB_EXPRESSIONS_ROW_36: Slice[u8]=b"the stack discipline it states"
+// 37 BindLocal
+const WEB_EXPRESSIONS_ROW_37: Slice[u8]=b"the stack discipline it states"
+// 38 LoadLocal
+const WEB_EXPRESSIONS_ROW_38: Slice[u8]=b"the local, by its index from the first"
+// 39 DropLocal
+const WEB_EXPRESSIONS_ROW_39: Slice[u8]=b"the stack discipline it states"
+// 40 Return
+const WEB_EXPRESSIONS_ROW_40: Slice[u8]=b"the stack discipline it states"
+// 41 Send
+const WEB_EXPRESSIONS_ROW_41: Slice[u8]=b"an action's parameter or effect, lowered into the page's turn; compared by the press, feed and saves fixtures"
+// 42 Refresh
+const WEB_EXPRESSIONS_ROW_42: Slice[u8]=b"an action's parameter or effect, lowered into the page's turn; compared by the press, feed and saves fixtures"
+// 43 PendingResource
+const WEB_EXPRESSIONS_ROW_43: Slice[u8]=b"resources[i].pending"
+// 44 PendingMutation
+const WEB_EXPRESSIONS_ROW_44: Slice[u8]=b"an action's parameter or effect, lowered into the page's turn; compared by the press, feed and saves fixtures"
+// 45 FailedResource
+const WEB_EXPRESSIONS_ROW_45: Slice[u8]=b"resources[i].failed"
+// 46 NativeProps
+const WEB_EXPRESSIONS_ROW_46: Slice[u8]=b"a native host's command or attributes, with no web carrier"
+// 47 LoadIndex
+const WEB_EXPRESSIONS_ROW_47: Slice[u8]=b"the name its enclosing row or arm binds, by depth"
+// 48 Map
+const WEB_EXPRESSIONS_ROW_48: Slice[u8]=b"{0}.map((x,i)=>body)"
+// 49 Filter
+const WEB_EXPRESSIONS_ROW_49: Slice[u8]=b"{0}.filter((x,i)=>body)"
+// 50 FailureResource
+const WEB_EXPRESSIONS_ROW_50: Slice[u8]=b"resources[i].failure"
+// 51 FailedMutation
+const WEB_EXPRESSIONS_ROW_51: Slice[u8]=b"an action's parameter or effect, lowered into the page's turn; compared by the press, feed and saves fixtures"
+// 52 FailureMutation
+const WEB_EXPRESSIONS_ROW_52: Slice[u8]=b"an action's parameter or effect, lowered into the page's turn; compared by the press, feed and saves fixtures"
+// 53 CurrentResource
+const WEB_EXPRESSIONS_ROW_53: Slice[u8]=b"the paginated source schedule and its host differential"
+// 54 MoreResource
+const WEB_EXPRESSIONS_ROW_54: Slice[u8]=b"the paginated source schedule and its host differential"
+// 55 RetryResource
+const WEB_EXPRESSIONS_ROW_55: Slice[u8]=b"the paginated source schedule and its host differential"
+// 56 HasMoreResource
+const WEB_EXPRESSIONS_ROW_56: Slice[u8]=b"the paginated source schedule and its host differential"
+// 57 CappedResource
+const WEB_EXPRESSIONS_ROW_57: Slice[u8]=b"the paginated source schedule and its host differential"
+// 58 PendingMoreResource
+const WEB_EXPRESSIONS_ROW_58: Slice[u8]=b"the paginated source schedule and its host differential"
+// 59 FailedMoreResource
+const WEB_EXPRESSIONS_ROW_59: Slice[u8]=b"the paginated source schedule and its host differential"
+// 60 FailureMoreResource
+const WEB_EXPRESSIONS_ROW_60: Slice[u8]=b"the paginated source schedule and its host differential"
+// 61 PerformanceNow
+const WEB_EXPRESSIONS_ROW_61: Slice[u8]=b"the elapsed time sampled once for an admitted timer action"
+// 62 FormatTime
+const WEB_EXPRESSIONS_ROW_62: Slice[u8]=b"$time({0},{1},{2})"
+// 63 Length
+const WEB_EXPRESSIONS_ROW_63: Slice[u8]=b"{0}.length"
+// 64 IsEmpty
+const WEB_EXPRESSIONS_ROW_64: Slice[u8]=b"({0}.length===0)"
+// 65 ToString
+const WEB_EXPRESSIONS_ROW_65: Slice[u8]=b"String({0})"
+// 66 Floor
+const WEB_EXPRESSIONS_ROW_66: Slice[u8]=b"Math.floor({0})"
+// 67 Max
+const WEB_EXPRESSIONS_ROW_67: Slice[u8]=b"Math.max({0},{1})"
+// 68 Min
+const WEB_EXPRESSIONS_ROW_68: Slice[u8]=b"Math.min({0},{1})"
+// 69 Open
+const WEB_EXPRESSIONS_ROW_69: Slice[u8]=b"a route function, lowered by routes::call where the page carries a router; compared by the routes check"
+// 70 Push
+const WEB_EXPRESSIONS_ROW_70: Slice[u8]=b"a route function, lowered by routes::call where the page carries a router; compared by the routes check"
+// 71 Replace
+const WEB_EXPRESSIONS_ROW_71: Slice[u8]=b"a route function, lowered by routes::call where the page carries a router; compared by the routes check"
+// 72 Back
+const WEB_EXPRESSIONS_ROW_72: Slice[u8]=b"a route function, lowered by routes::call where the page carries a router; compared by the routes check"
+// 73 Select
+const WEB_EXPRESSIONS_ROW_73: Slice[u8]=b"a route function, lowered by routes::call where the page carries a router; compared by the routes check"
+// 74 Go
+const WEB_EXPRESSIONS_ROW_74: Slice[u8]=b"a route function, lowered by routes::call where the page carries a router; compared by the routes check"
+// 75 Reset
+const WEB_EXPRESSIONS_ROW_75: Slice[u8]=b"a route function, lowered by routes::call where the page carries a router; compared by the routes check"
+// 76 Stack
+const WEB_EXPRESSIONS_ROW_76: Slice[u8]=b"a route function, lowered by routes::call where the page carries a router; compared by the routes check"
+// 77 Top
+const WEB_EXPRESSIONS_ROW_77: Slice[u8]=b"a route function, lowered by routes::call where the page carries a router; compared by the routes check"
+// 78 Depth
+const WEB_EXPRESSIONS_ROW_78: Slice[u8]=b"a router move the route shell does not lower yet"
+// 79 Params
+const WEB_EXPRESSIONS_ROW_79: Slice[u8]=b"a router move the route shell does not lower yet"
+// 80 SearchParam
+const WEB_EXPRESSIONS_ROW_80: Slice[u8]=b"a route function, lowered by routes::call where the page carries a router; compared by the routes check"
+// 81 EncodeURIComponent
+const WEB_EXPRESSIONS_ROW_81: Slice[u8]=b"encodeURIComponent({0})"
+// 82 EncodeRouteSegment
+const WEB_EXPRESSIONS_ROW_82: Slice[u8]=b"a route function, lowered by routes::call where the page carries a router; compared by the routes check"
+// 83 Includes
+const WEB_EXPRESSIONS_ROW_83: Slice[u8]=b"{0}.includes({1})"
+// 84 Trim
+const WEB_EXPRESSIONS_ROW_84: Slice[u8]=b"{0}.trim()"
+// 85 First
+const WEB_EXPRESSIONS_ROW_85: Slice[u8]=b"({0}[0]??null)"
+// 86 T
+const WEB_EXPRESSIONS_ROW_86: Slice[u8]=b"the plan's localized strings are not carried to the page"
+// 87 Map
+const WEB_EXPRESSIONS_ROW_87: Slice[u8]=b"never a call: the compiler writes the Map and Filter operations"
+// 88 Filter
+const WEB_EXPRESSIONS_ROW_88: Slice[u8]=b"never a call: the compiler writes the Map and Filter operations"
+// 89 Join
+const WEB_EXPRESSIONS_ROW_89: Slice[u8]=b"{0}.join({1})"
+// 90 FormatDate
+const WEB_EXPRESSIONS_ROW_90: Slice[u8]=b"the runner's format tables; the page's Intl output is not yet compared with them"
+// 91 FormatNumber
+const WEB_EXPRESSIONS_ROW_91: Slice[u8]=b"the runner's format tables; the page's Intl output is not yet compared with them"
+// 92 Frame
+const WEB_EXPRESSIONS_ROW_92: Slice[u8]=b"an action's layout read; the page carries no layout reader"
+// 93 Measure
+const WEB_EXPRESSIONS_ROW_93: Slice[u8]=b"an action's layout read; the page carries no layout reader"
+// 94 At
+const WEB_EXPRESSIONS_ROW_94: Slice[u8]=b"({0}.at({1})??null)"
+// 95 StartsWith
+const WEB_EXPRESSIONS_ROW_95: Slice[u8]=b"{0}.startsWith({1})"
+// 96 EndsWith
+const WEB_EXPRESSIONS_ROW_96: Slice[u8]=b"{0}.endsWith({1})"
+// 97 Slice
+const WEB_EXPRESSIONS_ROW_97: Slice[u8]=b"$slice({0},{1},{2})"
+// 98 ReplaceAll
+const WEB_EXPRESSIONS_ROW_98: Slice[u8]=b"{0}.replaceAll({1},{2}).toWellFormed()"
+// 99 ToLowerCase
+const WEB_EXPRESSIONS_ROW_99: Slice[u8]=b"{0}.toLowerCase()"
+// 100 Concat
+const WEB_EXPRESSIONS_ROW_100: Slice[u8]=b"{0}.concat({1})"
+// 101 IndexOf
+const WEB_EXPRESSIONS_ROW_101: Slice[u8]=b"{0}.indexOf({1})"
+// 102 Split
+const WEB_EXPRESSIONS_ROW_102: Slice[u8]=b"{0}.split({1}).map(p=>p.toWellFormed())"
+// 103 ElementFromPoint
+const WEB_EXPRESSIONS_ROW_103: Slice[u8]=b"an action's layout read; the page carries no layout reader"
+// 104 ElementsFromPoint
+const WEB_EXPRESSIONS_ROW_104: Slice[u8]=b"an action's layout read; the page carries no layout reader"
+// 105 QuerySelectorAll
+const WEB_EXPRESSIONS_ROW_105: Slice[u8]=b"an action's layout read; the page carries no layout reader"
+// 106 ParseNumber
+const WEB_EXPRESSIONS_ROW_106: Slice[u8]=b"$num({0})"
+// 107 Ceil
+const WEB_EXPRESSIONS_ROW_107: Slice[u8]=b"Math.ceil({0})"
+// 108 Round
+const WEB_EXPRESSIONS_ROW_108: Slice[u8]=b"Math.round({0})"
+// 109 CalendarDiff
+const WEB_EXPRESSIONS_ROW_109: Slice[u8]=b"the runner's format tables; the page's Intl output is not yet compared with them"
+// 110 ToFixed
+const WEB_EXPRESSIONS_ROW_110: Slice[u8]=b"$fixed({0},{1})"
+// 111 FormatDecimal
+const WEB_EXPRESSIONS_ROW_111: Slice[u8]=b"the runner's format tables; the page's Intl output is not yet compared with them"
+// 112 FormatDay
+const WEB_EXPRESSIONS_ROW_112: Slice[u8]=b"the runner's format tables; the page's Intl output is not yet compared with them"
+// 113 Sin
+const WEB_EXPRESSIONS_ROW_113: Slice[u8]=b"Math.sin and Math.cos may differ in the last bits, and Chrome's do from the runner's (sin(2.5)); the page would need the runner's routine"
+// 114 Cos
+const WEB_EXPRESSIONS_ROW_114: Slice[u8]=b"Math.sin and Math.cos may differ in the last bits, and Chrome's do from the runner's (sin(2.5)); the page would need the runner's routine"
+// 115 Sum
+const WEB_EXPRESSIONS_ROW_115: Slice[u8]=b"{0}.reduce((s,x)=>s+x,0)"
+// 116 SortBy
+const WEB_EXPRESSIONS_ROW_116: Slice[u8]=b"$sort({0},{1},{2})"
+// 117 ToUpperCase
+const WEB_EXPRESSIONS_ROW_117: Slice[u8]=b"{0}.toUpperCase()"
+// 118 Range
+const WEB_EXPRESSIONS_ROW_118: Slice[u8]=b"$range({0})"
+// 119 Flat
+const WEB_EXPRESSIONS_ROW_119: Slice[u8]=b"{0}.flat()"
+// 120 RangeFrame
+const WEB_EXPRESSIONS_ROW_120: Slice[u8]=b"an action's layout read; the page carries no layout reader"
+// 121 SharedFiles
+const WEB_EXPRESSIONS_ROW_121: Slice[u8]=b"a received share's files, which the web host does not receive"
+// 122 Fragment
+const WEB_EXPRESSIONS_ROW_122: Slice[u8]=b"a route function, lowered by routes::call where the page carries a router; compared by the routes check"
+// 123 EscapeHtml
+const WEB_EXPRESSIONS_ROW_123: Slice[u8]=b"$escapeHtml({0})"
+const WEB_EXPRESSIONS_TAGS: Slice[u8]=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x01\x00\x00\x00\x00\x00\x01\x01\x00\x01\x00\x02\x00\x00\x00\x00\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x00\x00\x00\x00\x00\x00\x00\x01\x01\x01\x01\x01\x01\x01\x01\x01\x02\x02\x01\x00\x01\x00\x00\x00\x02\x02\x02\x00\x02\x02\x02\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x02\x02\x00\x00\x00\x02\x00\x02\x02\x02\x02\x00\x00\x00\x00\x00\x02\x02\x01\x00"
+
+@export_abi
+pub fn web_expr_disposition(row: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if row>=WEB_EXPRESSIONS_TAGS.len: return -3
+	if dst.len==0: return -1
+	dst[0]=WEB_EXPRESSIONS_TAGS[row]
+	if row==0: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_0)
+	if row==1: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_1)
+	if row==2: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_2)
+	if row==3: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_3)
+	if row==4: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_4)
+	if row==5: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_5)
+	if row==6: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_6)
+	if row==7: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_7)
+	if row==8: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_8)
+	if row==9: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_9)
+	if row==10: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_10)
+	if row==11: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_11)
+	if row==12: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_12)
+	if row==13: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_13)
+	if row==14: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_14)
+	if row==15: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_15)
+	if row==16: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_16)
+	if row==17: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_17)
+	if row==18: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_18)
+	if row==19: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_19)
+	if row==20: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_20)
+	if row==21: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_21)
+	if row==22: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_22)
+	if row==23: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_23)
+	if row==24: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_24)
+	if row==25: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_25)
+	if row==26: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_26)
+	if row==27: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_27)
+	if row==28: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_28)
+	if row==29: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_29)
+	if row==30: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_30)
+	if row==31: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_31)
+	if row==32: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_32)
+	if row==33: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_33)
+	if row==34: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_34)
+	if row==35: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_35)
+	if row==36: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_36)
+	if row==37: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_37)
+	if row==38: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_38)
+	if row==39: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_39)
+	if row==40: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_40)
+	if row==41: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_41)
+	if row==42: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_42)
+	if row==43: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_43)
+	if row==44: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_44)
+	if row==45: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_45)
+	if row==46: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_46)
+	if row==47: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_47)
+	if row==48: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_48)
+	if row==49: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_49)
+	if row==50: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_50)
+	if row==51: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_51)
+	if row==52: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_52)
+	if row==53: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_53)
+	if row==54: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_54)
+	if row==55: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_55)
+	if row==56: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_56)
+	if row==57: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_57)
+	if row==58: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_58)
+	if row==59: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_59)
+	if row==60: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_60)
+	if row==61: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_61)
+	if row==62: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_62)
+	if row==63: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_63)
+	if row==64: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_64)
+	if row==65: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_65)
+	if row==66: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_66)
+	if row==67: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_67)
+	if row==68: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_68)
+	if row==69: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_69)
+	if row==70: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_70)
+	if row==71: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_71)
+	if row==72: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_72)
+	if row==73: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_73)
+	if row==74: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_74)
+	if row==75: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_75)
+	if row==76: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_76)
+	if row==77: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_77)
+	if row==78: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_78)
+	if row==79: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_79)
+	if row==80: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_80)
+	if row==81: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_81)
+	if row==82: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_82)
+	if row==83: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_83)
+	if row==84: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_84)
+	if row==85: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_85)
+	if row==86: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_86)
+	if row==87: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_87)
+	if row==88: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_88)
+	if row==89: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_89)
+	if row==90: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_90)
+	if row==91: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_91)
+	if row==92: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_92)
+	if row==93: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_93)
+	if row==94: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_94)
+	if row==95: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_95)
+	if row==96: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_96)
+	if row==97: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_97)
+	if row==98: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_98)
+	if row==99: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_99)
+	if row==100: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_100)
+	if row==101: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_101)
+	if row==102: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_102)
+	if row==103: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_103)
+	if row==104: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_104)
+	if row==105: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_105)
+	if row==106: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_106)
+	if row==107: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_107)
+	if row==108: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_108)
+	if row==109: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_109)
+	if row==110: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_110)
+	if row==111: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_111)
+	if row==112: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_112)
+	if row==113: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_113)
+	if row==114: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_114)
+	if row==115: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_115)
+	if row==116: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_116)
+	if row==117: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_117)
+	if row==118: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_118)
+	if row==119: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_119)
+	if row==120: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_120)
+	if row==121: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_121)
+	if row==122: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_122)
+	if row==123: return web_expressions_put(edit dst:, pos: 1, text: WEB_EXPRESSIONS_ROW_123)
+	return -3

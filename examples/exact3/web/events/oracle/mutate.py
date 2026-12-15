@@ -1,0 +1,33 @@
+"""Use the same committed replay in an isolated mutation directory."""
+import os, subprocess, shutil
+from pathlib import Path as P
+
+root = P.cwd()
+source = P(os.environ['EVENT_ROOT'])
+for p in [source.parent/'types.lsrk',*(source/'vendor/base').glob('*.lsrk')]:
+    shutil.copyfile(p,root/p.name)
+lines='\n'.join(p.read_text() for p in sorted(root.glob('*.lsrk')) if (source/p.name).is_file()).splitlines()
+body='\n'.join(sorted(lines,key=lambda line:not line.startswith('from "')))
+# Only rebuild the reachable definitions. Keep the same bodies and assertions.
+import re
+tests=P(os.environ['EVENT_TESTS']).read_text()
+pieces=[body,tests]+[p.read_text() for p in (source/'vendor/base').glob('*.lsrk')]+[(root/'types.lsrk').read_text()]
+pieces.append(re.sub(r"(?m)^(?:  )+",lambda m:"\t"*(len(m[0])//2),(source/"vendor/web_events_location.lsrk").read_text()))
+defs={}
+for part in pieces:
+    for m in re.finditer(r'(?m)^(?:pub )?(?:fn|record|const) (\w+)\b[^\n]*(?:\n(?:\t|  )[^\n]*)*',part):
+        defs[m[1]]=m[0]
+changed=set(re.findall(r'(?m)^(?:pub )?(?:fn|record|const) (\w+)',(root/os.environ['EVENT_FILE']).read_text()))
+def symbols(code):
+    return set(re.findall(r'\b\w+\b',code)) & defs.keys()
+used={n for n,src in defs.items() if n.startswith('test_web_') and (symbols(src)&changed or 'web_events_expect_lower' in src and 'web_events_lower' in changed)}
+if not used: raise RuntimeError('no tests exercise '+str(changed))
+pending=list(used)
+while pending:
+    for name in symbols(defs[pending.pop()])-used:
+        used.add(name)
+        pending.append(name)
+(root/'mutant.lsrk').write_text('\n'.join(src for n,src in defs.items() if n in used))
+subprocess.run([os.environ['LASER'],'build','mutant.lsrk','--lean','--release',
+                '--target=wasm32','-o','mutant.wasm'],check=True)
+subprocess.run(['node',source/'oracle/wasm.mjs','mutant.wasm'],check=True,timeout=15)

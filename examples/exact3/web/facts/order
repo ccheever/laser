@@ -11,3 +11,7 @@ vendor/plan/values/shared.lsrk
 vendor/plan/values/text.lsrk
 vendor/plan/values/value.lsrk
 baked_arms.lsrk
+plan.lsrk
+vendor/base/006/pull.lsrk
+vendor/base/006/json.lsrk
+list_maximum.lsrk

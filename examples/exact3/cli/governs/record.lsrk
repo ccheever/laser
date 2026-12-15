@@ -327,14 +327,46 @@ fn gv_document(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], rec: u32,
 	if old!=0: let wrote305=gv_problem(edit p:, edit t:, edit b:, src:, line: 1, msg: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"LLP "), z: num), z: gv_str(edit p:, edit b:, v: b" is also ")), z: gv_val(t:, b:, n: old, key: b"file")), z: gv_str(edit p:, edit b:, v: b"; a number names one document")))
 	return true
 
-fn gv_converse(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], docs: u32, doc: u32, rev: bool) -> bool:
+fn gv_line_of(b: Slice[u8], text: u64, needle: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	let src=as_u32(t[doc+7])
+	var pos=as_u32(text)
+	let hi=gv_end(a: text)
+	var line: u32=1
+	while pos<hi:
+		let stop=gv_find(b:, a: gv_view(lo: pos, hi:), x: b"\n")
+		var cut=stop
+		if stop<hi and cut>pos and b[cut-1]==13: cut-=1
+		if gv_starts(b:, a: gv_view(lo: pos, hi: cut), x: needle): return line
+		pos=stop
+		if pos<hi: pos+=1
+		line+=1
+	return 1
+
+fn gv_converse(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], docs: u32, doc: u32, rev: bool, files: u32) -> bool:
+	facets no_gc, fuel
+	var src=as_u32(t[doc+7])
 	var list=gv_get(t:, b:, n: doc, key: b"supersedes")
 	var line=as_u32(t[src+10])
 	if rev:
 		list=gv_get(t:, b:, n: doc, key: b"superseded_by")
 		line=as_u32(t[src+11])
+	if files!=0 and gv_first(t:, n: list)!=0:
+		var f=gv_first(t:, n: files)
+		while f!=0:
+			let k=gv_first(t:, n: f)
+			if gv_same(b:, a: t[k+2], z: t[src+7]):
+				let first_text=t[gv_next(t:, n: k)+2]
+				if first_text!=t[src+8]:
+					let alt=gv_node(edit p:, edit t:, parent: 0, kind: 3, val: 0)
+					if alt==0: return false
+					t[alt+7]=t[src+7]
+					t[alt+8]=first_text
+					t[alt+9]=t[src+9]
+					src=alt
+					if rev: line=gv_line_of(b:, text: first_text, needle: b"**Superseded by:**")
+					else: line=gv_line_of(b:, text: first_text, needle: b"**Supersedes:**")
+				break
+			f=gv_next(t:, n: f)
 	var i=gv_first(t:, n: list)
 	while i!=0:
 		let num=t[i+2]
@@ -361,13 +393,13 @@ fn gv_record(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8]) -> u32:
 	let wrote337=gv_field(edit p:, edit t:, edit b:, n: rec, key: b"problems", kind: 3, val: 0)
 	return rec
 
-fn gv_finish_record(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], rec: u32) -> u32:
+fn gv_finish_record(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], rec: u32, files: u32) -> u32:
 	facets no_gc, fuel
 	let docs=gv_get(t:, b:, n: rec, key: b"documents")
 	var doc=gv_first(t:, n: docs)
 	while doc!=0:
-		let wrote344=gv_converse(edit p:, edit t:, edit b:, docs:, doc:, rev: false)
-		let wrote345=gv_converse(edit p:, edit t:, edit b:, docs:, doc:, rev: true)
+		let wrote344=gv_converse(edit p:, edit t:, edit b:, docs:, doc:, rev: false, files:)
+		let wrote345=gv_converse(edit p:, edit t:, edit b:, docs:, doc:, rev: true, files:)
 		doc=gv_next(t:, n: doc)
 	return rec
 
@@ -382,7 +414,7 @@ fn gv_read_record(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32
 				let k=gv_first(t:, n: j)
 				let wrote357=gv_document(edit p:, edit t:, edit b:, rec:, file: t[k+2], text: t[gv_next(t:, n: k)+2])
 				j=gv_next(t:, n: j)
-			return gv_done(edit t:, f:, result: gv_finish_record(edit p:, edit t:, edit b:, rec:))
+			return gv_done(edit t:, f:, result: gv_finish_record(edit p:, edit t:, edit b:, rec:, files: gv_arg(t:, f:)))
 		return gv_ask(edit t:, f:, stage: 1, op: 2, path: gv_str(edit p:, edit b:, v: b"llp"))
 	if rc!=0:
 		let err=gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_str(edit p:, edit b:, v: s))
@@ -404,7 +436,7 @@ fn gv_read_record(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32
 			t[f+10]=path
 			return gv_ask(edit t:, f:, stage: 2, op: 1, path:)
 		i=gv_next(t:, n: i)
-	return gv_done(edit t:, f:, result: gv_finish_record(edit p:, edit t:, edit b:, rec:))
+	return gv_done(edit t:, f:, result: gv_finish_record(edit p:, edit t:, edit b:, rec:, files: 0))
 
 @export_abi
 pub fn gv_matches(a: Slice[u8], path: Slice[u8], op: u32) -> bool:

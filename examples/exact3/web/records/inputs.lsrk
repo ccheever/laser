@@ -1,0 +1,175 @@
+// Inputs, assets and previously decoded inputs arrive as three sorted
+// maps. Each entry is [u32 name length][name][u8 tag][u32 length][data].
+// Tags are 0 raw, 1 text, 2 SHA-256 string. Assets never shadow sources.
+record WebRecordsInput:
+	key: WebSpan
+	value: WebSpan
+	kind: u32
+
+fn web_records_field_span(src: Slice[u8], edit r: HostReader) -> WebSpan:
+	let n=host_count(src:, edit r:)
+	if r.bad or n>src.len-r.pos:
+		r.bad=true
+		return WebSpan(start: 0,count: 0)
+	let start=r.pos
+	r.pos+=n
+	return WebSpan(start:,count: n)
+
+fn web_records_map(src: Slice[u8], mode: u32, edit rows: Arena[WebRecordsInput]) -> bool:
+	facets no_gc, fuel
+	var r=HostReader(pos: 0,bad: false)
+	while r.pos<src.len:
+		let key=web_records_field_span(src:,edit r:)
+		let kind=host_byte(src:,edit r:)
+		let value=web_records_field_span(src:,edit r:)
+		if r.bad or kind>2: return false
+		if mode==0 and kind!=0: return false
+		if mode==1 and kind==0: return false
+		if mode==2 and kind!=2: return false
+		let name=src.tail(key.start).take(key.count)
+		if not dg_utf(name): return false
+		if kind!=0 and not dg_utf(src.tail(value.start).take(value.count)): return false
+		if rows.len!=0:
+			let before=rows.at(rows.len-1)
+			let k=before.key
+			if base_compare(a: src.tail(k.start).take(k.count),b: name)>=0: return false
+		if not rows.push(WebRecordsInput(key:,value:,kind:)): return false
+	return true
+
+fn web_records_save(edit pool: Arena[u8], data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<data.len:
+		if not pool.push(data[i]): return false
+	return true
+
+fn web_records_add(src: Slice[u8], row: WebRecordsInput, edit pool: Arena[u8], edit rows: Arena[WebRecordsInput]) -> bool:
+	facets no_gc, fuel
+	let k=row.key
+	let v=row.value
+	let data=src.tail(v.start).take(v.count)
+	let key=WebSpan(start: pool.len,count: k.count)
+	if not web_records_save(edit pool:,data: src.tail(k.start).take(k.count)): return false
+	let start=pool.len
+	var kind=row.kind
+	if kind==0 and not dg_utf(data):
+		kind=2
+		let sum=sha256_digest(msg: data)
+		for i in 0..<32:
+			let x=as_u32(sum[i])
+			if not pool.push(base_hex_digit(n: x>>4,upper: false)): return false
+			if not pool.push(base_hex_digit(n: x&15,upper: false)): return false
+	else:
+		if kind==0: kind=1
+		if not web_records_save(edit pool:,data:): return false
+	let value=WebSpan(start:,count: pool.len-start)
+	return rows.push(WebRecordsInput(key:,value:,kind:))
+
+fn web_records_order(a: Slice[u8], x: WebRecordsInput, b: Slice[u8], y: WebRecordsInput) -> i32:
+	facets no_gc, fuel
+	let l=x.key
+	let r=y.key
+	return base_compare(a: a.tail(l.start).take(l.count),b: b.tail(r.start).take(r.count))
+
+fn web_records_merge(raw, assets: Slice[u8], edit pool: Arena[u8], edit rows: Arena[WebRecordsInput]) -> i64:
+	facets no_gc, fuel
+	var files: Arena[WebRecordsInput]=arena_new(0)
+	var media: Arena[WebRecordsInput]=arena_new(0)
+	if not web_records_map(src: raw,mode: 0,edit rows: files): return -3
+	if not web_records_map(src: assets,mode: 2,edit rows: media): return -3
+	var i: u32=0
+	var j: u32=0
+	while i<files.len or j<media.len:
+		var cmp: i32=-1
+		if i==files.len: cmp=1
+		else if j<media.len: cmp=web_records_order(a: raw,x: files.at(i),b: assets,y: media.at(j))
+		if cmp<=0:
+			if not web_records_add(src: raw,row: files.at(i),edit pool:,edit rows:): return -1
+			i+=1
+		else:
+			if not web_records_add(src: assets,row: media.at(j),edit pool:,edit rows:): return -1
+		if cmp>=0: j+=1
+	return 0
+
+fn web_records_change(name, before, after: Slice[u8], old_kind, new_kind: u32, edit w: HostWriter, edit dst: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	var span: FixedArray[u32,4]=fixed_new()
+	let ranged=old_kind==1 and new_kind!=2
+	if ranged:
+		if host_changed(before:,after:,edit span: span.as_mut_slice())==0: return
+	else if old_kind==new_kind and web_records_eq(a: before,b: after): return
+	if w.at>1: web_records_put(edit w:,edit dst:,s: b",")
+	web_records_put(edit w:,edit dst:,s: b"{\"file\":")
+	web_records_quote(edit w:,edit dst:,s: name)
+	web_records_put(edit w:,edit dst:,s: b",\"range\":")
+	if ranged:
+		web_records_put(edit w:,edit dst:,s: b"[")
+		for i in 0..<4:
+			if i!=0: web_records_put(edit w:,edit dst:,s: b",")
+			web_records_dec(edit w:,edit dst:,x: as_u64(span[i]))
+		web_records_put(edit w:,edit dst:,s: b"]")
+	else: web_records_put(edit w:,edit dst:,s: b"null")
+	web_records_put(edit w:,edit dst:,s: b"}")
+
+// Keep the two passes separate. Rust emits changed and removed old keys
+// first, followed by newly introduced names, then the wasm identity.
+fn web_records_diff(prev, now: Slice[u8], old, rows: Arena[WebRecordsInput], edit w: HostWriter, edit dst: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	var j: u32=0
+	for i in 0..<old.len:
+		let item=old.at(i)
+		let k=item.key
+		let v=item.value
+		let name=prev.tail(k.start).take(k.count)
+		let before=prev.tail(v.start).take(v.count)
+		while j<rows.len and web_records_order(a: now,x: rows.at(j),b: prev,y: item)<0: j+=1
+		if j<rows.len and web_records_order(a: now,x: rows.at(j),b: prev,y: item)==0:
+			let fresh=rows.at(j)
+			let data=fresh.value
+			web_records_change(name:,before:,after: now.tail(data.start).take(data.count),old_kind: item.kind,new_kind: fresh.kind,edit w:,edit dst:)
+		else:
+			web_records_change(name:,before:,after: b"",old_kind: item.kind,new_kind: 0,edit w:,edit dst:)
+	j=0
+	for i in 0..<rows.len:
+		let item=rows.at(i)
+		let k=item.key
+		while j<old.len and web_records_order(a: prev,x: old.at(j),b: now,y: item)<0: j+=1
+		if j==old.len or web_records_order(a: prev,x: old.at(j),b: now,y: item)!=0:
+			web_records_change(name: now.tail(k.start).take(k.count),before: b"",after: b"",old_kind: 0,new_kind: item.kind,edit w:,edit dst:)
+
+@export_abi
+pub fn web_records_inputs(raw, assets, prev: Slice[u8], has_prev, had_wasm: bool, old_wasm: Slice[u8], has_wasm: bool, wasm: Slice[u8], edit changes: Slice[u8], edit length: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if length.len==0: return -1
+	if not dg_utf(old_wasm) or not dg_utf(wasm): return -2
+	var pool: Arena[u8]=arena_new(0)
+	var rows: Arena[WebRecordsInput]=arena_new(0)
+	let result=web_records_merge(raw:,assets:,edit pool:,edit rows:)
+	if result<0: return result
+	let now=pool.as_slice()
+	var w=HostWriter(at: 0,failed: false)
+	web_records_put(edit w:,edit dst: changes,s: b"[")
+	if has_prev:
+		var old: Arena[WebRecordsInput]=arena_new(0)
+		if not web_records_map(src: prev,mode: 1,edit rows: old): return -3
+		web_records_diff(prev:,now:,old:,rows:,edit w:,edit dst: changes)
+		if had_wasm!=has_wasm or (has_wasm and not web_records_eq(a: old_wasm,b: wasm)):
+			web_records_change(name: b"app_data_wasm_sha256",before: b"",after: b"",old_kind: 0,new_kind: 2,edit w:,edit dst: changes)
+	web_records_put(edit w:,edit dst: changes,s: b"]")
+	if w.failed: return -1
+	let size=w.at
+	w.at=0
+	web_records_put(edit w:,edit dst:,s: b"{")
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		let k=row.key
+		let v=row.value
+		if i!=0: web_records_put(edit w:,edit dst:,s: b",")
+		web_records_quote(edit w:,edit dst:,s: now.tail(k.start).take(k.count))
+		if row.kind==1: web_records_put(edit w:,edit dst:,s: b":{\"text\":")
+		else: web_records_put(edit w:,edit dst:,s: b":{\"binary\":")
+		web_records_quote(edit w:,edit dst:,s: now.tail(v.start).take(v.count))
+		web_records_put(edit w:,edit dst:,s: b"}")
+	web_records_put(edit w:,edit dst:,s: b"}")
+	if w.failed: return -1
+	length[0]=size
+	return as_i64(w.at)

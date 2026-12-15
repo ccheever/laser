@@ -1,0 +1,18 @@
+@export_abi
+pub fn web_records_input_error(op: u32, name, error: Slice[u8], edit msg: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not dg_utf(name) or not dg_utf(error): return -2
+	var w=HostWriter(at: 0,failed: false)
+	if op==0:
+		web_records_put(edit w:,edit dst: msg,s: b"Static input \x60")
+		web_records_put(edit w:,edit dst: msg,s: name)
+		web_records_put(edit w:,edit dst: msg,s: b"\x60 is outside the app directory")
+		if w.failed: return -1
+		return web_records_diagnostic(tag: WEB_RECORDS_INPUT,msg: msg.take(w.at),fix: b"Keep this static app's sources inside its directory",edit dst:)
+	if op!=1: return -3
+	web_records_put(edit w:,edit dst: msg,s: b"Cannot read input ")
+	web_records_put(edit w:,edit dst: msg,s: name)
+	web_records_put(edit w:,edit dst: msg,s: b": ")
+	web_records_put(edit w:,edit dst: msg,s: error)
+	if w.failed: return -1
+	return web_records_diagnostic(tag: WEB_RECORDS_IO,msg: msg.take(w.at),fix: b"Restore the named input",edit dst:)
