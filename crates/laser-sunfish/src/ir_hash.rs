@@ -20,7 +20,7 @@ pub(crate) fn hash_aggregates(module: &IrModule, public_only: bool, out: &mut St
                 .map(|id| f.locals[id.0 as usize].ty)
                 .chain([f.ret_ty])
             {
-                if let Ty::Record(id) = ty {
+                if let Ty::Record(id) | Ty::Arena(id) = ty {
                     exposed.insert(id);
                 }
             }
@@ -708,9 +708,13 @@ pub(crate) fn hash_pure_canonical(e: &PureExpr, out: &mut String) {
 // Numeric slots are internal to a module. The shared K declaration is
 // identified by its defining sibling and the exported name.
 pub(crate) fn public_type(module: &IrModule, ty: Ty, out: &mut String) {
-    if let Ty::Record(id) = ty {
+    // @ref LLP 0043.021#borrow-across-a-call — arena-only dependencies also carry an origin.
+    if let Ty::Record(id) | Ty::Arena(id) = ty {
         let r = module.record(id);
         if module.closed_calls && (r.is_pub || r.defining_mod.is_some()) {
+            if matches!(ty, Ty::Arena(_)) {
+                out.push_str("arena-of-");
+            }
             let _ = write!(out, "record({:?},{:?})", r.origin(&module.name), r.name);
             return;
         }

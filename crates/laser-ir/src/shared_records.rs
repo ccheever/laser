@@ -146,7 +146,7 @@ fn consistent(
         }
         if let Some(f) = iface.functions.get(sym) {
             for ty in f.params.iter().map(|p| p.2).chain([f.ret_ty]) {
-                if let Ty::Record(id) = ty {
+                if let Ty::Record(id) | Ty::Arena(id) = ty {
                     todo.push(id);
                 }
             }

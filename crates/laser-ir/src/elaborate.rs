@@ -239,7 +239,7 @@ impl<'a> Elaborator<'a> {
                             iface.name
                         ),
                         hint: Some(match (ty, &iface.native_slots) {
-                            (Ty::Record(id), Some(slots)) if slots.contains_key(&id) => {
+                            (Ty::Record(id) | Ty::Arena(id), Some(slots)) if slots.contains_key(&id) => {
                                 let r = &slots[&id];
                                 format!("Import {} directly from {}.lsrk in both modules.", r.name, r.defining_mod)
                             }
@@ -316,6 +316,14 @@ impl<'a> Elaborator<'a> {
                         .map(|(n, m, t, p)| (n.clone(), *m, remap(*t), *p))
                         .collect();
                     let ret_ty = remap(f.ret_ty);
+                    let mut requires = f.requires.clone();
+                    if iface.native_slots.is_some() && f.params.iter().map(|p| p.2)
+                        .chain([f.ret_ty]).any(|t| matches!(t, Ty::Record(_) | Ty::Arena(_)))
+                    {
+                        for req in &mut requires {
+                            crate::k_program::signatures::translate(req, &mut remap);
+                        }
+                    }
                     self.imported_fns.push(ImportedFnMeta {
                         module: iface.name.clone(),
                         name: f.name.clone(),
@@ -323,7 +331,7 @@ impl<'a> Elaborator<'a> {
                         ret_ty,
                         facets: f.facets,
                         certify: f.certify,
-                        requires: f.requires.clone(),
+                        requires,
                         ensures: f.ensures.clone(),
                     });
                 }

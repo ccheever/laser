@@ -16,12 +16,39 @@ fn cross_record(
     to: &IrModule,
     to_ty: Ty,
 ) -> Result<(), PilotTrap> {
-    if !from.closed_calls || !to.closed_calls
-        || !matches!(from_ty, Ty::Record(_)) && !matches!(to_ty, Ty::Record(_))
-    {
+    if !from.closed_calls || !to.closed_calls {
         return Ok(());
     }
     let invalid = || PilotTrap::Unsupported("inconsistent imported record".into());
+    // @ref LLP 0043.021#separate-decisions — translate only the private
+    // argument copy, including every element retained on a false return.
+    match (from_ty, to_ty) {
+        (Ty::Arena(a), Ty::Arena(b)) => {
+            let Val::Arena { items, elem_bytes, .. } = value else { return Err(invalid()) };
+            let x = RecordDef::resolved(&from.records, a).ok_or_else(invalid)?;
+            let y = RecordDef::resolved(&to.records, b).ok_or_else(invalid)?;
+            if x.origin(&from.name) != y.origin(&to.name) || x.name != y.name
+                || x.size != y.size || x.align != y.align || x.size as usize != *elem_bytes
+            {
+                return Err(invalid());
+            }
+            for item in items {
+                cross_record(item, from, Ty::Record(a), to, Ty::Record(b))?;
+            }
+            return Ok(());
+        }
+        (Ty::ArenaScalar(a), Ty::ArenaScalar(b)) if a == b => {
+            return match value {
+                Val::Arena { elem_bytes, .. } if *elem_bytes == a.size_align().0 as usize => Ok(()),
+                _ => Err(invalid()),
+            };
+        }
+        (Ty::Arena(_) | Ty::ArenaScalar(_), _) | (_, Ty::Arena(_) | Ty::ArenaScalar(_)) => {
+            return Err(invalid());
+        }
+        (Ty::Record(_), _) | (_, Ty::Record(_)) => {}
+        _ => return Ok(()),
+    }
     // Keep the flat case allocation-free.
     let mut todo = Vec::new();
     let mut next = Some((value, from_ty, to_ty));
@@ -317,42 +344,37 @@ impl<'a> PilotState<'a> {
                 )?;
                 cvals.push(v);
             }
-            match self.eval_fn_in_module(target_mod, target_fn.id, &mut cvals) {
-                ExecOutcome::Return(mut rv) => {
-                    cross_record(
-                        &mut rv,
-                        target_mod,
-                        target_fn.ret_ty,
-                        self.module,
-                        imp.ret_ty,
-                    )?;
-                    for (i, (m, a)) in args.iter().enumerate() {
-                        if matches!(
-                            m,
-                            laser_syntax::ParamMode::InOut | laser_syntax::ParamMode::Out
-                        ) {
-                            if let PureExpr::Local(lid, _, _) = a {
-                                env[lid.0 as usize] = std::mem::replace(&mut cvals[i], Val::Unit);
-                                crate::slice_views::writeback(*lid, f, env, aliases, None)?;
-                            }
-                        }
+            let mut outcome = self.eval_fn_in_module(target_mod, target_fn.id, &mut cvals);
+            if let ExecOutcome::Return(rv) = &mut outcome {
+                cross_record(rv, target_mod, target_fn.ret_ty, self.module, imp.ret_ty)?;
+            }
+            // @ref LLP 0043.019#revised-writeback — restore all caller
+            // identities before publishing the first edit. Traps unwind.
+            if !matches!(outcome, ExecOutcome::Trap(_)) {
+                let edits = args.iter().enumerate().filter(|(_, (mode, _))| {
+                    matches!(mode, laser_syntax::ParamMode::InOut | laser_syntax::ParamMode::Out)
+                });
+                for (i, (_, arg)) in edits.clone() {
+                    if self.module.closed_calls && !matches!(arg, PureExpr::Local(..)) {
+                        return Err(PilotTrap::Unsupported(format!("missing edit place for {target_name}")));
                     }
+                    let param = &target_fn.locals[target_fn.params[i].0 as usize];
+                    cross_record(&mut cvals[i], target_mod, param.ty, self.module, imp.params[i].2)?;
+                }
+                for (i, (_, arg)) in edits {
+                    if let PureExpr::Local(lid, ..) = arg {
+                        env[lid.0 as usize] = std::mem::replace(&mut cvals[i], Val::Unit);
+                        crate::slice_views::writeback(*lid, f, env, aliases, None)?;
+                    }
+                }
+            }
+            match outcome {
+                ExecOutcome::Return(rv) => {
                     if let Some(d) = dst {
                         env[d.0 as usize] = rv;
                     }
                 }
                 ExecOutcome::Fail(ev) => {
-                    for (i, (m, a)) in args.iter().enumerate() {
-                        if matches!(
-                            m,
-                            laser_syntax::ParamMode::InOut | laser_syntax::ParamMode::Out
-                        ) {
-                            if let PureExpr::Local(lid, _, _) = a {
-                                env[lid.0 as usize] = std::mem::replace(&mut cvals[i], Val::Unit);
-                                crate::slice_views::writeback(*lid, f, env, aliases, None)?;
-                            }
-                        }
-                    }
                     for &lid in on_err_drops {
                         env[lid.0 as usize] = Val::Unit;
                     }

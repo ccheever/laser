@@ -415,7 +415,7 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
             }
             None
         };
-        let storage = match wasm_graph::storage(&m, providers.as_ref()) {
+        let storage = match wasm_graph::storage(&m, providers.as_ref(), &symbol_prefix) {
             Ok(needed) => needed,
             Err(e) => {
                 eprintln!("error: {e}");
@@ -427,6 +427,24 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
             eprintln!("error: `--symbol-prefix` cannot be combined with `--wasm-export`");
             return 2;
         }
+        // @ref LLP 0043.021#internal-calls-and-host-names — select
+        // hidden visibility and pass only checked host names to the linker.
+        if let Some(host) = storage.host_functions {
+            if wasm_shim_path.is_some() || !wasm_ld_args.is_empty() {
+                eprintln!("error: Wasm arena loans between modules exclude custom shims and linker arguments");
+                return 2;
+            }
+            if let Some(name) = wasm_exports.iter().find(|name| !host.contains(name)) {
+                eprintln!("error: {name} is not a host function in this Wasm arena graph");
+                return 2;
+            }
+            if !has_explicit_exports {
+                wasm_exports = host;
+            }
+            wasm_exports.push("__heap_base".to_owned());
+            wasm_ld_args.push("--export-memory".to_owned());
+        }
+        let storage = storage.needed;
         let opts = EmitOptions {
             force_all_checks,
             static_internal: storage || is_multi || has_explicit_exports,

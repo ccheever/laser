@@ -1,7 +1,7 @@
 //! @ref LLP 0034.004#native-k-modules — K-only discovery, then the common
 //! graph and typed elaborator. Source maps never enter the object identity.
 use crate::{
-    Diagnostic, ExportedRecord, IrModule, ModuleInterface, ProgramIr, RecordId, Severity, Ty,
+    Diagnostic, ExportedRecord, IrModule, ModuleInterface, ProgramIr, Severity, Ty,
 };
 use laser_syntax::{Item, Span, compact};
 use std::collections::{BTreeMap, BTreeSet};
@@ -9,6 +9,7 @@ use std::fs;
 use std::path::Path;
 
 mod bundled;
+pub(crate) mod signatures;
 
 fn stem(path: &Path) -> Result<String, String> {
     path.file_stem()
@@ -355,40 +356,13 @@ pub(crate) fn interface(module: &IrModule, native_records: bool) -> ModuleInterf
     iface.sums.clear();
     iface.consts.clear();
     iface.functions.retain(|name, f| {
-        module.functions.iter().any(|def| def.is_pub && &def.name == name)
-            && (excluded(f.ret_ty, f.params.iter().map(|p| (p.2, p.3))).is_none()
-                || iface
-                    .native_slots
-                    .as_ref()
-                    .is_some_and(|slots| record_signature(f, slots)))
+        let Some(def) = module.functions.iter().find(|def| def.is_pub && &def.name == name) else {
+            return false;
+        };
+        excluded(f.ret_ty, f.params.iter().map(|p| (p.2, p.3))).is_none()
+            || iface.native_slots.as_ref().is_some_and(|slots| signatures::admit(f, def, slots))
     });
     iface
-}
-
-fn record_signature(f: &crate::ExportedFn, slots: &BTreeMap<RecordId, ExportedRecord>) -> bool {
-    use laser_syntax::ParamMode;
-    let allowed = |ty| match ty {
-        Ty::Record(r) => slots.contains_key(&r),
-        Ty::Scalar(_) => true,
-        _ => false,
-    };
-    // No mutable arguments, ownership transfers, or contract ASTs
-    // referring to provider-local slots in this first trial.
-    f.requires.is_empty()
-        && f.ensures.is_empty()
-        && allowed(f.ret_ty)
-        && f.params.iter().all(|(_, mode, ty, project)| {
-            !project
-                && *mode == ParamMode::In
-                && (allowed(*ty)
-                    || matches!(
-                        ty,
-                        Ty::Slice {
-                            writable: false,
-                            ..
-                        }
-                    ))
-        })
 }
 
 // @ref LLP 0041.002#import-failures — never put a nominal name or
@@ -416,8 +390,8 @@ pub(crate) fn exclusion(module: &IrModule, name: &str, native_records: bool) -> 
             let params = || f.params.iter().map(|id| &f.locals[id.0 as usize]);
             let ready = crate::shared_records::admitted(module);
             let shared = |ty| matches!(ty, Ty::Record(id) if ready.contains(&id));
-            if shared(f.ret_ty) || params().any(|p| shared(p.ty)) {
-                return Some("shared records require a contract-free function with read-only inputs, shared Copy records and no projections".into());
+            if shared(f.ret_ty) || params().any(|p| shared(p.ty) || matches!(p.ty, Ty::Arena(_) | Ty::ArenaScalar(_))) {
+                return Some("shared records and arenas support in or edit arguments, a scalar or shared Copy result and simple u32 or bool preconditions only".into());
             }
         }
         return excluded(f.ret_ty, f.params.iter().map(|id| {

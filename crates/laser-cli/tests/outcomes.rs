@@ -387,3 +387,5 @@ mod record_calls;
 mod records;
 #[path = "outcomes/shared.rs"]
 mod shared;
+#[path = "outcomes/signatures.rs"]
+mod signatures;
