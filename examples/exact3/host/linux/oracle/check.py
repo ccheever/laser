@@ -149,7 +149,10 @@ def stock():
     assert tree and tree.is_dir() and root.resolve()!=tree and root.resolve() not in tree.parents
     if root.exists():
         shutil.rmtree(root)
-    shutil.copytree(tree,root,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
+    # Cargo may still have the previous adapted build.rs and library in
+    # this target. Give copied sources fresh mtimes so it rebuilds stock.
+    shutil.copytree(tree,root,symlinks=True,copy_function=shutil.copy,
+                    ignore=shutil.ignore_patterns(".git","target"))
     host = root/"host/linux"
     examples = host/"examples"
     examples.mkdir(exist_ok=True)
