@@ -89,4 +89,6 @@ def compare():
 
 if __name__ == "__main__":
     urls()
+    from tables import tables
+    tables(C,case,rng)
     compare()

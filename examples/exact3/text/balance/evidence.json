@@ -1,0 +1,60 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify --lean --target={native64,wasm32}",
+        "laser build --release --lean --target=native64"
+      ],
+      "production": {
+        "native64": {
+          "approved": 21,
+          "residual": 50
+        },
+        "wasm32": {
+          "approved": 21,
+          "residual": 50
+        }
+      }
+    },
+    "2": {
+      "commands": [
+        "bash oracle/workspace.sh balance",
+        "cargo run --release --offline --locked --bin record",
+        "laser test replay.lsrk --target=native64 --json",
+        "laser build replay.lsrk --release --lean --target=wasm32",
+        "node oracle/wasm.cjs replay.wasm",
+        "cargo rustc --release --offline --locked + native differential",
+        "python3 oracle/mutate.py"
+      ],
+      "rust_tests": 3,
+      "tests": 2,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm": 2,
+      "vectors": "46 search traces including all 3 test functions, 40 seeded jobs and empty greedy",
+      "sha256": "2a15746ce2983a98b3f9e15176b6e19bcb3a75d95c69699a7e353f91be8a6b2e",
+      "mutations": 18,
+      "differential": [
+        "50 fit checks passed",
+        "73 selections, 555 poll schedules, 254808 polls, invalid and capacity retry passed"
+      ]
+    },
+    "3": {
+      "commands": [
+        "bash oracle/integrate.sh",
+        "cargo test --offline --locked --release -p exact-text-balance --lib",
+        "cargo test --offline --locked --release -p exact-layout-block --test end_to_end_reuse_and_receipts"
+      ],
+      "passed": [
+        3,
+        3
+      ]
+    }
+  }
+}

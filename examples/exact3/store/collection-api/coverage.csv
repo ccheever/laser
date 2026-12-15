@@ -9,15 +9,15 @@ store/collection-api/src/ordered.rs,439,untouched,,,
 store/collection-api/src/ordered_tests.rs,167,untouched,,,
 store/collection-api/src/origin.rs,496,untouched,,,
 store/collection-api/src/origin/tests.rs,247,untouched,,,
-store/collection-api/src/records.rs,335,untouched,,,
-store/collection-api/src/schema.rs,160,untouched,,,
+store/collection-api/src/records.rs,335,partial,records.lsrk remedy.lsrk store.lsrk,6532 packets,RecordEdit and direct DeltaEdit pending
+store/collection-api/src/schema.rs,160,partial,schema.lsrk,laser check,diagnostic formatting and fixture replay pending
 store/collection-api/src/source.rs,470,untouched,,,
 store/collection-api/src/source/number.rs,226,complete,number.lsrk,number_tests.lsrk + 15171 comparisons,
 store/collection-api/src/validate.rs,114,untouched,,,
-store/collection-api/src/wire.rs,215,untouched,,,
+store/collection-api/src/wire.rs,215,partial,wire.lsrk records.lsrk,6532 packets,schema entry points pending
 store/collection-api/tests/origin.rs,376,untouched,,,
 store/collection-api/tests/origin/edges.rs,362,untouched,,,
 store/collection-api/tests/origin/seeds.rs,196,untouched,,,
-store/collection-api/tests/ports.rs,775,untouched,,,
+store/collection-api/tests/ports.rs,775,partial,ports_tests.lsrk,9 tests and packet differential,validation and ordering pending
 store/collection-api/tests/source.rs,1345,partial,number_tests.lsrk,oracle/source.rs,plan and reply tests pending
 store/collection-api/tests/support/apart_index.rs,92,untouched,,,

@@ -10,7 +10,7 @@ case $id in
  sm) dir=$X/store/memory ;;
 esac
 {
-    if [ "$id" = sm ]; then cat "$X"/store/api/{bytes,api,batch}.lsrk; fi
+    if [ "$id" = sm ]; then cat "$X"/store/api/{bytes,api,batch,utf8}.lsrk; fi
     cat "$dir"/*.lsrk "$dir/oracle/replay.lsrk"
 } > "$id.lsrk"
 "$LASER" test "$id.lsrk" --target=native64 --json

@@ -1,0 +1,113 @@
+pub fn test_plan_reader() -> bool:
+	facets no_gc, fuel
+	let data=b"\x7f\x12\x34\x78\x56\x34\x12\x00\x00\x00\x80\xff"
+	var r=plan_reader_new()
+	if plan_reader_position(r)!=0 or plan_reader_is_empty(r:, data:): return false
+	if plan_reader_peek(r:, data:)!=127: return false
+	if plan_reader_u8(edit r:, data:)!=127: return false
+	if plan_reader_u16(edit r:, data:)!=0x3412: return false
+	if plan_reader_u32(edit r:, data:)!=0x12345678: return false
+	if as_u32(plan_reader_i32(edit r:, data:))!=0x80000000: return false
+	if plan_reader_u64(edit r:, data:)!=0: return false
+	let e=r.error
+	if e.tag!=PLAN_TRUNCATED or e.x!=8 or e.y!=1: return false
+	if plan_reader_u8(edit r:, data:)!=255 or plan_sticky_failed(r): return false
+	return plan_reader_is_empty(r:, data:) and plan_reader_peek(r:, data:)==PLAN_NONE
+
+pub fn test_plan_reader_counts() -> bool:
+	facets no_gc
+	var r=plan_reader_new()
+	if not plan_count_fits(n: 16779124, remaining: 67108865): return false
+	if not plan_count_fits(n: PLAN_MAX_COUNT, remaining: 67108865): return false
+	if plan_count_fits(n: 67108865, remaining: 67108865): return false
+	let data=b"\x05\x00\x00\x00\x00\x00\x00\x00"
+	if plan_reader_reserve(r:, data:, n: 9, each: 0)!=8: return false
+	if plan_reader_reserve(r:, data:, n: 9, each: 3)!=2: return false
+	if plan_reader_reserve(r:, data:, n: 1, each: 4)!=1: return false
+	if plan_reader_count(edit r:, data:)!=0: return false
+	let bad=r.error
+	if bad.tag!=PLAN_BAD_COUNT or bad.x!=5 or r.pos!=4: return false
+	if plan_reader_count(edit r:, data:)!=0: return false
+	if plan_sticky_failed(r): return false
+	return plan_reader_remaining(r:, data:)==0
+
+pub fn test_plan_sticky() -> bool:
+	facets no_gc
+	let data=b"\xff\xfe\x01"
+	var r=plan_sticky_new(plan_reader_new())
+	if plan_reader_u16(edit r:, data:)!=65279: return false
+	if plan_reader_u32(edit r:, data:)!=0: return false
+	if plan_reader_u8(edit r:, data:)!=0 or not plan_sticky_failed(r): return false
+	let err=plan_error(tag: PLAN_BAD_MAGIC, x: 0, y: 0)
+	if plan_sticky_fail(edit r:, error: err, placeholder: 44)!=44: return false
+	let done=plan_sticky_finish(r)
+	let first=done.error
+	if first.tag!=PLAN_TRUNCATED or first.x!=4 or first.y!=1 or done.pos!=2: return false
+	var explicit=plan_sticky_new(plan_reader_new())
+	let value=plan_sticky_fail(edit r: explicit, error: err, placeholder: 7)
+	let zero=plan_reader_count(edit r: explicit, data:)
+	let kept=explicit.error
+	return value==7 and zero==0 and kept.tag==PLAN_BAD_MAGIC and explicit.pos==0
+
+pub fn test_plan_text_end() -> bool:
+	facets no_gc, fuel
+	let data=b"\x03\x00\x00\x00\xf0\x9f\x92\x80"
+	var r=plan_reader_new()
+	let bad=plan_reader_str(edit r:, data:)
+	let err=r.error
+	if bad.len!=0 or err.tag!=PLAN_BAD_UTF8 or r.pos!=7: return false
+	if plan_reader_u8(edit r:, data:)!=128: return false
+	if not plan_utf8(data:, offset: 4, len: 4): return false
+	if plan_utf8(data:, offset: 5, len: 4): return false
+	if plan_utf8(data: b"\xe0\x9f\xbf", offset: 0, len: 3): return false
+	if plan_utf8(data: b"\xed\xa0\x80", offset: 0, len: 3): return false
+	if plan_utf8(data: b"\xf4\x90\x80\x80", offset: 0, len: 4): return false
+	if plan_utf8(data: b"\xc0\xaf", offset: 0, len: 2): return false
+	if plan_utf8(data: b"\xf0\x8f\xbf\xbf", offset: 0, len: 4): return false
+	if plan_utf8(data: b"\xf5\x80\x80\x80", offset: 0, len: 4): return false
+	if plan_utf8(data: b"\x80", offset: 0, len: 1): return false
+	return plan_utf8(data: b"\xf4\x8f\xbf\xbf", offset: 0, len: 4)
+
+// Report all observed state for one operation, followed by a byte read.
+// In sticky mode the second read must leave the original refusal intact.
+@export_abi
+pub fn plan_probe_read(data: Slice[u8], op, n: u32, sticky: bool, edit trace: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if trace.len!=15: return false
+	var r=plan_reader_new()
+	if sticky: r=plan_sticky_new(r)
+	trace[0]=as_u64(plan_reader_peek(r:, data:))
+	trace[1]=as_u64(plan_reader_reserve(r:, data:, n:, each: as_u64(op)))
+	var value: u64=0
+	var size: u32=0
+	if op==0:
+		let span=plan_reader_bytes(edit r:, data:, n: as_u64(n))
+		value=as_u64(span.offset)
+		size=span.len
+	if op==1: value=as_u64(plan_reader_u8(edit r:, data:))
+	if op==2: value=as_u64(plan_reader_u16(edit r:, data:))
+	if op==3: value=as_u64(plan_reader_count(edit r:, data:))
+	if op==4: value=as_u64(plan_reader_u32(edit r:, data:))
+	if op==5: value=as_u64(as_u32(plan_reader_i32(edit r:, data:)))
+	if op==6: value=plan_reader_f64(edit r:, data:)
+	if op==7:
+		let span=plan_reader_str(edit r:, data:)
+		value=as_u64(span.offset)
+		size=span.len
+	if op==8: value=plan_reader_u64(edit r:, data:)
+	let e=r.error
+	trace[2]=value
+	trace[3]=as_u64(size)
+	trace[4]=as_u64(e.tag)
+	trace[5]=e.x
+	trace[6]=e.y
+	trace[7]=as_u64(r.pos)
+	trace[8]=as_u64(plan_reader_remaining(r:, data:))
+	trace[9]=as_u64(plan_reader_u8(edit r:, data:))
+	let after=r.error
+	trace[10]=as_u64(after.tag)
+	trace[11]=after.x
+	trace[12]=after.y
+	trace[13]=as_u64(r.pos)
+	trace[14]=as_u64(plan_reader_peek(r:, data:))
+	return true

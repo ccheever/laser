@@ -22,3 +22,12 @@ loans. The host need only supply disjoint storage. The first comparison
 matched 1,669 native requests and the same Wasm responses. Binding computed
 loop bounds before iteration resolved Lean cutpoint failures in rtCmp and
 callers. A loan must appear last after nested reads to avoid LSR1003.
+
+## Table
+
+Normalization and the domain set are shared between the linear and indexed
+paths. The trie uses explicit pending nodes and checks captures at terminal
+rows. Prefix work is measured in node visits like the reference. Linear
+literal edge scans and pairwise shadow checks can cost more than Rust maps.
+The 4,096-segment case avoids recursive traversal. Native and Wasm passed
+2,110 cumulative requests including index counts, shadow checks and chains.

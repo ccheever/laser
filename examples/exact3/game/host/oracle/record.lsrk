@@ -1,0 +1,27 @@
+@export_abi
+pub fn gh_publications(text: Slice[u8], ops: Slice[u32], edit trace: Slice[u64], edit data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var r=gh_record()
+	var buf: FixedArray[u8, 65536]=fixed_new()
+	var dst: FixedArray[u8, 65536]=fixed_new()
+	let n=ops.len/3
+	var pos: u32=0
+	for i in 0..<n:
+		let key=as_u64(ops[3*i])
+		let length=ops[3*i+1]
+		let op=ops[3*i+2]
+		if op==1:
+			let invalidate=gh_whole(edit r:)
+		if gh_changed(r:, fields: key):
+			var s=gh_stage()
+			let ok=gh_write_str(edit stage: s, edit dst: buf.as_mut_slice(), text: text.take(length))
+			let why=gh_write(edit r:, fields: key, publication: b"label", stage: s, src: buf.as_slice(), writer_ok: ok and op!=2, edit dst: dst.as_mut_slice())
+			if why!=0:
+				trace[2*i]=18446744073709551615
+			else:
+				trace[2*i]=r.sequence
+		trace[2*i+1]=as_u64(r.length)
+		let old=dst.as_slice()
+		let copy=gh_copy(edit b: data, pos:, src: old.take(r.length))
+		pos+=r.length
+	return pos

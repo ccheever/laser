@@ -1,6 +1,6 @@
-rust_path,rust_lines,status,k_paths,evidence,notes
-game/music/src/codec.rs,387,untouched,,,Rust reference only
-game/music/src/lib.rs,20,untouched,,,Rust reference only
-game/music/src/scheduler.rs,319,partial,tick.lsrk,oracle/main.rs,Clock only. Rust still schedules and mixes
-game/music/src/stream.rs,233,untouched,,,Rust reference only
-game/music/tests/music.rs,384,partial,clock_tests.lsrk,laser test,Only rational interval law
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/music/src/codec.rs,387,src,partial,1,exm1.lsrk track.lsrk,Full track and block codec into caller storage
+game/music/src/lib.rs,20,src,partial,1,track.lsrk layers.lsrk,Joined interface
+game/music/src/scheduler.rs,319,src,partial,1,tick.lsrk schedule.lsrk layers.lsrk,K drives clock and layers. Callback integration pending
+game/music/src/stream.rs,233,src,partial,1,stream.lsrk track.lsrk,K ring with storage supplied by caller
+game/music/tests/music.rs,384,test,partial,1,music_tests.lsrk clock_tests.lsrk sine.lsrk,Four cases. Real SFX integration pending

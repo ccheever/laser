@@ -1,6 +1,9 @@
 include!(env!("BINDINGS"));
 use exact_canvas::list::*;
 fn main() {
+    if let Some(mode) = std::env::args().nth(1) {
+        return bench(&mode);
+    }
     let mut seed = 0x12345u32;
     let mut count = 0;
     for i in 0..4096 {
@@ -30,4 +33,33 @@ fn main() {
         count += 1;
     }
     println!("{count} text scans");
+}
+fn workload() -> Vec<u8> {
+    let mut w = Writer::new();
+    for i in 0..64 {
+        w.op(Op::LineTo, &[i as f64, 0.5]);
+    }
+    w.op(Op::StrokeText, &[0., 10., 1., 0., 65.]);
+    w.finish()
+}
+fn reference(b: &[u8]) -> bool {
+    draws_text(b)
+}
+fn candidate(b: &[u8]) -> bool {
+    ffi::canvas_draws_text(b).unwrap()
+}
+fn bench(mode: &str) {
+    use std::{hint::black_box, time::Instant};
+    let bytes = workload();
+    let start = Instant::now();
+    let mut ok = 0;
+    for _ in 0..100000 {
+        ok += if mode == "rust" {
+            reference(black_box(&bytes))
+        } else {
+            candidate(black_box(&bytes))
+        } as usize;
+    }
+    assert_eq!(ok, 100000);
+    println!("{mode} 100000 calls {} ns", start.elapsed().as_nanos());
 }

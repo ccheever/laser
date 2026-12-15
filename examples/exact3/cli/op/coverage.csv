@@ -1,2 +1,2 @@
-rust_path,rust_lines,status,k_paths,evidence,notes
-cli/op/src/lib.rs,376,untouched,,,Interface specified
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+cli/op/src/lib.rs,376,src,untouched,0,,Interface specified

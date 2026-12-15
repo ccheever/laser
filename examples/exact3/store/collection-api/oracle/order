@@ -1,3 +1,6 @@
 store.lsrk lib.lsrk evolution.lsrk evolution_tests.lsrk
 digest.lsrk
 number.lsrk number_tests.lsrk
+wire.lsrk records.lsrk
+remedy.lsrk ports_tests.lsrk
+schema.lsrk

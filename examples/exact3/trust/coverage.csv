@@ -1,6 +1,6 @@
-rust_path,rust_lines,status,k_paths,evidence,notes
-trust/src/lib.rs,270,partial,lib.lsrk field.lsrk ed25519.lsrk ../data/crypto/sha512.lsrk,oracle/run.sh,Metadata and state pending
-trust/src/origin.rs,67,complete,origin.lsrk tests.lsrk,oracle/run.sh,9620 comparisons
-trust/src/parse.rs,432,untouched,,,Interface only
-trust/src/verify.rs,751,untouched,,,Interface only
-trust/tests/explorer.rs,1496,partial,rfc.lsrk,oracle/run.sh,Five explorer tests pending
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+trust/src/lib.rs,270,src,partial,0,lib.lsrk field.lsrk ed25519.lsrk ../data/crypto/sha512.lsrk,State pending
+trust/src/origin.rs,67,src,complete,0,origin.lsrk,New evidence pending
+trust/src/parse.rs,432,src,complete,0,parse.lsrk serialize.lsrk,Bounded role representations
+trust/src/verify.rs,751,src,untouched,0,,Policy pending
+trust/tests/explorer.rs,1496,test,partial,0,rfc.lsrk,Five explorer tests pending

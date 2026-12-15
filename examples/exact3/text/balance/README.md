@@ -17,3 +17,33 @@ The reader owns the result after Ready and releases its storage. A cancelled job
 releases the entire exclusive loan, with no child resources. On a trap discard
 all unpublished state and treat the charge as unknown. The Rust driver under
 oracle is test scaffolding only and contributes no coverage.
+
+## Reproduce
+
+From the assigned lane, in Bash, run the following.
+
+```bash
+source /Users/ccheever/k-port/lanes/text-small/lane-env.sh
+cd "$LANE_ROOT/laser/examples/exact3/text/balance"
+bash check.sh
+bash check.sh bench
+```
+
+The script joins layout then search, generates vectors in scratch from
+the pinned tests, and updates [evidence.json](evidence.json). The stock
+and integration workspaces are separate. The latter substitutes the
+[adapter](oracle/adapter/lib.rs) and appends the original test module.
+The adapter has 116 lines. Rust oracle code has 446 lines including
+recording, allocation measurement and the native comparator. The replay
+driver and scripts are also scaffolding.
+
+Only pass jobs returned by the constructor or the previous step, with
+the same exclusive buffers and enough room for their initialized prefixes.
+For n opportunities and m lines, active storage needs 2(n−m) f64 scores,
+m + m(n−m) u32 words and m u32 results. Parent capacity can grow on
+demand. Zero columns or a skipped search need just the copy and output.
+All slices must fit u32. Status 0 publishes m ends, 1 needs more budget,
+2 requests (start,end), 3 rejects input, 4 needs capacity. Retry the
+constructor on initial shortage. For a later shortage preserve prefixes
+and retry the step. Supply updated remaining and spent after callback
+charges. Table measurements use row-major square storage.

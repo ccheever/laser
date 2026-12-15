@@ -4,6 +4,7 @@ set -eu
 cd "$(dirname "$0")"
 source env.sh
 (cd "$R"; cargo build --offline --locked --release -p exact-schema)
+python3 build/generate.py
 python3 join.py
 "$LASER" test "$S/schema.lsrk" --target=native64
 for target in native64 wasm32; do

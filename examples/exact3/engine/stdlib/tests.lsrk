@@ -1,0 +1,206 @@
+
+pub fn test_stdlib_round() -> bool:
+	if stdlib_round(0x3fe0000000000000)!=0x3ff0000000000000: return false
+	if stdlib_round(0x3ff8000000000000)!=0x4000000000000000: return false
+	if stdlib_round(0x4004000000000000)!=0x4008000000000000: return false
+	if stdlib_round(0xbff8000000000000)!=0xbff0000000000000: return false
+	if stdlib_round(0xc004000000000000)!=0xc000000000000000: return false
+	if stdlib_round(0x3fdfffffffffffff)!=0x0: return false
+	if stdlib_round(0x4330000000000001)!=0x4330000000000001: return false
+	if stdlib_round(0x7e37e43c8800759c)!=0x7e37e43c8800759c: return false
+	if stdlib_round(0xbfe0000000000000)!=0x8000000000000000: return false
+	if stdlib_round(0x8000000000000000)!=0x8000000000000000: return false
+	if stdlib_round(0x7ff8000000000000)!=0x7ff8000000000000: return false
+	if stdlib_round(0xfff0000000000000)!=0xfff0000000000000: return false
+	return true
+
+pub fn test_stdlib_extrema() -> bool:
+	if stdlib_max(a: 0x0, b: 0x8000000000000000)!=0x0: return false
+	if stdlib_min(a: 0x0, b: 0x8000000000000000)!=0x8000000000000000: return false
+	if stdlib_max(a: 0x8000000000000000, b: 0x0)!=0x0: return false
+	if stdlib_min(a: 0x8000000000000000, b: 0x0)!=0x8000000000000000: return false
+	if stdlib_max(a: 0x7ff8000000000000, b: 0x3ff0000000000000)!=0x7ff8000000000000: return false
+	if stdlib_min(a: 0x7ff8000000000000, b: 0x3ff0000000000000)!=0x7ff8000000000000: return false
+	if stdlib_max(a: 0x3ff0000000000000, b: 0x7ff8000000000000)!=0x7ff8000000000000: return false
+	if stdlib_min(a: 0x3ff0000000000000, b: 0x7ff8000000000000)!=0x7ff8000000000000: return false
+	if stdlib_max(a: 0x3ff0000000000000, b: 0x4000000000000000)!=0x4000000000000000: return false
+	if stdlib_min(a: 0x3ff0000000000000, b: 0x4000000000000000)!=0x3ff0000000000000: return false
+	if stdlib_max(a: 0xfff0000000000000, b: 0xffe1ccf385ebc8a0)!=0xffe1ccf385ebc8a0: return false
+	if stdlib_min(a: 0xfff0000000000000, b: 0xffe1ccf385ebc8a0)!=0xfff0000000000000: return false
+	return true
+
+fn stdlib_num_test(s: Slice[u8], bits: u64) -> bool:
+	let d=stdlib_parse_number(s)
+	if bits==STDLIB_NAN: return d.status==1
+	return d.status==0 and d.value==bits
+
+
+pub fn test_stdlib_numeral() -> bool:
+	if not stdlib_num_test(s: b" 2.5e2 ", bits: 0x406f400000000000): return false
+	if not stdlib_num_test(s: b".5", bits: 0x3fe0000000000000): return false
+	if not stdlib_num_test(s: b"5.", bits: 0x4014000000000000): return false
+	if not stdlib_num_test(s: b"-.5e-3", bits: 0xbf40624dd2f1a9fc): return false
+	if not stdlib_num_test(s: b"\xef\xbb\xbf7\xc2\xa0", bits: 0x401c000000000000): return false
+	if not stdlib_num_test(s: b"1e308", bits: 0x7fe1ccf385ebc8a0): return false
+	if not stdlib_num_test(s: b"-0", bits: 0x8000000000000000): return false
+	if not stdlib_num_test(s: b"", bits: 0x7ff8000000000000): return false
+	if not stdlib_num_test(s: b".", bits: 0x7ff8000000000000): return false
+	if not stdlib_num_test(s: b"+", bits: 0x7ff8000000000000): return false
+	if not stdlib_num_test(s: b"1e", bits: 0x7ff8000000000000): return false
+	if not stdlib_num_test(s: b"0x10", bits: 0x7ff8000000000000): return false
+	if not stdlib_num_test(s: b"1_000", bits: 0x7ff8000000000000): return false
+	if not stdlib_num_test(s: b"Infinity", bits: 0x7ff8000000000000): return false
+	if not stdlib_num_test(s: b"12abc", bits: 0x7ff8000000000000): return false
+	if not stdlib_num_test(s: b"1e400", bits: 0x7ff8000000000000): return false
+	if not stdlib_num_test(s: b"+1e-400", bits: 0x7ff8000000000000): return false
+	if not stdlib_num_test(s: b"1.7976931348623159e308", bits: 0x7ff8000000000000): return false
+	if not stdlib_num_test(s: b"\xc2\x851", bits: 0x7ff8000000000000): return false
+	var sticky: FixedArray[u8, 903]=fixed_new()
+	for i in 0..<903:
+		sticky[i]=48
+	sticky[0]=49
+	sticky[1]=46
+	sticky[902]=49
+	return stdlib_num_test(s: sticky.as_slice(), bits: 0x3ff0000000000000)
+
+pub fn test_stdlib_long() -> bool:
+	var big: FixedArray[u8, 65545]=fixed_new()
+	for i in 0..<65545:
+		big[i]=48
+	big[1]=46
+	big[65537]=49
+	big[65538]=101
+	big[65539]=54
+	big[65540]=53
+	big[65541]=53
+	big[65542]=51
+	big[65543]=54
+	return stdlib_num_test(s: big.as_slice(), bits: STDLIB_NAN)
+
+
+pub fn test_stdlib_index() -> bool:
+	let r0=stdlib_at_index(length: 3, bits: 0x0)
+	if r0.status!=0 or r0.value!=0: return false
+	let r1=stdlib_at_index(length: 3, bits: 0x4007333333333333)
+	if r1.status!=0 or r1.value!=2: return false
+	let r2=stdlib_at_index(length: 3, bits: 0x4008000000000000)
+	if r2.status!=1: return false
+	let r3=stdlib_at_index(length: 3, bits: 0xbff0000000000000)
+	if r3.status!=0 or r3.value!=2: return false
+	let r4=stdlib_at_index(length: 3, bits: 0xc00c000000000000)
+	if r4.status!=0 or r4.value!=0: return false
+	let r5=stdlib_at_index(length: 3, bits: 0xc010000000000000)
+	if r5.status!=1: return false
+	let r6=stdlib_at_index(length: 3, bits: 0x7ff8000000000000)
+	if r6.status!=0 or r6.value!=0: return false
+	let r7=stdlib_at_index(length: 0, bits: 0x7ff8000000000000)
+	if r7.status!=1: return false
+	let r8=stdlib_at_index(length: 3, bits: 0x7ff0000000000000)
+	if r8.status!=1: return false
+	let r9=stdlib_at_index(length: 3, bits: 0xfff0000000000000)
+	if r9.status!=1: return false
+	let r10=stdlib_at_index(length: 3, bits: 0xbfe0000000000000)
+	if r10.status!=0 or r10.value!=0: return false
+	return true
+
+pub fn test_stdlib_trim() -> bool:
+	let t0=stdlib_trim(b"\xef\xbb\xbf\x09 a\xc2\xa0b \xe2\x80\xa8\xe3\x80\x80")
+	if t0.status!=0 or t0.start!=5 or t0.end!=9: return false
+	let t1=stdlib_trim(b"\xc2\x85a\xc2\x85")
+	if t1.status!=0 or t1.start!=0 or t1.end!=5: return false
+	let t2=stdlib_trim(b"\xe1\xa0\x8ea")
+	if t2.status!=0 or t2.start!=0 or t2.end!=4: return false
+	let t3=stdlib_trim(b"")
+	if t3.status!=0 or t3.start!=0 or t3.end!=0: return false
+	let n0=stdlib_length(b"")
+	if n0.status!=0 or n0.value!=0: return false
+	let n1=stdlib_length(b"a\xc3\x9f")
+	if n1.status!=0 or n1.value!=2: return false
+	let n2=stdlib_length(b"\xf0\x9f\x98\x80")
+	if n2.status!=0 or n2.value!=2: return false
+	return true
+
+fn stdlib_case_test(s: Slice[u8], upper: bool, cap: u64, expected: Slice[u8], valid: bool) -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	dst[0]=255
+	let r=stdlib_case(s:, upper:, max_bytes: cap, edit dst: dst.as_mut_slice())
+	if not valid: return r.status==1 and dst[0]==255
+	if r.status!=0 or r.value!=as_u64(expected.len): return false
+	for i in 0..<expected.len:
+		if dst[i]!=expected[i]: return false
+	return true
+
+pub fn test_stdlib_case() -> bool:
+	if not stdlib_case_test(s: b"\xc3\x9f", upper: true, cap: 2, expected: b"SS", valid: true): return false
+	if not stdlib_case_test(s: b"\xc3\x9f", upper: true, cap: 1, expected: b"", valid: false): return false
+	if not stdlib_case_test(s: b"\xce\x9f\xce\xa3", upper: false, cap: 4, expected: b"\xce\xbf\xcf\x82", valid: true): return false
+	if not stdlib_case_test(s: b"\xc4\xb0", upper: false, cap: 3, expected: b"i\xcc\x87", valid: true): return false
+	if not stdlib_case_test(s: b"\xc4\xb0", upper: false, cap: 2, expected: b"", valid: false): return false
+	if not stdlib_case_test(s: b"\xef\xac\x81", upper: true, cap: 2, expected: b"FI", valid: true): return false
+	if not stdlib_case_test(s: b"", upper: false, cap: 0, expected: b"", valid: true): return false
+	if not stdlib_case_test(s: b"A\xce\xa3\xcc\x81a", upper: false, cap: 16, expected: b"a\xcf\x83\xcc\x81a", valid: true): return false
+	return true
+
+pub fn test_stdlib_calendar() -> bool:
+	if stdlib_calendar_diff(a: b"2024-02-29", b: b"2025-02-28", months: false)!=0: return false
+	if stdlib_calendar_diff(a: b"2024-02-29", b: b"2025-03-01", months: false)!=1: return false
+	if stdlib_calendar_diff(a: b"2024-01-31", b: b"2024-03-01", months: true)!=1: return false
+	if stdlib_calendar_diff(a: b"2026-06-14", b: b"1990-06-15", months: false)!=-35: return false
+	if stdlib_calendar_diff(a: b"0000-01-01", b: b"9999-12-31", months: true)!=119999: return false
+	if stdlib_calendar_diff(a: b"2023-02-29", b: b"2024-01-01", months: false)!=STDLIB_INVALID: return false
+	if stdlib_calendar_diff(a: b"2024-1-01", b: b"2024-01-01", months: true)!=STDLIB_INVALID: return false
+	if stdlib_calendar_diff(a: b" 2024-01-01", b: b"2024-01-01", months: true)!=STDLIB_INVALID: return false
+	if stdlib_calendar_diff(a: b"2024-13-01", b: b"2024-01-01", months: true)!=STDLIB_INVALID: return false
+	let good=stdlib_iso_date(b"2024-02-29")
+	let bad=stdlib_iso_date(b"2100-02-29")
+	if stdlib_iso_day(b"1970-01-01")!=0 or stdlib_iso_day(b"0000-01-01")!=STDLIB_INVALID: return false
+	return good.year==2024 and good.month==2 and good.day==29 and bad.day==0
+
+fn stdlib_time_test(epoch,offset: u64, two: bool, expected: Slice[u8]) -> bool:
+	var d: FixedArray[u8, 8]=fixed_new()
+	let n=stdlib_format_time(epoch:, offset:, two:, edit dst: d.as_mut_slice())
+	if n!=expected.len: return false
+	for i in 0..<n:
+		if d[i]!=expected[i]: return false
+	return true
+
+pub fn test_stdlib_clock() -> bool:
+	if not stdlib_time_test(epoch: 0x0, offset: 0x0, two: false, expected: b"12:00 AM"): return false
+	if not stdlib_time_test(epoch: 0x0, offset: 0x404e000000000000, two: true, expected: b"01:00 AM"): return false
+	if not stdlib_time_test(epoch: 0xbfe0000000000000, offset: 0x0, two: false, expected: b"12:00 AM"): return false
+	if not stdlib_time_test(epoch: 0xbff0000000000000, offset: 0x0, two: false, expected: b"11:59 PM"): return false
+	if not stdlib_time_test(epoch: 0x4184997000000000, offset: 0x0, two: false, expected: b"12:00 PM"): return false
+	if not stdlib_time_test(epoch: 0x4194996ffc000000, offset: 0xc090e00000000000, two: true, expected: b"05:59 AM"): return false
+	if not stdlib_time_test(epoch: 0x0, offset: 0x4090e40000000000, two: false, expected: b""): return false
+	if not stdlib_time_test(epoch: 0x7ff8000000000000, offset: 0x0, two: false, expected: b""): return false
+	if not stdlib_time_test(epoch: 0x42eccefa43fb8000, offset: 0x0, two: false, expected: b""): return false
+	if not stdlib_time_test(epoch: 0xc2cc4189166c0000, offset: 0xbff0000000000000, two: true, expected: b""): return false
+	if stdlib_wall_ms(epoch: 0x3ff8000000000000, offset: 0x3ff0000000000000)!=0x40ed4c2000000000: return false
+	return true
+
+pub fn test_stdlib_range() -> bool:
+	let r0=stdlib_range_count(0x0)
+	if r0.status!=0 or r0.value!=0: return false
+	let r1=stdlib_range_count(0x8000000000000000)
+	if r1.status!=0 or r1.value!=0: return false
+	let r2=stdlib_range_count(0x40f0001000000000)
+	if r2.status!=0 or r2.value!=65537: return false
+	let r3=stdlib_range_count(0x7e37e43c8800759c)
+	if r3.status!=0 or r3.value!=as_u64(STDLIB_MAX): return false
+	let r4=stdlib_range_count(0x4004000000000000)
+	if r4.status!=1 or r4.value!=0: return false
+	let r5=stdlib_range_count(0xbff0000000000000)
+	if r5.status!=1 or r5.value!=0: return false
+	let r6=stdlib_range_count(0x7ff8000000000000)
+	if r6.status!=2 or r6.value!=0: return false
+	let r7=stdlib_range_count(0x7ff0000000000000)
+	if r7.status!=2 or r7.value!=0: return false
+	return true
+
+pub fn test_stdlib_edges() -> bool:
+	let day=stdlib_iso_date(b"2000-02-29")
+	if day.day!=29: return false
+	if stdlib_calendar_diff(a: b"2000-01-01", b: b"2001-01-01", months: false)!=1: return false
+	if not stdlib_num_test(s: b"1e-324", bits: STDLIB_NAN): return false
+	let invalid=stdlib_length(b"\xc0\x80")
+	return invalid.status==1

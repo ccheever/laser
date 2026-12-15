@@ -2,6 +2,8 @@
 from pathlib import Path
 import os, subprocess, tempfile
 edits = [
+    ("t.code=12u005cnu005ctu005ctreturn GD_NONE","t.code=0u005cnu005ctu005ctreturn GD_NONE"),("if mode==2: found=p","if mode==1: found=p"),
+    ("l==r and not reverse_equal","l==r and reverse_equal"),("nodes[p+1]=nodes[q+1]","nodes[p+1]=0"),
     ("pool[p+2]=0","pool[p+2]=1"), ("items[at]=seq.empty","items[at]=0"),
     ("dst.len>255","dst.len>3"),("row.kind!=2","row.kind==2"), 
     ("src: b\"E0002\"","src: b\"E0003\""),("x: hi, y: lo","x: lo, y: hi"),

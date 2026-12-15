@@ -137,8 +137,12 @@ fn ja_tokenize(s: Slice[u8], edit cur: JaCursor, edit buf: Slice[u8], edit t: Sl
       if not ja_comment(s:,edit cur:,block:d==42):
         return ja_error(edit t:,code:6,line:,start:i,end:s.len)
       continue
-    let prev=ja_prev(t:,i:cur.count,back:1)
-    let dotted=ja_member(ja_prev(t:,i:cur.count,back:2))
+    // Pilot clones a whole slice at a call. Keep the unbounded
+    // punctuation walk local even for the 20,000-level matrix case.
+    var prev=JA_EOF
+    var dotted=false
+    if cur.count>=1: prev=t[(cur.count-1)*JA_STRIDE]
+    if cur.count>=2: dotted=ja_member(t[(cur.count-2)*JA_STRIDE])
     var k=c
     if c==47 and (prev==125 or (not dotted and (prev==JA_of or prev==JA_await or prev==JA_yield))):
       return ja_error(edit t:,code:7,line:,start:i,end:i+1)
@@ -189,8 +193,14 @@ fn ja_tokenize(s: Slice[u8], edit cur: JaCursor, edit buf: Slice[u8], edit t: Sl
         k=JA_OPT
       else if c>=128:
         return ja_error(edit t:,code:25,line:,start:i,end:i+ja_width(c))
-    let snapshot=cur
-    let token=ja_token(edit t:,k:,line:,start:i,lo:snapshot.used,edit cur:)
+    let row=cur.count*JA_STRIDE
+    t[row]=k
+    t[row+1]=line
+    t[row+2]=i
+    t[row+3]=cur.pos
+    t[row+4]=cur.used
+    t[row+5]=cur.used
+    cur.count=cur.count+1
   if templates!=0: return ja_error(edit t:,code:26,line:cur.line,start:s.len,end:s.len)
   let n=cur.count
   for pad in 0..<4:

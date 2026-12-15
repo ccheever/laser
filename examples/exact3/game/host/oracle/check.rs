@@ -1,3 +1,5 @@
+mod record;
+mod queue;
 mod geometry;
 include!(env!("GH_BINDINGS"));
 use exact_game_host::*;
@@ -37,6 +39,8 @@ fn main(){
         }
         println!("310 interval fixtures");
         geometry::compare();
+        queue::compare();
+        record::compare();
     }
     workload(&mode);
 }

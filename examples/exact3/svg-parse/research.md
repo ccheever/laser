@@ -26,4 +26,15 @@ hue by powers of two. 2,277 cases compared four APIs including 50,000
 adjacent URLs on a 512 KiB thread. URL ranges borrow original text and
 save the String allocation. A consumer keeping a URL must copy its bytes
 or keep the original input alive.
-View boxes. 522 strings with seven preserve values agreed, including signed zeros, empty boxes, unicode separators, inversion and application. Intermediate components and vectors fit fixed K stack storage.
+View boxes. 523 strings with seven preserve values agreed, including signed zeros, empty boxes, unicode separators, inversion and application. Intermediate components and vectors fit fixed K stack storage.
+
+Transforms. The local exact-num output subset in format.lsrk builds the
+terminating decimal of a widened f32, then checks candidate prefixes with
+the K binary64 reader. Expensive but bounded. trig.lsrk uses double-double
+series and 256 bits of 2/pi for argument reduction, including the digits
+used by examples/game/turn.lsrk. No host transcendental calls. All 1,053
+lists agreed on acceptance, order, matrix bits, finiteness and CSS bytes
+with a short buffer check on success. NaNs are compared by category.
+An early build reported "Lean certify gate failed on svg (255 residual
+site(s))" for functions 113 through 117 starting at svg_print. Separating
+digit rendering and counting the padding from zero resolved the refusal.

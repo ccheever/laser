@@ -5,6 +5,16 @@ import subprocess
 import sys
 
 edits = [
+    ("mix", "x>>30", "x>>29"),
+    ("index", "word: as_u64(index)", "word: 0"),
+    ("fnv", "0x100000001b3", "0x100000001b5"),
+    ("entity", "as_u64(entity.generation)<<32", "as_u64(entity.generation)<<31"),
+    ("numeric", "GcRollKey(kind: 2,", "GcRollKey(kind: 1,"),
+    ("text", "GcRollKey(kind: 3,", "GcRollKey(kind: 2,"),
+    ("custom", "GcRollKey(kind:, value:)", "GcRollKey(kind: 3, value:)"),
+    ("id", "0x14819e0325ef024d", "0x14819e0325ef024e"),
+    ("utf8", "high=159", "high=160"),
+    ("selector", "selector!=0", "selector==0"),
     ("span", "span.count<=limit-first", "span.count<limit-first"),
     ("phase", "bits>65535", "bits>65536"),
     ("late", "tick: at.value", "tick: clock.tick"),
