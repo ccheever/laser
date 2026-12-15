@@ -74,6 +74,8 @@ vectors=Path("oracle/vectors.jsonl")
 if mode==["capture"]: vectors.write_text(raw)
 assert vectors.read_text()==raw
 tests=list(replay(rows))
+private=Path("oracle/private.lsrk").read_text().expandtabs(2)
+tests.extend(re.findall(r"pub fn test_.*?(?=pub fn test_|\Z)",private,re.S))
 data.update(vectors=len(rows),vectors_sha256=hashlib.sha256(raw.encode()).hexdigest())
 suite="\n".join(tests)
 (work/"replay.lsrk").write_text(body+"\n"+suite)

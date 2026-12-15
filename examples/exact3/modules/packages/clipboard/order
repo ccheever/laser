@@ -3,3 +3,4 @@ vendor/schema/wire crc identity png
 schema
 types entities tags
 html
+writer apple_writer ffi

@@ -13,3 +13,8 @@ html	tag.href==0	tag.href!=0
 html	n>0 and dst[n-1]!=10	n>0 and dst[n-1]==10
 html	b"<!--"	b"<!xx"
 invalid	0x900000000	0x800000000
+writer	state[3]+=1	state[3]+=2
+writer	request!=state[4]	request==state[4]
+apple	text or size==0	text and size==0
+code	index==11	index==10
+buffer	not input and size!=0	not input and size==0

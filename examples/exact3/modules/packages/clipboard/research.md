@@ -29,3 +29,13 @@ fixtures, malformed UTF-8, nesting over the limit, entity extremes, all tag
 names and seeded mixtures. It passed in four execution modes and refused
 15 mutations. Lean approved 271 sites and retained 184 checks. The first
 harness compile rejected an owned chunk type where a borrow was required.
+
+The serial writer specializes the private door to its one real binding, no
+competing owner, no predicates and one capability. The only unsupported target
+is tvOS. A foreground denial consumes a request id. Short, null and busy calls
+do not reach admission. A failed pasteboard write still completes the pending
+request. Fourteen target/grant traces, status and pointer probes and two
+private checks bring the checkpoint to 231 cases with 20 mutations refused.
+The native wrapper can move an opaque Box across the C boundary. JNI still
+needs the VM to marshal arrays and throw. The K ABI accepts borrowed slices
+with u32 lengths. No test supplies a valid allocation larger than 4 GiB.
