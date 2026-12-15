@@ -3,19 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 export S="${CARGO_TARGET_DIR:?}/game-audio"
 export TMPDIR="$S" K_BINDINGS="$S/abi/audio.rs" PYTHONDONTWRITEBYTECODE=1
-mkdir -p "$S/bin"
-export GA_CLANG="${GA_CLANG:-$(command -v clang)}"
-# Upstream Clang can look for a versioned linker. Rustup also ships wasm-ld.
-linker=$(command -v wasm-ld || true)
-if [[ -z $linker ]]; then
-  host=$(rustc -vV | sed -n 's/^host: //p')
-  linker="$(rustc --print sysroot)/lib/rustlib/$host/bin/gcc-ld/wasm-ld"
-fi
-[[ -x "$linker" ]] || { echo 'wasm-ld not found' >&2; exit 1; }
-major=$("$GA_CLANG" --version | sed -n '1s/.*clang version \([0-9]*\).*/\1/p')
-ln -sf "$linker" "$S/bin/wasm-ld"
-if [[ -n "$major" ]]; then ln -sf wasm-ld "$S/bin/wasm-ld-$major"; fi
-export PATH="$PWD/oracle:$S/bin:$PATH"
+source oracle/toolchain.sh
 source oracle/prepare.sh
 cat "$S/expand.lsrk" "$S/definitions.lsrk" $(cat modules) oracle/replay.lsrk oracle/fixtures.lsrk oracle/digest.lsrk >"$S/audio.lsrk"
 python3 oracle/audit.py "$S/audio.lsrk"
@@ -50,7 +38,8 @@ cp oracle/reasons.rs "$S/"
 (cd "$R"; rustc --edition 2021 "${deps[@]}" "$S/reasons.rs" -o "$S/reasons")
 "$S/reasons" >"$S/reasons.lsrk"
 cmp oracle/reasons.lsrk "$S/reasons.lsrk"
-cat oracle/storage.lsrk oracle/reasons.lsrk oracle/limits.lsrk >>"$S/vectors.lsrk"
+cat oracle/storage.lsrk oracle/reasons.lsrk oracle/limits.lsrk oracle/challenges.lsrk >>"$S/vectors.lsrk"
+cmp oracle/digests.txt "$S/digests"
 cmp oracle/fixtures.lsrk "$S/fixed.lsrk"
 rustc --edition 2021 -O oracle/example.rs -L "native=$S" -l static=audio -o "$S/example"
 "$S/example" | tee "$S/example.log"
