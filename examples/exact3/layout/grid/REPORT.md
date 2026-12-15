@@ -20,7 +20,8 @@ The [study](research.md) records measurements and unresolved comparisons.
 ## Checks
 
 The [combined check](evidence.json) passed from a clean archive of
-b8c675e16 on compiler 2f0700f0, rustc 1.100.1 and Exact3 fa6a2bcc.
+85a06f3cb on compiler 2f0700f0, rustc 1.100.1 and Exact3 fa6a2bcc.
+The aggregate evidence matched the earlier run at b8c675e16 byte for byte.
 The seven replays passed 1,061 tests on each of three builds and rejected
 284 fixed mutations. The source and coverage audit passed. The earlier
 run at 0e1102dd5 spanned two compiler pins and was discarded.
@@ -78,7 +79,10 @@ references across 271 LLP documents.
   [second version](oracle/baselines/natural-loans/resumed/README.md)
   retained its traversal stack and read the hint first. Its measured
   walk took 5.2 times the Rust time and its item check 3.4 times.
-  Both are separate experiments. The main adapter keeps these calls
+  A separate [missing-root test](oracle/baselines/natural-loans/resumed/root-case.lsrk)
+  caught a mutation that survived the initial sample. All 23 geometry
+  tests in that experiment then passed on three builds, and the rerun
+  rejected all four sampled faults. The main adapter keeps these calls
   in Rust. Support uses a read-only accessor for two private ratio words.
 * Position, lane_updates, patch, simple and frame remain open.
   These seven source files await their own ports. The two broader

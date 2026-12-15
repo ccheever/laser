@@ -940,3 +940,19 @@ on the shared machine.
 The measured ratios still rule out adoption. A direct K tree provider
 would remove repeated projection calls and let the solver borrow styles
 already in K. Keep both experiments separate from the main overlay.
+
+### Merge aa1a78cb3
+
+[observed] The sizing runner changed its Wasm linker argument and
+mutation worker count. No production K changed. The clean archive of
+85a06f3cb on compiler 2f0700f0 reproduced the [aggregate evidence](evidence.json)
+from b8c675e16 byte for byte. Across seven groups, 1,061 tests passed
+per arm and the checks rejected all 284 fixed mutations.
+The separate sample still accounts for 196 rejections and
+[four equivalent changes](mutation-survivors.tsv) across 50 files.
+
+All 65 grid and 192 enabled block tests passed. Block skipped 21.
+Of the two additional ignored tests run explicitly, cancellation passed
+and incremental reuse failed at uncached seed 1 in both implementations.
+The [agreement on the tree dump](tracks/oracle/uncached-seed-1.txt)
+does not resolve that failure.
