@@ -1,0 +1,86 @@
+fn gh_writer_calls(n: u32) -> bool:
+	facets no_gc, fuel
+	var r=gh_record()
+	var calls: u32=0
+	var dst: FixedArray[u8, 64]=fixed_new()
+	for i in 0..<n:
+		if gh_changed(r:, fields: 1):
+			calls+=1
+			var stage=gh_stage()
+			var buf: FixedArray[u8, 64]=fixed_new()
+			let ok=gh_write_str(edit stage:, edit dst: buf.as_mut_slice(), text: b"{\"value\":42,\"contact\":null,\"origin\":\"App\"}")
+			if gh_write(edit r:, fields: 1, publication: b"value", stage:, src: buf.as_slice(), writer_ok: ok, edit dst: dst.as_mut_slice())!=0: return false
+	return calls==1 and r.sequence==1
+
+pub fn test_gh_record_once() -> bool:
+	facets no_gc
+	return gh_writer_calls(n: 8) and gh_writer_calls(n: 64)
+
+fn gh_json_limit(edit stage: GhBoundedText, edit dst: Slice[u8], n: u32) -> bool:
+	facets no_gc, fuel
+	var chunk: FixedArray[u8, 1024]=fixed_new()
+	for i in 0..<1024:
+		chunk[i]=120
+	let data=chunk.as_slice()
+	if not gh_write_str(edit stage:, edit dst:, text: b"{\"label\":\""): return false
+	let length=n-12
+	let count=length/1024
+	for i in 0..<count:
+		if not gh_write_str(edit stage:, edit dst:, text: data): return false
+	if not gh_write_str(edit stage:, edit dst:, text: data.take(length%1024)): return false
+	return gh_write_str(edit stage:, edit dst:, text: b"\"}")
+
+pub fn test_gh_record_limit() -> bool:
+	facets no_gc
+	var r=gh_record()
+	var dst: FixedArray[u8, 65537]=fixed_new()
+	var buf: FixedArray[u8, 65537]=fixed_new()
+	var s=gh_stage()
+	let ok=gh_json_limit(edit stage: s, edit dst: buf.as_mut_slice(), n: 65536)
+	if gh_write(edit r:, fields: 1, publication: b"label", stage: s, src: buf.as_slice(), writer_ok: ok, edit dst: dst.as_mut_slice())!=0: return false
+	if r.sequence!=1 or r.length!=65536 or dst[65535]!=125: return false
+	s=gh_stage()
+	let bad=gh_json_limit(edit stage: s, edit dst: buf.as_mut_slice(), n: 65537)
+	if gh_write(edit r:, fields: 2, publication: b"label", stage: s, src: buf.as_slice(), writer_ok: bad, edit dst: dst.as_mut_slice())!=1: return false
+	if r.length!=65536 or gh_changed(r:, fields: 1) or dst[65535]!=125: return false
+	s=gh_stage()
+	let retry=gh_write_str(edit stage: s, edit dst: buf.as_mut_slice(), text: b"{}")
+	if gh_write(edit r:, fields: 2, publication: b"label", stage: s, src: buf.as_slice(), writer_ok: retry, edit dst: dst.as_mut_slice())!=0: return false
+	return r.sequence==2 and r.length==2 and dst[1]==125
+
+pub fn test_gh_latched() -> bool:
+	facets no_gc, fuel
+	var r=gh_record()
+	var dst: FixedArray[u8, 65536]=fixed_new()
+	var buf: FixedArray[u8, 65536]=fixed_new()
+	var chunk: FixedArray[u8, 40000]=fixed_new()
+	for i in 0..<40000:
+		chunk[i]=97
+	let data=chunk.as_slice()
+	var s=gh_stage()
+	if not gh_write_str(edit stage: s, edit dst: buf.as_mut_slice(), text: data): return false
+	if not gh_write_str(edit stage: s, edit dst: buf.as_mut_slice(), text: data.take(25000)): return false
+	if s.capacity<65000 or s.capacity>65536: return false
+	if gh_write(edit r:, fields: 1, publication: b"label", stage: s, src: buf.as_slice(), writer_ok: true, edit dst: dst.as_mut_slice())!=0: return false
+	s=gh_stage()
+	if not gh_write_str(edit stage: s, edit dst: buf.as_mut_slice(), text: data): return false
+	if gh_write_str(edit stage: s, edit dst: buf.as_mut_slice(), text: data): return false
+	let why=gh_write(edit r:, fields: 2, publication: b"label", stage: s, src: buf.as_slice(), writer_ok: true, edit dst: dst.as_mut_slice())
+	return why==1 and r.sequence==1 and r.length==65000 and dst[64999]==97
+
+pub fn test_gh_record_overflow() -> bool:
+	facets no_gc
+	var r=gh_record()
+	var dst: FixedArray[u8, 65537]=fixed_new()
+	var buf: FixedArray[u8, 65537]=fixed_new()
+	var data: FixedArray[u8, 65537]=fixed_new()
+	dst[0]=123
+	dst[1]=125
+	let whole=gh_whole(edit r:)
+	var s=gh_stage()
+	let ok=gh_write_str(edit stage: s, edit dst: buf.as_mut_slice(), text: data.as_slice())
+	if gh_write(edit r:, fields: 1, publication: b"label", stage: s, src: buf.as_slice(), writer_ok: ok, edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=123 or dst[1]!=125: return false
+	r.sequence=18446744073709551615
+	let why=gh_write(edit r:, fields: 1, publication: b"label", stage: gh_stage(), src: b"", writer_ok: true, edit dst: dst.as_mut_slice())
+	return why==2 and r.sequence==18446744073709551615 and not r.has_fields

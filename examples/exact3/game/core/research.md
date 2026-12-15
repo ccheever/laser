@@ -41,3 +41,145 @@ substitution reproduces the delayed event failure. The direct K fixture
 maintains the Drawn sequence in an arena and checks allocation results.
 It exercises no arbitrary game registration. The real Sim runs in the
 oracle. K borrows the clock and retains no state between rolls.
+
+## Addressed chance
+
+[observed] The widened join passed seven three-arm tests and rejected
+14 single edits. Lean approved all 24 library sites on each target.
+The comparison covers 2,160 garden addresses, 16,384 seeded addresses
+and the id. It checks both key words, every result and the status on
+native64 and wasm32. Native K also agrees with Rust str validation on
+131,072 two-byte name and purpose inputs. The oracle uses the stock
+RollKey implementations and supplies the returned words back to the
+public World method as a custom RollKey. Invalid strings have no Rust
+str equivalent. K rejects the purpose first, then a selected text key.
+The id is pinned to the literal hash and checked against both providers.
+
+[observed] Local dependency `base/fnv.lsrk` implements exact-game-data's
+fnv1a. Its byte loop and the mix are adapted from examples/game/digest.lsrk.
+`base/utf8.lsrk` validates K input in place. The join avoids crossing a
+module boundary with a record. External code calls a checked export
+through the generated binding. The fixture injects the bad tick only
+in tests. No production Rust is linked into the K library.
+
+[observed] In [the first chance sample](oracle/base/roll.csv) one million
+numeric calls with purpose growth took median 11.691 ms in World.roll_n_at
+and 7.897 ms via the generated K binding. Paired change −32.44% (quartiles
+−32.81%, −32.15%). Repeat Rust −0.02%. All median process peaks were
+2,304 KiB. No per-draw heap storage. This measures a specialized K entry
+with the purpose literal in its body against the public Rust method.
+Inlining, constant propagation, ABI costs and World access may differ.
+The measurements include neither simulation setup time nor a full game.
+They do not establish replacement parity.
+
+## Transition to recorded replay
+
+[observed] At the ede7efbc integration snapshot, game/data provides
+gd_fnv1a and gd_utf8. Vendored text and digest replace both local
+implementations. Earlier timing and verification numbers describe
+the previous join. Keep their source revision fbc43a51 for comparison.
+
+[observed] The reference harvest runs all default test binaries with
+three input logging calls inserted into a private copy. It records
+per-thread order and interns exact repeats of these pure calls only.
+No Rust test is edited. A separate program links the untouched release
+library and includes the original private save/lz.rs by path to obtain
+answers. It checks Invalid's message as well as recording the offset.
+Rust source and inputs stay outside the generated K implementation.
+The initial vector reader failed to compile with E0599 for
+`split_off_first_chunk`. Taking a checked prefix with split_off fixed it.
+
+[observed] The compressor join initially failed with
+`Lean certify gate failed on \`lz\` (72 residual site(s)): function 8 failed Lean cutpoint check, function 9 failed Lean cutpoint check, function 10 failed Lean cutpoint check`.
+Binding the division before the loop fixed it. The resulting isolated
+encoder approved 36/75 sites. The decoder uses forward copying for both
+overlapping and disjoint matches. It validates even with no space for
+output, so the first malformed offset still wins. The section prefix
+stays committed through a failed write. The discarded suffix may have
+changed. The next call can reuse it.
+
+[observed] The largest decoded fixture, 1,048,581 bytes, exceeded
+`FixedArray[T, N] requires positive integer length N <= 1048576`.
+One replay instantiates the same decoder over a K byte arena. It does
+not change any operations in the loop. The original slice version runs
+on that fixture in Wasm and the adapter. See lane BLOCKERS.md for the
+arena and Wasm limitations. The adapter allocates a Vec of K's selected
+capacity for returning bytes to Rust. K owns the logical allocation,
+hash table, format, validation, rejection and publication. There is no
+Rust algorithm fallback. The adapter and reference byte loans must fit
+the u32 slice ABI. Portable offsets are independent of host usize.
+
+## Compiler change during replay
+
+[observed] The compiler moved from af0e038d to dc92ac9b during the
+first clean check. I stopped its replay (exit 143, `Terminated`) and
+started a fresh run. The script now captures the compiler pin immediately
+before the first K command after harvesting and checks it again before
+writing evidence. Native integer-only record imports do not replace the
+join. A public GcEvent with a GcTick field produced
+`public record fields require a fixed-width integer`. We also pass
+records across the joined source boundaries. No two K files duplicate a
+shared declaration.
+
+[observed] Two independent harvests had identical call sets and different
+raw file order because process ids affect traversal. The updated harvest
+sorts by test name and content hash, keeping each thread's operations in
+order. A separate K size admission checks the raw byte count before an
+oversized native input would be narrowed to the wire width.
+
+## Bench smoke run
+
+[observed] One invocation of [check.sh bench](oracle/base/bench.csv)
+on af0e038d measured the same growth workload as the original sample.
+Median Rust 11.925 ms, K 7.921 ms, repeat Rust 11.919 ms. All three
+median peaks were 2,304 KiB. Checksum 3377166750727705179 on every
+arm. This run predates the compiler rollout. The workload and full raw
+pairs are available for the coordinator. No performance gate was applied.
+
+## Trace scope
+
+[observed] The retained vectors cover all 480 calls in the two roll_at
+cases, including duplicates and the intentional bad world tick, plus
+166 small codec examples. Inputs for this group are harvested after
+trait dispatch at the chance fold and at the two private LZ entries.
+Selector vectors separately compare the constructors with Rust. Other
+test files exercise many additional paths still in Rust. Passing through
+the harvested operations does not establish that an entire such file
+has been replayed. Keep those test files untouched until their assigned
+writer has compared every relevant behavior.
+
+## Replay on dc92ac9b
+
+[observed] The default core test run produced 238 test-thread traces,
+1,585,385 roll calls, 60,658 compression calls and 11,956 decode calls.
+Of 217,327 distinct input vectors, 209,624 were rolls. The recorder added
+584 distinct boundary and seeded block inputs and 1,528 decodes of
+compression results. Another 18,545 comparisons included constructed
+keys, late and on-time draws and the chance id. Native optimized,
+ASan/UBSan and Pilot matched the 237,984 answers in 46 replay tests.
+Twelve other tests passed, including the two previously restated
+Garden cases and a replay subset for mutation checks. All 29 source
+mutations failed tests. The native call boundary additionally checked
+both roles for every two-byte string against Rust UTF-8 validation.
+
+[observed] Lean approved 171/245 sites on both library targets. The
+74 remaining checks include 48 overflow sites and 26 bounds sites.
+Of these, 59 are in section handling and 15 in the vendored data files.
+The native test join has 247/335 approved, 88 residual. This verifies
+the requested claims under entry assumptions. It does not prove that
+every decoded byte is correct. The encoder's 4,096 u32 hash slots use
+16 KiB of local storage. The Rust adapter returns an owned Vec. It
+zeroes the K-selected capacity up front, unlike Rust's original growable
+output. Malformed high-length headers within the decode cap can therefore
+cost more backing memory in this experiment. Keep capacity limits at
+the K caller and do not infer a production allocation win.
+
+[observed] The [clean run](evidence.json) on dc92ac9b passed 887
+unmodified core tests, including 74 doctests, with 19 ignored. The
+same adapter passed 16 tests in the real dependent exact-game-drift.
+The freestanding Wasm binary matched all 237,984 vectors, including
+the largest decode with a slice destination. The adapter replaces the
+chance and compact codec bodies and four World roll methods. The other
+World and Sim operations remain in Rust. Of the 166 rows in
+[coverage.csv](coverage.csv), three are complete and one is partial at
+rung 3. No other row earns credit from the integration run.

@@ -1,0 +1,53 @@
+fn ja_contains(dst: Slice[u8], lo, hi: u32, text: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if hi-lo<text.len: return false
+  var i=lo
+  while i<=hi-text.len:
+    if ja_equal(buf:dst,lo:i,hi:i+text.len,word:text): return true
+    i+=1
+  return false
+
+// 0 guarded, 1 top level, 2 app in-function, 3 dependency in-function,
+// 4 shorthand, 5 refused rewrite, 6 build refusal, 7 app capability.
+fn ja_matrix(s: Slice[u8], origin, mode: u32) -> bool:
+  facets no_gc, fuel
+  var t: FixedArray[u32, 40960]=fixed_new()
+  var buf: FixedArray[u8, 2200]=fixed_new()
+  var dst: FixedArray[u8, 4096]=fixed_new()
+  var g: u32=0
+  if mode==0: g=7
+  var n=ja_admit_source(s:,origin:,grants:g,edit t:t.as_mut_slice(),edit buf:buf.as_mut_slice(),edit dst:dst.as_mut_slice())
+  if n<28: return false
+  let strict=dst.read_u32_le(16)
+  let after=dst.read_u32_le(20)
+  if mode==0: return strict==1 and dst.read_u32_le(8)==3 and dst.read_u32_le(12)==3
+  if strict!=0: return false
+  if mode==1: return true
+  if mode==2: return after==0 and dst.read_u32_le(0)>0 and dst.read_u32_le(28)==JA_REFUSE
+  if mode==6: return after==0
+  if mode==7: return dst.read_u32_le(0)>0
+  if mode==3 and (after!=1 or dst.read_u32_le(4)!=1): return false
+  n=ja_admit_and_rewrite_traps(s:,origin:,grants:g,edit t:t.as_mut_slice(),edit buf:buf.as_mut_slice(),edit dst:dst.as_mut_slice())
+  if n<28: return false
+  let lo=dst.read_u32_le(24)
+  if mode==5: return dst.read_u32_le(20)==0 and n==lo
+  if dst.read_u32_le(20)!=1 or dst.read_u32_le(4)!=1: return false
+  if mode==3:
+    if not ja_contains(dst:dst.as_slice(),lo:,hi:n,text:b"{ window: 1 }"): return false
+    return ja_contains(dst:dst.as_slice(),lo:,hi:n,text:b"ExactForbiddenGlobalError(\x22window\x22)")
+  if (dst.read_u32_le(44)&2)==0: return false
+  return ja_contains(dst:dst.as_slice(),lo:,hi:n,text:b"window: (()=>{throw new ExactForbiddenGlobalError(\x22window\x22);})()")
+
+pub fn test_ja_capacity() -> bool:
+  facets no_gc, fuel
+  var t: FixedArray[u32, 144]=fixed_new()
+  var buf: FixedArray[u8, 6]=fixed_new()
+  var dst: FixedArray[u8, 200]=fixed_new()
+  let s=b"window"
+  if ja_admit_source(s:,origin:2,grants:0,edit t:t.as_mut_slice(),edit buf:buf.as_mut_slice(),edit dst:dst.as_mut_slice())!=1: return false
+  if ja_admit_source(s:b"\xff",origin:0,grants:0,edit t:t.as_mut_slice(),edit buf:buf.as_mut_slice(),edit dst:dst.as_mut_slice())!=2: return false
+  if ja_admit_source(s:b"windows",origin:0,grants:0,edit t:t.as_mut_slice(),edit buf:buf.as_mut_slice(),edit dst:dst.as_mut_slice())!=3: return false
+  var small: FixedArray[u8, 60]=fixed_new()
+  if ja_admit_source(s:,origin:0,grants:0,edit t:t.as_mut_slice(),edit buf:buf.as_mut_slice(),edit dst:small.as_mut_slice())!=4: return false
+  let n=ja_admit_source(s:,origin:0,grants:0,edit t:t.as_mut_slice(),edit buf:buf.as_mut_slice(),edit dst:dst.as_mut_slice())
+  return n>=28 and dst.read_u32_le(0)==1

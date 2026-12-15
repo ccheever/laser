@@ -1,0 +1,9 @@
+const OS_MAX_CLOCK: f64=9007199254740991.0
+const OS_SEED_LIMIT: f64=4294967296.0
+const OS_SOURCE: Slice[u8]=b"exactTime"
+
+@export_abi
+pub fn os_wall(epoch, offset: u64) -> bool:
+	let t=f64_from_bits(epoch)
+	let z=f64_from_bits(offset)
+	return t>=0.0 and epoch!=0x7ff0000000000000 and z>=-1080.0 and z<=1080.0

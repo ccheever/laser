@@ -8,13 +8,6 @@ Apple archive tool reported `ar: illegal option -- D` and
 `ar rcsD failed (exit status: 1)`. Linking the generated object works.
 No language or compiler changes are required for that choice.
 
-[inferred] Measure a varying rotation and point transform over a fixed
-seeded stream after validation. Compare native release builds on the same
-inputs with all components consumed. Alternate order, report raw wall
-times and peak RSS in separate processes, median paired change and spread.
-Keep a repeated Rust control. This isolated measurement cannot qualify
-a game for replacement.
-
 [observed] K takes the turn reduction from examples/game/turn.lsrk
 (LLP 0040.001#drift-motion) and ports the other libm 0.2.16 functions
 from the locally cached crate. No libm link for K. The first acos
@@ -49,3 +42,131 @@ first let Lean check the loop. The compiler rejected nested pose rows
 with `[LSR1003] edit Slice[GMPose]: field `t` needs a fixed-width numeric type`.
 The K array operations take flat f32 or u8 storage. Pose and quaternion
 array operations check strides before editing. No heap storage is needed.
+
+[observed] data.lsrk locally implements the needed exact-game-data subset
+(codec.rs Writer::f32, Reader::f32 and take, fnv1a, shape and authoring
+metadata for these four records). Storage stays with the caller. On
+truncation K reports the offset of the first incomplete word and the
+end offset without publishing a partial value. Native comparisons cover
+4 schemas and 20,480 full or short windows including retries. The ABI
+assertion and Rust driver both check the 40-byte pose. This does not
+test the general data crate or schema evolution.
+
+[observed] After coordination merged ede7efbc the game-data lane had
+published the required UTF-8 validator, FNV-1a and raw floating codec.
+vendor/game-data/SNAPSHOT identifies the unmodified files. The local
+data.lsrk now owns only math-specific glue, shapes and publication.
+That merge used the starting compiler pin. A nonliteral eq_at needle silently
+became zero bytes in generated C, so shader lookup now compares each
+byte directly (lane BLOCKERS.md). Splitting indentation into a helper
+resolved `wasm32 Lean certify gate failed (30/104 sites Lean-certified)`.
+The generated mix and pose functions and the doc example pass with
+byte-identical WGSL on the fixture run.
+
+[observed] The first adapter run caught an interface regression. Re-exporting
+GMV3 under an alias preserved its bits but changed the derived Debug text.
+The scratch Rust binding now uses the original nominal type names. The
+dependent checks were unchanged. Initial failure follows.
+
+```
+---- seeded_a_one_shot_carried_up_from_its_source_is_refused stdout ----
+refused: cue 3 was placed at GMV3 { x: 0.0, y: 0.0, z: 0.0 }, its source at GMV3 { x: 0.0009765625, y: 0.0, z: 0.0 } in the world
+
+thread 'seeded_a_one_shot_carried_up_from_its_source_is_refused' (1184792) panicked at audio/tests/audio.rs:656:5:
+refused, but not because "cue 3 was placed at Vec3 { x: 0.0": cue 3 was placed at GMV3 { x: 0.0, y: 0.0, z: 0.0 }, its source at GMV3 { x: 0.0009765625, y: 0.0, z: 0.0 } in the world
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    seeded_a_one_shot_carried_up_from_its_source_is_refused
+
+test result: FAILED. 24 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+error: test failed, to rerun pass `-p exact-game-audio --test audio`
+```
+
+## Results after the lane rule change
+
+[observed] The compiler moved to dc92ac9bdf9c69cb80b57c2959c232341494323a.
+Its integer-only public records cannot represent the f32 fields of GMV2
+or the nested pose and cannot cross the call boundary. The import probe
+failed with `public record fields require a fixed-width integer`. The
+single definitions file and build order remain necessary. The exact
+reproducers are in the lane's BLOCKERS.md.
+
+[observed] Rust supplies answers from the pinned crate, including the
+normalization and lerp generators extracted from the tests. Rust vectors
+are little-endian bytes. The K shards carry the seed and stream offset
+or the actual input words. All 2,438 checks passed in the replay, including
+15 shared checks. All 125 checks passed in the earlier block suite,
+including those same 15. The replay covers 1,000,018 square roots,
+1,001,314 normalizations, two million mix results, 54 pair cases, 88
+additional words, three shader texts and the ramp result, plus 103,512
+packets of 168 result words each. Optimized native, ASan/UBSan with checks
+and Pilot agreed. The 83 control functions passed. Each independently
+edited function failed its corresponding test. Many edits replace an
+operation with a constant, a relatively coarse fault model. They test
+sensitivity, not equivalence over the input space.
+
+[observed] Native and wasm32 release each matched all 103,512 packets.
+The native driver also checked four schemas, 20,480 read/write windows,
+arrays, 16,384 downstream sampling cases and the joined WGSL. The
+standalone native sweep checked 4,294,967,296 square roots. Arithmetic
+NaNs compare by class. Signed zero compares by bits. The raw codec
+retains decoded payloads and re-encodes NaNs canonically. Only the square
+root sweep is exhaustive, and only on arm64 native here. No x86-64 run
+or GPU execution. Matching text cannot establish shader execution parity.
+
+[observed] Lean approved 504 of 590 sites in the library, 86 residual.
+Including the differential probe it approved 604 of 743, 139 residual.
+Both targets gave the same counts. Residuals include slice bounds,
+stride products and checked shader integer arithmetic. Runtime checks
+remain. The verifier's two Pilot counterexamples are worth keeping.
+
+```
+  FALSIFIED (confirmed bug via Pilot PBT) gm_exact_colour_channel: inputs=[Int(2), Int(16), Int(2147483647)] -> Overflow { detail: "integer overflow: -2147483391 outside Scalar(U32) [0, 4294967295]" }
+  FALSIFIED (confirmed bug via Pilot PBT) gm_exact_track_past: inputs=[Int(0), Int(1), Int(2), Int(16)] -> Overflow { detail: "integer overflow: -15 outside Scalar(U32) [0, 4294967295]" }
+```
+
+The first uses a weight greater than 256. The second uses a tick before
+the start. The track caller checks the ordering first. oracle/track.rs
+executes both cases and checks that release Rust panics and native K
+returns OverflowTrap. Preserving that refusal matters for shader arithmetic.
+
+[observed] The native test adapter ran the unmodified unit bodies, integration
+tests and doc example. Math passed 18 debug and 14 release plus the ignored
+release sweep explicitly, and exact-game-audio passed 130 debug including
+docs. Reference math passed 18 and 14 with one ignored in each profile.
+The adapter retains the Cargo manifest and therefore warns about the unused
+libm dependency. K provides the operations. A real consumer exercised
+formatting, constants, errors, arrays and geometry through Rust bindings.
+The proof covers one dependent's test suite. The other dependents have
+no such claim here.
+
+[observed] K owns translation of common shader definitions, literal
+validation and ordered text assembly. The Rust adapter matches the pinned
+ramp and sampling token trees and supplies K-generated text through
+include_str. Host code provides input tokens and writes generated source.
+The helper functions taking slices work at runtime. General invocation in
+a Rust const expression and arbitrary eager boolean lowering remain open.
+The compiler returned `[LSR0114] Error line 3:1 (53..88): invalid constant GM_SIZE. expression does not match the declared constant type`.
+The shader file remains partial. Its rung applies only to the delivered
+subset. No claim of a general Rust parser, macro expander or WGSL validator.
+
+## One baseline sample
+
+[observed] Ran `bash check.sh bench` once on Darwin arm64. The two optimized
+paths construct a rotation from a varying angle and transform a varying
+point through a pose. The pinned Rust path runs first. The K path calls
+the generated ABI. Each uses the same seeded million inputs, compiler
+barriers, a digest of every coordinate, a monotonic clock and a separate
+process. Peak RSS comes from wait4 and includes the executable and driver.
+
+```
+axis_pose_transform rust 1000000 18128500 ns 9c38d638258e60eb 2015232 bytes peak RSS
+axis_pose_transform k 1000000 25975083 ns 9c38d638258e60eb 2015232 bytes peak RSS
+```
+
+K took about 43% longer in this pair. Peak RSS matched. The wrapper cost,
+compiler choices and shared host load are all included. One observation
+cannot isolate the cause or establish a stable ratio.

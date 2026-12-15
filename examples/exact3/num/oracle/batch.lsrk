@@ -1,0 +1,18 @@
+// Each record is little endian kind, parameter, two payloads, byte
+// length, bytes. A short record must fail rather than end the batch.
+fn num_vector_word(s: Slice[u8], i: u32) -> u64:
+	return as_u64(s.read_u32_le(i))|(as_u64(s.read_u32_le(i+4))<<32)
+
+fn num_batch(data: Slice[u8], count: u32) -> bool:
+	var at: u32=0
+	for i in 0..<count:
+		let kind=data.read_u32_le(at)
+		let param=data.read_u32_le(at+4)
+		let a=num_vector_word(s: data, i: at+8)
+		let b=num_vector_word(s: data, i: at+16)
+		let n=data.read_u32_le(at+24)
+		let rest=data.tail(at+28)
+		let s=rest.take(n)
+		if not num_case(kind:, param:, a:, b:, s:): return false
+		at=at+28+n
+	return at==data.len

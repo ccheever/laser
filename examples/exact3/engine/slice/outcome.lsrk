@@ -1,0 +1,26 @@
+// Failure pairs are a stream of little-endian lengths and UTF-8 payloads.
+// Status 0 accepts the step, 1 requests a flip, 2 and 3 report failures.
+pub fn slice_wrong(holds: bool, fails, pairs: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(fails)!=as_u64(fails.len): return 4
+	if pairs.len==0:
+		if holds: return 0
+		return 1
+	var p: u32=0
+	var count: u32=0
+	var same=false
+	while p<pairs.len:
+		for j in 0..<2:
+			if pairs.len-p<4: return 4
+			let n=pairs.read_u32_le(p)
+			p+=4
+			if n>pairs.len-p: return 4
+			let rest=pairs.tail(p)
+			let word=rest.take(n)
+			if base_validate(word)!=as_u64(n): return 4
+			if j==0: same=base_compare(a: word, b: fails)==0
+			p+=n
+		count+=1
+	if holds: return 2
+	if count==1 and same: return 0
+	return 3

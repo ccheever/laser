@@ -30,3 +30,25 @@ for (let i=0; i<cases.length;) {
   count++;
 }
 console.log(`wasm32 passed ${tests} tests and ${count} K oracle records`);
+
+// Exercise the standalone library independently of the test module.
+// Supply raw bits, including negative zero and all classes of NaN.
+const {instance: {exports: lib}} = await WebAssembly.instantiate(readFileSync('num.wasm'));
+const heap = Number(lib.__heap_base.value);
+lib.memory.grow(1);
+const v = new DataView(lib.memory.buffer);
+v.setUint32(heap,heap+48,true);
+v.setUint32(heap+4,64,true);
+let state=123456789n;
+for (let i=0;i<20000;i++) {
+  state=BigInt.asUintN(64,state*6364136223846793005n+1n);
+  v.setBigUint64(heap+8,state,true);
+  const expected=String(v.getFloat64(heap+8,true));
+  assert.equal(lib.laser_num_js(heap,state,heap+16),0);
+  assert.equal(v.getUint32(heap+32,true),0);
+  const len=v.getUint32(heap+16,true);
+  assert.equal(v.getUint32(heap+20,true),64-len);
+  assert.equal(v.getBigUint64(heap+24,true),BigInt(len));
+  assert.equal(Buffer.from(lib.memory.buffer,heap+48,len).toString(),expected);
+}
+console.log('standalone wasm32 matched 20000 Node strings');

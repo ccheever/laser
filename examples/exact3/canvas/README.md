@@ -354,13 +354,39 @@ Images methods operate on the image table, TextEngine.measure on a run.
 
 ## Replay
 
-From this directory in the lane, after sourcing lane-env.sh, run
+Run `./check.sh` here after sourcing the lane environment. It builds
+the pinned crate offline and harvests Rust vectors into scratch. The joined
+test module includes the vendored base snapshot, local files in sorted order,
+replay helpers and generated tests. Each Rust answer is compared on all
+three native arms and in Wasm. Native ABI stress checks run separately.
+`./check.sh bench` runs a single pair of measurements.
 
-```bash
-(cd "$LANE_ROOT/rust" && cargo build --locked --offline --release -p exact-canvas -p exact-vector)
-bash oracle/check.sh
-```
+## EC2D and seam
 
-The script joins K sources in filename order, runs native parity, verifies
-each target, executes the Wasm tests in Node and links the generated bindings
-with oracle/check.rs. The unmodified crate is the reference only.
+canvas_writer_new and canvas_writer_op return the publication cursor, zero on
+refusal. Supply raw u64 words for f64 operands. canvas_check takes generation
+IDs and initial length, and returns the final ID count in the high word.
+The low word is record count or the high bit and error category 1–13
+(short header, magic, version, record header, opcode, arity, truncation,
+missing ID, unknown ID, nonfinite, operand count, invalid value, capacity).
+IDs published before a later error remain visible. Pass check_ids=false
+for structural validation alone.
+
+canvas_reply borrows JSON, scratch and output. Allow 4 times the input size
+plus 64 bytes in each writable slice. Zero means invalid UTF-8 or insufficient
+space. Otherwise publish the returned byte count. Byte 1 as the leading tag
+means the remaining bytes are the Rust error string. Tag 0 precedes frame,
+optional error (u32 length, all ones for absent), then lists and notes
+(u32 count and u32 length before each item). Integers are little endian.
+canvas_base64_decode uses the same tag and then the raw bytes or diagnostic.
+
+## Value operations
+
+canvas_matrix_then, apply and invert take detached values and leave the
+destination untouched for a singular inverse. canvas_causes_names writes
+a comma-separated list or a primary name. canvas_error renders either
+DrawError case. canvas_image_size checks direct and IDL dimensions before
+canvas_image_new writes transparent RGBA. Pass the allocation byte limit
+for the target. canvas_metrics reads eleven raw values and writes twelve
+TextMetrics fields in declaration order. canvas_text_run writes measured
+width followed by positioned text operands using the Estimate engine.

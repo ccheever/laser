@@ -1,0 +1,64 @@
+// Layout units saturate when added. Work in raw units for pen checks.
+fn typeset_add(x, y: u32) -> i32:
+	let v=as_i64(as_i32(x))+as_i64(as_i32(y))
+	if v>2147483647: return 2147483647
+	if v< -2147483648: return -2147483648
+	return as_i32(v)
+
+fn typeset_raw(x: u32) -> f64:
+	return i32_to_f64(as_i32(x))
+
+fn typeset_away(x, y: f64) -> bool:
+	let delta=x-y
+	return delta>2.0 or delta< -2.0
+
+fn typeset_orders(c: u32) -> bool:
+	if c>=0x590 and c<=0x8ff: return true
+	if c>=0xfb1d and c<=0xfdff: return true
+	if c>=0xfe70 and c<=0xfeff: return true
+	if c>=0x10800 and c<=0x10fff: return true
+	if c>=0x1e800 and c<=0x1efff: return true
+	return (c>=0x202a and c<=0x202e) or (c>=0x2066 and c<=0x2069) or c==0x200f
+
+fn typeset_mark(c: u32) -> bool:
+	return c==0x200e or c==0x200f or c==0x61c
+
+fn typeset_visible(c: u32) -> bool:
+	if c<32 or (c>=127 and c<=159) or typeset_mark(c:): return false
+	if c==0xad or c==0x200b or c==0x2060 or c==0xfeff: return false
+	return not (c>=0x202a and c<=0x202e) and not (c>=0x2066 and c<=0x2069)
+
+fn typeset_alone(kind, c: u32) -> bool:
+	return kind==1 or kind==2 or (kind==4 and typeset_mark(c:))
+
+// The cell section follows four header words. Return the first cell
+// whose start is at or after the requested byte.
+fn typeset_index(v: Slice[u32], byte: u32) -> u32:
+	facets no_gc, fuel
+	var lo=0
+	var hi=v[2]
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if v[4+6*mid]<byte:
+			lo=mid+1
+		else:
+			hi=mid
+	return 4+6*lo
+
+fn typeset_pen(v: Slice[u32], g: u32) -> f64:
+	return typeset_raw(v[g+3])+f32_to_f64(f32_from_bits(v[g+4]))*64.0
+
+// Stable insertion of two-word entries keeps equal cluster starts in
+// visual order. Range entries use the flow byte as their sort key.
+fn typeset_sort(edit work: Slice[u32], n: u32) -> unit:
+	facets no_gc, fuel
+	for i in 0..<n:
+		var j=i*2
+		let key=work[j]
+		let value=work[j+1]
+		while j>0 and key<work[j-2]:
+			work[j]=work[j-2]
+			work[j+1]=work[j-1]
+			j-=2
+		work[j]=key
+		work[j+1]=value

@@ -1,0 +1,71 @@
+fn ja_expr(k: u32) -> bool:
+  facets no_gc
+  if k==JA_EOF or k==59 or k==123 or k==125 or k==JA_CTRL: return false
+  return k!=JA_export and k!=JA_default
+
+fn ja_for_header(t: Slice[u32], i: u32) -> bool:
+  facets no_gc
+  let a=ja_prev(t:,i:,back:1)
+  let b=ja_prev(t:,i:,back:2)
+  if a==JA_for: return not ja_member(b)
+  return a==JA_await and b==JA_for and not ja_member(ja_prev(t:,i:,back:3))
+
+// Reuse the three stack columns after tokenization. Brace flags are
+// function, nearest function async, object, class and expression.
+fn ja_step(edit t: Slice[u32], i: u32, edit ctx: JaContext) -> unit:
+  facets no_gc
+  let k=ja_kind(t:,i:)
+  let prev=ja_prev(t:,i:,back:1)
+  let expr=ja_expr(prev) and prev!=JA_async
+  if k==JA_async: ctx.pending_async=true
+  else if k==JA_function:
+    ctx.pending=ctx.parens
+    ctx.pending_expr=expr or (prev==JA_async and ja_expr(ja_prev(t:,i:,back:2)))
+  else if k==JA_class:
+    t[ctx.classes*JA_STRIDE+8]=ctx.parens*2+ja_bit(expr)
+    ctx.classes=ctx.classes+1
+    ctx.pending_async=false
+  else if k==61 and ja_kind(t:,i:i+1)==62 and ja_kind(t:,i:i+2)==123:
+    ctx.pending=ctx.parens
+    ctx.pending_expr=true
+  else if k==40:
+    let header=ja_for_header(t:,i:)
+    t[ctx.parens*JA_STRIDE+7]=ja_bit(header)
+    ctx.parens=ctx.parens+1
+  else if k==41 or k==JA_CTRL:
+    if ctx.parens!=0: ctx.parens=ctx.parens-1
+  else if k==123:
+    var cls=false
+    var value=false
+    if ctx.classes!=0:
+      let pending=t[(ctx.classes-1)*JA_STRIDE+8]
+      if pending/2==ctx.parens:
+        ctx.classes=ctx.classes-1
+        cls=true
+        value=(pending&1)!=0
+    let fun=not cls and ctx.pending==ctx.parens
+    let obj=not cls and ctx.pending==JA_BAD and ja_object(prev)
+    value=value or obj or (fun and ctx.pending_expr)
+    var async_bit=ctx.frame&2
+    if fun:
+      async_bit=ja_bit(ctx.pending_async)*2
+      ctx.pending=JA_BAD
+      ctx.pending_expr=false
+      ctx.pending_async=false
+      ctx.functions=ctx.functions+1
+    let flags=ja_bit(fun)+async_bit+4*ja_bit(obj)+8*ja_bit(cls)+16*ja_bit(value)
+    t[ctx.braces*JA_STRIDE+6]=flags
+    ctx.braces=ctx.braces+1
+    ctx.frame=flags
+  else if k==125:
+    if (ctx.frame&1)!=0: ctx.functions=ctx.functions-1
+    ctx.last_expr=(ctx.frame&16)!=0
+    if ctx.braces!=0: ctx.braces=ctx.braces-1
+    ctx.frame=0
+    if ctx.braces!=0: ctx.frame=t[(ctx.braces-1)*JA_STRIDE+6]
+  else if k==59:
+    ctx.pending_async=false
+    if ctx.parens!=0: t[(ctx.parens-1)*JA_STRIDE+7]=0
+  ctx.lhs=false
+  if ctx.parens!=0: ctx.lhs=t[(ctx.parens-1)*JA_STRIDE+7]!=0
+  return

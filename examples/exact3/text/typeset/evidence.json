@@ -1,0 +1,72 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify typeset.lsrk --target=native64 --lean",
+        "laser verify typeset.lsrk --target=wasm32 --lean",
+        "laser build typeset.lsrk --target=native64 --release --lean --emit-abi \"$K_ABI\" --static-lib \"$K_ABI/libtypeset.a\""
+      ],
+      "production": {
+        "native64": {
+          "approved": 240,
+          "residual": 237
+        },
+        "wasm32": {
+          "approved": 240,
+          "residual": 237
+        }
+      }
+    },
+    "2": {
+      "commands": [
+        "bash oracle/workspace.sh typeset",
+        "cargo run --offline --locked --release --bin record",
+        "laser test replay.lsrk --target=native64 --json",
+        "laser build replay.lsrk --target=wasm32 --release --lean -o replay.wasm",
+        "node oracle/wasm.cjs replay.wasm",
+        "cargo rustc --offline --locked --release --bin typeset-oracle -- --extern laser_typeset=\"$K_ABI/liblaser_typeset.rlib\"",
+        "$CARGO_TARGET_DIR/release/typeset-oracle",
+        "python3 oracle/mutate.py"
+      ],
+      "rust_tests": 12,
+      "tests": 4,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm": 4,
+      "vectors": "12 tests, 329 laws, 178 preparations, 615 reads, 6 rewinds, 173 lines, 4 rest, 177 collections, 301 distinct line objects",
+      "sha256": "c9c1167d644ddb9306009385b4cfe2749510b31633e4b8ef4e371c7aa6171db8",
+      "mutations": 46,
+      "differential": [
+        "2 reader cancellations and 65 blocked-band callbacks matched",
+        "512 paragraphs, 141 refusals, 1849 first or rewound line comparisons, 575 exclusion calls, 734 law comparisons"
+      ]
+    },
+    "3": {
+      "commands": [
+        "cargo test --offline --locked --release -p exact-text-typeset --test boundary",
+        "cargo test --offline --locked --release -p exact-text-coretext --test adapter",
+        "cargo test --offline --locked --release -p exact-text-coretext --test law"
+      ],
+      "results": [
+        {
+          "passed": 12,
+          "ignored": 0
+        },
+        {
+          "passed": 25,
+          "ignored": 0
+        },
+        {
+          "passed": 6,
+          "ignored": 0
+        }
+      ]
+    }
+  }
+}

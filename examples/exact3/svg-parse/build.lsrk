@@ -120,7 +120,8 @@ fn svg_table(s: Slice[u8], table,prefix,lookup,name,key: Slice[u8],limit: u32,ed
 @export_abi
 fn svg_generate(s: Slice[u8],edit dst: Slice[u8]) -> u32:
 	facets fuel
-	if not svg_utf8(s): return SVG_BAD
+	certify no_alloc
+	if not num_utf8(s): return SVG_BAD
 	var p=svg_table(s:,table: b"nodeTypes",prefix: b"const SVG_NODE_",lookup: b"const SVG_NODES: Slice[u8]=b\"",name: b"name",key: b"id",limit: 255,edit dst:,pos: 0)
 	p=svg_table(s:,table: b"props",prefix: b"const SVG_PROP_",lookup: b"const SVG_PROPS: Slice[u8]=b\"",name: b"name",key: b"id",limit: 65535,edit dst:,pos: p)
 	p=svg_table(s:,table: b"styles",prefix: b"const SVG_STYLE_",lookup: b"const SVG_STYLES: Slice[u8]=b\"",name: b"field",key: b"bit",limit: 255,edit dst:,pos: p)

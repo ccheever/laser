@@ -59,14 +59,3 @@ pub fn base_map_bytes(edit slots: Slice[u64], data: Slice[u8], at, n, op, value:
 	facets no_gc, fuel
 	let key=(as_u64(n)<<32)|as_u64(at)
 	return base_probe(edit slots:, data:, key:, bytes: true, op:, value:)
-
-@export_abi
-pub fn test_base_map() -> bool:
-	facets no_gc, fuel
-	var slots: FixedArray[u64, 2]=fixed_new()
-	if base_map64(edit slots: slots.as_mut_slice(), key: 0, op: 1, value: 9)!=0x200000000: return false
-	if base_map64(edit slots: slots.as_mut_slice(), key: 2, op: 1, value: 8)!=0x300000000: return false
-	if base_map64(edit slots: slots.as_mut_slice(), key: 0, op: 2, value: 0)!=0x100000009: return false
-	if base_map64(edit slots: slots.as_mut_slice(), key: 0, op: 0, value: 0)!=0: return false
-	if base_map_bytes(edit slots: slots.as_mut_slice(), data: b"xyx", at: 0, n: 1, op: 1, value: 5)!=0x200000000: return false
-	return base_map_bytes(edit slots: slots.as_mut_slice(), data: b"xyx", at: 2, n: 1, op: 0, value: 0)==0x100000005

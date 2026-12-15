@@ -1,3 +1,4 @@
+
 // Packed endpoints sort lexicographically. Each iteration reads an
 // exclusion before it writes a gap. The last gap needs one extra slot.
 fn sh_gaps(width,n: u32,edit spans: Slice[u64]) -> u32:

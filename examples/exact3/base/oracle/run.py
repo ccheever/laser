@@ -1,10 +1,15 @@
-"""Run inside the sourced base lane. No source edits during mutation trials."""
+"""Rebuild each test in scratch. Record only completed checks."""
+import hashlib
 import json
 import os
 from pathlib import Path
+import platform
+import re
+import shlex
 import shutil
 import subprocess as sp
 import sys
+import tempfile
 
 root = Path(__file__).resolve().parent.parent
 os.chdir(root)
@@ -16,58 +21,166 @@ os.environ["PATH"] = f"{tools}:/opt/homebrew/opt/llvm@22/bin:" + os.environ["PAT
 if not (tools / "ar").exists():
     (tools / "ar").symlink_to(shutil.which("llvm-ar"))
 laser = os.environ["LASER"]
+work = Path(tempfile.mkdtemp(prefix="base-proof-", dir=scratch))
+bin_dir = Path(os.environ["CARGO_TARGET_DIR"]) / "release"
+pin = Path(os.environ["KPORT"]) / "compiler-pin"
+commands = []
+modules = ["text", "vector", "number", "order", "table", "codec", "json", "digest"]
+report = {
+    "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "compiler_pin": pin.read_text().strip(), "host": platform.platform(),
+    "entry": "./check.sh", "setup": commands, "modules": {},
+    "rust_files": 0, "rung3": "No assigned Rust crate, test files or dependent",
+}
+cargo = ["--manifest-path", "oracle/Cargo.toml", "--offline", "--locked", "--release"]
+
+
+def command(*args, **kw):
+    env = kw.get("env", {})
+    prefix = "".join(f"{k}={env[k]} " for k in ("BASE_BINDINGS", "BASE_CASES") if k in env)
+    commands.append((prefix + shlex.join(list(map(str, args)))).replace(str(work), "$WORK")
+                    .replace(str(root), ".").replace(str(scratch), "$LANE_ROOT/scratch")
+                    .replace(laser, "$LASER"))
+    p = sp.run(args, text=True, stdout=sp.PIPE, stderr=sp.STDOUT, **kw)
+    return p
 
 
 def run(*args, **kw):
-    return sp.run(args, check=True, text=True, **kw)
+    p = command(*args, **kw)
+    if p.returncode:
+        raise RuntimeError(p.stdout)
+    return p.stdout
+
+
+def sha(data):
+    return hashlib.sha256(data.encode()).hexdigest()
+
+
+def verify(src, target, d):
+    raw = run(laser, "verify", src, "--target="+target, "--lean", "--json")
+    (d / (target + ".json")).write_text(raw)
+    proof = json.loads(raw)
+    assert proof["ok"] and proof["lean_certify_ok"]
+    a, n = proof["lean_approved_sites"], proof["lean_total_sites"]
+    return dict(approved=a, residual=n-a)
+
+
+def native(src, d):
+    run(laser, "build", src, "--target=native64", "--lean", "--release",
+        "--emit-abi", d, "--static-lib", d / "libbase.a")
+
+
+def differential(name, d, bench=False):
+    env = dict(os.environ, BASE_BINDINGS=str(d / (name + ".rs")),
+               BASE_CASES=str(root / "oracle" / (name + ".rs")))
+    env.pop("BASE_BENCH", None)
+    if bench:
+        env["BASE_BENCH"] = "1"
+    run("cargo", "rustc", *cargo, "--bin", "base-oracle", "--", "-Lnative=" + str(d),
+        "-lstatic=base", env=env)
+    result = run(bin_dir / "base-oracle", env=env)
+    print(result, end="", flush=True)
+    return result.splitlines()
 
 
 def check(name):
-    d = scratch / name
+    global commands
+    d = work / name
     d.mkdir(exist_ok=True)
-    src = root / (name + ".lsrk")
+    info = {"rung2": {"commands": []}, "rung1": {"commands": []}}
+    report["modules"][name] = info
+    commands = info["rung2"]["commands"]
     print(name, flush=True)
-    run(laser, "test", src, "--json")
-    for target in ["native64", "wasm32"]:
-        flags = ["--target=" + target, "--lean"]
-        with (d / (target + ".json")).open("w") as f:
-            run(laser, "verify", src, *flags, "--json", stdout=f)
-        build = [laser, "build", src, *flags, "--release"]
-        if target == "native64":
-            run(*build, "--emit-abi", d, "--static-lib", d / "libbase.a")
-        else:
-            wasm = sp.run([*build, "-o", d / "test.wasm"], text=True, stderr=sp.PIPE)
-            if wasm.returncode:
-                (d / "wasm-error").write_text(wasm.stderr)
-                if name != "vector" or "undeclared identifier 'LaserArena'" not in wasm.stderr:
-                    raise RuntimeError(wasm.stderr)
-                proof = json.loads((d / "wasm32.json").read_text())
-                print("BLOCKED Wasm Arena execution", wasm.stderr.splitlines()[1],
-                      "LEAN %d/%d" % (proof["lean_approved_sites"], proof["lean_total_sites"]), flush=True)
-                continue
-            run("node", "oracle/wasm.js", d / "test.wasm")
-
-    env = dict(os.environ, BASE_BINDINGS=str(d / (name + ".rs")),
-               BASE_CASES=str(root / "oracle" / (name + ".rs")))
-    run("cargo", "rustc", "--offline", "--locked", "--release",
-        "--manifest-path", "oracle/Cargo.toml", "--", "-Lnative=" + str(d),
-        "-lstatic=base", env=env)
-    exe = Path(env["CARGO_TARGET_DIR"]) / "release/base-oracle"
-    output = run("/usr/bin/time", "-l", exe, stdout=sp.PIPE).stdout
-    print(output, flush=True)
-    (d / "results").write_text(output)
-    for line in (root / "oracle/mutations.tsv").read_text().splitlines():
+    vectors = run(bin_dir / "vectors", name)
+    count = vectors.count("pub fn test_base_replay_")
+    assert count > 0
+    (d / "vectors.lsrk").write_text(vectors)
+    raw = Path(name + ".lsrk").read_text()
+    info["source_sha256"] = sha(raw)
+    tests = (root / "oracle/regressions" / (name + ".lsrk")).read_text()
+    # Explicit target selection requires one standalone file. Also test
+    # actual import resolution for the JSON entry before joining its bodies.
+    deps = ""
+    if name == "json":
+        for dep in ["text", "number"]:
+            path = Path(dep + ".lsrk")
+            shutil.copy(path, d / path.name)
+            deps += path.read_text()
+        imported = d / "imports.lsrk"
+        imported.write_text(raw + "\n" + tests)
+        run(laser, "test", imported, "--json")
+        raw = re.sub(r"(?m)^from .*\n", "", raw)
+    src = d / (name + ".lsrk")
+    src.write_text(deps + raw + "\n" + tests + "\n" + vectors)
+    assert len(src.read_text().splitlines()) <= 1500
+    verdict = json.loads(run(laser, "test", src, "--json"))
+    assert verdict["ok"] and verdict["passed"] == count + tests.count("pub fn test_base_")
+    assert set(verdict["arms"]) == {"native-o3","native-asan-ubsan","pilot"}
+    info["rung2"].update(vectors=count, vectors_sha256=sha(vectors),
+        tests=verdict["passed"], arms=verdict["arms"], rejected=[])
+    print("three arms", verdict["passed"], "including", count, "vectors", flush=True)
+    for line in Path("oracle/mutations.tsv").read_text().splitlines():
         module, old, new = line.split("\t")
         if module != name:
             continue
-        code = src.read_text()
-        assert old in code, old
-        mutant = d / "mutation.lsrk"
-        mutant.write_text(code.replace(old, new, 1))
-        p = sp.run([laser, "test", mutant, "--json"], text=True, stdout=sp.PIPE)
-        assert p.returncode and json.loads(p.stdout)["failed"] > 0, (line, p.stdout)
-        print("caught", line, flush=True)
+        assert old in raw, old
+        mutant = d / ("mutation%d.lsrk" % len(info["rung2"]["rejected"]))
+        mutant.write_text(deps + raw.replace(old, new, 1) + "\n" + tests + "\n" + vectors)
+        p = command(laser, "test", mutant, "--json")
+        if not p.returncode or not json.loads(p.stdout)["failed"]:
+            raise RuntimeError(line + "\n" + p.stdout)
+        info["rung2"]["rejected"].append([old, new])
+    assert info["rung2"]["rejected"]
+    commands = info["rung1"]["commands"]
+    info["rung1"]["native64"] = verify(src, "native64", d)
+    native(src, d)
+    commands = info["rung2"]["commands"]
+    info["rung2"]["native_differential"] = differential(name, d)
+    commands = info["wasm_commands"] = []
+    info["wasm32"] = verify(src, "wasm32", d)
+    wasm = command(laser, "build", src, "--target=wasm32", "--lean", "--release",
+                   "-o", d / "test.wasm")
+    if wasm.returncode:
+        (d / "wasm-error").write_text(wasm.stdout)
+        if name != "vector" or "undeclared identifier 'LaserArena'" not in wasm.stdout:
+            raise RuntimeError(wasm.stdout)
+        info["wasm32"]["blocked"] = wasm.stdout.splitlines()[1]
+    else:
+        result = run("node", "oracle/wasm.js", d / "test.wasm")
+        assert int(result.split()[-1]) == verdict["passed"]
+        info["wasm32"]["passed"] = verdict["passed"]
+    info["rung"] = 2
+    print("Lean", info["rung1"]["native64"], "Wasm", info["wasm32"], flush=True)
 
 
-for module in sys.argv[1:] or ["text", "codec", "vector", "table", "order", "number"]:
-    check(module)
+if sys.argv[1:] == ["bench"]:
+    d = scratch / "bench"
+    d.mkdir(exist_ok=True)
+    native(Path("text.lsrk"), d)
+    differential("text", d, True)
+else:
+    requested = sys.argv[1:] or modules
+    full = requested == modules
+    evidence = Path("evidence.json") if full else scratch / "partial.json"
+    evidence.unlink(missing_ok=True)
+    run("cargo", "build", *cargo, "--bin", "vectors")
+    if full:
+        run("rustc", "--edition=2024", "-O", "oracle/unicode.rs", "-o", work / "unicode")
+        assert run(work / "unicode") in Path("text.lsrk").read_text()
+        report["case_tables_verified"] = 2
+    print("scratch", work, flush=True)
+    for name in requested:
+        check(name)
+    if full:
+        commands = report["consumer_commands"] = []
+        client = work / "client"
+        client.mkdir()
+        for name in modules:
+            shutil.copy(name + ".lsrk", client)
+        shutil.copy("oracle/imports.lsrk", client)
+        result = json.loads(run(laser, "test", client / "imports.lsrk", "--json"))
+        assert result["passed"] == 1 and result["ok"]
+        report["consumer"] = {"passed": result["passed"], "arms": result["arms"]}
+        print("consumer passed", flush=True)
+    assert pin.read_text().strip() == report["compiler_pin"]
+    evidence.write_text(json.dumps(report, indent=2)+"\n")

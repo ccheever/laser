@@ -1,0 +1,353 @@
+// Matrix fixtures from the pinned tests/matrix.rs. See oracle/cases.py.
+
+pub fn test_ja_guarded() -> bool:
+  facets no_gc, fuel
+  // all grants
+  if not ja_matrix(s:b"\x0a        export const hasWindow = typeof window !== \x22undefined\x22;\x0a        export const hasCrypto = \x22crypto\x22 in globalThis;\x0a        export const hasFetch = typeof globalThis.fetch === \x22function\x22;\x0a        export const safeMath = Math.floor(10 / 2) + Math.max(1, 2) + .5;\x0a        export const objKey = { window: 1, document: 2, with: 3 };\x0a        export const member = ({ import: { meta: \x22import.meta\x22 } }).import.meta;\x0a        export const tern = (ok, item) => [ok ? [item] : [], ok ? \x22constructor\x22 : \x22\x22];\x0a        export const arrAndDestruct = (xs, i) => {\x0a            if (!xs) { return []; }\x0a            [xs[0]].forEach(() => {});\x0a            const [first] = xs;\x0a            for (const x of [first, xs[0]]) {\x0a                void x;\x0a            }\x0a            return [first, xs[0], xs[i | 0], xs[i >>> 0]];\x0a        };\x0a        export function* gen(item) { yield [item]; }\x0a        export async function load(item) { return await [item]; }\x0a        export function factory(item) { return async () => await [item]; }\x0a        export function parenAsync(item) { return (async function () { return await [item]; }); }\x0a        export const Cls = (class { x = 1\x0a            constructor(v) { this.v = v; }\x0a            static constructor() { return 1; }\x0a        });\x0a        export class Outer extends (class Inner { constructor() { this.x = 1; } }) {\x0a            constructor() { super(); }\x0a        }\x0a        export function id() {\x0a            const now = Date.now();\x0a            const uuid = crypto.randomUUID();\x0a            setTimeout(() => {}, 10);\x0a            return `${now}-${uuid}`;\x0a        }\x0a    ",origin:0,mode:0): return false
+  if not ja_matrix(s:b"\x0a        export const hasWindow = typeof window !== \x22undefined\x22;\x0a        export const hasCrypto = \x22crypto\x22 in globalThis;\x0a        export const hasFetch = typeof globalThis.fetch === \x22function\x22;\x0a        export const safeMath = Math.floor(10 / 2) + Math.max(1, 2) + .5;\x0a        export const objKey = { window: 1, document: 2, with: 3 };\x0a        export const member = ({ import: { meta: \x22import.meta\x22 } }).import.meta;\x0a        export const tern = (ok, item) => [ok ? [item] : [], ok ? \x22constructor\x22 : \x22\x22];\x0a        export const arrAndDestruct = (xs, i) => {\x0a            if (!xs) { return []; }\x0a            [xs[0]].forEach(() => {});\x0a            const [first] = xs;\x0a            for (const x of [first, xs[0]]) {\x0a                void x;\x0a            }\x0a            return [first, xs[0], xs[i | 0], xs[i >>> 0]];\x0a        };\x0a        export function* gen(item) { yield [item]; }\x0a        export async function load(item) { return await [item]; }\x0a        export function factory(item) { return async () => await [item]; }\x0a        export function parenAsync(item) { return (async function () { return await [item]; }); }\x0a        export const Cls = (class { x = 1\x0a            constructor(v) { this.v = v; }\x0a            static constructor() { return 1; }\x0a        });\x0a        export class Outer extends (class Inner { constructor() { this.x = 1; } }) {\x0a            constructor() { super(); }\x0a        }\x0a        export function id() {\x0a            const now = Date.now();\x0a            const uuid = crypto.randomUUID();\x0a            setTimeout(() => {}, 10);\x0a            return `${now}-${uuid}`;\x0a        }\x0a    ",origin:1,mode:0): return false
+  return true
+
+pub fn test_ja_lazy() -> bool:
+  facets no_gc, fuel
+  // top level
+  if not ja_matrix(s:b"export const host = window.location;",origin:0,mode:1): return false
+  if not ja_matrix(s:b"export const host = window.location;",origin:1,mode:1): return false
+  // app
+  if not ja_matrix(s:b"export function maybeDom() { const cfg = { window: 1 }; return window.innerWidth + cfg.window; }",origin:0,mode:2): return false
+  // dependency
+  if not ja_matrix(s:b"export function maybeDom() { const cfg = { window: 1 }; return window.innerWidth + cfg.window; }",origin:1,mode:3): return false
+  // shorthand
+  if not ja_matrix(s:b"export function snap() { return { window, ok: 1 }; }",origin:1,mode:4): return false
+  // assignment target
+  if not ja_matrix(s:b"export function mutate() { window = 1; }",origin:1,mode:5): return false
+  // assignment target
+  if not ja_matrix(s:b"export function mutate() { window ||= 1; }",origin:1,mode:5): return false
+  // assignment target
+  if not ja_matrix(s:b"export function mutate() { window ??= 1; }",origin:1,mode:5): return false
+  // assignment target
+  if not ja_matrix(s:b"export function mutate() { ++window; }",origin:1,mode:5): return false
+  // assignment target
+  if not ja_matrix(s:b"export function mutate() { Math.random = 1; }",origin:1,mode:5): return false
+  // assignment target
+  if not ja_matrix(s:b"export function mutate(x) { ({ window } = x); }",origin:1,mode:5): return false
+  // assignment target
+  if not ja_matrix(s:b"export function mutate(x) { ({ a: { window } } = x); }",origin:1,mode:5): return false
+  // assignment target
+  if not ja_matrix(s:b"export function mutate(x) { ({ a: { window }, b = function(){;} } = x); }",origin:1,mode:5): return false
+  // assignment target
+  if not ja_matrix(s:b"export function mutate(x) { [window] = x; }",origin:1,mode:5): return false
+  return true
+
+pub fn test_ja_residual_0() -> bool:
+  facets no_gc, fuel
+  // regex quote before eval
+  if not ja_matrix(s:b"let x = /\x22/; eval(\x22code\x22);",origin:0,mode:6): return false
+  if not ja_matrix(s:b"let x = /\x22/; eval(\x22code\x22);",origin:1,mode:6): return false
+  // regex char class quote before eval
+  if not ja_matrix(s:b"let x = /[/\x22]/g; eval(\x22code\x22);",origin:0,mode:6): return false
+  if not ja_matrix(s:b"let x = /[/\x22]/g; eval(\x22code\x22);",origin:1,mode:6): return false
+  // postfix ++ division before eval
+  if not ja_matrix(s:b"let n = 1; n++ / eval(\x222\x22) / 1;",origin:0,mode:6): return false
+  if not ja_matrix(s:b"let n = 1; n++ / eval(\x222\x22) / 1;",origin:1,mode:6): return false
+  // postfix -- division before eval
+  if not ja_matrix(s:b"let n = 1; n-- / eval(\x222\x22) / 1;",origin:0,mode:6): return false
+  if not ja_matrix(s:b"let n = 1; n-- / eval(\x222\x22) / 1;",origin:1,mode:6): return false
+  // if-header regex quote before eval
+  if not ja_matrix(s:b"if (ok) /\x22/; eval(\x221\x22);",origin:0,mode:6): return false
+  if not ja_matrix(s:b"if (ok) /\x22/; eval(\x221\x22);",origin:1,mode:6): return false
+  // while-header regex quote before eval
+  if not ja_matrix(s:b"while (ok) /\x22/; eval(\x221\x22);",origin:0,mode:6): return false
+  if not ja_matrix(s:b"while (ok) /\x22/; eval(\x221\x22);",origin:1,mode:6): return false
+  // CR line comment terminator before eval
+  if not ja_matrix(s:b"// comment\x0deval(\x221\x22);",origin:0,mode:6): return false
+  if not ja_matrix(s:b"// comment\x0deval(\x221\x22);",origin:1,mode:6): return false
+  // U+2028 line terminator before eval
+  if not ja_matrix(s:b"// comment\xe2\x80\xa8eval(\x221\x22);",origin:0,mode:6): return false
+  if not ja_matrix(s:b"// comment\xe2\x80\xa8eval(\x221\x22);",origin:1,mode:6): return false
+  // U+2029 line terminator before eval
+  if not ja_matrix(s:b"// comment\xe2\x80\xa9eval(\x221\x22);",origin:0,mode:6): return false
+  if not ja_matrix(s:b"// comment\xe2\x80\xa9eval(\x221\x22);",origin:1,mode:6): return false
+  // unicode escaped builtin import
+  if not ja_matrix(s:b"import \x22n\x5cu006fde:fs\x22;",origin:0,mode:6): return false
+  if not ja_matrix(s:b"import \x22n\x5cu006fde:fs\x22;",origin:1,mode:6): return false
+  return true
+
+pub fn test_ja_residual_10() -> bool:
+  facets no_gc, fuel
+  // hex escaped computed eval
+  if not ja_matrix(s:b"export function f() { return this[\x22\x5cx65val\x22](\x221\x22); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function f() { return this[\x22\x5cx65val\x22](\x221\x22); }",origin:1,mode:6): return false
+  // in globalThis.eval probe spoof
+  if not ja_matrix(s:b"export const x = \x22k\x22 in globalThis.eval(\x22({})\x22);",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export const x = \x22k\x22 in globalThis.eval(\x22({})\x22);",origin:1,mode:6): return false
+  // typeof globalThis.eval.call probe spoof
+  if not ja_matrix(s:b"export const x = typeof globalThis.eval.call(null, \x221\x22);",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export const x = typeof globalThis.eval.call(null, \x221\x22);",origin:1,mode:6): return false
+  // array constructor.constructor dynamic code
+  if not ja_matrix(s:b"export function f() { return [].constructor.constructor(\x22return process\x22)(); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function f() { return [].constructor.constructor(\x22return process\x22)(); }",origin:1,mode:6): return false
+  // arrow function constructor dynamic code
+  if not ja_matrix(s:b"export function f() { return (() => {}).constructor(\x22return 1\x22)(); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function f() { return (() => {}).constructor(\x22return 1\x22)(); }",origin:1,mode:6): return false
+  // optional chain constructor dynamic code
+  if not ja_matrix(s:b"export function f(x) { return x?.constructor(\x22return 1\x22)(); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function f(x) { return x?.constructor(\x22return 1\x22)(); }",origin:1,mode:6): return false
+  // this['eval'] computed dynamic code
+  if not ja_matrix(s:b"export function f() { return this[\x22eval\x22](\x22code\x22); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function f() { return this[\x22eval\x22](\x22code\x22); }",origin:1,mode:6): return false
+  // this['Function'] computed dynamic code
+  if not ja_matrix(s:b"export function f() { return this[\x22Function\x22](\x22return 1\x22)(); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function f() { return this[\x22Function\x22](\x22return 1\x22)(); }",origin:1,mode:6): return false
+  // template literal computed eval
+  if not ja_matrix(s:b"export function f() { return this[`eval`](\x22code\x22); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function f() { return this[`eval`](\x22code\x22); }",origin:1,mode:6): return false
+  // parenthesized computed Function
+  if not ja_matrix(s:b"export function f() { return this[(\x22Function\x22)](\x22return 1\x22)(); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function f() { return this[(\x22Function\x22)](\x22return 1\x22)(); }",origin:1,mode:6): return false
+  return true
+
+pub fn test_ja_residual_20() -> bool:
+  facets no_gc, fuel
+  // template literal constructor chain
+  if not ja_matrix(s:b"export function f() { return [][`constructor`][`constructor`](\x22return 1\x22)(); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function f() { return [][`constructor`][`constructor`](\x22return 1\x22)(); }",origin:1,mode:6): return false
+  // optional chain template constructor
+  if not ja_matrix(s:b"export function f(x) { return x?.[`constructor`](\x22return 1\x22)(); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function f(x) { return x?.[`constructor`](\x22return 1\x22)(); }",origin:1,mode:6): return false
+  // arrow fn concat computed constructor
+  if not ja_matrix(s:b"export function f() { return (() => {})[\x22con\x22 + \x22structor\x22](\x22return 1\x22)(); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function f() { return (() => {})[\x22con\x22 + \x22structor\x22](\x22return 1\x22)(); }",origin:1,mode:6): return false
+  // arrow fn interpolated template constructor
+  if not ja_matrix(s:b"export function f() { return (() => {})[`${\x22con\x22}structor`](\x22return 1\x22)(); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function f() { return (() => {})[`${\x22con\x22}structor`](\x22return 1\x22)(); }",origin:1,mode:6): return false
+  // arrow fn dynamic variable bracket
+  if not ja_matrix(s:b"export function f(k) { return (() => {})[k](\x22return 1\x22)(); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function f(k) { return (() => {})[k](\x22return 1\x22)(); }",origin:1,mode:6): return false
+  // function expr dynamic variable bracket
+  if not ja_matrix(s:b"export function f(k) { return (function() {})[k](\x22return 1\x22)(); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function f(k) { return (function() {})[k](\x22return 1\x22)(); }",origin:1,mode:6): return false
+  // template Math.random
+  if not ja_matrix(s:b"export const x = `${Math.random()}`;",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export const x = `${Math.random()}`;",origin:1,mode:6): return false
+  // template eval
+  if not ja_matrix(s:b"export const x = `${eval('1')}`;",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export const x = `${eval('1')}`;",origin:1,mode:6): return false
+  // nested template import
+  if not ja_matrix(s:b"export const x = `${`a${import('node:fs')}`}`;",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export const x = `${`a${import('node:fs')}`}`;",origin:1,mode:6): return false
+  // typeof call
+  if not ja_matrix(s:b"export const x = typeof Math.random();",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export const x = typeof Math.random();",origin:1,mode:6): return false
+  return true
+
+pub fn test_ja_residual_30() -> bool:
+  facets no_gc, fuel
+  // bare Function
+  if not ja_matrix(s:b"export function f(s) { return Function('return ' + s)(); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function f(s) { return Function('return ' + s)(); }",origin:1,mode:6): return false
+  // new Function
+  if not ja_matrix(s:b"export function f() { return new Function('return 1')(); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function f() { return new Function('return 1')(); }",origin:1,mode:6): return false
+  // globalThis.eval
+  if not ja_matrix(s:b"export function f() { return globalThis.eval('1'); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function f() { return globalThis.eval('1'); }",origin:1,mode:6): return false
+  // globalThis.Function
+  if not ja_matrix(s:b"export function f() { return globalThis.Function('1'); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function f() { return globalThis.Function('1'); }",origin:1,mode:6): return false
+  // globalThis.document
+  if not ja_matrix(s:b"export function f() { return globalThis.document; }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function f() { return globalThis.document; }",origin:1,mode:6): return false
+  // globalThis[k]
+  if not ja_matrix(s:b"export function f(k) { return globalThis[k]; }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function f(k) { return globalThis[k]; }",origin:1,mode:6): return false
+  // dynamic import
+  if not ja_matrix(s:b"export async function f() { return import('node:fs'); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export async function f() { return import('node:fs'); }",origin:1,mode:6): return false
+  // import.meta
+  if not ja_matrix(s:b"export const here = () => import /* comment */ . meta.url;",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export const here = () => import /* comment */ . meta.url;",origin:1,mode:6): return false
+  // static vm import
+  if not ja_matrix(s:b"import vm from 'vm'; export const v = vm;",origin:0,mode:6): return false
+  if not ja_matrix(s:b"import vm from 'vm'; export const v = vm;",origin:1,mode:6): return false
+  // worker_threads
+  if not ja_matrix(s:b"import wt from 'worker_threads'; export const w = wt;",origin:0,mode:6): return false
+  if not ja_matrix(s:b"import wt from 'worker_threads'; export const w = wt;",origin:1,mode:6): return false
+  return true
+
+pub fn test_ja_residual_40() -> bool:
+  facets no_gc, fuel
+  // unicode escaped eval
+  if not ja_matrix(s:b"export function f() { return \x5cu0065val('1'); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function f() { return \x5cu0065val('1'); }",origin:1,mode:6): return false
+  // unicode escaped Function
+  if not ja_matrix(s:b"export function f() { return \x5cFunction('1')(); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function f() { return \x5cFunction('1')(); }",origin:1,mode:6): return false
+  // contextual keyword of division before eval
+  if not ja_matrix(s:b"const of = 1; of / eval(\x222\x22) / 1;",origin:0,mode:6): return false
+  if not ja_matrix(s:b"const of = 1; of / eval(\x222\x22) / 1;",origin:1,mode:6): return false
+  // contextual keyword await division before eval
+  if not ja_matrix(s:b"export function f() { const await = 1; return await / eval(\x222\x22) / 1; }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function f() { const await = 1; return await / eval(\x222\x22) / 1; }",origin:1,mode:6): return false
+  // property-call .if() division before eval
+  if not ja_matrix(s:b"({if:()=>1}).if() / eval(\x222\x22) / 1;",origin:0,mode:6): return false
+  if not ja_matrix(s:b"({if:()=>1}).if() / eval(\x222\x22) / 1;",origin:1,mode:6): return false
+  // property access .return division before eval
+  if not ja_matrix(s:b"export function f(obj) { return obj.return / eval(\x222\x22) / 1; }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function f(obj) { return obj.return / eval(\x222\x22) / 1; }",origin:1,mode:6): return false
+  // dynamic bracket on allowed Math.abs
+  if not ja_matrix(s:b"export function f() { const k = \x22con\x22 + \x22structor\x22; return Math.abs[k](\x22return 1\x22)(); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function f() { const k = \x22con\x22 + \x22structor\x22; return Math.abs[k](\x22return 1\x22)(); }",origin:1,mode:6): return false
+  // dynamic bracket on aliased Math.abs
+  if not ja_matrix(s:b"export function f(k) { const g = Math.abs; return g[k](\x22return 1\x22)(); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function f(k) { const g = Math.abs; return g[k](\x22return 1\x22)(); }",origin:1,mode:6): return false
+  // dotted top.Function
+  if not ja_matrix(s:b"export function pwn() { return top.Function(\x22return 1\x22)(); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function pwn() { return top.Function(\x22return 1\x22)(); }",origin:1,mode:6): return false
+  // dotted this.Function
+  if not ja_matrix(s:b"export function pwn() { return this.Function(\x22return 1\x22)(); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function pwn() { return this.Function(\x22return 1\x22)(); }",origin:1,mode:6): return false
+  return true
+
+pub fn test_ja_residual_50() -> bool:
+  facets no_gc, fuel
+  // parenthesized require builtin
+  if not ja_matrix(s:b"export const fs = require((\x22node:fs\x22));",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export const fs = require((\x22node:fs\x22));",origin:1,mode:6): return false
+  // template require builtin
+  if not ja_matrix(s:b"export const cp = require(`child_process`);",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export const cp = require(`child_process`);",origin:1,mode:6): return false
+  // concatenated require builtin
+  if not ja_matrix(s:b"export const cp = require(\x22child\x22 + \x22_process\x22);",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export const cp = require(\x22child\x22 + \x22_process\x22);",origin:1,mode:6): return false
+  // dynamic require variable
+  if not ja_matrix(s:b"export function load(m) { return require(m); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function load(m) { return require(m); }",origin:1,mode:6): return false
+  // aliased require
+  if not ja_matrix(s:b"export function load() { const r = require; return r(\x22node:fs\x22); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function load() { const r = require; return r(\x22node:fs\x22); }",origin:1,mode:6): return false
+  // parenthesized require
+  if not ja_matrix(s:b"export const fs = (require)(\x22node:fs\x22);",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export const fs = (require)(\x22node:fs\x22);",origin:1,mode:6): return false
+  // numeric literal double-dot constructor
+  if not ja_matrix(s:b"export function f() { return 0..constructor.constructor(\x22return 1\x22)(); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function f() { return 0..constructor.constructor(\x22return 1\x22)(); }",origin:1,mode:6): return false
+  // statement block slash regex before eval
+  if not ja_matrix(s:b"{} /\x22/; eval(\x222\x22); /\x22/;",origin:0,mode:6): return false
+  if not ja_matrix(s:b"{} /\x22/; eval(\x222\x22); /\x22/;",origin:1,mode:6): return false
+  // ternary numeric suffix bypass
+  if not ja_matrix(s:b"export function f() { return Math.abs[true ? \x22constructor\x22 : 0 | 0](\x22return 1\x22)(); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function f() { return Math.abs[true ? \x22constructor\x22 : 0 | 0](\x22return 1\x22)(); }",origin:1,mode:6): return false
+  // nullish numeric suffix bypass
+  if not ja_matrix(s:b"export function f() { return Math.abs[\x22constructor\x22 ?? 0 | 0](\x22return 1\x22)(); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function f() { return Math.abs[\x22constructor\x22 ?? 0 | 0](\x22return 1\x22)(); }",origin:1,mode:6): return false
+  return true
+
+pub fn test_ja_residual_60() -> bool:
+  facets no_gc, fuel
+  // logical-or numeric suffix bypass
+  if not ja_matrix(s:b"export function f() { return Math.abs[\x22constructor\x22 || 0 >>> 0](\x22return 1\x22)(); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function f() { return Math.abs[\x22constructor\x22 || 0 >>> 0](\x22return 1\x22)(); }",origin:1,mode:6): return false
+  // contextual of variable dynamic bracket
+  if not ja_matrix(s:b"export function f() { const of = Math.abs; const k = \x22constructor\x22; return of[k](\x22return 1\x22)(); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function f() { const of = Math.abs; const k = \x22constructor\x22; return of[k](\x22return 1\x22)(); }",origin:1,mode:6): return false
+  // destructured constructor from Math.abs
+  if not ja_matrix(s:b"export function f() { const { constructor: make } = Math.abs; return make(\x22return 1\x22)(); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function f() { const { constructor: make } = Math.abs; return make(\x22return 1\x22)(); }",origin:1,mode:6): return false
+  // shorthand destructured constructor
+  if not ja_matrix(s:b"export function f() { const { constructor } = Math.abs; return constructor(\x22return 1\x22)(); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function f() { const { constructor } = Math.abs; return constructor(\x22return 1\x22)(); }",origin:1,mode:6): return false
+  // quoted destructured constructor
+  if not ja_matrix(s:b"export function f() { const { \x22constructor\x22: make } = Math.abs; return make(\x22return 1\x22)(); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function f() { const { \x22constructor\x22: make } = Math.abs; return make(\x22return 1\x22)(); }",origin:1,mode:6): return false
+  // computed destructured dynamic key
+  if not ja_matrix(s:b"export function f(k) { const { [k]: make } = Math.abs; return make(\x22return 1\x22)(); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function f(k) { const { [k]: make } = Math.abs; return make(\x22return 1\x22)(); }",origin:1,mode:6): return false
+  // function-expression RBrace dynamic bracket
+  if not ja_matrix(s:b"export function f() { const k = \x22constructor\x22; return function(){}[k](\x22return 1\x22)(); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export function f() { const k = \x22constructor\x22; return function(){}[k](\x22return 1\x22)(); }",origin:1,mode:6): return false
+  // unicode identifier division before eval
+  if not ja_matrix(s:b"const \xcf\x80 = 1; \xcf\x80 / eval(\x222\x22) / 1;",origin:0,mode:6): return false
+  if not ja_matrix(s:b"const \xcf\x80 = 1; \xcf\x80 / eval(\x222\x22) / 1;",origin:1,mode:6): return false
+  // member module.require builtin
+  if not ja_matrix(s:b"export const fs = module.require(\x22node:fs\x22);",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export const fs = module.require(\x22node:fs\x22);",origin:1,mode:6): return false
+  // computed module['require'] builtin
+  if not ja_matrix(s:b"export const cp = module[\x22require\x22](\x22child_process\x22);",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export const cp = module[\x22require\x22](\x22child_process\x22);",origin:1,mode:6): return false
+  return true
+
+pub fn test_ja_residual_70() -> bool:
+  facets no_gc, fuel
+  // class field initializer calling constructor
+  if not ja_matrix(s:b"export class C { x = constructor(\x22return 1\x22)(); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export class C { x = constructor(\x22return 1\x22)(); }",origin:1,mode:6): return false
+  // with-scoped class default constructor call
+  if not ja_matrix(s:b"with (Math.abs) { class C { constructor(a = constructor(\x22return 1\x22)()) { this.a = a; } } new C(); }",origin:0,mode:6): return false
+  if not ja_matrix(s:b"with (Math.abs) { class C { constructor(a = constructor(\x22return 1\x22)()) { this.a = a; } } new C(); }",origin:1,mode:6): return false
+  // malformed numeric separator 0x_
+  if not ja_matrix(s:b"export const x = 0x_1;",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export const x = 0x_1;",origin:1,mode:6): return false
+  // malformed numeric separator 1__2
+  if not ja_matrix(s:b"export const x = 1__2;",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export const x = 1__2;",origin:1,mode:6): return false
+  // malformed binary digit 0b12
+  if not ja_matrix(s:b"export const x = 0b12;",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export const x = 0b12;",origin:1,mode:6): return false
+  // malformed decimal BigInt 1.0n
+  if not ja_matrix(s:b"export const x = 1.0n;",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export const x = 1.0n;",origin:1,mode:6): return false
+  // malformed numeric separator before multibyte unicode
+  if not ja_matrix(s:b"const x = 1_\xcf\x80;",origin:0,mode:6): return false
+  if not ja_matrix(s:b"const x = 1_\xcf\x80;",origin:1,mode:6): return false
+  // strict-mode leading zero separator 0_1
+  if not ja_matrix(s:b"export const x = 0_1;",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export const x = 0_1;",origin:1,mode:6): return false
+  // strict-mode leading zero BigInt 01n
+  if not ja_matrix(s:b"export const x = 01n;",origin:0,mode:6): return false
+  if not ja_matrix(s:b"export const x = 01n;",origin:1,mode:6): return false
+  // non-ident unicode escape in identifier
+  if not ja_matrix(s:b"const a\x5cu002Eb = 1;",origin:0,mode:6): return false
+  if not ja_matrix(s:b"const a\x5cu002Eb = 1;",origin:1,mode:6): return false
+  return true
+
+pub fn test_ja_residual_80() -> bool:
+  facets no_gc, fuel
+  // for header condition typeof of[k] bypass
+  if not ja_matrix(s:b"const of = Math.abs, k = \x22constructor\x22; for (; typeof of[k](\x22return 1\x22)(); ) break;",origin:0,mode:6): return false
+  if not ja_matrix(s:b"const of = Math.abs, k = \x22constructor\x22; for (; typeof of[k](\x22return 1\x22)(); ) break;",origin:1,mode:6): return false
+  return true
+
+pub fn test_ja_capabilities() -> bool:
+  facets no_gc, fuel
+  // Date.now
+  if not ja_matrix(s:b"export function t() { return Date.now(); }",origin:0,mode:7): return false
+  // Date['now']
+  if not ja_matrix(s:b"export function t() { return Date['now'](); }",origin:0,mode:7): return false
+  // Math['random']
+  if not ja_matrix(s:b"export function r() { return Math['random'](); }",origin:0,mode:7): return false
+  // Math[`random`] template
+  if not ja_matrix(s:b"export function r() { return Math[`random`](); }",origin:0,mode:7): return false
+  // Math['ran'+'dom'] concat
+  if not ja_matrix(s:b"export function r() { return Math['ran' + 'dom'](); }",origin:0,mode:7): return false
+  // Math.valueOf non-allowlisted property
+  if not ja_matrix(s:b"export function r() { return Math.valueOf(); }",origin:0,mode:7): return false
+  // Math['valueOf'] non-allowlisted property
+  if not ja_matrix(s:b"export function r() { return Math['valueOf'](); }",origin:0,mode:7): return false
+  // Math.__proto__ non-allowlisted property
+  if not ja_matrix(s:b"export function r() { return Math.__proto__; }",origin:0,mode:7): return false
+  // Math alias
+  if not ja_matrix(s:b"export function r() { const m = Math; return m.random(); }",origin:0,mode:7): return false
+  // crypto['randomUUID']
+  if not ja_matrix(s:b"export function u() { return crypto['randomUUID'](); }",origin:0,mode:7): return false
+  // crypto alias
+  if not ja_matrix(s:b"export function u() { const c = crypto; return c.randomUUID(); }",origin:0,mode:7): return false
+  return true
+
+pub fn test_ja_deep() -> bool:
+  facets no_gc, fuel
+  var t: FixedArray[u32, 721000]=fixed_new()
+  var buf: FixedArray[u8, 40100]=fixed_new()
+  var dst: FixedArray[u8, 200]=fixed_new()
+  let s=b"export const x = obj[((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((\x22constructor\x22))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))];"
+  let n=ja_admit_source(s:,origin:1,grants:0,edit t:t.as_mut_slice(),edit buf:buf.as_mut_slice(),edit dst:dst.as_mut_slice())
+  return n>=28 and dst.read_u32_le(16)==0

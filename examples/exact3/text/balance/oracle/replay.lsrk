@@ -1,0 +1,60 @@
+fn balance_replay(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u32, 256]=fixed_new()
+	var b: FixedArray[f64, 210]=fixed_new()
+	var c: FixedArray[u32, 4]=fixed_new()
+	var g: FixedArray[u32, 4]=fixed_new()
+	let words: MutSlice[u32]=a.as_mut_slice()
+	let costs: MutSlice[f64]=b.as_mut_slice()
+	let ends: MutSlice[u32]=c.as_mut_slice()
+	var p=0
+	while p<v.len:
+		if v.read_u32_le(p)!=0: return false
+		let count=v.read_u32_le(p+4)
+		let n=v.read_u32_le(p+8)
+		let raw=as_i32(v.read_u32_le(p+12))
+		let limit=v.read_u32_le(p+16)
+		p+=20
+		for i in 0..<n:
+			g[i]=v.read_u32_le(p)
+			ends[i]=BALANCE_MAX
+			p+=4
+		let gs: Slice[u32]=g.as_slice()
+		var s=balance_search(count:, greedy: gs.take(n), raw:, limit:, edit words:, edit costs:)
+		while p<v.len and v.read_u32_le(p)==1:
+			let left=v.read_u32_le(p+4)
+			let paid=v.read_u32_le(p+8)
+			p+=12
+			s=balance_step(job: s, remaining: left, spent: paid, answered: false, used: 0.0, edit words:, edit costs:, edit ends:)
+			while s.status==BALANCE_MEASURE:
+				if v.read_u32_le(p)!=2 or v.read_u32_le(p+4)!=s.start or v.read_u32_le(p+8)!=s.end: return false
+				if v.read_u32_le(p+12)!=s.remaining or v.read_u32_le(p+16)!=s.spent: return false
+				let after=v.read_u32_le(p+20)
+				let spent=v.read_u32_le(p+24)
+				let ready=v.read_u32_le(p+28)
+				p+=32
+				if ready==0:
+					if v.read_u32_le(p)!=3 or v.read_u32_le(p+4)!=after or v.read_u32_le(p+8)!=spent: return false
+					break
+				let used=f64_from_bits(v.read_u64_le(p))
+				p+=8
+				s=balance_step(job: s, remaining: after, spent:, answered: true, used:, edit words:, edit costs:, edit ends:)
+			let tag=v.read_u32_le(p)
+			if not s.measuring and (v.read_u32_le(p+4)!=s.remaining or v.read_u32_le(p+8)!=s.spent): return false
+			p+=12
+			if tag==4:
+				if s.status!=BALANCE_READY or v.read_u32_le(p)!=n: return false
+				p+=4
+				for i in 0..<n:
+					if ends[i]!=v.read_u32_le(p): return false
+					p+=4
+			else:
+				if tag!=3 or (s.status!=BALANCE_PENDING and not s.measuring): return false
+				for i in 0..<n:
+					if ends[i]!=BALANCE_MAX: return false
+	return p==v.len
+
+@export_abi
+fn test_balance_vectors() -> bool:
+	facets no_gc, fuel
+	return balance_replay(v: BALANCE_VECTORS)
