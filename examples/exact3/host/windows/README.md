@@ -14,11 +14,12 @@ The workspace has no dependent crate. Keep the unmodified window tests as the in
 
 ## Reproduction
 
-Set RUST_TREE to the Exact3 pin. With LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR
+Use Rust 1.100.1, RUST_TREE at EXACT3_PIN and LASER at LASER_PIN
+(or K_PIN). With LASER_LEAN_CHECK, LASER_CACHE_DIR
 and CARGO_TARGET_DIR set, run `./check.sh` or `./check.sh bench`. The driver
 copies the reference into scratch, runs the recording tests, builds the
 joined K, runs the three test arms and Wasm, seeds mutations, then replaces
-dispatch in the copy and runs Cargo. The harness is 372 lines and the adapter
+dispatch in the copy and runs Cargo. The harness is 406 lines and the adapter
 157 lines, excluding generated bindings, the public Rust enum and test data.
 
 Host operations 1 through 6 correspond to input tags. Replies 10 and 11
@@ -51,3 +52,11 @@ reject all 80 sampled changes. The extra private checks cover capacities
 on both sides of the boundary, unrecognized codes and the editable
 diagnostic. Neither generated bindings nor a live display are needed
 for the replay.
+
+The runner compares the passing test names from the original and
+adapted crates. In a separate negative run the scratch adapter returns
+early from dispatch and its message formatter, the startup path for
+missing arguments and the path-specific diagnostic. The original
+integration tests must report failures and the startup transcripts
+must differ at precisely the expected positions. The check restores
+the adapter before measuring the benchmark.

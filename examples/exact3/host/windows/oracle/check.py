@@ -1,6 +1,7 @@
 import os, json, platform, subprocess, re, shutil, sys
 from pathlib import Path
 from startup import startup
+from bypass import bypass
 from recheck import joined, suite
 d = Path(os.environ["TMPDIR"])
 rust = Path(os.environ["RUST_TREE"])
@@ -41,6 +42,10 @@ shutil.rmtree(window)
 shutil.copytree(rust/"host/windows",window)
 (window/"src/lib.rs").touch()
 source=(window/"tests/window.rs").read_text()
+def passing(log):
+    return sorted(re.findall(r"^test (\S+) \.\.\. ok$",log,re.M))
+baseline = passing(cargo())
+assert baseline
 harvest = window/"tests/harvest.rs"
 harvest.write_text(Path("oracle/harvest.rs").read_text()+source.replace("{dispatch, ","{"))
 log=cargo("--test","harvest","--","--nocapture","--test-threads=1")
@@ -82,7 +87,8 @@ shutil.copy(d/"win.rs",src/"bindings.rs")
 assert startup(window,tree,d,run)==samples
 log=cargo()
 results["integration"]=sum(map(int,re.findall(r"test result: ok. (\d+) passed",log)))
-assert results["integration"]==4
+assert passing(log)==baseline and results["integration"]==len(baseline)
+results["bypass"]=bypass(window,tree,d,run,samples)
 Path("evidence.json").write_text(json.dumps(results,indent=2)+"\n")
 if "bench" in sys.argv:
     (window/"tests/bench.rs").write_text(source[:source.index("#[test]")]+"mod stock {\n"+original[original.index("pub use"):]+"\n}\n"+Path("oracle/bench.rs").read_text())
