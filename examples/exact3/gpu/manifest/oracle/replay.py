@@ -4,7 +4,7 @@ def literal(data):
 
 v=list(vectors())
 assert len(set(x[-1] for x in v if '::' in x[-1]))==23
-assert set(x[0] for x in v)==set(range(30))
+assert set(x[0] for x in v)==set(range(31))
 test=(S/'gm.lsrk').read_text()+'\n'+Path('tests.lsrk').read_text()
 buf=bytearray()
 start=0

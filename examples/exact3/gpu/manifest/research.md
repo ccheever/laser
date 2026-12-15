@@ -41,3 +41,9 @@ the vector comparison. They include off-by-one limits, changed tags,
 changed framing, omitted refusals, swapped stage logic and
 incorrect ordering, hashing and callback behavior. Scratch overlays
 replacing the Rust bodies passed the 23 crate tests and 16 bake tests.
+
+[observed] Compiler update dc92ac9b arrived during the first combined
+run. Discard that run for pin accounting. The import extension covers
+plain integer declarations. We already declare each record once.
+gm_entry and gm_record both take an editable cursor and return a
+record across source files. This still needs a fixed-order join.
