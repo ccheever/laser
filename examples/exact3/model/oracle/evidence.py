@@ -30,14 +30,14 @@ mutants=int(first(r'MUTANTS_FOUND (\d+)','integrated.log'))
 assert mutants==int(first(r'MUTANTS_FOUND (\d+)','tests.log'))==48
 seeds=log('seed.log').count('refused ')
 assert all(f'refused audit {c} ' in log('seed.log') for c in 'ABCDEFGHIJKL')
-assert seeds==33 and '"failed":1' in log('spend.log')
+assert seeds==37 and '"failed":1' in log('spend.log')
 assert tests('tests.log')==tests('integrated.log')==58 and tests('dependent.log')==2
 states,edges=map(int,re.search(r'matched (\d+) states (\d+) transitions',log('search.log')).groups())
 assert f'GATE_STATES {states} TRANSITIONS {edges}' in log('integrated.log')
 echo=arm('echo/results.log')
 assert echo==8 and f'wasm matched {echo} vectors' in log('echo.log')
 caps=log('reference-cap.log').splitlines()
-assert len(caps)==8 and caps==log('integrated-cap.log').splitlines()
+assert len(caps)==52 and caps==log('integrated-cap.log').splitlines()
 assert 'UnknownCapability' in caps[0]
 assert verified['lean_certify_ok'] and approved==verified['lean_approved_sites'] and total==verified['lean_total_sites']
 sessions,steps=map(int,re.search(r'incremental matched (\d+) sessions (\d+) steps',log('wasm-run.log')).groups())

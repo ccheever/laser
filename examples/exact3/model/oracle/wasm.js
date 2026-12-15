@@ -50,7 +50,8 @@ console.log('wasm matched '+count+' vectors')
 if(sessions) {
   // Same namespace and ticket, different owner and kind. Compare the
   // verdict to the independent Rust carrier run and check no state write.
-  const expected=fs.readFileSync(path+'/reference-cap.log','utf8').split(' ')[4]
+  const carrier=fs.readFileSync(path+'/reference-cap.log','utf8').split('\n')
+  const expected=carrier[0].split(' ')[4]
   transaction(1,6,0,100n,'')
   const setup=JSON.parse(fs.readFileSync(path+'/vectors.json')).find(
     ([mode,,ns,,text])=>mode===7 && ns==='100' && text.startsWith('exact-schedule 2 6 7\ncreate 0 Visit 1\ncreate 1 Component 2\ncreate 2 Argument 3\ncall post 3 0\ndrain\n'))
@@ -60,5 +61,17 @@ if(sessions) {
   const row=transaction(0,0,0,0n,'').trimEnd().split('\n').at(-1)
   assert.equal(row.split('\t')[4],expected)
   assert.equal(before,after)
+  transaction(13,0,0,0n,'')
+  for(const line of carrier.slice(8,11)) {
+    const [verdict,command]=line.split(' Observation ')[0].split(/ (.*)/)
+    transaction(1,0,0,100n,'')
+    for(const c of setup[4].split('\n').slice(1,4))transaction(2,0,0,0n,c)
+    transaction(2,0,0,0n,command)
+    const old=transaction(11,0,0,0n,'')
+    assert.equal(transaction(3,0,0,100n,'deliver 1 0 value 5',0n,3n,0),old)
+    const record=transaction(0,0,0,0n,'').trimEnd().split('\n').at(-1)
+    assert.equal(record.split('\t')[4],verdict)
+    transaction(13,0,0,0n,'')
+  }
   console.log('incremental matched '+sessions+' sessions '+steps+' steps and cross-model delivery')
 }
