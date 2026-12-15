@@ -220,3 +220,34 @@ pub fn test_ec_bracket_request() -> bool:
 	a[0]=3
 	if ec_reply(edit a: a.as_mut_slice(), edit d: d.as_mut_slice(), ok: true, checked: true, x: 10, y: 8)!=0: return false
 	return d[0]==0 and d[1]==99 and d[2]==0 and a[0]==4
+
+pub fn test_ec_lock() -> bool:
+	if ec_page()!=16384 or ec_lock(completed: 0, acquired: false, alignment: 32768)!=5: return false
+	var step=ec_lock(completed: 0, acquired: false, alignment: 16384)
+	if step!=1: return false
+	step=ec_lock(completed: step, acquired: false, alignment: 1)
+	if step!=2: return false
+	step=ec_lock(completed: step, acquired: false, alignment: 1)
+	if step!=1: return false
+	step=ec_lock(completed: step, acquired: true, alignment: 1)
+	if step!=3: return false
+	step=ec_lock(completed: step, acquired: true, alignment: 1)
+	if step!=4: return false
+	return ec_lock(completed: step, acquired: true, alignment: 1)==0
+
+pub fn test_ec_pool_limit() -> bool:
+	var p: FixedArray[u64, 47]=fixed_new()
+	var r: FixedArray[u64, 2]=fixed_new()
+	p[44]=16384
+	p[45]=81920
+	if ec_resident(edit pools: p.as_mut_slice(), op: 0, size: 65536, alignment: 1, value: 0, edit reply: r.as_mut_slice())!=0: return false
+	if r[0]!=16384 or p[44]!=81920 or p[46]!=65536: return false
+	if ec_resident(edit pools: p.as_mut_slice(), op: 0, size: 16, alignment: 16, value: 0, edit reply: r.as_mut_slice())!=2: return false
+	if ec_resident(edit pools: p.as_mut_slice(), op: 2, size: 16, alignment: 16, value: 0, edit reply: r.as_mut_slice())!=0 or p[44]!=81920 or p[45]!=81920: return false
+	if ec_resident(edit pools: p.as_mut_slice(), op: 1, size: 16, alignment: 16, value: 32, edit reply: r.as_mut_slice())!=5: return false
+	if ec_resident(edit pools: p.as_mut_slice(), op: 1, size: 16, alignment: 16, value: 48, edit reply: r.as_mut_slice())!=5 or r[1]!=32: return false
+	if ec_resident(edit pools: p.as_mut_slice(), op: 3, size: 16, alignment: 16, value: 32, edit reply: r.as_mut_slice())!=0: return false
+	if p[0]!=32 or r[0]!=48: return false
+	if ec_resident(edit pools: p.as_mut_slice(), op: 0, size: 140737488355328, alignment: 1, value: 0, edit reply: r.as_mut_slice())!=3: return false
+	if ec_resident(edit pools: p.as_mut_slice(), op: 0, size: 131072, alignment: 1, value: 0, edit reply: r.as_mut_slice())!=2: return false
+	return ec_asked(edit pools: p.as_mut_slice())==140737488355328 and ec_class(size: 32, alignment: 64)==2

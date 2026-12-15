@@ -4,6 +4,7 @@ use std::cell::UnsafeCell;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 pub static WIRED: AtomicBool = AtomicBool::new(false);
+#[cfg(test)]
 const PAGE: usize = 16384;
 pub struct Resident {
     lock: AtomicBool,
@@ -18,16 +19,29 @@ impl Resident {
         }
     }
     fn with<T>(&self, f: impl FnOnce(&mut [u64]) -> T) -> T {
-        while self
-            .lock
-            .compare_exchange_weak(false, true, Ordering::Acquire, Ordering::Relaxed)
-            .is_err()
-        {
-            std::hint::spin_loop();
+        self.access(1, f).unwrap()
+    }
+    fn access<T>(&self, alignment: usize, f: impl FnOnce(&mut [u64]) -> T) -> Option<T> {
+        let mut call = Some(f);
+        let mut value = None;
+        let (mut step, mut acquired) = (0, false);
+        loop {
+            step = ffi::ec_lock(step, acquired, alignment as u64).unwrap();
+            match step {
+                0 => return value,
+                1 => {
+                    acquired = self
+                        .lock
+                        .compare_exchange_weak(false, true, Ordering::Acquire, Ordering::Relaxed)
+                        .is_ok()
+                }
+                2 => std::hint::spin_loop(),
+                3 => value = Some(call.take().unwrap()(unsafe { &mut *self.pools.get() })),
+                4 => self.lock.store(false, Ordering::Release),
+                5 => return None,
+                _ => std::process::abort(),
+            }
         }
-        let v = f(unsafe { &mut *self.pools.get() });
-        self.lock.store(false, Ordering::Release);
-        v
     }
 }
 
@@ -56,7 +70,10 @@ fn class(size: usize, align: usize) -> (usize, usize) {
 }
 
 unsafe fn platform(size: usize) -> *mut u8 {
-    let at = System.alloc(Layout::from_size_align_unchecked(size, PAGE));
+    let at = System.alloc(Layout::from_size_align_unchecked(
+        size,
+        ffi::ec_page().unwrap() as usize,
+    ));
     #[cfg(unix)]
     if ffi::ec_wire(WIRED.load(Ordering::Relaxed), !at.is_null(), true).unwrap() {
         extern "C" {
@@ -69,7 +86,7 @@ unsafe fn platform(size: usize) -> *mut u8 {
 
 unsafe impl GlobalAlloc for Resident {
     unsafe fn alloc(&self, l: Layout) -> *mut u8 {
-        self.with(|p| {
+        self.access(l.align(), |p| {
             let mut reply = [0, 0];
             let mut op = 0;
             let mut v = 0;
@@ -78,7 +95,6 @@ unsafe impl GlobalAlloc for Resident {
                     .unwrap()
                 {
                     0 => return reply[0] as *mut u8,
-                    1 => return System.alloc(l),
                     2 => {
                         v = platform(reply[0] as usize) as u64;
                         op = 2;
@@ -88,13 +104,14 @@ unsafe impl GlobalAlloc for Resident {
                         v = *(reply[0] as *const u64);
                         op = 3;
                     }
-                    _ => return std::ptr::null_mut(),
+                    _ => std::process::abort(),
                 }
             }
         })
+        .unwrap_or_else(|| System.alloc(l))
     }
     unsafe fn dealloc(&self, ptr: *mut u8, l: Layout) {
-        self.with(|p| {
+        self.access(l.align(), |p| {
             let mut reply = [0, 0];
             match ffi::ec_resident(
                 p,
@@ -106,11 +123,11 @@ unsafe impl GlobalAlloc for Resident {
             )
             .unwrap()
             {
-                1 => System.dealloc(ptr, l),
                 5 => *(reply[0] as *mut u64) = reply[1],
                 _ => std::process::abort(),
             }
         })
+        .unwrap_or_else(|| System.dealloc(ptr, l))
     }
     unsafe fn realloc(&self, ptr: *mut u8, l: Layout, size: usize) -> *mut u8 {
         let n = ffi::ec_realloc(l.size() as u64, l.align() as u64, size as u64).unwrap();

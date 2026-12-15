@@ -100,3 +100,20 @@ pub fn ec_move(step: u32, prefix, address: u64) -> u32:
 	if step==1: return 3
 	if step==2: return 4
 	return 0
+
+// Lock protocol. The returned tag names a single host effect and is
+// the continuation token passed back with that effect's completion.
+// 1 acquire, 2 spin, 3 loan pool, 4 release, 5 system, 0 done.
+@export_abi
+pub fn ec_lock(completed: u32, acquired: bool, alignment: u64) -> u32:
+	if completed==0 and alignment>EC_PAGE: return 5
+	if completed==0 or completed==2: return 1
+	if completed==1:
+		if acquired: return 3
+		return 2
+	if completed==3: return 4
+	return 0
+
+@export_abi
+pub fn ec_page() -> u64:
+	return EC_PAGE
