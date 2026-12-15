@@ -64,3 +64,31 @@ An advanced floor returns 0, which requires a new backup. An unchanged
 floor returns 1 only when the signed bytes also match. Bad host loans
 return 255. The adapter retains process execution and durable receipt
 publication.
+
+## Unix publication stage
+
+`xtc_publish_stage` keeps the request, ticket, first error, size,
+written prefix, publication bit and creation mode in a seven-word
+loan. Actions 0, 5 and 6 start creation, inspection and commits
+directory creation. Action 1 completes the pending request. A prepared
+stage waits for action 2 to install, 3 to replace the head or 4 to
+abandon. Every request carries a new ticket. A stale response, excess
+write count or attempt to reuse a terminal job returns 255.
+
+Operations 1 to 5 request entropy, exclusive no-follow creation,
+write, file sync and close. On a short write K advances the prefix.
+An interruption retries the same prefix. An ordinary error requests
+unlink before close. At operation 13 the caller owns the prepared
+name. Operations 6 and 7 rename into the supplied directory or over
+the head. Only the latter requests directory sync at operation 8.
+Operation 9 unlinks the old name even after rename, preserving the
+earlier result. Operation 10 inspects without following links. Operations
+11 and 12 create and open the commits directory. The platform bridge
+translates the raw flags, handles and error values. K selects modes
+0644 and 0755. The publish bit remains set after a failed directory
+sync. A subsequent attempt must reopen the visible head.
+
+The pinned Rust source and K adapter run with the same controlled
+operations and with real Unix files in separate temporary directories.
+See [controlled completions](oracle/stage_host.rs) and
+[live comparisons](oracle/live_stage.rs).

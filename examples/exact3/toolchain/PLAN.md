@@ -292,3 +292,11 @@ records arrive sorted by descending sequence and name. xtc_archive_live
 borrows the retained hashes and one raw archive name. Zero requests
 removal, one keeps the archive and two refuses a malformed hash loan.
 The driver owns the paths and performs each requested unlink once.
+
+### Unix publisher stage
+
+The publisher owns the job from the entropy request until cleanup
+or transfer into the prepared handle. The prepared handle owns the
+job through one install, head replacement or Drop. The response
+ticket must match exactly. File and directory sync are distinct.
+See [the publisher protocol](publish/README.md) for request numbers.

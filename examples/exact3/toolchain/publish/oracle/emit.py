@@ -14,6 +14,12 @@ def check_case(row):
     kind,*args=row
     def check(fn,words,inputs,result):
         return 'return '+call('xtc_'+fn,words,inputs)+'=='+val(result)
+    if kind=='stage':
+        action,size,cut,trace,written,visible,tag,error=args
+        buf=b''.join(bytes((op,event))+value.to_bytes(8,'little') for op,event,value in trace)
+        assert bool(error)==(tag in (1,2,3,7))
+        return 'return '+call('xtc_test_publish_stage','action size events written visible outcome',
+             [action,size,buf,written,visible,tag])
     if kind=='receipt':
         (a,d,h),raw,encoded,data,current,tag,error=args
         (b,e,k),buf=current if current else (([],[],[]),[])

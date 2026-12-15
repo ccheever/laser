@@ -13,3 +13,6 @@ exact-toolchain = { path = "reference/toolchain" }
 serde_json = "1"
 exact-trust = { path = "reference/trust" }
 serde = { version = "1", features = ["derive"] }
+rustix = { version = "1", features = ["fs"] }
+ring = "0.17"
+tempfile = "3"

@@ -48,6 +48,7 @@ fn xtc_test_publish_main(unix,success: bool,code: u32,expected: Slice[u8]) -> bo
 
 pub fn test_xtc_publish_private() -> bool:
 	facets no_gc, fuel
+	if not xtc_publish_private_stage(): return false
 	if not xtc_publish_private_receipts(): return false
 	var buf: FixedArray[u8,96]=fixed_new()
 	var dst: FixedArray[u8,41]=fixed_new()
@@ -101,3 +102,57 @@ fn xtc_publish_private_receipts() -> bool:
 	if xtc_publish_covered(receipt: raw.as_slice(),numbers: v.take(3),dc: d,hashes: h,raw: b"")!=255: return false
 	if xtc_publish_covered(receipt: raw.as_slice(),numbers: v,dc: d.take(31),hashes: h,raw: b"")!=255: return false
 	return xtc_publish_covered(receipt: raw.as_slice(),numbers: v,dc: d,hashes: h.take(95),raw: b"")==255
+
+fn xtc_test_publish_stage(action: u32,size: u64,events: Slice[u8],written: u64,visible: bool,outcome: u64) -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64,7]=fixed_new()
+	var start: u32=0
+	if action>=5: start=action
+	var op=xtc_publish_stage(action: start,event: 0,ticket: 0,value: size,edit job: j.as_mut_slice())
+	var ticket: u64=1
+	for i in 0..<events.len/10:
+		if op==13:
+			if j[6]!=0: return false
+			op=xtc_publish_stage(action:,event: 0,ticket:,value: 0,edit job: j.as_mut_slice())
+			ticket+=1
+		if j[1]!=ticket or op!=as_u32(events[10*i]): return false
+		if op==11 and j[6]!=493: return false
+		if op==2 and j[6]!=420: return false
+		let event=as_u32(events[10*i+1])
+		let value=events.read_u64_le(10*i+2)
+		op=xtc_publish_stage(action: 1,event:,ticket:,value:,edit job: j.as_mut_slice())
+		ticket+=1
+	return op==0 and j[0]==0 and j[2]==outcome and j[4]==written and (j[5]==1)==visible
+
+fn xtc_publish_private_stage() -> bool:
+	facets no_gc, fuel
+	var job: FixedArray[u64,7]=fixed_new()
+	if xtc_publish_stage(action: 0,event: 0,ticket: 0,value: 0,edit job: job.as_mut_slice().take_mut(6))!=255: return false
+	job[6]=1
+	if xtc_publish_stage(action: 0,event: 0,ticket: 0,value: 0,edit job: job.as_mut_slice())!=255: return false
+	job[6]=0
+	if xtc_publish_stage(action: 1,event: 0,ticket: 0,value: 0,edit job: job.as_mut_slice())!=255: return false
+	if xtc_publish_stage(action: 0,event: 1,ticket: 0,value: 0,edit job: job.as_mut_slice())!=255: return false
+	if xtc_publish_stage(action: 0,event: 0,ticket: 0,value: 4,edit job: job.as_mut_slice())!=1: return false
+	if xtc_publish_stage(action: 1,event: 0,ticket: 0,value: 0,edit job: job.as_mut_slice())!=255: return false
+	if xtc_publish_stage(action: 1,event: 6,ticket: 1,value: 0,edit job: job.as_mut_slice())!=255: return false
+	if xtc_publish_stage(action: 2,event: 0,ticket: 1,value: 0,edit job: job.as_mut_slice())!=255: return false
+	if xtc_publish_stage(action: 1,event: 0,ticket: 1,value: 0,edit job: job.as_mut_slice())!=2: return false
+	if xtc_publish_stage(action: 1,event: 0,ticket: 2,value: 0,edit job: job.as_mut_slice())!=3: return false
+	if xtc_publish_stage(action: 1,event: 0,ticket: 3,value: 5,edit job: job.as_mut_slice())!=255: return false
+	if job[1]!=3 or job[4]!=0: return false
+	if xtc_publish_stage(action: 1,event: 0,ticket: 3,value: 4,edit job: job.as_mut_slice())!=4: return false
+	if xtc_publish_stage(action: 1,event: 0,ticket: 4,value: 0,edit job: job.as_mut_slice())!=5: return false
+	if xtc_publish_stage(action: 1,event: 0,ticket: 5,value: 0,edit job: job.as_mut_slice())!=13: return false
+	if xtc_publish_stage(action: 1,event: 0,ticket: 6,value: 0,edit job: job.as_mut_slice())!=255: return false
+	if xtc_publish_stage(action: 2,event: 1,ticket: 6,value: 0,edit job: job.as_mut_slice())!=255: return false
+	if xtc_publish_stage(action: 4,event: 0,ticket: 6,value: 0,edit job: job.as_mut_slice())!=9: return false
+	if xtc_publish_stage(action: 1,event: 1,ticket: 7,value: 0,edit job: job.as_mut_slice())!=0: return false
+	if xtc_publish_stage(action: 0,event: 0,ticket: 7,value: 1,edit job: job.as_mut_slice())!=255: return false
+	job[0]=14
+	if xtc_publish_stage(action: 1,event: 0,ticket: 7,value: 1,edit job: job.as_mut_slice())!=255: return false
+	job[0]=3
+	job[4]=5
+	if xtc_publish_stage(action: 1,event: 0,ticket: 7,value: 0,edit job: job.as_mut_slice())!=255: return false
+	job[1]=0xffffffffffffffff
+	return xtc_publish_stage(action: 1,event: 5,ticket: 0xffffffffffffffff,value: 1,edit job: job.as_mut_slice())==255

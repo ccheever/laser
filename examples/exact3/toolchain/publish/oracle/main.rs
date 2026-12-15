@@ -3,8 +3,11 @@ use exact_trust::FreshnessPolicy;
 use serde::Deserialize;
 use serde_json::json;
 mod driver;
+use driver as xtc_publish;
 mod generated;
+mod live_stage;
 mod receipts;
+mod stage_cases;
 #[allow(dead_code, unused_imports)]
 mod xtc;
 #[derive(Clone)]
@@ -221,6 +224,9 @@ fn bridge(now: u64, signed_at: u64, emit: bool) -> bool {
     true
 }
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("live-stage") {
+        return live_stage::run();
+    }
     if std::env::args().nth(1).as_deref() == Some("generated") {
         return generated::run();
     }
@@ -393,4 +399,5 @@ fn main() {
         }
     }
     receipts::vectors();
+    stage_cases::vectors();
 }

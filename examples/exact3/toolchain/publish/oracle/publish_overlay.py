@@ -70,11 +70,7 @@ def install_publish(base,replace):
     file.write_text(s[:i]+'            crate::xtc_publish::floor(prev,next)?;\n        }\n'+s[j:])
     file=src/'backup.rs'
     file.write_text(replace(file.read_text(),'domain_channel_sha256','    crate::xtc_publish::backup(domain,channel)'))
-    file=src/'origin.rs'
-    name='format!(".publish-{}", signature_hex(&id))'
-    s=file.read_text()
-    assert s.count(name)==1
-    file.write_text(s.replace(name,'crate::xtc_publish::name(&id)'))
+    shutil.copyfile(Path(__file__).with_name('origin_driver.rs'),src/'origin.rs')
     file=src/'backup.rs'
     s=file.read_text()
     i=s.index('        let behind =',s.index('    fn trust_covered('))

@@ -63,3 +63,16 @@ fn receipt(floor:&OriginCheckpoint,trust_bytes:&[u8])->[u8;TRUST_RECEIPT_BYTES]{
 '''+backup[i:j]+'''tr}
 fn covered(raw_receipt:Vec<u8>,saved:Option<&OriginCheckpoint>,raw:Option<&[u8]>)->Result<bool>{
 '''+body+'\n}\n'
+
+def stage_sources(src,oracle,work):
+    # Only replace OS imports. Both versions still choose their own effects.
+    prefix='''use super::host::*;
+use exact_toolchain::{Refusal,Result,release::signature_hex};
+use rustix::{fs::{FileType,AtFlags,Mode,OFlags},io::Errno};
+use std::{io::Write,path::Path};
+use crate::{xtc,driver as xtc_publish};
+'''
+    for name,p in [('stock',src/'origin.rs'),('port',oracle/'origin_driver.rs')]:
+        s=p.read_text()
+        s=s[s.index('pub(super) enum Held'):]
+        (work/(name+'_stage.rs')).write_text(prefix+s.replace('crate::xtc_publish::','xtc_publish::'))

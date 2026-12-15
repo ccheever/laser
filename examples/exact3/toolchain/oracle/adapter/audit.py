@@ -5,7 +5,7 @@ import hashlib,re
 # Keep this contract independent of the adapter text. Removing a whole
 # adapter body must also fail the check.
 CONTRACT={"xtc_"+n for n in """
-ledger_next ledger_line ledger_accept publish_floor publish_clock publish_freshness qualify_hex qualify_command publish_backup publish_receipt publish_covered publish_name publish_step publish_main
+ledger_next ledger_line ledger_accept publish_floor publish_stage publish_clock publish_freshness qualify_hex qualify_command publish_backup publish_receipt publish_covered publish_name publish_step publish_main
 cache_tree cache_install cache_names cache_stage_name cache_walk marker_read cache_fast cache_listed cache_difference admit_step
 diagnostic host_kind keep_name keep_step local_checked recheck_step
 local_located local_overlap local_reason local_record local_record_bound
@@ -23,7 +23,7 @@ http_reason release_pin release_time release_observe release_signed_message rele
 
 def instrument(bindings,src):
     required=set()
-    for module in ['payload','local','cache','xtc_storage','installer','xtc_resolver','fetch','http','release','xtc_transport','trust_publish','xtc_signing','lib','parts','xtc_archive','xtc_retention','xtc_participants','xtc_unpack','trust_publish_install','trust_publish_origin','xtc_origin','xtc_client','cache_update','app_exchange','trust_bridge','update','xtc_catalog','catalog','xtc_publish','ledger','publish_main','publish','qualification']:
+    for module in ['payload','local','cache','xtc_storage','installer','xtc_resolver','fetch','http','release','xtc_transport','trust_publish','xtc_signing','lib','parts','xtc_archive','xtc_retention','xtc_participants','xtc_unpack','trust_publish_install','trust_publish_origin','xtc_origin','xtc_client','cache_update','app_exchange','trust_bridge','update','xtc_catalog','catalog','xtc_publish','origin','ledger','publish_main','publish','qualification']:
         required.update(re.findall(r'\bxtc::(xtc_\w+)\(', (src/(module+'.rs')).read_text()))
     # Cargo can reuse a test executable from a different overlay with
     # the same workspace-relative paths. Bind every call to this graph.

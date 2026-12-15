@@ -8,7 +8,7 @@ pub fn run() {
         x ^= x << 17;
         x
     };
-    let mut hits = [0; 13];
+    let mut hits = [0; 14];
     let valid = "abcde012".repeat(8);
     let mut bytes = [b'x'; 521];
     let mut cmd = Command {
@@ -103,6 +103,12 @@ pub fn run() {
         };
         hits[8] += command(&cmd, false) as usize;
         hits[9] += backup(&text, &valid[..(t % 65) as usize], false) as usize;
+        hits[13] += stage_cases::one(
+            2 + (t % 5) as u32,
+            (n % 15) as u32,
+            (n >> 16) as usize % 45,
+            false,
+        ) as usize;
         hits[12] += receipts::generated(i as u64, n, t) as usize;
         hits[11] += bridge(n, t, false) as usize;
         hits[10] += name(((n as u128) << 64 | t as u128).to_le_bytes(), false) as usize;
@@ -121,6 +127,7 @@ pub fn run() {
         "name",
         "clock",
         "receipt",
+        "stage",
     ]
     .into_iter()
     .zip(hits)

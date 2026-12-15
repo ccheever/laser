@@ -1324,3 +1324,23 @@ modes and Wasm. The 14 added targeted edits each failed their chosen
 assertion. All six sampled changes to the retention source were refused.
 This resolves the earlier Python-only gap. Windows PATH lookup and
 junctions still need their native hosts.
+
+### Publication stage and actual files
+
+The pinned origin.rs and the K driver both ran against identical host
+imports. The controlled oracle compared sequences of calls, confirmed
+byte prefixes, visible rename state and refusal triples. A short write
+followed by a failure exercises cleanup after several acknowledgements.
+A write error combined with an unlink failure tests preservation of the
+first error. The second run compared 16 pairs of fresh directories,
+including the mode and contents left after replacement, cancellation,
+a destination directory, a link, a non-directory handle and a 65,537-byte
+write. The link target was unchanged and no stage name leaked.
+
+Publishing now has 898 fixed vectors, one private suite, fourteen million
+generated comparisons, 197 targeted refusals and 36 independent samples
+refused. The publisher certified 514 sites with 250 residual. The joined
+workspace passed all 96 tests and counted 87,864 calls to 112 of 126
+bindings. The original tests never call this new stage entry. Its
+evidence comes from the controlled and live comparisons. Platform
+mapping, backing storage and refusal text still cross the Rust bridge.
