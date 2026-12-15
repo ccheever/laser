@@ -114,3 +114,54 @@ The failure and handoff cases follow [LLP 0035](../../../../llp/0035-exact3-rele
 and [LLP 0040](../../../../llp/0040-exact3-port.research.md#charging-a-batch-of-flex-work).
 The earlier queue, reference, cache and flex trials are design evidence only. They
 leave host duties and require rechecking against this pin before reuse.
+
+## Joining the shared definitions
+
+The first 1,225 lines of shared.lsrk contain the exchange definitions. K accepts
+fieldless sums. A matched tag selects the payload in its enclosing record.
+
+| Sum | Carrier | Active payload |
+|---|---|---|
+| LaCalcValue | LaCalcTerm | linear, number or comparison |
+| LaReceiptOp | LaReceiptEntry | key plus selected fields of value |
+| LaQuestionKind | LaQuestion | space for Layout and Measure, intrinsic otherwise |
+| LaFrameAnswer | LaAnswer | fragment or sizes |
+| LaFrameStep | LaStepResult | none, question, shape, answer or refusal |
+| LaLayoutRefusal | LaRefusal | name for strings, detail for limits or error tags |
+| LaPoll | LaPollResult | none, batch, accepted or refusal |
+
+LaBoxStyle.host groups the fields used in host sizing. The tree owns side tables
+for the optional columns, flex outset, text properties and grid tracks. The u32
+fields for lane indices, column count and font weight require u16 range checks
+when admitted. Column count zero means absent, as Rust's payload is nonzero.
+A zero line count is invalid. The initial line count is two. IntrinsicSizeKeyword
+starts at one because zero denotes no keyword. Do not equate every Rust default
+with an all-zero record (notably HeightProof, Available and ColumnFill).
+LaAxes represents a pair of flags in array order. A logical pair stores inline
+in x and block in y. LaDebugBudget holds the optional instrumentation separately.
+Leaf must reuse la_leaf_metrics_fixed and la_leaf_metrics_valid from core/host.lsrk.
+The lead supplies the shared release-budget primitives in core/budget.lsrk. Jobs
+implements checkpoint withholding and the scheduling rules.
+
+## Frozen join contract
+
+The single shared.lsrk is frozen at the commit carrying this section. Put
+private implementation and test types inside their own group. All exchange
+records and sums are in shared.lsrk. Start with this file once, followed by
+vendor/layout/unit/lib.lsrk once and the group sources in the order above.
+A group must never modify or duplicate another group's sources. The lead will
+merge coverage and evidence. Use the same seven columns as the root CSV.
+
+For HostBlock, the lengths service answers a LaHostAction request with a
+LaResolvedLength at its definite basis. Slots 1–4 mean padding in TRBL order,
+5–6 mean top and bottom insets, 7–8 mean inline and block caps. Request 0
+publishes the host projection, 9 refuses it. No result may be installed until
+the action is terminal. Forwarding takes the fragment's size, offset and a
+LaForwardStyle from the tree. The child lookup only needs position.
+
+Keep every Rust test intact. Each group records the calls to its interface
+made by those fixtures plus seeded and boundary inputs. Replay Rust answers
+under laser test, then mutate, verify both targets and integrate the adapter
+with stock suites. A test file counts as replayed only after all its cases run
+against their K owners. Rung 3 requires the original suite and a real consumer
+through the adapter. See [the updated rules](../../PORTING.md).
