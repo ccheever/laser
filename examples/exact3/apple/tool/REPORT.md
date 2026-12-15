@@ -24,7 +24,7 @@ Admission can use the haptics completion in PLAN.md. Catalogue can begin
 with its store and the frozen host artifact handoff. Discovery and
 verification still require the catalogue input provider.
 
-At 513a16a27, 252 files and 111,899 lines remain at rung 0. The
+At b6a8643bd, 252 files and 111,899 lines remain at rung 0. The
 seed_patches.rs slice accounts for one file and 189 lines at rung 1.
 The 21 paths at rung 2 cover 5,578 lines, including nine complete
 files, eleven replayed test files and one partial file.
@@ -33,7 +33,19 @@ cases of registry_selection_tests.rs are replayed. Both account tests
 and the six border inputs ran through K in the joined archive. All six
 suspension inputs were replayed with the baseline failure below.
 
-## Checks
+## Current checks on 335a4d45
+
+The five landed build commands pass. The combined build includes 237
+sources and all 97 editable shared records. Selection passed 4,604
+checks per native arm and on Wasm. See merge-build-update6.json.
+The separate controls check matched 240 vectors and 127 plans per
+target, one million generated events and one million handler lists.
+It rejected all nine directed changes, 87 of 88 automatic changes
+and six adapter bypasses. The sole survivor extends an unused buffer.
+The hook filter passed 52 tests. The dependent library passed 13 with
+one ignored. See evidence.json. These counts do not establish rung 3.
+
+## Earlier runs and integration details
 
 The 513a16a27 retry after restoring the label helper built 185 sources.
 The selection, macOS, account and label filters passed 125, 13, 13
@@ -287,9 +299,9 @@ default stack size. The full replays then passed on native and Wasm.
   127 plan cases passed on all native arms and Wasm with borrowed and
   materialized storage. One million generated individual events and one
   million handler lists matched the untouched Rust methods.
-* Lean approved 30 sites with 14 residual in the library, 950 with 59
+* Lean approved 30 sites with 14 residual in the library, 951 with 60
   residual in the plan graph, and 501 with 14 residual in the Wasm test
-  graph. The private Wasm plan replay has 1,082 approved and 59 residual.
+  graph. The private Wasm plan replay has 1,083 approved and 60 residual.
   These graphs share code.
 * The checks rejected 87 of 88 automatic mutations, all 9 explicit
   mutations and all 6 adapter bypasses. The surviving mutation adds

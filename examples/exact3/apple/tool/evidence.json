@@ -1,7 +1,8 @@
 {
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-  "compiler_sha256": "cf78cd1676c602a8fb3781061496a2d77029328f7ef0bbd4bd6c061c77e8ad73",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_sha256": "0952ace380d7d1cd688b3b02f40d45a9dbcdac2e7be4bc9d91c0b1dce7d13af2",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "invocation": "./check.sh",
@@ -20,8 +21,8 @@
     },
     "joined_plan": {
       "command": "laser build plan_join.lsrk --release --lean",
-      "approved": 950,
-      "residual": 59
+      "approved": 951,
+      "residual": 60
     },
     "wasm_with_assertions": {
       "command": "laser build portable.lsrk --release --lean --target=wasm32 -o portable.wasm",
@@ -30,8 +31,8 @@
     },
     "plan_wasm": {
       "command": "laser build plan_portable.lsrk --release --lean --target=wasm32 -o plan_portable.wasm",
-      "approved": 1082,
-      "residual": 59
+      "approved": 1083,
+      "residual": 60
     }
   },
   "rung2": {
