@@ -39,6 +39,10 @@ def integrate(here, out, root, run, env, timings=False):
     replace('value','        let lower = word.to_ascii_lowercase();','        let refuse = |me:', 'empty')
     replace('value','        if ["nan", "inf"', '        self.put(out, &bits.to_le_bytes()', 'float')
     replace('near','use crate::',None)
+    replace('lib','    pub(crate) fn nearest(', '/// A refusal in a file.', 'fault')
+    replace('lib','    pub fn report(', '/// A behaviour broken', 'report')
+    lib=src/'lib.rs'
+    lib.write_text(lib.read_text().replace('format!("{found} is not allowed here")','Self::text(found,2)'))
     replace('lib','impl fmt::Display for Diagnostic', '/// What a check gives','diag')
     shutil.copyfile(content/'pack.rs',src/'st_pack.rs')
     replace('desc','fn well_formed(', 'impl Desc {','nodes')

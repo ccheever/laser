@@ -582,3 +582,31 @@ pub fn test_st_wrappers() -> bool:
 	if st_transparent(form: 1, count: 0) or st_transparent(form: 1, count: 2): return false
 	if st_transparent(form: 0, count: 1) or st_transparent(form: 2, count: 1): return false
 	return st_transparent(form: 1, count: 1)
+
+fn st_reports(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,512]=fixed_new()
+	var records: FixedArray[u8,512]=fixed_new()
+	var ends: FixedArray[u32,4]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let s=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+s.len
+		for i in 0..<3:
+			let want=data.tail(at+4).take(data.read_u32_le(at))
+			at+=4+want.len
+			if st_fault_text(input: s, mode: (i+2)%3, edit dst: buf.as_mut_slice().take_mut(want.len))!=as_i64(want.len): return at
+			if not buf.as_slice().eq_at(0,want): return at
+		let count=as_u32(data[at])
+		at+=1
+		var n: u32=0
+		for j in 0..<count:
+			let part=data.tail(at+4).take(data.read_u32_le(at))
+			at+=4+part.len
+			if not st_emit(edit dst: records.as_mut_slice(), edit n:, s: part): return at
+			ends[j]=n
+		let expected=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+expected.len
+		if st_report(records: records.as_slice().take(n), ends: ends.as_slice().take(count), edit dst: buf.as_mut_slice().take_mut(expected.len))!=as_i64(expected.len): return at
+		if not buf.as_slice().eq_at(0,expected): return at
+	return 0
