@@ -8,7 +8,8 @@ export TMPDIR="$(mktemp -d "$CARGO_TARGET_DIR/views.XXXXXXXX")" PYTHONDONTWRITEB
 echo "$TMPDIR"
 if [[ ${1:-check} != build ]]; then export RUST_TREE="$(realpath "${RUST_TREE:?}")"; fi
 cd "$VIEWS"
-mapfile -t parts < join
+parts=()
+while IFS= read -r part; do parts+=("$part"); done < join
 { source oracle/prelude.sh; cat "${parts[@]}"; } > "$TMPDIR/views.lsrk"
 cd "$TMPDIR"
 for target in native64 wasm32; do
@@ -23,6 +24,7 @@ source oracle/harvest.sh
 if [[ ${1:-check} == record ]]; then cp vectors "$VIEWS/oracle/vectors"; fi
 cmp vectors "$VIEWS/oracle/vectors"
 source "$VIEWS/oracle/parity.sh"
+source "$VIEWS/oracle/bytes.sh"
 if [[ ${1:-check} == replay ]]; then exit; fi
 (source "$VIEWS/oracle/adapter/test.sh")
 python3 "$VIEWS/oracle/evidence.py"

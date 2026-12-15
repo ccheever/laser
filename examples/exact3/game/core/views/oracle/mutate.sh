@@ -7,7 +7,7 @@ mkdir -p "$root/oracle"
 cp oracle/{test.sh,replay.py} "$root/oracle/"
 for file in "$@"; do
     cat ../types.lsrk > "$PRELUDE"
-    if [[ $file == around.lsrk ]]; then sed -n '/^record GcHistoryFrame:/,/^\s*return GcHistoryFrame(/p' ../history/control.lsrk >> "$PRELUDE"; fi
+    if [[ $file == around.lsrk ]]; then sed -n '/^record GcHistoryFrame:/,/^[[:space:]]*return GcHistoryFrame(/p' ../history/control.lsrk >> "$PRELUDE"; fi
     cp "$file" "$root/"
     echo "$file" > "$root/join"
     op=${file%.lsrk}
