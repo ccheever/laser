@@ -781,6 +781,7 @@ fn scene_replay_motion_source(b: Slice[u8]) -> bool:
 		let bad=altered.as_slice()
 		if scene_generate_motion(spec: bad.take(n), target:, edit dst: dst.as_mut_slice())!=-2: return false
 		let all=data.as_slice()
+		if scene_generate_motion(spec: all.take(n), target: 2, edit dst: dst.as_mut_slice())!=-2: return false
 		let used=scene_generate_motion(spec: all.take(n), target:, edit dst: dst.as_mut_slice())
 		if used!=as_i64(expected): return false
 		for j in 0..<expected:
