@@ -1,12 +1,13 @@
 pub fn test_gp_filter_limits() -> bool:
 	facets no_gc, fuel
+	var count: u64=0
 	if gp_kernel(gp_limit)==4294967295: return false
 	var src: FixedArray[u32,13]=fixed_new()
 	src[6]=2
 	src[9]=0x40000000
-	if gp_blur_samples(src: src.as_slice(),sigma: gp_zero,w: 10,h: 10)!=48: return false
+	if not gp_blur_samples(src: src.as_slice(),sigma: gp_zero,w: 10,h: 10,edit count:) or count!=48: return false
 	src[6]=4
-	if gp_blur_samples(src: src.as_slice(),sigma: gp_zero,w: 10,h: 10)!=64: return false
+	if not gp_blur_samples(src: src.as_slice(),sigma: gp_zero,w: 10,h: 10,edit count:) or count!=64: return false
 	var short: Arena[f32]=arena_new(1)
 	if gp_taps(sigma: gp_one,edit taps: short): return false
 	var image: Arena[f32]=arena_new(0)

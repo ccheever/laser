@@ -67,8 +67,8 @@ def integrate(s,r,run,e):
     replace(src/'clip.rs','fn crop(', 'crate::adapter::clip(m,&[r.x,r.y,r.width,r.height],1)')
     replace(src/'clip.rs','fn outside(', 'crate::adapter::clip(extent,&crate::pack::mask_words(shape),3)')
     replace(src/'blur.rs','pub fn blur_samples(', """let src=crate::pack::path_words(path,Transform::identity());
-        let n=gp_k::gp_blur_samples(&src,sigma,width,height).unwrap();
-        (n!=u64::MAX).then_some(n)""")
+        let mut n=0;
+        gp_k::gp_blur_samples(&src,sigma,width,height,&mut n).unwrap().then_some(n)""")
     replace(src/'blur.rs','pub(crate) fn blur(', """let src=crate::pack::path_words(path,Transform::identity());
         let words=crate::adapter::output(|dst|gp_k::gp_blur(&src,rule as u32,sigma,width,height,cfg!(debug_assertions),dst).unwrap()).unwrap();
         crate::adapter::mask(&words)""")

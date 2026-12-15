@@ -20,7 +20,8 @@ pub fn test_gp_infinite_arc() -> bool:
 	path[8]=0x40a00000
 	path[9]=0x7f800000
 	path[10]=0x7fc00000
-	return gp_blur_samples(src: path.as_slice(),sigma: gp_zero,w: 100,h: 100)==11236
+	var count: u64=0
+	return gp_blur_samples(src: path.as_slice(),sigma: gp_zero,w: 100,h: 100,edit count:) and count==11236
 
 pub fn test_gp_full_area() -> bool:
 	facets no_gc, fuel
@@ -31,6 +32,6 @@ pub fn test_gp_full_area() -> bool:
 	params[2]=0x4f9502f9
 	params[3]=0x4f9502f9
 	let n=gp_box_path(src: params.as_slice(),edit dst: path.as_mut_slice().tail_mut(6))
-	let count=gp_blur_samples(src: path.as_slice().take(n+6),sigma: gp_zero,w: 4294967289,h: 4294967291)
-	let available=count!=gp_unavailable
-	return available and count==18446744073709551615
+	var count: u64=0
+	if not gp_blur_samples(src: path.as_slice().take(n+6),sigma: gp_zero,w: 4294967289,h: 4294967291,edit count:) or count!=18446744073709551615: return false
+	return not gp_blur_samples(src: path.as_slice().take(n+6),sigma: gp_zero,w: 4294967290,h: 4294967291,edit count:)
