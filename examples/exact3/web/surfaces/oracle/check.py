@@ -1,5 +1,5 @@
 from modules import module_tests
-import heads, link, publish, integrate
+import control, heads, link, publish, integrate, mutations, verify, tempfile
 import json, os, platform, re, shutil, subprocess as sp, sys
 from pathlib import Path as P
 
@@ -42,6 +42,8 @@ def harvest():
         if mode=='record': path.write_text(data)
         assert path.read_text()==data,name
     evidence['reference']='cargo build --offline --locked -p exact-static-web --message-format=json + rustc -O reference.rs'
+    return libs
+
 def lit(x):
     return 'b"'+''.join('\\x%02x'%c for c in bytes.fromhex(x))+'"'
 
@@ -65,33 +67,62 @@ def test(src,tests):
     r=json.loads(run(laser,'test',f,'--json','--pilot-fuel','200000000'))
     print(str(r)[:500],flush=True)
     assert r['ok'] and r['passed'] and not r['fuel_exhausted']
-    return r['passed']
+    return r
 
 def main():
+    global d
+    if mode=='mutate':
+        mutations.campaign(d)
+        return
+    if mode=='mutant':
+        tmp=tempfile.TemporaryDirectory(dir=d)
+        d=P(tmp.name)
     from join import join
     src=join(d)
     if mode=='bench':
-        import resource
+        verify.native(d,laser,src)
         stream=(tree/'web/src/sdui/stream.rs').read_text()
         body=stream[stream.index('pub fn emit_deferred_slot_template'):stream.index('fn escape_attr')]
+        module=(tree/'web/src/sdui.rs').read_text()
+        publisher=(tree/'web/src/sdui/publish.rs').read_text()
+        body+=module[module.index('pub fn emit_module_js'):module.index('/// Compresses')]
+        body+=publisher[publisher.index('pub(crate) fn rewrite_dynamic_styles_to_cssom'):publisher.index('fn rehash_region')]
         (d/'bench.rs').write_text(body+P('oracle/bench.rs').read_text())
         run('rustc','-O','--edition=2021',d/'bench.rs','-L',d,'-lstatic=surfaces','-o',d/'bench')
         # getrusage of a fresh process isolates the benchmark from the compilers.
         driver="import subprocess,resource,sys;subprocess.run([sys.argv[1]],check=True);print('maxrss',resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)"
-        print(run(sys.executable,'-c',driver,d/'bench'))
+        raw=run(sys.executable,'-c',driver,d/'bench')
+        print('workload iterations rust_ns k_ns rust_control_ns rust_capacity k_capacity')
+        print(raw,end='')
+        from statistics import median
+        for name in ['template','module','cssom']:
+            rows=[list(map(int,row.split()[1:])) for row in raw.splitlines() if row.startswith(name+' ')]
+            assert len(rows)==7
+            ratios=[100*(r[2]/r[1]-1) for r in rows]
+            noise=[100*abs(r[3]/r[1]-1) for r in rows]
+            print(name,'K change percent median min max, median absolute Rust control change',*[round(x,2) for x in [median(ratios),min(ratios),max(ratios),median(noise)]])
         return
-    if mode!='replay':
+    if mode in ['check','record']:
         evidence['rustc']=run('rustc','--version').strip()
-        harvest()
+        libs=harvest()
     tests=replay()+'\n'+module_tests(lit)+'\n'+'\n'.join(heads.tests(lit))+'\n'+'\n'.join(publish.tests(lit))
-    evidence['replay']=dict(command='laser test replay.lsrk --json --pilot-fuel 200000000',passed=test(src,tests))
+    if mode=='mutant':
+        mutations.probe(d,laser,src+'\n'+tests)
+        return
+    r=test(src,tests)
+    evidence['replay']=dict(command='laser test replay.lsrk --json --pilot-fuel 200000000',passed=r['passed'],arms=r['arms'],vectors={f.stem:len(f.read_text().splitlines()) for f in P('oracle').glob('*.tsv')})
     if mode=='replay': return
-    f=d/'surfaces.lsrk'
-    f.write_text(src)
-    cmd=[laser,'build',f,'--lean','--release','--json']
-    r=json.loads(run(*cmd,'--static-lib',d/'libsurfaces.a','--emit-abi',d/'abi'))
-    assert r['ok']
-    evidence['rung1']=dict(command='laser build surfaces.lsrk --lean --release --static-lib libsurfaces.a --emit-abi abi',approved=r['lean_approved'],residual=r['lean_total']-r['lean_approved'])
+    evidence['rung1']=verify.native(d,laser,src)
+    evidence['wasm']=verify.wasm(d,laser,'surfaces','web_')
+    evidence['wasm_replay']=verify.wasm(d,laser,'replay','test_web_')
+    assert evidence['wasm_replay']['passed']==r['passed']
+    evidence['seeds']=mutations.seeded(d,laser)
+    if mode=='portable': return
+    evidence['generated']=verify.generated(d,laser,src,tree,libs)
+    evidence['adapter_probe']=verify.adapter_probe(d,tree,libs)
+    evidence['integration']=integrate.full(d,tree)
+    evidence['control']=control.diagnostic(d,tree,evidence['integration'])
     P('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    assert all(result['code']==0 and result['passed'] for result in evidence['integration'].values())
 
 main()

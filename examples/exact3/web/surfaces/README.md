@@ -33,3 +33,45 @@ compiler and build environment in PORTING.md. Use `./check.sh bench`
 for paired measurements. The named workload is deferred template generation
 for the safe island fixture, with full output consumption and fresh result
 storage on each call. Report elapsed nanoseconds and process peak RSS.
+
+### Measurement plan
+
+Before measuring, compare the safe-island template, a Unicode module,
+and style rewriting with a fresh result on every call. Alternate Rust and
+K order across seven measured pairs after warmup. Consume every byte.
+Repeat the Rust workload for a noise control. Report the median paired
+change and the range of the seven changes. Record combined child peak
+RSS and output capacity separately. A range crossing zero cannot support
+replacement. Treat integrated build costs as unresolved until measured
+with the other web groups.
+
+### Calling the writers
+
+All span tables use pairs of u32 words (start, byte length). Slice lengths
+are u32. Output lengths are i64, with -1 for capacity, -2 for malformed
+UTF-8 and -3 for malformed rows or tags. CSP codes -4 and -5 mean invalid
+digest and invalid frame origin. Template errors -6 through -8 have
+public messages from web_surfaces_error. The adapter maps these codes
+to the three static strings required by the Rust return type.
+
+* web_emit_streaming_document_head takes spans for URL, CSS, sorted
+  (specifier, URL, digest) triples and frame origins. CSS presence is a
+  separate flag. Reserve at least two scratch words per script hash,
+  style hash and origin. Four cumulative ends partition the output.
+  Only a nonnegative length commits those fields.
+* web_surfaces_attach takes a byte store, spans for each path and binary
+  body, the number of files, then document paths in strictly increasing
+  order at the end of the same span table. Binary files may contain
+  invalid UTF-8. The K draft owns a heap, a sorted four-word file index,
+  a manifest buffer, four byte workspaces, scratch spans and two rename
+  tables. Each rename takes eight words. Each successful call returns
+  the number of active index rows, each a path span and data span over
+  the heap. Only these rows are published. The caller may discard all
+  temporary buffers after consuming them. Rejected work commits nothing.
+* The Rust adapter under oracle/adapter runs only on a scratch copy.
+  It reconstitutes the eight immutable module files and the ceilings
+  from K before the build. Runtime emission, selection and publication
+  go through the K ABI. Rust still owns the surrounding web pipeline,
+  plan lookups, buffers at the ABI, and the Brotli compressor. It has
+  the same compression body and calls K to emit its input. No size
+  lookup or Rust compression function exists in the K graph.
