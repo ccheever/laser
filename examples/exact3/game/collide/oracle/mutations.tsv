@@ -22,3 +22,4 @@ h.normal=co_zero()	h.normal=co_basis(0)
 h.point=x.core.p	h.point=co_zero()
 return x*x+y*y+z*z+w*w	return x*x+y*y+z*z
 pos: p,tag:,bits:,data: b""	pos: p,tag:,bits: 0,data: b""
+slot==0 and arity==	slot==99 and arity==

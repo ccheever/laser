@@ -3,6 +3,9 @@ include!(concat!(env!("S"), "/cells.rs"));
 
 fn main() {
     receipt::cases();
+    for (slot,arity,code) in include!(concat!(env!("S"),"/diagnostics.rs")) {
+        println!("co_diagnostic(slot: {slot},arity: {arity})=={code}");
+    }
     geometry();
     rays();
     rounding();

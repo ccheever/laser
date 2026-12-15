@@ -42,3 +42,26 @@ pub fn co_receipt(args: Slice[u8],edit dst: MutSlice[u8]) -> u32:
 		if p==GD_NONE: return GD_NONE
 	if p==0: return GD_NONE
 	return p
+
+// Closed diagnostic table. Slots are the names below, independent of code order.
+@export_abi
+pub fn co_diagnostic(slot,arity: u32) -> u32:
+	if slot==0 and arity==2: return 307 // batch_mismatch
+	if slot==1 and arity==3: return 301 // collider_unplaced_inner
+	if slot==2 and arity==5: return 312 // contact_repeat
+	if slot==3 and arity==2: return 311 // contact_self
+	if slot==4 and arity==3: return 319 // heights_changed_inner
+	if slot==5 and arity==1: return 305 // query_unplaced_inner
+	if slot==6 and arity==3: return 310 // ray_direction
+	if slot==7 and arity==1: return 309 // ray_max
+	if slot==8 and arity==3: return 308 // ray_origin
+	if slot==9 and arity==3: return 304 // shape_box
+	if slot==10 and arity==2: return 303 // shape_capsule
+	if slot==11 and arity==1: return 302 // shape_sphere
+	if slot==12 and arity==9: return 300 // shear_inner
+	if slot==13 and arity==3: return 306 // sweep_motion
+	if slot==14 and arity==3: return 316 // unplaced_offset
+	if slot==15 and arity==10: return 314 // unplaced_pose
+	if slot==16 and arity==1: return 313 // unplaced_size
+	if slot==17 and arity==4: return 315 // unplaced_stretched
+	return 0
