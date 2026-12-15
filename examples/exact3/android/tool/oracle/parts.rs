@@ -259,6 +259,7 @@ fn main() {
     rows::cases();
     rows::generated();
     dex_inputs();
+    dex_tables();
     let mut zero = fixtures::bundle(b"ok");
     zero[8] = 0;
     game_case(&zero, true);
