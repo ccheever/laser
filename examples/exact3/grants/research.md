@@ -11,3 +11,8 @@ separately linked oracle. No checks or K runtime guards are disabled.
 
 Direct rustc linking then returned E0463. Cargo now links the locked
 test-only manifest against generated bindings. All 4,096 seeded cases matched.
+
+Local classifiers matched 4,096 generated hosts in both modes and the
+metadata predicate. The strict address parser uses eight stack words.
+The common byte routines in text.lsrk handle UTF-8 and Rust whitespace
+locally. No persistent arena is needed to classify a host.
