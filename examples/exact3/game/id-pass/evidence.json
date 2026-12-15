@@ -175,6 +175,18 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
@@ -185,27 +197,27 @@
     ]
   },
   "audit": {
-    "declarations": 107,
+    "declarations": 110,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 96,
     "wasm_stack_bytes": 1048576
   },
-  "source_sha256": "7587741383bba9d981b76421a4b547b7c399b1cc638a71ed5715bca6c593597a",
+  "source_sha256": "b8d53082ef12630e79d099019c630b892cf553e3cc13b04e2bd54f4fa8a648b7",
   "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "native64": {
-    "lean_approved_sites": 443,
-    "lean_total_sites": 895,
+    "lean_approved_sites": 445,
+    "lean_total_sites": 910,
     "lean_certify_ok": true,
-    "residual": 452
+    "residual": 465
   },
   "wasm32": {
-    "lean_approved_sites": 443,
-    "lean_total_sites": 895,
+    "lean_approved_sites": 445,
+    "lean_total_sites": 910,
     "lean_certify_ok": true,
-    "residual": 452
+    "residual": 465
   },
   "cargo_artifacts": {
     "exact_gpu_device": "release/libexact_gpu_device.rlib",
@@ -230,38 +242,38 @@
     {
       "ids": 1,
       "owners": 1,
-      "rust_ns": 1541917,
-      "k_ns": 259583
+      "rust_ns": 19118083,
+      "k_ns": 315875
     },
     {
       "ids": 16,
       "owners": 16,
-      "rust_ns": 1962917,
-      "k_ns": 238916
+      "rust_ns": 2034208,
+      "k_ns": 256375
     },
     {
       "ids": 256,
       "owners": 256,
-      "rust_ns": 3692292,
-      "k_ns": 300833
+      "rust_ns": 3652250,
+      "k_ns": 325833
     },
     {
       "ids": 1000,
       "owners": 1000,
-      "rust_ns": 11376125,
-      "k_ns": 591292
+      "rust_ns": 10831667,
+      "k_ns": 1544542
     },
     {
       "ids": 4096,
       "owners": 4096,
-      "rust_ns": 6828125,
-      "k_ns": 1730583
+      "rust_ns": 11640792,
+      "k_ns": 1914792
     },
     {
       "ids": 1000,
       "owners": 37,
-      "rust_ns": 3778584,
-      "k_ns": 443958
+      "rust_ns": 7760959,
+      "k_ns": 511667
     }
   ],
   "reference_passed": 8,
@@ -294,10 +306,11 @@
     "audit_cross_threshold",
     "audit_last_range_and_prefix",
     "audit_row_limit",
-    "audit_texel_clamp"
+    "audit_texel_clamp",
+    "audit_windows"
   ],
   "replay_audit": {
-    "declarations": 311,
+    "declarations": 316,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 33248,
@@ -308,8 +321,8 @@
     "native-asan-ubsan",
     "pilot"
   ],
-  "three_arm_passed": 162,
-  "wasm_passed": 162,
+  "three_arm_passed": 163,
+  "wasm_passed": 163,
   "mutations": [
     [
       "id>idp_max_object_id",
@@ -450,6 +463,21 @@
       "if bytes!=expected: return 9",
       "if bytes<expected: return 9",
       1
+    ],
+    [
+      "let y=row+top",
+      "let y=row",
+      1
+    ],
+    [
+      "let x=col+left",
+      "let x=col",
+      1
+    ],
+    [
+      "if count>limit: count=limit",
+      "if count>limit: count=limit-1",
+      1
     ]
   ],
   "integration": {
@@ -578,23 +606,39 @@
     "supplemental": {
       "command": "cargo test --offline --locked -p exact-game-id-pass --test audit_controls -- --test-threads=1 --nocapture",
       "k_bodies": [
+        "idp_bin_words",
         "idp_build_id_readback_frame",
         "idp_bytes",
+        "idp_encode_id",
         "idp_geometry_message",
         "idp_get",
+        "idp_index",
+        "idp_index_credit",
+        "idp_order",
+        "idp_pick",
+        "idp_pixels",
         "idp_predicate",
         "idp_readback_size",
         "idp_record",
         "idp_register",
         "idp_registration",
         "idp_reserve",
+        "idp_result",
+        "idp_scan_at",
+        "idp_size",
+        "idp_size_error",
+        "idp_table_add",
+        "idp_table_credit",
+        "idp_table_new",
+        "idp_table_reserve",
         "idp_translucent",
         "idp_uniform",
         "idp_unpack",
         "idp_viewport",
-        "idp_visibility"
+        "idp_visibility",
+        "idp_window"
       ],
-      "passed": 2
+      "passed": 3
     },
     "cpu_replays": {
       "wgpu_end_to_end_rgba8_id_readback_roundtrip": {
@@ -657,7 +701,7 @@
     },
     "required_calls": 138,
     "exports": {
-      "total": 55,
+      "total": 57,
       "original": 42,
       "supplemental_only": [
         "idp_bytes",
@@ -668,11 +712,13 @@
         "idp_register",
         "idp_registration",
         "idp_reserve",
+        "idp_scan_at",
         "idp_translucent",
         "idp_uniform",
         "idp_unpack",
         "idp_viewport",
-        "idp_visibility"
+        "idp_visibility",
+        "idp_window"
       ],
       "examples": []
     }
