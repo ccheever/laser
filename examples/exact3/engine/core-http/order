@@ -1,4 +1,7 @@
+vendor/base/006/fields
 vendor/base/006/text
+vendor/base/006/radix
+vendor/base/006/pull
 vendor/base/006/number
 vendor/base/006/json
 json

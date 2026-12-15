@@ -18,7 +18,7 @@ fn obs_read(s: Slice[u8], start: u32, edit dst: Slice[u8], edit used: u32) -> u3
 			var tmp: FixedArray[u8,4]=fixed_new()
 			tmp[0]=48
 			for j in 1..<4: tmp[j]=s[i+2+j]
-			let v=base_quad(s: tmp.as_slice(), at: 0)
+			let v=base_hex4_strict(s: tmp.as_slice(), at: 0)
 			if v>4095: return 0
 			unitval=(as_u64(i+6)<<32)|as_u64(v+1)
 		if unitval==0: return 0
