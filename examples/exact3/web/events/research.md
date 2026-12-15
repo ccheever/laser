@@ -193,3 +193,18 @@ the memory of plan traversal, template lookup or script assembly.
 of compatibility conversions and the missing shared state remain open
 questions. There is no proposed language change. No independent review
 was performed under the lane's explicit review restriction.
+
+## Failure controls
+
+[observed] The final control used the pinned Rust implementation in a
+separate workspace. It selected each failing case by name. All 43 web,
+five dependent and four assigned failures recurred at the same panic
+locations. The assigned runs also emitted the same 89 publication-change
+lines and the same draft byte count after sorting. The web suite was
+run before the last press changes. The dependent, assigned, hourly,
+command and native control runs used the updated implementation.
+
+[inferred] Reproducing a panic site does not establish identical
+publisher output. Five assigned tests never entered these bindings.
+Keep the partial rows open. Neither the full set of comparisons nor
+the Rust bypass requirement for rung 3 passed.
