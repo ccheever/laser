@@ -38,7 +38,7 @@ impl Convex{
     fn make(kind:u32,vertices:Vec<Point>,radius:f64,edges:u32,topology:&[u32],solid:bool)->Self{
         let v=vertices.iter().flat_map(|p|p.0.map(f64::to_bits)).collect::<Vec<_>>();
         let size=pc_hull_size(kind,vertices.len().try_into().unwrap(),topology.len().try_into().unwrap()).unwrap();
-        let mut raw=vec![0;size as usize];
+        let mut raw=vec![0;u32::try_from(size).unwrap() as usize];
         let n=pc_convex(kind,&v,radius,edges,topology,solid,&mut raw).unwrap();
         assert_ne!(n,0);
         raw.truncate(n as usize);

@@ -1,4 +1,8 @@
 
+// The stock x86_64 binary selects the second operand on equal
+// min/max inputs. AArch64 uses IEEE minimumNumber/maximumNumber.
+const PC_IEEE_ZERO: bool=false
+
 @export_abi
 pub fn pc_norm_zero(x: f32) -> f32:
 	let PC_ZERO: f32=0.0
@@ -55,6 +59,9 @@ pub fn pc_contact_bias(raw, cap, held, mass, decay, speed, rest: f32, swept: boo
 		let bound=-(cap+lift)
 		if raw<bound:
 			if swept: return -cap
+			return bound
+		if raw==bound:
+			if PC_IEEE_ZERO: return f32_from_bits(f32_to_bits(raw)&f32_to_bits(bound))
 			return bound
 	return raw
 

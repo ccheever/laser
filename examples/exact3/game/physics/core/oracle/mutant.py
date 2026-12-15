@@ -10,10 +10,10 @@ groups={
  'tier_sweep_paths':'clock support straight face count','tier_sweep_paths_clamp':'project transfer fast',
  'turning':'cells terminal','wide':'wide','work':'work','geometry':'geo','request':'request retain all',
  'mod':'all request filter geo','types':'work definition input'}
-def program(file):
+def program(file,ieee=None):
     key=Path(file).stem
     names=groups[key].split()
-    src=join()+'\n'+Path('oracle/shapes.lsrk').read_text()+Path('oracle/replay.lsrk').read_text()
+    src=join(ieee)+'\n'+Path('oracle/shapes.lsrk').read_text()+Path('oracle/replay.lsrk').read_text()
     rows=[]
     for v in Path('oracle/vectors.txt').read_text().splitlines():
         if not any(v.startswith('pc_'+name+'_') or v.startswith('pc_'+name+'(') for name in names):continue
@@ -34,10 +34,14 @@ def program(file):
     for i in range(0,len(rows),24):
         src+=f'\tlet r{i}=pc_chunk_{i}()\n\tif r{i}!=0: return r{i}\n'
     return src+'\treturn 0\n'
+def policies(file):
+    return (False,True) if file in ('math.lsrk','lanes.lsrk','query/request.lsrk') else (None,)
+
 if __name__=='__main__':
     path=Path('trial.lsrk')
-    path.write_text(program(sys.argv[1]))
-    r=subprocess.run([os.environ['LASER'],'run',str(path),'--entry','pc_trial'],text=True,stdout=subprocess.PIPE)
-    if r.stdout.strip()!='0' or r.returncode:
-        print(r.stdout[:400])
-        raise SystemExit(1)
+    for ieee in policies(sys.argv[1]):
+        path.write_text(program(sys.argv[1],ieee))
+        r=subprocess.run([os.environ['LASER'],'run',str(path),'--entry','pc_trial'],text=True,stdout=subprocess.PIPE)
+        if r.stdout.strip()!='0' or r.returncode:
+            print(r.stdout[:400])
+            raise SystemExit(1)
