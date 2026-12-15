@@ -1,4 +1,139 @@
 {
+  "rung3": {
+    "generated": {
+      "inputs_per_entry": 1000000,
+      "seed": "cb391deb"
+    },
+    "contract-lower": {
+      "command": "cargo test --offline --locked --no-fail-fast -p contract-lower",
+      "passed": 205,
+      "ignored": 3,
+      "reached": [
+        "cl_components_bodies",
+        "cl_components_candidate",
+        "cl_components_catalog",
+        "cl_components_children",
+        "cl_components_contexts",
+        "cl_components_converge",
+        "cl_components_counts",
+        "cl_components_declare",
+        "cl_components_def_name",
+        "cl_components_derives",
+        "cl_components_family",
+        "cl_components_frames",
+        "cl_components_groups",
+        "cl_components_lifted",
+        "cl_components_link",
+        "cl_components_literal",
+        "cl_components_lookup",
+        "cl_components_mapping",
+        "cl_components_mark",
+        "cl_components_member",
+        "cl_components_numeric",
+        "cl_components_ordered",
+        "cl_components_prepare_with_expanded_tier",
+        "cl_components_prune",
+        "cl_components_publish",
+        "cl_components_reads",
+        "cl_components_results",
+        "cl_components_select",
+        "cl_components_style_reads",
+        "cl_components_targets",
+        "cl_components_use",
+        "cl_components_vertices",
+        "cl_components_view_reads",
+        "cl_sharing",
+        "cl_sharing_key",
+        "cl_sharing_new",
+        "cl_sharing_nodes",
+        "cl_sharing_owner",
+        "cl_sharing_reads",
+        "cl_sharing_receipt",
+        "cl_sharing_region",
+        "cl_sharing_registry",
+        "cl_sharing_route"
+      ]
+    },
+    "exact-core-eval": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core-eval",
+      "passed": 25,
+      "ignored": 0,
+      "reached": [
+        "cl_sharing_nodes",
+        "cl_sharing_owner",
+        "cl_sharing_registry"
+      ]
+    },
+    "width": {
+      "command": "cargo test --offline --locked -p contract-lower --test operand_limits -- --ignored --test-threads=1",
+      "passed": 3,
+      "reached": [
+        "cl_sharing_nodes",
+        "cl_sharing_owner",
+        "cl_sharing_region",
+        "cl_sharing_registry",
+        "cl_sharing_route"
+      ]
+    },
+    "bypasses_rejected": [
+      "cl_components_base",
+      "cl_components_bodies",
+      "cl_components_candidate",
+      "cl_components_catalog",
+      "cl_components_children",
+      "cl_components_contexts",
+      "cl_components_converge",
+      "cl_components_counts",
+      "cl_components_declare",
+      "cl_components_def_name",
+      "cl_components_derives",
+      "cl_components_failure",
+      "cl_components_family",
+      "cl_components_frames",
+      "cl_components_groups",
+      "cl_components_instances",
+      "cl_components_lifted",
+      "cl_components_link",
+      "cl_components_literal",
+      "cl_components_lookup",
+      "cl_components_mapping",
+      "cl_components_mark",
+      "cl_components_member",
+      "cl_components_numeric",
+      "cl_components_ordered",
+      "cl_components_parameter",
+      "cl_components_prepare_with_expanded_tier",
+      "cl_components_project",
+      "cl_components_prune",
+      "cl_components_publish",
+      "cl_components_pure",
+      "cl_components_reads",
+      "cl_components_results",
+      "cl_components_select",
+      "cl_components_slot",
+      "cl_components_split_action",
+      "cl_components_style_reads",
+      "cl_components_symbol",
+      "cl_components_targets",
+      "cl_components_type_ids",
+      "cl_components_use",
+      "cl_components_vertices",
+      "cl_components_view_reads",
+      "cl_components_writes",
+      "cl_sharing",
+      "cl_sharing_alias",
+      "cl_sharing_body",
+      "cl_sharing_key",
+      "cl_sharing_new",
+      "cl_sharing_nodes",
+      "cl_sharing_owner",
+      "cl_sharing_reads",
+      "cl_sharing_receipt",
+      "cl_sharing_region",
+      "cl_sharing_registry",
+      "cl_sharing_route"
+    ]
+  },
   "compiler_version": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
   "pins": {
     "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
@@ -7,34 +142,244 @@
   "compiler_sha256": "883ad10007dbf06a2205c3e944dd2106abc980d97acee9a5217df9f855ca2cca",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "joined_sha256": "9ad8b54bec6b428cd6785bc842707ab2a3a8fb9ba34bac3f3bc530ac5b00b7ac",
-  "vectors_sha256": "006d74ea11765a0caaf439704562e75d07d1c04f710f1df99a26880ccf365cf5",
+  "joined_sha256": "fb8471641c11f11d5d441655deaf877bfecf6c476d02941259d1e13c02b13f0f",
+  "vectors_sha256": "80b57b95ec363b97505c08d85a1f5cfc7fb41fb3afd43a2246053239d0f2e9d3",
   "rung1": {
     "commands": [
       "laser build components.lsrk --release --lean --static-lib libcomponents.a --emit-abi abi",
       "laser build wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cl_components_*"
     ],
     "native": {
-      "approved": 309,
-      "residual": 153
+      "approved": 1900,
+      "residual": 1459
     },
     "wasm": {
-      "approved": 330,
-      "residual": 155
+      "approved": 3557,
+      "residual": 1593
     }
   },
   "rung2": {
     "commands": [
       "cargo test --offline --locked -p contract-lower --lib components_oracle",
       "laser test suite.lsrk",
-      "node oracle/wasm.js 3",
+      "node oracle/wasm.js 130",
       "laser test mutant.lsrk"
     ],
-    "passed": 3,
-    "wasm": 3,
+    "passed": 130,
+    "wasm": 130,
     "cases": {
-      "name": 16
+      "derive": 54,
+      "context": 66,
+      "call": 8,
+      "key": 9,
+      "literal": 45,
+      "counts": 19,
+      "prune": 19,
+      "view": 178,
+      "style": 48,
+      "name": 16,
+      "admit": 14,
+      "reads": 120,
+      "buckets": 5,
+      "instances": 18,
+      "base": 14
     },
-    "mutations_refused": 1
+    "mutations_refused": 56,
+    "refused": [
+      "vertices",
+      "type_ids",
+      "sharing_alias",
+      "sharing_registry",
+      "sharing_route",
+      "sharing_owner",
+      "sharing_receipt",
+      "groups",
+      "mark",
+      "parameter",
+      "catalog",
+      "writes",
+      "ordered",
+      "link",
+      "lookup",
+      "mapping",
+      "member",
+      "bounds",
+      "def_name",
+      "derives",
+      "contexts",
+      "declare",
+      "bodies",
+      "use",
+      "failure",
+      "slot",
+      "sharing_region",
+      "sharing_key",
+      "literal",
+      "view_reads",
+      "converge",
+      "counts",
+      "prune",
+      "candidate",
+      "prepare_with_expanded_tier",
+      "select",
+      "frames",
+      "targets",
+      "children",
+      "split_action",
+      "base",
+      "instances",
+      "project",
+      "lifted",
+      "sharing_new",
+      "sharing",
+      "sharing_reads",
+      "sharing_body",
+      "sharing_nodes",
+      "results",
+      "style_reads",
+      "symbol",
+      "numeric",
+      "family",
+      "reads",
+      "pure"
+    ],
+    "sweeps": {
+      "names.lsrk": {
+        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "source_sha256": "d80186a4db86d66518239d230f8b1f18b6160c0daf1c8bf82cea9ade4bd76904",
+        "table_sha256": "f2237b8acc28a79dbf460c68a0f9aef2f94eb8b38852010626cd2e10528535ea",
+        "tried": 20,
+        "refused": 20,
+        "equivalent": 0
+      },
+      "graph.lsrk": {
+        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "source_sha256": "e3258135848547d7594386121d9e8ff2f70ba04ea982afa8c850828568d07683",
+        "table_sha256": "f3cd66c33ddffd320818a7f580260e7bc1c8fa8bec49af1a00df90d554ce8e79",
+        "tried": 40,
+        "refused": 38,
+        "equivalent": 2
+      },
+      "admission.lsrk": {
+        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "source_sha256": "74a644c9c97b793fc0a3302a988fdf7015fd20895da21ea39c4c4a881c0b7bbb",
+        "table_sha256": "ab25ae7f0c0f598146711d3ff79e9231153f162801d293993acca21f3560fb0c",
+        "tried": 40,
+        "refused": 39,
+        "equivalent": 1
+      },
+      "sharing.lsrk": {
+        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "source_sha256": "e7c29b5b24061cb7dbac8ad7d5602e3dc8fc42f71275add0a8c9f491376f3625",
+        "table_sha256": "a0f8af0d6ae379f05a161f052d46ddc2cd5e785a3a33a132c51e608dd225b3b7",
+        "tried": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "projection.lsrk": {
+        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "source_sha256": "c4b7cda23f1b0ee2643f70bd40336fe22e64756eb1968ccdb53038c1f8c4f441",
+        "table_sha256": "630065171d7a61cc5bab37d21d7c2fe15f57be48a75bf980159474838a88c3a1",
+        "tried": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "frames.lsrk": {
+        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "source_sha256": "6afeee140637749cfa10160adf14e8cfd66f00ac985a5bddc6f0ca414c5304b7",
+        "table_sha256": "14f295245faf337b21e21137a8b5c59d0568484b6c552cf0a3525ee8c540c144",
+        "tried": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "style.lsrk": {
+        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "source_sha256": "2c550a9fa5398f830cecc8e11e4c51d12ebf4d0573fc377007169720c9349ace",
+        "table_sha256": "86829fba78a24d5ed8387511532220a19e0d25fa83750111859c70ecba34eeaa",
+        "tried": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "derives.lsrk": {
+        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "source_sha256": "45911b1e4a426ea77ed4d34241c139e402070223505599304a32ef0ec0580af2",
+        "table_sha256": "050ce71439db8419e06dc47a51b924a22a755d832795f8608166b1b8c3ff5177",
+        "tried": 40,
+        "refused": 39,
+        "equivalent": 1
+      },
+      "contexts.lsrk": {
+        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "source_sha256": "ed95201babb7cde72aabf1bcc4298bd649e82e42e71214506df5c0d569c5ae5b",
+        "table_sha256": "121a72b5df5abb550e5e67306af7d464e52d0f97cbee84ba457b914e11385bec",
+        "tried": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "calls.lsrk": {
+        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "source_sha256": "ffd3996c5934a84f031b751cc05c89999767bc9880050a06df18787db578d7b4",
+        "table_sha256": "973d439606568e8045e365fd04b43e5988386559e0816ca8ef0645e5e47c68ec",
+        "tried": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "regions.lsrk": {
+        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "source_sha256": "3a2b9dd373e13211c65ae1913a4007f559dbaa3b591eb2c91feef5bc3d6a2a80",
+        "table_sha256": "86b6deb82e1e297183d664bffd848dc65d9b9a0782c0374bfd3a688bf9525a02",
+        "tried": 40,
+        "refused": 39,
+        "equivalent": 1
+      },
+      "policy.lsrk": {
+        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "source_sha256": "aa58cde2a3ba013531d31c430a72fb43dc010f97256c70a48576e043ce6d9d58",
+        "table_sha256": "3bd632e4e731568de66cb91e0240a5422012d009dce282949922ec6d7e4f71b7",
+        "tried": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "catalog.lsrk": {
+        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "source_sha256": "18dc49990830f77fa7501ccb4410acc31fd99a2e606cddb93e906ad28d2d86df",
+        "table_sha256": "e7b26fb46b65ec331be2fcfa9281f2e28904012b58f225ef3f6d6b425ac07c48",
+        "tried": 40,
+        "refused": 38,
+        "equivalent": 2
+      },
+      "directory.lsrk": {
+        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "source_sha256": "95a91650d0ae0d54a60ce52a01be5a5099337b1f1e8f9ea0e8b154a0ad11d59f",
+        "table_sha256": "0a687da681c8dd5a0d7a8684b06102f27110706c17242e643ff70e4aaff511a4",
+        "tried": 40,
+        "refused": 36,
+        "equivalent": 4
+      },
+      "preparation.lsrk": {
+        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "source_sha256": "4b9fdc5a6230ef33cf266c1715594ea84aa9b29ba57637d7ca06458fcbc40d02",
+        "table_sha256": "01d3847513cc18fa6d6418ca22044ddd68b3a8599c4def88f5dde7509af8d64f",
+        "tried": 40,
+        "refused": 32,
+        "equivalent": 8
+      },
+      "registry.lsrk": {
+        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "source_sha256": "020bcf314836d9f178b982ef04a7ff7d8ca017a474ffb89eb1fe356384a254b4",
+        "table_sha256": "f009eb657edb5b8d22db532b34231e8d9b8efb56b8b05f016c373a712f9c7367",
+        "tried": 40,
+        "refused": 39,
+        "equivalent": 1
+      },
+      "vertices.lsrk": {
+        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "source_sha256": "48aebc932f6a157b23925ca914b628db34a03b6e36488a78cfaaaea807f7373f",
+        "table_sha256": "066410afe848b08f97932e52d96442a563f6042989b44743ee34765546b2701f",
+        "tried": 40,
+        "refused": 40,
+        "equivalent": 0
+      }
+    }
   }
 }

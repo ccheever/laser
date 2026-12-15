@@ -1,0 +1,4 @@
+// Expression lowering needs the same-generation syntax thunk.
+from "syntax.lsrk" import CsThunk
+pub fn cl_components_repro_expr(row: CsThunk) -> u32:
+  return row.expr
