@@ -314,3 +314,20 @@ pub fn test_term_reload_keys() -> bool:
 	if term_reload_keys(data: b"aba",keys: keys.as_slice())!=0xffffffff: return false
 	var bad: FixedArray[TermKey,3]=fixed_new()
 	return term_reload_keys(data: b"",keys: bad.as_slice())==0xffffffff
+
+pub fn test_term_history() -> bool:
+	facets fuel
+	var rows: FixedArray[u64,2]=fixed_new()
+	var data: FixedArray[u8,4]=fixed_new()
+	if term_inline_history(op: 1,count: 0,used: 0,limit: 2,authored: true,node: 0,id: b"abc",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice())!=4294967299: return false
+	if term_inline_history(op: 1,count: 1,used: 3,limit: 2,authored: false,node: 0,id: b"",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice())!=8589934595: return false
+	if term_inline_history(op: 1,count: 2,used: 3,limit: 2,authored: true,node: 0,id: b"abc",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice())!=8589934595: return false
+	if term_inline_history(op: 0,count: 2,used: 3,limit: 2,authored: false,node: 0,id: b"",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice())!=1: return false
+	if term_inline_history(op: 1,count: 2,used: 3,limit: 2,authored: true,node: 0,id: b"xy",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice())!=8589934594: return false
+	if term_inline_history(op: 0,count: 2,used: 2,limit: 2,authored: true,node: 0,id: b"abc",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice())!=0: return false
+	if term_inline_history(op: 2,count: 2,used: 2,limit: 2,authored: false,node: 0,id: b"",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice())!=4294967298: return false
+	if rows[0]!=2 or not data.as_slice().eq_at(0,b"xy"): return false
+	if term_inline_history(op: 1,count: 1,used: 2,limit: 2,authored: true,node: 1,id: b"yzx",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice())!=0xffffffffffffffff: return false
+	if term_inline_history(op: 1,count: 1,used: 2,limit: 2,authored: true,node: 1,id: b"yz",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice())!=8589934596: return false
+	if term_inline_history(op: 1,count: 2,used: 4,limit: 2,authored: false,node: 3,id: b"",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice())!=8589934594: return false
+	return data.as_slice().eq_at(0,b"yz") and rows[1]==4294967299

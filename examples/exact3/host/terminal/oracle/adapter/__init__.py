@@ -384,8 +384,17 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
             keys.push(key(meta.and_then(|m|m.test_id.as_deref())));
         }
         crate::k::term_reload_keys(&data,&keys).unwrap().checked_sub(1).map(|i|order[i as usize])""")
+    with (src/"inline.rs").open("a") as f:
+        f.write(Path("oracle/adapter/history.rs").read_text())
+    swap("inline","printed: HashSet<PrintedKey>,\n    printed_order: VecDeque<PrintedKey>,","printed: History,")
+    swap("inline","printed: HashSet::new(),\n            printed_order: VecDeque::new(),","printed: History::default(),")
+    body("inline","fn record_printed(", "        self.printed.step(1,&key);")
+    section("inline","self.printed\n            .retain(", "self.log = host.log_node();",
+            "self.printed.step(2,&PrintedKey::Node(0));\n        ")
+    path=src/"inline.rs"
+    path.write_text(path.read_text().replace("self.printed_order.clear();",""))
     section("inline","let settled = children","let bottom_of", """
-        let flags:Vec<_>=children.iter().map(|c|c.busy as u8+2*self.printed.contains(&entry_key(c)) as u8).collect();
+        let flags:Vec<_>=children.iter().map(|c|c.busy as u8+2*self.printed.step(0,&entry_key(c)) as u8).collect();
         let p=crate::k::term_inline_prefix(&flags).unwrap();
         let lead=(p>>32) as usize;
         let settled=p as u32 as usize;

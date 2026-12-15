@@ -25,6 +25,7 @@ term_image_header
 term_image_read
 term_image_within_pixels
 term_inline_cursor
+term_inline_history
 term_inline_prefix
 term_inline_view
 term_input_edit

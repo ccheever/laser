@@ -7,7 +7,7 @@ host/terminal/src/host.rs,1096,src,partial,3,host.lsrk,K open-addressed first-sh
 host/terminal/src/ibex.rs,93,src,partial,1,ibex.lsrk,K requests calls and decoding and handles faults. Feature builds but original tests do not call VM. Rust owns VM and plan codec
 host/terminal/src/image.rs,439,src,partial,3,image.lsrk,K header and read limits and sampling and protocol and mounted-key lookup and bytewise LRU eviction and charge. Rust png codec and retained images and live provider
 host/terminal/src/image_tests.rs,393,test,untouched,0,,Six of eight call K. Two use deliberate Rust-only faulty implementations
-host/terminal/src/inline.rs,394,src,partial,3,inline.lsrk,K prefix and visible slice and cursor and query credit. Rust owns transcript and grid composition and queue
+host/terminal/src/inline.rs,394,src,partial,3,inline.lsrk,K printed ID storage and FIFO eviction and reload filtering and visibility and cursor and query credit. Rust composes grids and keeps pending cursor query payloads
 host/terminal/src/input.rs,442,src,partial,3,input.lsrk,K grapheme editing and arrow and Home and End movement and shortcuts and traversal and paste. Rust routes engine events and stores field text
 host/terminal/src/keys.rs,560,src,complete,3,keys.lsrk,K key and modifier chords and stream decoder with bounded paste and window lookahead. Parse covered by generated inputs. Rust lends storage and projects events
 host/terminal/src/lib.rs,60,src,partial,3,lib.lsrk,Only COLUMN and ROW constants supplied by K. Rust owns namespace and reexports
