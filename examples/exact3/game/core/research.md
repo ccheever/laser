@@ -493,3 +493,14 @@ development suite reports Bun 1.4.2 below 1.4.5 in the registration
 test. Release reports zero copies against 16 at cow_paging_020.rs:101
 on the integrated build, also reproduced on stock Rust by Pages.
 These results lower the aggregate to 39 highest-rung-3 rows.
+
+[observed] The test-only [owned row model](world/owned.lsrk) matched
+372 events on the 378c10b8 compiler. All three native tests passed,
+the Wasm loop matched, and 19 targeted edits failed. The Rust observer
+retains a pointer comparison as a boolean while both rows are live.
+The replay compares row locations after detach and accounts for every
+cloned or inserted value through either explicit removal or final
+release. This bounded case uses 4 KiB of payload pages and 36 bytes
+of metadata. Allocation behavior for longer strings, unbounded stores
+and general Rust destructors is outside the experiment. No production
+join changes. The miri.rs row stays partial.

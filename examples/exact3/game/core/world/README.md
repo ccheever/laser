@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 4,614 lines of oracle code include the Rust observers, K replay driver,
+Its 4,950 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -282,3 +282,23 @@ widened base in a single u64 loan for the world's lifetime. The
 u32 addition. Results 4294967296 and 4294967297 distinguish a missing
 list from overflow or a malformed loan. Rust still supplies the type
 constants, registered names, payload operations and diagnostic text.
+
+## Owning rows in the fork test
+
+The [test specialization](owned.lsrk) owns up to three live snapshots
+of two 64-row string columns. Give gc_owned_new nine u32 words and
+one or more 1,024-byte pages. Keep both loans stable and exclusive.
+The replay gives four pages. Each row holds at most 15 bytes of UTF-8
+plus a presence and length tag. The fixture has no empty allocation
+identity check. Detaching a column clones every occupied row. Before
+dropping the last reference to a Loose page, the caller must take
+its rows. The last release of a Fragile page drops its remaining rows.
+
+The recorder observes the original owning-component law in miri.rs
+and a seed that appends one- and two-byte characters. The alias test
+compares pointer equality while both values live. No address enters
+the vectors. The K replay checks manual and automatic release counts
+against all initial, cloned and inserted rows. These counters are a
+private invariant. The Rust cases check actual values and sharing.
+The harness runs with ordinary rustc. It does not invoke Miri or
+implement the rest of the simulation, its allocator or its hash.

@@ -45,6 +45,14 @@ assert '3/3 passed' in Path('hash-tests.log').read_text()
 hash_edits = [line.split()[1] for line in Path('hash-mutants.log').read_text().splitlines()
               if line.startswith('rejected ')]
 assert len(set(hash_edits)) == len(hash_edits) == 16
+owned = json.loads(Path('owned/owned-counts.json').read_text())
+assert owned == dict(start=2, end=2, share=4, read=204, alias=85, count=25, put=21, take=21, push=8)
+assert '2 passed; 0 failed' in Path('owned/rust.log').read_text()
+assert 'Wasm matched the owning row trace' in Path('owned/wasm.log').read_text()
+assert '3/3 passed' in Path('owned/tests.log').read_text()
+owned_edits = [line.split()[1] for line in Path('owned/mutations.log').read_text().splitlines()
+               if line.startswith('rejected ')]
+assert len(set(owned_edits)) == len(owned_edits) == 19
 directory = json.loads(Path('directory-counts.json').read_text())
 assert directory == dict(binding=23, lookup=75, paged=9, content=5)
 for part in ('directory.log', 'directory-content.log'):
@@ -154,6 +162,7 @@ mutations += [f'lending_{name}' for name in lend_mutations]
 mutations += [f'resource_{name}' for name in res_mutations]
 mutations += [f'callback_{name}' for name in callback_edits]
 mutations += [f'hash_{name}' for name in hash_edits]
+mutations += [f'owned_{name}' for name in owned_edits]
 mutations += [f'directory_{name}' for name in directory_edits]
 mutations += [f'write_{name}' for name in write_edits]
 mutations += [f'restore_{name}' for name in restore_edits]
@@ -187,10 +196,11 @@ evidence = {
                            'laser build joined.lsrk --lean --release --target=native64 --emit-abi combined --static-lib libjoined.a',
                            'laser build joined.lsrk --lean --release --target=wasm32 -o joined.wasm']},
         '2': {'files': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/tests/staged.rs', 'game/core/tests/boundary.rs', 'game/core/tests/lending.rs', 'game/core/src/scratch.rs', 'game/core/src/resources.rs', 'game/core/examples/dense_digest.rs', 'game/core/tests/dense/twins.rs', 'game/core/tests/cow_paging_020.rs', 'game/core/tests/dense.rs', 'game/core/tests/miri.rs', 'game/core/tests/scratch.rs', 'game/core/tests/scratch_boundaries.rs'],
-              'scope': 'empty bundles and Transform staging, saved column selection, leaf removal, breaks, scratch loans, proof comparison, retained resize and caught clear or callback failures, Counter resource transactions, hash dispatch, registered slot bindings and lookup, resource write stamps, release order, capture seals and ordered restore, clock, capability boundaries, Value lending, a copy-on-write Hot column, Anchor guard conflicts, small PagedMap forks, Summing traversal order and the dense digest example',
+              'scope': 'empty bundles and Transform staging, saved column selection, leaf removal, breaks, scratch loans, proof comparison, retained resize and caught clear or callback failures, Counter resource transactions, hash dispatch, registered slot bindings and lookup, resource write stamps, release order, capture seals and ordered restore, clock, capability boundaries, Value lending, a copy-on-write Hot column, Anchor guard conflicts, Loose and Fragile page ownership, small PagedMap forks, Summing traversal order and the dense digest example',
               'partial': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/src/scratch.rs', 'game/core/src/resources.rs', 'game/core/tests/dense/twins.rs', 'game/core/tests/cow_paging_020.rs', 'game/core/tests/dense.rs', 'game/core/tests/miri.rs', 'game/core/tests/scratch.rs', 'game/core/tests/scratch_boundaries.rs'],
               'callback_events': callback_events, 'callback_sha256': digest('callbacks.bin'),
               'callback_rust': {'passed': 9, 'ignored': 1},
+              'owned': owned, 'owned_vectors_sha256': digest('owned/owned.bin'),
               'directory': directory, 'directory_vectors_sha256': digest('directory.bin'),
               'writes': writes, 'write_vectors_sha256': digest('writes.bin'),
               'restore': restores, 'restore_vectors_sha256': digest('restore.bin'),
@@ -207,11 +217,11 @@ evidence = {
               'scratch_traces': loans, 'staging_events': sum(sum(row.values()) for row in traces.values()),
               'resource_events': resources, 'resource_vectors_sha256': digest('resources.bin'),
               'lending_traversals': lending, 'lending_vectors_sha256': digest('lending.bin'),
-              'events_per_arm': directory['binding'] + directory['lookup'] + sum(writes.values()) + column_events + map_events + restores['capture'] + restores['restore'] + sum(hash_actions.values()) + order['ticks'] + callback_events + guard_events + cow['small_snapshots'] + sum(dense['three_arm'].values()) + sum(lending.values()) + sum(resources.values()) + loan_events + sum(sum(row.values()) for row in traces.values()),
+              'events_per_arm': sum(owned.values()) + directory['binding'] + directory['lookup'] + sum(writes.values()) + column_events + map_events + restores['capture'] + restores['restore'] + sum(hash_actions.values()) + order['ticks'] + callback_events + guard_events + cow['small_snapshots'] + sum(dense['three_arm'].values()) + sum(lending.values()) + sum(resources.values()) + loan_events + sum(sum(row.values()) for row in traces.values()),
               'staging_cases': len(traces)-1, 'boundary_cases': 3, 'lending_cases': 3, 'seeded_worlds': traces['seeded']['0'],
               'counts_by_operation': traces, 'vectors_sha256': digest('staging.bin'),
               'arms': ['native-O3', 'ASan/UBSan with forced checks', 'Pilot', 'wasm32'],
-              'native_tests': 3 + 4 + 2 + 2 + 4 + 3 + int(order_tests[1]) + int(callback_tests[1]) + int(guard_tests[1]) + int(cow_tests[1]) + int(tests[1]) + int(res_tests[1]) + int(lend_tests[1]) + int(dense_tests[1]), 'mutations_rejected': len(mutations),
+              'native_tests': 3 + 3 + 4 + 2 + 2 + 4 + 3 + int(order_tests[1]) + int(callback_tests[1]) + int(guard_tests[1]) + int(cow_tests[1]) + int(tests[1]) + int(res_tests[1]) + int(lend_tests[1]) + int(dense_tests[1]), 'mutations_rejected': len(mutations),
               'mutations_survived': 0, 'rejected': mutations,
               'commands': ['bash oracle/record.sh $out', 'bash oracle/dense/check.sh $out',
                            'bash oracle/callbacks/record.sh $out', 'python3 oracle/callbacks/vectors.py',
@@ -224,6 +234,9 @@ evidence = {
                            'python3 oracle/mutate.py columns', 'bash oracle/maps/check.sh $out', 'laser test map_tests.lsrk --target=native64',
                            'laser build map_driver.lsrk --lean --release --target=wasm32 -o maps.wasm',
                            'node oracle/maps/wasm.mjs', 'python3 oracle/maps/mutate.py',
+                           'bash oracle/owned/check.sh $out', 'laser test owned_test.lsrk --target=native64',
+                           'laser build owned_driver.lsrk --lean --release --target=wasm32 -o owned.wasm',
+                           'node oracle/owned/wasm.mjs', 'python3 oracle/mutate.py owned',
                            'bash oracle/directory/check.sh $out', 'laser test directory_test.lsrk --target=native64',
                            'laser build directory_driver.lsrk --lean --release --target=wasm32 -o directory.wasm',
                            'python3 oracle/mutate.py directory',

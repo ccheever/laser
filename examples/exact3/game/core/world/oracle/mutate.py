@@ -153,6 +153,29 @@ if sys.argv[1:] == ['directory']:
         'list_index': ('return base+as_u64(index)', 'return base'),
         'list_absent': ('return 4294967296', 'return 4294967297'),
     }
+if sys.argv[1:] == ['owned']:
+    suite = 'owned_test'
+    edits = {
+        'row_alias': ('if meta[i]==page: refs+=1', 'if meta[i]==page: refs+=0'),
+        'unique_page': ('page: old)==1: return old', 'page: old)!=1: return old'),
+        'owner_table': ('meta.len!=9', 'meta.len<9'),
+        'page_room': ('bytes<1024', 'bytes<=1024'),
+        'tag_loss': ('data[dst+j]=data[src+j]', 'data[dst+j]=0'),
+        'clone_count': ('meta[6]+=1\n\t\tmeta[col]', 'meta[6]+=0\n\t\tmeta[col]'),
+        'row_limit': ('row>=64 or op>2', 'row>=63 or op>2'),
+        'text_room': ('value.len>16-size', 'value.len>=16-size'),
+        'existing_owner': ('if size!=0: return false', 'if false: return false'),
+        'release_tag': ('data[dst]=0\n\t\tmeta[7', 'data[dst]=1\n\t\tmeta[7'),
+        'release_kind': ('meta[7+col%2]+=1', 'meta[8]+=1'),
+        'append_bytes': ('data[dst+size+i]=value[i]', 'data[dst+size+i]=0'),
+        'lose_append': ('as_u8(size+value.len)', 'as_u8(size)'),
+        'owner_count': ('if op==0: meta[6]+=1', 'if op==0: meta[6]+=0'),
+        'manual_leak': ('if gc_owned_size(data:, page: loose)!=0:', 'if false:'),
+        'late_release': ('meta[8]+=gc_owned_size(data:, page: fragile)', 'meta[8]+=0'),
+        'wrong_share': ('next=meta[src*2+j]', 'next=meta[dst*2+j]'),
+        'read_bytes': ('if data[at+1+i]!=value[i]:', 'if false:'),
+        'stale_row': ('as_u32(data[at])!=value.len+1', 'as_u32(data[at])<value.len+1'),
+    }
 text = Path(suite+'.lsrk').read_text()
 for name, (old, new) in edits.items():
     assert text.count(old) == 1, (name, old)

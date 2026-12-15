@@ -413,3 +413,23 @@ exercise duplicate ids, checked addition and missing lists.
 The separate kmutate sweep of directory.lsrk refused all 12 edits
 with no timeouts. Thirteen targeted edits to the directory and
 Store lookup were also refused by the combined replay.
+
+## Owned string columns
+
+The first observer expected &World where Sim::world returned Read.
+Expanding the same query at both call sites lets each use its proper
+receiver. The original component law and one seeded fork then passed
+under rustc. The final recorder includes all 20 constructor inputs
+before ownership moves to the store. A later spawn supplies one more
+insert. The 372 events include 204 value observations, 85 alias tests,
+25 counts, 21 insertions, 21 takes, eight appends, four shares and
+four start or end markers. Three tests passed on optimized native,
+checked sanitizers and Pilot. The Wasm replay matched and 19 targeted
+edits failed tests. The Wasm driver approved 79 of 141 sites.
+
+The fixture uses 4,096 bytes and nine u32 control words. It measures
+page sharing through simultaneous live string pointers, then projects
+that comparison to a boolean. The K counters check final release and
+never model the Rust allocator. The first law of miri.rs still needs
+the Drift bodies, guard relocation, history and save/load comparison.
+The replay used ordinary rustc. No Miri or performance result follows.
