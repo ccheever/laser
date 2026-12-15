@@ -181,29 +181,23 @@ impl Layer {
     }
     pub fn set(&mut self, [x, y]: [i32; 2], value: Cell) {
         let used = self.rows().len();
-        let pos = k::gt_find(
-            self.rows(),
-            k::gt_chunk(x).unwrap(),
-            k::gt_chunk(y).unwrap(),
-        )
-        .unwrap();
-        let rows = Rc::make_mut(&mut self.chunks.rows);
-        loop {
-            match k::gt_set(rows, used.try_into().unwrap(), pos, x, y, value.pack()).unwrap() {
-                0 => return,
-                1 => rows.resize(used + 66, 0),
-                2 | 3 => {
-                    let row = &rows[pos as usize..];
-                    self.chunks.wire.insert(
-                        [row[0], row[1]],
-                        std::array::from_fn(|i| Cell::unpack(row[2 + i])),
-                    );
-                    return;
-                }
-                402 => panic!("E0402"),
-                code => panic!("invalid K edit {code}"),
-            }
+        let request = k::gt_prepare(self.rows(), x, y, value.pack()).unwrap();
+        match request {
+            0 => return,
+            402 => panic!("E0402"),
+            400 => panic!("invalid tile storage"),
+            _ => (),
         }
+        let pos = request as u32;
+        let rows = Rc::make_mut(&mut self.chunks.rows);
+        rows.resize((request >> 32) as usize, 0);
+        let done = k::gt_set(rows, used.try_into().unwrap(), pos, x, y, value.pack()).unwrap();
+        assert!(matches!(done, 2 | 3));
+        let row = &rows[pos as usize..];
+        self.chunks.wire.insert(
+            [row[0], row[1]],
+            std::array::from_fn(|i| Cell::unpack(row[2 + i])),
+        );
     }
     pub fn fill(&mut self, r: Rect, c: Cell) {
         for at in r.cells() {
@@ -219,9 +213,9 @@ impl Layer {
                 return None;
             }
             let at = [state[6], state[7]];
-            let i = (k::gt_chunk(at[0]).unwrap() - k::gt_chunk(r.min[0]).unwrap()) as usize;
-            if i == band.len() {
-                band.push(0)
+            let need = k::gt_band(&state).unwrap() as usize;
+            if need > band.len() {
+                band.resize(need, 0)
             }
             let word = k::gt_rectangle(self.rows(), &state, repeat, &mut band).unwrap();
             Some((at, Cell::unpack(word as i32), word >> 32))

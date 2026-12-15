@@ -58,3 +58,5 @@ report slot	if used>=groups.len/8	if used>=groups.len/8 or used==0
 listed distance	first=at	first=0
 listed growth	return as_i32(used+11)	return as_i32(used+10)
 pose refusal	state[11]=2	state[11]=1
+detach	need+=GT_ROW	need+=1
+column charge	gt_chunk(state[6])-gt_chunk(state[0]))+1	gt_chunk(state[6])-gt_chunk(state[0]))+2

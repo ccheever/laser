@@ -1,7 +1,11 @@
 fn gt_replay_edit(edit store: FixedArray[i32,4092],edit used: u32,x,y,value: i32,count: u32,solid,platform: bool) -> bool:
 	let pos=gt_find(rows: store.as_slice().take(used),x: gt_chunk(x),y: gt_chunk(y))
+	let request=gt_prepare(rows: store.as_slice().take(used),x:,y:,value:)
 	let status=gt_set(edit rows: store.as_mut_slice(),used:,pos:,x:,y:,value:)
+	if (status==0)!=(request==0): return false
+	if status!=0 and as_u32(request)!=pos: return false
 	if status==2: used+=66
+	if status!=0 and as_u32(request>>32)!=used: return false
 	let rows=store.as_slice().take(used)
 	let cell=gt_get(rows:,x:,y:)
 	return status<=3 and cell==value and gt_count(rows)==count and gt_solid(cell)==solid and gt_platform(cell)==platform
@@ -329,3 +333,14 @@ pub fn test_rounding_edges() -> bool:
 	let small=f32_from_bits(0x33800000)
 	if f32_to_bits((one+small)-one)!=0: return false
 	return gt_floor(-0.2)== -1 and gt_ceil(-0.2)==0 and gt_ceil(0.2)==1 and gt_floor(0.2)==0
+
+pub fn test_detach() -> bool:
+	var a: FixedArray[i32,66]=fixed_new()
+	if gt_prepare(rows: a.as_slice(),x: 0,y: 0,value: 0)!=0: return false
+	if gt_prepare(rows: a.as_slice(),x: 16,y: 0,value: 0)!=0: return false
+	if gt_prepare(rows: a.as_slice(),x: 0,y: 0,value: 1048576)!=402: return false
+	if gt_prepare(rows: a.as_slice().take(1),x: 1,y: 2,value: 5)!=400: return false
+	if gt_prepare(rows: a.as_slice(),x: -1,y: 0,value: 1)!=(as_u64(132)<<32): return false
+	a[0]= -9
+	a[6]=0
+	return gt_band(a.as_slice())==3

@@ -155,3 +155,13 @@ the eleven contact words, then reduces the list. The Rust sink only
 lends capacity and reconstructs the selected hit. K selects the precise
 pose, size or ray refusal before the engine formats it. The regenerated
 suite passed 106 cases on each execution path.
+
+## Editing shared layers
+
+gt_prepare runs before the adapter asks Rc for unique storage. A no-op
+or invalid flag therefore cannot detach a shared layer. K chooses the
+requested length and insertion position together. gt_band decides the
+rectangle cache size lazily. The text reader counts interior line feeds
+and runs one bounded iteration per line, so the former EOF non-progress
+loop no longer exists. Loading, saving and returning a borrowed engine map
+remain the unresolved part of lib.rs.
