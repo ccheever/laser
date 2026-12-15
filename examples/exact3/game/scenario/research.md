@@ -152,7 +152,7 @@ edits the reference. The adapter byte-compares every Rust integration test
 and example with the original and checks the embedded test modules before
 building. A separate wrapper around the unedited generated bindings records
 the first K return in each test thread and every distinct binding per
-suite. The native scenario suite reached 80 distinct bindings and playtest
+suite. The native scenario suite reached 91 distinct bindings and playtest
 reached four. CLI and Wasm calls have separate evidence. All 59 integration cases and eight
 unit cases reached K. The other scenario check is the compile-fail example.
 Two of 19 passing playtest cases called K directly, the abandoned-input-log
@@ -172,7 +172,7 @@ Wasm module graph. The fixed order in modules remains the build contract.
 
 ## Refresh and boundaries
 
-After the local integration merge at a4758abd, the copied core modules
+After the local integration merge at ff3c572c6, the copied core modules
 include delivery, events, motion, pages, pose, schema and world work.
 The public scenario operations still need a real Sim, renderer and game
 callbacks. For example, gr_recorder_observe checks legality but does not
@@ -196,7 +196,7 @@ text, and target triples from platform facts. Entity Display, external
 difference descriptions and Debug of typed delivery lists come from
 the corresponding host objects.
 
-Mutation checks compile each selected group with its transitive K
+The 159 manual mutation checks compile each selected group with its transitive K
 definitions, first unedited and then with exactly one text substitution.
 The control has to pass. Compiler or linker failure cannot kill a mutant.
 The log must show a failed test in the named family. Normal parity and
@@ -230,11 +230,12 @@ or host allocation failures.
 
 ## Steering pass
 
-The local integration branch was current at a4758abd. Compiler Update 2
+The local integration branch was current at ff3c572c6. Compiler Update 2
 arrived during the pass. The final run uses 378c10b8 and Rust 1.100.1.
-SILENT-FINDINGS at 68e7867c lists zero real, zero test-void, zero unchecked
-and two false alarms for this crate. The old dynamic comparison in the
-unused vendor/data/about.lsrk is outside the modules list. The compiler
+SILENT-FINDINGS lists zero real, zero test-void, zero unchecked
+and two false alarms for this crate. The stale comparison in the unused
+vendor/data/about.lsrk was replaced by the upstream copy. It never
+entered the modules list. All 160 vendor files match the merged tree. The compiler
 now checks unknown calls and supports nonliteral needles, signed i64 slice
 loans and the system ar. The local audit retains its narrower source
 conventions for this join. The fixed-width record import restriction and
@@ -276,18 +277,71 @@ The first transfer overlay emitted an extra closing delimiter, fixed in
 the generator. An exclusive write after a shared test view gave LSR1003.
 A helper now consumes the view and returns before the next write.
 
+## Ownership after the compiler update
+
+A scenario now retains two tables of numeric rows and byte spans. It
+stores no Rust Line values. The K code validates variant widths, copies
+names and payloads and selects the table and insertion index. The host
+keeps only function pointers for user-defined predicates and projects
+typed lines from the stores. The public constructor layer still creates
+standalone Rust values before insertion. The returned read-only condition
+result is copied on completion. A short buffer requests growth without
+a second observation.
+
+The freeze protocol selects the argument, capsule or content effect.
+It owns the tag, clock, identity and source index. An ordered end-offset
+directory separates content even when consecutive entries are empty.
+The view constructor copies raw float bits. Public Start fields and the
+derived Data schema still need Rust. The report writer similarly reads
+current public collections and asks K to publish a detached display store.
+All 93 Rust report frames are reconstructed and compared before rendering.
+
+The runner requests confirmation mode, initial recording, delivery,
+registration, journal rows, views and rendering in sequence. The execution
+loop publishes a row before advancing and retains the first stop position.
+The tick operation still borrows a live Sim and Renderer. Their controlling
+implementations remain untouched upstream. See the affected line ranges
+and the rejected direct forms in the lane’s BLOCKERS.md.
+
+The first kmutate pass exposed missing checks for invalid states, exact
+capacities, inclusive clipping edges, worker page counter decreases and
+the rounding midpoint above 2^53. Each pass runs in isolated copies of
+the source. The selector follows lexical dependencies back from every
+test that can call the selected file, retaining the required declarations.
+Each run rebuilds the framed cases from the committed vector bytes.
+The independent source audit also checks names, float literals and local
+array sizes on the full control join. The additional private checks under
+oracle/seeds run in the sweep. Seed counts include invalid programs
+refused during compilation. Only the separate manual mutation suite
+requires a named failing test for every change.
+
+During this pass the first replay driver used positional arguments where
+K required labels (LSR0108) and an output variable named out (LSR0002).
+A generated Python import also ran into the next statement and caused a
+SyntaxError. Separating those statements, naming the arguments and using
+packed for the local resolved these failures. The earlier failed Wasm
+checks and the corrected behavior are recorded above.
+
+The repeat sweep refused 460 of 467 changes in the 13 K files behind
+complete rows. Across all 17 files it refused 613 of 627. Fourteen
+equivalent survivors and their reasons are recorded in mutation-survivors.tsv.
+There were no timeouts. The 97-test control includes five extra private
+tests in oracle/seeds. It passed optimized native, ASan/UBSan, Pilot and
+standalone Wasm. See mutation-evidence.json for the per-file counts and
+source, vector and compiler hashes.
+
 ## Verification
 
 The 25 inventory lengths count the final field after each trailing
 newline. They sum to 6,415. K replay uses 687 stock vectors in 44 batches
-and 29 private cases. The two Lean targets each approve 1,094 sites and
-retain 508 runtime checks. The 68 scenario checks include eight unit tests,
+and 48 private cases. The two Lean targets each approve 1,245 sites and
+retain 528 runtime checks. The 68 scenario checks include eight unit tests,
 59 integration cases and one compile-fail doctest. Both private workspaces
 retain the original embedded tests. Only the harvesting copy adds
 observations. The integrated copy compares test files with the reference.
 
 Ten alternating history-600k pairs have equal checksums. The final raw
-range is 8.71–10.52 ms for K and 0.60–0.90 ms for Rust. The process
-used 2,146,304 bytes peak RSS. The K timings include validation and
+range is 8.063–8.982 ms for K and 0.580–0.715 ms for Rust. The process
+used 2,129,920 bytes peak RSS. The K timings include validation and
 the ABI. This host was shared with other builds. No integrated speedup
 is claimed. See oracle/bench.txt and evidence.json.
