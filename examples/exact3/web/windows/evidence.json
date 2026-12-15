@@ -10,14 +10,14 @@
       "$LASER build $TMPDIR/windows.lsrk --release --lean --target=wasm32 -o $TMPDIR/windows.wasm"
     ],
     "native64": {
-      "approved": 2445,
-      "sites": 3107,
-      "residual": 662
+      "approved": 3715,
+      "sites": 4745,
+      "residual": 1030
     },
     "wasm32": {
-      "approved": 2445,
-      "sites": 3107,
-      "residual": 662
+      "approved": 3715,
+      "sites": 4745,
+      "residual": 1030
     }
   },
   "rung2": {
@@ -28,7 +28,12 @@
       "rustc --edition=2021 -O oracle/compare.rs -L $TMPDIR -lstatic=windows -o $TMPDIR/compare",
       "$TMPDIR/compare",
       "$TMPDIR/compare fuzz",
+      "cargo build --offline --locked --release --manifest-path $RUST_TREE/Cargo.toml --target-dir $TMPDIR/motion-control -p exact-motion --message-format=json",
+      "rustc --edition=2021 -O -Cpanic=abort oracle/motion.rs --extern exact_motion=$TMPDIR/motion-control/release/libexact_motion.rlib -Ldependency=$TMPDIR/motion-control/release -Ldependency=$TMPDIR/motion-control/release/build/exact-color/fc2bb55b0a2600f7/out -Ldependency=$TMPDIR/motion-control/release/build/exact-num/ce37a458ea4fdb8e/out -Ldependency=$TMPDIR/motion-control/release/build/libm/e905c6e56b32fe70/out -L $TMPDIR -lstatic=windows -o $TMPDIR/motion",
+      "$TMPDIR/motion",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "rustc --edition=2021 -O oracle/bypass.rs -L $TMPDIR -lstatic=windows -o $TMPDIR/bypass",
+      "$TMPDIR/bypass",
       "$LASER test $TMPDIR/mutant0.lsrk --json --pilot-fuel 200000000",
       "$LASER test $TMPDIR/mutant1.lsrk --json --pilot-fuel 200000000"
     ],
@@ -38,7 +43,22 @@
       "window": 9,
       "sample": 24
     },
-    "seeded_margin_inputs": 1000000,
+    "native": {
+      "reach_switches": 640,
+      "reach_short_drafts": 640,
+      "window_scripts": 137,
+      "selection": 256,
+      "restore": 28
+    },
+    "seeded_inputs": {
+      "margin": 1000000,
+      "symbol": 1000000,
+      "restore": 1000000
+    },
+    "transition_accepted": 79346,
+    "curves": 5,
+    "spring_scripts": 20,
+    "transition_inputs": 1000000,
     "cold_vectors": 68,
     "m": 27,
     "w": 9,
@@ -47,9 +67,11 @@
     "r": 24,
     "sheets": 10,
     "spring_samples": 24,
+    "height_refusals": 9,
+    "metrics": 76,
     "replay": {
       "ok": true,
-      "passed": 152,
+      "passed": 240,
       "failed": 0,
       "pilot_fuel": 200000000,
       "fuel_exhausted": 0,
@@ -60,6 +82,63 @@
       ],
       "failures": []
     },
+    "early_return_command": "BYPASS=<symbol> $TMPDIR/bypass",
+    "early_return_refused": [
+      "motion_transitions_parse",
+      "web_window_cold_count",
+      "web_grouped_selected",
+      "web_grouped_symbol_mark",
+      "web_grouped_row",
+      "web_grouped_runs",
+      "web_grouped_pointer_checks",
+      "web_grouped_admit",
+      "web_window_classify",
+      "web_window_lazy_parent",
+      "web_margin_default",
+      "web_margin_start_only",
+      "web_margin_uniform",
+      "web_margin_nonzero",
+      "web_margin_parse",
+      "web_reach_enabled",
+      "web_reach_admit",
+      "web_reach_runtime",
+      "web_window_runtime",
+      "web_window_flags",
+      "web_window_selection",
+      "web_window_estimated",
+      "web_window_selection_enabled",
+      "web_window_include_lazy",
+      "web_window_merge",
+      "web_list_window_select",
+      "web_window_row_fields",
+      "web_window_kept_ports",
+      "web_window_contains",
+      "web_window_summary",
+      "web_grouped_emit",
+      "web_height_releases",
+      "web_height_drag_read",
+      "web_height_attributes",
+      "web_height_message",
+      "web_height_sample",
+      "web_height_spring",
+      "web_height_property",
+      "web_height_validate",
+      "web_height_parse_error",
+      "web_window_route_restore",
+      "web_window_route_error",
+      "web_window_ancestor",
+      "web_window_pitch",
+      "web_window_descendants",
+      "web_window_handlers",
+      "web_transition_css",
+      "web_height_choice_declaration",
+      "web_height_style",
+      "web_height_script",
+      "web_grouped_metric",
+      "web_grouped_operands",
+      "web_grouped_neutral",
+      "web_grouped_remap"
+    ],
     "seeds": {
       "cold": {
         "before": "return visible+1",
@@ -137,7 +216,13 @@
         "witness": "test_web_windows_w_31"
       }
     },
-    "mutations_refused": 15
+    "mutations_refused": 15,
+    "kmutate_archive": {
+      "command": "bash oracle/mutate.sh",
+      "file": "oracle/kmutate.tsv",
+      "refused": 15,
+      "sample_per_file": 1
+    }
   },
   "rung3": {
     "web": {
@@ -235,7 +320,55 @@
         "error: 1 target failed:"
       ]
     },
+    "crate": {
+      "passed": 486,
+      "failed": 11,
+      "ignored": 121,
+      "targets": 7,
+      "exit": 101,
+      "batches": [
+        {
+          "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-static-web --lib",
+          "exit": 101,
+          "passed": 451,
+          "failed": 4,
+          "ignored": 117,
+          "targets": 1
+        },
+        {
+          "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-static-web --test account_admission --test authored_data --test back_hint --test baked_arrangement --test bar --test browser_fixture",
+          "exit": 101,
+          "passed": 35,
+          "failed": 7,
+          "ignored": 4,
+          "targets": 6
+        }
+      ],
+      "failures": [
+        "app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases",
+        "modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies",
+        "modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session",
+        "regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact",
+        "every_browser_fixture_script_parses_without_a_browser",
+        "snapshot_constant_data_preserves_delivery",
+        "counter_closure_ratchet",
+        "seeded_client_hangup_keeps_the_next_request_alive",
+        "seeded_idle_client_does_not_block_server_shutdown",
+        "seeded_active_browser_steps",
+        "seeded_text_geometry",
+        "std_site"
+      ],
+      "status": "in progress"
+    },
     "missing_dispatch": [],
-    "status": "partial before transition parser switch"
+    "status": "partial",
+    "note": "Focused and dependent runs precede the switch to the K transition parser. Full web batches include the K parser."
+  },
+  "repository": {
+    "npm run check": "ETIMEDOUT (60 s aggregate gate)",
+    "node scripts/caps.mjs": "pass",
+    "node scripts/caps.test.mjs": "22/22",
+    "node scripts/issue.mjs check": "pass",
+    "python3 -B ref-check": "299 LLP docs, 1901 refs, 0 errors, 0 unchecked"
   }
 }

@@ -119,3 +119,13 @@ discovery and cache installation still depend on Rust. No timings are
 claimed for those operations. The median cold-count observations were
 13,712,873 ns for Rust and 11,554,073 ns for K, both at 14,824 KiB
 peak RSS. They are host observations from one run.
+
+[observed] The repository aggregate hit its 60-second cap. Its four
+components passed separately, including 22 caps cases and 1,901 references
+in 299 LLP documents. The instructions for this fallback are in the
+compiler notes. A shell already reading check.sh reported an unmatched
+quote when I edited the script during that run. The unchanged final
+file passed bash -n and a fresh check.sh k run including 240 test cases.
+The whole-package Cargo command was restarted in batches when linking
+the entire inventory at once would have exceeded free space. Cargo
+metadata enumerates 86 integration targets, plus library and docs.
