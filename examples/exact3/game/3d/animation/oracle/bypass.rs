@@ -2,6 +2,27 @@ fn check_animation() {
     check_animation_upload();
     check_animation_rig();
     check_animation_owners();
+    assert_eq!(
+        k::g3_animation_cpu(3, 1, 9, 23, true).unwrap().completed,
+        32
+    );
+    assert_eq!(k::g3_palette_stage_size(2).unwrap().completed, 200704);
+    assert_eq!(
+        k::g3_palette_work(
+            &[],
+            0,
+            0,
+            &mut [],
+            &mut [],
+            &mut [],
+            &mut [],
+            &mut [],
+            &mut []
+        )
+        .unwrap()
+        .status,
+        2
+    );
     let mut name = [0; 17];
     assert_eq!(
         k::g3_animation_fragment(b"ok", true, &mut name).unwrap(),

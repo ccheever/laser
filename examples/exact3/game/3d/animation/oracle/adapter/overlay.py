@@ -192,3 +192,33 @@ def animated(src):
 }
 """
     (src/'model_animated.rs').write_text(s)
+
+def extras(run,work,game):
+    root=game/'3d'
+    raw=(root/'examples/animated_wasm.rs').read_text()
+    original=raw[raw.index('    let mut bytes'):raw.index('    Box::leak')]
+    (root/'animation_browser.rs').write_text('fn browser(frames:&[exact_gpu_device::Frame])->Vec<u8>{\n'+
+        original.replace('socket_scene::frames()', 'frames')+'out\n}\n')
+    shutil.copyfile(here/'extra.rs',root/'g3_animation.rs')
+    with (root/'Cargo.toml').open('a') as f:
+        f.write('\n[[test]]\nname="g3_animation"\npath="g3_animation.rs"\n')
+    trace=work/'animation-extra.tsv'
+    os.environ['G3_ANIM_ENTRIES']=str(trace)
+    trace.unlink(missing_ok=True)
+    def cargo(target,*extra):
+        return run('cargo','test','--offline','--locked','-p','exact-game-3d','--test',target,
+                   '--',*extra,'--test-threads=1',cwd=game,merged=True)
+    try:
+        out=cargo('g3_animation')
+        out+=cargo('suite','--ignored','palette_timing::')
+    finally:
+        del os.environ['G3_ANIM_ENTRIES']
+    entries={name:set() for name in re.findall(r'(?m)^test ([\w:]+) \.\.\. ok$',out)}
+    assert len(entries)==5,entries
+    for line in trace.read_text().splitlines():
+        test,entry=line.split('\t')
+        entries[test].add(entry)
+    assert 'g3_animation_cpu' in entries['animated_cpu']
+    assert 'g3_palette_work' in entries['animated_stages']
+    assert 'g3_animation_pose' in entries['palette_timing::crowd_device_frames']
+    return {t:sorted(entries[t]) for t in sorted(entries)}

@@ -79,3 +79,13 @@ slot, every scope and its count at each step. Moving model records use
 the same K part, winding, stand and count operations as the rigid
 producer. The animation adapter shares the typed callback code in the
 models group.
+
+## Browser and timing inputs
+
+The browser client feeds the two live socket-scene frames through the
+model wire encoder. K issues the initial frame and phase requests and
+sums the returned byte counts modulo 2^32. The palette benchmark borrows
+separate 64-owner pose, world, skin, socket and staging buffers. K samples,
+composes, serializes and constructs one palette write and 64 socket writes.
+The data buffers are borrowed only during a call. The renderer owns the
+device and the lifetime of any returned browser storage.

@@ -249,3 +249,13 @@ mutations += [
  ('if ready and mapped: action','if ready or mapped: action'),
  ('if view_ids[i]==key: return i','if view_ids[i]!=key: return i'),
 ]
+mutations += [
+ ('if not warm: return G3Progress','if warm: return G3Progress'),
+ ('let sum=total+%frame_bytes','let sum=total-%frame_bytes'),
+ ('if n>=loops: return G3Progress','if n>loops: return G3Progress'),
+ ('u32_to_f64(n%100))/100.0','u32_to_f64(n%101))/100.0'),
+ ('if stage>=3: return g3_anim_refuse','if stage>3: return g3_anim_refuse'),
+ ('detail: 260, completed: 200704','detail: 259, completed: 200704'),
+ ('remaining: 40960+49152*2+768','remaining: 40960+49152*2+767'),
+ ('or commands.len<260: return g3_anim_refuse(2)','or commands.len<260: return g3_anim_refuse(3)'),
+]

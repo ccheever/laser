@@ -8,8 +8,8 @@ Animation was reserved at 09:01.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 58 | 15,789 | 13 sources, 40 tests and five examples |
-| 1 only | 0 | 0 | No rows at this rung |
+| Awaiting evidence | 55 | 15,607 | 13 sources, 38 tests and four examples |
+| 1 only | 3 | 182 | Animated browser export, palette stages and the timing test |
 | 2 only | 4 | 559 | Animated drawing and model sync, cluster slack and the model setup example |
 | 3, integrated | 80 | 21,025 | 26 sources (8,105), 52 test files (12,866) and two examples (54). Includes four partial animation rows. |
 | 4 | 0 | 0 | Reserved for the coordinator |
@@ -881,3 +881,15 @@ refused all 293 early returns and passed 40 scene cases, including the
 typed animation sync callback. The 192 transitions compare both sorted
 tables with the Rust implementation. The full aggregate check for
 these new paths is pending.
+
+## Browser and crowd workload
+
+The timing gate passed 26 replay batches on native and Wasm with
+177 refused directed edits, 847 approvals and 910 residual checks per
+target. A native joined probe refused all 296 early returns. Three
+additional clients matched the two socket frames, byte-count loops
+at 0, 1 and 4, and all three timing stages. The two ignored timing
+tests passed with their original inputs. Of these, the 120-frame
+device test reached K and the default 1,000-frame timing loop stayed
+in Rust. The direct comparison now also asks for 1,000 frames. The
+three workload rows remain at rung 1 until this path is integrated.

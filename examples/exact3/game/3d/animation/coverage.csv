@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/3d/examples/animated_wasm.rs,27,example,untouched,0,,Interface published
+game/3d/examples/animated_wasm.rs,27,example,complete,1,workload.lsrk ../models/bundle.lsrk,"K runs the three crowd stages, requests warm and timed frames and recodes and frames both streams. Full inputs compared in a native client. Only the timing request, storage and refusal tests have three-arm evidence so far."
 game/3d/src/animate.rs,736,src,partial,3,upload.lsrk pose.lsrk rig.lsrk slots.lsrk,"Joined through reservation and dirty rows. Differential through owner lookup, free slots, clocks, material, playback, active deadlines and pipelines. Host still handles revisions, model handles and refusal presentation."
 game/3d/src/animate_clock.rs,180,src,complete,3,clock.lsrk,"All seven operations and state endpoints. 434 real clock pairs, same-tick replacement, backward ticks, restart and phase boundaries."
 game/3d/src/animate_draw.rs,151,src,complete,2,shader.lsrk placement.lsrk upload.lsrk,"K produces both fragment variants, the expanded vertex, projected skinned and rigid bounds and depth. All shader bytes and 12 projection cases matched. Host supplies renderer handles and world matrices."
@@ -13,5 +13,5 @@ game/3d/tests/animation_scene/mod.rs,346,test,untouched,0,,Interface published
 game/3d/tests/animation_scene/reference.rs,363,test,untouched,0,,Interface published
 game/3d/tests/animation_states.rs,533,test,partial,3,clock.lsrk palette.lsrk upload.lsrk,Twelve cases passed with native K witnesses. A thirteenth reaches K but fails at line 299 on both unmodified Rust and the adapter. See BLOCKERS.md.
 game/3d/tests/animation_ticks.rs,464,test,replayed,3,clock.lsrk palette.lsrk upload.lsrk,"All 10 original cases passed with native animation entry witnesses, including ignored cases run explicitly."
-game/3d/tests/palette_timing.rs,46,test,untouched,0,,Interface published
-game/3d/tests/palette_work/mod.rs,109,test,untouched,0,,Interface published
+game/3d/tests/palette_timing.rs,46,test,partial,1,workload.lsrk pose.lsrk rig.lsrk,"Native comparison on all three stages and 120 device frames. The default 1,000-frame stage is pending a direct K comparison."
+game/3d/tests/palette_work/mod.rs,109,test,partial,1,workload.lsrk pose.lsrk rig.lsrk,"Native comparison on all three stages and 120 device frames. The default 1,000-frame stage is pending a direct K comparison."

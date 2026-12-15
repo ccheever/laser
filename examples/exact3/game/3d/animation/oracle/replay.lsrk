@@ -629,3 +629,24 @@ pub fn test_g3_animation_sync() -> bool:
 	if g3_animation_pipeline(vertex: b"model_vertex", ready: true, mapped: true)!=3: return false
 	if g3_animation_pipeline(vertex: b"model_vertex2", ready: true, mapped: true)!=2: return false
 	return g3_animation_pipeline(vertex: b"lit_vertex", ready: false, mapped: true)==0
+
+@export_abi
+pub fn test_g3_page_timing() -> bool:
+	facets fuel
+	let start=g3_animation_cpu(loops: 0, n: 0, total: 9, frame_bytes: 12, warm: false)
+	if start.detail!=1 or start.completed!=0 or start.remaining!=0: return false
+	let done=g3_animation_cpu(loops: 0, n: 0, total: 9, frame_bytes: 12, warm: true)
+	if done.detail!=0 or done.completed!=21 or done.remaining!=0: return false
+	let next=g3_animation_cpu(loops: 161, n: 150, total: 0xffffffff, frame_bytes: 6, warm: true)
+	if next.detail!=2 or next.completed!=5 or next.remaining!=0x3f000000: return false
+	let plan=g3_palette_stage_size(2)
+	if plan.status!=0 or plan.detail!=260 or plan.completed!=200704 or plan.remaining!=140032: return false
+	if g3_palette_stage_size(3).status!=1: return false
+	var poses: FixedArray[f32,1]=fixed_new()
+	var worlds: FixedArray[f32,1]=fixed_new()
+	var palette: FixedArray[f32,1]=fixed_new()
+	var sockets: FixedArray[f32,1]=fixed_new()
+	var device: FixedArray[u8,1]=fixed_new()
+	var cmds: FixedArray[u32,1]=fixed_new()
+	let q=g3_palette_work(b: b"", stage: 0, frames: 2, edit poses: poses.as_mut_slice(), edit worlds: worlds.as_mut_slice(), edit palette: palette.as_mut_slice(), edit sockets: sockets.as_mut_slice(), edit device: device.as_mut_slice(), edit commands: cmds.as_mut_slice())
+	return q.status==2
