@@ -281,3 +281,8 @@ The unmodified Rust build repeated the same three failures on 1.100.1.
 The refreshed lead join at 7ed7c602af generated the identical 722,812
 bytes for sanitize, facts and data. The isolated replay and integrated
 build also agree on the native library hash saved in evidence.json.
+
+The 91ed8193 run reached eight four-target batches with 205 passes,
+22 failures and 41 ignored. That run stopped during the mechanism
+matrix after the 335a4d45 compiler update. Only completed batches
+count in its checkpoint.

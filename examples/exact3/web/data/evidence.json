@@ -3,7 +3,8 @@
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "failures": [
-    "Integrated suite incomplete or failing. See rung3."
+    "Integrated suite incomplete or failing. See rung3.",
+    "Superseded by 335a4d45 during batch 8. Results through batch 7 only."
   ],
   "rung1": {
     "commands": [
@@ -1371,7 +1372,13 @@
       "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --lib",
       "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --doc",
       "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test account_admission --test back_hint --test baked_arrangement --test bar",
-      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test browser_fixture --test caltrain-home --test clock --test cold-entries"
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test browser_fixture --test caltrain-home --test clock --test cold-entries",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test collection --test commit-window-drawing --test control_differential --test control_slice",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test declarative_routing_1209 --test delivery --test delivery-cold-scroll --test dialog_commands",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test dimensions --test draft --test duo_lab_publication --test dynamic_controls",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test events --test feed --test finite_values --test form",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test grouped_list --test headings --test height_drag --test inherited_dials",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test keyed-stack --test list_decl --test llp1184_regressions --test llp1184_web_p1"
     ],
     "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
     "archive_sha256": "e8e3d714fdd67e56df55652e85fbaf02465eb61af258efe771a2b1b8524bf14a",
@@ -1539,6 +1546,82 @@
         "caltrain-home",
         "clock",
         "cold-entries"
+      ]
+    },
+    "web-batch-2": {
+      "exit": 0,
+      "passed": 26,
+      "failed": 0,
+      "ignored": 2,
+      "targets": [
+        "collection",
+        "commit-window-drawing",
+        "control_differential",
+        "control_slice"
+      ]
+    },
+    "web-batch-3": {
+      "exit": 101,
+      "passed": 7,
+      "failed": 2,
+      "ignored": 3,
+      "output": "oracle/failures/web-batch-3.txt",
+      "targets": [
+        "declarative_routing_1209",
+        "delivery",
+        "delivery-cold-scroll",
+        "dialog_commands"
+      ]
+    },
+    "web-batch-4": {
+      "exit": 101,
+      "passed": 26,
+      "failed": 4,
+      "ignored": 4,
+      "output": "oracle/failures/web-batch-4.txt",
+      "targets": [
+        "dimensions",
+        "draft",
+        "duo_lab_publication",
+        "dynamic_controls"
+      ]
+    },
+    "web-batch-5": {
+      "exit": 101,
+      "passed": 38,
+      "failed": 4,
+      "ignored": 8,
+      "output": "oracle/failures/web-batch-5.txt",
+      "targets": [
+        "events",
+        "feed",
+        "finite_values",
+        "form"
+      ]
+    },
+    "web-batch-6": {
+      "exit": 0,
+      "passed": 12,
+      "failed": 0,
+      "ignored": 1,
+      "targets": [
+        "grouped_list",
+        "headings",
+        "height_drag",
+        "inherited_dials"
+      ]
+    },
+    "web-batch-7": {
+      "exit": 101,
+      "passed": 29,
+      "failed": 4,
+      "ignored": 2,
+      "output": "oracle/failures/web-batch-7.txt",
+      "targets": [
+        "keyed-stack",
+        "list_decl",
+        "llp1184_regressions",
+        "llp1184_web_p1"
       ]
     }
   },
