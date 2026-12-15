@@ -38,7 +38,7 @@ pub fn test_cl_wl_retry_{op}() -> bool:
     if '1' in chosen:
         data=bytes.fromhex(chosen['1'][0])
         n=word(data,4)
-        bad.extend((op,data) for op in [0,5,12,14,15,0xffffffff])
+        bad.extend((op,data) for op in [0,5,12,14,15,16,0xffffffff])
         bad.extend((op,data[:47]) for op in [0,1])
         for offset,value in [(0,1),(4,0),(4,0xffffffff),(8,1),(12,48*n-1),
                              (12,len(data)+1),(16,0xffffffff),(52,1),(52,n+1),(56,1)]:

@@ -38,13 +38,14 @@ fn cl_wl_border(s: Slice[u8]) -> bool:
   var styled=false
   var j: u32=0
   while j<s.len:
-    let part=cl_wl_token(s:, index: j)
+    let rest=s.tail(j)
+    let part=cl_wl_token(s: rest, index: 0)
     if part.lo==part.hi: break
-    let t=s.tail(part.lo)
+    let t=rest.tail(part.lo)
     let w=t.take(part.hi-part.lo)
     if cl_wl_one(s: w, words: b"none|hidden", fold: false): return false
     if cl_wl_one(s: w, words: b"solid|dashed|dotted|double|groove|ridge", fold: false): styled=true
-    j+=1
+    j+=part.hi
   return styled
 
 fn cl_wl_inset(d: Slice[u8], r: Arena[u32]) -> bool:

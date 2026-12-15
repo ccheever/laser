@@ -50,18 +50,22 @@ def test(work,run,stage):
     with (src/'warnings.rs').open('a') as f:f.write('\n#[cfg(test)] mod harvest;\n')
     results={}
     cargo=['cargo','test','--offline','--locked','-p']
-    for name in ['contract-lower','exact-core-eval']:
+    for name in ['contract-lower','exact-core-eval','contract']:
         trace=work/(name+'.trace')
         trace.unlink(missing_ok=True)
         os.environ['WL_TRACE']=str(trace)
         cmd=cargo+[name]
         if name=='contract-lower':cmd+=['--','--skip','warnings::forward::layout_abi','--skip','warnings::harvest::']
+        if name=='contract':cmd+=['--test','it','--','fixed_beside::','transform_binding::']
         log=run(cmd,name,ref)
         counts=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored',log)
         passed,failed,ignored=[sum(map(int,col)) for col in zip(*counts)]
         assert passed and not failed and trace.stat().st_size>0
         results[name]=dict(command=' '.join(cmd),passed=passed,failed=failed,ignored=ignored,
                          calls=trace.stat().st_size,ops=sorted(set(trace.read_bytes())))
+        if name=='contract':
+            assert {5,11,12,16}<=set(trace.read_bytes())
+            assert all(re.search('test '+module+'::.* ok',log) for module in ('fixed_beside','transform_binding'))
         print(name,results[name],flush=True)
     del os.environ['WL_TRACE']
     cmd=cargo+['contract-lower','--lib','--no-run','--message-format=json']

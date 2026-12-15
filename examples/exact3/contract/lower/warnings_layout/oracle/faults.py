@@ -1,5 +1,8 @@
 import re, subprocess
 edits=[
+    (2,'padding_count','for k in 0..<5:', 'for k in 0..<4:'),
+    (16,'drag_order','i: direct, skip: true', 'i: direct, skip: false'),
+    (12,'drag_stream','var stream=cl_wl_sub(d:, i:, kind: 76)','var stream=cl_wl_sub(d:, i:, kind: 75)'),
     (1,'line_height','>=CL_WL_IMPLAUSIBLE','>CL_WL_IMPLAUSIBLE'),
     (2,'width','==100.0 and cl_wl_inset','!=100.0 and cl_wl_inset'),
     (3,'container','if grid:', 'if not grid:'),

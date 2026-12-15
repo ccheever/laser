@@ -122,7 +122,23 @@ pub(super) fn visit(op: u32, view: &[Node], styles: &[StyleDecl], out: &mut Vec<
     }
     let mut t = Tree::new();
     if op == 12 {
-        t = Tree::drag(view, styles)
+        // Independent expected source order, used only in the Rust oracle.
+        fn order(class: &[Attr], attrs: &[Attr]) -> Vec<Attr> {
+            let mut rows = Vec::new();
+            let mut ordinals = Vec::new();
+            for (i, a) in class
+                .iter()
+                .enumerate()
+                .map(|(i, a)| (attrs.len() + i, a))
+                .chain(attrs.iter().enumerate().filter(|(_, a)| a.name != "class"))
+            {
+                rows.push(a.clone());
+                ordinals.extend(u32::try_from(i).unwrap().to_le_bytes());
+            }
+            record(16, Tree::drag_input(class, attrs), &ordinals);
+            rows
+        }
+        t = Tree::drag(view, styles, order)
     } else {
         t.styles(styles);
         t.view(view);
@@ -197,6 +213,49 @@ fn node(tag: &str, args: &[(&str, &str)], children: Vec<Node>, line: u32) -> Nod
 }
 #[test]
 fn view_cases() {
+    for padding in [
+        "0 1px 0 1px",
+        "0 1px 0 1px 0",
+        "0 1px 0 1px 0 1px",
+        "0 0 0 0",
+        "0 0 0 1px",
+        "0\u{85}1px",
+        "0\u{3000}1px",
+        "0\u{200b}1px",
+        "0\u{a0}1px",
+    ] {
+        visit(
+            2,
+            &[node(
+                "column",
+                &[("width", "100%"), ("padding", padding)],
+                vec![],
+                1,
+            )],
+            &[],
+            &mut vec![],
+        );
+    }
+    for border in [
+        "1px solid hidden",
+        "1px solid none",
+        "1px\u{a0}red\nsolid ",
+        "1px 1px 1px 1px 1px 1px groove",
+        "1px solid red hidden  ",
+        "1px SOLID",
+    ] {
+        visit(
+            2,
+            &[node(
+                "column",
+                &[("width", "100%"), ("border", border)],
+                vec![],
+                1,
+            )],
+            &[],
+            &mut vec![],
+        );
+    }
     for display in [
         "",
         "flex",
@@ -679,7 +738,31 @@ component App:
 }
 #[test]
 fn drag_cases() {
+    let class = StyleDecl {
+        name: "Clip".into(),
+        base: None,
+        params: vec![],
+        reduced_motion: vec![],
+        attrs: vec![attr("id", "doc"), attr("scale", "#2")],
+        span: Span::default(),
+    };
+    for args in [
+        vec![("class", "@Clip"), ("scale", "#1")],
+        vec![("class", "@Clip"), (":active scale", "#0"), ("scale", "#2")],
+        vec![("class", "@Clip"), ("id", "other")],
+        vec![("class", "@Clip"), ("padding", "1 2 3 4 5")],
+    ] {
+        let handle = node("view", &[("transformDragFor", "doc")], vec![], 3);
+        visit(
+            12,
+            &[node("box", &args, vec![handle], 2)],
+            std::slice::from_ref(&class),
+            &mut vec![],
+        );
+    }
     for (name, value) in [
+        ("transform", "rotate(25deg) scale(2)"),
+        ("transform", "invalid"),
         ("scale", "#0"),
         ("scale", "#2"),
         ("rotate", "#15"),
