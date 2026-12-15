@@ -438,6 +438,57 @@ pub fn harvest() {
         f.targets_or_error();
     }
     {
+        // kmutate on checks.lsrk: target selection flags, a missing or
+        // harness-less bin, manifests that do not parse, and the targets
+        // cache, which keeps what it read when a file later changes.
+        let mut f = Fixture::new(&[
+            ("Cargo.toml", "[workspace]\nmembers=['p', 'q']\n"),
+            ("p/Cargo.toml", "[package]\nname='p'\n[[bin]]\nname='nh'\npath='src/nh.rs'\nharness=false\n"),
+            ("p/src/lib.rs", "#[test] fn in_lib() {}\n"),
+            ("p/src/main.rs", "#[test] fn in_main() {}\n"),
+            ("p/src/nh.rs", "fn main() {}\n"),
+            ("p/tests/it.rs", "#[test] fn in_it() {}\n"),
+            ("q/Cargo.toml", "[package]\nname='q'\n"),
+            ("q/src/lib.rs", "#[test] fn q_test() {}\n"),
+            ("bad/Cargo.toml", "[workspace\n"),
+            ("big/Cargo.toml", "[workspace]\nmembers=['p']\nx=99999999999999999999\n"),
+            ("huge/Cargo.toml", "[workspace]\nmembers=['p']\nx=1e400\n"),
+        ]);
+        let ws = Workspace::read(&f.dir).unwrap();
+        let prefix = format!("{}/", f.dir.display());
+        for cmd in [
+            "cargo test -p p --bin p in_main",
+            "cargo test -p p --bins in_main",
+            "cargo test -p p --bin nope",
+            "cargo test -p p --bin nh",
+            "cargo test -p p --test it in_it",
+            "cargo test -p p --lib in_lib",
+            "cargo test -p p --no-run",
+            "cargo test -p p --doc",
+            "cargo test -p p --benches",
+            "cargo test -p p --examples",
+            "cargo test -p p --example x",
+            "cargo test -p p --bench x",
+            "cargo test --manifest-path bad/Cargo.toml -p p",
+            "cargo test --manifest-path big/Cargo.toml -p p",
+            "cargo test --manifest-path huge/Cargo.toml -p p",
+            "cargo test --manifest-path q/Cargo.toml q_test",
+        ] {
+            let answer = ws.resolve_piece(cmd).err().map(|e| e.replace(&prefix, ""));
+            println!("{}", json!(["trace",{"files":f.files,"ops":[[15,""],[105,cmd]]},answer]));
+        }
+        let cmd = "cargo test -p q q_test";
+        assert!(ws.resolve_piece(cmd).is_ok());
+        let before = f.files.clone();
+        f.add("q/src/lib.rs", "fn not_a_test() {}\n");
+        let answer = ws.resolve_piece(cmd).err();
+        println!("{}", json!(["trace",{"files":before,"ops":[[15,""],[105,cmd],[105,cmd,f.files]]},answer]));
+        for root in ["big", "huge", "bad"] {
+            let answer = Workspace::read(&f.dir.join(root)).err();
+            println!("{}", json!(["trace",{"files":f.files,"ops":[[15,root]]},answer]));
+        }
+    }
+    {
         // kmutate on pool.lsrk: String::from_utf8_lossy on a record file
         // with invalid and truncated UTF-8, read through `cli::run`.
         let mut f = Fixture::new(&[("src/lib.rs", "")]);
