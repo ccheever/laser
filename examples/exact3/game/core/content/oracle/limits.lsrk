@@ -102,3 +102,18 @@ pub fn test_gc_content_private_message() -> bool:
 	if not gc_content_same(a: full.take(message.len), b: message): return false
 	if gc_content_same(a: b"at field Y", b: message): return false
 	return not gc_content_same(a: full, b: message)
+
+pub fn test_gc_content_private_requests() -> bool:
+	if not gc_content_describe_request(present: true, delivery: false): return false
+	if gc_content_describe_request(present: false, delivery: false) or gc_content_describe_request(present: true, delivery: true): return false
+	var read=GcContentRead(row: 0, key: 0, code: 0, dependency: 0, index: 0, slot: 0, first: 1, count: 2, probes: 0)
+	if gc_content_read_request(provider: 1, read:, bytes: b"k12")!=1: return false
+	if gc_content_read_request(provider: 2, read:, bytes: b"k12")!=1: return false
+	if gc_content_read_request(provider: 1, read:, bytes: b"k1")!=0: return false
+	if gc_content_read_request(provider: 0, read:, bytes: b"k12")!=0: return false
+	if gc_content_read_request(provider: 3, read:, bytes: b"")!=2: return false
+	read.count=0
+	if gc_content_read_request(provider: 2, read:, bytes: b"k")!=1: return false
+	if gc_content_read_request(provider: 2, read:, bytes: b"")!=0: return false
+	read.code=751
+	return gc_content_read_request(provider: 3, read:, bytes: b"")==0 and gc_content_read_complete(code: read.code, decoded: true)==751

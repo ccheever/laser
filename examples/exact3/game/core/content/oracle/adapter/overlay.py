@@ -178,19 +178,6 @@ replace('content.rs','    let init = schema\n        .registration','    (init.m
     }
     let init=selected.unwrap();
 """)
-sub('look_read.rs','    let directory = if let Some(rows) = rows {\n        rows.directory()',
-    '''    let provider=k::gc_content_provider(false,rows.is_some(),bake.is_some(),false).unwrap();
-    let directory = if provider==3 {
-        rows.unwrap().directory()''')
-replace('look_read.rs','    if read.code != 0 {','\n}\nimpl GlobalOut',"""
-    let value=if read.code!=0 {None}
-        else if provider==3 {rows.unwrap().payload(read.slot)}
-        else {data::decode(bake.unwrap().rows[read.index as usize].2).ok()};
-    if k::gc_content_read_complete(read.code,value.is_some()).unwrap()!=0 {
-        return missing();
-    }
-    value.unwrap()
-""")
 replace('content.rs','    let active = starts','\n}',"""
     let Some(source)=source else {return Ok(())};
     let plan=schema.registration.initialisers.iter()

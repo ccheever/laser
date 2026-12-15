@@ -22,7 +22,8 @@ impl LookBake {
 pub fn look_bake<G: crate::Game, A: Authored>() -> Result<Option<LookBake>, data::refusal::Fragment>
 {
     let bake = A::bake();
-    if let Some(b) = bake {
+    if k::gc_content_describe_request(bake.is_some(), false).unwrap() {
+        let b = bake.unwrap();
         let expected = crate::authoring::describe::<G, A>()
             .unwrap_or_else(|e| panic!("{e}"))
             .digest();
@@ -48,35 +49,46 @@ pub(crate) fn read<T: LookRow>(
     mode: u32,
     record: impl FnOnce(crate::read::Dependency),
 ) -> T {
-    let args = data::encode(&T::KEYS.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+    let mut keys = Vec::new();
+    for key in T::KEYS {
+        keys.extend(u32::try_from(key.len()).unwrap().to_le_bytes());
+        keys.extend(key.as_bytes());
+    }
+    let delivery = cfg!(all(target_arch = "wasm32", not(debug_assertions)));
+    let provider =
+        k::gc_content_provider(delivery, rows.is_some(), bake.is_some(), T::BAKE.is_some())
+            .unwrap();
     let baked;
-    let directory = if let Some(rows) = rows {
-        rows.directory()
-    } else {
-        baked = directory(bake);
-        &baked.0
+    let (directory, data): (&[u64], &[u8]) = match provider {
+        3 => (rows.unwrap().directory(), &[]),
+        1 | 2 => {
+            baked = directory(if provider == 1 { bake } else { T::BAKE });
+            (&baked.0, &baked.1)
+        }
+        _ => (&[], &[]),
     };
-    let (name, spelling, keys) = (T::NAME.as_bytes(), key.as_bytes(), &args[4..]);
+    let (name, spelling, keys) = (T::NAME.as_bytes(), key.as_bytes(), keys.as_slice());
     let read = match mode {
-        0 => k::gc_global_out_look_row(directory, name, spelling, keys, false),
-        1 => k::gc_out_look_row(directory, name, spelling, keys, false),
+        0 => k::gc_global_out_look_row(directory, name, spelling, keys, delivery),
+        1 => k::gc_out_look_row(directory, name, spelling, keys, delivery),
         _ => k::gc_view_tick_look_row(directory, name, spelling, keys),
     }
     .unwrap();
     if read.dependency != 0 {
         record(crate::read::Dependency::Look(read.row, read.key));
     }
-    let missing = || -> T { crate::present::scopes::missing(T::NAME, key.into()) };
-    if let Some(rows) = rows {
-        rows.probes(read.probes);
+    if provider == 3 {
+        rows.unwrap().probes(read.probes);
     }
-    if read.code != 0 {
-        missing();
+    let value = match k::gc_content_read_request(provider, &read, data).unwrap() {
+        1 => data::decode(&data[read.first as usize..][..read.count as usize]).ok(),
+        2 => rows.unwrap().payload(read.slot),
+        _ => None,
+    };
+    if k::gc_content_read_complete(read.code, value.is_some()).unwrap() != 0 {
+        return crate::present::scopes::missing(T::NAME, key.into());
     }
-    if let Some(rows) = rows {
-        return rows.payload(read.slot).unwrap_or_else(missing);
-    }
-    data::decode(bake.unwrap().rows[read.index as usize].2).unwrap_or_else(|_| missing())
+    value.unwrap()
 }
 impl GlobalOut<'_> {
     pub fn look_row<T: LookRow>(&self, key: &str) -> T {

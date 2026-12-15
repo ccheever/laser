@@ -134,3 +134,8 @@ faults.extend([
     (['gc_registration_computed'],'if plan.len<6:', 'if plan.len<=6:',429),
     (['gc_registration_supplied'],'plan[2]=1','plan[2]=0',429),
 ])
+faults.extend([
+    (['gc_content_describe_request'],'present and not delivery','present or not delivery',431),
+    (['gc_content_read_request'],'read.count>bytes.len-read.first','read.count>=bytes.len-read.first',431),
+    (['gc_content_read_request'],'if provider==3: return 2','if provider==3: return 1',431),
+])
