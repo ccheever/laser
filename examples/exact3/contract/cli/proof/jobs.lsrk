@@ -1,0 +1,111 @@
+// Private projection of a borrowed checked document. Zero is absent.
+// Every row begins with tag, u32 count, then count bytes (text) or u32 fields.
+// Children precede parents. A job is a byte or a row reference plus an operation.
+record CliProof:
+	error: i64
+	region: u32
+	components: bool
+	format_used: bool
+	root: u32
+	current: u32
+	depth: u32
+	derived: u32
+	resource: u32
+	mutation: u32
+	action: u32
+
+fn cli_proof_tag(p: Slice[u8], id: u32) -> u32:
+	if id==0 or id>p.len or p.len-id<5: return 255
+	let n=p.read_u32_le(id+1)
+	let room=p.len-id-5
+	if p[id]==0:
+		if n>room: return 255
+	else if n>room/4: return 255
+	return as_u32(p[id])
+
+fn cli_proof_count(p: Slice[u8], id: u32) -> u32:
+	if cli_proof_tag(p:, id: id)==255: return 0
+	return p.read_u32_le(id+1)
+
+fn cli_proof_field(p: Slice[u8], id, i: u32) -> u32:
+	if i>=cli_proof_count(p:, id: id) or p[id]==0: return 0
+	return p.read_u32_le(id+5+(4*i))
+
+fn cli_proof_eq(p: Slice[u8], id: u32, s: Slice[u8]) -> bool:
+	return cli_proof_tag(p:, id: id)==0 and cli_proof_count(p:, id: id)==s.len and p.eq_at(id+5,s)
+
+fn cli_proof_job(op, x: u32, edit q: Arena[u64], edit w: CliProof) -> unit:
+	if w.error!=0: return
+	if not q.push((as_u64(op)<<32)|as_u64(x)): w.error=-3
+
+fn cli_proof_ref(x: u32, edit q: Arena[u64], edit w: CliProof) -> unit:
+	if x==0 or x>=w.current:
+		w.error=-2
+		return
+	cli_proof_job(op: 1, x:, edit q:, edit w:)
+
+fn cli_proof_raw(x: u32, edit q: Arena[u64], edit w: CliProof) -> unit:
+	cli_proof_job(op: 2, x:, edit q:, edit w:)
+
+fn cli_proof_bytes(s: Slice[u8], edit q: Arena[u64], edit w: CliProof) -> unit:
+	for i in 0..<s.len:
+		cli_proof_job(op: 0, x: as_u32(s[i]), edit q:, edit w:)
+
+fn cli_proof_num(x: u32, edit q: Arena[u64], edit w: CliProof) -> unit:
+	facets fuel
+	var divisor: u32=1
+	while x/divisor>=10:
+		divisor=divisor*10
+	while divisor>0:
+		cli_proof_job(op: 0, x: 48+((x/divisor)%10), edit q:, edit w:)
+		divisor=divisor/10
+
+fn cli_proof_bool(x: u32, edit q: Arena[u64], edit w: CliProof) -> unit:
+	if x==1: cli_proof_bytes(s: b"true", edit q:, edit w:)
+	else if x==0: cli_proof_bytes(s: b"false", edit q:, edit w:)
+	else: w.error=-2
+
+// $0 is a child, %0 a decimal and ?0 a boolean. Indices after 9 use a..f.
+fn cli_proof_fmt(p: Slice[u8], id: u32, f: Slice[u8], edit q: Arena[u64], edit w: CliProof) -> unit:
+	facets fuel
+	var at: u32=0
+	while at<f.len:
+		let c=f[at]
+		if c==64: cli_proof_job(op: 0, x: 36, edit q:, edit w:)
+		at+=1
+		if c==64: continue
+		if c==36 or c==37 or c==63:
+			let digit=as_u32(f[at])
+			at+=1
+			var i=digit-48
+			if digit>=97: i=digit-87
+			if i>=cli_proof_count(p:, id: id):
+				w.error=-2
+				return
+			let x=cli_proof_field(p:, id: id, i: i)
+			if c==36: cli_proof_ref(x: x, edit q:, edit w:)
+			else if c==37: cli_proof_num(x: x, edit q:, edit w:)
+			else: cli_proof_bool(x: x, edit q:, edit w:)
+		else: cli_proof_job(op: 0, x: as_u32(c), edit q:, edit w:)
+
+fn cli_proof_items(p: Slice[u8], id, start: u32, sep: Slice[u8], edit q: Arena[u64], edit w: CliProof) -> unit:
+	if cli_proof_tag(p:, id: id)!=1:
+		w.error=-2
+		return
+	let n=cli_proof_count(p:, id: id)
+	for i in start..<n:
+		if i!=start: cli_proof_bytes(s: sep, edit q:, edit w:)
+		cli_proof_ref(x: cli_proof_field(p:, id: id, i: i), edit q:, edit w:)
+
+fn cli_proof_list(p: Slice[u8], id: u32, sep: Slice[u8], edit q: Arena[u64], edit w: CliProof) -> unit:
+	cli_proof_bytes(s: b"[", edit q:, edit w:)
+	cli_proof_items(p:, id:, start: 0, sep:, edit q:, edit w:)
+	cli_proof_bytes(s: b"]", edit q:, edit w:)
+
+fn cli_proof_bits(lo, hi: u32, edit q: Arena[u64], edit w: CliProof) -> unit:
+	let bits=as_u64(lo)|(as_u64(hi)<<32)
+	cli_proof_bytes(s: b"(.num 0x", edit q:, edit w:)
+	for i in 0..<16:
+		let k=as_u32((bits>>as_u64(60-(i*4)))&15)
+		cli_proof_job(op: 0, x: as_u32(CLI_LEAN_HEX[k]), edit q:, edit w:)
+	cli_proof_bytes(s: b")", edit q:, edit w:)

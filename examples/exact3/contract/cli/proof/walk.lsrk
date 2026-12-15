@@ -1,0 +1,61 @@
+// Expand one job at a time. Reverse just the new suffix to keep execution
+// in source order without using recursive native or Pilot calls.
+fn cli_proof_walk(p: Slice[u8], start: u32, edit w: CliProof, edit dst: Slice[u8], edit fault: Slice[u32]) -> i64:
+	facets fuel
+	var q: Arena[u64]=arena_new(0)
+	cli_proof_job(op: 1, x: start, edit q:, edit w:)
+	var pos: i64=0
+	while q.len!=0:
+		let job=q.at(q.len-1)
+		let dropped=q.pop()
+		let op=as_u32(job>>32)
+		let id=as_u32(job)
+		if op==0:
+			if pos>=as_i64(dst.len): return -1
+			dst[as_u32(pos)]=as_u8(id)
+			pos+=1
+			continue
+		if op==4:
+			w.depth-=1
+			continue
+		let t=cli_proof_tag(p:, id: id)
+		if t==255: return -2
+		if t==0:
+			let s=p.tail(id+5).take(cli_proof_count(p:, id: id))
+			if op==2:
+				if base_validate(s)!=as_u64(s.len): return -2
+				pos=cli_proof_put(pos:, text: s, edit dst:)
+			else: pos=cli_proof_quote(pos:, text: s, edit dst:)
+			if pos<0: return pos
+			continue
+		if op==2: return -2
+		let begin=q.len
+		w.current=id
+		if op==3: cli_proof_zero(p:, id:, edit q:, edit w:)
+		else if t==27: cli_proof_variant(p:, id:, edit q:, edit w:)
+		else if t==28: cli_proof_enum_match(p:, id:, edit q:, edit w:)
+		else if t==1: cli_proof_list(p:, id:, sep: b", ", edit q:, edit w:)
+		else if t==2: cli_proof_type(p:, id:, edit q:, edit w:)
+		else if t==3: cli_proof_fmt(p:, id: id, f: b"($0, $1)", edit q:, edit w:)
+		else if t>=10 and t<=32: cli_proof_expr(p:, id:, t:, edit q:, edit w:)
+		else if t>=40 and t<=49: cli_proof_stmt(p:, id:, t:, edit q:, edit w:)
+		else if t>=50 and t<=56: cli_proof_node(p:, id:, t:, edit q:, edit w:)
+		else if t==60: cli_proof_component(p:, id:, edit q:, edit w:)
+		else if t==74: cli_proof_route(p:, id:, edit q:, edit w:)
+		else if t==100: cli_proof_body(p:, id:, edit q:, edit w:)
+		else if t>=61 and t<=76: cli_proof_decl(p:, id:, t:, edit q:, edit w:)
+		else: return -2
+		if w.error!=0:
+			fault[0]=w.current
+			return w.error
+		let n=(q.len-begin)/2
+		for j in 0..<n:
+			let lo=begin+j
+			let hi=q.len-1-j
+			let tmp=q.at(lo)
+			q[lo]=q.at(hi)
+			q[hi]=tmp
+	return pos
+
+fn cli_proof_new(root: u32, components: bool) -> CliProof:
+	return CliProof(error: 0, region: 0, components:, format_used: false, root:, current: root, depth: 0, derived: 0, resource: 0, mutation: 0, action: 0)

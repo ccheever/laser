@@ -1,0 +1,100 @@
+fn cli_proof_route(p: Slice[u8], id: u32, edit q: Arena[u64], edit w: CliProof) -> unit:
+	let root=w.root
+	let meta=cli_proof_field(p:, id: root, i: 10)
+	let decl=cli_proof_find(p:, rows: cli_proof_field(p:, id: meta, i: 1), name: cli_proof_field(p:, id: id, i: 0))
+	cli_proof_fmt(p:, id: id, f: b"{ name := $0, pattern := $1, parent := ", edit q:, edit w:)
+	if cli_proof_field(p:, id: id, i: 2)==0xffffffff: cli_proof_bytes(s: b".none", edit q:, edit w:)
+	else: cli_proof_fmt(p:, id: id, f: b".some %2", edit q:, edit w:)
+	cli_proof_fmt(p:, id: id, f: b", tab := ?3, notfound := ?4", edit q:, edit w:)
+	let params=cli_proof_field(p:, id: decl, i: 1)
+	let n=cli_proof_count(p:, id: params)
+	var identity=false
+	for i in 0..<n:
+		let param=cli_proof_field(p:, id: params, i: i)
+		if cli_proof_field(p:, id: param, i: 1)==0: continue
+		if identity: cli_proof_bytes(s: b", ", edit q:, edit w:)
+		else: cli_proof_bytes(s: b", identityQueries := [", edit q:, edit w:)
+		identity=true
+		cli_proof_ref(x: cli_proof_field(p:, id: param, i: 0), edit q:, edit w:)
+	if identity: cli_proof_bytes(s: b"]", edit q:, edit w:)
+	let pres=cli_proof_field(p:, id: decl, i: 2)
+	if cli_proof_eq(p:, id: pres, s: b"modal") or cli_proof_eq(p:, id: pres, s: b"sheet"): cli_proof_bytes(s: b", presentation := \"sheet\"", edit q:, edit w:)
+	else if cli_proof_eq(p:, id: pres, s: b"fullscreen"): cli_proof_bytes(s: b", presentation := \"fullscreen\"", edit q:, edit w:)
+	else if cli_proof_eq(p:, id: pres, s: b"modal-on-compact") or cli_proof_eq(p:, id: pres, s: b"modalOnCompact"): cli_proof_bytes(s: b", presentation := \"modalOnCompact\"", edit q:, edit w:)
+	cli_proof_bytes(s: b" }", edit q:, edit w:)
+
+fn cli_proof_tables(p: Slice[u8], id: u32, edit q: Arena[u64], edit w: CliProof) -> unit:
+	let tables=cli_proof_field(p:, id: id, i: 5)
+	let base=cli_proof_field(p:, id: id, i: 3)
+	let n=cli_proof_count(p:, id: tables)
+	var first=true
+	cli_proof_bytes(s: b"[", edit q:, edit w:)
+	for pass in 0..<2:
+		for i in 0..<n:
+			let table=cli_proof_field(p:, id: tables, i: i)
+			if cli_proof_same(p:, a: base, b: cli_proof_field(p:, id: table, i: 0))!=(pass==0): continue
+			if not first: cli_proof_bytes(s: b",\n    ", edit q:, edit w:)
+			first=false
+			cli_proof_fmt(p:, id: table, f: b"($0, [", edit q:, edit w:)
+			let texts=cli_proof_field(p:, id: table, i: 1)
+			cli_proof_items(p:, id: texts, start: 0, sep: b", ", edit q:, edit w:)
+			if w.format_used and cli_proof_field(p:, id: table, i: 2)!=0:
+				if cli_proof_count(p:, id: texts)!=0: cli_proof_bytes(s: b", ", edit q:, edit w:)
+				cli_proof_fmt(p:, id: table, f: b"(\"\\u001Eformat\", $2)", edit q:, edit w:)
+			cli_proof_bytes(s: b"])", edit q:, edit w:)
+	cli_proof_bytes(s: b"]", edit q:, edit w:)
+
+fn cli_proof_body(p: Slice[u8], id: u32, edit q: Arena[u64], edit w: CliProof) -> unit:
+	let fns=cli_proof_field(p:, id: id, i: 0)
+	let comps=cli_proof_field(p:, id: id, i: 1)
+	let first=cli_proof_field(p:, id: comps, i: 0)
+	if cli_proof_tag(p:, id: first)!=60:
+		w.error=-2
+		return
+	cli_proof_bytes(s: b"  fns := ", edit q:, edit w:)
+	cli_proof_list(p:, id: fns, sep: b",\n    ", edit q:, edit w:)
+	cli_proof_bytes(s: b",\n", edit q:, edit w:)
+	if w.components:
+		cli_proof_bytes(s: b"  records := [", edit q:, edit w:)
+		let records=cli_proof_field(p:, id: id, i: 9)
+		let n=cli_proof_count(p:, id: records)
+		var comma=false
+		for i in 0..<n:
+			let name=cli_proof_field(p:, id: records, i: i)
+			if cli_proof_find(p:, rows: fns, name:)!=0: continue
+			if comma: cli_proof_bytes(s: b", ", edit q:, edit w:)
+			comma=true
+			cli_proof_ref(x: name, edit q:, edit w:)
+		cli_proof_bytes(s: b"],\n  root := ", edit q:, edit w:)
+		cli_proof_ref(x: first, edit q:, edit w:)
+		cli_proof_bytes(s: b",\n  components := [", edit q:, edit w:)
+		cli_proof_items(p:, id: comps, start: 1, sep: b",\n    ", edit q:, edit w:)
+		cli_proof_bytes(s: b"]", edit q:, edit w:)
+	else: cli_proof_ref(x: first, edit q:, edit w:)
+	cli_proof_bytes(s: b",\n  routes := ", edit q:, edit w:)
+	cli_proof_list(p:, id: cli_proof_field(p:, id: id, i: 7), sep: b",\n    ", edit q:, edit w:)
+	cli_proof_bytes(s: b",\n  router := ", edit q:, edit w:)
+	if cli_proof_field(p:, id: id, i: 6)==0: cli_proof_bytes(s: b".none", edit q:, edit w:)
+	else: cli_proof_fmt(p:, id: id, f: b".some $6", edit q:, edit w:)
+	cli_proof_bytes(s: b",\n  strings := ", edit q:, edit w:)
+	cli_proof_tables(p:, id:, edit q:, edit w:)
+	cli_proof_bytes(s: b",\n  locale := ", edit q:, edit w:)
+	if cli_proof_field(p:, id: id, i: 3)==0: cli_proof_bytes(s: b".none", edit q:, edit w:)
+	else: cli_proof_bytes(s: b".some \"#locale\"", edit q:, edit w:)
+	if w.components:
+		cli_proof_bytes(s: b",\n  format := ", edit q:, edit w:)
+		if w.format_used: cli_proof_bytes(s: b".some \"#format\"", edit q:, edit w:)
+		else: cli_proof_bytes(s: b".none", edit q:, edit w:)
+	else:
+		cli_proof_bytes(s: b",\n  sources := [", edit q:, edit w:)
+		let sources=cli_proof_field(p:, id: id, i: 8)
+		let count=cli_proof_count(p:, id: sources)
+		var any=false
+		for j in 0..<count:
+			let source=cli_proof_field(p:, id: sources, i: j)
+			if cli_proof_field(p:, id: source, i: 3)!=0: continue
+			if any: cli_proof_bytes(s: b",\n    ", edit q:, edit w:)
+			any=true
+			cli_proof_ref(x: source, edit q:, edit w:)
+		cli_proof_bytes(s: b"]", edit q:, edit w:)
+	cli_proof_bytes(s: b"\n}\n", edit q:, edit w:)

@@ -1,0 +1,58 @@
+// The driver lends a traversal and receives either a successful prefix or
+// the first Lean diagnostic and its source coordinates. Op 39 is the
+// oracle's snapshot of the private packet before rendering.
+fn cli_proof_publish(op: u32, p, name: Slice[u8], edit sites: Arena[CliProofSite], edit dst: Slice[u8], edit info: Slice[u32]) -> i64:
+	requires info.len>=6
+	var fault: FixedArray[u32,1]=fixed_new()
+	var count: i64=-2
+	if op==39: return cli_proof_put(pos: 0, text: p, edit dst:)
+	if op==35 or op==36: count=cli_emit_checked(p:, name:, edit dst:, edit fault: fault.as_mut_slice())
+	else if op==37: count=cli_lean_components(p:, name:, edit dst:, edit fault: fault.as_mut_slice())
+	else if op==38: count=cli_proof_pairs(p:, edit dst:, edit fault: fault.as_mut_slice(), edit index: info.tail_mut(6))
+	if count>=-3:
+		info[0]=0
+		return count
+	if not cli_proof_locate(edit sites:, offset: fault[0], edit info:): return -2
+	let detail=cli_proof_field(p:, id: fault[0], i: 0)
+	var size: i64=-2
+	if count==-17:
+		if cli_proof_tag(p:, id: detail)!=0: return -2
+		size=cli_proof_diagnostic(code: count, detail: p.tail(detail+5).take(cli_proof_count(p:, id: detail)), edit dst:)
+	else: size=cli_proof_diagnostic(code: count, detail: b"", edit dst:)
+	if size>=0: info[0]=as_u32(0-count)
+	return size
+
+@export_abi
+pub fn cli_proof_render(op: u32, words: Slice[u64], text, name: Slice[u8], edit dst: Slice[u8], edit info: Slice[u32]) -> i64:
+	if info.len<6 or op<35 or op>39: return -2
+	var packet: Arena[u8]=arena_new(0)
+	var sites: Arena[CliProofSite]=arena_new(0)
+	let n=cli_proof_load(words:, text:, edit bytes: packet, edit sites:)
+	if n<0: return n
+	return cli_proof_publish(op:, p: packet.as_slice(), name:, edit sites:, edit dst:, edit info:)
+
+// The caller returns the operation just completed. K owns the entire
+// completion prefix, the session identity and the next instruction.
+@export_abi
+pub fn cli_proof_advance(mode, completed: u32, failed: bool, edit state: Slice[u64]) -> u32:
+	if mode>8 or state.len<101 or state[0]>11: return 0xffffffff
+	var steps=as_u32(state[0])
+	if completed==0:
+		if failed or steps!=0 or state[1]!=0: return 0xffffffff
+	else:
+		if state[1]!=((as_u64(mode)<<32)|as_u64(completed)) or steps>=11: return 0xffffffff
+		if completed!=cli_proof_operation(mode:, seq: steps): return 0xffffffff
+		let at=2+steps*9
+		state[at]=1
+		state[at+1]=1
+		state[at+2]=as_u64(steps)
+		if failed: state[at+3]=1
+		else: state[at+3]=0
+		for i in 4..<9:
+			state[at+i]=0
+		steps+=1
+	var req: FixedArray[u64,9]=fixed_new()
+	if cli_proof_request(mode:, session: 1, generation: 1, history: state.tail(2).take(steps*9), edit request: req.as_mut_slice())!=0: return 0xffffffff
+	state[0]=as_u64(steps)
+	state[1]=(as_u64(mode)<<32)|req[3]
+	return as_u32(req[3])

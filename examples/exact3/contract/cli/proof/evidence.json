@@ -1,34 +1,1401 @@
 {
-  "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "failed_steps": [
+    "stock_suite",
+    "stock_focused",
+    "adapt_suite",
+    "adapt_focused"
+  ],
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "commands": [
     {
+      "rung": 1,
+      "name": "rustc",
       "command": "rustc --version",
-      "code": 0,
-      "output": "rustc 1.100.1 (20ddd0171 2026-11-25)\n"
+      "code": 0
     },
     {
-      "command": "rustc --edition=2024 -O harvest.rs",
-      "code": 0,
-      "output": ""
-    },
-    {
-      "command": "./harvest",
-      "code": 0,
-      "output": "\t2222\n000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f\t225c7830305c7830315c7830325c7830335c7830345c7830355c7830365c7830375c7830385c745c6e5c7830625c7830635c725c7830655c7830665c7831305c7831315c7831325c7831335c7831345c7831355c7831365c7831375c7831385c7831395c7831615c7831625c7831635c7831645c7831655c78316620215c22232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7"
-    },
-    {
+      "rung": 1,
+      "name": "verify",
       "command": "$LASER verify proof.lsrk --lean",
       "code": 0,
-      "output": "verify proof.lsrk: CHECKED (no entry certify claims or postconditions) (14367.63 ms)\n  Tier-1 verified 1/2 fns, score=-0.350\n  Tier-1 fn cli_lean_escape: 0/0 checks deleted, 0 farkas certs, 0 residuals\n  Tier-1 fn cli_string: 5/22 checks deleted, 0 farkas certs, 17 residuals\n  LEAN CHECKED (1188.06 ms, 12/24 sites Lean-certified, fail-closed mask applied)\n    [LEAN_CERT_MISSING] cli_string (line 20:3 (540..561)) site #3 [arith_overflow]: cannot prove `size <= 18446744073709551611` from cutpoint facts: -s.len + i#4 <= 0, -s.len + i#4 <= -1, s.len >= 0, dst.len >= 0, size >= 0, i#4 >= 0\n      hint: Add a `requires:`, `invariant`, or branch guard establishing `size <= 18446744073709551611`.\n   "
+      "approved": 884,
+      "residual": 148
     },
     {
-      "command": "$LASER test replay.lsrk --json",
+      "rung": 1,
+      "name": "native",
+      "command": "$LASER build proof.lsrk --release --lean --emit-abi abi --static-lib libproof.a",
       "code": 0,
-      "output": "{\"ok\":true,\"passed\":27,\"failed\":0,\"pilot_fuel\":5000000,\"fuel_exhausted\":0,\"arms\":[\"native-o3\",\"native-asan-ubsan\",\"pilot\"],\"failures\":[],\"elapsed_ms\":162256.545}\n"
+      "approved": 1059,
+      "residual": 232
+    },
+    {
+      "rung": 2,
+      "name": "unmodified crate",
+      "command": "CARGO_PROFILE_RELEASE_LTO=false cargo build --offline --locked --release -p contract --lib --message-format=json",
+      "code": 0
+    },
+    {
+      "rung": 2,
+      "name": "link_generated",
+      "command": "rustc --edition=2024 -O -Cpanic=abort <cargo-artifact-paths> generated.rs -L . -lstatic=proof",
+      "code": 0
+    },
+    {
+      "rung": 2,
+      "name": "generated",
+      "command": "./generated",
+      "code": 0,
+      "per_entry": 1000000,
+      "invalid_utf8": 254563,
+      "seed": "c05e0006",
+      "entries": [
+        "cli_string",
+        "cli_ty",
+        "cli_proof_io",
+        "cli_proof_parent"
+      ]
+    },
+    {
+      "rung": 2,
+      "name": "events",
+      "command": "$LASER test events.lsrk --json --pilot-fuel 200000000",
+      "code": 0,
+      "passed": 2,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "fuel_exhausted": 0
+    },
+    {
+      "rung": 1,
+      "name": "queries",
+      "command": "$LASER build queries.lsrk --release --lean --emit-abi abi --static-lib libqueries.a",
+      "code": 0,
+      "approved": 929,
+      "residual": 694
+    },
+    {
+      "rung": 2,
+      "name": "link",
+      "command": "rustc --edition=2024 -O -Cpanic=abort <cargo-artifact-paths> harvest.rs",
+      "code": 0
+    },
+    {
+      "rung": 2,
+      "name": "literals",
+      "command": "./harvest",
+      "code": 0,
+      "vectors": 26
+    },
+    {
+      "rung": 2,
+      "name": "types",
+      "command": "./harvest types",
+      "code": 0,
+      "vectors": 31
+    },
+    {
+      "rung": 2,
+      "name": "paths",
+      "command": "./harvest paths",
+      "code": 0,
+      "vectors": 20
+    },
+    {
+      "rung": 2,
+      "name": "link_compare",
+      "command": "rustc --edition=2024 -O -Cpanic=abort <cargo-artifact-paths> compare.rs -L . -lstatic=queries -lstatic=proof",
+      "code": 0
+    },
+    {
+      "rung": 2,
+      "name": "sweep",
+      "command": "./compare <all semantics/corpus/**/*.contract>",
+      "code": 0,
+      "inputs": 304,
+      "result": "1172 comparisons, 0 mismatches, 4 upstream errors",
+      "excluded": [
+        "play-sound 1 Rust lower-sound-path a sound source is relative to its app directory; compile this source with `compile_path` K Ok(1801)",
+        "play-sound 2 Rust lower-sound-path a sound source is relative to its app directory; compile this source with `compile_path` K Ok(1916)",
+        "app 1 Rust forma-mode `setMode`: this app's design declares no axes, so `dark-style` is none K Ok(1725)",
+        "app 2 Rust forma-mode `setMode`: this app's design declares no axes, so `dark-style` is none K Ok(1867)",
+        "$RUST_TREE/semantics/corpus/properties/clock-until.test.contract not independently checkable",
+        "$RUST_TREE/semantics/corpus/properties/cone-clock.test.contract not independently checkable",
+        "$RUST_TREE/semantics/corpus/properties/cone-resource.test.contract not independently checkable",
+        "$RUST_TREE/semantics/corpus/properties/false.test.contract not independently checkable",
+        "$RUST_TREE/semantics/corpus/properties/holds.test.contract not independently checkable",
+        "$RUST_TREE/semantics/corpus/properties/never-then.test.contract not independently checkable",
+        "$RUST_TREE/semantics/corpus/properties/stays-false.test.contract not independently checkable",
+        "$RUST_TREE/semantics/corpus/properties/stays.test.contract not independently checkable",
+        "$RUST_TREE/semantics/corpus/resources/module-unanswered.contract not independently checkable",
+        "$RUST_TREE/semantics/corpus/resources/module.contract not independently checkable"
+      ]
+    },
+    {
+      "rung": 2,
+      "name": "input_generators",
+      "command": "rustc --edition=2024 derive.rs",
+      "code": 0
+    },
+    {
+      "rung": 2,
+      "name": "derive_inputs",
+      "command": "./derive $RUST_TREE/contract/corpus/derive-form/depth.contract",
+      "code": 0
+    },
+    {
+      "rung": 2,
+      "name": "checked",
+      "command": "./compare $RUST_TREE/contract/corpus/derive-form/aliases.contract $RUST_TREE/contract/corpus/derive-form/call-limit.contract $RUST_TREE/contract/corpus/derive-form/components.contract $RUST_TREE/contract/corpus/derive-form/root.contract $RUST_TREE/contract/corpus/derive-form/siblings.contract $RUST_TREE/contract/corpus/derive-form/stateless.contract $WORK/inputs/forward.contract $WORK/inputs/reverse.contract $WORK/inputs/indirect.contract $WORK/inputs/direct.contract $WORK/inputs/depth-true.contract $WORK/inputs/depth-false.contract $WORK/inputs/modal.contract $WORK/inputs/choice.contract $WORK/inputs/update.contract $WORK/inputs/enum-prop.contract $WORK/inputs/ordered.contract $WORK/inputs/prop-types.contract $WORK/inputs/match-vocab.contract $RUST_TREE/semantics/corpus/persist/settings.contract $RUST_TREE/semantics/corpus/timers/gated-frame.contract $RUST_TREE/semantics/corpus/timers/change.contract $RUST_TREE/semantics/corpus/timers/after.contract $RUST_TREE/semantics/corpus/counter.contract $RUST_TREE/semantics/corpus/components/device-facts.contract $RUST_TREE/semantics/corpus/components/nested.contract $RUST_TREE/semantics/corpus/components/own-state.contract $RUST_TREE/semantics/corpus/components/slot-in-rows.contract $RUST_TREE/semantics/corpus/components/provide-inject.contract $RUST_TREE/semantics/corpus/components/prop-sharing.contract $RUST_TREE/semantics/corpus/resources/each.contract $RUST_TREE/semantics/corpus/resources/gate.contract $RUST_TREE/semantics/corpus/routes/tabs.contract $RUST_TREE/semantics/corpus/mutations/send-in-branch.contract $RUST_TREE/semantics/corpus/mutations/queue-then.contract $RUST_TREE/semantics/corpus/timers/wait-frame.contract $RUST_TREE/semantics/corpus/options/match-view.contract $RUST_TREE/semantics/corpus/options/match-stmt.contract $RUST_TREE/semantics/corpus/options/match-expr.contract $RUST_TREE/semantics/corpus/records/length-field.contract $RUST_TREE/semantics/corpus/localized/texts.contract $RUST_TREE/semantics/corpus/localized-formats/formats.contract",
+      "code": 0,
+      "inputs": 42,
+      "passed": 168,
+      "shared_derives_inputs": 12,
+      "shared_derives_sources": [
+        "aliases.contract",
+        "call-limit.contract",
+        "components.contract",
+        "root.contract",
+        "siblings.contract",
+        "stateless.contract",
+        "forward.contract",
+        "reverse.contract",
+        "indirect.contract",
+        "direct.contract",
+        "depth-true.contract",
+        "depth-false.contract"
+      ]
+    },
+    {
+      "rung": 2,
+      "name": "negative",
+      "command": "./compare --negative",
+      "code": 0,
+      "passed": 8
+    },
+    {
+      "rung": 2,
+      "name": "replay",
+      "command": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "code": 0,
+      "passed": 274,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "fuel_exhausted": 0
+    },
+    {
+      "rung": 2,
+      "name": "wasm_build",
+      "command": "$LASER build proof.lsrk --release --lean --target=wasm32 --wasm-export laser_cli_proof_render --wasm-export laser_cli_proof_diagnostic --wasm-export laser_cli_emit_checked --wasm-export laser_cli_shared_expressions --wasm-export laser_cli_lean_components -o proof.wasm",
+      "code": 0,
+      "approved": 1059,
+      "residual": 232
+    },
+    {
+      "rung": 2,
+      "name": "wasm",
+      "command": "node $PROOF/oracle/wasm.js",
+      "code": 0,
+      "passed": 176
+    },
+    {
+      "rung": 2,
+      "name": "semantic_literal",
+      "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
+      "code": 1,
+      "passed": 88,
+      "failed": 2,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "fuel_exhausted": 0,
+      "refused": true,
+      "file": "literal.lsrk",
+      "was": "if c==10: return 110",
+      "became": "if c==10: return 114",
+      "case": "primitive and private cases"
+    },
+    {
+      "rung": 2,
+      "name": "semantic_types",
+      "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
+      "code": 1,
+      "passed": 84,
+      "failed": 6,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "fuel_exhausted": 0,
+      "refused": true,
+      "file": "types.lsrk",
+      "was": "b\".number\"",
+      "became": "b\".string\"",
+      "case": "primitive and private cases"
+    },
+    {
+      "rung": 2,
+      "name": "semantic_jobs",
+      "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
+      "code": 1,
+      "passed": 0,
+      "failed": 2,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "fuel_exhausted": 0,
+      "refused": true,
+      "file": "jobs.lsrk",
+      "was": "(.num 0x",
+      "became": "(.num 0X",
+      "case": "counter.0"
+    },
+    {
+      "rung": 2,
+      "name": "semantic_expressions",
+      "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
+      "code": 1,
+      "passed": 0,
+      "failed": 2,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "fuel_exhausted": 0,
+      "refused": true,
+      "file": "expressions.lsrk",
+      "was": "(.var $0)",
+      "became": "(.var $1)",
+      "case": "counter.0"
+    },
+    {
+      "rung": 2,
+      "name": "semantic_declarations",
+      "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
+      "code": 1,
+      "passed": 0,
+      "failed": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "fuel_exhausted": 0,
+      "refused": true,
+      "file": "declarations.lsrk",
+      "was": "b\".frame\"",
+      "became": "b\".after\"",
+      "case": "gated-frame.0"
+    },
+    {
+      "rung": 2,
+      "name": "semantic_components",
+      "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
+      "code": 1,
+      "passed": 0,
+      "failed": 2,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "fuel_exhausted": 0,
+      "refused": true,
+      "file": "components.lsrk",
+      "was": "w.region=0",
+      "became": "w.region=1",
+      "case": "slot-in-rows.2"
+    },
+    {
+      "rung": 2,
+      "name": "semantic_program",
+      "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
+      "code": 1,
+      "passed": 0,
+      "failed": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "fuel_exhausted": 0,
+      "refused": true,
+      "file": "program.lsrk",
+      "was": "presentation :=",
+      "became": "presentationBad :=",
+      "case": "modal.0"
+    },
+    {
+      "rung": 2,
+      "name": "semantic_enums",
+      "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
+      "code": 1,
+      "passed": 0,
+      "failed": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "fuel_exhausted": 0,
+      "refused": true,
+      "file": "enums.lsrk",
+      "was": "(.letE",
+      "became": "(.letX",
+      "case": "choice.0"
+    },
+    {
+      "rung": 2,
+      "name": "semantic_walk",
+      "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
+      "code": 1,
+      "passed": 89,
+      "failed": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "fuel_exhausted": 0,
+      "refused": true,
+      "file": "walk.lsrk",
+      "was": "if op==2: return -2",
+      "became": "if op==2: return -1",
+      "case": "primitive and private cases"
+    },
+    {
+      "rung": 2,
+      "name": "semantic_sharing_ranges",
+      "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
+      "code": 1,
+      "passed": 2,
+      "failed": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "fuel_exhausted": 0,
+      "refused": true,
+      "file": "sharing.lsrk",
+      "was": "index[first+1]=at",
+      "became": "index[first+1]=pos",
+      "case": "prop-sharing.3"
+    },
+    {
+      "rung": 2,
+      "name": "semantic_sharing",
+      "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
+      "code": 1,
+      "passed": 0,
+      "failed": 3,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "fuel_exhausted": 0,
+      "refused": true,
+      "file": "sharing.lsrk",
+      "was": "at: pos-4",
+      "became": "at: pos-3",
+      "case": "prop-sharing.3"
+    },
+    {
+      "rung": 2,
+      "name": "semantic_shapes",
+      "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
+      "code": 1,
+      "passed": 0,
+      "failed": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "fuel_exhausted": 0,
+      "refused": true,
+      "file": "shapes.lsrk",
+      "was": "base_compare(a:, b:)>=0",
+      "became": "base_compare(a:, b:)>=-1",
+      "case": "ordered.0"
+    },
+    {
+      "rung": 2,
+      "name": "semantic_entry",
+      "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
+      "code": 1,
+      "passed": 88,
+      "failed": 2,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "fuel_exhausted": 0,
+      "refused": true,
+      "file": "entry.lsrk",
+      "was": "mode==8:",
+      "became": "mode==9:",
+      "case": "primitive and private cases"
+    },
+    {
+      "rung": 2,
+      "name": "semantic_selectors",
+      "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
+      "code": 1,
+      "passed": 0,
+      "failed": 2,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "fuel_exhausted": 0,
+      "refused": true,
+      "file": "selectors.lsrk",
+      "was": "entry[0]!=3",
+      "became": "entry[0]==3",
+      "case": "primitive and private cases"
+    },
+    {
+      "rung": 2,
+      "name": "semantic_render",
+      "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
+      "code": 1,
+      "passed": 2,
+      "failed": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "fuel_exhausted": 0,
+      "refused": true,
+      "file": "render.lsrk",
+      "was": "if op==39: return cli_proof_put",
+      "became": "if op==38: return cli_proof_put",
+      "case": "prop-sharing.3"
+    },
+    {
+      "rung": 2,
+      "name": "semantic_store",
+      "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
+      "code": 1,
+      "passed": 89,
+      "failed": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "fuel_exhausted": 0,
+      "refused": true,
+      "file": "store.lsrk",
+      "was": "info[2]=item.span.col",
+      "became": "info[2]=item.span.line",
+      "case": "primitive and private cases"
+    },
+    {
+      "rung": 2,
+      "name": "semantic_io",
+      "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
+      "code": 1,
+      "passed": 70,
+      "failed": 20,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "fuel_exhausted": 0,
+      "refused": true,
+      "file": "io.lsrk",
+      "was": "b\": \"",
+      "became": "b\"- \"",
+      "case": "primitive and private cases"
+    },
+    {
+      "rung": 2,
+      "name": "audit_store.lsrk",
+      "command": "kmutate store.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/store.lsrk.tsv\"",
+      "code": 0,
+      "seeded": 3,
+      "refused": 3,
+      "cases": [
+        {
+          "line": "28",
+          "was": "==",
+          "became": "!=",
+          "result": "refused"
+        },
+        {
+          "line": "56",
+          "was": "==",
+          "became": "!=",
+          "result": "refused"
+        },
+        {
+          "line": "98",
+          "was": "item.offset<offset",
+          "became": "true",
+          "result": "refused"
+        }
+      ]
+    },
+    {
+      "rung": 2,
+      "name": "audit_selectors.lsrk",
+      "command": "kmutate selectors.lsrk --root . --run 'python3 -B oracle/mutant.py event' --jobs 2 --max 3 --seed 63 --out \"$WORK/selectors.lsrk.tsv\"",
+      "code": 0,
+      "seeded": 3,
+      "refused": 3,
+      "cases": [
+        {
+          "line": "12",
+          "was": "or",
+          "became": "and",
+          "result": "refused"
+        },
+        {
+          "line": "24",
+          "was": "tagged",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "24",
+          "was": "tagged",
+          "became": "true",
+          "result": "refused"
+        }
+      ]
+    },
+    {
+      "rung": 2,
+      "name": "audit_literal.lsrk",
+      "command": "kmutate literal.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/literal.lsrk.tsv\"",
+      "code": 0,
+      "seeded": 3,
+      "refused": 3,
+      "cases": [
+        {
+          "line": "23",
+          "was": ">",
+          "became": ">=",
+          "result": "refused"
+        },
+        {
+          "line": "29",
+          "was": "code==0",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "36",
+          "was": "code==120",
+          "became": "true",
+          "result": "refused"
+        }
+      ]
+    },
+    {
+      "rung": 2,
+      "name": "audit_types.lsrk",
+      "command": "kmutate types.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/types.lsrk.tsv\"",
+      "code": 0,
+      "seeded": 3,
+      "refused": 3,
+      "cases": [
+        {
+          "line": "15",
+          "was": "n<0",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "24",
+          "was": "types.len%4!=0 or names.len%2!=0",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "44",
+          "was": "tag==5",
+          "became": "true",
+          "result": "refused"
+        }
+      ]
+    },
+    {
+      "rung": 2,
+      "name": "audit_jobs.lsrk",
+      "command": "kmutate jobs.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/jobs.lsrk.tsv\"",
+      "code": 0,
+      "seeded": 3,
+      "refused": 3,
+      "cases": [
+        {
+          "line": "72",
+          "was": "<",
+          "became": "<=",
+          "result": "refused"
+        },
+        {
+          "line": "81",
+          "was": "digit>=97",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "87",
+          "was": "==",
+          "became": "!=",
+          "result": "refused"
+        }
+      ]
+    },
+    {
+      "rung": 2,
+      "name": "audit_expressions.lsrk",
+      "command": "kmutate expressions.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/expressions.lsrk.tsv\"",
+      "code": 0,
+      "seeded": 3,
+      "refused": 3,
+      "cases": [
+        {
+          "line": "103",
+          "was": "t==7",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "118",
+          "was": "t==17",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "146",
+          "was": "==",
+          "became": "!=",
+          "result": "refused"
+        }
+      ]
+    },
+    {
+      "rung": 2,
+      "name": "audit_declarations.lsrk",
+      "command": "kmutate declarations.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/declarations.lsrk.tsv\"",
+      "code": 0,
+      "seeded": 3,
+      "refused": 3,
+      "cases": [
+        {
+          "line": "51",
+          "was": "==",
+          "became": "!=",
+          "result": "refused"
+        },
+        {
+          "line": "123",
+          "was": "==",
+          "became": "!=",
+          "result": "refused"
+        },
+        {
+          "line": "127",
+          "was": "==",
+          "became": "!=",
+          "result": "refused"
+        }
+      ]
+    },
+    {
+      "rung": 2,
+      "name": "audit_components.lsrk",
+      "command": "kmutate components.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/components.lsrk.tsv\"",
+      "code": 0,
+      "seeded": 3,
+      "refused": 3,
+      "cases": [
+        {
+          "line": "38",
+          "was": "==",
+          "became": "!=",
+          "result": "refused"
+        },
+        {
+          "line": "46",
+          "was": "pass==0",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "69",
+          "was": "t==51 or t==52",
+          "became": "false",
+          "result": "refused"
+        }
+      ]
+    },
+    {
+      "rung": 2,
+      "name": "audit_program.lsrk",
+      "command": "kmutate program.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/program.lsrk.tsv\"",
+      "code": 0,
+      "seeded": 3,
+      "refused": 3,
+      "cases": [
+        {
+          "line": "19",
+          "was": "identity",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "23",
+          "was": "cli_proof_eq(p:, id: pres, s: b\"modal-on-compact\") or cli_proof_eq(p:, id: pres, s: b\"modalOnCompact\")",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "64",
+          "was": "cli_proof_find(p:, rows: fns, name:)!=0",
+          "became": "false",
+          "result": "refused"
+        }
+      ]
+    },
+    {
+      "rung": 2,
+      "name": "audit_enums.lsrk",
+      "command": "kmutate enums.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/enums.lsrk.tsv\"",
+      "code": 0,
+      "seeded": 3,
+      "refused": 3,
+      "cases": [
+        {
+          "line": "81",
+          "was": "<",
+          "became": "<=",
+          "result": "refused"
+        },
+        {
+          "line": "116",
+          "was": "k==0",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "129",
+          "was": "==",
+          "became": "!=",
+          "result": "refused"
+        }
+      ]
+    },
+    {
+      "rung": 2,
+      "name": "audit_walk.lsrk",
+      "command": "kmutate walk.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/walk.lsrk.tsv\"",
+      "code": 0,
+      "seeded": 3,
+      "refused": 3,
+      "cases": [
+        {
+          "line": "31",
+          "was": "op==2",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "34",
+          "was": "op==3",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "42",
+          "was": "t>=50 and t<=56",
+          "became": "true",
+          "result": "refused"
+        }
+      ]
+    },
+    {
+      "rung": 2,
+      "name": "audit_sharing.lsrk",
+      "command": "kmutate sharing.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/sharing.lsrk.tsv\"",
+      "code": 0,
+      "seeded": 3,
+      "refused": 3,
+      "cases": [
+        {
+          "line": "18",
+          "was": "!=",
+          "became": "==",
+          "result": "refused"
+        },
+        {
+          "line": "29",
+          "was": "cli_proof_tag(p:, id: name)!=0",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "32",
+          "was": "base_validate(s)!=as_u64(size)",
+          "became": "true",
+          "result": "refused"
+        }
+      ]
+    },
+    {
+      "rung": 2,
+      "name": "audit_shapes.lsrk",
+      "command": "kmutate shapes.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/shapes.lsrk.tsv\"",
+      "code": 0,
+      "seeded": 3,
+      "refused": 3,
+      "cases": [
+        {
+          "line": "26",
+          "was": "at<body.len",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "43",
+          "was": "not",
+          "became": "(removed)",
+          "result": "refused"
+        },
+        {
+          "line": "133",
+          "was": "seen.at(i)==0",
+          "became": "true",
+          "result": "refused"
+        }
+      ]
+    },
+    {
+      "rung": 2,
+      "name": "audit_entry.lsrk",
+      "command": "kmutate entry.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/entry.lsrk.tsv\"",
+      "code": 0,
+      "seeded": 3,
+      "refused": 3,
+      "cases": [
+        {
+          "line": "46",
+          "was": "mode==4",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "50",
+          "was": "==",
+          "became": "!=",
+          "result": "refused"
+        },
+        {
+          "line": "85",
+          "was": "==",
+          "became": "!=",
+          "result": "refused"
+        }
+      ]
+    },
+    {
+      "rung": 2,
+      "name": "audit_io.lsrk",
+      "command": "kmutate io.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/io.lsrk.tsv\"",
+      "code": 0,
+      "seeded": 3,
+      "refused": 3,
+      "cases": [
+        {
+          "line": "19",
+          "was": "next==0",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "19",
+          "was": "next==0",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "24",
+          "was": "pos<0",
+          "became": "true",
+          "result": "refused"
+        }
+      ]
+    },
+    {
+      "rung": 2,
+      "name": "audit_render.lsrk",
+      "command": "kmutate render.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/render.lsrk.tsv\"",
+      "code": 0,
+      "seeded": 3,
+      "refused": 3,
+      "cases": [
+        {
+          "line": "8",
+          "was": "op==39",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "11",
+          "was": "op==38",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "31",
+          "was": "n<0",
+          "became": "false",
+          "result": "refused"
+        }
+      ]
+    },
+    {
+      "rung": 3,
+      "name": "stock_suite",
+      "passed": 1892,
+      "failed": 86,
+      "ignored": 11,
+      "aborted": 1,
+      "code": 101,
+      "command": "cargo test --offline --locked --no-fail-fast -p contract -p contract-difftest -- --test-threads=2"
+    },
+    {
+      "rung": 3,
+      "name": "stock_focused",
+      "passed": 11,
+      "failed": 2,
+      "ignored": 0,
+      "aborted": 0,
+      "code": 101,
+      "command": "cargo test --offline --locked --no-fail-fast -p contract --test it -- shared_derives:: lean_ every_entry_point_sees_the_clock --test-threads=1"
+    },
+    {
+      "rung": 3,
+      "name": "stock_public",
+      "code": 0,
+      "count": 2596,
+      "ok": 2494,
+      "command": "cargo run --offline --locked --quiet -p contract --example proof_public -- <corpus paths>"
+    },
+    {
+      "rung": 3,
+      "name": "stock_hits",
+      "code": 0,
+      "command": "cargo run --offline --locked --quiet -p contract --example proof_hits",
+      "count": 10
+    },
+    {
+      "rung": 3,
+      "name": "adapt_suite",
+      "passed": 1892,
+      "failed": 86,
+      "ignored": 11,
+      "aborted": 1,
+      "code": 101,
+      "command": "cargo test --offline --locked --no-fail-fast -p contract -p contract-difftest -- --test-threads=2"
+    },
+    {
+      "rung": 3,
+      "name": "adapt_focused",
+      "passed": 11,
+      "failed": 2,
+      "ignored": 0,
+      "aborted": 0,
+      "code": 101,
+      "command": "cargo test --offline --locked --no-fail-fast -p contract --test it -- shared_derives:: lean_ every_entry_point_sees_the_clock --test-threads=1"
+    },
+    {
+      "rung": 3,
+      "name": "adapt_public",
+      "code": 0,
+      "count": 2596,
+      "ok": 2494,
+      "command": "cargo run --offline --locked --quiet -p contract --example proof_public -- <corpus paths>"
+    },
+    {
+      "rung": 3,
+      "name": "adapt_hits",
+      "code": 0,
+      "command": "cargo run --offline --locked --quiet -p contract --example proof_hits",
+      "count": 10
     }
   ],
-  "tests": 27
+  "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "snapshot": "006",
+  "base_files": [
+    "cursor.lsrk",
+    "fields.lsrk",
+    "number.lsrk",
+    "radix.lsrk",
+    "text.lsrk"
+  ],
+  "tests": 276,
+  "documents": {
+    "vectors": 176,
+    "largest_packet": 414474,
+    "largest_traversal": 1030941
+  },
+  "integration": {
+    "stock": {
+      "dependent": {
+        "ok": 98,
+        "FAILED": 4,
+        "ignored": 10
+      },
+      "passed": 1892,
+      "failed": 86,
+      "failures": [
+        "a_ported_entry_that_keeps_no_omissions_is_refused",
+        "alert_parts::a_shape_the_source_does_not_prove_stays_as_written",
+        "alert_parts::rows_in_a_part_keep_their_keys_bindings_and_actions",
+        "baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same",
+        "borders::a_bound_zero_is_a_length_and_a_bound_list_is_refused_by_every_row",
+        "borders::a_longhand_list_is_not_split_and_keywords_ignore_case",
+        "borders::an_empty_font_family_keeps_its_written_bit",
+        "borders::two_value_shorthands_split_into_their_rows",
+        "branch::a_key_action_may_take_the_keyboard_event_with_its_modifiers",
+        "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
+        "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere",
+        "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
+        "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
+        "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
+        "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
+        "compile_cost",
+        "compose::a_view_when_and_a_state_as_name_the_contract_form",
+        "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
+        "current::a_refresh_and_a_with_value_leave_it_current",
+        "current::new_arguments_are_not_current_until_their_answer_lands",
+        "current::the_placeholder_is_not_current_and_the_answer_is",
+        "diagnostics::authored::authored_refusals_name_the_fix",
+        "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct",
+        "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order",
+        "diagnostics::type_choices_follow_the_resolver_without_duplicate_or_unavailable_names",
+        "diagnostics::unknown_types_list_named_choices_at_the_original_import",
+        "document::heads_take_no_space_and_the_agent_reports_the_active_one",
+        "document::routes_declare_their_render_and_activation_policies",
+        "document::scroll_document_marks_the_page_scroller_and_nothing_else",
+        "document::the_innermost_active_head_wins_field_by_field",
+        "every_app_compiles_to_the_same_plan_through_the_ported_entry",
+        "forma_icons::a_grouped_row_carries_an_svg_only_icon",
+        "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
+        "headings::font_inherit_clears_every_font_longhand",
+        "insets::dismiss_reaches_the_host_as_a_blur_command",
+        "keyframes::a_keyframe_takes_light_dark_through_a_palette_function",
+        "keyframes::each_names_the_position_and_a_moved_row_reads_its_new_one",
+        "link_runs::a_terminal_entrys_block_link_keeps_inheriting",
+        "lint::a_platform_colour_is_a_plan_literal_never_data",
+        "lint::a_refused_member_does_not_hide_the_other_passes_refusals",
+        "lint::the_element_lint_finds_nothing_in_any_app",
+        "lists::callback_runs_are_bounded_per_evaluation_and_the_trap_is_named",
+        "lists::concat_slice_and_includes_take_list_steps_and_build_bounded_lists",
+        "lists::index_of_and_split_take_list_steps",
+        "live_time::a_formatted_live_time_is_as_wide_without_its_fallback",
+        "live_time::a_runtime_inverted_interval_has_no_range_and_can_recover",
+        "live_time::duration_reservations_keep_the_initial_fields_and_grow_at_hour_digits",
+        "live_time::live_time_advances_without_evaluating_the_app",
+        "live_time::relative_zero_is_now_at_the_instant_and_thirty_seconds_afterward",
+        "llp1223_001::llp1223_first_class_typed_ast",
+        "llp1223_001::llp1223_zero_silent_drop_styles_and_media",
+        "llp1223_003::llp1223_real_app_vnext_dogfooding",
+        "llp1248_wave1_bit_identical_plans_across_flagship_apps",
+        "miswiring::a_template_location_names_its_path",
+        "motion_feel::a_preference_is_a_bool_and_the_boot_fact_is_the_first_answer",
+        "motion_feel::reduced_motion_is_read_by_the_app_and_reanswered_in_one_commit",
+        "named_windows::a_rooted_router_survives_a_reload",
+        "named_windows::a_window_opened_at_a_route_is_rooted_there",
+        "named_windows::the_pages_name_is_the_windows_from_the_first_settle",
+        "observe_tests::a_module_read_is_a_host_fact_and_its_source_a_module",
+        "observe_tests::a_polled_module_answer_that_moves_is_outside",
+        "observe_tests::an_unanswered_module_read_is_no_fact",
+        "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows",
+        "packages::exact_content_draws_round_buttons_and_answer_tiles",
+        "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit",
+        "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing",
+        "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none",
+        "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse",
+        "plain_plans_keep_their_wire_image",
+        "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored",
+        "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept",
+        "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit",
+        "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands",
+        "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered",
+        "refreshes::an_argument_change_keeps_the_identical_request_in_flight",
+        "rem::a_root_font_size_rescales_rem_and_em_in_one_commit",
+        "rem::the_apps_percentage_follows_the_hosts_size",
+        "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
+        "scroll_grows::a_wrapper_that_grows_with_its_scroller_is_named_and_one_that_scrolls_is_not",
+        "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them",
+        "shared_derives::equivalent_sibling_derives_render_without_spending_call_depth",
+        "shared_derives::executable_call_limit_names_the_load_instruction",
+        "sheet_page::a_modal_route_is_on_the_pages_background",
+        "spelling::review_cases_values_in_keyframes_composites_and_author_names",
+        "style_chrome_a11y_api_query",
+        "suggest::precision_tests::caltrain_suggestions_survive_without_existing_property_suppression"
+      ],
+      "ignored": 11,
+      "aborted": 1,
+      "errors": [
+        "`-p contract --test compile_cost`",
+        "`-p contract --test it`",
+        "`-p contract --test llp1248_wave1`",
+        "`-p contract --test pages`",
+        "`-p contract --test ported`",
+        "`-p contract --test vnext`",
+        "`-p contract-difftest --lib`"
+      ],
+      "code": 101,
+      "command": "cargo test --offline --locked --no-fail-fast -p contract -p contract-difftest -- --test-threads=2",
+      "focused": {
+        "dependent": null,
+        "passed": 11,
+        "failed": 2,
+        "failures": [
+          "shared_derives::equivalent_sibling_derives_render_without_spending_call_depth",
+          "shared_derives::executable_call_limit_names_the_load_instruction"
+        ],
+        "ignored": 0,
+        "aborted": 0,
+        "errors": [
+          "`-p contract --test it`"
+        ],
+        "code": 101,
+        "command": "cargo test --offline --locked --no-fail-fast -p contract --test it -- shared_derives:: lean_ every_entry_point_sees_the_clock --test-threads=1"
+      },
+      "shared_derives": {
+        "expected": 8,
+        "passed": 6,
+        "cases": {
+          "component_form_stays_within_ten_percent_of_its_root_twin_and_edits_identically": "ok",
+          "derives_in_stateless_arms_keep_their_owner_through_deeper_frames": "ok",
+          "distinct_derive_dependencies_preserve_valid_call_depth": "ok",
+          "equivalent_aliases_keep_their_style_on_the_runner": "ok",
+          "equivalent_sibling_derives_render_without_spending_call_depth": "FAILED",
+          "executable_call_limit_names_the_load_instruction": "FAILED",
+          "sharing_dependencies_does_not_depend_on_declaration_order": "ok",
+          "transitive_derives_share_without_a_direct_view_read": "ok"
+        },
+        "missing": [],
+        "extra": []
+      },
+      "public": {
+        "code": 0,
+        "count": 2596,
+        "ok": 2494,
+        "command": "cargo run --offline --locked --quiet -p contract --example proof_public -- <corpus paths>",
+        "sha256": "4853aa8809214e2b416a4493a691ab2d83e02725bf66a0f3c6785d2cacd3c1ea"
+      },
+      "hits": {
+        "code": 0,
+        "command": "cargo run --offline --locked --quiet -p contract --example proof_hits",
+        "count": 10,
+        "bypasses_rejected": []
+      }
+    },
+    "adapt": {
+      "dependent": {
+        "ok": 98,
+        "FAILED": 4,
+        "ignored": 10
+      },
+      "passed": 1892,
+      "failed": 86,
+      "failures": [
+        "a_ported_entry_that_keeps_no_omissions_is_refused",
+        "alert_parts::a_shape_the_source_does_not_prove_stays_as_written",
+        "alert_parts::rows_in_a_part_keep_their_keys_bindings_and_actions",
+        "baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same",
+        "borders::a_bound_zero_is_a_length_and_a_bound_list_is_refused_by_every_row",
+        "borders::a_longhand_list_is_not_split_and_keywords_ignore_case",
+        "borders::an_empty_font_family_keeps_its_written_bit",
+        "borders::two_value_shorthands_split_into_their_rows",
+        "branch::a_key_action_may_take_the_keyboard_event_with_its_modifiers",
+        "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
+        "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere",
+        "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
+        "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
+        "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
+        "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
+        "compile_cost",
+        "compose::a_view_when_and_a_state_as_name_the_contract_form",
+        "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
+        "current::a_refresh_and_a_with_value_leave_it_current",
+        "current::new_arguments_are_not_current_until_their_answer_lands",
+        "current::the_placeholder_is_not_current_and_the_answer_is",
+        "diagnostics::authored::authored_refusals_name_the_fix",
+        "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct",
+        "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order",
+        "diagnostics::type_choices_follow_the_resolver_without_duplicate_or_unavailable_names",
+        "diagnostics::unknown_types_list_named_choices_at_the_original_import",
+        "document::heads_take_no_space_and_the_agent_reports_the_active_one",
+        "document::routes_declare_their_render_and_activation_policies",
+        "document::scroll_document_marks_the_page_scroller_and_nothing_else",
+        "document::the_innermost_active_head_wins_field_by_field",
+        "every_app_compiles_to_the_same_plan_through_the_ported_entry",
+        "forma_icons::a_grouped_row_carries_an_svg_only_icon",
+        "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
+        "headings::font_inherit_clears_every_font_longhand",
+        "insets::dismiss_reaches_the_host_as_a_blur_command",
+        "keyframes::a_keyframe_takes_light_dark_through_a_palette_function",
+        "keyframes::each_names_the_position_and_a_moved_row_reads_its_new_one",
+        "link_runs::a_terminal_entrys_block_link_keeps_inheriting",
+        "lint::a_platform_colour_is_a_plan_literal_never_data",
+        "lint::a_refused_member_does_not_hide_the_other_passes_refusals",
+        "lint::the_element_lint_finds_nothing_in_any_app",
+        "lists::callback_runs_are_bounded_per_evaluation_and_the_trap_is_named",
+        "lists::concat_slice_and_includes_take_list_steps_and_build_bounded_lists",
+        "lists::index_of_and_split_take_list_steps",
+        "live_time::a_formatted_live_time_is_as_wide_without_its_fallback",
+        "live_time::a_runtime_inverted_interval_has_no_range_and_can_recover",
+        "live_time::duration_reservations_keep_the_initial_fields_and_grow_at_hour_digits",
+        "live_time::live_time_advances_without_evaluating_the_app",
+        "live_time::relative_zero_is_now_at_the_instant_and_thirty_seconds_afterward",
+        "llp1223_001::llp1223_first_class_typed_ast",
+        "llp1223_001::llp1223_zero_silent_drop_styles_and_media",
+        "llp1223_003::llp1223_real_app_vnext_dogfooding",
+        "llp1248_wave1_bit_identical_plans_across_flagship_apps",
+        "miswiring::a_template_location_names_its_path",
+        "motion_feel::a_preference_is_a_bool_and_the_boot_fact_is_the_first_answer",
+        "motion_feel::reduced_motion_is_read_by_the_app_and_reanswered_in_one_commit",
+        "named_windows::a_rooted_router_survives_a_reload",
+        "named_windows::a_window_opened_at_a_route_is_rooted_there",
+        "named_windows::the_pages_name_is_the_windows_from_the_first_settle",
+        "observe_tests::a_module_read_is_a_host_fact_and_its_source_a_module",
+        "observe_tests::a_polled_module_answer_that_moves_is_outside",
+        "observe_tests::an_unanswered_module_read_is_no_fact",
+        "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows",
+        "packages::exact_content_draws_round_buttons_and_answer_tiles",
+        "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit",
+        "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing",
+        "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none",
+        "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse",
+        "plain_plans_keep_their_wire_image",
+        "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored",
+        "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept",
+        "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit",
+        "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands",
+        "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered",
+        "refreshes::an_argument_change_keeps_the_identical_request_in_flight",
+        "rem::a_root_font_size_rescales_rem_and_em_in_one_commit",
+        "rem::the_apps_percentage_follows_the_hosts_size",
+        "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
+        "scroll_grows::a_wrapper_that_grows_with_its_scroller_is_named_and_one_that_scrolls_is_not",
+        "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them",
+        "shared_derives::equivalent_sibling_derives_render_without_spending_call_depth",
+        "shared_derives::executable_call_limit_names_the_load_instruction",
+        "sheet_page::a_modal_route_is_on_the_pages_background",
+        "spelling::review_cases_values_in_keyframes_composites_and_author_names",
+        "style_chrome_a11y_api_query",
+        "suggest::precision_tests::caltrain_suggestions_survive_without_existing_property_suppression"
+      ],
+      "ignored": 11,
+      "aborted": 1,
+      "errors": [
+        "`-p contract --test compile_cost`",
+        "`-p contract --test it`",
+        "`-p contract --test llp1248_wave1`",
+        "`-p contract --test pages`",
+        "`-p contract --test ported`",
+        "`-p contract --test vnext`",
+        "`-p contract-difftest --lib`"
+      ],
+      "code": 101,
+      "command": "cargo test --offline --locked --no-fail-fast -p contract -p contract-difftest -- --test-threads=2",
+      "focused": {
+        "dependent": null,
+        "passed": 11,
+        "failed": 2,
+        "failures": [
+          "shared_derives::equivalent_sibling_derives_render_without_spending_call_depth",
+          "shared_derives::executable_call_limit_names_the_load_instruction"
+        ],
+        "ignored": 0,
+        "aborted": 0,
+        "errors": [
+          "`-p contract --test it`"
+        ],
+        "code": 101,
+        "command": "cargo test --offline --locked --no-fail-fast -p contract --test it -- shared_derives:: lean_ every_entry_point_sees_the_clock --test-threads=1"
+      },
+      "shared_derives": {
+        "expected": 8,
+        "passed": 6,
+        "cases": {
+          "component_form_stays_within_ten_percent_of_its_root_twin_and_edits_identically": "ok",
+          "derives_in_stateless_arms_keep_their_owner_through_deeper_frames": "ok",
+          "distinct_derive_dependencies_preserve_valid_call_depth": "ok",
+          "equivalent_aliases_keep_their_style_on_the_runner": "ok",
+          "equivalent_sibling_derives_render_without_spending_call_depth": "FAILED",
+          "executable_call_limit_names_the_load_instruction": "FAILED",
+          "sharing_dependencies_does_not_depend_on_declaration_order": "ok",
+          "transitive_derives_share_without_a_direct_view_read": "ok"
+        },
+        "missing": [],
+        "extra": []
+      },
+      "public": {
+        "code": 0,
+        "count": 2596,
+        "ok": 2494,
+        "command": "cargo run --offline --locked --quiet -p contract --example proof_public -- <corpus paths>",
+        "sha256": "4853aa8809214e2b416a4493a691ab2d83e02725bf66a0f3c6785d2cacd3c1ea"
+      },
+      "hits": {
+        "code": 0,
+        "command": "cargo run --offline --locked --quiet -p contract --example proof_hits",
+        "count": 10,
+        "bypasses_rejected": [
+          "string",
+          "ty",
+          "emit_checked",
+          "lean",
+          "lean_plain",
+          "lean_components",
+          "lean_path",
+          "lean_path_plain",
+          "lean_components_path",
+          "shared_expressions"
+        ]
+      }
+    },
+    "only_stock": [],
+    "only_adapt": [],
+    "expected_public": 2596,
+    "public_differences": []
+  },
+  "rungs": {
+    "1": true,
+    "2": true,
+    "3": false
+  },
+  "finished": true
 }

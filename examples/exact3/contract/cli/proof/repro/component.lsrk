@@ -1,0 +1,5 @@
+// The source entry needs admission from the production Contract driver.
+// A named K target cannot call the live host compiler.
+@export_abi
+pub fn cli_proof_admit(src: Slice[u8], compile: fn(Slice[u8]) -> bool) -> bool:
+	return compile(src)

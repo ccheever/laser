@@ -1,0 +1,185 @@
+pub fn test_cli_bad_utf8() -> bool:
+	var buf: FixedArray[u8,8]=fixed_new()
+	return cli_string(s: b"\xff", edit dst: buf.as_mut_slice())==-2 and buf[0]==0
+
+pub fn test_cli_proof_invalid() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	var rows: FixedArray[u32,4]=fixed_new()
+	var names: FixedArray[u32,2]=fixed_new()
+	rows[0]=8
+	if cli_ty(root: 0, types: rows.as_slice(), names: names.as_slice(), text: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	rows[0]=1
+	rows[3]=2
+	if cli_ty(root: 0, types: rows.as_slice(), names: names.as_slice(), text: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	rows[0]=13
+	if cli_ty(root: 0, types: rows.as_slice(), names: names.as_slice(), text: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	rows[0]=10
+	names[1]=1
+	if cli_ty(root: 0, types: rows.as_slice(), names: names.as_slice(), text: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_ty(root: 0, types: rows.as_slice(), names: names.as_slice(), text: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_ty(root: 0, types: rows.as_slice().take(3), names: names.as_slice(), text: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_ty(root: 0, types: rows.as_slice(), names: names.as_slice().take(1), text: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	return cli_ty(root: 1, types: rows.as_slice(), names: names.as_slice(), text: b"", edit dst: dst.as_mut_slice())==-2
+
+fn cli_proof_trace(mode: u32, expected: Slice[u8]) -> bool:
+	var h: FixedArray[u64,108]=fixed_new()
+	var req: FixedArray[u64,9]=fixed_new()
+	let n=expected.len+1
+	for i in 0..<n:
+		let a=i*9
+		if cli_proof_request(mode:, session: 8, generation: 3, history: h.as_slice().take(a), edit request: req.as_mut_slice())!=0: return false
+		if req[0]!=8 or req[1]!=3 or req[2]!=as_u64(i): return false
+		if i==expected.len: return req[3]==0
+		if req[3]!=as_u64(expected[i]): return false
+		h[a]=8
+		h[a+1]=3
+		h[a+2]=as_u64(i)
+		h[a+3]=1
+		if cli_proof_request(mode:, session: 8, generation: 3, history: h.as_slice().take(a+9), edit request: req.as_mut_slice())!=0 or req[3]!=0: return false
+		h[a+3]=0
+	return false
+
+pub fn test_cli_proof_protocol() -> bool:
+	if not cli_proof_trace(mode: 0, expected: b"\x16\x18\x19\x1a\x1f\x20\x21\x22\x23"): return false
+	if not cli_proof_trace(mode: 1, expected: b"\x16\x18\x19\x1a\x1f\x24"): return false
+	if not cli_proof_trace(mode: 2, expected: b"\x16\x18\x1a\x1f\x25"): return false
+	if not cli_proof_trace(mode: 3, expected: b"\x18\x19\x1a\x1b\x1f\x26"): return false
+	if not cli_proof_trace(mode: 4, expected: b"\x15\x17\x1c\x1d\x1c\x1e\x1f\x20\x21\x22\x23"): return false
+	if not cli_proof_trace(mode: 5, expected: b"\x15\x17\x1c\x1d\x1c\x1e\x1f\x24"): return false
+	if not cli_proof_trace(mode: 6, expected: b"\x15\x17\x1c\x1d\x1c\x1e\x1f\x25"): return false
+	if not cli_proof_trace(mode: 7, expected: b"\x1c\x1d\x19\x1a\x1b\x1c\x1e\x1f\x26"): return false
+	return cli_proof_trace(mode: 8, expected: b"\x20\x21\x22\x23")
+
+pub fn test_cli_proof_history() -> bool:
+	var h: FixedArray[u64,18]=fixed_new()
+	var req: FixedArray[u64,9]=fixed_new()
+	for i in 0..<3:
+		h[i]=1
+		if cli_proof_request(mode: 1, session: 0, generation: 0, history: h.as_slice().take(9), edit request: req.as_mut_slice())!=3: return false
+		h[i]=0
+	h[3]=1
+	if cli_proof_request(mode: 1, session: 0, generation: 0, history: h.as_slice(), edit request: req.as_mut_slice())!=3: return false
+	if cli_proof_request(mode: 1, session: 0, generation: 0, history: h.as_slice().take(8), edit request: req.as_mut_slice())!=3: return false
+	if cli_proof_request(mode: 1, session: 0, generation: 0, history: h.as_slice().take(0), edit request: req.as_mut_slice().take_mut(8))!=3: return false
+	return cli_proof_request(mode: 9, session: 0, generation: 0, history: h.as_slice().take(0), edit request: req.as_mut_slice())==3
+
+pub fn test_cli_proof_bad_packet() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	var fault: FixedArray[u32,1]=fixed_new()
+	if cli_shared_expressions(p: b"abc", edit dst: dst.as_mut_slice(), edit fault: fault.as_mut_slice())!=-2: return false
+	if cli_emit_checked(p: b"\xff\xff\xff\xff", name: b"app", edit dst: dst.as_mut_slice(), edit fault: fault.as_mut_slice())!=-2: return false
+	if cli_lean_components(p: b"\x04\x00\x00\x00\x64\xff\xff\xff\xff", name: b"app", edit dst: dst.as_mut_slice(), edit fault: fault.as_mut_slice())!=-2: return false
+	if cli_shared_expressions(p: b"abcd", edit dst: dst.as_mut_slice(), edit fault: fault.as_mut_slice().take_mut(0))!=-2: return false
+	if cli_proof_diagnostic(code: -17, detail: b"Use", edit dst: dst.as_mut_slice())!=22: return false
+	return dst.as_slice().eq_at(0,b"`Use` was not expanded")
+
+pub fn test_cli_proof_trailing_words() -> bool:
+	var rows: FixedArray[u32,5]=fixed_new()
+	var names: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u8,16]=fixed_new()
+	rows[0]=3
+	if cli_ty(root: 0, types: rows.as_slice(), names: names.as_slice().take(2), text: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_ty(root: 0, types: rows.as_slice().take(4), names: names.as_slice(), text: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	return cli_ty(root: 0, types: rows.as_slice().take(4), names: names.as_slice().take(2), text: b"", edit dst: dst.as_mut_slice())==7
+
+pub fn test_cli_proof_shape_cycle() -> bool:
+	var pending: Arena[u32]=arena_new(0)
+	if cli_proof_descend(id: 30, child: 30, edit pending:): return false
+	if cli_proof_descend(id: 30, child: 31, edit pending:): return false
+	if not cli_proof_descend(id: 30, child: 29, edit pending:): return false
+	return pending.len==1 and pending.at(0)==29
+
+pub fn test_cli_proof_unexpanded_nodes() -> bool:
+	var buf: FixedArray[u8,64]=fixed_new()
+	var fault: FixedArray[u32,1]=fixed_new()
+	var w=cli_proof_new(root: 4, components: false)
+	let p=b"\x04\x00\x00\x00\x33\x00\x00\x00\x00\x34\x00\x00\x00\x00"
+	if cli_proof_walk(p:, start: 4, edit w:, edit dst: buf.as_mut_slice(), edit fault: fault.as_mut_slice())!=-17 or fault[0]!=4: return false
+	w.error=0
+	if cli_proof_walk(p:, start: 9, edit w:, edit dst: buf.as_mut_slice(), edit fault: fault.as_mut_slice())!=-18 or fault[0]!=9: return false
+	if cli_proof_diagnostic(code: -18, detail: b"", edit dst: buf.as_mut_slice().take_mut(26))!=-1: return false
+	if cli_proof_diagnostic(code: -18, detail: b"", edit dst: buf.as_mut_slice())!=27: return false
+	if not buf.as_slice().eq_at(0,b"`children` was not expanded"): return false
+	if cli_proof_diagnostic(code: -17, detail: b"\xff", edit dst: buf.as_mut_slice())!=-2: return false
+	return cli_proof_diagnostic(code: -20, detail: b"", edit dst: buf.as_mut_slice())==-2
+
+pub fn test_cli_proof_store_guards() -> bool:
+	var a: FixedArray[u64,18]=fixed_new()
+	var dst: FixedArray[u8,70]=fixed_new()
+	var info: FixedArray[u32,6]=fixed_new()
+	a[0]=1
+	a[1]=(as_u64(255)<<32)|1
+	a[2]=(as_u64(3)<<32)|2
+	a[3]=(as_u64(5)<<32)|4
+	a[4]=(as_u64(100)<<32)|12
+	a[5]=(as_u64(1)<<32)|1
+	if cli_proof_render(op: 39, words: a.as_slice().take(17), text: b"a", name: b"", edit dst: dst.as_mut_slice(), edit info: info.as_mut_slice())!=63: return false
+	if dst[0]!=10 or dst[15]!=4: return false
+	if cli_proof_render(op: 39, words: a.as_slice().take(17), text: b"a", name: b"", edit dst: dst.as_mut_slice().take_mut(62), edit info: info.as_mut_slice())!=-1: return false
+	for i in 0..<17:
+		if cli_proof_render(op: 39, words: a.as_slice().take(i), text: b"a", name: b"", edit dst: dst.as_mut_slice(), edit info: info.as_mut_slice())!=-2: return false
+	if cli_proof_render(op: 39, words: a.as_slice(), text: b"a", name: b"", edit dst: dst.as_mut_slice(), edit info: info.as_mut_slice())!=-2: return false
+	if cli_proof_render(op: 39, words: a.as_slice().take(17), text: b"\xff", name: b"", edit dst: dst.as_mut_slice(), edit info: info.as_mut_slice())!=-2: return false
+	if cli_proof_render(op: 39, words: a.as_slice().take(17), text: b"", name: b"", edit dst: dst.as_mut_slice(), edit info: info.as_mut_slice())!=-2: return false
+	if cli_proof_render(op: 39, words: a.as_slice().take(17), text: b"ab", name: b"", edit dst: dst.as_mut_slice(), edit info: info.as_mut_slice())!=-2: return false
+	if cli_proof_render(op: 39, words: a.as_slice().take(17), text: b"a", name: b"", edit dst: dst.as_mut_slice(), edit info: info.as_mut_slice().take_mut(5))!=-2: return false
+	for i in 0..<41:
+		if i<35 or i==40:
+			if cli_proof_render(op: i, words: a.as_slice().take(17), text: b"a", name: b"", edit dst: dst.as_mut_slice(), edit info: info.as_mut_slice())!=-2: return false
+	var bytes: Arena[u8]=arena_new(0)
+	var sites: Arena[CliProofSite]=arena_new(0)
+	if cli_proof_load(words: a.as_slice().take(17), text: b"a", edit bytes:, edit sites:)!=63: return false
+	if cli_proof_load(words: a.as_slice().take(17), text: b"a", edit bytes:, edit sites:)!=-2: return false
+	for i in 0..<12:
+		let found=cli_proof_locate(edit sites:, offset: i, edit info: info.as_mut_slice())
+		if found!=(i==4 or i==10): return false
+		if i==4:
+			for j in 1..<5:
+				if info[j]!=j+1: return false
+		if found and info[5]!=i: return false
+	a[5]=as_u64(1)<<32
+	if cli_proof_render(op: 39, words: a.as_slice().take(17), text: b"a", name: b"", edit dst: dst.as_mut_slice(), edit info: info.as_mut_slice())!=-2: return false
+	a[5]=(as_u64(1)<<32)|2
+	if cli_proof_render(op: 39, words: a.as_slice().take(17), text: b"a", name: b"", edit dst: dst.as_mut_slice(), edit info: info.as_mut_slice())!=-2: return false
+	a[5]=as_u64(2)<<32
+	return cli_proof_render(op: 39, words: a.as_slice().take(17), text: b"a", name: b"", edit dst: dst.as_mut_slice(), edit info: info.as_mut_slice())==-2
+
+pub fn test_cli_proof_advance() -> bool:
+	var bad: FixedArray[u64,101]=fixed_new()
+	if cli_proof_advance(mode: 9, completed: 0, failed: false, edit state: bad.as_mut_slice())!=0xffffffff: return false
+	if cli_proof_advance(mode: 0, completed: 0, failed: false, edit state: bad.as_mut_slice().take_mut(100))!=0xffffffff: return false
+	if cli_proof_advance(mode: 0, completed: 0, failed: true, edit state: bad.as_mut_slice())!=0xffffffff: return false
+	for mode in 0..<9:
+		for stop in 0..<12:
+			var state: FixedArray[u64,101]=fixed_new()
+			var op=cli_proof_advance(mode:, completed: 0, failed: false, edit state: state.as_mut_slice())
+			if cli_proof_advance(mode:, completed: 0, failed: false, edit state: state.as_mut_slice())!=0xffffffff: return false
+			if cli_proof_advance(mode:, completed: op+1, failed: false, edit state: state.as_mut_slice())!=0xffffffff: return false
+			for i in 0..<11:
+				if op!=cli_proof_operation(mode:, seq: i): return false
+				if op==0: break
+				op=cli_proof_advance(mode:, completed: op, failed: stop==i, edit state: state.as_mut_slice())
+				if state[0]!=as_u64(i+1): return false
+				if stop==i: break
+			if op!=0: return false
+	return true
+
+// Exact arities of fixed-width AST rows, independent of the loader.
+// Each probe ends with a complete root so a bad header alone decides.
+pub fn test_cli_proof_arities() -> bool:
+	let sizes=b"\xff\xff\x03\x02\xff\xff\xff\xff\xff\xff\x02\x01\x01\x01\x00\x01\x01\x01\x02\x03\x07\x02\x02\x04\x03\x04\x01\x03\x02\x00\x02\x03\x02\x03\x02\x01\xff\xff\xff\xff\x02\x02\x02\x03\x01\x00\x03\x04\x02\x00\x04\x03\x00\x04\x06\x05\x00\x03\xff\xff\x0d\x04\x03\x03\x08\x03\x05\x03\x07\x03\x04\x02\x02\x03\x05\x03\x04\x03"
+	var dst: FixedArray[u8,128]=fixed_new()
+	var info: FixedArray[u32,6]=fixed_new()
+	for tag in 2..<256:
+		if tag==100: continue
+		var size: u32=255
+		if tag<sizes.len: size=as_u32(sizes[tag])
+		for n in 0..<15:
+			var a: FixedArray[u64,28]=fixed_new()
+			a[0]=(as_u64(tag)<<32)|as_u64(n)
+			a[n+1]=(as_u64(100)<<32)|12
+			let r=cli_proof_render(op: 39, words: a.as_slice().take(14+n), text: b"", name: b"", edit dst: dst.as_mut_slice(), edit info: info.as_mut_slice())
+			if size==n:
+				if r!=62+as_i64(n)*4: return false
+			else if r!=-2: return false
+	return true

@@ -1,0 +1,5 @@
+// Smallest host accessor for a live, private Checked document.
+// The handle is an occurrence in the borrowed Rust file.
+@export_abi
+pub fn cli_proof_checked_shape(occurrence: u32, lookup: fn(u32) -> u32) -> u32:
+	return lookup(occurrence)

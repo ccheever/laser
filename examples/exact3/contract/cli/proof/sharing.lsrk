@@ -1,0 +1,49 @@
+// Framed pairs preserve embedded NUL and avoid delimiters in expressions.
+// Publication happens only after all thunks have been translated.
+fn cli_proof_length(edit dst: Slice[u8], at, n: u32) -> unit:
+	for i in 0..<4:
+		dst[at+i]=as_u8(n>>(8*i))
+
+@export_abi
+pub fn cli_shared_expressions(p: Slice[u8], edit dst: Slice[u8], edit fault: Slice[u32]) -> i64:
+	var unused: FixedArray[u32,1]=fixed_new()
+	return cli_proof_pairs(p:, edit dst:, edit fault:, edit index: unused.as_mut_slice().take_mut(0))
+
+// A caller requesting typed pairs supplies a count and three offsets per
+// result. Keep the byte writer as a separate entry for exact frame replay.
+fn cli_proof_pairs(p: Slice[u8], edit dst: Slice[u8], edit fault: Slice[u32], edit index: Slice[u32]) -> i64:
+	facets fuel
+	if p.len<4 or fault.len==0: return -2
+	let root=p.read_u32_le(0)
+	if cli_proof_tag(p:, id: root)!=100 or cli_proof_count(p:, id: root)!=12: return -2
+	let thunks=cli_proof_field(p:, id: root, i: 10)
+	if cli_proof_tag(p:, id: thunks)!=1: return -2
+	let n=cli_proof_count(p:, id: thunks)
+	if index.len!=0 and n>(index.len-1)/3: return -1
+	var pos: u32=0
+	var w=cli_proof_new(root:, components: false)
+	for i in 0..<n:
+		let pair=cli_proof_field(p:, id: thunks, i: i)
+		if cli_proof_tag(p:, id: pair)!=3 or cli_proof_count(p:, id: pair)!=2: return -2
+		let name=cli_proof_field(p:, id: pair, i: 0)
+		if cli_proof_tag(p:, id: name)!=0: return -2
+		let size=cli_proof_count(p:, id: name)
+		let s=p.tail(name+5).take(size)
+		if base_validate(s)!=as_u64(size): return -2
+		if dst.len-pos<8 or size>dst.len-pos-8: return -1
+		cli_proof_length(edit dst:, at: pos, n: size)
+		pos+=8
+		for j in 0..<size:
+			dst[pos+j]=s[j]
+		let at=pos+size
+		let bytes=cli_proof_walk(p:, start: cli_proof_field(p:, id: pair, i: 1), edit w:, edit dst: dst.tail_mut(at), edit fault:)
+		if bytes<0: return bytes
+		cli_proof_length(edit dst:, at: pos-4, n: as_u32(bytes))
+		if index.len!=0:
+			let first=1+3*i
+			index[first]=pos
+			index[first+1]=at
+			index[first+2]=at+as_u32(bytes)
+		pos=at+as_u32(bytes)
+	if index.len!=0: index[0]=n
+	return as_i64(pos)
