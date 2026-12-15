@@ -1,0 +1,5 @@
+// Admission capacity is a host limit. Only the queue's live indices are u32.
+@export_abi
+pub fn ew_capacity(limit: u64) -> bool:
+	facets no_gc
+	return limit!=0

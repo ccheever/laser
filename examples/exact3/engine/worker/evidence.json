@@ -1,0 +1,40 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "commands": [
+    "cargo run --offline --locked -p exact-engine-worker --example capacity -- 0 1 2 3 4 5 7 8 16 128 2048 4096 4294967296 18446744073709551615",
+    "$LASER verify capacity.lsrk --lean --json",
+    "$LASER test $BUILD/replay.lsrk --target=native64",
+    "rustc --version"
+  ],
+  "capacity_vectors": 14,
+  "lean": {
+    "scope": "portable-k",
+    "assembly_verified": false,
+    "ok": true,
+    "certify_ok": true,
+    "verification_mode": "lean4",
+    "postconditions_ok": true,
+    "postconditions": [],
+    "certification_details": [],
+    "certification_errors": [],
+    "allocation_traces": [],
+    "elapsed_ms": 3.712,
+    "progress_basis": "tier1",
+    "verified_fns": 1,
+    "total_fns": 1,
+    "errors": 0,
+    "warnings": 0,
+    "progress_score": 1.0,
+    "repair_queue": [],
+    "counterexamples": 0,
+    "lean_ms": 3.446,
+    "lean_approved_sites": 0,
+    "lean_total_sites": 0,
+    "lean_certify_ok": true,
+    "lean_residuals": [],
+    "entry_diagnostics": []
+  }
+}
