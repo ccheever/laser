@@ -3,7 +3,7 @@ canvas-painter/src/canvas_tests.rs,959,test,untouched,0,,
 canvas-painter/src/dash_budget_tests.rs,165,test,untouched,0,,
 canvas-painter/src/dash_double.rs,69,src,untouched,0,,
 canvas-painter/src/dashes.rs,91,src,untouched,0,,
-canvas-painter/src/gradient.rs,254,src,untouched,0,,
+canvas-painter/src/gradient.rs,254,src,partial,1,gradient.lsrk,Snapshot and shade kernels awaiting draw integration
 canvas-painter/src/gradient_tests.rs,184,test,untouched,0,,
 canvas-painter/src/image.rs,103,src,complete,1,image.lsrk,Host loans decoded RGBA
 canvas-painter/src/lib.rs,33,src,untouched,0,,

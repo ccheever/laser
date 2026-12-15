@@ -25,3 +25,13 @@ zero heap allocations by construction, with a 16-byte output array and
 a scalar mode. This excludes stack spills, total RSS and recording costs.
 The Rust function is extracted verbatim for private visibility. The values
 include the native K call and a common checksum. No parity conclusion.
+
+## Gradient kernels
+
+A gradient edit appends a persistent definition and invalidates its cached
+snapshot. Stable merge preserves duplicate order after normalizing signed
+zero. Sampling uses game/turn for conic rotation, a binary64 product and
+addition residual for f32 fused multiply-add, and a scaled circle root.
+The overflow path uses sqrt of the binary64 sum of squares of promoted
+f32 coordinates. ULP differences with the system hypot or sin_cos remain
+possible. Private tests and coverage of exceptional inputs are pending.

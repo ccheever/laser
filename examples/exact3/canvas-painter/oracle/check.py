@@ -64,7 +64,7 @@ for i,(src,dst) in enumerate(seeds):
     test('seed'+str(i),solid.replace(src,dst)+tests,True)
 e['rung2']=dict(solid=len(data.splitlines()),mutations=len(seeds),arms=3)
 Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
-files='vendor/base/002/text vendor/canvas/types vendor/canvas/codes vendor/canvas/list vendor/canvas/geom vendor/gpu/painter/types vendor/gpu/painter/lib vendor/gpu/painter/destination vendor/gpu/painter/path vendor/turn solid types store records image'
+files='vendor/base/002/text vendor/canvas/types vendor/canvas/codes vendor/canvas/list vendor/canvas/geom vendor/gpu/painter/types vendor/gpu/painter/lib vendor/gpu/painter/destination vendor/gpu/painter/path vendor/turn solid types store records image gradient'
 engine=join(files)
 build('engine',engine)
 Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
