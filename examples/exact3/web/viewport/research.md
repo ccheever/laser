@@ -12,7 +12,7 @@
 and the K lookup agreed on 166 byte strings. The Rust probe adds UTF-8
 validation to match the K boundary. The 2,094 borrowed input bytes
 require no heap allocation during lookup on either side. The first
-21 pairs in baseline.json gave a median K cost above Rust of 23.63 ns
+21 pairs in oracle/baseline-first.json gave a median K cost above Rust of 23.63 ns
 per name (paired bootstrap 95% interval 18.56 to 26.15 ns). The time
 includes generated FFI and validation for each name. The shipping Rust
 call starts with a validated str. This is insufficient evidence for a
@@ -213,7 +213,7 @@ including the cursor reservation. All 27 changes in the final seeded
 kmutate sample were refused with no timeouts. See oracle/refusal-faults.json
 and the mutation entries in evidence.json.
 
-## Integrated results and decision
+## Previous integrated results and decision
 
 [observed] With the reference branches removed the two suites logged
 54,182 calls to web_viewport_emit. The unmodified web suite had 1,041
@@ -240,3 +240,54 @@ Complete publication ownership, unmodified green suites, browser execution
 and a paired profile including integrated time and peak memory are still
 needed for adoption. This lane's sample gives no evidence of parity. The
 research and checks are local because the lane excludes external review.
+
+
+## Compiler and ownership follow-up
+
+[observed] The 91ed8193 join checks for duplicate names. The compiler
+checks references on both targets. The group uses no f32 arithmetic or
+signed 64-bit slices. Its largest production fixed array has 13 bytes.
+The four variable needles are the hook anchor, interned names, keyword
+equality and a CSS range. The private tests distinguish same-length
+misses and matches at nonzero offsets. The shared field declaration
+still comes from types.lsrk. No affected viewport line appeared in the
+silent findings list.
+
+[observed] The shared number formatter failed the Lean cutpoint check
+on this pin. The isolated decimal scale function in repro/scale.lsrk
+shows the two loops. Staging splits the remainder loop into a helper
+only on 91ed8193. The checked-in vendor bytes match base snapshot 006.
+The verifier still reports LSR1005 on repro/arena.lsrk. Keeping the
+arena outside the traversal loop avoids that failure.
+
+[observed] Selection of painted reads and of comparison or media requests
+moved to K. The bridge borrows painted inputs through their public
+accessors. The analysis library answers holds in K. The viewport library
+owns the six field tags, watch masks, diagnostic and program bytes.
+The native bypass keeps the Rust field enum for callers that require it
+and dispatches the name lookup into K. No Rust paint implementation or
+watch list remains in that build.
+
+[observed] A flat region now requests an interned computation. An inline
+region needs no such request. K orders the dependency codes and the
+shapes K writer assembles the input list. The bindings and census owners
+still need to supply the live scope replies. The provider for bindings
+is web_viewport_enabled on the platform bit and region flags. A frozen
+WebPlan contains only handles. See NOTES.md for the call.
+
+[observed] K snapshots six words per platform declaration, then resumes
+on success or failure of the caller's open specialization. The previous
+Rust declaration map is gone. The row request distinguishes local, time
+and projected work. The bypass links timers for wall time. The caller
+still renders the gate expressions in order and lends the first one
+and any baked value. The pointer evaluator obtains a fresh tagged reply
+for each resource request. Passive checks use node and binding flags.
+The style owner still records theme use and prepares the typed patch.
+The bridge retains derived choices and commits plan edits.
+
+[observed] The repeated field benchmark on 91ed8193 used 21 pairs.
+K took an extra 18.55 ns per lookup (paired bootstrap 95% interval
+18.11 to 27.43 ns). The duplicate Rust control differed by 0.07 ns
+(interval -0.03 to 0.78 ns). The machine was shared during measurement.
+The 2,094 input bytes are borrowed with no per-lookup allocation. No
+integrated time or peak memory comparison is available. Rust stays.
