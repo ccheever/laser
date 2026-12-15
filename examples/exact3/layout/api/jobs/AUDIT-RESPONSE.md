@@ -21,6 +21,8 @@ Both reviews confirmed the same seven rows. Neither reported a wrong answer on a
 
 ## Additional mutation coverage
 
+The eight-file sample rejected 315 of 320 changes. The five equivalent edits involve one-credit polling, a non-block dispatch read, a window ending exactly at its limit and a write to the same release header word. No sampled edit timed out.
+
 The new dispatch sample admitted an unconditional return of the requested solver. `test_la_jobs_column_route` now creates a block with a two-column style, requires redirection to Columns, and checks both same-node recursion and an explicit Grid request. The native sample also exposed missing empty comparisons, nonterminal windows and zero-length ranges. Direct K tests now exercise those inputs.
 
 ## Reproduction
