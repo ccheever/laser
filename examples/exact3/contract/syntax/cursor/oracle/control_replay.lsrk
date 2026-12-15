@@ -1038,3 +1038,39 @@ fn cs_verify_matches(data: Slice[u8]) -> bool:
       if not cs_check_span(data:, pos:, at: token.span): return false
       pos+=16
   return pos==data.len
+
+fn cs_verify_intervals(data: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var ids: FixedArray[u32, 80]=fixed_new()
+  var event: FixedArray[u32, 4]=fixed_new()
+  var pos: u32=0
+  while pos<data.len:
+    let n=data.read_u32_le(pos)
+    pos+=4
+    for i in 0..<n:
+      ids[i]=data.read_u32_le(pos)
+      pos+=4
+    let raw=ids.as_slice().take(n)
+    let count=data.read_u32_le(pos)
+    pos+=4
+    for i in 0..<count:
+      let start=data.read_u32_le(pos)
+      let end=data.read_u32_le(pos+4)
+      let mark=data.read_u32_le(pos+8)
+      let seq=data.read_u32_le(pos+12)
+      let left=data.read_u32_le(pos+16)
+      let right=data.read_u32_le(pos+20)
+      let kind=data.read_u32_le(pos+24)
+      pos+=28
+      if cs_p_interval_mark(ids: raw, start:)!=mark: return false
+      event[0]=91
+      let short=cs_p_interval_end(ids: raw, stop: end, mark:, kind: 3, seq:, edit events: event.as_mut_slice().take_mut(3))
+      if event[0]!=91 or short.value!=0: return false
+      let got=cs_p_interval_end(ids: raw, stop: end, mark:, kind: 3, seq:, edit events: event.as_mut_slice())
+      if got.status!=0: return false
+      if left==CS_NONE:
+        if got.value!=0 or event[0]!=91 or short.status!=0: return false
+      else:
+        if short.status!=CS_STACK_FULL or got.value!=1: return false
+        if event[0]!=left or event[1]!=right or event[2]!=kind or event[3]!=seq: return false
+  return pos==data.len

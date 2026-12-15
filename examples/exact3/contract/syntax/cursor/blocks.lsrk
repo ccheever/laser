@@ -1,31 +1,60 @@
-fn cs_p_mark(p: CsParser, tokens: Slice[u32]) -> u32:
+// Token rows keep raw_idx in column five. The native adapter borrows
+// just this column for an entire file, including synthetic sentinels.
+fn cs_p_mark_column(ids: Slice[u32], start, end, stride, column: u32) -> u32:
   facets no_gc, fuel
-  if p.cst==CS_NONE: return CS_NONE
-  let end=p.tokens
-  let pos=p.pos
-  for i in pos..<end:
-    let raw=tokens[i*11+5]
+  for i in start..<end:
+    let raw=ids[i*stride+column]
     if raw!=CS_NONE: return raw
   return CS_NONE
 
-fn cs_p_finish(edit p: CsParser, tokens: Slice[u32], mark, kind: u32, edit events: Slice[u32]) -> bool:
+fn cs_p_last_column(ids: Slice[u32], stop, stride, column, mark: u32) -> u32:
   facets no_gc, fuel
-  if mark==CS_NONE or p.cst==CS_NONE: return true
-  var pos=p.pos
+  if mark==CS_NONE: return CS_NONE
+  var pos=stop
   while pos>0:
     pos-=1
-    let raw=tokens[pos*11+5]
+    let raw=ids[pos*stride+column]
     if raw!=CS_NONE:
-      if raw<mark: return true
-      if p.cst>=events.len/4: return false
-      let i=p.cst*4
-      events[i]=mark
-      events[i+1]=raw+1
-      events[i+2]=kind
-      events[i+3]=p.cst
-      p.cst=p.cst+1
-      break
+      if raw<mark: return CS_NONE
+      return raw
+  return CS_NONE
+
+fn cs_p_write_event(mark, raw, kind, seq, slot: u32, edit events: Slice[u32]) -> bool:
+  if slot>=events.len/4: return false
+  let i=slot*4
+  events[i]=mark
+  events[i+1]=raw+1
+  events[i+2]=kind
+  events[i+3]=seq
   return true
+
+fn cs_p_mark(p: CsParser, tokens: Slice[u32]) -> u32:
+  if p.cst==CS_NONE: return CS_NONE
+  return cs_p_mark_column(ids: tokens, start: p.pos, end: p.tokens, stride: 11, column: 5)
+
+fn cs_p_finish(edit p: CsParser, tokens: Slice[u32], mark, kind: u32, edit events: Slice[u32]) -> bool:
+  if p.cst==CS_NONE: return true
+  let raw=cs_p_last_column(ids: tokens, stop: p.pos, stride: 11, column: 5, mark:)
+  if raw==CS_NONE: return true
+  if not cs_p_write_event(mark:, raw:, kind:, seq: p.cst, slot: p.cst, edit events:): return false
+  p.cst=p.cst+1
+  return true
+
+@export_abi
+pub fn cs_p_interval_mark(ids: Slice[u32], start: u32) -> u32:
+  if start>=ids.len: return CS_NONE
+  return cs_p_mark_column(ids:, start:, end: ids.len, stride: 1, column: 0)
+
+// Return the number of events to append. An empty or abandoned
+// interval never consumes event capacity. On refusal publish nothing.
+@export_abi
+pub fn cs_p_interval_end(ids: Slice[u32], stop, mark, kind, seq: u32, edit events: Slice[u32]) -> CsResult:
+  if stop>ids.len: return CsResult(status: CS_OVERFLOW, value: 0)
+  let raw=cs_p_last_column(ids:, stop:, stride: 1, column: 0, mark:)
+  if raw==CS_NONE: return CsResult(status: CS_OK, value: 0)
+  if not cs_p_write_event(mark:, raw:, kind:, seq:, slot: 0, edit events:):
+    return CsResult(status: CS_STACK_FULL, value: 0)
+  return CsResult(status: CS_OK, value: 1)
 
 fn cs_p_fresh_opt_var(edit p: CsParser, edit dst: Slice[u8]) -> u32:
   if p.opt_seq==CS_NONE: return CS_NONE

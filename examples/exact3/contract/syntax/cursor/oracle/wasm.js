@@ -247,3 +247,39 @@ assert.equal(offsetStmt,statements.length)
 assert.equal(heads,closes+headsRefused)
 assert(cancelled>0)
 console.log(heads,"Wasm statement requests,",closes,"closes,",cancelled,"cancelled")
+
+const intervals=fs.readFileSync("intervals.bin")
+let location=0, probes=0, emitted=0
+function intervalWord() {
+  const value=intervals.readUInt32LE(location)
+  location+=4
+  return value
+}
+while (location<intervals.length) {
+  const size=intervalWord()
+  assert(size<=8192)
+  mem.set(intervals.subarray(location,location+size*4),raw)
+  location+=size*4
+  const ids=pair(0,raw,size)
+  const count=intervalWord()
+  for (let j=0;j<count;j++) {
+    const start=intervalWord(), end=intervalWord(), mark=intervalWord(), seq=intervalWord()
+    const left=intervalWord(), right=intervalWord(), kind=intervalWord()
+    assert.equal(api.laser_cs_p_interval_mark(ids,start,out),0)
+    assert.equal(words[24],mark)
+    const row=new Uint32Array(api.memory.buffer,events,4)
+    row.fill(91)
+    assert.equal(api.laser_cs_p_interval_end(ids,end,mark,3,seq,pair(1,events,4),out),0)
+    assert.equal(words[24],0)
+    if (left===0xffffffff) {
+      assert.equal(words[25],0)
+      assert.deepEqual([...row],[91,91,91,91])
+    } else {
+      assert.equal(words[25],1)
+      assert.deepEqual([...row],[left,right,kind,seq])
+      emitted++
+    }
+    probes++
+  }
+}
+console.log(probes,"Wasm interval probes,",emitted,"emitted")

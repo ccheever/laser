@@ -12,14 +12,14 @@ recognizes the grammar, computes every raw and logical token, decodes
 strings, rounds decimal literals, recovers from malformed lines and
 decides which rows to publish. It owns span operations, typed event
 selection, host command vocabulary and type display on borrowed rows.
-K also owns lossless tree construction from grammar events, raw delimiter
+K also owns event intervals, lossless tree construction, raw delimiter
 grouping, child order and node addresses. The parser cursor handles
 top-level dispatch, recovery, disabled declarations, timelines,
 ungrouped imports, function and action signatures, view and statement dispatch and depth,
 conditional chains, match arms, literal attributes,
 call delimiters, argument names, pending method
 resolution and stable file diagnostic ordering. The [cursor notes](cursor/README.md)
-describe the representation. Grammar event production and most parsing,
+describe the representation. Grammar entry and exit, most parsing,
 expansion, rewriting and source formatting still use Rust.
 The shared base helpers in vendor/base come from snapshot 004. The
 production graph imports flat integer records from a generated sibling
@@ -770,7 +770,7 @@ again in Node. Only a successful run writes [evidence.json](evidence.json).
 
 Scaffolding measured with wc -l comprises 2,269 lines in check.sh and
 the top level of oracle/, plus 265 lines in oracle/adapter/. The cursor
-check and oracle add 4,593 lines, including its adapter. The compiler
+check and oracle add 4,779 lines, including its adapter. The compiler
 emits bindings in scratch. None of these lines count as ported.
 
 Leave CS_SHARD_CACHE unset for a clean audit. During overlapping merge
@@ -840,8 +840,10 @@ The join warns when a group's ledger mentions an implementation
 missing from its manifest and appends that file in assignment order.
 Only direct production files in that group's own directory qualify.
 
-The [sixth merge results](lead-evidence.json) record the repaired
-standalone join and the individual tree, members and walk runs. The
-first combined attempt failed during tree input capture. The root
-evidence file remains the last successful lexer run, with its own
-pins and narrower scope.
+The [tenth merge results](lead-evidence.json) cover the standalone
+and imported builds, joint statement checks and independent group
+checks at the revisions listed there. The eighth combined check
+crossed a compiler change and its members fixture failed to compile.
+The isolated cursor check began after the switch. The corrected
+members fixture passed the ninth check. The root evidence file
+remains the last successful lexer run with its own pins and scope.

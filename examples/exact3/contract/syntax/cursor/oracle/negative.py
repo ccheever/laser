@@ -9,7 +9,7 @@ tests=Path('cursor_tests.lsrk').read_text()
 seeds=[
     ('reserved','b"when\\x00if','b"wHen\\x00if','reserved'),
     ('mark','if raw<mark:','if raw<=mark:','credit'),
-    ('capacity','if p.cst>=events.len/4:', 'if p.cst>=events.len/3:', 'credit'),
+    ('capacity','if slot>=events.len/4:', 'if slot>=events.len/3:', 'credit'),
     ('discard','p.opt_seq=saved.opt_seq','p.opt_seq=saved.opt_seq+1','credit'),
     ('hidden','word: b"from"): break','word: b"form"): break','hidden'),
     ('order','return order[i+3]>order[j+3]','return order[i+3]<order[j+3]','crossing'),
@@ -194,6 +194,16 @@ seeds=[
     ('side_range', 'p.margin_ranges=p.margin_ranges+1', 'p.margin_ranges=p.margin_ranges+2', 'cursor_side_insert'),
     ('side_kind', 'side[i]=kind', 'side[i]=owner', 'cursor_side_insert'),
     ('side_logs', 'logs=logs+1', 'logs=logs+2', 'cursor_side_insert'),
+    ('interval_column', 'let raw=ids[i*stride+column]', 'let raw=ids[column]', 'intervals'),
+    ('interval_back', 'let raw=ids[pos*stride+column]', 'let raw=ids[column]', 'intervals'),
+    ('interval_late', 'if start>=ids.len: return CS_NONE', 'if start>=0: return CS_NONE', 'intervals'),
+    ('interval_inclusive', 'if raw<mark: return CS_NONE', 'if raw<=mark: return CS_NONE', 'intervals'),
+    ('interval_limit', 'if slot>=events.len/4:', 'if slot+1>=events.len/4:', 'intervals'),
+    ('interval_seq', 'events[i+3]=seq', 'events[i+3]=seq+1', 'intervals'),
+    ('interval_start', 'events[i]=mark', 'events[i]=raw', 'intervals'),
+    ('interval_end', 'events[i+1]=raw+1', 'events[i+1]=raw', 'intervals'),
+    ('interval_kind', 'events[i+2]=kind', 'events[i+2]=seq', 'intervals'),
+    ('interval_credit', 'if raw==CS_NONE: return CsResult(status: CS_OK, value: 0)', 'if raw==CS_NONE: return CsResult(status: CS_OK, value: 1)', 'intervals'),
 
 ]
 run(tests,seeds)

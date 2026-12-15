@@ -805,3 +805,27 @@ zero survivors, 168 original integrations and three panic checks on
 only source for those claims. The 91 binder cases had nine more
 negative checks, all caught, taking the cursor total to 188 before
 the interval tests.
+
+## Grammar marks in the native parser
+
+The scratch parser used to look ahead and back in Rust for raw
+indices. Each instrumented file now lends one column of raw IDs to
+K. The normal K path uses the same search over token rows. Both
+paths write a checked four-word interval. The parser chooses the
+grammar boundaries and keeps its Rust vector as the event receiver.
+The syntax and validation suites passed all 167+1 tests with the
+original record method removed.
+
+Sixteen sources gave 979 pairs of prefix lengths including reversals
+and synthetic tokens. Only 345 pairs produce an event. Native,
+sanitized and Pilot builds passed all 62 tests. Wasm agreed on the
+979 probes, 117 trees, 378 nodes, 117 geometry queries and prior
+diagnostic and dispatch vectors. Both builds approved 1,499 of
+2,557 sites, leaving 1,058 checked at runtime.
+
+An initial mutation of the capacity test survived because the caller
+and writer independently refused the short loan. The writer now
+checks the only slot in the native loan or the next slot of the
+K log before touching any word. The original short-buffer mutation,
+the mark mutation and ten new interval mutations all failed their
+intended tests. The 198 cursor seeds include earlier families.

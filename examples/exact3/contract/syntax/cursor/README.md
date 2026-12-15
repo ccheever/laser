@@ -35,9 +35,9 @@ endpoints, favoring the first sibling at a shared boundary.
 Run ./check.sh with the same environment as the parent. The private
 event projection in oracle/expose.rs is compiled only in scratch.
 The original Rust crate independently produces expected public CSTs.
-The parser still produces the grammar events and the result of parsing
-a slipped source. The adapter replaces the interval builder and uses
-K for paths and token projection. It reconstructs Rust values for the
+The parser still chooses when to call mark and finish and parses
+the slipped source. K computes and emits each completed interval,
+builds the tree and supplies paths and token projection. It reconstructs Rust values for the
 original clients. The remaining parser methods have only partial coverage.
 
 The lazy line index is a loan of start/end byte pairs that excludes
@@ -207,8 +207,7 @@ style and uses the name group's separate pass.
 
 The installed lex_cst loans five words per possible leaf to K, then
 decodes the returned SyntaxKind and byte ranges. For edit geometry
-the parser still supplies the source events and the result of parsing
-the slipped program. The adapter lends the builder's published
+the parser still supplies the result of parsing the slipped program. The adapter lends the builder's published
 preorder rows directly to cs_measure_edit_geometry. The K result
 reports changed lines, the slip result and balanced exact round-trip.
 The Wasm harness checks all three fields against the original Rust
@@ -382,3 +381,18 @@ match arm contributes to NameSpans. It records a parsed binder even
 when the closing parenthesis is missing. Supply a separate side
 slice and log count for discarded arms. A short loan leaves both
 cursor and log count unchanged for retry.
+
+
+## Recording grammar events
+
+With a CST sink, keep one raw token ID per logical token in file
+order. Synthetic tokens use CS_NONE. Pass this column and the
+current token position to cs_p_interval_mark. The result is a raw
+ID or CS_NONE at the end. On success pass the saved mark, current
+position, SyntaxKind tag and published event count to
+cs_p_interval_end. Append its four words only for status zero and
+value one. They give the first raw index, exclusive end, kind and
+sequence number. A short loan leaves the log intact. A failed
+production can drop its mark without calling finish. The full K
+parser reads the same column at stride eleven and writes directly
+into the event log.

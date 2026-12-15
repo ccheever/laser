@@ -96,3 +96,7 @@ replace("parser.rs", "    fn node(&mut self, out: &mut Vec<Node>)",
 replace("parser.rs", "    pub(super) fn stmt(&mut self, action: Span)",
         "    // ---- view ", (adapter / "statements.rs").read_text() + "\n")
 replace("parser/names.rs", "/// A view's `else` or `case`", "impl Parser<'_> {", "")
+replace("parser/blocks.rs", "pub(crate) struct CstSink {",
+        "    /// Deterministic sequential binder", (adapter / "intervals.rs").read_text() + "\n")
+replace("parser.rs", "    p.cst = Some(blocks::CstSink::default());",
+        "    let _ = p.file_all();", "    p.cst = Some(blocks::CstSink::with_tokens(&p.tokens));\n")

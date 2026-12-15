@@ -60,6 +60,7 @@ fn diagnostics(s: &str, dst: &mut Vec<u8>) {
     }
 }
 fn main() {
+    intervals();
     branches();
     matches();
     statements();
@@ -1139,4 +1140,25 @@ fn matches() {
     }
     println!("{} match vectors",cases.len());
     std::fs::write("matches.bin",out).unwrap();
+}
+
+fn intervals() {
+    let mut out = vec![];
+    let mut total = 0;
+    let mut emitted = 0;
+    for src in ["", " ", "\n\n", "a", "a b", "a:\n  b\nc\n", "x(\n  1,\n  2\n)",
+        " /- b", "/- a:\n  b=1\n", "a\n  b\n    c\n", "#fff", "// comment\nx",
+        "a;\nb", "  x:\n    y:\n      z", "\"a\"   \"b\"", "foo.µ(x)"] {
+        let (raw,rows) = parser::interval_capture(src);
+        put(&mut out,raw.len());
+        for word in raw { put(&mut out, word as usize); }
+        total += rows.len();
+        put(&mut out,rows.len());
+        for row in rows {
+            if row[4]!=u32::MAX { emitted+=1; }
+            for n in row { put(&mut out, n as usize); }
+        }
+    }
+    println!("{total} interval vectors, {emitted} emitted");
+    std::fs::write("intervals.bin",out).unwrap();
 }
