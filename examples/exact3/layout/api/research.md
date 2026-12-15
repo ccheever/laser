@@ -410,3 +410,21 @@ three map owners and 15 operations to the manual capture. The fixture
 now has 27,386 observed requests from 646 owners plus 16,928 synthetic
 requests from 69 owners. Recompiling oracle/storage/maps.rs against the
 stock crate reproduced the 44,314 operations byte for byte.
+
+## Running requests through joined code at ff3c572c6
+
+The joined file contains 1,826 distinct declarations from core, the
+eight landed groups and their dependencies. Lean approved 4,895 of 8,712
+sites for each target. The 137-record native probe still accepts 36
+declarations on 378c10b8. The build requires a single translation unit.
+
+The joined test removes the eight precomputed replies from each of 1,024
+stock root style inputs. It calls la_lengths_host_root with the original
+authored fields and an empty calculation table, then checks the full
+edited projection or refusal. Inputs contain Auto, Px and Percent. The
+standalone core test still checks request order and bases. For each of
+480 forwarding requests the joined test compares the core and views
+insets, consumes the gutter once in views and forwards the resulting
+border through core. The final answer must match stock Rust. All 24
+batches passed on the three K arms. These tests cover the two boundaries.
+Other group adapters still use some services from Rust.

@@ -81,6 +81,8 @@ def main(e):
     mark_source, operations=mark_tests(marks.read_bytes())
     data=wire.read_bytes()
     assert data==lzma.decompress(Path("oracle/vectors.xz").read_bytes()),"Rust vectors changed"
+    from peers import check as peer_check
+    peer_check(wire,e["combined"])
     source,counts=tests(wire,WIDTH)
     total=sum(counts.values())
     assert len(data)==516*total

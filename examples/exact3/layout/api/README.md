@@ -8,23 +8,26 @@ Shipping and all unported behavior stay in Rust.
 
 ## Landed group coverage
 
-At the a4758abd coordinator merge, six ledgers cover 61 files. The lead
-ledger records its own claims for the full inventory. Group ledgers
-record their own paths. Use the strongest claim per path. The joined
-build reports totals in combined.reported_coverage. These counts describe
-the writers' claims before independent review.
+At ff3c572c6, nine ledgers cover 61 files. The lead ledger records
+its own claims for the full inventory. Group ledgers record their own
+paths. The joined build selects the highest rung per path and reports
+totals in combined.reported_coverage. The table summarizes the writers'
+claims before independent review.
 
-| Highest rung | Complete | Partial | Untouched |
-|---|---:|---:|---:|
-| 3 | 3 | 4 | 0 |
-| 2 | 0 | 3 | 0 |
-| 1 | 1 | 1 | 0 |
-| 0 | 0 | 0 | 49 |
+| Highest rung | Complete | Partial | Replayed | Untouched |
+|---|---:|---:|---:|---:|
+| 3 | 21 | 4 | 2 | 0 |
+| 2 | 0 | 5 | 0 | 0 |
+| 1 | 4 | 0 | 0 | 0 |
+| 0 | 0 | 2 | 0 | 23 |
 
-[Lengths](lengths/coverage.csv) reports percentage. [Text](text/coverage.csv)
-covers part of lines, [lists](lists/coverage.csv) covers space normalization,
-[tree](tree/coverage.csv) covers part of style and [graph](graph/coverage.csv)
-covers part of fragment. No standalone Rust test file has a replay claim yet.
+[Lengths](lengths/coverage.csv), [text](text/coverage.csv),
+[lists](lists/coverage.csv), [views](views/coverage.csv) and
+[leaf](leaf/coverage.csv) report integrated coverage for their source
+files. [Graph](graph/coverage.csv) and [tree](tree/coverage.csv) retain
+partial claims. [Scene](scene/coverage.csv) has four verified source
+files. The replayed test files are tests/line_records.rs and tests/leaf.rs.
+Observe, jobs and txn still need to land.
 
 ## Lead delivery
 
@@ -63,8 +66,8 @@ operation and a passing test in an otherwise Rust subsystem.
   chooses fallback insets and caps, and commits the edited LaHostStyle
   projection on request 0. Request 9 refuses it. Stop before the next
   completion to cancel. All unmentioned style fields stay with the caller.
-  The adapter uses the existing Rust tree and length services until their
-  assigned groups publish K implementations.
+  The core-only adapter uses the Rust tree and length services. A separate
+  joined test runs the K length resolver and scroll projection.
 
 ## State and publication
 
@@ -1070,7 +1073,10 @@ Cargo uses the preloaded registry in offline mode. Run from this directory.
 
 Use `./check.sh build` for the joined build with no Rust tree.
 The full check also runs each landed group's check in GROUPS.tsv order
-and tests the lead slice in isolation. [LEAD-NOTES.md](LEAD-NOTES.md)
+and tests the lead slice in isolation. The joined replay resolves all 1,024
+host style inputs through la_lengths_host_root without supplied answers.
+It also checks the views inset against core, then uses the computed inset
+for all 480 stock forwarding requests. [LEAD-NOTES.md](LEAD-NOTES.md)
 describes the source manifest. Outputs go under CARGO_TARGET_DIR/layout-api.
 The root writes evidence.json. It reads the compiler pin in KPORT when
 available. Standalone checkouts use the recorded pin in oracle/compiler-pin.
@@ -1143,5 +1149,4 @@ paired samples and writes CARGO_TARGET_DIR/layout-api/samples.csv. See [research
 Generated bindings, vectors and CSV samples are data or build outputs.
 The 368 vendored unit lines belong to layout/unit. The 61 table lines come from base snapshot 002. The adapter implements
 transport and request dispatch only. The suite also exercises many Rust
-owners outside this group. No standalone Rust test file has all its
-owners ported yet.
+owners outside this group. The group ledgers record standalone test replay separately.
