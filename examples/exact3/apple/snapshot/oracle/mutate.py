@@ -1,0 +1,29 @@
+"""Run the reproducible seeded sample against each implementation file."""
+from pathlib import Path
+import sys, os, csv, subprocess, shutil
+work=Path(os.environ['TMPDIR'])
+stage=work/'mutation_source'
+if stage.exists(): shutil.rmtree(stage)
+stage.mkdir()
+for dest in [*Path('.').glob('*.lsrk'),Path('oracle'),Path('vendor')]:
+    if dest.is_dir(): shutil.copytree(dest,stage/dest)
+    else: shutil.copyfile(dest,stage/dest)
+def key(r): return tuple(r[k] for k in ['file','line','was','became'])
+with open('mutation-survivors.tsv') as f:
+    equivalent={key(r) for r in csv.DictReader(f,delimiter='\t')}
+failed=[]
+for name in sys.argv[1:] or ['admission','forest','geometry','observation']:
+    out=work/(name+'.tsv')
+    out.unlink(missing_ok=True)
+    cmd=['kmutate',name+'.lsrk','--root','.', '--run','python3 -B oracle/mutant.py '+name,
+        '--max','12','--seed','1','--timeout','90','--jobs','1','--out',str(out)]
+    result=subprocess.run(cmd,cwd=stage)
+    if result.returncode not in (0,1) or not out.exists(): raise RuntimeError(name)
+    with out.open() as f: rows=list(csv.DictReader(f,delimiter='\t'))
+    assert rows
+    for row in rows:
+        if row['result']=='refused': continue
+        if row['result']=='SURVIVED' and key(row) in equivalent: continue
+        failed.append(row)
+    print(name,len(rows),'trials',flush=True)
+if failed: raise RuntimeError(failed)

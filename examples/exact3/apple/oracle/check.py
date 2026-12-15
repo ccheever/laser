@@ -1,7 +1,7 @@
 """Run from the crate directory. All generated inputs and builds stay in scratch."""
 import json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
-import build, overlay, fixtures, integration, suite, recheck
+import build, overlay, fixtures, integration, suite, recheck, runpy
 
 root = Path.cwd()
 work = Path(os.environ['TMPDIR']).resolve()
@@ -48,7 +48,7 @@ def restore():
     source=Path(os.environ['RUST_TREE']).resolve()
     assert not (source/'apple/build.rs').exists()
     (tree/'apple/build.rs').unlink(missing_ok=True)
-    for name in ['src/lib.rs','src/links.rs','src/revision.rs','src/accessibility.rs','src/identifiers.rs','link_table.rs']:
+    for name in ['src/lib.rs','src/links.rs','src/revision.rs','src/accessibility.rs','src/identifiers.rs','link_table.rs','src/snapshot.rs','src/observation.rs']:
         if (source/'apple'/name).read_bytes() != (tree/'apple'/name).read_bytes():
             shutil.copyfile(source/'apple'/name, tree/'apple'/name)
 def oracle():
@@ -130,8 +130,14 @@ def main():
     full=mode=='check'
     if full:
         stock=integration.tests(tree,work,run,record,'stock')
+    # Exercise the same snapshot archive with the lead shim in one Rust image.
+    run(['bash','./check.sh','build'],root/'snapshot',rung=1)
+    shot=Path(os.environ['CARGO_TARGET_DIR'])/'apple-snapshot'
+    run(['cargo','clean','--offline','--locked','-p','exact-apple-session'],tree)
     try:
         overlay.overlay(root,tree,work,run)
+        runpy.run_path(str(root/'snapshot/oracle/overlay.py'))['install'](root/'snapshot',tree,shot)
+        record['joint_adapters']=['lead','snapshot']
         integration.instrument(work)
         integration.audit(tree,work,run,record,data)
         record['differential']='passed'

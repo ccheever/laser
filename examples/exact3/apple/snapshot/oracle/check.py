@@ -1,7 +1,7 @@
 """Regenerate, check and link the snapshot consumer against the pinned workspace."""
 import json, os, platform, shutil, subprocess, sys, time
 from pathlib import Path
-import fixtures, program, replay
+import fixtures, program, replay, overlay, re, faults
 
 here=Path.cwd()
 target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
@@ -12,7 +12,7 @@ laser=os.environ['LASER']
 mode=sys.argv[1:] or []
 record=dict(compiler=os.environ['K_PIN'],rust_pin=os.environ['EXACT3_PIN'],host=platform.platform(),commands=[])
 
-def run(args,cwd=work):
+def run(args,cwd=work,negative=False):
     env=os.environ.copy()
     if args[:2]==[laser,'test'] and sys.platform=='darwin':
         env['CCC_OVERRIDE_OPTIONS']='x-fuse-ld=lld'
@@ -22,7 +22,7 @@ def run(args,cwd=work):
     (work/(key+'.log')).write_text(p.stdout)
     record['commands'].append(dict(command=' '.join(map(str,args)).replace(laser,'$LASER').replace(str(here.parent),'$APPLE').replace(str(target),'$CARGO_TARGET_DIR'),
                                   seconds=round(time.monotonic()-then,3),exit=p.returncode))
-    if p.returncode:
+    if bool(p.returncode)!=negative:
         print(p.stdout[-1400:],file=sys.stderr)
         raise RuntimeError(f'{work}/{key}.log')
     return p.stdout
@@ -34,6 +34,8 @@ def build():
                         '--emit-abi','./abi','--symbol-prefix','appleshot_','--json']))
     assert out['ok'] and out['verification_mode']=='lean4'
     record['build']={k:v for k,v in out.items() if k in ('lsri_hash','verification_mode','ir_hash','opt','lean_approved','lean_residual')}
+    proof=re.search(r'(\d+)/(\d+) CheckIr sites', (work/'abi/shot.rs').read_text())
+    record['lean']={'approved':int(proof[1]),'residual':int(proof[2])-int(proof[1])}
     if 'APPLE_LIBRARIES' in os.environ:
         Path(os.environ['APPLE_LIBRARIES']).write_text(str(work/'libshot.a')+'\n')
 
@@ -65,6 +67,14 @@ def traces():
         raise RuntimeError('snapshot trace differs from stock, see actual.txt')
     record['vectors']=len(result.splitlines())
 
+def integration(label):
+    tests=run(['cargo','test','--offline','--locked','-p','exact-apple-session',
+               '--features','gestures','--lib','snapshot_tests'],tree)
+    count=int(re.search(r'test result: ok. (\d+) passed',tests)[1])
+    assert count>=7
+    record[label]=count
+    traces()
+
 def exercise():
     path=here/'oracle/vectors.txt'
     text=program.source()+'\n'+replay.tests(path)
@@ -77,14 +87,25 @@ def exercise():
     assert record['wasm']==native['passed']
 
 def main():
-    assert mode in ([],['build'],['refresh'],['replay'])
+    if mode[:1]==['mutate']:
+        return subprocess.run([sys.executable,'-B','oracle/mutate.py',*mode[1:]],check=True)
+    assert mode in ([],['build'],['refresh'],['replay'],['adapter'],['faults'])
     build()
     if mode==['build']: return
+    if mode==['faults']: return faults.check(work,laser,run,record)
     if mode!=['replay']:
         prepare()
-        try: traces()
+        try:
+            integration('stock')
+            # A prior lead build can have the same Cargo build-script unit.
+            # Restrict invalidation to this package in the lane's scratch target.
+            run(['cargo','clean','--offline','--locked','-p','exact-apple-session'],tree)
+            overlay.install(here,tree,work)
+            integration('adapted')
         finally: restore()
+    if mode==['adapter']: return
     exercise()
+    faults.check(work,laser,run,record)
     if not mode: (here/'evidence.json').write_text(json.dumps(record,indent=2)+'\n')
     print(record['native'],record['wasm'],'Wasm',flush=True)
 

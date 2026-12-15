@@ -18,3 +18,21 @@ lengths and byte offsets use u32. Position and parent answers use signed
 The table describes intended boundaries. See coverage.csv for implemented
 portions. Typed scene storage, side catalogue and platform calls still
 in Rust are tracked separately from K algorithm evidence.
+
+## Reproduce
+
+Run `./check.sh` here with the lane environment. Set RUST_TREE to the
+pinned workspace when running outside a lane. The script prepares a
+disposable Cargo workspace in CARGO_TARGET_DIR, checks the unchanged
+gestures-enabled snapshot suite, and recreates each trace before and
+after installing the adapter. It then exercises the same K on the
+optimized, sanitizer, Pilot and Wasm backends and challenges 13 faults.
+Use `./check.sh build` for the K library alone and `./check.sh mutate`
+for the longer per-file seed sample. The root script also links the
+snapshot adapter into the same process as the lead adapter.
+
+The initial harness has 393 Python lines and 227 Rust lines including
+the 101-line adapter, 15-line observation bridge and shared 22-line
+projection. These and the 234 data rows are scaffolding. The four local
+implementation files total 286 K lines. The vendored providers are
+excluded from this tally.

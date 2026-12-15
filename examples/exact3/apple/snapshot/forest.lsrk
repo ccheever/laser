@@ -134,3 +134,10 @@ pub fn apple_snapshot_base(actual, supplied: u64, mode: u32) -> u64:
 	if mode==1: return actual
 	if mode==2: return supplied+1
 	return supplied
+
+@export_abi
+pub fn apple_snapshot_index(rows: Slice[u32], id: u32) -> u32:
+	facets fuel
+	let p=scene_item(rows:, id:)
+	if p==0: return 4294967295
+	return p/8-1
