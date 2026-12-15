@@ -78,16 +78,45 @@ assertion rejects the fault. The check records the individual outcomes.
 This checks the listed entry points. Other adapter branches may still
 escape. The generated inputs sample the named operations only.
 
+## Unicode audit
+
+The all-scalar comparison against the pinned Rust toolchain rejected
+snapshot 002 at U+A7DD. It emitted EA 9F 9D instead of C9 B7. The search
+path now uses unchanged base snapshot 006 and an exact-size private test
+covers this mapping. The generator compares lowercase output for every
+Unicode scalar on each run.
+
+## Archived replay
+
+I ran the check on Linux x86-64 from a git archive with Rust 1.100.1
+and Laser 2f0700f0. The standalone build passed with RUST_TREE unset.
+I did not test a macOS host. The benchmark reports peak child RSS in
+KiB, including any larger footprint before exec. It uses Python resource
+usage and normalizes the macOS byte count.
+
+The native comparison matched 1,000,000 train boards, 1,000,000 queries
+and 18,001 distances. The lowercase check matched all 1,112,064 Unicode
+scalars.
+The guard tests exercise the maximum u32 count and its successor.
+The check caught all 7 attempted early returns after the control
+reproduced the reference. A separate generated C test unit recorded
+entry into all 39 application functions. Entry counts cannot establish
+that every branch ran.
+
+For portable queries only the distance primitive in the reference
+is redirected to locked Rust libm. The new vectors check missing and
+mistyped fields, error order and coordinate limits.
+
 ## Results at the pin
 
-The three native arms and Wasm each passed 238 tests. All 12 seeded
-mutations failed parity. The adapter matched 233 reference vectors.
-The main K unit has 435 sites approved by Lean and 183 residual sites.
+The three native arms and Wasm each passed 249 tests. All 12 seeded
+mutations failed parity. The adapter matched 243 reference vectors.
+The main K unit has 455 sites approved by Lean and 195 residual sites.
 
-In pairs 1 through 9 the Rust median was 49,604 ns per batch
-and the K median was 611,608 ns. The median paired K/Rust
-ratio was 11.77, with observed range 11.25 to 104.17. The joint peak
-was 2,392 KiB. Timings include FFI and shared-machine noise. This small
+In pairs 1 through 9 the Rust median was 48,463 ns per batch
+and the K median was 573,652 ns. The median paired K/Rust
+ratio was 11.81, with observed range 10.70 to 82.49. The joint peak
+was 9,984 KiB. Timings include FFI and shared-machine noise. This small
 sample has no independent noise control or per-arm memory breakdown.
 K was slower. Shipping Rust remains in place.
 
@@ -103,11 +132,3 @@ These are samples. They cannot establish full branch coverage.
 A strict comparison preserves input order on ties. The nine-station
 query at (16.505399501226634, -180) places San Francisco before 22nd
 Street at exactly the same distance. The changed comparator reversed them.
-
-## Unicode audit
-
-The all-scalar comparison against the pinned Rust toolchain rejected
-snapshot 002 at U+A7DD. It emitted EA 9F 9D instead of C9 B7. The search
-path now uses unchanged base snapshot 006 and an exact-size private test
-covers this mapping. The generator compares lowercase output for every
-Unicode scalar on each run.
