@@ -106,3 +106,12 @@ contract/types files match your vendor snapshot byte for byte.
 The foundation prefix and frozen declarations suffice. Params joins
 in sources.txt order. The aggregate uses regions and native from the
 other two groups. No layout change is needed.
+
+## design and anatomy
+
+Ready with the d45a2a5d3 slices. Params supplies token and full names,
+collision reporting, variable fallbacks and whole-word substitutions.
+Assets supplies font axes, image checks, path validation and WAV data.
+Anatomy can also use the joined tag vocabulary. Keep pre-expanded
+fixtures while parameter traversal and the asset host calls are pending.
+Record missing calls in the affected coverage rows.
