@@ -1,0 +1,66 @@
+// Compare paths from the root by aligning their leaves. Retain the
+// last unequal pair on the walk upward. A prefix uses the input pair.
+fn ct_place_depth(p: Slice[u32],id: u32) -> u32:
+	var at=id
+	for i in 0..<p[1]:
+		let parent=p[8+p[0]+2*at]
+		if parent==0xffffffff: return i
+		at=parent
+	return p[1]
+
+fn ct_place_distinct(p: Slice[u32],first,second: u32) -> u64:
+	let start=8+p[0]
+	let m=ct_place_depth(p:,id: first)
+	let n=ct_place_depth(p:,id: second)
+	var x=first
+	var y=second
+	if m>n:
+		for i in n..<m: x=p[start+2*x]
+	if n>m:
+		for i in m..<n: y=p[start+2*y]
+	var pair=(as_u64(first)<<32)|as_u64(second)
+	for i in 0..<p[1]:
+		if x==y: break
+		pair=(as_u64(x)<<32)|as_u64(y)
+		x=p[start+2*x]
+		y=p[start+2*y]
+		if x==0xffffffff or y==0xffffffff: break
+	return pair
+
+fn ct_place_site(p: Slice[u32],node,id: u32) -> u32:
+	if id!=0:
+		let at=p[9+p[0]+2*id]
+		if at!=0: return at
+	return p[node+6]
+
+// Authored nodes retain their parent and the end of the sibling list.
+// A matching node without a slot ends just that list's search.
+fn ct_place_slot(p: Slice[u32],site: u32) -> u32:
+	let start=8+p[0]+2*p[1]+2*p[2]
+	let end=start+7*p[3]
+	var row=start
+	for i in 0..<p[3]:
+		if row>=end: break
+		if p[row+2]==site or p[row+3]==site:
+			var owner=p[row]
+			for j in 0..<p[3]:
+				if owner==0: break
+				if p[owner+4]==1: return owner
+				owner=p[owner]
+			row=p[row+1]
+		else:
+			row=row+7
+	return 0
+
+fn ct_place_conflict(p: Slice[u32],a: Slice[u8],first,second: u32,edit dst: Slice[u8]) -> u64:
+	let pair=ct_place_distinct(p:,first: p[first+7],second: p[second+7])
+	let x=ct_place_site(p:,node: first,id: as_u32(pair>>32))
+	let y=ct_place_site(p:,node: second,id: as_u32(pair))
+	let name=a.tail(p[second+8]).take(p[second+9])
+	if x==y:
+		let slot=ct_place_slot(p:,site: y)
+		if slot!=0:
+			let owner=a.tail(p[slot+5]).take(p[slot+6])
+			return ct_ag_msg(code: y,fmt: b"the `$a` slot renders this window for `$b` twice; render its children once",a: owner,b: name,c: b"",d: b"",edit dst:)
+	let loc=p.len-2*p[4]+2*(x-1)
+	return ct_ag_msg(code: y,fmt: b"`$a` has its one window at $b; remove this second placement",a: name,b: a.tail(p[loc]).take(p[loc+1]),c: b"",d: b"",edit dst:)
