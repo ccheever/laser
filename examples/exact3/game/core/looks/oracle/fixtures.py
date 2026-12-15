@@ -51,7 +51,9 @@ def check(lib,game,work,rlib,deps,records,laser):
            ('count: s.free_count)', 'count: 0)'),('rows[dest+8]=rows[dest+7]','rows[dest+8]=edits[at+8]'),
            ('if pos==GC_LOOKS_NONE: return GcLooksRead(status: 0','if pos==GC_LOOKS_NONE: return GcLooksRead(status: 2'),
            ('part: b", requested "','part: b", wanted "')]
-    edits.append(('while peak>4*after:', 'while peak>5*after:'))
+    edits.append(('while as_u64(peak)>4*as_u64(after):', 'while as_u64(peak)>5*as_u64(after):'))
+    edits.append(('if delay: return replayed','if false: return replayed'))
+    edits.append(('data[at+2]=1-data[at+2]', 'data[at+2]=data[at+2]'))
     for old,new in edits:
         assert old in lib+fixture
         path.write_text((lib+fixture).replace(old,new))
