@@ -12,8 +12,8 @@ edits = {
     'initial': ('column[2*i+1]=i', 'column[2*i+1]=i+test', 10),
     'generation': ('column[2*next.index]=next.generation', 'column[2*next.index]=0', 13),
     'late': ('column[2*next.index+1]=9', 'column[2*next.index+1]=8', 13),
-    'allocator': ('store[i]=checkpoint[i]', 'if i!=gc_world_slot(2): store[i]=checkpoint[i]', 14),
-    'restore': ('column[i]=checkpoint[176+i]', 'if i!=5: column[i]=checkpoint[176+i]', 14),
+    'allocator': ('0..<176: store[i]=checkpoint[i]', '0..<32: store[i]=checkpoint[i]', 14),
+    'restore': ('0..<10: column[i]=checkpoint[176+i]', '0..<5: column[i]=checkpoint[176+i]', 14),
 }
 src = Path('driver.lsrk').read_text()
 for name, (old, new, result) in edits.items():
