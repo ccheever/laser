@@ -13,7 +13,7 @@ v=list(vectors())
 n=len(v)
 cases=collections.Counter(x[-1] for x in v if '::' in x[-1])
 def test_names(name):
-    return set(re.findall(r'^test (\S+) \.\.\. ok$',log(name),re.M))
+    return set(re.findall(r'^test (\S+) \.\.\. ',log(name),re.M))
 stock=test_names('stock')
 assert stock and stock==test_names('record')==set(cases)
 assert stock<=test_names('integration')
@@ -21,7 +21,7 @@ assert counts('stock')==counts('record')==[len(stock)]
 manifest,unit,integration=counts('integration')
 assert manifest==len(stock) and unit and integration
 corruptions=int(re.search(r'(\d+) refused mutations across',log('integration')).group(1))
-assert corruptions
+assert corruptions and corruptions==int(re.search(r'(\d+) refused mutations across',log('stock')).group(1))
 replay=(S/'replay.lsrk').read_text()
 frames=0
 for literal in re.findall(r'return gm_replay\(b"([^"]+)"\)',replay):
@@ -64,11 +64,11 @@ data={
    'native64':proof('native',r'(\d+)/(\d+) CheckIr sites approved by Lean'),
    'wasm32':proof('wasm',r'LEAN (\d+)/(\d+)')},
   '2':{
-   'commands':['cargo test --offline --locked --release -p exact-gpu-manifest -- --include-ignored','bash oracle/record.sh','python3 oracle/replay.py','laser test replay.lsrk','bash oracle/pilot.sh','compare','sanitize < vectors','bash oracle/scale.sh','python3 oracle/mutations.py','node oracle/wasm.js'],
+   'commands':['cargo test --offline --locked --release -p exact-gpu-manifest -- --include-ignored --nocapture --test-threads=1','bash oracle/record.sh','python3 oracle/replay.py','laser test replay.lsrk','bash oracle/pilot.sh','compare','sanitize < vectors','bash oracle/scale.sh','python3 oracle/mutations.py','node oracle/wasm.js'],
    'stock_tests':len(stock),'case_calls':dict(sorted(cases.items())),'operation_counts':dict(sorted(collections.Counter(x[0] for x in v).items())),
    'vectors':n,'vector_sha256':digest(S/'vectors'),'laser_test':total,'laser_test_frames':frames,'fips_checkpoints':checkpoints,'pilot_unsplit_long_calls':long_calls,'scale_cases':len(scale),
    'native64':n,'forced_asan_ubsan':n,'wasm32':n,'mutations_refused':len(mutants)},
-  '3':{'commands':['bash oracle/integrate.sh','cargo test --offline --locked --release -p exact-gpu-manifest -- --include-ignored --nocapture','cargo test --offline --locked --release -p exact-gpu-bake'],
+  '3':{'commands':['bash oracle/integrate.sh','cargo test --offline --locked --release -p exact-gpu-manifest -- --include-ignored --nocapture --test-threads=1','cargo test --offline --locked --release -p exact-gpu-bake'],
        'manifest':manifest,'corruptions':corruptions,'dependent':'exact-gpu-bake','unit':unit,'integration':integration},
  }}
 import tempfile

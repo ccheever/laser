@@ -83,3 +83,23 @@ a-localsize-count	count==6 and s.read_u32_le(p+8)	count>=6 and s.read_u32_le(p+8
 a-entry-nul	stage and actual<(count-3)*4 and actual==name	stage and actual==name
 a-dx-sig-partial	for i in 0..<16:\n\t\tif s.at(p+4+i)	for i in 0..<15:\n\t\tif s.at(p+4+i)
 a-vk-name-nul	if s.at(e.name+8+i)==0:	if i+1<n and s.at(e.name+8+i)==0:
+arena-seal-order	if t==11:\n\t\tif i==0: return 6	if t==11:\n\t\tif i==0: return 5
+arena-vulkan-payload	if i==3: return 4\n\t\treturn 3	if i==3: return 3\n\t\treturn 4
+arena-tag-read	if t>=27: x+=1	if t>=27: x+=2
+arena-optional	var present=x!=0xffffffffffffffff	var present=x==0
+arena-blob-prefix	if t!=5: v=v|(as_u64(n)<<32)	if t!=5: v=v|(as_u64(n)<<31)
+arena-minimum	if t==75: return 201	if t==75: return 200
+arena-trace	if parent==23:	if parent==22:
+heap-name	previous<duplicate and gm_same	previous>duplicate and gm_same
+heap-stage	if functions or s.at(gm_end	if not functions or s.at(gm_end
+heap-function-order	if a.msl==duplicate:	if a.msl>duplicate:
+spv-header-bound	s.read_u32_le(p+12)==0 or s.read_u32_le	s.read_u32_le(p+12)!=0 or s.read_u32_le
+spv-stage-combined	if e.stage==2: return gm_spv_error	if e.stage==4: return gm_spv_error
+local-entry	if compute==0:	if compute==1:
+local-mode-id	s.read_u32_le(compute)!=s.read_u32_le(size)	s.read_u32_le(compute)==s.read_u32_le(size)
+local-axis-x	s.read_u32_le(size+8)==0	s.read_u32_le(size+8)==1
+local-axis-y	s.read_u32_le(size+12)==0	s.read_u32_le(size+12)==1
+local-axis-z	s.read_u32_le(size+16)==0	s.read_u32_le(size+16)==1
+binding-tag	max: 12, error: 10	max: 13, error: 10
+target-tag	max: 6, error: 6	max: 7, error: 6
+varying-order	s.read_u32_le(a-9)>=s.read_u32_le(a)	s.read_u32_le(a-9)>s.read_u32_le(a)

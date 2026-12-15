@@ -39,7 +39,7 @@ import os
 ranges=(Path(os.environ['S'])/'escape-ranges').read_text()
 assert ranges and 'const GM_ESCAPES: Slice[u8]=b"'+ranges+'"' in Path('quote.lsrk').read_text()
 CHECK
-cargo test --manifest-path "$R/Cargo.toml" --offline --locked --release -p exact-gpu-manifest -- --include-ignored | tee "$S/stock.log"
+cargo test --manifest-path "$R/Cargo.toml" --offline --locked --release -p exact-gpu-manifest -- --include-ignored --nocapture --test-threads=1 2>&1 | tee "$S/stock.log"
 bash oracle/record.sh | tee "$S/record.log"
 gzip -dc oracle/vectors.gz | cmp - "$S/vectors"
 python3 oracle/vectors.py

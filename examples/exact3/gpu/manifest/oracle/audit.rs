@@ -147,3 +147,121 @@ pub fn boundaries(metal: &[BakedMetalVariant], vk: &BakedVulkanShader, dx: &[u8]
         emit(26, 0, &pack(&vec![v]), "identity-stage");
     }
 }
+
+pub fn more(m: &BakedMetalVariant, vk: &BakedVulkanShader) {
+    let words = [
+        0x07230203, 0x10300, 0, 1, 0, 0x4000f, 5, 7, 0x7376, 0x60010, 7, 17, 1, 2, 3,
+    ];
+    emit(12, 0, &common::words(&words), "local");
+    for (i, x) in [
+        (5, 0),
+        (5, 0x30000f),
+        (6, 0),
+        (9, 0x70010),
+        (10, 8),
+        (11, 16),
+        (12, 0),
+        (13, 0),
+        (14, 0),
+    ] {
+        let mut altered = words;
+        altered[i] = x;
+        emit(12, 0, &common::words(&altered), "local-boundary");
+    }
+    for raw in [
+        vec![0x10011, 9],
+        vec![0x10011],
+        vec![0x20011],
+        vec![0, 0x20011, 4433],
+        vec![0x30011, 4434, 0],
+    ] {
+        emit(
+            11,
+            0,
+            &common::words(&[words[..5].to_vec(), raw].concat()),
+            "f16-short",
+        );
+    }
+    for i in 0..12 {
+        let mut v = vk.clone();
+        let e = &mut v.reflection.entries[0];
+        let a = &mut v.interfaces[0];
+        let words = &mut v.modules[0];
+        match i {
+            0 => e.stage = Stages::VertexFragment,
+            1 => words[3] = 0,
+            2 => words[4] = 1,
+            3 => words.truncate(5),
+            4 => words.extend([0x10011]),
+            5 => a.outputs[0].components = 0,
+            6 => a.outputs.push(a.outputs[0].clone()),
+            7 => a.inputs = a.outputs.clone(),
+            8 => {
+                e.stage = Stages::Compute;
+                a.inputs = std::mem::take(&mut a.outputs);
+            }
+            9 => {
+                let mut b = e.bindings[0].clone();
+                b.group = 0;
+                e.bindings.push(b);
+            }
+            10 => {
+                let mut b = e.bindings[0].clone();
+                b.binding = 4;
+                e.bindings.push(b);
+            }
+            _ => {
+                e.name.clear();
+                *words = vec![0x07230203, 0x10300, 0, 1, 0, 0x4000f, 0, 7, 0];
+            }
+        }
+        v.manifest_sha256 = v.digest();
+        emit(15, 0, &pack(&v), "vulkan-boundary");
+    }
+    let bytes = encode_metal_manifest(std::slice::from_ref(m)).unwrap();
+    let abi = 20 + 96 + 8;
+    let entry = bytes.windows(4).position(|x| x == b"test").unwrap();
+    for (p, x) in [
+        (abi + 4, 7),
+        (entry + 4, 4),
+        (entry + 4 + 1 + 8 + 8, 4),
+        (entry + 4 + 1 + 8 + 9, 13),
+    ] {
+        let mut b = bytes.clone();
+        b[p] = x;
+        emit(25, 0, &b, "tag-upper-bound");
+    }
+    for i in 0..9 {
+        let mut a = m.clone();
+        let stage = &mut a.stages[0];
+        match i {
+            0 => a.reflection.entries[0].bindings.clear(),
+            1 => stage.bindings[0].buffer = Some(31),
+            2 => stage.sizes_buffer_fields = vec![],
+            3 => stage.max_sampler_slot = 1,
+            4 => stage.max_buffer_slot = 29,
+            5 => stage.has_vertex_pulling = false,
+            _ => {
+                for j in 0..4 {
+                    let mut e = a.reflection.entries[0].clone();
+                    let mut stage = a.stages[0].clone();
+                    e.name = format!("test{j}");
+                    stage.entry_wgsl = e.name.clone();
+                    stage.entry_msl = format!("fn{j}");
+                    a.reflection.entries.push(e);
+                    a.stages.push(stage);
+                    a.libraries.push(a.libraries[0].clone());
+                }
+                a.stages[3].entry_msl = a.stages[1].entry_msl.clone();
+                if i == 7 {
+                    a.stages[2].max_sampler_slot = 2;
+                }
+                if i == 8 {
+                    a.reflection.entries[2].name = a.reflection.entries[0].name.clone();
+                    a.reflection.entries[3].stage = Stages::VertexFragment;
+                }
+            }
+        }
+        emit(18, 0x101f1f00, &pack(&a), "slot-priority");
+    }
+}

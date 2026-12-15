@@ -7,5 +7,5 @@ fn main() {
     println!("cargo:rerun-if-changed={}/libgm.a",env!("S"));
 }
 RS
-cargo test --locked --offline --release --manifest-path "$S/integrated/Cargo.toml" --target-dir "$S/integration-build" -p exact-gpu-manifest -- --include-ignored --nocapture
+cargo test --locked --offline --release --manifest-path "$S/integrated/Cargo.toml" --target-dir "$S/integration-build" -p exact-gpu-manifest -- --include-ignored --nocapture --test-threads=1
 cargo test --locked --offline --release --manifest-path "$S/integrated/Cargo.toml" --target-dir "$S/integration-build" -p exact-gpu-bake
