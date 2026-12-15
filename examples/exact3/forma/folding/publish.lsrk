@@ -1,0 +1,50 @@
+// Each token emits an optional pair before the diagnostic stream.
+// The empty colour result (missing role) differs from two empty strings.
+fn forma_pair_fallback(s: Slice[u8],t: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	if forma_count(s:,field: t+16)==0: return forma_write(edit dst:,pos:,v: 0)
+	let v=forma_entry(s:,field: t+16,i: 0)
+	let color=s.read_u32_le(v+4)
+	let p=forma_write(edit dst:,pos:,v: 1)
+	if p==FORMA_SHORT: return p
+	if color==0:
+		let q=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(v)+4).take(forma_count(s:,field: v)))
+		return forma_string(edit dst:,pos: q,s: s.tail(s.read_u32_le(v)+4).take(forma_count(s:,field: v)))
+	let n=forma_fallback(s:,value: s.tail(color),edit dst: dst.tail_mut(p))
+	if n==FORMA_SHORT: return n
+	if n==0: return forma_write(edit dst:,pos:,v: 0)
+	return p+n
+
+fn forma_type_fixed(s: Slice[u8],t: u32) -> bool:
+	facets no_gc, fuel
+	for j in 0..<forma_count(s:,field: t+16):
+		let v=forma_entry(s:,field: t+16,i: j)
+		if s.read_u32_le(v+8)==7 and s.read_u32_le(v+12)==0: return true
+	return false
+
+@export_abi
+pub fn forma_publish(s: Slice[u8],edit tab: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 52)
+	var p: u32=0
+	for i in 0..<n:
+		p=forma_pair_fallback(s:,t: forma_entry(s:,field: 52,i:),edit dst:,pos: p)
+		if p==FORMA_SHORT: return p
+	let more=forma_contrast_warnings(s:,edit tab:,edit dst: dst.tail_mut(p))
+	if more==FORMA_SHORT: return more
+	p+=more
+	for i in 0..<n:
+		if i>=forma_count(s:,field: 12): break
+		let t=forma_entry(s:,field: 52,i:)
+		if forma_type_fixed(s:,t:):
+			let decl=forma_entry(s:,field: 12,i:)
+			p=forma_diag(s:,loc: decl+4,edit dst:,pos: p,id: b"forma-type-fixed",a: b"`",b: s.tail(s.read_u32_le(t)+4).take(forma_count(s:,field: t)),c: b"`'s size is px, so it does not follow the person's text size (Dynamic Type, the browser's setting): a text style or `rem` does",d: b"",e: b"")
+	return p
+
+@export_abi
+pub fn forma_dial_text(tag: u32,value: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if tag==0: return forma_add(edit dst:,pos: 0,s: b"inherit")
+	if tag==1: return forma_folded_css(value:,edit dst:,pos: 0)
+	let text=num_js(edit dst:,bits: value.read_u64_le(0))
+	if text.status!=0: return FORMA_SHORT
+	if tag==3: return forma_add(edit dst:,pos: text.end,s: b"px")
+	return text.end

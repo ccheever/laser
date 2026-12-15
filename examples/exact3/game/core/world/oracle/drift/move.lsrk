@@ -7,12 +7,43 @@ fn gc_drift_signed(roll: u64) -> f32:
 	let one: f32=1.0
 	return f64_to_f32(u32_to_f64(as_u32(roll>>40)))/scale-one
 
+// The Narrow game has 150 bodies, every second body moves, and
+// every third mover drifts. The stored phase is immutable across forks.
+fn gc_drift_dt() -> f32:
+	facets no_gc
+	let second: f32=1.0
+	let rate: f32=60.0
+	return second/rate
+
+fn gc_drift_setup(edit data, edit phases: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if data.len<600 or phases.len<150: return false
+	let center: f32=15.5
+	let speed: f32=6.0
+	let scale: f32=3.0
+	for i in 0..<150:
+		data[4*i]=f32_to_bits(f64_to_f32(u32_to_f64(i%32))-center)
+		data[4*i+1]=f32_to_bits(f64_to_f32(u32_to_f64(i/32))-center)
+		data[4*i+2]=0
+		data[4*i+3]=0
+		phases[i]=0
+		if i%2!=0: continue
+		let key=gc_roll_key_words_u64(as_u64(i))
+		let vx=gc_roll(seed: GC_DRIFT_SEED, purpose: b"vx", key:, tick: 0, index: 0)
+		let vy=gc_roll(seed: GC_DRIFT_SEED, purpose: b"vy", key:, tick: 0, index: 0)
+		data[4*i+2]=f32_to_bits(gc_drift_signed(vx)*speed)
+		data[4*i+3]=f32_to_bits(gc_drift_signed(vy)*speed)
+		if i%6==0:
+			let phase=gc_roll(seed: GC_DRIFT_SEED, purpose: b"phase", key:, tick: 0, index: 0)
+			phases[i]=f32_to_bits(gc_drift_signed(phase)*scale)
+	return true
+
 // The fixture stops before the first gust. Reject inputs outside its
 // tick window or reaching the edge where a body might reverse.
-fn gc_drift_step(edit roots, edit data: Slice[u32], input: Slice[u8], root, tick: u32) -> bool:
+fn gc_drift_step(edit roots, edit data: Slice[u32], phases: Slice[u32], root, tick: u32) -> bool:
 	facets no_gc, fuel
 	if tick>=10: return false
-	let dt=f32_from_bits(input.read_u32_le(8))
+	let dt=gc_drift_dt()
 	let time=f64_to_f32(u32_to_f64(tick))*dt
 	let zero: f32=0.0
 	let small: f32=0.01
@@ -26,15 +57,14 @@ fn gc_drift_step(edit roots, edit data: Slice[u32], input: Slice[u8], root, tick
 		var vy=f32_from_bits(data[at+3])
 		if vx==zero and vy==zero: continue
 		if x*x+y*y>=edge: return false
-		let meta=16+i*32
-		if input.read_u32_le(meta+8)!=0:
-			let phase=f32_from_bits(input.read_u32_le(meta+12))
+		if i%6==0:
+			let phase=f32_from_bits(phases[i])
 			let theta=gm_sin_cos(phase+time)
 			let angle=gm_sin_cos(theta.sine*turn)
 			let old=vx
 			vx=old*angle.cosine-vy*angle.sine
 			vy=old*angle.sine+vy*angle.cosine
-		let handle=GcEntity(index: input.read_u32_le(meta), generation: input.read_u32_le(meta+4))
+		let handle=GcEntity(index: i, generation: 0)
 		let jitter=gc_roll(seed: GC_DRIFT_SEED, purpose: b"jitter", key: gc_roll_key_words_entity(handle), tick: as_u64(tick), index: 0)
 		vx=vx+gc_drift_signed(jitter)*small
 		vy=vy+gc_drift_signed(jitter>>13)*small
@@ -46,7 +76,7 @@ fn gc_drift_step(edit roots, edit data: Slice[u32], input: Slice[u8], root, tick
 		data[dst+3]=f32_to_bits(vy)
 	return true
 
-fn gc_drift_edit(edit roots, edit data: Slice[u32], input: Slice[u8]) -> bool:
+fn gc_drift_edit(edit roots, edit data: Slice[u32]) -> bool:
 	facets no_gc, fuel
 	let one: f32=1.0
 	let half: f32=0.5
@@ -59,7 +89,7 @@ fn gc_drift_edit(edit roots, edit data: Slice[u32], input: Slice[u8]) -> bool:
 	for i in 0..<4:
 		if data[held+i]!=data[after+i]: return false
 	for i in 0..<150:
-		if input.read_u32_le(24+i*32)!=0: continue
+		if i%6==0: continue
 		if not gc_body_detach(edit roots:, edit data:, root: 0, row: i): return false
 		let word=gc_body_at(roots:, root: 0, row: i)+1
 		data[word]=f32_to_bits(f32_from_bits(data[word])+one)

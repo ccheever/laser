@@ -95,35 +95,21 @@ def install(package):
                  Path('oracle/adapter/forget.rs').read_text() + '\n')
     src = splice(src, '    fn live_clock(', '    fn deadline(',
                  Path('oracle/adapter/live.rs').read_text() + '\n')
-    src = splice(src, '    fn retire_step(&mut self) -> bool {', '\n}\n\nimpl<const EDITS:', '''
-    fn retire_step(&mut self) -> bool {
-        let mut prior = 0;
-        let mut ready = false;
-        loop {
-            prior = ce_bindings::ce_retire_step(
-                prior, self.session.is_some(), self.closed.is_some(), ready
-            ).unwrap();
-            match prior {
-                1 => self.retired = true,
-                2 => {
-                    let retired = self.take_layout_retirement();
-                    self.session = None;
-                    self.closed = retired;
-                }
-                3 => ready = self.closed.as_mut().unwrap()(),
-                4 => self.closed = None,
-                5 => return true,
-                6 => return false,
-                other => panic!("bad retirement action {other}"),
-            }
-        }
-    }
-''')
+    src = splice(src, '    pub fn take_layout_retirement(', '    /// A product built with its generated links',
+                 Path('oracle/adapter/layout_take.rs').read_text() + '\n')
+    src = splice(src, '    fn retire_step(&mut self) -> bool {', '\n}\n\nimpl<const EDITS:',
+                 Path('oracle/adapter/retire.rs').read_text().rstrip())
     src = splice(src, '    fn post(&mut self, event: Event)', '    #[cfg(not(exact_core_no_std))]\n    fn post_worker(',
                  Path('oracle/adapter/post.rs').read_text())
     src = splice(src, '    fn run(&mut self) -> Verdict {', '    fn deliver(&mut self,',
                  Path('oracle/adapter/run.rs').read_text() + '\n' +
                  Path('oracle/adapter/sync.rs').read_text() + '\n')
+    src = splice(src, '    fn deliver(&mut self,', '    fn take_work(',
+                 Path('oracle/adapter/deliver.rs').read_text() + '\n')
+    src = splice(src, '    fn resize(&mut self,', '    fn acknowledge(',
+                 Path('oracle/adapter/resize.rs').read_text() + '\n')
+    src = splice(src, '    fn armed_deadline(', '\n}\n',
+                 Path('oracle/adapter/deadline.rs').read_text().rstrip())
     src = splice(src, '    fn take_revision(&mut self)', '    fn open(&mut self,',
                  Path('oracle/adapter/revision.rs').read_text() + '\n')
     src = splice(src, '    pub fn open_kept_for_account(', '    /// The refusal of the last resize',

@@ -1,0 +1,3 @@
+file	line	change	disposition	reason
+fixture.lsrk	36	event==2 to event!=2	removed redundant comparison	The initial root must be an array. After the EOF and parse-error checks only its closing bracket can have depth zero. There is no pending field then and falling through also skips it. The new guard tests depth alone.
+debug.lsrk	74	p<0 to p<=0	equivalent	This cursor follows the nonempty body and capability prefix and a closing bracket. A successful write has positive length and all errors are negative. Zero cannot reach this check.

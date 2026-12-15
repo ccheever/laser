@@ -1,0 +1,55 @@
+fn web_controls_closed(h: WebControlsState, edit d: Slice[u8], edit p: i64) -> bool:
+	if h.disabled: let _=web_controls_put(edit d:, edit p:, s: b":disabled")
+	if h.disabled and h.inert: let _=web_controls_put(edit d:, edit p:, s: b",")
+	if h.inert: let _=web_controls_put(edit d:, edit p:, s: b"[inert],[inert] *")
+	return h.disabled or h.inert
+
+fn web_controls_blocked(h: WebControlsState, edit d: Slice[u8], edit p: i64) -> bool:
+	if not h.disabled and not h.inert: return false
+	let _=web_controls_put(edit d:, edit p:, s: b"if(n.matches('")
+	let _=web_controls_closed(h:, edit d:, edit p:)
+	let _=web_controls_put(edit d:, edit p:, s: b"'))return controlRepair(n),'Dropped';")
+	return true
+
+fn web_controls_door(h: WebControlsState, only: bool, edit d: Slice[u8], edit p: i64) -> bool:
+	if not only:
+		let _=web_controls_put(edit d:, edit p:, s: b"if(n._retired)return 'Dropped';if(!n._control)return run(e);if(!r.isConnected||!r.contains(n))return 'Dropped';if(n.matches(':disabled')||n.closest('[inert]'))return controlEnd(n),'Dropped';")
+		return true
+	if h.removable: let _=web_controls_put(edit d:, edit p:, s: b"if(n._retired)return 'Dropped';if(!n.isConnected||!r.contains(n))return 'Dropped';")
+	return web_controls_blocked(h:, edit d:, edit p:)
+
+fn web_controls_order(many: bool, part: u32, edit d: Slice[u8], edit p: i64) -> bool:
+	if many:
+		if part==0: let _=web_controls_put(edit d:, edit p:, s: b"const active=document.activeElement,pending=[];let last;")
+		if part==1: let _=web_controls_put(edit d:, edit p:, s: b"{const item=[n,p];if(n===active)last=item;else pending.push(item);}")
+		if part==2: let _=web_controls_put(edit d:, edit p:, s: b"if(last)pending.push(last);")
+	else:
+		if part==0: let _=web_controls_put(edit d:, edit p:, s: b"const pending=[];")
+		if part==1: let _=web_controls_put(edit d:, edit p:, s: b"pending.push([n,p]);")
+	return p>=0
+
+@export_abi
+pub fn web_control_fragment(bits: u64, op: u32, arg: u8, edit d: Slice[u8]) -> i64:
+	let h=web_controls_state(bits)
+	var p: i64=0
+	if op==0: let _=web_controls_closed(h:, edit d:, edit p:)
+	if op==1: let _=web_controls_blocked(h:, edit d:, edit p:)
+	if op==2: let _=web_controls_door(h:, only: arg!=0, edit d:, edit p:)
+	if op==3 and (arg==0 or h.removable):
+		let _=web_controls_put(edit d:, edit p:, s: b"if(r.contains(n)")
+		if h.change: let _=web_controls_put(edit d:, edit p:, s: b"&&!(n._offer&&!run)")
+		let _=web_controls_put(edit d:, edit p:, s: b")")
+	if op>=4 and op<=6: let _=web_controls_order(many: h.many, part: op-4, edit d:, edit p:)
+	if op>6: return -3
+	return p
+
+@export_abi
+pub fn web_control_repair(bits: u64, only: u8, pending: Slice[u8], edit d: Slice[u8]) -> i64:
+	if base_validate(pending)!=as_u64(pending.len): return -2
+	let h=web_controls_state(bits)
+	if only!=0 and not h.removable: return 0
+	var p: i64=0
+	let _=web_controls_put(edit d:, edit p:, s: b"if(r.contains(n)")
+	let _=web_controls_put(edit d:, edit p:, s: pending)
+	let _=web_controls_put(edit d:, edit p:, s: b")")
+	return p

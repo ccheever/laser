@@ -47,8 +47,8 @@ pub fn ce_resolve(p: Slice[u32], raw: Slice[u8], edit a: Slice[u32]) -> u32:
   if a[2]!=0: return s
   return result
 
-@export_abi
-pub fn test_ce_redirect() -> bool:
+// Test a typed redirect for each permitted and rejected status.
+fn ce_redirect_case(status: u32) -> bool:
   var p: FixedArray[u32, 118]=fixed_new()
   var a: FixedArray[u32, 4096]=fixed_new()
   p[34]=48
@@ -70,7 +70,7 @@ pub fn test_ce_redirect() -> bool:
   p[71]=1
   p[74]=81
   p[75]=103
-  p[77]=301
+  p[77]=status
   p[78]=2
   p[79]=105
   p[80]=100
