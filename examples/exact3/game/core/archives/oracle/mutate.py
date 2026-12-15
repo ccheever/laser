@@ -11,11 +11,16 @@ faults += [('if d.history!=t.history:', 'if d.history==t.history:', 'tracker'),
            ('if count<16: return GD_NONE','if count<=16: return GD_NONE','sparse'),
            ('let key=root.read_u64_le(at)','let key=root.read_u64_le(at)+1','rewrite')]
 faults += [("if s.slot==1: return gc_archives_choose(s)","if s.slot==0: return gc_archives_choose(s)","requests")]
+faults += [('r.at=head.at','r.at=head.at+1','refusals'),
+           ('if prev<stop and first<high:', 'if prev<=stop and first<high:', 'splice'),
+           ('if key.found==0: return false','if key.found==0: return true','reclaim'),
+           ('if size<5:', 'if size<=5:', 'spans'),
+           ('if not content: continue','if content: continue','small')]
 for i,(old,new,case) in enumerate(faults):
     assert src.count(old)==1,old
     p=Path(f'fault{i}.lsrk')
     p.write_text(focus(src.replace(old,new),['test_gc_archives_'+case]))
     r=subprocess.run([os.environ['LASER'],'test',str(p)],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     Path(f'fault{i}.log').write_text(r.stdout)
-    assert r.returncode and 'test_gc_archives_'+case in r.stdout, r.stdout
+    assert r.returncode and 'FAIL test_gc_archives_'+case in r.stdout, r.stdout
     print(old,'=>',new,'refused')

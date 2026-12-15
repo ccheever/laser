@@ -8,7 +8,7 @@ contract. See coverage.csv for implementation and evidence status.
 |---|---|---|
 | function `assemble_autosave` | `gc_assemble_autosave` | Archive publishes status, counts or bytes only on ordinary return |
 | function `compact_save` | `gc_compact_save` | Archive publishes status, counts or bytes only on ordinary return |
-| enum `AutosaveError` &nbsp; Store (0), Decode (0), Corrupt (0), NoCommittedRoot, InvalidPrefix, StaleHistory · impl Clone, Debug, Display, Eq, Error, From, PartialEq, StructuralPartialEq | `GcAutosaveError` | Archive publishes status, counts or bytes only on ordinary return |
+| enum `AutosaveError` &nbsp; Store (0), Decode (0), Corrupt (0), NoCommittedRoot, InvalidPrefix, StaleHistory · impl Clone, Debug, Display, Eq, Error, From, PartialEq, StructuralPartialEq | `GcAutosaveError` | K selects the message and includes the provider’s rendered detail |
 | struct `AutosaveDelta` · impl Clone, Debug | `GcAutosaveDelta` | Capture owns revision, counts and detached dirty sections |
 | function `AutosaveDelta::captured_revision` | `gc_autosave_delta_captured_revision` | Capture owns revision, counts and detached dirty sections |
 | function `AutosaveDelta::spans_encoded` | `gc_autosave_delta_spans_encoded` | Capture owns revision, counts and detached dirty sections |
@@ -55,7 +55,47 @@ Run `./check.sh` with the environment in [PORTING](../../../PORTING.md)
 and RUST_TREE pointing to the pinned checkout. Use `./check.sh build` for
 a standalone build and `./check.sh bench` for raw optimized sample pairs.
 
-First replay uses 89 lines of Rust harness and no adapter.
+## Checking the archive boundary
+
+Run `./check.sh audit` for the additional deterministic kmutate sample.
+It compares two faults per production file with oracle/audit.tsv. The
+ordinary command runs the selected behavioral mutations, the generated
+comparison, the bypass controls, and both Cargo suites. An independent
+production build needs only the K sources and compiler. The comparison
+also uses the pinned Rust tree, Cargo, Python 3 and Node.
+
+The production manifest contains 1,259 K lines. The adapter has 1,033 Rust
+lines and 60 script lines. Other oracle sources, including vector literals,
+replay and measurement, occupy 1,714 lines. None of the adapter or oracle
+lines count toward port coverage. The original Rust tests remain in place.
+Their input copies supply the recording harness. In an isolated workspace
+the overlay replaces the four implementation files, retaining the public
+Rust types, error conversions and the inline overflow test. The changed
+workspace runs the original test sources and exact-game-foresight.
+
+## Ownership and lifetime
+
+The root read cursor emits request 1 to fetch a slot and request 2 to
+assemble a validated candidate. Status 4 means there are no candidates
+left. Missing or corrupt data advances the cursor. A transport refusal
+aborts the operation. K constructs the sorted batch of delta requests and
+the host concatenates the replies. K drops a candidate on a malformed run
+and chooses the next slot. The tracker reserves observed attempts even if
+a referenced delta failed validation.
+
+The adapter allocates and retries backing vectors, pins Rust values and
+calls the user's Store. K owns all offsets, counts, section order, digests,
+compression, queue transitions and the choice of durable writes. A failed
+candidate never becomes the baseline. Queue submissions pin a payload by
+slot until K replaces it or dispatches it to the worker. A successful
+completion publishes the tick. Flush acknowledges the first error once.
+
+Two typed boundaries remain in Rust. Capture walks the concrete world,
+obtains dirty pages and asks game-specific encoders to populate ABI rows.
+Snapshot creation and opening use the concrete save and load providers.
+The host owns the supplied bundles, FnOnce transforms, synchronization,
+and thread lifetime. `gc_frozen_snapshot_to_save_bytes` and the adapter
+share `gc_compact_save` as the compaction body. See research.md for limits.
 
 Root and delta loans use the layouts documented in format.lsrk. The
 parser returns a validated index tied to its source. Use it only with

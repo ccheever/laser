@@ -270,7 +270,7 @@ impl fmt::Display for AutosaveError {
         };
         let mut dst = vec![0; detail.len() + 64];
         let err = gc::GcAutosaveError { status, detail: 0 };
-        let n = gc::gc_autosave_error_message(&err, detail.as_bytes(), &mut dst).unwrap();
+        let n = gc::gc_autosave_error_message(err, detail.as_bytes(), &mut dst).unwrap();
         f.write_str(std::str::from_utf8(&dst[..n as usize]).unwrap())
     }
 }

@@ -320,3 +320,59 @@ pub fn test_gc_archives_requests() -> bool:
 	let n=gc_autosave_error_message(err:, detail: b"bad", edit dst: dst.as_mut_slice())
 	let msg=dst.as_slice()
 	return n==27 and msg.eq_at(0, b"corrupt autosave image: bad")
+
+fn gc_archives_trial(src: Slice[u8], size: u32) -> GDReader:
+	var nodes: FixedArray[u64, 32]=fixed_new()
+	var tags: FixedArray[u32, 2]=fixed_new()
+	var raw: FixedArray[u8, 512]=fixed_new()
+	var dst: FixedArray[u8, 800]=fixed_new()
+	return gc_compact_save(src: src.take(size), edit nodes: nodes.as_mut_slice(), edit tags: tags.as_mut_slice(), edit raw: raw.as_mut_slice(), edit dst: dst.as_mut_slice())
+
+pub fn test_gc_archives_refusals() -> bool:
+	var bytes: FixedArray[u8, 800]=fixed_new()
+	let n=gd_copy(edit dst: bytes.as_mut_slice(), at: 0, src: GC_AR_TEST_SAVE)
+	let rows=GC_AR_REFUSALS
+	let count=rows.len/17
+	for i in 0..<count:
+		let p=i*17
+		let size=rows.read_u32_le(p)&65535
+		let patch=rows.read_u32_le(p)>>16
+		if patch<n: bytes[patch]=bytes[patch]^255
+		let r=gc_archives_trial(src: bytes.as_slice(), size:)
+		if r.code!=as_u32(rows[p+4]) or r.why!=as_u32(rows[p+5]): return false
+		if r.at!=(rows.read_u32_le(p+4)>>16) or r.ty!=rows.read_u64_le(p+8) or r.tag!=as_u32(rows[p+16]): return false
+		if patch<n: bytes[patch]=bytes[patch]^255
+	return count>n
+
+pub fn test_gc_archives_reclaim() -> bool:
+	var a: FixedArray[u64, 2]=fixed_new()
+	var b: FixedArray[u64, 2]=fixed_new()
+	a[0]=1
+	b[0]=2
+	if gc_archives_reclaim(prefix: b"x", name: b"x-d-0000000000000001", a: a.as_slice(), b: b.as_slice()): return false
+	if gc_archives_reclaim(prefix: b"x", name: b"x-d-0000000000000002", a: a.as_slice(), b: b.as_slice()): return false
+	if gc_archives_reclaim(prefix: b"x", name: b"y-d-0000000000000003", a: a.as_slice(), b: b.as_slice()): return false
+	if not gc_archives_reclaim(prefix: b"x", name: b"x-d-0000000000000003", a: a.as_slice(), b: b.as_slice()): return false
+	let t=gc_autosave_tracker_new()
+	let full=gc_archives_observe(t:, key: GD_MAX)
+	if full.next!=GD_MAX: return false
+	let owing=gc_archives_debt(t)
+	let d=gc_autosave_tracker_capture_delta(t: owing, revision: 3, page_rows: 64)
+	let begin=gc_archives_begin(t: owing, d:)
+	let two=gc_archives_plan(stats: begin, live: a.as_slice(), root: 19, delta: 22, compacted: 4)
+	let one=gc_archives_plan(stats: begin, live: b.as_slice(), root: 19, delta: 22, compacted: 4)
+	if two.puts!=2 or two.delta_bytes!=22 or one.puts!=1 or one.delta_bytes!=0: return false
+	let reset=gc_archives_ack(t: owing, d:, stats: two, success: true)
+	return gc_autosave_tracker_reclaim_owed(owing) and not gc_autosave_tracker_reclaim_owed(reset)
+
+pub fn test_gc_archives_splice() -> bool:
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let first=gc_archives_splice(edit dst: dst.as_mut_slice(), start: 0, used: 0, first: 64, rows: 64, attempt: 9, offset: 1, end: 6, hash: 7)
+	let second=gc_archives_splice(edit dst: dst.as_mut_slice(), start: 0, used: first, first: 0, rows: 64, attempt: 10, offset: 1, end: 6, hash: 8)
+	if second!=64 or dst[8]!=10 or dst[40]!=9: return false
+	let full=gc_archives_splice(edit dst: dst.as_mut_slice(), start: 0, used: second, first: 128, rows: 64, attempt: 11, offset: 1, end: 6, hash: 9)
+	if full!=GD_NONE: return false
+	let delete=gc_archives_splice(edit dst: dst.as_mut_slice(), start: 0, used: second, first: 0, rows: 64, attempt: 11, offset: 1, end: 1, hash: 0)
+	if delete!=32 or dst[8]!=9: return false
+	let overlap=gc_archives_splice(edit dst: dst.as_mut_slice(), start: 0, used: delete, first: 127, rows: 1, attempt: 12, offset: 1, end: 6, hash: 10)
+	return overlap==32 and dst[8]==12 and gc_archives_end(first: 4294967294, count: 2)==4294967295

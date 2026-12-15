@@ -51,11 +51,12 @@ source "$AR_DIR/oracle/record.sh"
 python3 "$AR_DIR/oracle/vectors.py"
 cmp vectors.tsv "$AR_DIR/oracle/vectors.tsv"
 cmp small.lsrk "$AR_DIR/oracle/small.lsrk"
+cmp refusals.lsrk "$AR_DIR/oracle/refusals.lsrk"
 # Cargo uses its own target tree. It can compile while the K replays run.
 bash "$AR_DIR/oracle/adapter/test.sh" &
 integration=$!
 trap 'wait "$integration" || true' EXIT
-cat archive.lsrk prefix.lsrk small.lsrk "$AR_DIR/oracle/tests.lsrk" > replay.lsrk
+cat archive.lsrk prefix.lsrk small.lsrk refusals.lsrk "$AR_DIR/oracle/tests.lsrk" > replay.lsrk
 "$LASER" test replay.lsrk | tee replay.log
 python3 "$AR_DIR/oracle/mutate.py" | tee mutations.log
 source "$AR_DIR/oracle/paired.sh"
