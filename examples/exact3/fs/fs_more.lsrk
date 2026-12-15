@@ -152,7 +152,7 @@ pub fn efs_lock_error(s: Slice[u8]) -> u32:
 
 pub fn efs_access_mode(s: Slice[u8]) -> u64:
 	facets no_gc, fuel
-	let span=efs_argument(s)
+	let span=efs_trim_span(s)
 	if span==0 or span==efs_MAX: return efs_MAX
 	let arg=s.take(as_u32(span>>32)).tail(as_u32(span))
 	var dst: FixedArray[u64,1]=fixed_new()
