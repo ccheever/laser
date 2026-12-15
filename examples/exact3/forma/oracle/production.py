@@ -12,6 +12,11 @@ def library():
     # Link the exact UTF-8 functions without pulling in Unicode case tables.
     text = Path("vendor/base/text.lsrk").read_text()
     utf = text[text.index("@export_abi\npub fn base_scalar"):text.index("// Case data")]
+    # Snapshot 005 separates Unicode page flags from case mappings.
+    for decl in ["const BASE_PAGES:", "const BASE_FLAGS:"]:
+        utf += text[text.index(decl):].splitlines()[0] + "\n"
+    for decl in ["fn base_flags(", "pub fn base_whitespace("]:
+        utf += text[text.index(decl):].split("\n\n", 1)[0] + "\n\n"
     schema = Path("types.lsrk").read_text().replace("pub record", "record")
     number = Path("vendor/base/number.lsrk").read_text()
     digits = number[number.index("@export_abi\npub fn base_digits"):number.index("// Compare numerator plus upper margin")]

@@ -14,7 +14,7 @@ def digest():
     paths = modules + [Path("types.lsrk"), Path("oracle/production.py"),
                        Path("oracle/design.py"), Path("oracle/mutate.py")]
     paths += sorted(Path("oracle").glob("*.lsrk")) + sorted(Path("oracle").glob("*.txt"))
-    paths += sorted(Path("vendor/base").glob("*.lsrk"))
+    paths += sorted(Path("vendor/base").rglob("*.lsrk"))
     h = hashlib.sha256()
     for p in paths:
         h.update(str(p).encode() + b"\0" + hashlib.sha256(p.read_bytes()).digest())

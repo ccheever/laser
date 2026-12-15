@@ -375,3 +375,14 @@ requires a disagreement with the Rust oracle. The control must first
 pass every test. Each fault must then be detected separately on the
 optimized, sanitized and Pilot builds. The native kmutate sweep still
 alters one K file at a time in independent copies.
+
+### Shared whitespace provider
+
+The original scanner's local predicate is gone. The text provider in
+`vendor/base/text.lsrk` is a byte copy of snapshot 005. The joined build
+includes its scalar and validation code, page index, flag pages and
+whitespace lookup. Case conversion is outside that closure. The combined
+test regenerates the Rust whitespace set and compares snapshot 004,
+snapshot 005 and the lexer on every scalar. All three give exactly the
+same 25 characters. The updated native values archive verifies with
+1,755 approved sites and 1,591 residual checks across 268 functions.
