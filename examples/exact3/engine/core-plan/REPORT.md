@@ -1,7 +1,7 @@
 # exact-core-plan lead
 
 The port remains partial. The pin is Exact3 fa6a2bcc with Rust 1.100.1
-and compiler 9d7587d8. The frozen interface has 90 records, 473 public
+and compiler 91ed8193. The frozen interface has 90 records, 473 public
 integer fields and 910 inventory entries. Native and wasm32 each
 certified 181/181 sites in the import graph. The native three-arm
 test passed 1/1 and Node passed the same exchange. Native owners
@@ -12,18 +12,18 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 All 115 paths remain in their original groups. The lead owns index
 and session, 1,741 and 2,111 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
-Nine collaborator directories have landed through 74a884c05. The
+Nine collaborator directories have landed through 0b618a2e6. The
 lead answered their notes without changing the shared layout. All
-434 vendored K files match upstream. The lead uses base 006. Ten
+440 vendored K files match upstream. The lead uses base 006. Six
 group dependency files still match older snapshots. See LEAD-NOTES.md.
 
 | Highest rung | Files | Physical Rust lines | Status |
 |---|---:|---:|---|
 | 0 | 74 | 38,739 | All untouched including 42 tests |
-| 1 | 0 | 0 | Display restored after audit |
-| 2 | 41 | 18,659 | 29 complete, 11 partial, one replayed test file |
+| 1 | 2 | 1,282 | Two partial display files |
+| 2 | 39 | 17,377 | 27 complete, 11 partial, one replayed test file |
 | 3 or 4 | 0 | 0 | No integrated or audit credit |
-| Total | 115 | 57,398 | 29 complete files |
+| Total | 115 | 57,398 | 27 complete files |
 
 The brief counts a trailing empty split on every file, 57,513 lines.
 Run `python3 -B oracle/ledger.py --all` for all physical counts at the pin.
@@ -41,6 +41,8 @@ The full evaluator, arbitrary values, hooks, admission, mounted graph, resource 
 layout turns still use Rust. See the two group READMEs.
 
 ## Checks
+The table below records the last completed checks on 9d7587d8.
+The 91ed8193 rerun is in progress.
 
 | Check | Result | Scope |
 |---|---|---|
@@ -376,3 +378,12 @@ suite detected all 11 changes. The overlay passed routes 5/5, state
 2/2, regions 34/34, seven individual tests and four cost phases.
 One cost case was ignored. The retained readings were 153,880 and
 81,681,964 bytes. The eleven-group build passed 10/10.
+
+The bytecode group on base 006 passed 463/463 and 467/467 expanded
+cases on both targets and detected all 141 mutations. Both Rust
+runs passed 457 plan tests, failed the one census case, passed 25
+cost tests and ignored six. Both candidate hashes still start with
+7158f7fd. The stage returned 1 for the failed package integration.
+The toolchain changed during clocks and the joined owner build
+reported a Lean cutpoint failure beginning with base_scale10.
+The earlier stage results remain attributed to 9d7587d8.

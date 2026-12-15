@@ -1236,3 +1236,14 @@ fixture covers the other owner, change and alias combinations.
 The session replay passed 240 cases per target, with 11 targeted
 and eight sampled mutations detected. All ten joined stages passed
 with 5,826 of 11,528 sites certified.
+
+## Bytecode in the combined 006 run
+
+The bytecode stage on the original pin passed 463 cases over 3,358
+vectors and 467 expanded cases on native and wasm32. It detected
+141 mutations. Stock and adapter each passed 457 plan tests and 25
+cost tests with six ignored. Both failed only app_and_declared_fixture_plans
+and produced the same census hash as the index and catalogue runs.
+The stage exited 1 with “Integration did not pass. See rung 3.”
+The compiler changed during clocks. The combined run cannot serve
+as a single-pin result beyond the completed bytecode stage.
