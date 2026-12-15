@@ -16,9 +16,7 @@ pub fn model_encode(edit m: Slice[u64], edit dst: Slice[u8], mode: u32) -> u64:
 	if mode==22:
 		let initial=model_initial(edit m:)
 	if mode==23:
-		for i in 0..<3:
-			if model_kept(m:, key: as_u64(i)):
-				let node=model_append(edit m:, head: 44, value: as_u64(i))
+		let keys=model_keys(edit m:, head: 44)
 	if mode==24:
 		let code=model_laws(edit m:)
 	if mode==25:

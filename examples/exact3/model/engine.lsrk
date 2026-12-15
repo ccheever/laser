@@ -8,6 +8,7 @@ fn model_new(edit m: Slice[u64], session: u64, press: u32) -> u32:
 	m[MODEL_NEXT_TICKET]=1
 	m[MODEL_NEXT_OP]=1
 	let wrote7=model_initial(edit m:)
+	let keys=model_keys(edit m:, head: MODEL_KEYS)
 	return model_row(edit m:, head: MODEL_PEOPLE, n: 5)
 
 fn model_create(edit m: Slice[u64], parent: u64, kind: u64, key: u64) -> u32:
