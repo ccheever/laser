@@ -510,3 +510,9 @@ The relinked scratch adapter reproduced the new root records, all
 388,398 public vectors and the 44,314 map operations byte for byte.
 The public corpus still uses recorded tree queries. The independent
 all-group check passed 24 batches, including 480 forwarding cases.
+
+On 378c10b8 the first three kmutate runs found every injected change
+to core/budget.lsrk (13) and core/pages.lsrk (6). In core/lib.lsrk ten
+of 14 faults failed the check. The other four select between equivalent
+seed constructors. See mutation-survivors.tsv. All three unchanged
+controls passed and none of these 33 mutants timed out.

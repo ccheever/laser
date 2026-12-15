@@ -1,0 +1,5 @@
+file	line	was	became	reason
+core/lib.lsrk	28	use_default!=0	false	Both branches finish the same seed. la_default_hasher_default directly calls la_default_hasher_new.
+core/lib.lsrk	28	!=	==	Both branches finish the same seed. la_default_hasher_default directly calls la_default_hasher_new.
+core/lib.lsrk	28	use_default!=0	true	Both branches finish the same seed. la_default_hasher_default directly calls la_default_hasher_new.
+core/lib.lsrk	28	0	1	Both branches finish the same seed. la_default_hasher_default directly calls la_default_hasher_new.
