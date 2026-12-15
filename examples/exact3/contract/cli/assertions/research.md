@@ -103,3 +103,19 @@ targets cover the pinned fixture and a synthetic graph with cycles,
 fan-in, resources and multiple injectors. The original component reader
 function is the oracle. The enclosing why queries and their spans,
 caller searches, recovery and JSON assembly are still Rust.
+
+## Scenario text and integration harness
+
+snapshots.lsrk reads checked, length-prefixed slot names followed by
+core-eval values. It zips before and after in authored order and renders
+only changed slots, falling back to the full final snapshot if none
+changed. The 30 Rust vectors include a missing tail, renamed columns,
+Unicode, NaN, signed zero, non-comparable values, and empty state. A
+short destination test tries every smaller capacity. A helper returning
+a borrowed slice triggered LSR1002. Local tail and take bindings avoid a
+second lifetime at the call boundary.
+
+The first Wasm probe exercised segment validation. The expanded probe
+runs all vector families including side effects on the page and slot
+stores. The host writes little-endian descriptors in newly grown Wasm
+memory. No test assumes the location of the compiler stack.

@@ -62,6 +62,8 @@ def install(work,rust):
     vn+='\n'+(here/'edges.rs').read_text()
     write('vnext',vn)
     sc=read('assert_scenarios')
+    sc=splice(sc,"fn format_snapshot","fn value_is_finite","diff.rs")
+    sc+="\n"+(here/"slot_bytes.rs").read_text()
     sc=sc.replace("write_slots: Option<&'a mut [Value]>,","transaction: Option<(&'a mut [u32], &'a mut [Value])>,")
     sc=sc.replace("    allowed_writes: Option<&'a [SlotsId]>,","").replace('allowed_writes: None,','')
     sc=sc.replace("write_slots: None,", "transaction: None,")

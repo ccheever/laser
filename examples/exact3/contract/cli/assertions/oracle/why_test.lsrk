@@ -31,3 +31,13 @@ pub fn test_cli_blast_refusal() -> bool:
 	if cli_why_bad(comp: b"",target: b"a",edges: b"\x01a\x00")!=-2: return false
 	if cli_why_bad(comp: b"",target: b"a",edges: b"\x01b\x00\x00\x01")!=-2: return false
 	return cli_why_bad(comp: b"",target: b"a",edges: b"\x01b\x00\x00\x01c\x00")==-2
+
+pub fn test_cli_blast_roles() -> bool:
+	facets no_gc, fuel
+	// A malformed final edge is observed during the first lookup,
+	// before a later direct reader could run out of key storage.
+	if cli_why_bad(comp: b"x",target: b"a",edges: b"\x05b\x00\x00\x05a\x00\x00\x01d\x00")!=-2: return false
+	// A derive does not feed injectors. A provider does not feed views.
+	if not cli_check_blast(comp: b"A",target: b"a",edges: b"\x01a\x00b\x00\x04b\x00C\x00",expected: b"A.derive:b\x00"): return false
+	if not cli_check_blast(comp: b"A",target: b"a",edges: b"\x03a\x00b\x00\x05b\x00\x00",expected: b"A.provide:b\x00"): return false
+	return cli_check_blast(comp: b"A",target: b"a",edges: b"\x05a\x00\x00\x05\x00\x00\x01\x00k\x00",expected: b"A.view\x00")

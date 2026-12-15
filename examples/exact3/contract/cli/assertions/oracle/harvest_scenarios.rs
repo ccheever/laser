@@ -37,3 +37,22 @@ fn scenario_vectors() {
         println!("lift\t{}\t{score}",hex(name.as_bytes()));
     }
 }
+
+include!("slot_bytes.rs");
+fn message_vectors() {
+    use Value::{Number,Bool};
+    let cases:Vec<Vec<(String,Value)>>=vec![
+        vec![], vec![("a".into(), Number(-0.0))],
+        vec![("a".into(), Number(0.0)), ("out".into(),Bool(true))],
+        vec![("a".into(), Number(f64::NAN)), ("out".into(),Value::some(Value::str("a\t😀")))],
+        vec![("é".into(), Number(2.)), ("out".into(),Value::list(values()[0..6].to_vec()))],
+    ];
+    for after in &cases {
+        let b=hex(&slot_bytes(after));
+        println!("message\t\t{b}\tfalse\t{}",hex(format_snapshot(after).as_bytes()));
+        for before in &cases {
+            let a=hex(&slot_bytes(before));
+            println!("message\t{a}\t{b}\ttrue\t{}",hex(format_slot_diff(before,after).as_bytes()));
+        }
+    }
+}

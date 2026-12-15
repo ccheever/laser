@@ -65,6 +65,7 @@ fn main() {
     scenario_vectors();
     preview_vectors();
     why_vectors();
+    message_vectors();
     for s in &corpus { println!("segment\t{}\t{}", hex(s), segment(s)); }
 }
 mod k { include!("abi/assertions.rs"); }

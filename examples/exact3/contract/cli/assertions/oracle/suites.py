@@ -17,6 +17,7 @@ def suites(root,work,rust,run,report,reuse=False):
     cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p','contract','-p','exact-agent-mcp','--','--test-threads=2']
     names=re.findall(r'#\[test\]\s+fn (\w+)\(', (rust/'contract/cli/tests/it/static_data_pages.rs').read_text())
     required=['static_data_pages::'+n for n in names]+['assert_scenarios::tests::pure_scenario_act_reads_pre_action_snapshot_not_pending_writes']
+    results={}
     for stage in ['stock','adapted']:
         if stage=='stock':
             if reuse: continue
@@ -37,4 +38,12 @@ def suites(root,work,rust,run,report,reuse=False):
         e['required_passed']=[n for n in required if 'test '+n+' ... ok' in s]
         if len(e['required_passed'])!=len(required) or not e['dependent'].get('passed'):
             report['failed_steps'].append(stage+' missing assigned or dependent tests')
-        print(e['contract'],e['dependent'],e['failures'])
+        results[stage]=e
+        print(stage,e['contract'],e['dependent'],flush=True)
+    if 'stock' in results:
+        delta={}
+        for key in ('failures','required_passed'):
+            a=set(results['stock'][key])
+            b=set(results['adapted'][key])
+            delta[key]=dict(added=sorted(b-a),removed=sorted(a-b))
+        report['integration_delta']=delta

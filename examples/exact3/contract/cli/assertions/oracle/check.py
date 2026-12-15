@@ -9,7 +9,9 @@ work.mkdir(exist_ok=True,parents=True)
 os.environ['TMPDIR']=str(work)
 laser=os.environ['LASER']
 from join import modules, join
-bench=sys.argv[1:]==['bench']
+phase=sys.argv[1] if len(sys.argv)>1 else 'all'
+assert phase in ('all','bench','differential','suites','audit')
+bench=phase=='bench'
 def pin(name,key):
     if 'KPORT' in os.environ:
         return subprocess.check_output(['cat',Path(os.environ['KPORT'])/name],text=True).strip()
@@ -50,7 +52,7 @@ def prepare():
     run(1,'vendor',['python3','../../../base/refresh.py','vendor/base'],root)
     for p in (root/'vendor/base').glob('*.lsrk'):
         shutil.copyfile(p,work/p.name)
-    for p in ('replay.py','pages_test.lsrk','values_test.lsrk','scenario_test.lsrk','preview_test.lsrk','why_test.lsrk','harvest_scenarios.rs','harvest_preview.rs','harvest_why.rs','adapter/edges.rs','adapter/preview_input.rs','wasm.js','harvest.rs','harvest_pages.rs','harvest_values.rs','adapter/value.rs'):
+    for p in ('join.py','audit_run.py','replay.py','pages_test.lsrk','values_test.lsrk','scenario_test.lsrk','preview_test.lsrk','why_test.lsrk','messages_test.lsrk','harvest_scenarios.rs','harvest_preview.rs','harvest_why.rs','adapter/edges.rs','adapter/preview_input.rs','wasm.js','harvest.rs','harvest_pages.rs','harvest_values.rs','adapter/slot_bytes.rs','adapter/value.rs'):
         shutil.copyfile(root/'oracle'/p,work/Path(p).name)
     for name in modules:
         (work/name).parent.mkdir(exist_ok=True,parents=True)
@@ -70,7 +72,7 @@ def harvest():
     vn=(cli/'src/vnext.rs').read_text()
     scenario=(cli/'src/assert_scenarios.rs').read_text()
     original+=vn[vn.index('pub(crate) fn format_value'):vn.index('fn eval_code')]
-    original+=scenario[scenario.index('fn value_is_finite'):scenario.index('fn check_state_invariants')]
+    original+=scenario[scenario.index('fn format_snapshot'):scenario.index('fn check_state_invariants')]
     original+="""
 use exact_plan::{Plan,SlotsId};
 use exact_core_eval::{lower,run,Scope,Step,Trap};
@@ -138,18 +140,38 @@ def main():
     if bench:
         benchmark()
         return
+    if phase in ('all','differential'):
+        differential(source)
+    if phase in ('all','audit'):
+        from audit import audit
+        audit(root,work,run,report,modules)
+    if phase in ('all','suites'):
+        from suites import suites
+        suites(root,work,rust,run,report)
+
+def differential(source):
     run(2,'replay',['python3','replay.py'])
+    exports=re.findall(r'@export_abi\npub fn (cli_\w+)\(',source)
+    flags=[arg for name in exports for arg in ('--wasm-export','laser_'+name)]
+    (work/'assertions.wasm').unlink(missing_ok=True)
     run(1,'wasm',[laser,'build','assertions.lsrk','--target=wasm32','--release','--lean',
-        '--wasm-export','laser_cli_validate_segment','-o','assertions.wasm'])
+        *flags,'-o','assertions.wasm'])
     count=run(2,'wasm_cases',['node','wasm.js'])
     if count.endswith(' wasm comparisons\n'):
         report['rungs']['2'][-1]['passed']=int(count.split()[0])
     from values_mutations import mutations
-    for name,before,after in mutations+[('segment','c==127','c==126'), ('typed','value<=9007199254740991','value<9007199254740991'), ('credit','count>CLI_MAX_STATIC_PAGES_PER_ROUTE','count>=CLI_MAX_STATIC_PAGES_PER_ROUTE'), ('claim','h[p+2]==owner','h[p+2]!=owner')]:
-        assert source.count(before)==1,before
-        (work/'assertions.lsrk').write_text(source.replace(before,after))
-        run(2,'mutant_'+name,['python3','replay.py'],mutant=True)
-    (work/'assertions.lsrk').write_text(source)
+    for name,before,after in mutations:
+        match=[m for m in modules if '/' not in m and before in (root/m).read_text()]
+        if name=='preview': match=['previews.lsrk']
+        assert len(match)==1,(name,match)
+        module=match[0]
+        body=(root/module).read_text()
+        assert body.count(before)==1,before
+        try:
+            (work/module).write_text(body.replace(before,after))
+            run(2,'mutant_'+name,['python3','audit_run.py',module],mutant=True)
+        finally:
+            (work/module).write_text(body)
 
 try:
     main()
@@ -158,6 +180,7 @@ except Exception as error:
     raise
 finally:
     if not bench:
-        (root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+        output=root/'evidence.json' if phase=='all' else work/(phase+'.json')
+        output.write_text(json.dumps(report,indent=2)+'\n')
     print(report['failed_steps'])
 sys.exit(bool(report['failed_steps']))

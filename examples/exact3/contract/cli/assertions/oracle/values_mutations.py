@@ -15,3 +15,12 @@ mutations += [
     ('lifted','name[orig.len]==35','name[orig.len]!=35'),
     ('effects','b"performanceNow"','b"performanceNoW"'),
 ]
+mutations += [
+    ('segment','c==127','c==126'),
+    ('typed','value<=9007199254740991','value<9007199254740991'),
+    ('credit','count>CLI_MAX_STATIC_PAGES_PER_ROUTE','count>=CLI_MAX_STATIC_PAGES_PER_ROUTE'),
+    ('claim','h[p+2]==owner','h[p+2]!=owner'),
+    ('preview','if tag==1:', 'if tag==2:'),
+    ('reader','tag!=4 and role<=2','tag!=4 and role<2'),
+    ('message','b" -> "','b" <- "'),
+]
