@@ -3,23 +3,77 @@
   "compiler": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "sha256": "eaa9e0122dd63f2e420755c83e07dc332f78cef4faf32a21f056919ee7d7753e",
+  "sha256": "f872dbf8a0288bd6f1c26cc947f1a30b3ebcf9b99308eb82c748408b25ada330",
   "rungs": {
     "1": {
       "native64": {
-        "approved": 129,
-        "residual": 45
+        "approved": 216,
+        "residual": 92
       },
       "wasm32": {
-        "approved": 129,
-        "residual": 45
+        "approved": 216,
+        "residual": 92
       }
     },
     "2": {
-      "tests": 159,
-      "wasm": 159,
-      "mutants": 37,
+      "tests": 163,
+      "wasm": 163,
+      "mutants": 46,
       "faults": [
+        [
+          "encode",
+          "children>4294967295",
+          "children>=4294967295",
+          "invalid_layout"
+        ],
+        [
+          "encode",
+          "or n>4294967295",
+          "or n>=4294967295",
+          "invalid_layout"
+        ],
+        [
+          "item",
+          "key:,node:true",
+          "key:,node:false",
+          "placed"
+        ],
+        [
+          "compare",
+          "matches.len<fresh.len",
+          "matches.len<=fresh.len",
+          "order"
+        ],
+        [
+          "children",
+          "dst[j]=children[at+j]",
+          "dst[j]=children[j]",
+          "decode"
+        ],
+        [
+          "text",
+          "if base_validate(s:bytes.tail(at).take(count))!=as_u64(count)",
+          "if false",
+          "decode"
+        ],
+        [
+          "text",
+          "dst[j]=bytes[at+j]",
+          "dst[j]=bytes[j]",
+          "decode"
+        ],
+        [
+          "same_edges",
+          "previous[i]!=current[i]",
+          "previous[i]==current[i]",
+          "order"
+        ],
+        [
+          "compare",
+          "matches[j]=j+1",
+          "matches[j]=j",
+          "order"
+        ],
         [
           "covered",
           "leaving.len<previous.len or entering.len<next.len or counts.len<2",

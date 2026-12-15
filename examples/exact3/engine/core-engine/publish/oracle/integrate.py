@@ -6,8 +6,13 @@ def suite(tree,work,label,args):
     cmd=['cargo','test','--offline','--locked',*args]
     print(*cmd,flush=True)
     log=work/(label+'.log')
+    env=os.environ.copy()
+    calls=log.with_suffix('.calls')
+    calls.unlink(missing_ok=True)
+    tracked=label in ('library','row_pairs','ignored_pairs','native_pairs','native_ignored','native_kept')
+    if tracked: env['CE_CALLS']=str(calls)
     with log.open('w') as f:
-        result=subprocess.run(cmd,cwd=tree,stdout=f,stderr=subprocess.STDOUT)
+        result=subprocess.run(cmd,cwd=tree,env=env,stdout=f,stderr=subprocess.STDOUT)
     out=log.read_text()
     counts=re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',out)
     info={'command':' '.join(cmd).replace(str(work),'$TMPDIR'),'exit':result.returncode}
@@ -18,10 +23,21 @@ def suite(tree,work,label,args):
         failures=[line for line in out.splitlines() if ' ... FAILED' in line]
         detail='\n'.join(errors+failures) if errors else out[-2600:]
         info['failure']=detail.replace(str(work),'$TMPDIR').replace(os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR')
+    if tracked and not result.returncode:
+        entries={}
+        for line in calls.read_text().splitlines():
+            case,op=line.split('\t')
+            if '--lib' not in args or case.startswith(('kept_tests::','publisher::')):
+                entries.setdefault(case,set()).add(op)
+        info['observed']={case:sorted(ops) for case,ops in sorted(entries.items())}
+        expected={line[5:].split(' ')[0] for line in out.splitlines()
+                  if line.startswith('test ') and line.endswith(' ... ok')
+                  and ('--lib' not in args or line.startswith(('test kept_tests::','test publisher::')))}
+        assert expected and expected==set(entries), (expected-set(entries),set(entries)-expected)
     if label=='library':
         info['owned_cases']=[line.split(' ...')[0][5:] for line in out.splitlines()
             if line.startswith(('test kept_tests::','test publisher::')) and line.endswith(' ... ok')]
-    print(info,flush=True)
+    print({k:v for k,v in info.items() if k not in ('observed','owned_cases')},flush=True)
     return info
 
 def check(rust,work,abi):

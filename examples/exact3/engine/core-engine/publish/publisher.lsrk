@@ -118,13 +118,8 @@ fn ce_publish_drain(count: u32, whole, read, fold: bool) -> u32:
 // Use the header's saturated bit for extension tables. Shown masks
 // intentionally exclude all but Node and Entry even for removals.
 @export_abi
-fn ce_publish_bit(table: u32) -> u64:
-	if table>=63: return as_u64(1)<<63
-	return as_u64(1)<<table
-
-@export_abi
 fn ce_publish_shown(tables: u64, node, entry: u32) -> u64:
-	return tables&(ce_publish_bit(table:node)|ce_publish_bit(table:entry))
+	return tables&(scene_table_bit(table:node)|scene_table_bit(table:entry))
 
 @export_abi
 fn ce_publish_kept(table, node, entry: u32) -> bool:
@@ -143,7 +138,7 @@ fn ce_publish_encode(roots: u64, nodes: u32, tables: Slice[u32], counts: Slice[u
 	var bytes: u64=0
 	var mask: u64=0
 	for i in 0..<tables.len:
-		mask=mask|ce_publish_bit(table:tables[i])
+		mask=mask|scene_table_bit(table:tables[i])
 		if i<counts.len:
 			let n=counts[i]
 			if i<nodes:
@@ -255,3 +250,20 @@ fn ce_publish_side(key: u64, by_node, equal, removing: bool, wiped: Slice[u64]) 
 		for i in 0..<wiped.len:
 			if ce_publish_id(key:wiped[i],node:true)==id: return not removing
 	return not equal
+
+// Fold only the declared row span. Do all checks before copying so a
+// malformed child list or UTF-8 entry never modifies the destination.
+@export_abi
+fn ce_publish_children(children: Slice[u32], at, count: u32, edit dst: Slice[u32]) -> bool:
+	if at>children.len or count>children.len-at or count>dst.len: return false
+	for j in 0..<count:
+		dst[j]=children[at+j]
+	return true
+
+@export_abi
+fn ce_publish_text(bytes: Slice[u8], at, count: u32, edit dst: Slice[u8]) -> bool:
+	if at>bytes.len or count>bytes.len-at or count>dst.len: return false
+	if base_validate(s:bytes.tail(at).take(count))!=as_u64(count): return false
+	for j in 0..<count:
+		dst[j]=bytes[at+j]
+	return true

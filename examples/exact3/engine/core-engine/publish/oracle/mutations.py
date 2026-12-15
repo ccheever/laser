@@ -1,6 +1,13 @@
 """Batch independent single-function edits into one three-arm build."""
 import re
 faults=[
+    ('encode','children>4294967295','children>=4294967295','invalid_layout'),
+    ('encode','or n>4294967295','or n>=4294967295','invalid_layout'),
+    ('item','key:,node:true','key:,node:false','placed'),
+    ('compare','matches.len<fresh.len','matches.len<=fresh.len','order'),
+    ('children','dst[j]=children[at+j]','dst[j]=children[j]','decode'),
+    ('text','if base_validate(s:bytes.tail(at).take(count))!=as_u64(count)','if false','decode'),
+    ('text','dst[j]=bytes[at+j]','dst[j]=bytes[j]','decode'),
     ('same_edges','previous[i]!=current[i]','previous[i]==current[i]','order'),
     ('compare','matches[j]=j+1','matches[j]=j','order'),
     ('covered','leaving.len<previous.len or entering.len<next.len or counts.len<2','false','covered'),

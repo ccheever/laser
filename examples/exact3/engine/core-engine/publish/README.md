@@ -38,8 +38,17 @@ additional invalid and seeded inputs. This isolates the method and
 excludes the engine. The larger Cargo oracle imports the unmodified
 module and links the engine in a disposable checkout.
 
-The first receipt gate uses 48 lines of Rust oracle, 97 lines of Python
-runner and 64 lines of benchmark scaffolding. None count as K.
+The differential harness uses 105 receipt rows (including a seeded
+sequence) and 32 combinations for the opt-in setter and attachment
+method. The two small harvesters compile the unchanged method bodies
+with a reduced receiver. They cover exactly those methods. The Cargo
+capture links the package at the pin, compiles its publisher module and
+records eight delta headers and extents. The bridge must reproduce all
+eight lines and pass the two original module tests. The other Rust
+cases run through the native bridge. Test thread names and the set of
+successful K calls for each selected case appear under observed in
+evidence.json. This is call coverage. It does not imply that K alone
+can run the engine.
 
 ## Candidate and row loans
 
@@ -54,8 +63,10 @@ For encoding, list table ids in publication order, including removals.
 Pass child counts first and UTF-8 byte lengths second. A successful
 layout produces root count, mask, child and text lengths followed by
 one offset per node or side row. The Rust bridge owns concrete
-exact_scene values, validates borrowed text and transfers bytes at
-the offsets K supplied. Rows remain unpublished on layout error.
+exact_scene values and transfers bytes at the offsets K supplied.
+K validates the child and UTF-8 ranges during folding and copies
+them to output loans. Rust converts these buffers to the concrete
+Item and String representations. It rechecks UTF-8 on conversion. Rows remain unpublished on layout error.
 
 For folding, supply one table at a time. Event keys use the generation
 in the high word for nodes and the full visit for entries. Zero
@@ -68,10 +79,40 @@ application. It supplies typed equality on requested pairs.
 The publish selectors request operations on the session, projection,
 receiver and command queues. The adapter still runs the projection
 and installation callbacks, native menu and dialogue resolution,
-counter updates, covered header reconciliation and payload cleanup.
+counter updates and payload cleanup. K reconciles covered headers
+in slot order and returns indices into both loans. The engine applies
+the resulting operations and retains the covered set.
 The Rust application retains a row collector until K grants replacement.
 
 The default check also stages the Cargo oracle in scratch. The pinned
 tree must be present only for harvesting and integration. The k
 argument uses committed observations alone. The unit argument runs
 the cross-target and mutation checks without the Cargo suites.
+
+## Reproduction and accounting
+
+Source the lane environment and supply RUST_TREE if it differs from
+the lane copy. All Cargo calls are offline and locked. The default
+command builds both targets, verifies the recorded answers, checks
+the mutations and runs the integrated suites. It records the failing
+stock contract build and the full adapted build. When the latter
+fails it runs the other targets separately. Exit status stays nonzero
+on the fixture error. See [blockers](BLOCKERS.md).
+
+* `./check.sh k` uses the checked-in vectors without a Rust checkout.
+* `./check.sh unit` writes fresh evidence for the first two rungs only.
+* `./check.sh native` repeats the native and typography configuration
+  on the bridge already staged by the default command.
+* `./check.sh bench` compares receipts and a whole plus four deltas
+  against optimized Rust. It replaces baseline.txt and publication.txt.
+* Run `kmutate publisher.lsrk --root . --run '/bin/bash check.sh k'`
+  and repeat for publish.lsrk. The recorded trials use the default
+  sample of 40 edits per file.
+
+The two production files contain 421 K lines. The immutable vendor
+copies provide base 007 text validation and scene table masks.
+The Rust test harness and benchmarks use 254 lines, plus 405 Python
+lines and 12 shell lines. The adapter uses 366 Rust lines and 133
+Python lines. The private probes use 330 K lines. All counts use
+wc -l. Exclude all of these supporting files, the Rust bodies left
+in the scratch checkout and generated bindings from port totals.

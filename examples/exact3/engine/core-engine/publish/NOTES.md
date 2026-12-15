@@ -17,3 +17,12 @@ The stock contract integration target cannot initialize Links. The
 fixture in engine/core-link/tests/fixtures/body.expr omits clipboard.
 Do not edit it in the group overlay. The K header merge accepts
 generation-high words in SlotId order and separate destination indices.
+
+The final join.list starts with the byte-identical base 007 text module
+and scene/revision.lsrk. Use the existing text provider once. The
+published scene module also includes its two tests. The lead's
+combined.assemble order with 133 inputs passed laser check here.
+The adapter's optional observe.rs is solely for call attribution on
+the individual test binaries. The benchmark omits it. The K text and
+child decoders consume bounded arrays and fill caller storage only
+after checking the complete span.

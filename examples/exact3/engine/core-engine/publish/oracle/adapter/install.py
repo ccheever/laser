@@ -1,6 +1,6 @@
 """Stage just the two implementation files over the pinned workspace."""
 from pathlib import Path as P
-import os, shutil
+import os, shutil, re
 
 package=P('engine/core-engine')
 
@@ -15,11 +15,19 @@ def tree_copy(rust,work):
         shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target','.lake'))
     return tree
 
+def bindings(abi):
+    source=(abi/'publish.rs').read_text()
+    def observe(match):
+        return match[0]+'\n    crate::observe("'+match[1]+'");'
+    observed,n=re.subn(r'(?ms)^pub fn (ce_\w+)\([^}]*?\) -> [^\n]+? \{\n.*?LaserError::from_status\(st\)\?;',observe,source)
+    assert n>0 and n==source.count('pub fn ce_')
+    return observed+part('observe')
+
 def install(rust,tree,abi):
     dep=tree/package/'publish-k'
     os.environ['PUBLISH_ABI']=str(abi)
     write(dep/'Cargo.toml','[package]\nname="publish-k"\nversion="0.1.0"\nedition="2021"\n[lib]\npath="lib.rs"\n')
-    write(dep/'lib.rs',(abi/'publish.rs').read_text())
+    write(dep/'lib.rs',bindings(abi))
     write(dep/'build.rs','''fn main(){
         println!("cargo:rustc-link-search=native={}",env!("PUBLISH_ABI"));
         println!("cargo:rustc-link-lib=static=publish");
@@ -54,11 +62,7 @@ def patch(name,text):
         return publish(text)
     text=text.replace('use alloc::collections::BTreeMap;','').replace("/// Deltas published and not yet applied to the shown snapshot, at most.\nconst BEHIND: usize = 64;", "")
     text=section(text,'#[derive(Default)]\nstruct Folded','impl Folded',part('fold'))
-    for old,new in [('self.nodes.insert(x.key as u32,','self.nodes.add(x.key,'),
-                    ('self.nodes.insert(n.node,','self.nodes.add(n.key(),'),
-                    ('self.entries.insert(','self.entries.add(')]:
-        assert old in text
-        text=text.replace(old,new)
+    text=replace(text,'fold',part('decode'))
     text=section(text,'        let mut removals = Vec::new();','        let header = Header',part('fold_emit'))
     text=text.replace('            items,\n            rows,','            items:items.iter().collect(),\n            rows,',1)
     change=text[text.index('pub(super) struct Change'):text.index('impl Publisher')]

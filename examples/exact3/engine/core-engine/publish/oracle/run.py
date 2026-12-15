@@ -107,6 +107,13 @@ def main():
         results=integrate.check(rust,work,abi)
         report['rungs'][3]=results
         P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+        subprocess.run([sys.executable,'-B','oracle/native.py'],check=True)
+        native=json.loads(P('native.json').read_text())
+        assert native['sha256']==report['sha256']
+        results.update({'native_'+name:item for name,item in native.items() if isinstance(item,dict)})
+        results['native_flags']=native['flags']
+        results['passed']=results['equal'] and all(item['exit']==0 for item in results.values() if isinstance(item,dict))
+        P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
         required=['stock','comparison','engine','dependent','ignored_pairs']
         failures=[name for name,r in results.items() if isinstance(r,dict) and r['exit']!=0]
         if not results['equal'] or failures or not all(results[name]['passed'] for name in required):
