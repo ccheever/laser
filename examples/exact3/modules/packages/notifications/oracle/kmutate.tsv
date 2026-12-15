@@ -1,17 +1,161 @@
-file	line	class	was	became	first	final	source
-lib.lsrk	21	1	op==5	false	refused	refused	if op==5:
-lib.lsrk	61	1	==	!=	refused	refused	"if base_compare(a: name, b: b""scheduleLocal"")==0: return 1"
-lib.lsrk	62	1	==	!=	refused	refused	"if base_compare(a: name, b: b""subscribePush"")==0:"
-lib.lsrk	79	1	scheduled.len>2	false	refused	refused	"if scheduled.len>2: p=nt_append(edit dst:, p:, value: b"","")"
-native.lsrk	36	1	true	false	SURVIVED	refused	if host and nt_bare(a: value, b: item): return true
-native.lsrk	49	1	!=	==	refused	refused	if base_validate(buf.as_slice().take(used))!=as_u64(used): return false
-native.lsrk	57	1	==	!=	refused	refused	if s[pos+1]==43: a=0
-native.lsrk	61	1	==	!=	refused	refused	if c==47 or c==92: return false
-table.lsrk	27	1	op==6	false	refused	refused	if op==6: return nt_text(s: item, edit dst:)
-table.lsrk	28	1	==	!=	refused	refused	if op==2 and cmp==0: return nt_text(s: old.tail(data+4).take(m), edit dst:)
-table.lsrk	43	1	==	!=	refused	refused	if op==4 or op==7 or (op==0 and not inserted):
-table.lsrk	43	1	or	and	SURVIVED	refused	if op==4 or op==7 or (op==0 and not inserted):
-wire.lsrk	8	1	p<s.len	false	SURVIVED	refused	while p<s.len:
-wire.lsrk	27	1	false	true	SURVIVED	refused	if at>=s.len: return false
-wire.lsrk	27	1	>=	>	SURVIVED	refused	if at>=s.len: return false
-wire.lsrk	100	1	p>dst.len or value.len>dst.len-p	false	SURVIVED	refused	if p>dst.len or value.len>dst.len-p: return NT_FULL
+file	line	class	was	became	final	source
+lib.lsrk	10	1	!=	==	refused	if base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len): return 9
+lib.lsrk	10	1	base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len)	true	refused	if base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len): return 9
+lib.lsrk	16	1	op==3 and flag	false	refused	if op==3 and flag:
+lib.lsrk	20	1	<	<=	refused	if (c<65 or c>90) and (c<97 or c>122) and (c<48 or c>57) and c!=45 and c!=95: return 6
+lib.lsrk	20	1	<	<=	refused	if (c<65 or c>90) and (c<97 or c>122) and (c<48 or c>57) and c!=45 and c!=95: return 6
+lib.lsrk	20	1	<	<=	refused	if (c<65 or c>90) and (c<97 or c>122) and (c<48 or c>57) and c!=45 and c!=95: return 6
+lib.lsrk	20	1	and	or	refused	if (c<65 or c>90) and (c<97 or c>122) and (c<48 or c>57) and c!=45 and c!=95: return 6
+lib.lsrk	32	1	p>dst.len	false	refused	if p>dst.len: return NT_FULL
+lib.lsrk	34	1	n<0	false	refused	if n<0: return NT_FULL
+lib.lsrk	40	1	base_validate(data)!=as_u64(data.len)	false	refused	if base_validate(data)!=as_u64(data.len): return -2
+lib.lsrk	59	1	base_compare(a: name, b: b"actions")==0	false	refused	if base_compare(a: name, b: b"actions")==0: return 4
+lib.lsrk	61	1	==	!=	refused	if base_compare(a: name, b: b"scheduleLocal")==0: return 1
+lib.lsrk	62	1	==	!=	refused	if base_compare(a: name, b: b"subscribePush")==0:
+lib.lsrk	73	1	==	!=	refused	if code==0: return nt_text(s: b"[{\x22subscribed\x22:false},{\x22scheduled\x22:[]}]", edit dst:)
+lib.lsrk	75	1	code==3	true	refused	if code==3: return nt_text(s: b"[false,null]", edit dst:)
+lib.lsrk	76	1	or	and	refused	if code!=1 or scheduled.len<2 or scheduled[0]!=91 or scheduled[scheduled.len-1]!=93 or id.len==0:
+lib.lsrk	76	1	!=	==	refused	if code!=1 or scheduled.len<2 or scheduled[0]!=91 or scheduled[scheduled.len-1]!=93 or id.len==0:
+lib.lsrk	76	1	==	!=	refused	if code!=1 or scheduled.len<2 or scheduled[0]!=91 or scheduled[scheduled.len-1]!=93 or id.len==0:
+lib.lsrk	76	1	!=	==	refused	if code!=1 or scheduled.len<2 or scheduled[0]!=91 or scheduled[scheduled.len-1]!=93 or id.len==0:
+lib.lsrk	88	1	>	>=	SURVIVED	if p>dst.len: return -1
+lib.lsrk	88	1	p>dst.len	true	refused	if p>dst.len: return -1
+lib.lsrk	89	1	false	true	refused	let m=base_digits(bits: session, is_signed: false, edit dst: dst.tail_mut(p))
+lib.lsrk	90	1	m<0	false	refused	if m<0: return -1
+lib.lsrk	92	1	p>dst.len	false	refused	if p>dst.len: return -1
+lib.lsrk	94	1	n<0	true	refused	if n<0: return -1
+lib.lsrk	102	1	op==0	false	refused	if op==0:
+lib.lsrk	106	1	op==1	false	refused	if op==1:
+lib.lsrk	106	1	==	!=	refused	if op==1:
+lib.lsrk	107	1	queued	false	refused	if queued:
+lib.lsrk	107	1	queued	true	refused	if queued:
+lib.lsrk	110	1	holds	true	refused	if holds: return 1
+lib.lsrk	120	1	op==1	false	refused	if op==1:
+lib.lsrk	120	1	==	!=	refused	if op==1:
+lib.lsrk	121	1	a	true	refused	if a: return 1
+lib.lsrk	123	1	==	!=	refused	if op==2:
+lib.lsrk	125	1	a	false	refused	if a: return 4
+lib.lsrk	153	1	!=	==	refused	if tags.len!=5 or (positional and size!=5): return false
+lib.lsrk	153	1	!=	==	refused	if tags.len!=5 or (positional and size!=5): return false
+lib.lsrk	154	1	!=	==	refused	if tags[0]!=2 or tags[1]!=2 or tags[2]!=3: return false
+lib.lsrk	155	1	!=	==	refused	return tags[3]<=2 and tags[4]!=0
+native.lsrk	24	1	j<n and b[j]==91	false	refused	while j<n and b[j]==91: j=j+1
+native.lsrk	26	1	j<n and b[n-1]==93	false	refused	while j<n and b[n-1]==93: n=n-1
+native.lsrk	32	1	host and list.len==0	false	refused	if host and list.len==0: return true
+native.lsrk	35	1	nt_eq(a: value, b: item)	false	refused	if nt_eq(a: value, b: item): return true
+native.lsrk	46	1	or	and	refused	if pos==s.len or s[pos]==47 or s[pos]==63 or s[pos]==35:
+native.lsrk	47	1	==	!=	refused	if used==1 and buf[0]==46: return false
+native.lsrk	48	1	==	!=	refused	if used==2 and buf[0]==46 and buf[1]==46: return false
+native.lsrk	48	1	used==2 and buf[0]==46 and buf[1]==46	true	refused	if used==2 and buf[0]==46 and buf[1]==46: return false
+native.lsrk	48	1	==	!=	refused	if used==2 and buf[0]==46 and buf[1]==46: return false
+native.lsrk	50	1	!=	==	refused	if pos==s.len or s[pos]!=47: return true
+native.lsrk	57	1	s[pos+1]==43	false	refused	if s[pos+1]==43: a=0
+native.lsrk	57	1	s[pos+1]==43	true	refused	if s[pos+1]==43: a=0
+native.lsrk	59	1	a>=16 or b>=16	true	refused	if a>=16 or b>=16: return false
+native.lsrk	61	1	false	true	refused	if c==47 or c==92: return false
+native.lsrk	61	1	==	!=	refused	if c==47 or c==92: return false
+native.lsrk	61	1	==	!=	refused	if c==47 or c==92: return false
+native.lsrk	61	1	c==47 or c==92	false	refused	if c==47 or c==92: return false
+native.lsrk	70	1	or	and	refused	if auth.len==0 or base_find(s: auth, needle: b"@", start: 0)>=0: return -1
+native.lsrk	74	1	close<0	false	refused	if close<0: return -2
+native.lsrk	75	1	close==1	false	refused	if close==1: return -3
+native.lsrk	75	1	close==1	true	refused	if close==1: return -3
+native.lsrk	77	1	n<auth.len and auth[n]!=58	true	refused	if n<auth.len and auth[n]!=58: return -4
+native.lsrk	77	1	<	<=	refused	if n<auth.len and auth[n]!=58: return -4
+native.lsrk	83	1	and	or	refused	if n<auth.len and nt_port(s: auth.tail(n+1), plus: false)>65535: return -5
+native.lsrk	83	1	n<auth.len and nt_port(s: auth.tail(n+1), plus: false)>65535	true	refused	if n<auth.len and nt_port(s: auth.tail(n+1), plus: false)>65535: return -5
+native.lsrk	83	1	>	>=	refused	if n<auth.len and nt_port(s: auth.tail(n+1), plus: false)>65535: return -5
+native.lsrk	90	1	<	<=	refused	for i in 0..<s.len:
+native.lsrk	91	1	s[i]<=32 or s[i]==127 or s[i]==92	false	refused	if s[i]<=32 or s[i]==127 or s[i]==92:
+native.lsrk	94	1	colon<0	true	refused	if colon<0: return nt_text(s: b"Ntap URL must include an explicit scheme (`scheme://host/path`)", edit dst:)
+native.lsrk	97	1	not	(removed)	refused	if forbidden or not nt_allowed(value: scheme, list: schemes, host: false):
+native.lsrk	97	1	forbidden or not nt_allowed(value: scheme, list: schemes, host: false)	false	refused	if forbidden or not nt_allowed(value: scheme, list: schemes, host: false):
+native.lsrk	104	1	!=	==	refused	while n<rest.len and rest[n]!=47 and rest[n]!=63 and rest[n]!=35: n=n+1
+native.lsrk	104	1	and	or	refused	while n<rest.len and rest[n]!=47 and rest[n]!=63 and rest[n]!=35: n=n+1
+native.lsrk	108	1	==	!=	refused	if last==-3: return nt_text(s: b"Ntap URL IPv6 authority must be non-empty", edit dst:)
+native.lsrk	126	1	not	(removed)	refused	if not nt_valid(schemes) or not nt_valid(hosts) or base_validate(raw)!=as_u64(raw.len): return -2
+native.lsrk	164	1	==	!=	refused	if completed==0:
+native.lsrk	167	1	==	!=	refused	if completed==1: return nt_door(op: 0, dead:, queued:, holds: false)
+native.lsrk	168	1	==	!=	refused	if completed==2: return 5
+native.lsrk	168	1	completed==2	true	refused	if completed==2: return 5
+native.lsrk	169	1	==	!=	refused	if completed==5: return 6
+table.lsrk	10	1	and	or	refused	if old.len==1 and old[0]==255:
+table.lsrk	17	1	old.len-at<4	false	refused	if old.len-at<4: return -2
+table.lsrk	17	1	old.len-at<4	true	refused	if old.len-at<4: return -2
+table.lsrk	19	1	>	>=	SURVIVED	if n>old.len-at-4: return -2
+table.lsrk	22	1	<	<=	refused	if old.len-data<4: return -2
+table.lsrk	22	1	old.len-data<4	false	refused	if old.len-data<4: return -2
+table.lsrk	24	1	m>old.len-data-4	true	refused	if m>old.len-data-4: return -2
+table.lsrk	27	1	op==6	false	refused	if op==6: return nt_text(s: item, edit dst:)
+table.lsrk	28	1	op==2 and cmp==0	false	refused	if op==2 and cmp==0: return nt_text(s: old.tail(data+4).take(m), edit dst:)
+table.lsrk	28	1	==	!=	refused	if op==2 and cmp==0: return nt_text(s: old.tail(data+4).take(m), edit dst:)
+table.lsrk	28	1	and	or	refused	if op==2 and cmp==0: return nt_text(s: old.tail(data+4).take(m), edit dst:)
+table.lsrk	28	1	==	!=	refused	if op==2 and cmp==0: return nt_text(s: old.tail(data+4).take(m), edit dst:)
+table.lsrk	29	1	op==3	false	refused	if op==3: p=nt_put(edit dst:, p:, value: item)
+table.lsrk	29	1	op==3	true	refused	if op==3: p=nt_put(edit dst:, p:, value: item)
+table.lsrk	29	1	==	!=	refused	if op==3: p=nt_put(edit dst:, p:, value: item)
+table.lsrk	30	1	==	!=	refused	if op==9: p=nt_put(edit dst:, p:, value: old.tail(data+4).take(m))
+table.lsrk	35	1	==	!=	refused	if op==1 and cmp==0: inserted=true
+table.lsrk	35	1	==	!=	refused	if op==1 and cmp==0: inserted=true
+table.lsrk	36	1	and	or	refused	if (op<=1 and cmp!=0) or (op==10 and at!=0):
+table.lsrk	36	1	(op<=1 and cmp!=0) or (op==10 and at!=0)	true	refused	if (op<=1 and cmp!=0) or (op==10 and at!=0):
+table.lsrk	36	1	and	or	refused	if (op<=1 and cmp!=0) or (op==10 and at!=0):
+table.lsrk	40	1	==	!=	refused	if op==6 or op==2 or (op==1 and not inserted): return -3
+table.lsrk	40	1	op==6 or op==2 or (op==1 and not inserted)	false	refused	if op==6 or op==2 or (op==1 and not inserted): return -3
+table.lsrk	42	1	==	!=	refused	if op==4 or op==7: p=nt_append(edit dst:, p:, value: old)
+table.lsrk	43	1	==	!=	refused	if op==4 or op==7 or (op==0 and not inserted):
+table.lsrk	43	1	op==4 or op==7 or (op==0 and not inserted)	true	refused	if op==4 or op==7 or (op==0 and not inserted):
+table.lsrk	58	1	==	!=	refused	if cmp==0: return i
+table.lsrk	58	1	cmp==0	false	refused	if cmp==0: return i
+table.lsrk	59	1	>	>=	SURVIVED	if cmp>0: return -i
+table.lsrk	71	1	<	<=	refused	if state.len<2 or state[0]>128: return 0
+table.lsrk	71	1	or	and	refused	if state.len<2 or state[0]>128: return 0
+table.lsrk	79	1	<	<=	refused	for i in 0..<used:
+table.lsrk	82	1	==	!=	refused	if op==34: x[0]=128
+table.lsrk	82	1	op==34	false	refused	if op==34: x[0]=128
+table.lsrk	89	1	status!=0	true	refused	if status!=0: return 0
+table.lsrk	98	1	==	!=	refused	if op==1:
+table.lsrk	101	1	op==2	true	refused	if op==2:
+table.lsrk	102	1	state[0]>=state[1]	true	refused	if state[0]>=state[1]: return 0
+table.lsrk	102	1	>=	>	refused	if state[0]>=state[1]: return 0
+table.lsrk	106	1	op==3	false	refused	if op==3:
+wire.lsrk	8	1	p<s.len	false	refused	while p<s.len:
+wire.lsrk	9	1	false	true	refused	if s.len-p<4: return false
+wire.lsrk	12	1	>	>=	refused	if n>s.len-p: return false
+wire.lsrk	12	1	n>s.len-p	true	refused	if n>s.len-p: return false
+wire.lsrk	13	1	!=	==	refused	if base_validate(s.tail(p).take(n))!=as_u64(n): return false
+wire.lsrk	13	1	false	true	refused	if base_validate(s.tail(p).take(n))!=as_u64(n): return false
+wire.lsrk	21	1	p>=s.len	true	refused	if p>=s.len: return s.len
+wire.lsrk	27	1	>=	>	refused	if at>=s.len: return false
+wire.lsrk	32	1	or	and	refused	if p>dst.len or value.len>dst.len-p: return NT_FULL
+wire.lsrk	32	1	>	>=	refused	if p>dst.len or value.len>dst.len-p: return NT_FULL
+wire.lsrk	33	1	<	<=	refused	for i in 0..<value.len:
+wire.lsrk	39	1	p==NT_FULL or mark>p or p-mark<4 or p>dst.len	true	refused	if p==NT_FULL or mark>p or p-mark<4 or p>dst.len: return NT_FULL
+wire.lsrk	39	1	or	and	refused	if p==NT_FULL or mark>p or p-mark<4 or p>dst.len: return NT_FULL
+wire.lsrk	39	1	p==NT_FULL or mark>p or p-mark<4 or p>dst.len	false	refused	if p==NT_FULL or mark>p or p-mark<4 or p>dst.len: return NT_FULL
+wire.lsrk	39	1	or	and	refused	if p==NT_FULL or mark>p or p-mark<4 or p>dst.len: return NT_FULL
+wire.lsrk	46	1	p>NT_FULL-4	false	refused	if p>NT_FULL-4: return NT_FULL
+wire.lsrk	56	1	>=	>	refused	if at>=s.len: return NT_FULL
+wire.lsrk	60	1	p==NT_FULL	true	refused	if p==NT_FULL: return -1
+wire.lsrk	60	1	p==NT_FULL	false	refused	if p==NT_FULL: return -1
+wire.lsrk	67	1	<=	<	refused	if c>=65 and c<=90: return c+32
+wire.lsrk	67	1	>=	>	refused	if c>=65 and c<=90: return c+32
+wire.lsrk	72	1	!=	==	refused	if a.len!=b.len: return false
+wire.lsrk	72	1	a.len!=b.len	true	refused	if a.len!=b.len: return false
+wire.lsrk	73	1	<	<=	refused	for i in 0..<a.len:
+wire.lsrk	74	1	nt_lower(a[i])!=nt_lower(b[i])	true	refused	if nt_lower(a[i])!=nt_lower(b[i]): return false
+wire.lsrk	74	1	false	true	refused	if nt_lower(a[i])!=nt_lower(b[i]): return false
+wire.lsrk	74	1	nt_lower(a[i])!=nt_lower(b[i])	false	refused	if nt_lower(a[i])!=nt_lower(b[i]): return false
+wire.lsrk	74	1	!=	==	refused	if nt_lower(a[i])!=nt_lower(b[i]): return false
+wire.lsrk	75	1	true	false	refused	return true
+wire.lsrk	84	1	and	or	refused	if plus and s.len>0 and s[0]==43: p=1
+wire.lsrk	87	1	<	<=	refused	for i in p..<s.len:
+wire.lsrk	88	1	or	and	refused	if s[i]<48 or s[i]>57: return 65536
+wire.lsrk	88	1	s[i]<48 or s[i]>57	false	refused	if s[i]<48 or s[i]>57: return 65536
+wire.lsrk	88	1	>	>=	refused	if s[i]<48 or s[i]>57: return 65536
+wire.lsrk	88	1	<	<=	refused	if s[i]<48 or s[i]>57: return 65536
+wire.lsrk	90	1	n>65535	false	refused	if n>65535: return 65536
+wire.lsrk	90	1	n>65535	true	refused	if n>65535: return 65536
+wire.lsrk	95	1	p>dst.len or value.len>dst.len-p	true	refused	if p>dst.len or value.len>dst.len-p: return NT_FULL
+wire.lsrk	95	1	p>dst.len or value.len>dst.len-p	false	refused	if p>dst.len or value.len>dst.len-p: return NT_FULL
+wire.lsrk	95	1	or	and	refused	if p>dst.len or value.len>dst.len-p: return NT_FULL

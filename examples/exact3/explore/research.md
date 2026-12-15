@@ -12,9 +12,9 @@ changed session IDs, owner order and generated keys. Thirteen CLI vectors cover
 options, totals, a valid schedule and file failures.
 
 A separate group checks all 52 search diagnostic strings.
-The 49 groups passed optimized, ASan/UBSan, Pilot and Node wasm32. All 15
+The 69 groups passed optimized, ASan/UBSan, Pilot and Node wasm32. All 15
 source mutations were refused, including a disabled exact-key comparison.
-Lean approved 1,697 of 3,546 sites, leaving 1,849 residual checks. A 32,768-word
+Lean approved 1,722 of 3,546 sites, leaving 1,824 residual checks. A 32,768-word
 test arena stopped the Overlap transcript at a growth request. The fixed replay
 test now supplies 65,536 words. The real adapter grows on demand.
 
@@ -30,8 +30,8 @@ adds the required offline and locked flags. The adapter invokes the same model
 test via its K-linked executable. Eleven further process fixtures within
 that count substitute the same missing executable, failing exit, malformed
 output or boundary count for both invocations. No real test is replaced.
-A separate copy containing zero Rust files passed the 49 groups on all three
-arms and wasm. The 280 joined definitions were unique and all call names
+A separate copy containing zero Rust files passed the 69 groups on all three
+arms and wasm. The 302 joined definitions were unique and all call names
 were accounted for. Fixed arrays are confined to the replay scaffolding.
 
 The ordinary Cargo reverse dependency exact-explore-engine passed 95, failed
@@ -70,6 +70,32 @@ a borrow across a status update. Capturing the output offsets before the
 update fixed it. A second audit extended the failure detail range to keep
 checkpoint decoder errors in the RecordReplay law.
 
+## Compiler updates 4 and 5 and independent checks
+
+The compiler at 91ed8193 approved 25 more sites. Residual checks cover
+1,036 bounds, 784 arithmetic operations and four division checks. The
+largest groups are in ex_eval, ex_before and breadth-first exploration.
+These checks remain active. There are no dynamic eq_at calls, signed
+slices, floating-point expressions or large fixed library arrays.
+
+The checked Pilot rejected 237 of 239 mutations across all six local
+sources. At an exactly exhausted destination, six words cannot fit.
+For the diagnostic selector, both divisors select exactly 1252 through
+1299 after the modulo guard. See mutation-survivors.tsv. The new tests
+exercise partial stores, retired owners, spent ticket positions, queue
+and recovery failures, nested trace lookup and alternate search roots.
+
+Each of the four binding bypasses broke the adapter comparison. Seed 731
+generated a million examples each of option lists, schedule files,
+mutant-test output, traces and request records. The harness uses the
+original option and process parsing blocks, stopping before expensive
+model execution and supplying the captured output directly. It compares
+schedule text, metadata and exact error JSON. Trace and request tests
+resume the real replay controller at its input completions and compare
+against the Rust parsers and canonical writers. Cases include malformed
+UTF-8, whitespace, controls, numeric overflow, truncated fields, nested
+waits and missing counts. No serde derive or vendored base file is used.
+
 ## Baseline
 
 Each pair builds 20,000 ordered command lists for the same post-setup Subscription
@@ -79,15 +105,17 @@ Raw nanoseconds on the shared arm64 Mac follow.
 
 ```
 Rust,K
-1850375,6451208
-1547250,5282833
-1538042,5978708
-1761416,6109834
-1801709,5990041
-1828708,6408125
+2230000,31389125
+2198833,13539000
+8904458,10611500
+2278708,8081958
+19945583,7734000
+2276125,14788458
 ```
 
-Combined process peak RSS was 2,293,760 bytes. Separate peaks were 2,162,688
-bytes for Rust and 2,260,992 bytes for K. These measurements include startup.
+Combined process peak RSS was 2,392,064 bytes. Separate peaks were 2,211,840
+bytes for Rust and 2,342,912 bytes for K. These measurements include startup.
 This workload was slower through K. It cannot establish full-search timing
 or the peak memory of a deep frontier.
+
+Scheduling noise was substantial. Median times in nanoseconds were 2,277,417 for Rust and 12,075,250 for K.

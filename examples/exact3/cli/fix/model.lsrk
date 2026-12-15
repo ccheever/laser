@@ -226,7 +226,7 @@ fn xcli_f_result(g: Slice[u8], w: Slice[u32], n: u32, dry: bool, edit d: Slice[u
 	xcli_p_close(edit d:, p:, start:)
 	return p<=d.len
 
-// Query 0 is a complete differential observation. Queries 1 through 4
+// Query 0 is a complete differential observation. Queries 1 through 7
 // return a single Rust projection without constructing unrelated values.
 @export_abi
 pub fn xcli_fix_rows(g: Slice[u8], dry: bool, query: u32, edit work: Slice[u32], edit dst: Slice[u8]) -> i64:
@@ -239,6 +239,24 @@ pub fn xcli_fix_rows(g: Slice[u8], dry: bool, query: u32, edit work: Slice[u32],
 		if not xcli_f_result(g:, w: work, n:, dry:, edit d: dst, edit p:): return -1
 	if query==0 or query==3: xcli_f_text(g:, w: work, n:, edit d: dst, edit p:)
 	if query==0 or query==4: xcli_f_artifacts(g:, w: work, edit d: dst, edit p:)
-	if query>4: return -2
+	for q in 5..<8:
+		if query==0 or query==q:
+			let start=p
+			p+=4
+			if q==6: xcli_f_next(g:, edit d: dst, edit p:)
+			else: xcli_f_findings(g:, w: work, n:, only_indices: q==5, edit d: dst, edit p:)
+			xcli_p_close(edit d: dst, p:, start:)
+	if query>7: return -2
 	if p>dst.len: return -1
+	return as_i64(p)
+
+// The high word is the presence of a reason. The low word is the byte
+// count of the outcome label. The caller owns the corresponding payload.
+@export_abi
+pub fn xcli_fix_class(tag: u32, edit d: Slice[u8]) -> i64:
+	if tag>3: return -2
+	var p: u32=0
+	xcli_f_word(tag:, edit d:, edit p:)
+	if p>d.len: return -1
+	if tag>=2: return as_i64(p)+4294967296
 	return as_i64(p)

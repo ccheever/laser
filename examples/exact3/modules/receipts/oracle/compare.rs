@@ -38,6 +38,34 @@ fn main() {
                 )
             }};
         }
+        macro_rules! bar {
+            ($m:ident) => {{
+                $m::SliceReceipt {
+                    package_id: package.clone(),
+                    key: $m::QualificationKey {
+                        target_schema_digest: pin.clone(),
+                        target_impl_digest: actual.clone(),
+                        provider: String::new(),
+                        capability_slice: String::new(),
+                        target: exact_module_schema::Target::Ios,
+                        os_version: String::new(),
+                        suite_version: String::new(),
+                        receipt_class: exact_module_schema::ReceiptClass::Unattended,
+                    },
+                    passed: seed & 16 != 0,
+                    baked_release_driven_externally: seed & 32 != 0,
+                    destroy_verified: seed & 64 != 0,
+                    two_session_isolated: seed & 128 != 0,
+                    trace_parity_passed: seed & 256 != 0,
+                }
+                .satisfies_bar()
+            }};
+        }
+        assert_eq!(
+            bar!(stock),
+            bar!(port),
+            "seed={seed} pin={pin:?} actual={actual:?}"
+        );
         let answer = compare_pin!(stock);
         assert_eq!(
             answer,
@@ -77,6 +105,6 @@ fn main() {
     assert!(invalid > 0 && invalid < n);
     println!(
         "{}",
-        json!({"verify_decentralized_digest_pin":n,"scan_release_artifacts":n})
+        json!({"satisfies_bar":n,"verify_decentralized_digest_pin":n,"scan_release_artifacts":n})
     );
 }

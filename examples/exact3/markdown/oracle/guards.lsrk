@@ -449,3 +449,95 @@ pub fn test_md_stream_capacity() -> bool:
 	let rows=b"*a*\n*b*\n*c*\n*d*\n"
 	if md_plain_stream(s: rows, a: 0, b: 16, batch: 8, edit w: short.as_mut_slice())!=1: return false
 	return short[0]==4536 and md_plain_stream(s: rows, a: 0, b: 16, batch: 8, edit w: buf.as_mut_slice())==0
+
+fn md_test_cut(s: Slice[u8], next: u32, edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if md_init(op: 3, s:, arg: b"", edit w:)!=0: return 9999
+	let _=md_blocks(edit w:)
+	let _=md_figures(edit w:)
+	let _=md_style(a: MD_TEXT, b: MD_TEXT, reveal: false, scope: false, edit w:)
+	return md_plain_cut(next:, w:)-MD_TEXT
+
+pub fn test_md_plain_boundaries() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u32,8192]=fixed_new()
+	return md_test_cuts(edit w: buf.as_mut_slice())
+
+fn md_test_cuts(edit w: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if md_test_cut(s: b"\n\n", next: 97, edit w:)!=2: return false
+	if md_test_cut(s: b"# t\n", next: 97, edit w:)!=4: return false
+	if md_test_cut(s: b"---\n", next: 97, edit w:)!=4: return false
+	if md_test_cut(s: b"p\n", next: 10, edit w:)!=2: return false
+	if md_test_cut(s: b"p\n", next: 97, edit w:)!=0: return false
+	if md_test_cut(s: b"p\n\n", next: 97, edit w:)!=3: return false
+	if md_test_cut(s: b"x\n~~~\n", next: 10, edit w:)!=2: return false
+	if md_test_cut(s: b"x\n~~~\ny\n", next: 10, edit w:)!=2: return false
+	if md_test_cut(s: b"x\n~~~\ny\n~~~\n", next: 97, edit w:)!=12: return false
+	if md_test_cut(s: b"x\ny\n", next: 32, edit w:)!=0: return false
+	if md_test_cut(s: b"x\ny\n", next: 33, edit w:)!=0: return false
+	if md_test_cut(s: b"x\ny\n", next: 34, edit w:)!=4: return false
+	if md_test_cut(s: b"x\ny\n", next: 60, edit w:)!=0: return false
+	if md_test_cut(s: b"x\ny\n", next: 91, edit w:)!=0: return false
+	if md_test_cut(s: b"x\ny\n", next: 104, edit w:)!=0: return false
+	if md_test_cut(s: b"x\ny\n", next: 127, edit w:)!=4: return false
+	if md_test_cut(s: b"x\ny\n", next: 128, edit w:)!=0: return false
+	if md_test_cut(s: b"x\ny|\n", next: 45, edit w:)!=0: return false
+	if md_test_cut(s: b"x\ny[\n", next: 97, edit w:)!=0: return false
+	if md_test_cut(s: b"x\ny<\n", next: 97, edit w:)!=0: return false
+	if md_test_cut(s: b"x\ny\\\n", next: 97, edit w:)!=0: return false
+	if md_test_cut(s: b"x\ny\x60\n", next: 97, edit w:)!=0: return false
+	if md_test_cut(s: b"x\ny_\n", next: 97, edit w:)!=0: return false
+	if md_test_cut(s: b"x\ny~\n", next: 97, edit w:)!=0: return false
+	if md_test_cut(s: b"x\ny*\n", next: 97, edit w:)!=0: return false
+	if md_test_cut(s: b"> x\ny\n", next: 97, edit w:)!=0: return false
+	return md_test_cut(s: b"x\n*y*\n", next: 97, edit w:)==6
+
+// At the last window 5,203 words hold tables and temporary output.
+// Keep both sides of the meeting point with the 2,688 result words.
+pub fn test_md_stream_overlap() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u8,2688]=fixed_new()
+	for i in 0..<1344:
+		rows[2*i]=97
+		rows[2*i+1]=10
+	var short: FixedArray[u32,7890]=fixed_new()
+	if md_plain_stream(s: rows.as_slice(), a: 0, b: 2688, batch: 64, edit w: short.as_mut_slice())!=1: return false
+	var exact: FixedArray[u32,7891]=fixed_new()
+	if md_plain_stream(s: rows.as_slice(), a: 0, b: 2688, batch: 64, edit w: exact.as_mut_slice())!=0: return false
+	return md_eq(a: exact[2], b: exact[0], pat: rows.as_slice(), w: exact.as_slice())
+
+pub fn test_md_emphasis_events() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u32,8192]=fixed_new()
+	return md_test_emphasis_events(edit w: buf.as_mut_slice())
+
+fn md_test_emphasis_events(edit w: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if md_init(op: 1, s: b"**a *b* c**", arg: b"", edit w:)!=0: return false
+	let f=w[MD_COL_F]+MD_TEXT
+	let _=md_construct(a: MD_TEXT, x: MD_TEXT+2, y: MD_TEXT+9, b: MD_TEXT+11, k: MD_BOLD, h: 0, edit w:)
+	let _=md_construct(a: MD_TEXT+4, x: MD_TEXT+5, y: MD_TEXT+6, b: MD_TEXT+7, k: MD_ITALIC, h: 0, edit w:)
+	if w[f+1]!=256 or w[f+4]!=512 or w[f+5]!=0 or w[f+6]!=131072 or w[f+9]!=65536: return false
+	if md_layers(a: MD_TEXT, b: MD_TEXT+11, edit w:)!=0: return false
+	return w[f+1]==0 and w[f+2]==1 and w[f+5]==3 and w[f+6]==1 and w[f+9]==0
+
+pub fn test_md_follow_end() -> bool:
+	facets no_gc, fuel
+	if base_follow(s: b"", start: 0): return false
+	if base_follow(s: b"'", start: 0): return false
+	return base_follow(s: b"'a", start: 0)
+
+pub fn test_md_cached_host_floor() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u32,8192]=fixed_new()
+	if md_init(op: 1, s: b"http://x", arg: b"", edit w: buf.as_mut_slice())!=0: return false
+	// Isolate the guard from the preceding scan. Even if footnote
+	// lookahead can see a host byte after the cached floor, that byte
+	// cannot provide a host for an empty candidate.
+	buf[MD_FN]=1
+	buf[MD_CACHE]=MD_TEXT+8
+	buf[MD_CFLOOR]=MD_TEXT+7
+	if md_gfm(i: MD_TEXT, b: MD_TEXT+8, edit w: buf.as_mut_slice())!=0: return false
+	buf[MD_CFLOOR]=MD_TEXT+8
+	return md_gfm(i: MD_TEXT, b: MD_TEXT+8, edit w: buf.as_mut_slice())==MD_TEXT+8

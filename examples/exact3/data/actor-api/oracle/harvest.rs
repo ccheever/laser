@@ -474,7 +474,7 @@ pub fn ordered_predicates() {
     use std::collections::BTreeMap;
     let door = rust::ActorDoor::new("acct-1", 1, 7, DecodeBudget::default());
     fn string(v: &mut Vec<u8>, s: &str) {
-        v.extend((s.len() as u32).to_le_bytes());
+        v.extend(u32::try_from(s.len()).expect("actor field length").to_le_bytes());
         v.extend(s.as_bytes());
     }
     fn table(map: &BTreeMap<String, String>) -> Vec<u8> {
