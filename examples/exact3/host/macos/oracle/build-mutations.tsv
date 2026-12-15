@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+build.lsrk	5	1	at<help.len	false	refused	6	while at<help.len:
+build.lsrk	7	1	as_u32(pair)==0xffffffff	false	SURVIVED	4	if as_u32(pair)==0xffffffff: return false
+build.lsrk	9	1	at-start==arg.len and help.eq_at(start,arg)	true	refused	3	if at-start==arg.len and help.eq_at(start,arg): return true
+build.lsrk	9	1	at-start==arg.len and help.eq_at(start,arg)	false	refused	4	if at-start==arg.len and help.eq_at(start,arg): return true
+build.lsrk	12	1	==	!=	refused	3	return at-start==arg.len and help.eq_at(start,arg)
+build.lsrk	19	1	release	false	refused	4	if release:
+build.lsrk	25	1	not mac_has_arg(help:,arg:b"-cache-compile-job")	true	refused	4	if not mac_has_arg(help:,arg:b"-cache-compile-job"): return n
+build.lsrk	27	1	not mac_has_arg(help:,arg:b"-pch-output-dir")	true	refused	3	if not mac_has_arg(help:,arg:b"-pch-output-dir"): return n

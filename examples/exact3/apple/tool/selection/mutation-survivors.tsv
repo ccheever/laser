@@ -14,3 +14,9 @@ selection/grid.lsrk	24	>>	<<	The fixed header length is 45 and fits in seven bit
 selection/grid.lsrk	24	8	9	The length is below 128. Every shift after the first byte produces zero for strides of seven through nine.
 selection/grid.lsrk	24	8	7	The length is below 128. Every shift after the first byte produces zero for strides of seven through nine.
 selection/parents.lsrk	90	0	1	The prompt path always tests property 21 and never reads the derive loan. Only the separate header search path resolves a literal.
+selection/viewport.lsrk	91	3	4	The iterator checks for three words and only uses binding index, program counter and string ID. The extra private word cannot escape.
+selection/wake.lsrk	6	1	2	The clock passes the command walker a count-only scratch loan. The walker never emits command arguments in this mode.
+selection/wake.lsrk	24	4	5	Both copy loops cover four header words. Nothing reads or exposes the extra stack slot.
+selection/kinds.lsrk	22	5	6	The frozen refusal catalogue has five IDs. Every total is indexed by the catalogue loop and the extra counter remains private.
+selection/pin.lsrk	8	0	1	The header classifier only compares tag words against 7 and 8. Both zero and the unrelated word 1 decline both comparisons.
+selection/pin.lsrk	22	0	1	Only key 33 participates in the provider's last-tag scan. Zero and one both leave this row unselected.

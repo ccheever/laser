@@ -1,0 +1,23 @@
+fn web_edits_check_shift(a, b: Slice[u8], t: bool, file: i32, start, end, line, column, delta: i64) -> bool:
+  var dst: FixedArray[i64,5]=fixed_new()
+  var raw: FixedArray[u32,512]=fixed_new()
+  var tokens: FixedArray[u32,1024]=fixed_new()
+  var errors: FixedArray[u32,28]=fixed_new()
+  var stack: FixedArray[u32,128]=fixed_new()
+  var text: FixedArray[u8,512]=fixed_new()
+  let result=web_paint_shift(before: a, after: b, token: t, edit dst: dst.as_mut_slice(), edit raw: raw.as_mut_slice(), edit tokens: tokens.as_mut_slice(), edit errors: errors.as_mut_slice(), edit stack: stack.as_mut_slice(), edit text: text.as_mut_slice())
+  return result==file and dst[0]==start and dst[1]==end and dst[2]==line and dst[3]==column and dst[4]==delta
+
+pub fn test_web_edits_shift_boundary() -> bool:
+  if not web_edits_check_shift(a: b"\xff", b: b"", t: true, file: -2, start: 0, end: 0, line: 0, column: 0, delta: 0): return false
+  if not web_edits_check_shift(a: b"", b: b"\x80", t: false, file: -2, start: 0, end: 0, line: 0, column: 0, delta: 0): return false
+  var small: FixedArray[i64,4]=fixed_new()
+  var raw: FixedArray[u32,1]=fixed_new()
+  var tokens: FixedArray[u32,1]=fixed_new()
+  var errors: FixedArray[u32,1]=fixed_new()
+  var stack: FixedArray[u32,1]=fixed_new()
+  var text: FixedArray[u8,1]=fixed_new()
+  for i in 0..<2:
+    let result=web_paint_shift(before: b"1", after: b"2", token: i==1, edit dst: small.as_mut_slice(), edit raw: raw.as_mut_slice(), edit tokens: tokens.as_mut_slice(), edit errors: errors.as_mut_slice(), edit stack: stack.as_mut_slice(), edit text: text.as_mut_slice())
+    if result!=-1: return false
+  return true

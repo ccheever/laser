@@ -14,7 +14,7 @@ codec=root/'codec/oracle/adapter'
 sys.path.insert(0,str(codec))
 sys.path.insert(0,str(root/'semantics/oracle/adapter'))
 from project import projection
-from carriers import decode
+from carriers import decode,presence
 from names import write
 
 rust=Path(os.environ['RUST_TREE'])
@@ -39,6 +39,7 @@ pool.write_text(pool.read_text()+(codec/'decoded_pool.rs').read_text())
 lib=src/'lib.rs'
 lib.write_text(lib.read_text()+'\n#[cfg(not(exact_core_no_std))]\nmod builder_carrier;\n')
 carrier=projection(tables,[t['name'] for t in tables]).replace('r.path.0.to_le_bytes()','r.path.raw_for_icon().0.to_le_bytes()')
+carrier+='\npub(super) '+presence(tables)
 columns=(codec/'codec_k.rs').read_text()
 carrier+='\npub(super) '+columns[columns.index('fn columns('):columns.index('pub(super) fn validate')]
 (src/'builder_carrier.rs').write_text('use crate::{Plan, table_id};\n'+carrier+(codec/'errors.rs').read_text())

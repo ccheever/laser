@@ -1,0 +1,136 @@
+@export_abi
+pub fn at_shader(data: Slice[u8]) -> bool:
+	facets fuel
+	if data.len<12 or not data.eq_at(0,b"EXGSKEY1"): return false
+	let rows=data.read_u32_le(8)
+	if rows==0: return false
+	var pos: u32=12
+	for i in 0..<rows:
+		if data.len-pos<4: return false
+		let n=data.read_u32_le(pos)
+		pos+=4
+		if n>data.len-pos: return false
+		pos+=n
+		if data.len-pos<44: return false
+		let words=data.read_u32_le(pos)
+		pos+=44
+		if words>(data.len-pos)/4: return false
+		pos+=words*4
+	if data.len-pos<24 or not data.eq_at(pos,b"EXVKMNF1"): return false
+	let width=at_wide(data:,i: pos+8)
+	pos+=16
+	if width==0 or width>as_u64(data.len-pos-8): return false
+	pos+=as_u32(width)
+	return at_wide(data:,i: pos)>0 and data.len-pos>8
+
+@export_abi
+pub fn at_asset(data: Slice[u8]) -> bool:
+	return data.len>=13 and data.eq_at(0,b"EXASBND1") and data[8]>0
+
+fn at_end(s: Slice[u8], i: u32) -> u32:
+	facets fuel
+	for j in i..<s.len:
+		if s[j]==10: return j
+	return s.len
+
+@export_abi
+pub fn at_signer(s: Slice[u8]) -> u64:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return 0x100000000
+	var start: u32=1
+	var end: u32=0
+	var pos: u32=0
+	while pos<s.len:
+		let stop=at_end(s:,i: pos)
+		let line=s.tail(pos).take(stop-pos)
+		let i=base_find(s: line,needle: b"certificate SHA-256 digest: ",start: 0)
+		if i>=0 and base_find(s: line.take(as_u32(i)),needle: b"Signer",start: 0)>=0:
+			let offset=pos+as_u32(i)+28
+			let span=at_trim(s.tail(offset).take(stop-offset))
+			let a=offset+as_u32(span>>32)
+			let b=offset+as_u32(span)
+			if start>end:
+				start=a
+				end=b
+			else:
+				if end-start!=b-a or not s.eq_at(start,s.tail(a).take(b-a)): return 0x100000000
+		if stop==s.len: break
+		pos=stop+1
+	return at_span(start:,end:)
+
+fn at_game_entry(s: Slice[u8]) -> u32:
+	if at_eq(a: s,b: b"AndroidManifest.xml"): return 1
+	if at_eq(a: s,b: b"resources.arsc"): return 2
+	if at_eq(a: s,b: b"classes.dex"): return 3
+	if at_eq(a: s,b: b"lib/arm64-v8a/libexact_surface.so"): return 4
+	if at_eq(a: s,b: b"assets/drift.shaders"): return 5
+	if at_eq(a: s,b: b"assets/greybox.shaders"): return 6
+	return 0
+
+// First eight fields are the counters. Tail fields hold the library,
+// Drift and Grey Box offsets. A failure returns only diagnostic arguments.
+@export_abi
+pub fn at_game(data: Slice[u8], edit buffer: Slice[u8], edit slots: Slice[u32], edit totals: Slice[u64], edit detail: Slice[u32]) -> u32:
+	facets fuel
+	if totals.len<11 or detail.len<8: return 10
+	var row: FixedArray[u32,6]=fixed_new()
+	if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
+	let end=row[0]
+	var index=row[1]
+	let count=row[2]
+	let block=at_signature(data:,directory: index)
+	if block==0: return 2
+	let limit=index-block
+	var seen: u32=0
+	var parts: FixedArray[u64,11]=fixed_new()
+	for j in 0..<count:
+		let central=data.tail(index).take(end-index)
+		if central.len<46 or not central.eq_at(0,b"PK\x01\x02") or (at_half(data: central,i: 8)&8)!=0: return 1
+		if not at_entry(data:,limit:,central:,edit row: row.as_mut_slice()): return 1
+		let id=at_game_entry(central.tail(46).take(row[0]))
+		detail[0]=index+46
+		detail[1]=row[0]
+		index+=row[5]
+		let bit: u32=1<<id
+		if (seen&bit)!=0: return 3
+		seen=seen|bit
+		if id==0 or (id==2 and row[1]!=0): return 4
+		if id>=4 and row[1]!=0: return 5
+		let payload=data.tail(row[3]).take(row[4])
+		let size=as_u64(row[4])
+		if id<=2:
+			parts[3]+=size
+		else if id==3:
+			var info: FixedArray[u32,5]=fixed_new()
+			let status=at_defines(dex: payload,target: b"dev.exact.shell.ExactSurfaceActivity",edit buffer:,edit slots:,edit info: info.as_mut_slice())
+			if status!=0:
+				detail[0]=row[3]
+				detail[1]=row[4]
+				detail[2]=status
+				for k in 0..<5: detail[k+3]=info[k]
+				return 6
+			parts[2]=size
+		else if id==4:
+			let code=at_elf(payload)
+			if code!=0:
+				detail[2]=code
+				return 7
+			parts[1]=size
+			parts[8]=as_u64(row[3])
+		else:
+			if not at_shader(payload): return 8
+			parts[id-1]=size
+			parts[id+4]=as_u64(row[3])
+	if index!=end: return 1
+	for i in 1..<7:
+		if (seen&(1<<i))==0:
+			detail[0]=i
+			return 9
+	parts[0]=as_u64(data.len)
+	parts[6]=as_u64(block)
+	var total: u64=0
+	for i in 1..<7: total+=parts[i]
+	if total>parts[0]: return 1
+	parts[7]=parts[0]-total
+	for i in 0..<11: totals[i]=parts[i]
+	return 0

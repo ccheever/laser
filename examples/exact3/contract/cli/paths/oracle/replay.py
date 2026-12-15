@@ -23,7 +23,8 @@ def root():
         args.extend([str(err=='1').lower(),hit,str(published=='1').lower(),
                      literal(bytes.fromhex(output)),literal(trace)])
         keys = "has_named named has_manifest manifest has_exe exe bad hit published expected trace".split()
-        args = [k+': '+v for k,v in zip(keys,args,strict=True)]
+        assert len(args)==len(keys)
+        args = [k+': '+v for k,v in zip(keys,args)]
         out.extend([f'pub fn test_cli_root_{idx}() -> bool:', '\tfacets no_gc, fuel',
                     '\treturn cli_trace_root('+', '.join(args)+')',''])
     Path('root_test.lsrk').write_text('\n'.join(out)+'\n')

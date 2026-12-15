@@ -9,6 +9,7 @@ vendor/grants/local
 vendor/grants/unicode
 vendor/grants/origin
 vendor/secrets/lib
+vendor/oauth/config
 answer
 sheet
 keychain

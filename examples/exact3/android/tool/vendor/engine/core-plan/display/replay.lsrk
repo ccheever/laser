@@ -1,0 +1,67 @@
+fn cp_display_private(op: u32, a: Slice[u32], text: Slice[u8], result: u32, edit work: Slice[u32], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	// Direct helper probes use their own capacities and comparison spans.
+	if op==309: return cp_display_flag(cp_display_fits(limit: a[0], pos: a[1], size: a[2]))==result
+	if op==300: return cp_display_append(edit dst: dst.take_mut(a[0]), pos: a[1], s: text)==result
+	if op==301: return cp_display_number(edit dst: dst.take_mut(a[0]), pos: a[1], x: a[2])==result
+	if op==302: return cp_display_flag(cp_display_equal(s: text, lo: a[0], hi: a[1], word: text.tail(a[2])))==result
+	if op==303: return cp_display_direct(expr: text, op: 2)==result
+	if op==308: return cp_display_flag(cp_display_plain_edge(a:, text:, i: 0))==result
+	if op==307:
+		for i in 0..<a.len:
+			work[i]=a[i]
+		if cp_display_offset_record(edit w: work.take_mut(a.len))!=result: return false
+		if result==CP_DISPLAY_NONE: return true
+		for j in 0..<a.len:
+			if work[j]!=0: return false
+		return true
+	if op==306: return cp_display_selection(op: 28, a: a, text:)==result
+	if op==305: return cp_display_flag(cp_display_inputs(a: a, edit w: work))==result
+	if op==304: return cp_display_flag(cp_display_string(rows: a, pool: text, id: a[0], word: text))==result
+	return false
+
+// Oracle packets use little-endian word arrays followed by the borrowed pool.
+fn cp_display_case(packet: Slice[u8]) -> bool:
+	facets fuel
+	let op=packet.read_u32_le(0)
+	let n=packet.read_u32_le(4)
+	let m=packet.read_u32_le(8)
+	let result=packet.read_u32_le(12)
+	let nw=packet.read_u32_le(16)
+	let nb=packet.read_u32_le(20)
+	var a: FixedArray[u32, 5000]=fixed_new()
+	var work: FixedArray[u32, 4096]=fixed_new()
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	for j in 0..<n:
+		a[j]=packet.read_u32_le(24+j*4)
+	let pos=24+n*4
+	let text=packet.tail(pos).take(m)
+	var room: u32=4096
+	var bytes: u32=1024
+	if op>=300 and op<400:
+		return cp_display_private(op:, a: a.as_slice().take(n), text:, result:, edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if op>=100 and op<300:
+		room=0
+		bytes=1
+	if op==210: room=6
+	if op>=400: room=nw
+	if op==11:
+		let first=cp_display_query(op: 10, a: a.as_slice().take(n), text:, edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if first!=result: return false
+	let got=cp_display_query(op: op%100, a: a.as_slice().take(n), text:, edit work: work.as_mut_slice().take_mut(room), edit dst: dst.as_mut_slice().take_mut(bytes))
+	if got!=result: return false
+	for j in 0..<nw:
+		if work[j]!=packet.read_u32_le(pos+m+j*4): return false
+	for j in 0..<nb:
+		if dst[j]!=packet[pos+m+nw*4+j]: return false
+	return true
+
+fn cp_display_batch(data: Slice[u8]) -> bool:
+	facets fuel
+	var pos: u32=0
+	while pos<data.len:
+		let size=data.read_u32_le(pos)
+		pos+=4
+		if not cp_display_case(data.tail(pos).take(size)): return false
+		pos+=size
+	return true

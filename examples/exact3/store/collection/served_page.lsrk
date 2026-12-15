@@ -288,3 +288,33 @@ pub fn col_page_walk(edit cursor: Slice[u64],fresh,ranked: bool,count: u64) -> u
 pub fn col_page_count(limit,visible: u64) -> u64:
 	if visible<limit: return visible
 	return limit
+
+// Staged checkpoint words are kept beside their digest. A retry
+// retains the token requirement but has no write or retirement debt.
+@export_abi
+pub fn col_page_stage(state,plan: Slice[u64],retry: bool,edit saved: Slice[u64]) -> bool:
+	if state.len<8 or saved.len<10 or plan.len<5: return false
+	for i in 0..<8: saved[i]=state[i]
+	saved[8]=as_u64(not retry)
+	saved[9]=0
+	if not retry: saved[9]=plan[4]
+	return true
+
+// Optional rekey, up to two retired spaces, then the receipt. Skip
+// absent retired slots without losing a following live slot.
+@export_abi
+pub fn col_page_post(plan,state: Slice[u64],completed: u32) -> u32:
+	if plan.len<5 or state.len<8: return 17
+	if completed==0 and plan[2]!=0: return 1
+	if completed<2 and state[6]!=COL_NONE: return 2
+	if completed<3 and state[7]!=COL_NONE: return 3
+	if completed<4 and plan[3]!=0: return 4
+	return 0
+
+// Append the head, token and layout before checking the submitted
+// byte charge. Only a successful limit check requests strict commit.
+@export_abi
+pub fn col_page_submit(completed: u32,failed: bool) -> u32:
+	if failed: return 17
+	if completed<5: return completed+1
+	return 0

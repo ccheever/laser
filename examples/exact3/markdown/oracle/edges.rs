@@ -10,6 +10,7 @@ include!("boundaries.rs");
 #[test]
 fn edges() {
     audit_cases();
+    second_audit();
     compose(48);
     boundaries();
     let a = refusals::edited_records();

@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/hosted/src/envelope.rs,114,src,complete,3,envelope.lsrk,K plans 64-bit offsets and capture and restore requests. Host copies payloads and calls decoders.
+game/hosted/src/envelope.rs,114,src,complete,3,envelope.lsrk,K plans 64-bit offsets and restore steps including the haptic reset. Host copies payloads and calls decoders.
 game/hosted/src/lib.rs,1063,src,complete,3,world.lsrk frame.lsrk types.lsrk,K drives world slots and effect requests. Rust owns session handles and callbacks and reads the clock.
-game/hosted/src/observer.rs,373,src,complete,3,observer.lsrk,K directs named ticks and tape and timing. Rust retains the borrowed typed deque and measures elapsed time.
-game/hosted/src/publications.rs,370,src,complete,3,publications.lsrk plain.lsrk,K owns shape traversal and raw JSON and sorted accepted and waiting spans. Rust lends buffers and dispatches session reads. K checks u32 loan limits.
+game/hosted/src/observer.rs,373,src,complete,3,observer.lsrk,K directs named ticks and tape and timing. Rust lends the typed deque and supplies elapsed time.
+game/hosted/src/publications.rs,370,src,complete,3,publications.lsrk plain.lsrk,K orders field declarations by heapsort and owns shape traversal and JSON and publication spans. Rust lends buffers and dispatches session reads. K checks u32 loan limits.
 game/hosted/tests/contract.rs,671,test,replayed,3,world.lsrk frame.lsrk observer.lsrk,14 distinct unmodified native cases across the three profiles
 game/hosted/tests/mounted.rs,818,test,replayed,3,world.lsrk frame.lsrk observer.lsrk envelope.lsrk,9 distinct unmodified native cases across the three profiles
 game/hosted/tests/render_scale.rs,150,test,replayed,3,world.lsrk frame.lsrk,3 distinct unmodified native cases across the three profiles

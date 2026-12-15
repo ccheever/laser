@@ -82,3 +82,68 @@ pub fn test_revision_failure_publication() -> bool:
 	if studio_path(manifest: b"", beside: true, edit dst: dst.as_mut_slice().take_mut(8))!= -1: return false
 	if studio_path(manifest: b"", beside: false, edit dst: dst.as_mut_slice())!= -2: return false
 	return studio_path(manifest: b"", beside: true, edit dst: dst.as_mut_slice())==9 and dst.as_slice().eq_at(0,b"app.forma")
+
+pub fn test_portable_sizes() -> bool:
+	if not studio_fits(4294967295) or studio_fits(4294967296): return false
+	if studio_size(536870909)!=4294967290: return false
+	if studio_size(536870910)!=0 or studio_size(18446744073709551615)!=0: return false
+	if studio_capacity(a: 4294967165, b: 1, c: 1)!=4294967295: return false
+	if studio_capacity(a: 4294967166, b: 1, c: 1)!=0: return false
+	if studio_capacity(a: 18446744073709551615, b: 0, c: 0)!=0: return false
+	if studio_capacity(a: 0, b: 18446744073709551615, c: 0)!=0: return false
+	return studio_capacity(a: 0, b: 0, c: 18446744073709551615)==0
+
+pub fn test_preflight_refusal() -> bool:
+	var b: FixedArray[u64,26]=fixed_new()
+	b[2]=1
+	if studio_call(edit b: b.as_mut_slice(), x: 1, y: 536870908, z: 0, w: 0, a: b"", other: b"")!=107: return false
+	if b[16]!=4294967290: return false
+	if studio_call(edit b: b.as_mut_slice(), x: 1, y: 536870909, z: 0, w: 0, a: b"", other: b"")!=108: return false
+	if studio_call(edit b: b.as_mut_slice(), x: 1, y: 18446744073709551615, z: 0, w: 0, a: b"", other: b"")!=108: return false
+	if b[2]!=1 or b[3]!=0: return false
+	if studio_call(edit b: b.as_mut_slice().take_mut(17), x: 7, y: 0, z: 0, w: 0, a: b"", other: b"")!=108: return false
+	if studio_call(edit b: b.as_mut_slice().take_mut(25), x: 7, y: 0, z: 0, w: 0, a: b"", other: b"")!=108: return false
+	if studio_call(edit b: b.as_mut_slice(), x: 7, y: 0, z: 0, w: 0, a: b"", other: b"")!=10: return false
+	b[0]=4294967296
+	if studio_call(edit b: b.as_mut_slice(), x: 7, y: 0, z: 0, w: 0, a: b"", other: b"")!=108: return false
+	b[2]=536870910
+	b[0]=0
+	return studio_call(edit b: b.as_mut_slice(), x: 7, y: 0, z: 0, w: 0, a: b"", other: b"")==108
+
+pub fn test_large_name_precedes_duplicate_and_host() -> bool:
+	var b: FixedArray[u64,26]=fixed_new()
+	b[1]=1
+	b[0]=11
+	if studio_call(edit b: b.as_mut_slice(), x: 2, y: 0, z: 0, w: 0, a: b"", other: b"")!=108: return false
+	b[0]=12
+	if studio_call(edit b: b.as_mut_slice(), x: 2, y: 0, z: 0, w: 0, a: b"", other: b"")!=108: return false
+	b[0]=14
+	b[1]=2
+	if studio_call(edit b: b.as_mut_slice(), x: 2, y: 0, z: 0, w: 0, a: b"", other: b"")!=108: return false
+	if b[2]!=0 or b[3]!=0: return false
+	b[0]=11
+	b[1]=1
+	return studio_call(edit b: b.as_mut_slice(), x: 0, y: 0, z: 0, w: 0, a: b"same", other: b"same")==102
+
+pub fn test_oversized_reply_ownership() -> bool:
+	var s: FixedArray[u64,14]=fixed_new()
+	s[0]=13
+	s[1]=1
+	if studio_worker(edit s: s.as_mut_slice().take_mut(13), x: 2, y: 0, method: b"", url: b"", verb: b"", target: b"")!=3: return false
+	if s[0]!=13 or s[11]!=0: return false
+	if studio_worker(edit s: s.as_mut_slice(), x: 2, y: 0, method: b"", url: b"", verb: b"", target: b"")!=26: return false
+	if s[11]!=19: return false
+	s[0]=20
+	s[1]=3
+	s[11]=0
+	if studio_worker(edit s: s.as_mut_slice(), x: 2, y: 0, method: b"", url: b"", verb: b"", target: b"")!=1: return false
+	return s[11]==19 and studio_code(19)==5
+
+pub fn test_limit_diagnostic() -> bool:
+	var buf: FixedArray[u8,80]=fixed_new()
+	let message=b"Studio data exceeds the portable slice limit"
+	let fix=b"Reduce the scenario count or payload size"
+	if studio_text(reason: 19, fix: false, name: b"", host: b"", detail: b"", number: 0, edit dst: buf.as_mut_slice())!=as_i64(message.len): return false
+	if not buf.as_slice().eq_at(0,message): return false
+	if studio_text(reason: 19, fix: true, name: b"", host: b"", detail: b"", number: 0, edit dst: buf.as_mut_slice())!=as_i64(fix.len): return false
+	return buf.as_slice().eq_at(0,fix)

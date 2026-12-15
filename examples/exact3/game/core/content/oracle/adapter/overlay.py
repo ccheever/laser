@@ -87,7 +87,7 @@ replace('authoring.rs','            let mut bytes = data::encode(self);','\n    
             bytes""")
 sub('authoring.rs','Field, Fields, Hasher, Shape','Field, Fields, Shape')
 (src/'authoring/projection.rs').write_text((here/'description.rs').read_text()+(here/'encode.rs').read_text())
-sub('authoring.rs','mod command_value;', 'mod command_value;\nmod projection;')
+sub('authoring.rs','mod command_value;', 'mod command_value;\n#[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]\nmod projection;')
 replace('authoring.rs','            let mut d = self.clone();','\n        }',"""
             crate::content_k::gc_authoring_description_digest(&self.content_encoding(false)).unwrap()""")
 

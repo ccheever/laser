@@ -13,8 +13,8 @@ ffi=work/'libcl_ffi.rlib'
 assert ffi.is_file() and (overlay/'Cargo.toml').is_file()
 flags=f'-L dependency={work} --extern cl_ffi={ffi}'
 env=dict(os.environ,RUSTFLAGS=flags,RUSTDOCFLAGS=flags,RUST_TEST_THREADS='2')
-if 'LANE_ROOT' in env:
-    env['TMPDIR']=str(Path(env['LANE_ROOT'])/'scratch')
+if 'CL_FIXTURE_ROOT' in env:
+    env['TMPDIR']=env['CL_FIXTURE_ROOT']
 filters=['forma_base_expression','forma_base_scale','forma_base_shadow',
          'forma_motion','forma_native_params','forma_package_params','forma_params',
          'forma_params_scope','forma_params_tools','forma_set_param','forma_var','motion_feel']

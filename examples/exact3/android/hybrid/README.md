@@ -3,7 +3,9 @@
 This is the experimental Android hybrid port. [PLAN.md](PLAN.md) defines
 the lifetime of each store and the handoffs between writers.
 [GROUPS.tsv](GROUPS.tsv) partitions the reference. [coverage.csv](coverage.csv)
-only counts the lead group. Each other writer tracks its own rows.
+covers the field group. [Navigation](navigation/coverage.csv) and
+each other group track their own rows. The coordinator combines these
+files by Rust path.
 
 ## Public interface
 
@@ -352,11 +354,14 @@ The mapped K functions decide how to service the calls.
 
 ## Lead implementation
 
-The lead ports `src/fields.rs`. The table above describes the intended
-interface of every group. The remaining 13 groups still have Rust
-implementations in the integration run. All 74 paths, including the 42
-test files, are in GROUPS.tsv. The lead check compares the assignments
-and its two coverage rows with the pinned tree.
+The lead ports `src/fields.rs` and `src/entries_delta.rs` in the
+[field](lead/) and [navigation](navigation/README.md) groups. Their
+implementations share one native library and one wasm32 graph. The
+adapter exercises both replacements in the same Rust process. All
+74 paths, including the 42 test files, have a single writer in
+GROUPS.tsv. The check compares group assignments and coverage with
+the pinned Rust tree. The table above describes the target interface
+of every group. Consult each writer's coverage for implementation status.
 
 | Entry | Loans, results and failure |
 |---|---|
@@ -394,32 +399,37 @@ CARGO_TARGET_DIR, K_PIN, EXACT3_PIN and RUST_TREE in the environment.
 Use the pinned Rust toolchain and a populated offline Cargo cache. The
 check recreates its scratch package under CARGO_TARGET_DIR, verifies the
 Rust vectors and writes [evidence.json](evidence.json) on success.
-Run one mode at a time per target directory.
+Run one mode at a time per target directory. The combined check
+probes the shared declarations, builds the groups in manifest order
+and runs each landed group's check in a scratch copy. Group evidence
+belongs to the group's writer. Type requests and integration failures
+are tracked in [LEAD-NOTES.md](LEAD-NOTES.md).
 
 | Command | Work |
 |---|---|
 | `./check.sh` | Assignment audit, Rust harvest and reference tests, Lean on two targets, three-arm replay, wasm32 execution, native stress comparison, Rust adapter, bypass seeds, directed K mutations and review of recorded mechanical trials. |
-| `./check.sh audit` | All of the above with fresh `kmutate` trials on every lead implementation. Two workers, one isolated copy per edit, 15 CPU seconds per child to stop nonterminating loops. |
+| `./check.sh audit` | All of the above with fresh `kmutate` trials on the four field files and 64 edits on each navigation file. Two workers use one isolated copy per edit with 15 CPU seconds for fields and 18 for navigation. |
 | `./check.sh build` | Native static library, bindings and wasm32 without a Rust tree. |
 | `./check.sh replay` | Three-arm replay of committed Rust vectors. Append traits, hints, utf16 or reconcile to isolate a module. |
 | `./check.sh bench` | One warmup and nine alternating pairs of a million packs. Columns are name, iterations, pair, Rust ns, K ns, Rust allocator bytes in each loop, checksum. |
 
 The oracle uses the Android image flags plus the Shop configuration in
 `build.sh`. Cargo examples link the original library. Only the adapter
-phase replaces the field bodies, retaining the original tests. Vector
-tags T, H, U and R denote traits, frames, UTF-16 and reconciliation.
+phase replaces the field and navigation bodies, retaining all original
+tests. Vector tags T, H, U and R denote traits, frames, UTF-16 and reconciliation.
 A dash encodes empty bytes, an exclamation mark absence or rejection.
 In the native comparison pairs the first number counts inputs. The
 second counts malformed streams for utf16, true transitions for
-reconcile, mismatches for traits and present records for hints. The twelve ignored Android and JVM tests retain their
-reference annotations. No Cargo package in this workspace depends on
-exact-android, so the field adapter alone cannot establish rung 3.
+reconcile, mismatches for traits and present records for hints. The twelve ignored
+Android and JVM tests retain their reference annotations. No Cargo package in this workspace depends on
+exact-android, so the hostless adapter alone cannot establish rung 3.
 
 ### Scaffolding
 
 By physical lines the Rust oracle uses 371 for harvest and 341 for
 stress and timing. The test adapter uses 169 plus 13 for its build
-script. Replay tests use 226 K lines. The driver uses 452 Python,
-79 JavaScript and 12 shell lines. These counts exclude vectors, reports,
+script. Replay tests use 226 K lines. The parent driver uses 734 Python,
+79 JavaScript and 15 shell lines. These counts exclude vectors, reports,
 generated bindings and the unchanged vendor files. None earn port
-credit. The four lead implementation files total 226 K lines.
+credit. The four field implementation files total 226 K lines.
+The navigation README accounts for its own implementation and scaffolding.

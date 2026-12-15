@@ -131,7 +131,7 @@ pub fn cl_formats_records(tags: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]
     if end<start or end>tags.len: return CL_NONE
     let n=cl_formats_record(tag: tags.tail(start).take(end-start), edit dst: dst.tail_mut(p))
     if n==CL_NONE: return CL_NONE
-    if n!=size or not dst.eq_at(p,en.as_slice().take(size)): different=true
+    if n!=size or not cl_same(a: dst.tail(p).take(n), b: en.as_slice().take(size)): different=true
     p+=n
     offsets[i]=p
     start=end

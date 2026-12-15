@@ -74,7 +74,7 @@ CARGO_TARGET_DIR, RUST_TREE, RUSTUP_TOOLCHAIN, K_PIN and EXACT3_PIN.
 Run the same check.sh from any working directory. Use `./check.sh k`
 for Lean verification with no Rust source tree. Build output goes in
 `$CARGO_TARGET_DIR/collection-api`. The two dependencies under vendor/
-are the unchanged text module from base 005 and the synchronous store
+are the unchanged text module from base 006 and the synchronous store
 API at the commit in vendor/store-api/REVISION.
 
 The standard check includes a mutation audit. Run it separately with `./check.sh audit`. It
@@ -99,7 +99,7 @@ logs match saved hashes. The stock and integrated Rust tests, generated
 inputs, native and Wasm runs and Lean verification still rerun. A clean
 checkout needs no previous outputs.
 
-The scripts in oracle/ outside adapter/ contain 3,273 lines, including
+The scripts in oracle/ outside adapter/ contain 3,161 lines, including
 the order file, K test drivers and the bench. oracle/adapter/ contains
 257 lines. Neither count includes the compressed vectors, generated bindings, the reference
 tests, scratch output or ported K. The reference source stays unchanged.
@@ -123,9 +123,9 @@ strings. The answer can include status details, counts and wire bytes.
 | 61–62 | Forward View visits and formatted errors |
 
 Repeated stateless pairs share a test. Stateful requests stay in order.
-The native and Wasm drivers retain each complete history. Pilot can
-restart the 1,440-case generated history from a previously checked Rust
-window. The private scale inputs use smaller fragments in Pilot. See
+The native and Wasm drivers retain each complete history. Pilot also retains
+the complete 1,440-case generated history and the private 1,000-row
+and 8,000-row setups. See
 research.md for the limits of these comparisons. Suite totals include
 each linked module's K tests, so a suite total is a count of test
 executions. The vector counts measure actual reference comparisons.

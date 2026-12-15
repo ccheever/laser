@@ -1,4 +1,90 @@
-# Background package audit response
+# Second audit response
+
+The second review verified all five earlier fixes. It found no output
+difference, then identified four gaps in dependency checks, adapter
+verification, boundary coverage and ownership reporting. The sections
+below use the finding numbers from that review.
+
+## F1. Published base code
+
+[The provider check](oracle/providers.py) runs before the K join. It
+checks every vendored base file against the published snapshots and
+requires the latest release. It also checks the exact file set and
+[SHA-256 values](oracle/base.json) from snapshot 006. A detached archive
+without the sibling base directory can verify the same bytes locally.
+A scratch checkout with the old radix file failed with
+`1 files need 006`. An edited fields file in a detached crate also failed.
+
+The refresh replaced text, number and radix. Fields was already current.
+[The wire decoder](wire.lsrk) uses base_hex4_strict for JSON escapes.
+The private test checks both 0041 and +041, and seed 146 reverts the
+call to the permissive reader. The raw JSON transport requires canonical
+serde tokens. Alternate spellings such as a Unicode escape for a printable
+ASCII letter are outside that interface.
+
+## F2. Direct validation call
+
+[The trace](oracle/trace_calls.py) logs direct calls at the generated Rust
+bindings and body entry separately in C. A call to bg_validate from K's
+scheduler can contribute only to the latter. The check forces an early
+return once at each boundary for each export. It then substitutes the
+original Rust validate_sync_registration body in the scratch adapter,
+requires identical output and a nested bg_validate hit, and requires
+exactly bg_validate to disappear from the direct calls. The unaltered
+adapter must show all direct calls. The integration tests run before
+instrumentation.
+
+## F3. Teardown of the last possible request
+
+[The new private test](oracle/private.lsrk) calls bg_door with one queued
+request at u64::MAX. The state must remove it and the continuation must
+be `["cancelLease",18446744073709551615,[]]`. Seeds 143 and 144 lower
+the starting bound and make the comparison strict. Both fail the test.
+A separate state check exercises M10 by passing discretionary=true
+through the door. Seed 145 drops the rule that forces it to false.
+The four new negative tests each failed on all three arms while all
+22 unmodified private controls passed.
+
+## F4. Rust traits and growing hosts
+
+[Coverage](coverage.csv) marks both source files partial. Rust retains
+Serialize and Deserialize for TaskConstraints and SyncRegistration in
+lib.rs and HeadlessWakeBudget, WakeOutcome and AccountSchedule in
+native.rs. The runtime package operations execute in K. The adapter
+also projects typed ABI values and invokes the caller's ModuleDoor.
+
+[The adapter](oracle/adapter/native.rs) sizes its first buffers from the
+snapshot, command and completion, with saturated arithmetic and space
+for framing. The bounded retry remains available. A successor under
+one quarter of the buffer capacity releases excess storage. The
+[scale test](oracle/scale.rs) compares every active task ID after 1,500
+distinct registrations and counts actual calls through the binding.
+The check fails on an extra attempt. A single flat snapshot still costs
+O(N) to scan and rewrite at size N. Building a host with N growing
+registrations therefore still takes O(N²) total work. This remains a
+performance limitation and is recorded in the native coverage row.
+
+## Scope of the evidence
+
+The [full check](evidence.json) on compiler 9d7587d8 and Rust 1.100.1
+passed 480 cases per build, 170 Wasm vectors, 7,784,448 generated
+comparisons and five adapter limit tests. All 147 targeted mutations
+failed on the expected test. The independent skip tests rejected 10
+binding overrides and 10 body overrides. The substituted Rust validator
+matched the vectors but lost the direct validation call. The trace
+entered all 70 package bodies with the unmodified adapter. The scale
+run observed 1,502 native calls for construction, 1,500 registrations
+and one final read. No retry was needed.
+
+The original package and registry suites passed 9 and 41 tests
+respectively. The registry ignored 23. The local evidence supports
+rung 3 for both partial source rows and the replayed tests.rs row. The serde trait implementations remain
+outside the port. The two ignored Swift probes and the Swift typecheck
+in tests.rs still require macOS with Xcode. No rung 4 is claimed.
+
+---
+
+# First audit response (historical)
 
 The independent audit lowered lib.rs to rung 2 and native.rs to partial
 at rung 1. The results below are local checks for the next review.
@@ -92,6 +178,4 @@ are [equivalent](mutation-survivors.tsv). The ledger of equivalents
 also covers the auditor's separate M10. The generated Unicode data file
 is checked by regeneration. The automatic and targeted samples overlap.
 
-The [coverage rows](coverage.csv) claim local rung 3 for both production
-files and tests.rs. The Swift test file remains at rung 0. The coordinator
-determines rung 4 after the second review.
+The original coverage assessment was superseded by the second audit.
