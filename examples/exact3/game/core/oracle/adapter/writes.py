@@ -5,6 +5,12 @@ here = Path(__file__).resolve().parent
 
 
 def write_bridge(source):
+    start = source.index('        let slots = schema')
+    end = source.index('        Resources {', start)
+    source = source[:start] + (here / 'directory.rs').read_text() + source[end:]
+    start = source.index('        exact_game_store::listed_slot(')
+    end = source.index('\n    }', start)
+    source = source[:start] + (here / 'lookup.rs').read_text().rstrip() + source[end:]
     start = source.index('        let held = self.value.replace(value)')
     end = source.index('\n    }', start)
     source = source[:start] + (here / 'exchange.rs').read_text().rstrip() + source[end:]
@@ -12,6 +18,9 @@ def write_bridge(source):
     end = source.index('        let value = Rc::get_mut(value).expect(', start)
     source = source[:start] + (here / 'touch.rs').read_text() + source[end:]
     for old, new in [
+        ('Fault, ListId, Revision', 'Fault, Revision'),
+        ('bases: Vec<(ListId, u32)>,', 'bases: Vec<u64>,'),
+        ('bases: schema.resource_bases.clone(),', 'bases,'),
         ('    mark: Cell<u64>,\n    hash: Cell<Option<u64>>,',
          '    stamp: Cell<crate::gc::GcResourceStamp>,'),
         ('slot.hash.set(Some(value.digest));', 'slot.cache(value.digest);'),

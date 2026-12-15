@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 4,393 lines of oracle code include the Rust observers, K replay driver,
+Its 4,614 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -266,3 +266,19 @@ releasing any held old payload. Rust still performs RefCell borrows,
 dynamic type checks, registered callbacks, Rc retention and unwinding.
 The K replay checks mark comparisons, copy decisions and the digest
 and revision visible at release in the Rust trace.
+
+## Binding a registered resource
+
+Supply the validated physical slot and stable resource id to
+[gc_resource_binding](directory.lsrk). The content loan holds sealed
+slot numbers. The paged loan holds ids in registration order. Keep
+the sealed flag and the first matching operation ordinal with
+the typed slot. The u32 maximum means there is no paged callback.
+Both loans end after construction.
+
+For each resource list, keep the original list id followed by its
+widened base in a single u64 loan for the world's lifetime. The
+[Store lookup](vendor/game/store/base/listed_slot.lsrk) checks the
+u32 addition. Results 4294967296 and 4294967297 distinguish a missing
+list from overflow or a malformed loan. Rust still supplies the type
+constants, registered names, payload operations and diagnostic text.

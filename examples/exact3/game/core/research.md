@@ -459,3 +459,21 @@ caught the real destructor panic and checked the next cache lookup.
 Sixteen targeted mutations failed. The additional kmutate pass
 refused 40 of 41 and accepted an unused argument change documented
 in world/mutation-survivors.tsv. The full root rerun is outstanding.
+
+[observed] World now uses gs_listed_slot from game/store at 887c49379.
+The [vendored excerpt](world/vendor/game/store/base/listed_slot.lsrk)
+copies that function with its declaration and contract unchanged.
+The rest of base/component.lsrk includes an unrelated entity codec.
+The new K resource directory uses a slot for content membership and
+a type id for paged callbacks, preserving registration order. The
+adapter builds two temporary vectors of widened numbers at construction
+and retains one list/base vector per Resources instance. Rust retains
+typed names and callbacks. The original content allocation tests passed
+in a focused integrated run. The cost of those extra arrays is unmeasured.
+
+[observed] Five Rust fixtures including the seed gave 23 bindings and
+75 slot queries. Three three-arm tests and Wasm matched, with 13
+targeted changes refused. The focused runtime adapter passed 18 paged
+and scratch tests (one ignore), 21 content tests and three seeded cases.
+Lean approved 670/1,229 sites for the World library on both targets.
+The complete crate and Drift run remains pending.

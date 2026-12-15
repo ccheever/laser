@@ -398,3 +398,18 @@ The additional kmutate sweep of writes.lsrk returned 1 after refusing
 40 of 41 edits, without timeouts. At line 37 the changed digest value
 is ignored for an absent digest. The constructor canonicalizes it to
 zero. See mutation-survivors.tsv and test_gc_stamp_boundaries.
+
+## Resource directory
+
+The Store dependency is the function gs_listed_slot from
+game/store/base/component.lsrk at 887c49379, copied unchanged.
+The full Cargo recorder also confirmed the earlier 151-event write
+trace byte for byte. The directory observer records the ordinal of
+the actual matched registration through pointer equality on borrowed
+entries. It never uses function addresses as persistent identities.
+Five sealed bindings and nine paged bindings occurred in 23 rows.
+The 75 lookups include real list and ordinal pairs. Private cases
+exercise duplicate ids, checked addition and missing lists.
+The separate kmutate sweep of directory.lsrk refused all 12 edits
+with no timeouts. Thirteen targeted edits to the directory and
+Store lookup were also refused by the combined replay.

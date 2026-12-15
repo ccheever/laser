@@ -136,6 +136,23 @@ if sys.argv[1:] == ['writes']:
         'exchange_mark': ('revision:, known: false, digest: 0)', 'revision: 0, known: false, digest: 0)'),
         'changed_since': ('return revision>since', 'return revision>=since'),
     }
+if sys.argv[1:] == ['directory']:
+    suite = 'directory_test'
+    edits = {
+        'slot_type': ('content[i]==slot', 'content[i]==id'),
+        'unsealed': ('sealed=true', 'sealed=false'),
+        'sealed_all': ('var sealed=false', 'var sealed=true'),
+        'paged_key': ('paged[i]==id', 'paged[i]==slot'),
+        'paged_operation': ('callback: i)', 'callback: 0)'),
+        'paged_absent': ('callback: 4294967295)', 'callback: 0)'),
+        'list_pairs': ('(bases.len&1)!=0', 'false'),
+        'list_half': ('let n=bases.len/2', 'let n=bases.len/3'),
+        'list_id': ('bases[at]==list', 'bases[at]!=list'),
+        'list_overflow': ('base>4294967295-as_u64(index)', 'base>=4294967295-as_u64(index)'),
+        'list_checked': ('if base>4294967295-as_u64(index):', 'if false:'),
+        'list_index': ('return base+as_u64(index)', 'return base'),
+        'list_absent': ('return 4294967296', 'return 4294967297'),
+    }
 text = Path(suite+'.lsrk').read_text()
 for name, (old, new) in edits.items():
     assert text.count(old) == 1, (name, old)
