@@ -27,7 +27,7 @@ receipt = dict(host=platform.platform(), compiler=pin("compiler","dc92ac9bdf9c69
                                     "laser build pages.lsrk --release --lean --target=TARGET"],
                           native64=lean("native64"), wasm32=lean("wasm32")),
                rung2=dict(commands=["cargo build --offline --locked -p exact-game-core",
-                                    "./record", "laser test tests.lsrk", "laser test skipped.lsrk"],
+                                    "./record", "laser test tests.lsrk", "python3 oracle/mutate.py"],
                           tests=int(a), declarations=Path("registration.txt").read_text().splitlines(),
-                          mutations=1))
+                          mutations=Path("mutations.log").read_text().splitlines(), index_steps=672))
 (group/"evidence.json").write_text(json.dumps(receipt,indent=2)+"\n")

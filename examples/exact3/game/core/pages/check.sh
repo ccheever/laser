@@ -24,19 +24,33 @@ done
 "$LASER" build pages.lsrk --release --lean --target=wasm32 -o pages.wasm
 if [[ ${1:-check} == build ]]; then exit 0; fi
 cd "$RUST_TREE/game"
+cp core/src/paged_index.rs "$w/reference.rs"
+if [[ ${1:-check} == bench ]]; then
+    cargo build --offline --locked -p exact-game-core --release --message-format=json > "$w/release.jsonl"
+    mapfile -t libs < <(python3 "$g/oracle/deps.py" "$w/release.jsonl")
+    cp "$g/oracle/bench.rs" "$w"
+    PAGES_ABI="$w/abi/pages.rs" rustc --edition 2021 -O -C overflow-checks=yes -C debug-assertions=no \
+        "${libs[@]}" -Lnative="$w" -lstatic=pages "$w/bench.rs" -o "$w/bench"
+    cd "$w"
+    python3 "$g/oracle/bench.py" | tee "$g/bench.csv"
+    exit 0
+fi
 cargo build --offline --locked -p exact-game-core --message-format=json > "$w/cargo.jsonl"
 mapfile -t libs < <(python3 "$g/oracle/deps.py" "$w/cargo.jsonl")
 cd "$w"
 python3 "$g/oracle/registration.py" "$RUST_TREE/game/core/tests/paged/registration.rs"
 cd "$RUST_TREE/game"
+cp "$g/oracle/index.rs" "$w"
+rustc --edition 2021 "${libs[@]}" "$w/index.rs" -o "$w/index"
 CARGO_PKG_NAME=exact-game-core rustc --edition 2021 "${libs[@]}" \
     --extern exact_game_core="$CARGO_TARGET_DIR/debug/libexact_game_core.rlib" "$w/registration.rs" -o "$w/record"
 cd "$w"
 ./record > registration.txt
+./index > index.bin
+cmp registration.txt "$g/oracle/registration.txt"
+cmp index.bin "$g/oracle/index.bin"
 python3 "$g/oracle/generate.py" > vectors.lsrk
-cat pages.lsrk vectors.lsrk > tests.lsrk
+cat pages.lsrk "$g/oracle/replay.lsrk" vectors.lsrk > tests.lsrk
 "$LASER" test tests.lsrk | tee tests.log
-sed '/gc_pages_has(ids: .*id:):/s/): return i$/): return declared.len/' tests.lsrk > skipped.lsrk
-if "$LASER" test skipped.lsrk > mutation.log 2>&1; then exit 1; fi
-grep 'test_gc_pages_validation_' mutation.log
+python3 "$g/oracle/mutate.py" "$g" | tee mutations.log
 python3 "$g/oracle/evidence.py" "$g"

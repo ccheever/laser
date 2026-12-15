@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/core/src/paged.rs,555,src,partial,2,registration.lsrk,validator only
 game/core/src/paged/stream.rs,59,src,untouched,0,,pages
-game/core/src/paged_index.rs,478,src,untouched,0,,pages
+game/core/src/paged_index.rs,478,src,partial,1,pool.lsrk index.lsrk cursor.lsrk walk.lsrk,672 edit vectors plus range and retry. Merge and digest in integration trial
 game/core/tests/paged.rs,409,test,untouched,0,,pages
 game/core/tests/paged/registration.rs,54,test,replayed,2,registration.lsrk,all declarations and missing validator mutation
 game/core/tests/paged_bulk.rs,102,test,untouched,0,,pages

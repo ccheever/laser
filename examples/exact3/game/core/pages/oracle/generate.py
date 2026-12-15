@@ -9,3 +9,8 @@ for line in Path('registration.txt').read_text().splitlines():
 	a[1]=42
 	let ids=a.as_slice()
 	return gc_registration_paged(listed: ids.take({listed}), content: ids.take({content}), declared: ids.take({n}))=={expected}''')
+data = Path('index.bin').read_bytes()
+assert len(data)==6*2736
+for i in range(6):
+    encoded = ''.join(f'\\x{x:02x}' for x in data[2736*i:2736*(i+1)])
+    print(f'pub fn test_gc_pages_index_{i}() -> u32:\n\treturn gc_pages_trace(b"{encoded}")')
