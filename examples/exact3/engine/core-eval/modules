@@ -1,3 +1,4 @@
+vendor/base/text.lsrk
 types.lsrk strings.lsrk strings_test.lsrk decimal.lsrk numbers.lsrk
 expressions.lsrk
 value.lsrk record.lsrk

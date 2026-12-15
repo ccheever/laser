@@ -290,10 +290,12 @@ fn drive(
     let mut h = vec![0; 1 << 24];
     let mut tmp = vec![0; 1 << 22];
     let mut aux = vec![0; 1 << 19];
+    let mut text=vec![0;1<<20];
+    let mut schema=vec![0;1<<20];
     let mut reply = seq(locals);
     loop {
         let tag = k::ce_drive(
-            &code, &plan, &reply, &mut state, &mut mem, &mut h, &mut tmp, &mut aux,
+            &code, &plan, &reply, &mut state, &mut mem, &mut h, &mut tmp, &mut aux, &mut text, &mut schema,
         )
         .unwrap();
         let pc = state[10] as usize;
