@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-bytes.lsrk	9	1	<	<=	refused	2	if p<0: return
-bytes.lsrk	9	1	p<0	true	refused	2	if p<0: return
-bytes.lsrk	11	1	s.len>dst.len-pos	true	refused	2	if s.len>dst.len-pos:
+bytes.lsrk	9	1	<	<=	refused	4	if p<0: return
+bytes.lsrk	9	1	p<0	true	refused	3	if p<0: return
+bytes.lsrk	11	1	s.len>dst.len-pos	true	refused	3	if s.len>dst.len-pos:
 bytes.lsrk	14	1	<	<=	refused	0	for i in 0..<s.len:
-bytes.lsrk	21	1	words.len==0	true	refused	2	if words.len==0: return 0
-bytes.lsrk	21	1	words.len==0	false	refused	2	if words.len==0: return 0
-bytes.lsrk	21	1	==	!=	refused	2	if words.len==0: return 0
-bytes.lsrk	22	1	not web_modes_valid(words)	true	refused	2	if not web_modes_valid(words): return -2
-bytes.lsrk	22	1	not web_modes_valid(words)	false	refused	2	if not web_modes_valid(words): return -2
+bytes.lsrk	21	1	words.len==0	true	refused	3	if words.len==0: return 0
+bytes.lsrk	21	1	words.len==0	false	refused	3	if words.len==0: return 0
+bytes.lsrk	21	1	==	!=	refused	3	if words.len==0: return 0
+bytes.lsrk	22	1	not web_modes_valid(words)	true	refused	3	if not web_modes_valid(words): return -2
+bytes.lsrk	22	1	not web_modes_valid(words)	false	refused	4	if not web_modes_valid(words): return -2
 bytes.lsrk	22	1	not	(removed)	refused	3	if not web_modes_valid(words): return -2
 bytes.lsrk	25	1	<	<=	refused	0	for i in 0..<words.len:
-bytes.lsrk	27	1	c==38	false	refused	2	if c==38:
-bytes.lsrk	27	1	==	!=	refused	2	if c==38:
-bytes.lsrk	29	1	c==60	false	refused	2	else if c==60:
-bytes.lsrk	31	1	==	!=	refused	2	else if c==62:
-bytes.lsrk	31	1	c==62	true	refused	2	else if c==62:
-bytes.lsrk	33	1	c==34	false	refused	2	else if c==34:
-bytes.lsrk	33	1	==	!=	refused	2	else if c==34:
-bytes.lsrk	33	1	c==34	true	refused	2	else if c==34:
-bytes.lsrk	35	1	==	!=	refused	2	else if c==39:
-bytes.lsrk	35	1	c==39	false	refused	2	else if c==39:
-bytes.lsrk	35	1	c==39	true	refused	2	else if c==39:
-bytes.lsrk	44	1	<	<=	refused	2	if p<0: return
-bytes.lsrk	44	1	p<0	true	refused	2	if p<0: return
-bytes.lsrk	44	1	p<0	false	refused	2	if p<0: return
-bytes.lsrk	45	1	false	true	SURVIVED	2	let used=base_digits(bits:as_u64(value), is_signed:false, edit dst:dst.tail_mut(as_u32(p)))
-bytes.lsrk	46	1	used<0	true	refused	2	if used<0:
-bytes.lsrk	46	1	<	<=	SURVIVED	2	if used<0:
-bytes.lsrk	46	1	used<0	false	refused	2	if used<0:
-bytes.lsrk	55	1	i<s.len	false	refused	2	while i<s.len:
-bytes.lsrk	55	1	<	<=	refused	2	while i<s.len:
-bytes.lsrk	59	1	code==60	true	refused	2	if code==60:
-bytes.lsrk	59	1	==	!=	refused	2	if code==60:
-bytes.lsrk	61	1	>=	>	refused	2	else if code==62 and i>=2 and s.eq_at(i-2,b"--"):
-bytes.lsrk	61	1	code==62 and i>=2 and s.eq_at(i-2,b"--")	false	refused	2	else if code==62 and i>=2 and s.eq_at(i-2,b"--"):
-bytes.lsrk	61	1	==	!=	refused	2	else if code==62 and i>=2 and s.eq_at(i-2,b"--"):
-bytes.lsrk	61	1	and	or	refused	2	else if code==62 and i>=2 and s.eq_at(i-2,b"--"):
-bytes.lsrk	63	1	code==8232	false	refused	2	else if code==8232:
-bytes.lsrk	65	1	==	!=	refused	2	else if code==8233:
-bytes.lsrk	65	1	code==8233	true	refused	2	else if code==8233:
+bytes.lsrk	27	1	c==38	false	refused	3	if c==38:
+bytes.lsrk	27	1	==	!=	refused	3	if c==38:
+bytes.lsrk	29	1	c==60	false	refused	3	else if c==60:
+bytes.lsrk	31	1	==	!=	refused	3	else if c==62:
+bytes.lsrk	31	1	c==62	true	refused	3	else if c==62:
+bytes.lsrk	33	1	c==34	false	refused	4	else if c==34:
+bytes.lsrk	33	1	==	!=	refused	4	else if c==34:
+bytes.lsrk	33	1	c==34	true	refused	3	else if c==34:
+bytes.lsrk	35	1	==	!=	refused	3	else if c==39:
+bytes.lsrk	35	1	c==39	false	refused	3	else if c==39:
+bytes.lsrk	35	1	c==39	true	refused	3	else if c==39:
+bytes.lsrk	44	1	<	<=	refused	3	if p<0: return
+bytes.lsrk	44	1	p<0	true	refused	3	if p<0: return
+bytes.lsrk	44	1	p<0	false	refused	3	if p<0: return
+bytes.lsrk	45	1	false	true	SURVIVED	3	let used=base_digits(bits:as_u64(value), is_signed:false, edit dst:dst.tail_mut(as_u32(p)))
+bytes.lsrk	46	1	used<0	true	refused	3	if used<0:
+bytes.lsrk	46	1	<	<=	SURVIVED	3	if used<0:
+bytes.lsrk	46	1	used<0	false	refused	3	if used<0:
+bytes.lsrk	55	1	i<s.len	false	refused	3	while i<s.len:
+bytes.lsrk	55	1	<	<=	refused	3	while i<s.len:
+bytes.lsrk	59	1	code==60	true	refused	3	if code==60:
+bytes.lsrk	59	1	==	!=	refused	3	if code==60:
+bytes.lsrk	61	1	>=	>	refused	3	else if code==62 and i>=2 and s.eq_at(i-2,b"--"):
+bytes.lsrk	61	1	code==62 and i>=2 and s.eq_at(i-2,b"--")	false	refused	3	else if code==62 and i>=2 and s.eq_at(i-2,b"--"):
+bytes.lsrk	61	1	==	!=	refused	3	else if code==62 and i>=2 and s.eq_at(i-2,b"--"):
+bytes.lsrk	61	1	and	or	refused	3	else if code==62 and i>=2 and s.eq_at(i-2,b"--"):
+bytes.lsrk	63	1	code==8232	false	refused	3	else if code==8232:
+bytes.lsrk	65	1	==	!=	refused	3	else if code==8233:
+bytes.lsrk	65	1	code==8233	true	refused	3	else if code==8233:

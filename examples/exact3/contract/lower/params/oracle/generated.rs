@@ -29,6 +29,7 @@ mod word {
         use crate::cl_ffi;
         include!(concat!(env!("CL_ADAPTER"), "/word.rs"));
         pub fn compare(s: &str, g: (bool, bool), q: Option<char>) {
+            assert_eq!(param_words(s).collect::<Vec<_>>(),super::param_words(s).collect::<Vec<_>>(),"{s:?}");
             assert_eq!(found(s, g, q), super::found(s, g, q), "{s:?} {g:?} {q:?}");
             let (mut a, mut b) = (vec![], vec![]);
             let at = || At {
@@ -84,6 +85,9 @@ mod timing {
                 ],
                 Span::default(),
             );
+            let literal = Expr::Str(s.into(), Span::at(2,1,3,4));
+            assert_eq!(helper_literal(&literal,t),super::helper_literal(&literal,t),"{s:?}");
+            assert_eq!(helper_literal(&e,t),super::helper_literal(&e,t),"{e:?}");
             let mut other = e.clone();
             let (mut left, mut right) = (vec![], vec![]);
             rewrite(&mut e, t, &mut left);
@@ -189,6 +193,7 @@ mod vars {
                 contract_lower::var_tokens::whole_var(s),
                 "{s:?}"
             );
+            assert_eq!(call_name(s),super::call_name(s),"{s:?}");
             assert_eq!(reads_owner(s), super::reads_owner(s), "{s:?}");
             assert_eq!(host_property(key), super::host_property(key), "{key:?}");
             let mut parts = vec![
@@ -215,6 +220,12 @@ mod scaling {
         use crate::cl_ffi;
         include!(concat!(env!("CL_ADAPTER"), "/scale.rs"));
         pub fn witnesses() {
+            for (i,(_,c)) in scale::COLUMNS.into_iter().enumerate() {
+                for s in ["space.lg", "radius.sm", "calc(space.md - 12px)", "0px space.md red", "0px min(space.md, 8px) inset"] {
+                    assert_eq!(evaluate(s,i),scale::evaluate(s,c),"{s:?} {i}");
+                    assert_eq!(shadow(s,i),scale::fold_lengths(s, |n| scale::of(n,c).map(scale::css)),"{s:?} {i}");
+                }
+            }
             let vs = vec!["calc(space.md - 12px)".into()];
             let k = forma::Kind::Length;
             assert_eq!(expanded(k, &vs), super::expanded(k, &vs));
@@ -245,6 +256,11 @@ mod scaling {
                 forma::Kind::TextShadow,
                 forma::Kind::BoxShadow,
             ][n.to_bits() as usize % 3];
+            let idx = n.to_bits() as usize % scale::COLUMNS.len();
+            let c = scale::COLUMNS[idx].1;
+            let (rows, data) = plan(&v, idx, false);
+            assert_eq!(&data[..rows[3] as usize],scale::substitute(&v, c).unwrap().as_bytes(),"{v:?} {idx}");
+            assert_eq!(shadow(&v, idx),scale::fold_lengths(&v, |key| scale::of(key,c).map(scale::css)),"{v:?} {idx}");
             assert_eq!(columns(&v), super::columns(&v), "{v:?}");
             assert_eq!(ranged(&v), super::ranged(&v), "{v:?}");
             assert_eq!(unfolded(&v), super::unfolded(&v), "{v:?}");
@@ -490,7 +506,7 @@ fn main() {
         assert!(OBSERVED[i].get().is_some(), "missing K receipt for {name}");
     }
     println!("invalid_utf8 {invalid}");
-    for entry in "variable_selection motion_selection unused expanded place found written grouped scoped source symbolic motion_text motion_template folded row layout var_text refusal whole_var reads_owner host_property completed columns ranged unfolded shadow_columns scale_refusal values px token_name full_name shown shown_index resolve names_a_param identities tokens declared unknown collisions folds fallback_warning number range byte_tag".split_whitespace(){
+    for entry in "variable_selection motion_selection unused expanded place found written param_words call_name helper_literal grouped scoped source symbolic motion_text motion_template folded row layout var_text refusal whole_var reads_owner host_property completed scale_substitute scale_shadow columns ranged unfolded shadow_columns scale_refusal values px token_name full_name shown shown_index resolve names_a_param identities tokens declared unknown collisions folds fallback_warning number range byte_tag".split_whitespace(){
  println!("{entry} {count}");
  }
 }
@@ -553,6 +569,36 @@ fn errors(v: Vec<LowerError>) -> Vec<(&'static str, String, Span)> {
     v.into_iter().map(|e| (e.id, e.message, e.span)).collect()
 }
 fn witnesses() {
+    for value in [
+        ParamValue::Number(f64::MAX.next_down()),
+        ParamValue::Number(f64::MAX),
+        ParamValue::Number(f64::INFINITY),
+        ParamValue::Str("1.7976931348623155e308".into()),
+        ParamValue::Str("1.7976931348623157e308".into()),
+        ParamValue::Str("1.7976931348623159e308".into()),
+    ] {
+        let mut p = token("a#C", "x");
+        p.param.kind = "number".into();
+        p.param.attrs.push(ParamAttr { name: "step".into(), value, span: Span::default() });
+        let ps = [p];
+        let (got, a) = names::declared(&ps);
+        let (want, b) = params::declared(&ps);
+        assert_eq!((errors(got), a), (errors(want), b), "{:?}", ps[0].param.attrs);
+    }
+    for second in ["t", "u"] {
+        let mut ps = [token("a#C", "p0"), token("b#C", "p1")];
+        ps[0].full = "a#C.x".into();
+        ps[1].full = "b#C.y".into();
+        ps[0].token = "t".into();
+        ps[1].token = second.into();
+        let got = names::Resolver::new(&ps, &[]);
+        let want = params::Resolver::new(&ps, &[]);
+        for q in ["a#C.x", "b#C.y"] {
+            assert_eq!(got.resolve(q).unwrap().param.name, want.resolve(q).unwrap().param.name,
+                "second token {second:?}, query {q:?}");
+        }
+    }
+
     use cl_ffi::*;
     let mut file=contract_syntax::parse("component App\n  params\n    x: length = \"4px\"\n    y: number = \"2\"\n  view\n    text \"t\"\n").unwrap();
     file.components[0].params.identity = Some("app.forma#App".into());

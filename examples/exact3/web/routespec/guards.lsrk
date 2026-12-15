@@ -1,0 +1,183 @@
+// The use of quoted strings in guards must also escape script terminators.
+// Predicate source itself is emitted verbatim by the expression group.
+fn web_routespec_js(edit w: WebRoutespecWriter, edit dst: Slice[u8], edit buf: Slice[u8], s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if w.err!=0: return false
+	let m=base_quote(s:, edit dst: buf)
+	if m<0:
+		w.err=m
+		return false
+	let n=web_escape_inline_script(raw: buf.take(as_u32(m)), edit dst: dst.tail_mut(w.n))
+	if n<0:
+		w.err=n
+		return false
+	w.n+=as_u32(n)
+	return true
+
+fn web_routespec_next_route(d: Slice[u8], rows: Arena[WebRoutespecRow], prev: u32) -> u32:
+	facets no_gc, fuel
+	var best=rows.len
+	for i in 0..<rows.len:
+		let g=rows.at(i)
+		if g.tag!=7: continue
+		let j=web_routespec_find(rows:, tag: 1, x: g.x)
+		if j==rows.len or web_routespec_find(rows:, tag: 1, x: g.y)==rows.len: continue
+		let r=rows.at(j)
+		if prev<rows.len and web_routespec_compare(d:, a: r, b: rows.at(prev))<=0: continue
+		if best==rows.len or web_routespec_compare(d:, a: r, b: rows.at(best))<0: best=j
+	return best
+
+fn web_routespec_accepts_next(d: Slice[u8], rows: Arena[WebRoutespecRow], target: u32) -> bool:
+	facets no_gc, fuel
+	for j in 0..<rows.len:
+		let q=rows.at(j)
+		if (q.tag==4 or (q.tag==3 and q.x==target)) and web_routespec_same(d:, r: q, name: b"next"): return true
+	return false
+
+@export_abi
+pub fn web_routespec_guards(d: Slice[u8], edit buf: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var rows: Arena[WebRoutespecRow]=arena_new(0)
+	let err=web_routespec_decode(d:, edit rows:)
+	if err!=0: return err
+	var settled=false
+	var anyGuard=false
+	var hold: u32=0
+	for i in 0..<rows.len:
+		let g=rows.at(i)
+		if g.tag==0: hold=g.z
+		if g.tag!=7: continue
+		anyGuard=true
+		if web_routespec_find(rows:, tag: 1, x: g.x)==rows.len or web_routespec_find(rows:, tag: 1, x: g.y)==rows.len: continue
+		if g.z!=0: return -3
+		if g.c<g.end: settled=true
+	if not anyGuard: return 0
+	var w=web_routespec_writer()
+	if settled:
+		let _=web_routespec_put(edit w:, edit dst:, s: b"const routeSettled=new Set();let routeHolding=false;function routeSetHold(v){routeHolding=!!v;")
+		var n: u32=0
+		for j in 0..<rows.len:
+			let s=rows.at(j)
+			if s.tag!=10: continue
+			if hold!=0 and s.x==hold-1:
+				let _=web_routespec_put(edit w:, edit dst:, s: b"s")
+				let _=web_routespec_number(edit w:, edit dst:, v: n)
+				let _=web_routespec_put(edit w:, edit dst:, s: b"=v;")
+				break
+			n+=1
+		let _=web_routespec_put(edit w:, edit dst:, s: b"}")
+	let _=web_routespec_put(edit w:, edit dst:, s: b"const routeGuards={")
+	var prev=rows.len
+	while true:
+		let idx=web_routespec_next_route(d:, rows:, prev:)
+		if idx==rows.len: break
+		if prev!=rows.len:
+			let _=web_routespec_put(edit w:, edit dst:, s: b",")
+		prev=idx
+		let r=rows.at(idx)
+		let _=web_routespec_js(edit w:, edit dst:, edit buf:, s: d.tail(r.a).take(r.b-r.a))
+		let _=web_routespec_put(edit w:, edit dst:, s: b":[")
+		var more=false
+		for i in 0..<rows.len:
+			let g=rows.at(i)
+			if g.tag!=7: continue
+			let src=web_routespec_find(rows:, tag: 1, x: g.x)
+			let target=web_routespec_find(rows:, tag: 1, x: g.y)
+			if src==rows.len or target==rows.len or web_routespec_compare(d:, a: r, b: rows.at(src))!=0: continue
+			let t=rows.at(target)
+			if more:
+				let _=web_routespec_put(edit w:, edit dst:, s: b",")
+			more=true
+			let _=web_routespec_put(edit w:, edit dst:, s: b"[()=>(")
+			let _=web_routespec_put(edit w:, edit dst:, s: d.tail(g.b).take(g.c-g.b))
+			let _=web_routespec_put(edit w:, edit dst:, s: b")===true,")
+			let _=web_routespec_js(edit w:, edit dst:, edit buf:, s: d.tail(t.b).take(t.c-t.b))
+			if web_routespec_accepts_next(d:, rows:, target: g.y):
+				let _=web_routespec_put(edit w:, edit dst:, s: b",1,[")
+			else:
+				let _=web_routespec_put(edit w:, edit dst:, s: b",0,[")
+			var p=g.c
+			while p<g.end:
+				if p!=g.c:
+					let _=web_routespec_put(edit w:, edit dst:, s: b",")
+				let _=web_routespec_number(edit w:, edit dst:, v: d.read_u32_le(p))
+				p+=4
+			let _=web_routespec_put(edit w:, edit dst:, s: b"]]")
+		let _=web_routespec_put(edit w:, edit dst:, s: b"]")
+	let _=web_routespec_put(edit w:, edit dst:, s: b"};")
+	let _=web_routespec_enforce(settled:, edit w:, edit dst:)
+	return web_routespec_done(w)
+
+// Prefix tree with child counts. Finish parenthesized expressions on the
+// last child, using explicit frames even for deeply nested predicates.
+record WebRoutespecParent:
+	kind: u32
+	left: u32
+
+@export_abi
+pub fn web_routespec_guard_expr(d: Slice[u8], edit buf: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var rows: Arena[WebRoutespecRow]=arena_new(0)
+	let err=web_routespec_decode(d:, edit rows:)
+	if err!=0: return err
+	var stack: Arena[WebRoutespecParent]=arena_new(0)
+	var w=web_routespec_writer()
+	if rows.len==0: return -3
+	for i in 0..<rows.len:
+		if i>0 and stack.len==0: return -3
+		let r=rows.at(i)
+		if r.tag!=15 or r.x>8: return -3
+		if r.x<=4:
+			if r.x<2:
+				let _=web_routespec_put(edit w:, edit dst:, s: b"(p[")
+			else if r.x<4:
+				let _=web_routespec_put(edit w:, edit dst:, s: b"(q.get(")
+			else:
+				let _=web_routespec_put(edit w:, edit dst:, s: b"q.has(")
+			let _=web_routespec_js(edit w:, edit dst:, edit buf:, s: d.tail(r.a).take(r.b-r.a))
+			if r.x<4:
+				if r.x<2:
+					let _=web_routespec_put(edit w:, edit dst:, s: b"]")
+				else:
+					let _=web_routespec_put(edit w:, edit dst:, s: b")")
+				if (r.x&1)==0:
+					let _=web_routespec_put(edit w:, edit dst:, s: b"===")
+				else:
+					let _=web_routespec_put(edit w:, edit dst:, s: b"!==")
+				let _=web_routespec_js(edit w:, edit dst:, edit buf:, s: d.tail(r.b).take(r.c-r.b))
+			let _=web_routespec_put(edit w:, edit dst:, s: b")")
+		else if r.x==5:
+			let _=web_routespec_put(edit w:, edit dst:, s: b"(typeof s")
+			let _=web_routespec_number(edit w:, edit dst:, v: r.y)
+			let _=web_routespec_put(edit w:, edit dst:, s: b"!=='undefined'&&Boolean(s")
+			let _=web_routespec_number(edit w:, edit dst:, v: r.y)
+			let _=web_routespec_put(edit w:, edit dst:, s: b"))")
+		else if r.y==0 and r.x!=6:
+			if r.x==7:
+				let _=web_routespec_put(edit w:, edit dst:, s: b"true")
+			else:
+				let _=web_routespec_put(edit w:, edit dst:, s: b"false")
+		else:
+			if r.x==6 and r.y!=1: return -3
+			let _=web_routespec_put(edit w:, edit dst:, s: b"(")
+			if r.x==6:
+				let _=web_routespec_put(edit w:, edit dst:, s: b"!")
+			if not stack.push(WebRoutespecParent(kind: r.x, left: r.y)): return -1
+			continue
+		while stack.len>0:
+			let at=stack.len-1
+			var h=stack.at(at)
+			if h.left==1:
+				stack.pop()
+				let _=web_routespec_put(edit w:, edit dst:, s: b")")
+			else:
+				h.left-=1
+				stack[at]=h
+				if h.kind==7:
+					let _=web_routespec_put(edit w:, edit dst:, s: b"&&")
+				else:
+					let _=web_routespec_put(edit w:, edit dst:, s: b"||")
+				break
+	if stack.len!=0: return -3
+	return web_routespec_done(w)
+

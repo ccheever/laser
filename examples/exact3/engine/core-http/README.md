@@ -116,3 +116,8 @@ sanitizer, Pilot and wasm suites. The current sample is in
 `mutation-survivors.tsv` explains equivalent changes across audits.
 A refusal can occur during checking, compilation or replay, including
 a replay that exceeds the four-second execution limit.
+
+The full check compares the unmodified stock Rust debug suites against
+the overlay. The extra_linear_row_work layout assertion fails on both
+sides at this pin. It remains a failing gate. See AUDIT-RESPONSE.md
+and the stock field in evidence.json.

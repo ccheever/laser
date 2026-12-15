@@ -1,0 +1,108 @@
+// Placement starts with a static rectangle in physical coordinates.
+// Convert baseline fallback on the cross axis before applying reversal.
+fn fx_static_entry(d: Slice[u32], edit q: Slice[u32]) -> void:
+	let a=d[26]
+	let b=1-a
+	let p=fx_physical(axis: a, mode: d[33])
+	let main=fx_has(mask: d[28], axis: a)
+	let cross=fx_has(mask: d[28], axis: b)
+	let pack=fx_justify(keyword: d[50], reverse: main)
+	var align=fx_align(parent: d[51], item: d[52])
+	if align==LA_ALIGN_ITEMS_BASELINE: align=LA_ALIGN_ITEMS_START
+	if align==LA_ALIGN_ITEMS_LAST_BASELINE: align=LA_ALIGN_ITEMS_END
+	let other=fx_cross_packing(keyword: align, reverse: cross)
+	q[0]=d[48]+1
+	q[1]=as_u32(lu_add(a: as_i32(d[3]), b: as_i32(d[7])))
+	q[2]=as_u32(lu_add(a: as_i32(d[0]), b: as_i32(d[4])))
+	q[3+p]=d[45]
+	q[4-p]=d[46]
+	q[5+p]=fx_static_alignment(pack:, flex_reverse: main, reverse: fx_has(mask: d[27], axis: a))
+	q[6-p]=fx_static_alignment(pack: other, flex_reverse: cross, reverse: fx_has(mask: d[27], axis: b))
+
+fn fx_position_rect(d: Slice[u32]) -> LaLayoutRect:
+	return LaLayoutRect(x: as_i32(d[0]), y: as_i32(d[1]), width: as_i32(d[2]), height: as_i32(d[3]))
+
+fn fx_position_point(d: Slice[u32]) -> LaLayoutPoint:
+	return LaLayoutPoint(x: as_i32(d[0]), y: as_i32(d[1]))
+
+fn fx_forward_entry(d: Slice[u32], edit q: Slice[u32]) -> void:
+	q[0]=d[0]
+	if d[0]==d[1]: return
+	q[0]=d[0]+1
+	q[1]=1
+	let writing=LaWriting(mode: d[6], direction: d[7])
+	let parent=LaForwardStyle(position: d[8], writing:, border: fx_outer(d.tail(9)), gutter: fx_outer(d.tail(13)), overflow: LaIndexPair(first: d[17], second: d[18]))
+	let cb=LaPositioningContainer(padding_box: fx_position_rect(d.tail(23)), writing: LaWriting(mode: d[27], direction: d[28]))
+	// Forwarding changes only the origin and the containing block. The
+	// caller keeps the node, static rectangle and writing unchanged.
+	let rect=LaStaticPositionRect(size: LaLayoutSize(width: 0, height: 0), align: LaIndexPair(first: 0, second: 0))
+	let flow=LaOutOfFlow(node: LaNodeKey(index: 0, generation: 0), static_position: fx_position_point(d.tail(20)), static_writing: writing, has_static_rect: false, static_rect: rect, has_containing_block: d[22]!=0, containing_block: cb)
+	let size=LaLayoutSize(width: as_i32(d[4]), height: as_i32(d[5]))
+	let r=la_out_of_flow_forwarded(flow:, offset: fx_position_point(d.tail(2)), size:, parent:, child_position: d[19])
+	q[2]=as_u32(r.static_position.x)
+	q[3]=as_u32(r.static_position.y)
+	if r.has_containing_block:
+		q[4]=1
+		let box=r.containing_block.padding_box
+		q[5]=as_u32(box.x)
+		q[6]=as_u32(box.y)
+		q[7]=as_u32(box.width)
+		q[8]=as_u32(box.height)
+		q[9]=r.containing_block.writing.mode
+		q[10]=r.containing_block.writing.direction
+
+fn fx_position_span(size, low, high, before, after: i32) -> u32:
+	let inside=lu_sub(a: lu_sub(a: size, b: low), b: high)
+	let span=lu_sub(a: lu_sub(a: inside, b: before), b: after)
+	return as_u32(fx_larger(a: span, b: 0))
+
+fn fx_position_container(d: Slice[u32], edit q: Slice[u32]) -> void:
+	if d[50]==0 and d[51]==0 and (d[52]==LA_POSITION_STATIC or d[53]==LA_POSITION_FIXED):
+		q[0]=1
+		return
+	let size=fx_layout_size(d:, fixed: d.tail(58))
+	let b=fx_outer(d.tail(4))
+	let c=fx_outer(d.tail(54))
+	q[1]=as_u32(lu_add(a: b.left, b: c.left))
+	q[2]=as_u32(lu_add(a: b.top, b: c.top))
+	q[3]=fx_position_span(size: size.width, low: b.left, high: b.right, before: c.left, after: c.right)
+	q[4]=fx_position_span(size: size.height, low: b.top, high: b.bottom, before: c.top, after: c.bottom)
+	if d[51]==0:
+		for j in 0..<4: q[5+j]=d[54+j]
+
+fn fx_position_bounds(d: Slice[u32], edit q: Slice[u32]) -> void:
+	var bounds=fx_scroll_state(d.tail(74))
+	let size=LaLayoutSize(width: as_i32(d[82]), height: as_i32(d[83]))
+	let r=la_graph_overflow(size:, rect: fx_position_rect(d.tail(84)), mode: d[88], overflow: LaIndexPair(first: d[89], second: d[90]))
+	let p=fx_position_point(d.tail(91))
+	let parent=fx_scroll_style(d.tail(50))
+	if la_box_style_is_scroll_container(parent):
+		let port=la_box_style_scrollport(style: parent, size: fx_layout_size(d:, fixed: d.tail(94)))
+		let flags=fx_physical_reverse(mode: d[33], reverse: d[27])
+		let reverse=LaAxes(x: (flags&1)!=0, y: (flags&2)!=0)
+		let _=la_scroll_content_include_positioned(edit c: bounds, r:, p:, size:, port:, reverse:)
+	else:
+		let _=la_scroll_content_include(edit c: bounds, r:, p:)
+	let _=fx_scroll_output(c: bounds, offset: 2, edit q:)
+	q[0]=FX_RESOLVE_POSITIONED
+	q[1]=d[97]
+	if d[93]!=0:
+		q[0]=FX_POSITIONED_DESCENDANTS
+		q[1]=0
+
+@export_abi
+fn fx_layout_position(op: u32, d: Slice[u32], edit q: Slice[u32]) -> void:
+	facets no_gc
+	requires d.len>=98 and q.len>=11
+	for j in 0..<11: q[j]=0
+	if op==55:
+		let _=fx_static_entry(d:, edit q:)
+	else if op==56:
+		let _=fx_forward_entry(d:, edit q:)
+	else if op==57:
+		let _=fx_position_container(d:, edit q:)
+	else if op==58:
+		let _=fx_position_bounds(d:, edit q:)
+	else if op==59 and d[0]==0:
+		if d[1]==0: q[0]=FX_FINISH
+		else: q[0]=1

@@ -1,0 +1,143 @@
+// Node keys retain generation. Rows own the chain link and both
+// payload words (a point or a bidi level with its boxed flag).
+fn lb_line_bucket(node,generation: u32) -> u32:
+	return 1+((node*%16777619)^generation)%257
+
+@export_abi
+pub fn lb_line_find(node,generation: u32,t: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if t.len<258 or t[0]>(t.len-258)/5: return 0
+	var entry=t[lb_line_bucket(node:,generation:)]
+	while entry!=0:
+		if entry>t[0]: return 0
+		let p=258+(entry-1)*5
+		if t[p+1]==node and t[p+2]==generation: return p+3
+		if t[p]>=entry: return 0
+		entry=t[p]
+	return 0
+
+@export_abi
+pub fn lb_line_put(node,generation,x,y: u32,edit t: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if t.len<258: return 278
+	let p=lb_line_find(node:,generation:,t:)
+	if p!=0:
+		t[p]=x
+		t[p+1]=y
+		return 0
+	let n=t[0]
+	if n>=(t.len-258)/5:
+		return lb_line_index_grow(n:)
+	let b=lb_line_bucket(node:,generation:)
+	let at=258+n*5
+	t[at]=t[b]
+	t[at+1]=node
+	t[at+2]=generation
+	t[at+3]=x
+	t[at+4]=y
+	t[b]=n+1
+	t[0]=n+1
+	return 0
+
+// A box's own positioned place contributes no rectangle.
+@export_abi
+pub fn lb_line_piece_request(atomic,extent,empty,placeholder: bool,width,inline: i32,places: Slice[i32]) -> u32:
+	facets no_gc, fuel
+	if not atomic: return 1
+	if extent:
+		if not empty and not placeholder: return 2
+		return 1
+	if width!=0: return 1
+	var low: u32=0
+	var high=places.len
+	while low<high:
+		let mid=low+(high-low)/2
+		if places[mid]<inline: low=mid+1
+		else: high=mid
+	if low<places.len and places[low]==inline: return 0
+	return 1
+
+fn lb_line_stop(pos,n,count: u32) -> u32:
+	if pos>=n or n-pos<=count: return n
+	return pos+count
+
+// First scan for a relative box, then fill offsets in parent order.
+fn lb_shifts_advance(r: Slice[u8],edit d: Slice[u32]) -> void:
+	let n=lb_line_w(r:,i: 1)
+	let scanned=lb_line_w(r:,i: 2)
+	let filled=lb_line_w(r:,i: 3)
+	let relative=lb_line_w(r:,i: 4)!=0
+	d[0]=scanned
+	if not relative:
+		d[0]=lb_line_stop(pos: scanned,n:,count: 32)
+		if lb_line_w(r:,i: 5)==0:
+			if d[0]==n: d[3]=1
+			return
+		d[4]=n
+	d[1]=1
+	d[2]=lb_line_stop(pos: filled,n:,count: 32)
+	if d[2]==n: d[3]=1
+
+fn lb_line_cell(r: Slice[u8],edit d: Slice[u32]) -> void:
+	let boxed=lb_line_w(r:,i: 1)!=0 or lb_line_w(r:,i: 2)!=0
+	if boxed: d[0]=1
+	if lb_line_w(r:,i: 3)!=0 and lb_line_w(r:,i: 4)==0:
+		d[1]=1
+		d[2]=lb_line_w(r:,i: 6)
+		if lb_line_w(r:,i: 5)!=0: d[2]=lb_line_w(r:,i: 7)
+		if boxed: d[2]=d[2]|256
+	if lb_line_w(r:,i: 8)==0: return
+	let tab=lb_line_w(r:,i: 9)!=0
+	let boxes=lb_line_w(r:,i: 10)==0 and lb_line_w(r:,i: 11)!=0
+	if not tab and not boxes: return
+	d[3]=1
+	if lb_line_w(r:,i: 12)!=0 and lb_line_w(r:,i: 13)==lb_line_w(r:,i: 14): d[3]=2
+	else if boxes: d[4]=1
+	if tab and lb_line_w(r:,i: 15)!=0: d[5]=1
+
+fn lb_line_output_step(r: Slice[u8],edit d: Slice[u32]) -> void:
+	let glyphs=lb_line_w(r:,i: 2)
+	let ranges=lb_line_w(r:,i: 4)
+	let piece=lb_line_w(r:,i: 5)
+	let atomic=lb_line_w(r:,i: 7)
+	let n=lb_line_w(r:,i: 8)
+	d[0]=lb_line_stop(pos: lb_line_w(r:,i: 1),n: glyphs,count: 128)
+	d[1]=lb_line_w(r:,i: 3)
+	if d[0]!=glyphs: return
+	d[1]=lb_line_stop(pos: d[1],n: ranges,count: 128)
+	if d[1]!=ranges: return
+	if piece<lb_line_w(r:,i: 6):
+		d[2]=piece+1
+		return
+	if atomic==0:
+		d[3]=1
+		if lb_line_w(r:,i: 9)==0: d[4]=1
+	if atomic<n:
+		d[5]=atomic+1
+		if d[5]==n: d[6]=1
+	else: d[6]=1
+
+fn lb_line_atomic(r: Slice[u8],edit d: Slice[u32]) -> void:
+	let x=lu_add(a: lb_line_i(r:,i: 1),b: lb_line_i(r:,i: 4))
+	let y=lb_line_plus(a: lb_line_i(r:,i: 3),b: lb_line_i(r:,i: 5),c: lb_line_i(r:,i: 2))
+	d[0]=as_u32(x)
+	d[1]=as_u32(y)
+	if lb_line_w(r:,i: 6)==0: return
+	let mode=lb_line_w(r:,i: 7)
+	let m=LaLayoutSides(top: lb_line_i(r:,i: 8),right: lb_line_i(r:,i: 9),bottom: lb_line_i(r:,i: 10),left: lb_line_i(r:,i: 11))
+	let margins=lb_physical_axis_sides(mode:,s: m)
+	var left=lu_add(a: x,b: margins.inline_low)
+	var top=lu_add(a: y,b: margins.block_start)
+	d[2]=1
+	if lb_line_w(r:,i: 12)!=0:
+		d[2]=2
+		let shift=lb_physical_shift_to_logical(mode:,delta: LaLayoutPoint(x: lb_line_i(r:,i: 13),y: lb_line_i(r:,i: 14)))
+		left=lu_add(a: left,b: shift.x)
+		top=lu_add(a: top,b: shift.y)
+	d[3]=as_u32(left)
+	d[4]=as_u32(top)
+
+fn lb_line_index_grow(n: u32) -> u32:
+	if n>=858993407: return 0xffffffff
+	if n>429496703: return 4294967293
+	return 258+5*(n*2+1)

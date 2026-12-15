@@ -17,7 +17,13 @@ fn gv_dispatch(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev: 
 		while cursor<gv_end(a: text):
 			var token: u64=0
 			let kind=gv_lex(b:, edit cursor:, hi: gv_end(a: text), edit token:)
-			if kind!=0: let wrote18=gv_node(edit p:, edit t:, parent: list, kind: 2, val: as_u64(kind))
+			if kind!=0:
+				// [kind, text]: an identifier's or attribute's text, else empty.
+				let pair=gv_node(edit p:, edit t:, parent: list, kind: 3, val: 0)
+				let wrote18=gv_node(edit p:, edit t:, parent: pair, kind: 2, val: as_u64(kind))
+				var text=gv_str(edit p:, edit b:, v: b"")
+				if kind<=2: text=token
+				let wrote19=gv_node(edit p:, edit t:, parent: pair, kind: 1, val: text)
 		return gv_done(edit t:, f:, result: list)
 	if op==14:
 		var j=gv_first(t:, n: gv_arg(t:, f:))

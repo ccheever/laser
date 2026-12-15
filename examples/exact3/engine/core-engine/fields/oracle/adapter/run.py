@@ -51,7 +51,7 @@ fn main() {
     return root
 
 
-def integrated(rust, scratch, abi):
+def restore(rust, scratch):
     root=scratch/'stock'
     if not root.exists():
         shutil.copytree(rust, root, symlinks=True, ignore=shutil.ignore_patterns('.git','target','.lake'))
@@ -60,6 +60,11 @@ def integrated(rust, scratch, abi):
         shutil.copy2(rust/path,root/path)
     bindings=root/'engine/core-engine/fields-bindings'
     if bindings.exists(): shutil.rmtree(bindings)
+    return root
+
+
+def integrated(rust, scratch, abi):
+    root=restore(rust,scratch)
     report={}
     # Run all other integration targets separately even when contract
     # fails to compile. Keep the original full crate command as the gate.
@@ -83,8 +88,8 @@ def integrated(rust, scratch, abi):
                            passed=sum(int(a) for a,b in counts),ignored=sum(int(b) for a,b in counts))
         if label=='worker':
             report[label]['adapters']=probes.coverage(root,rust/'engine/core-engine/src')
-        if label=='worker':
-            report[label]['returned']=sorted(probes.symbols(output))
+            if not result.returncode:
+                report[label].update(probes.gate(output,probes.WORKER))
         if label=='library' and not result.returncode:
             report[label]['runtime']=probes.check(output,root)
             report[label]['probe_passed']=output.count('fields_adapter_probe ... ok')

@@ -188,7 +188,7 @@ pub fn failures() {
             Io(ref msg) if msg == exact_fs::RESULT_LIMIT => u32::MAX,
             _ => a.len() as u32,
         };
-        let len = e.message().map_or(u32::MAX, |m| m.len() as u32);
+        let len = e.message().map_or(u64::MAX, |m| m.len() as u64);
         println!("pub fn test_efs_failure_{i}() -> bool:\n\tfacets no_gc\n\tlet view=efs_failure_view(status: {},family: 0,length: {})\n\treturn (view>>32)=={tag} and as_u32(view)=={payload} and efs_detail(denied: {},length: {})=={len}",i+1,a.len(),tag==1,e.to_string().len());
     }
 }

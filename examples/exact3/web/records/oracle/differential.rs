@@ -17,8 +17,13 @@ fn main() {
     let mut out = [0; 4096];
     let mut st = [0];
     let mut raw = [0; 80];
-    let mut counts = [0; 3];
-    let mut failed = [false; 3];
+    let mut counts = [0; 4];
+    let mut failed = [false; 4];
+    let dir = tempfile::tempdir().unwrap();
+    let entry = dir.path().join("entry");
+    let invalid = dir.path().join("invalid");
+    std::fs::write(&entry, "a🐦b\nlast\r\n").unwrap();
+    std::fs::write(&invalid, [0xff]).unwrap();
     for index in 0..1_000_000 {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
         let x = seed;
@@ -45,6 +50,36 @@ fn main() {
             3 => "\\n",
             _ => "\\u0061",
         };
+        let error = || contract::CompileError {
+            pass: if x & 256 == 0 { "app" } else { "parse" },
+            id: if x & 512 == 0 {
+                "contract-module-target-unsupported".into()
+            } else {
+                format!("input-{x}")
+            },
+            message: match (x >> 10) % 3 {
+                0 => format!("/{name}: {x}: {}", String::from_utf8_lossy(bytes)),
+                1 => format!("/{name}{x}"),
+                _ => String::from_utf8_lossy(bytes).into_owned(),
+            },
+            span: contract_syntax::Span::at(x % 5, (x >> 8) % 15, (x >> 16) % 20, 0),
+            file: match x % 4 {
+                0 => Some(dir.path().join("missing").into_boxed_path()),
+                1 => Some(invalid.clone().into_boxed_path()),
+                _ => None,
+            },
+            related: Box::new([]),
+        };
+        let expected = original::compiler_refusal(error(), &entry, dir.path());
+        let actual = via_k::compiler_refusal(error(), &entry, dir.path());
+        if actual == expected {
+            counts[3] += 1;
+        } else {
+            if !failed[3] {
+                eprintln!("diagnostic {index}: {actual:?} {expected:?}");
+            }
+            failed[3] = true;
+        }
         let version = if x % 11 == 0 { x } else { 1 };
         let query = if x % 7 == 0 { "missing" } else { "k" };
         let mut src=format!(r#"{{"version":{version},
@@ -53,6 +88,8 @@ fn main() {
             0 => src.truncate(1),
             1 => src.push(b'!'),
             2 => src.splice(1..1, [b',']).for_each(drop),
+            4 => src = format!(r#"[{version},"{name}",{{"k":["{name}",{x},{size},1,2]}}]"#).into_bytes(),
+            5 => src = format!(r#"{{"elements":{{"k":{{"line":1,"column":2,"end":{size},"start":{x},"file":"{name}"}}}},"version":{version},"inputs_sha256":""}}"#).into_bytes(),
             3 => {
                 let i = src.iter().position(|&b| b == b'k').unwrap();
                 src[i] = 1;
@@ -109,6 +146,7 @@ fn main() {
             && match &expected {
                 Ok(row) => {
                     st[0] == 0
+                        && previous(&src).build==*row
                         && serde_json::from_slice::<BuildRecord>(&out[..n as usize])
                             .as_ref()
                             .ok()

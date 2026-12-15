@@ -2,7 +2,7 @@
 import os,re,shutil,subprocess
 from pathlib import Path
 
-def skips(s,game,examples,stock):
+def skips(s,game,examples,stock,compile_drivers=None):
     bindings=Path(os.environ['TILES_ABI']).read_text()
     used=set()
     for path in [*Path('oracle/adapter').glob('*.rs'),Path('oracle/arrival.rs'),Path('oracle/format.rs')]:
@@ -31,7 +31,11 @@ def skips(s,game,examples,stock):
     env.pop('GT_SKIP',None)
     command=['cargo','build','--offline','--locked','-p','exact-game-tiles',
              '--example','witness','--example','arrival','--example','formatted']
-    subprocess.run(command,env=env,cwd=game,check=True)
+    if compile_drivers is None:
+        subprocess.run(command,env=env,cwd=game,check=True)
+    else:
+        compile_drivers(game,examples,env)
+        command=['./check.sh','skips']
     expected={'witness':stock,'formatted':os.environ['GT_FIXTURE'].encode(),
               'arrival':b'arrival modes passed 2\n'}
     for binary,output in expected.items():

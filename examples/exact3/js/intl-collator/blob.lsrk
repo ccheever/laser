@@ -41,7 +41,6 @@ pub fn jc_open(b: Slice[u8], edit table: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	if not jc_header(b): return 1
 	let n=intl_decode(src: b, edit index: table)
-	if n==-2: return jc_frame_failure(b)
 	if n==-6: return 4
 	if n==-4: return 5
 	if n==-5: return 6
@@ -120,35 +119,3 @@ fn jc_resolve(b: Slice[u8], table: Slice[u32], key: Slice[u8], n: u32, edit ids:
 			flags=as_u32(jc_var(b:, edit r:, wide: false))
 			if r.error!=0: return 900+k
 	return 0
-
-// A postcard Vec count is a host usize. The shared index is u32 and
-// rejects larger counts as truncated before looking at the first row.
-// On that error, walk the available prefix with wide counters to preserve
-// the earlier wire error that serde sees while visiting those rows.
-fn jc_frame_failure(b: Slice[u8]) -> u32:
-	facets no_gc, fuel
-	var c=IntlCursor(at: 8, err: 0)
-	var payloads=intl_var(src: b, edit c:, narrow: false)
-	for frame0 in 0..<b.len:
-		if payloads==0 or c.err!=0: break
-		let at=intl_span(src: b, edit c:, text: false)
-		payloads-=1
-	var markers=intl_var(src: b, edit c:, narrow: false)
-	for frame1 in 0..<b.len:
-		if markers==0 or c.err!=0: break
-		for i in 0..<4:
-			let octet=intl_byte(src: b, edit c:)
-		let flag=intl_byte(src: b, edit c:)
-		if flag>1: return 4
-		if flag==1:
-			let checksum=intl_var(src: b, edit c:, narrow: false)
-		if intl_byte(src: b, edit c:)>1: return 5
-		var rows=intl_var(src: b, edit c:, narrow: false)
-		for frame2 in 0..<b.len:
-			if rows==0 or c.err!=0: break
-			let entry=intl_entry(src: b, edit c:)
-			rows-=1
-		markers-=1
-	if c.err==5: return 6
-	if c.err==3: return 3
-	return 2

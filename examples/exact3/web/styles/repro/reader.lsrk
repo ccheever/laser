@@ -1,0 +1,5 @@
+from "text.lsrk" import base_validate
+pub fn web_styles_accept(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	return base_validate(s)==as_u64(s.len)
