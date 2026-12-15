@@ -76,6 +76,7 @@ fn main() {
     lint_cases();
     tree_cases();
     bake::probe_measure();
+    settle_cases();
 }
 
 fn activity_cases() {
@@ -112,6 +113,7 @@ fn flow_cases() {
     }
     for case in cases {
         let p=compile(&case);
+        settle(&p);
         for flags in [vec![],vec![true,false,false],vec![false,true,true]] {
             let b=deps::pack(&p,&flags);
             let clock=facts::resources_reading_clock(&p,&flags);
@@ -324,6 +326,70 @@ fn tree_cases(){
                 if let Some(first)=varied.regions.first().cloned() {varied.regions.push(first);}
             }
             vector("tree",&tree_loan::pack(&varied),&bake::probe_tree(&varied,&session));
+        }
+    }
+}
+
+fn settle(p:&Plan) {
+    let n=p.resources.len();
+    let each:Vec<_>=p.resources.iter().map(|r|r.each.len!=0).collect();
+    let mut settled=vec![false;n];
+    let mut trace=vec![];
+    let mut pair=|r:usize,i:usize| {
+        trace.extend((r as u32).to_le_bytes());
+        trace.extend((i as u32).to_le_bytes());
+    };
+    for (i,row) in p.resources.iter().enumerate() {
+        if row.each.len!=0 || p.pagination(exact_plan::ResourcesId(i as u32)).is_some(){
+            settled[i]=true;
+            pair(0,i);
+        }
+    }
+    for round in 0..=n+4 {
+        let mut progress=false;
+        for (i,row) in p.resources.iter().enumerate() {
+            if !settled[i] && resource_deps_ready(p,row,&settled){
+                settled[i]=true;
+                progress=true;
+                pair(round+1,i);
+            }
+        }
+        if !progress {break}
+    }
+    vector("schedule",&deps::pack(p,&each),&trace);
+    for seed in 0..=n {
+        let mut flags:Vec<_>=(0..n).map(|i|i==seed).collect();
+        let data=deps::pack(p,&flags);
+        loop {
+            let mut changed=false;
+            for i in 0..n {
+                if !flags[i] && resource_reads_store_dep(p,i,&flags) {flags[i]=true;changed=true;}
+            }
+            if !changed {break}
+        }
+        vector("closure",&data,&flags.into_iter().map(u8::from).collect::<Vec<_>>());
+    }
+}
+
+fn settle_cases(){
+    use exact_plan::Value;
+    let mut p=compile("component A\n  resource a = read() as shape number\n  derive x = a\n  resource b = moreData(x) as shape number\n  resource c = third(b) as shape number\n  view\n    text \"m\"\n");
+    settle(&p);
+    p.resources.reverse();
+    settle(&p);
+    p.resources[0].each.len=1;
+    settle(&p);
+    for x in [Value::Bool(true),Value::Number(f64::MAX),Value::Number(f64::NAN),Value::Number(f64::INFINITY),Value::Number(f64::NEG_INFINITY)]{
+        for position in [0,1,11] {
+            let mut args=vec![Value::Unit;position];
+            args.push(Value::record(vec![Value::str("©"),Value::Option(None),Value::some(Value::list(vec![Value::Bool(false),x.clone()]))]));
+            args.push(Value::Number(12.));
+            let message=match bake::probe_finite(&args) {
+                Ok(())=>String::new(),
+                Err(bake::BakeRunError::Data{error:exact_data_seam::DataError::BadArguments(m),..})=>m,
+                err=>panic!("{err:?}")
+            };
+            vector("finite",&Value::list(args).to_bytes(),message.as_bytes());
         }
     }
 }

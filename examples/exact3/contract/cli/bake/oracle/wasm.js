@@ -21,7 +21,7 @@ for (const line of vectors) {
     pos = start+8
     const a = slice(input), d = slice(Buffer.alloc(n,0xaa))
     data.setBigInt64(start,-999n,true)
-    assert.equal(w["laser_cli_"+({measure:"layout_measure",tree:"tree_builder_new",lint:"lint_at",facts:"host_fact_answer",page:"page_answer",clock:"resources_reading_clock",store:"bake_reads_store",ready:"bake_deps_ready"}[kind]||kind+"_shape")](a,d,start),0)
+    assert.equal(w["laser_cli_"+({finite:"bake_check_finite_args",schedule:"bake_schedule",closure:"bake_store_closure",measure:"layout_measure",tree:"tree_builder_new",lint:"lint_at",facts:"host_fact_answer",page:"page_answer",clock:"resources_reading_clock",store:"bake_reads_store",ready:"bake_deps_ready"}[kind]||kind+"_shape")](a,d,start),0)
     assert.equal(Number(data.getBigInt64(start,true)),n===expected.length?n:-1)
     if (n===expected.length) assert.deepEqual(Buffer.from(w.memory.buffer,d+8,n),expected)
   }
@@ -129,4 +129,17 @@ for(const field of [72,76,80,84]){
   const b=Buffer.from(lint)
   b.writeUInt32LE(0xfffffffe,16+field)
   malformed("lint_at",b)
+}
+for(const [kind,fn] of [["measure","layout_measure"],["finite","bake_check_finite_args"],["schedule","bake_schedule"],["closure","bake_store_closure"]]){
+  const buf=Buffer.from(vectors.find(x=>x.startsWith(kind+"\t")).split("\t")[1],"hex")
+  const required=(kind==="schedule"||kind==="closure") ? buf.readUInt32LE(28)+4+buf.readUInt32LE(buf.readUInt32LE(28)) : buf.length
+  for(let n=0;n<required;n++) malformed(fn,buf.subarray(0,n))
+  const b=Buffer.from(buf)
+  if(kind==="measure") b.writeUInt32LE(32,0)
+  else if(kind==="finite") b[0]=7
+  else b.writeUInt32LE(0xffffffff,b.readUInt32LE(28))
+  malformed(fn,b)
+}
+for(const bytes of [[1,2],[8],[2,1,0,0,0,0xff],[6,255,255,255,255],[7,2,0,0,0,3],[0,0,0],[3,4]]){
+  malformed("bake_check_finite_args",Buffer.from([6,1,0,0,0,...bytes]))
 }

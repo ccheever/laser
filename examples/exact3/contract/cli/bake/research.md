@@ -87,3 +87,15 @@ ordered intrinsic contributions, baseline and optional unrounded
 aspect ratio. Fixed cases cover raw half units, NaN, infinities,
 saturation and known-size overrides. Text cases use the host's three
 Monospace measurements. The solver and text shaping remain in Rust.
+
+Settlement reads the original plan bytecode. Successful ready rows always
+settle, and failure aborts before the next row. This permits precomputing
+the round and resource transcript even when the data source is stateful.
+K marks cursor and member resources first, walks ready rows in order,
+rebuilds derive marks after each completion, stops on a stalled round,
+and closes store provenance over actual read flags. Rust still executes
+the effects. An iterative wire scan finds the first non-finite argument
+in lists, records and options. A first Wasm refusal test treated unused
+code bytes as required. The projection deliberately bounds referenced
+ranges, so truncation assertions now cover the required table prefix.
+The scratch adapter passed all four internal tests after these changes.

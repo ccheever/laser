@@ -11,3 +11,6 @@ scroll	delta<0.5	delta<0.0
 zero	if node!=6 and (node!=8	if node==6 and (node!=8
 order_tie	if a!=b: return a<b	if a!=b: return a>b
 ratio	f64_to_bits(w/h)	f64_to_bits(h/w)
+finite	first=i+1	first=i+2
+schedule	round: r+1, id: i	round: r+2, id: i
+closure	pa_flag(s[seeds+i]!=0)	pa_flag(s[seeds+i]==0)

@@ -21,8 +21,8 @@
         "cwd": "$WORK",
         "name": "build",
         "exit": 0,
-        "approved": 665,
-        "residual": 562
+        "approved": 735,
+        "residual": 602
       }
     ],
     "2": [
@@ -49,8 +49,8 @@
         "cwd": "$WORK",
         "name": "replay",
         "exit": 0,
-        "passed": 531,
-        "tests": 531
+        "passed": 604,
+        "tests": 604
       }
     ],
     "3": []
@@ -60,6 +60,8 @@
   "vectors": {
     "midi": 68,
     "activities": 57,
+    "schedule": 13,
+    "closure": 45,
     "clock": 59,
     "store": 30,
     "ready": 30,
@@ -67,6 +69,7 @@
     "page": 32,
     "lint": 22,
     "tree": 21,
-    "measure": 80
+    "measure": 80,
+    "finite": 15
   }
 }
