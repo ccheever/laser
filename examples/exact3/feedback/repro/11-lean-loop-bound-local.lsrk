@@ -1,0 +1,50 @@
+// laser build 11-lean-loop-bound-local.lsrk --release --lean --emit-abi $OUT -> builds. Each range end of 11-lean-loop-bound.lsrk is bound to a local before its loop.
+record LbCount:
+	n: u32
+fn lb_len(n: u32) -> u32:
+	return n
+@export_abi
+pub fn lb_field(r: LbCount) -> u32:
+	facets fuel
+	let end=r.n
+	var x: u32=0
+	for i in 0..<end:
+		x=x+%1
+	return x
+@export_abi
+pub fn lb_call(n: u32) -> u32:
+	facets fuel
+	let end=lb_len(n)
+	var x: u32=0
+	for i in 0..<end:
+		x=x+%1
+	return x
+@export_abi
+pub fn lb_cast(n: u64) -> u32:
+	facets fuel
+	let end=as_u32(n)
+	var x: u32=0
+	for i in 0..<end:
+		x=x+%1
+	return x
+@export_abi
+pub fn lb_quotient(s: Slice[u8]) -> u32:
+	facets fuel
+	let end=s.len/8
+	var x: u32=0
+	for i in 0..<end:
+		x=x+%1
+	return x
+@export_abi
+pub fn lb_difference(lo, hi: u32) -> u32:
+	facets fuel
+	let end=hi-%lo
+	var x: u32=0
+	for i in 0..<end:
+		x=x+%1
+	return x
+@export_abi
+pub fn lb_caller(n: u32) -> u32:
+	return lb_field(LbCount(n:))
+pub fn test_lb_all() -> bool:
+	return lb_caller(3)==3 and lb_call(3)==3 and lb_cast(3)==3 and lb_difference(lo: 1, hi: 4)==3
