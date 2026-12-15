@@ -234,6 +234,10 @@ fn cl_warnings_transform_drag(d: Slice[u8], edit o: Slice[u8]) -> u32:
   if n<32: return CL_NONE-1
   for i in 1..<32:
     if cl_wl_kind(d:, i: i)<81 or cl_wl_kind(d:, i: i)>86: return CL_NONE-1
+  // Reject invalid property indices before an earlier path can request a retry.
+  for i in 32..<n:
+    let kind=cl_wl_kind(d:, i:)
+    if kind>=71 and kind<=74 and cl_wl_x(d:, i:)>=31: return CL_NONE-1
   var p: u32=0
   var seen: Arena[ClWlRepair]=arena_new(0)
   for i in 32..<n:

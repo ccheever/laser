@@ -1,5 +1,11 @@
-"""Misuse and retry checks on real projections with nonempty replies."""
+"""Private transport limits exercised against real Rust projections."""
 import struct
+
+def word(data,at):
+    return struct.unpack_from('<I',data,at)[0]
+
+def change(data,at,x):
+    return data[:at]+struct.pack('<I',x)+data[at+4:]
 
 def tests(raw,lit):
     chosen={}
@@ -9,23 +15,53 @@ def tests(raw,lit):
             chosen[op]=(d,e)
     src=''
     for op,(d,e) in chosen.items():
+        expected=bytes.fromhex(e)
+        size=len(expected)
+        if int(op)<13:
+            at=0
+            while at<len(expected):
+                size+=4  # K adds a span occurrence to each diagnostic.
+                at+=word(expected,at)
+            assert at==len(expected)
         src+=f"""
 pub fn test_cl_wl_retry_{op}() -> bool:
   facets no_gc, fuel
-  var small: FixedArray[u8, 1]=fixed_new()
+  var buf: FixedArray[u8, {size+1}]=fixed_new()
   let d={lit(d)}
-  if cl_warnings_layout(d:, op: {op}, edit o: small.as_mut_slice().take_mut(0))!=CL_NONE: return false
-  return cl_wl_case(d:, op: {op}, expected: {lit(e)})
+  buf[{size}]=123
+  if cl_warnings_layout(d:, op: {op}, edit o: buf.as_mut_slice().take_mut(0))!=CL_NONE: return false
+  if cl_warnings_layout(d:, op: {op}, edit o: buf.as_mut_slice().take_mut({size-1}))!=CL_NONE: return false
+  if cl_warnings_layout(d:, op: {op}, edit o: buf.as_mut_slice().take_mut({size}))!={size}: return false
+  return buf[{size}]==123 and cl_wl_case(d:, op: {op}, expected: {lit(e)})
 """
+    bad=[]
     if '1' in chosen:
         data=bytes.fromhex(chosen['1'][0])
-        src+="""
-pub fn test_cl_wl_bad() -> bool:
+        n=word(data,4)
+        bad.extend((op,data) for op in [0,5,12,14,15,0xffffffff])
+        bad.extend((op,data[:47]) for op in [0,1])
+        for offset,value in [(0,1),(4,0),(4,0xffffffff),(8,1),(12,48*n-1),
+                             (12,len(data)+1),(16,0xffffffff),(52,1),(52,n+1),(56,1)]:
+            bad.append((1,change(data,offset,value)))
+        text=word(data,60)
+        bad.append((1,data[:text]+b'\xff'+data[text+1:]))
+        bad.append((1,data[:-1]))
+    if '12' in chosen:
+        drag=bytes.fromhex(chosen['12'][0])
+        bad.extend((12,change(drag,48,value)) for value in (80,87))
+        # Corrupt the first property on the handle of a path with an earlier diagnostic.
+        for i in range(32,word(drag,4)):
+            if 71<=word(drag,i*48)<=74:
+                bad.append((12,change(drag,i*48+40,31)))
+                break
+        else: raise AssertionError('no projected setter')
+    for i,(op,data) in enumerate(bad):
+        src+=f"""
+pub fn test_cl_wl_bad_{i}() -> bool:
   facets no_gc, fuel
   var bytes: FixedArray[u8, 1]=fixed_new()
+  let d={lit(data.hex())}
+  if cl_warnings_layout(d:, op: {op}, edit o: bytes.as_mut_slice().take_mut(0))!=CL_NONE-1: return false
+  return cl_warnings_layout(d:, op: {op}, edit o: bytes.as_mut_slice())==CL_NONE-1
 """
-        for op,offset,replacement in [(0,0,b''),(1,4,bytes(4)),(1,56,b'\1'),(1,12,b'\0\0\0\0'),(1,struct.unpack_from('<I',data,60)[0],b'\xff')]:
-            edited=data[:offset]+replacement+data[offset+len(replacement):]
-            src+=f'  if cl_warnings_layout(d: {lit(edited.hex())}, op: {op}, edit o: bytes.as_mut_slice())!=CL_NONE-1: return false\n'
-        src+='  return true\n'
     return src
