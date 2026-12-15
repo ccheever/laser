@@ -1,5 +1,5 @@
 fn dash_rem(x,y: f32) -> f32:
-	return f64_to_f32(f64_fmod(f32_to_f64(x),f32_to_f64(y)))
+	return f32_from_bits(base_fmodf(x: f32_to_bits(x),y: f32_to_bits(y)))
 
 fn dash_phase(gaps: Arena[u32],period: f32,offset: f64,edit m: DashMeter) -> DashPhase:
 	facets no_gc, fuel
@@ -132,7 +132,8 @@ fn dash_cut(gaps: Arena[u32],total: u32,q: Slice[u64],edit trace: Slice[u64],edi
 	trace[1]=m.work
 	trace[2]=m.visits
 	trace[3]=as_u64(DASH_LIMIT-m.remaining)
-	if ok: return 0
+	if ok and dash_reply_fits(result.len): return 0
+	if m.error==DASH_INVALID: return DASH_INVALID
 	if m.error==DASH_TRANSITIONS: return DASH_TRANSITIONS
 	return DASH_EXHAUSTED
 

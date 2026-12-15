@@ -78,3 +78,127 @@ pub fn test_gd_sz_capacity() -> bool:
 	let input=GdSzInput(track: t, cyclic: false, delta: 0, refused: false, refusal: 0)
 	let p=gd_sz_initialize(edit s:, edit tracks:, edit slots:, input:)
 	return p.tag==0 and p.payload==GD_SZ_NIL and tracks.len==1 and s.index==0
+
+// A second search must overwrite the old candidate before a freeze.
+// A zero base has weight but must not schedule an empty freeze pass.
+pub fn test_gd_sz_reuse() -> bool:
+	facets no_gc, fuel
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var candidates: Arena[u32]=arena_new(0)
+	if not candidates.push(7): return false
+	if not tracks.push(gd_sz_fixture(base: 10, bits: 1073741824)): return false
+	let span=GdRange(start: 0, end: 1)
+	var f=gd_sz_find_new(span:, target: 20, gaps: 0)
+	if gd_sz_find_step(edit f:, edit tracks:, edit candidates:, definite: true)!=0: return false
+	if candidates.len!=1 or candidates[0]!=0: return false
+	if gd_sz_find_step(edit f:, edit tracks:, edit candidates:, definite: true)!=0: return false
+	let q=f.fraction
+	let d=q.d
+	if d.lo!=GD_ONE_FR+GD_ONE_FR: return false
+	tracks[0]=gd_sz_fixture(base: 0, bits: 1065353216)
+	f=gd_sz_find_new(span:, target: 20, gaps: 0)
+	if gd_sz_find_step(edit f:, edit tracks:, edit candidates:, definite: true)!=0: return false
+	if gd_sz_find_step(edit f:, edit tracks:, edit candidates:, definite: true)!=1: return false
+	return not f.freezing and f.count==0
+
+// The terminal initialization call adds no plan. An exhausted plan
+// loan refuses only a real track. The same refusal must propagate from
+// candidate allocation through both the flex phase and the dispatcher.
+pub fn test_gd_sz_dispatch() -> bool:
+	facets no_gc, fuel
+	var s=gd_axis_sizing_new(first: 0, count: 0, gap: 0, definite: true, basis: 50, lower: 0, upper: LU_MAX, min_content: false, align: 0)
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var slots: Arena[GdSzSlot]=arena_new(0)
+	var items: Arena[GdSzNode]=arena_new(0)
+	var baselines: Arena[GdSzNode]=arena_new(0)
+	var flexes: Arena[GdSzFlexItem]=arena_new(0)
+	var plans: Arena[GdSzPlan]=arena_new(1)
+	var dirty: Arena[u32]=arena_new(0)
+	var candidates: Arena[u32]=arena_new(1024)
+	let t=gd_sz_fixture(base: 7, bits: 1065353216)
+	let input=GdSzInput(track: t, cyclic: false, delta: 0, refused: false, refusal: 0)
+	let p=gd_axis_sizing_step(edit s:, edit tracks:, edit slots:, edit items:, edit baselines:, edit flexes:, edit candidates:, edit plans:, edit dirty:, item_count: 0, input:)
+	if plans.len!=0 or p.tag!=1: return false
+	s=gd_axis_sizing_new(first: 0, count: 1, gap: 0, definite: true, basis: 50, lower: 0, upper: LU_MAX, min_content: false, align: 0)
+	let r=gd_axis_sizing_step(edit s:, edit tracks:, edit slots:, edit items:, edit baselines:, edit flexes:, edit candidates:, edit plans:, edit dirty:, item_count: 0, input:)
+	if r.tag!=0 or r.payload!=GD_SZ_NIL or tracks.len!=1: return false
+	for i in 0..<1025:
+		if not candidates.push(0): break
+	var search=gd_sz_find_new(span: GdRange(start: 0, end: 1), target: 50, gaps: 0)
+	search.count=candidates.len
+	s.phase=GD_SZ_FLEX
+	s.searching=true
+	s.search=search
+	let refused=gd_axis_sizing_step(edit s:, edit tracks:, edit slots:, edit items:, edit baselines:, edit flexes:, edit candidates:, edit plans:, edit dirty:, item_count: 0, input:)
+	return refused.tag==0 and refused.payload==GD_SZ_NIL
+
+// A zero-target spanning base must advance without a spread step.
+// Limit stages still scan for missing limits when the target is zero.
+pub fn test_gd_sz_empty_target() -> bool:
+	facets no_gc, fuel
+	var s=gd_axis_sizing_new(first: 0, count: 2, gap: 0, definite: true, basis: 50, lower: 0, upper: LU_MAX, min_content: false, align: 0)
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var slots: Arena[GdSzSlot]=arena_new(0)
+	var items: Arena[GdSzNode]=arena_new(0)
+	var plans: Arena[GdSzPlan]=arena_new(0)
+	var dirty: Arena[u32]=arena_new(0)
+	let item=GdSzNode(span: GdRange(start: 0, end: 2), value: gd_contribution_default(), prev: GD_SZ_NIL, next: GD_SZ_NIL)
+	if not items.push(item): return false
+	s.phase=GD_SZ_INTRINSIC
+	s.key=2
+	s.node=0
+	if not gd_sz_intrinsic(edit s:, edit tracks:, slots:, items:, edit plans:, edit dirty:): return false
+	if s.spreading or s.node!=GD_SZ_NIL: return false
+	s.node=0
+	s.stage=4
+	if not gd_sz_intrinsic(edit s:, edit tracks:, slots:, items:, edit plans:, edit dirty:): return false
+	return s.spreading and s.node==GD_SZ_NIL
+
+// Exhaust the first prefix, track and contribution stores independently.
+// Provider refusal follows prefix creation but precedes both track writes.
+pub fn test_gd_sz_loans() -> bool:
+	facets no_gc, fuel
+	var s=gd_axis_sizing_new(first: 0, count: 1, gap: 0, definite: false, basis: 0, lower: 0, upper: LU_MAX, min_content: false, align: 0)
+	var tracks: Arena[GdTrack]=arena_new(1)
+	var no_slots: Arena[GdSzSlot]=arena_new(1)
+	var slots: Arena[GdSzSlot]=arena_new(0)
+	var items: Arena[GdSzNode]=arena_new(1)
+	var baselines: Arena[GdSzNode]=arena_new(1)
+	var flexes: Arena[GdSzFlexItem]=arena_new(1)
+	let t=gd_sz_fixture(base: 7, bits: 1065353216)
+	let err=GdSzInput(track: t, cyclic: false, delta: 0, refused: true, refusal: 9)
+	let p=gd_sz_initialize(edit s:, edit tracks:, edit slots: no_slots, input: err)
+	if p.tag!=0 or p.payload!=GD_SZ_NIL or no_slots.len!=0: return false
+	let q=gd_sz_initialize(edit s:, edit tracks:, edit slots:, input: err)
+	if q.tag!=0 or q.payload!=9 or slots.len!=1: return false
+	let input=GdSzInput(track: t, cyclic: false, delta: 0, refused: false, refusal: 0)
+	let r=gd_sz_initialize(edit s:, edit tracks:, edit slots:, input:)
+	if r.tag!=0 or r.payload!=GD_SZ_NIL or s.index!=0 or tracks.len!=0: return false
+	let span=GdRange(start: 0, end: 1)
+	var c=gd_contribution_default()
+	c.has_baseline=1
+	if gd_axis_sizing_contribution(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:, span:, contribution: c): return false
+	c.has_baseline=0
+	if gd_axis_sizing_contribution(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:, span:, contribution: c): return false
+	s.definite=true
+	if gd_axis_sizing_contribution(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:, span:, contribution: c): return false
+	return baselines.len==0 and items.len==0 and flexes.len==0
+
+// Fit-content caps growth even when distributing beyond the ordinary
+// limit. Check the draft before applying it to the track.
+pub fn test_gd_sz_fit_cap() -> bool:
+	facets no_gc, fuel
+	var dirty: Arena[u32]=arena_new(0)
+	var t=gd_sz_fixture(base: 7, bits: 1065353216)
+	t.min_tag=GD_AUTO
+	t.max_tag=GD_FIT
+	t.max_raw=20
+	t.has_limit=1
+	t.limit=12
+	var p=gd_sz_spread_new(span: GdRange(start: 0, end: 2), stage: 5, target: 60, gap: 0, flexible: false, group: 1)
+	var entry=gd_sz_blank()
+	if not gd_sz_scan(edit p:, edit entry:, t:, edit dirty:): return false
+	if entry.cap!=12 or entry.beyond!=20 or not entry.affected: return false
+	p.targets=2
+	if not gd_sz_prepare(edit p:, edit entry:): return false
+	return entry.room==8

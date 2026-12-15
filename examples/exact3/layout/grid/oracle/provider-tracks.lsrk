@@ -40,5 +40,5 @@ pub fn test_gd_binary_calc_precision() -> bool:
 	calc[7]=0x00400000
 	calc[8]=0x3ff00000
 	calc[15]=0xbff00000
-	let sum=gd_track_calculation(calc: calc.as_slice(), id: 0, basis: 0)
+	let sum=la_resolve_comparison(rows: calc.as_slice(), id: 0, basis: 0)
 	return f64_to_bits(sum)==0x3e10000000000000

@@ -1,0 +1,199 @@
+// A selection stores two words per item, ordered by distance then tie and
+// index. A candidate front instead holds all the near distances and a
+// bounded max heap of far distances. Credit is checked before either edit.
+fn game_space_room(limit: f64) -> f32:
+	facets no_gc
+	let wide=limit*(1.0+1.0/262144.0)+f64_from_bits(0x3730000000000000)
+	let n=f32_to_bits(f64_to_f32(wide))
+	if n>=0x7f800000: return f32_from_bits(n)
+	return f32_from_bits(n+1)
+
+@export_abi
+pub fn game_space_front(p: SpaceWide3, size: f32, max: f64, k: u64, occupied: bool) -> SpaceFront:
+	facets no_gc
+	let c=game_space_cell_key(v: p, size:, less: 0)
+	let limit=max*max
+	return SpaceFront(p:, c:, read: 0, maximum: limit, limit:, room: game_space_room(limit:), k:, arrived: 0, used: 0, heap: 0, open: k!=0 and occupied, last: false, status: 0)
+
+fn game_space_quick_gap(lo, hi: f32, p: f64) -> f32:
+	facets no_gc
+	let q=f64_to_f32(p)
+	if lo>q: return lo-q
+	if q>hi: return q-hi
+	return 0.0
+
+@export_abi
+pub fn game_space_offer(f: SpaceFront, lo, hi: SpacePoint3, select, narrow, force: bool, sides, walked: u8) -> SpaceOffer:
+	facets no_gc
+	if not select:
+		let d=game_space_reach(lo:, hi:, p: f.p, narrow:)
+		return SpaceOffer(near: d.near, far: d.far, exact: false, admit: d.near<=f.maximum)
+	let x=game_space_quick_gap(lo: lo.x, hi: hi.x, p: f.p.x)
+	let y=game_space_quick_gap(lo: lo.y, hi: hi.y, p: f.p.y)
+	let z=game_space_quick_gap(lo: lo.z, hi: hi.z, p: f.p.z)
+	if (sides&walked)!=0 or (not force and x*x+y*y+z*z>f.room):
+		return SpaceOffer(near: 0.0, far: 0.0, exact: false, admit: false)
+	let d=game_space_gap(lo:, hi:, p: f.p, narrow:)
+	return SpaceOffer(near: d, far: 0.0, exact: true, admit: d<=f.limit)
+
+fn game_space_pick_gt(a, b, d, tie: u64) -> bool:
+	facets no_gc
+	return a>d or (a==d and b>tie)
+
+fn game_space_insert_pick(edit words: Slice[u64], end: u32, d, tie: u64) -> unit:
+	facets no_gc
+	var j=end
+	while j>0:
+		if not game_space_pick_gt(a: words[j-2], b: words[j-1], d:, tie:): break
+		words[j]=words[j-2]
+		words[j+1]=words[j-1]
+		j-=2
+	words[j]=d
+	words[j+1]=tie
+
+fn game_space_heap_add(edit heap: Slice[u64], n: u32, k, v: u64) -> u32:
+	facets no_gc
+	if as_u64(n)<k:
+		var at=n
+		while at!=0:
+			let parent=(at-1)/2
+			if heap[parent]>=v: break
+			heap[at]=heap[parent]
+			at=parent
+		heap[at]=v
+		return n+1
+	if v>=heap[0]: return n
+	var j: u32=0
+	while j<n/2:
+		var child=j*2+1
+		if child+1<n and heap[child+1]>heap[child]: child+=1
+		if heap[child]<=v: break
+		heap[j]=heap[child]
+		j=child
+	heap[j]=v
+	return n
+
+@export_abi
+pub fn game_space_front_take(f: SpaceFront, id: u32, d: SpaceOffer, spread, select, cut, ties, by_near: bool, edit words: Slice[u64], edit heap: Slice[u64]) -> SpaceFront:
+	facets no_gc, fuel
+	var r=f
+	r.status=0
+	if not d.admit or f.k==0: return r
+	if f.used>words.len/2 or f.heap>heap.len:
+		r.status=3
+		return r
+	let dist=f64_to_bits(d.near)
+	var tie=as_u64(id)
+	if ties: tie=as_u64(f.arrived)
+	tie=(tie<<32)|as_u64(id)
+	var at=f.used*2
+	if select:
+		r.arrived+=1
+		if spread:
+			var j=at
+			while j>0:
+				if cut and not ties and game_space_pick_gt(a: dist, b: tie, d: words[j-2], tie: words[j-1]): break
+				if as_u32(words[j-1])==id: return r
+				j-=2
+		if cut and as_u64(f.used)==f.k:
+			at-=2
+			if not game_space_pick_gt(a: words[at], b: words[at+1], d: dist, tie:): return r
+	if at==words.len or words.len-at<2:
+		r=f
+		r.status=1
+		return r
+	if not select and as_u64(f.heap)<f.k and f.heap==heap.len:
+		r.status=2
+		return r
+	r.used=at/2+1
+	if select and cut:
+		let added=game_space_insert_pick(edit words:, end: at, d: dist, tie:)
+		if as_u64(r.used)==r.k:
+			r.limit=game_space_smaller(a: f.maximum, b: f64_from_bits(words[at]), right_ties: false)
+			r.room=game_space_room(limit: r.limit)
+	else:
+		words[at]=dist
+		words[at+1]=tie
+		if not select:
+			var v=f64_to_bits(d.far)
+			if by_near: v=dist
+			r.heap=game_space_heap_add(edit heap:, n: f.heap, k: f.k, v:)
+			if as_u64(r.heap)==r.k: r.limit=game_space_smaller(a: f.maximum, b: f64_from_bits(heap[0]), right_ties: false)
+	return r
+
+fn game_space_sort_picks(edit words: Slice[u64], n: u32) -> unit:
+	facets no_gc
+	for i in 1..<n:
+		let d=words[2*i]
+		let tie=words[2*i+1]
+		let added=game_space_insert_pick(edit words:, end: 2*i, d:, tie:)
+
+@export_abi
+pub fn game_space_finish_front(f: SpaceFront, select, cut, empty_bound: bool, edit words: Slice[u64]) -> SpaceFront:
+	facets no_gc
+	var r=f
+	if f.used>words.len/2 or (empty_bound and f.k==0 and (not select or cut)):
+		r.status=3
+		return r
+	if select and not cut:
+		let sorted=game_space_sort_picks(edit words:, n: f.used)
+		if as_u64(f.used)>f.k: r.used=as_u32(f.k)
+	return r
+
+@export_abi
+pub fn game_space_candidate(f: SpaceFront, distance: u64) -> bool:
+	facets no_gc
+	return f64_from_bits(distance)<=f.limit
+
+@export_abi
+pub fn game_space_first_copy(f: SpaceFront, key, lo, hi: SpaceGridKey) -> bool:
+	facets no_gc
+	if game_space_apart(key: f.c, lo:, hi:)<f.read: return false
+	if f.last: return game_space_same_key(a: lo, b: key)
+	let reached=game_space_cube(c: f.c, radius: f.read)
+	let first=SpaceGridKey(x: game_space_upper(a: lo.x, b: reached.lo.x), y: game_space_upper(a: lo.y, b: reached.lo.y), z: game_space_upper(a: lo.z, b: reached.lo.z))
+	return game_space_same_key(a: first, b: key)
+
+@export_abi
+pub fn game_space_front_visit(f: SpaceFront, key: SpaceGridKey, size: f32, exhaustive, skip_unread: bool) -> u32:
+	facets no_gc
+	let s=f32_to_f64(size)
+	if not exhaustive and game_space_beyond(key:, p: f.p, size: s, limit: f.limit): return 256
+	if skip_unread: return 63
+	var walked: u32=0
+	for i in 0..<6:
+		var n=key
+		var step: i32=-1
+		if i%2!=0: step=1
+		if i<2: n.x+=step
+		else if i<4: n.y+=step
+		else: n.z+=step
+		let ring=game_space_apart(key: f.c, lo: n, hi: n)
+		if ring<f.read or (ring==f.read and i%2==0 and not f.last):
+			if exhaustive or not game_space_beyond(key: n, p: f.p, size: s, limit: f.limit):
+				walked=walked|(1<<i)
+	return walked
+
+@export_abi
+pub fn game_space_nearest_round(bounds: SpaceCellSpan, c: SpaceGridKey, radius: i64, size: f32, budget: u64, scan_all, unbudgeted: bool) -> SpaceNearestRound:
+	facets no_gc
+	let ring=game_space_ring(bounds:, c:, radius:)
+	let n=game_space_ring_size(cursor: ring)
+	let d=game_space_bigger(a: 0.0, b: i64_to_f64(radius-1)-1.0/16777216.0)*f32_to_f64(size)
+	var skip=game_space_cube(c:, radius: radius-1)
+	if radius==0: skip.ok=0
+	let all=radius>0 and game_space_volume(span: ring.skip)==game_space_volume(span: bounds)
+	var remaining: u64=0
+	if budget>n: remaining=budget-n
+	return SpaceNearestRound(skip:, gone: d*d, remaining:, keys: n, fallback: scan_all or (n>budget and not unbudgeted), all:)
+
+@export_abi
+pub fn game_space_open(f: SpaceFront, plan: SpaceNearestRound, radius: i64, closed: bool) -> SpaceFront:
+	facets no_gc
+	var r=f
+	r.read=radius
+	r.open=f.open and not plan.all and plan.gone<=f.limit and not (closed and plan.gone==f.limit)
+	if r.open and plan.fallback:
+		r.last=true
+		r.open=false
+	return r

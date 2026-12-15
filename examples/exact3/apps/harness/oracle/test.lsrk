@@ -144,3 +144,64 @@ fn ha_blockcase(s,expected: Slice[u8]) -> bool:
 	if n<2: return false
 	let used=ha_publish(rows: b.as_slice().tail(1).take(n-2),edit b: t.as_mut_slice())
 	return ha_eq(s: t.as_slice().take(used),t: expected)
+
+fn ha_homecase(home,expected: Slice[u8]) -> bool:
+	var b: FixedArray[u8,80]=fixed_new()
+	let n=ha_dir(home:,edit b: b.as_mut_slice())
+	return ha_eq(s: b.as_slice().take(n),t: expected)
+
+fn ha_namecase(id: u32,expected: Slice[u8]) -> bool:
+	var b: FixedArray[u8,32]=fixed_new()
+	let n=ha_name(id:,edit b: b.as_mut_slice())
+	return ha_eq(s: b.as_slice().take(n),t: expected)
+
+fn ha_errorcase(status: u32,path,reason,expected: Slice[u8]) -> bool:
+	var b: FixedArray[u8,128]=fixed_new()
+	let n=ha_key_error(status:,path:,reason:,edit b: b.as_mut_slice())
+	return ha_eq(s: b.as_slice().take(n),t: expected)
+
+fn ha_manycase(s,keys,expected: Slice[u8]) -> bool:
+	var tmp: FixedArray[u8,128]=fixed_new()
+	var b: FixedArray[u8,128]=fixed_new()
+	let n=ha_redactions(s:,keys:,edit tmp: tmp.as_mut_slice(),edit b: b.as_mut_slice())
+	return ha_eq(s: b.as_slice().take(n),t: expected)
+
+pub fn test_ha_key_requests() -> bool:
+	if ha_key_io(step: 0,disk: true,unix: true,ok: true,cancel: false)!=1: return false
+	if ha_key_io(step: 0,disk: false,unix: true,ok: true,cancel: false)!=2: return false
+	for i in 1..<5:
+		if ha_key_io(step: i,disk: true,unix: true,ok: false,cancel: false)!=as_u64(i+1): return false
+	if ha_key_io(step: 5,disk: true,unix: true,ok: true,cancel: false)!=20: return false
+	if ha_key_io(step: 10,disk: false,unix: true,ok: true,cancel: false)!=20: return false
+	if ha_key_io(step: 10,disk: true,unix: true,ok: true,cancel: false)!=11: return false
+	if ha_key_io(step: 11,disk: true,unix: true,ok: false,cancel: false)!=21: return false
+	if ha_key_io(step: 11,disk: true,unix: true,ok: true,cancel: false)!=0x1c00000000c: return false
+	if ha_key_io(step: 11,disk: true,unix: false,ok: true,cancel: false)!=13: return false
+	if ha_key_io(step: 12,disk: true,unix: true,ok: false,cancel: false)!=13: return false
+	if ha_key_io(step: 13,disk: true,unix: true,ok: false,cancel: false)!=0x1800000000e: return false
+	if ha_key_io(step: 14,disk: true,unix: true,ok: false,cancel: false)!=22: return false
+	if ha_key_io(step: 14,disk: true,unix: true,ok: true,cancel: false)!=0x1800000000f: return false
+	if ha_key_io(step: 14,disk: true,unix: false,ok: true,cancel: false)!=16: return false
+	for i in 14..<17:
+		if ha_key_io(step: i,disk: true,unix: true,ok: true,cancel: true)!=19: return false
+	if ha_key_io(step: 14,disk: true,unix: true,ok: false,cancel: true)!=23: return false
+	for i in 15..<17:
+		if ha_key_io(step: i,disk: true,unix: true,ok: false,cancel: false)!=18: return false
+		if ha_key_io(step: i,disk: true,unix: true,ok: true,cancel: false)!=as_u64(i+1): return false
+	if ha_key_io(step: 17,disk: true,unix: true,ok: true,cancel: false)!=20: return false
+	if ha_key_io(step: 18,disk: true,unix: true,ok: true,cancel: false)!=22: return false
+	if ha_key_io(step: 19,disk: true,unix: true,ok: true,cancel: false)!=23: return false
+	return ha_key_io(step: 20,disk: true,unix: true,ok: false,cancel: true)==20
+
+pub fn test_ha_key_credit() -> bool:
+	var b: FixedArray[u8,1]=fixed_new()
+	var t: FixedArray[u8,16]=fixed_new()
+	if ha_keys(file: b"\xff",name: b"A",env: b"x",edit b: b.as_mut_slice())!=0xffffffff: return false
+	if ha_keys(file: b"",name: b"A",env: b"\xff",edit b: b.as_mut_slice())!=0xffffffff: return false
+	if ha_list(data: b"",names: true,edit b: b.as_mut_slice())!=0: return false
+	if ha_redactions(s: b"x",keys: b"",edit tmp: t.as_mut_slice(),edit b: b.as_mut_slice())!=1: return false
+	if ha_redactions(s: b"\xff",keys: b"",edit tmp: t.as_mut_slice(),edit b: b.as_mut_slice())!=0xffffffff: return false
+	if ha_redactions(s: b"x",keys: b"\x01\x01\x00\x00\x00x",edit tmp: t.as_mut_slice(),edit b: b.as_mut_slice())!=0xffffffff: return false
+	if ha_redactions(s: b"x",keys: b"\x01",edit tmp: t.as_mut_slice(),edit b: b.as_mut_slice())!=0xffffffff: return false
+	if ha_redactions(s: b"x",keys: b"\x01\x02\x00\x00\x00x",edit tmp: t.as_mut_slice(),edit b: b.as_mut_slice())!=0xffffffff: return false
+	return ha_key_error(status: 98,path: b"",reason: b"",edit b: b.as_mut_slice())==0

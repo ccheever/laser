@@ -1,0 +1,19 @@
+// Access sequencing is part of the read contract. The provider owns a
+// guard's lifetime and may refuse before returning it. Query shape checks
+// happen in store, which calls the observer as each term is acquired.
+const GC_READ_PLAIN: u32=0
+const GC_READ_PRIOR: u32=1
+const GC_READ_ON_SUCCESS: u32=2
+const GC_READ_BIND: u32=3
+
+@export_abi
+pub fn gc_read_access(op: u32, recording: bool) -> u32:
+	if op>17: return GC_READ_FULL
+	if not recording: return GC_READ_PLAIN
+	if op==3: return GC_READ_BIND
+	if op==4: return GC_READ_ON_SUCCESS
+	return GC_READ_PRIOR
+
+@export_abi
+pub fn gc_read_query(recording: bool) -> bool:
+	return gc_read_access(op: 3, recording:)==GC_READ_BIND

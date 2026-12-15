@@ -93,3 +93,36 @@ pub fn test_ce_fields_shadow_source() -> bool:
 	layer[6]=0
 	layer[7]=255
 	return ce_fields_shadow_list(owned:true,borrowed:layer.as_slice().take(0),local:layer.as_slice(),edit dst:wire.as_mut_slice())==44
+
+@export_abi
+pub fn test_ce_fields_motion_limits() -> bool:
+	var p: FixedArray[u32,8]=fixed_new()
+	var controls: FixedArray[u32,13]=fixed_new()
+	var r: FixedArray[u32,20]=fixed_new()
+	var wire: FixedArray[u8,60]=fixed_new()
+	var stop: FixedArray[u32,20]=fixed_new()
+	var anim: FixedArray[u32,16]=fixed_new()
+	if f32_to_bits(ce_fields_gap(tag:2,raw:0x40000000))!=0x40000000: return false
+	if f32_to_bits(ce_fields_gap(tag:2,raw:0x7fc00000))!=0: return false
+	controls[0]=0x3f800000
+	if ce_transform_row(node:9,present:4,paint:p.as_slice(),policy:controls.as_slice(),edit row:r.as_mut_slice())!=0 or r[7]!=0x3f800000: return false
+	if ce_fields_stop(stop:stop.as_slice(),edit dst:wire.as_mut_slice().tail_mut(48))!=12: return false
+	stop[1]=1
+	if ce_fields_stop(stop:stop.as_slice(),edit dst:wire.as_mut_slice().tail_mut(48))!=-1: return false
+	stop[1]=0
+	stop[8]=1
+	stop[16]=0x3f800000
+	if ce_fields_stop(stop:stop.as_slice(),edit dst:wire.as_mut_slice())!=16 or wire.as_slice().read_u32_le(12)!=0x3f800000: return false
+	stop[8]=0
+	stop[9]=1
+	stop[17]=0x40000000
+	if ce_fields_stop(stop:stop.as_slice(),edit dst:wire.as_mut_slice())!=16 or wire.as_slice().read_u32_le(12)!=0x40000000: return false
+	stop[9]=2
+	if ce_fields_stop(stop:stop.as_slice(),edit dst:wire.as_mut_slice())!=-2: return false
+	anim[15]=1
+	if ce_fields_anim(entry:anim.as_slice(),stops:stop.as_slice(),names:b"",edit dst:wire.as_mut_slice())!=-2: return false
+	if ce_fields_motion_document(owned:0,lists:p.as_slice().take(7),entries:anim.as_slice(),stops:stop.as_slice(),names:b"",edit dst:wire.as_mut_slice())!=-2: return false
+	if ce_fields_motion_document(owned:4,lists:p.as_slice(),entries:anim.as_slice(),stops:stop.as_slice(),names:b"",edit dst:wire.as_mut_slice())!=-2: return false
+	if ce_fields_motion_document(owned:0,lists:p.as_slice(),entries:anim.as_slice().take(15),stops:stop.as_slice(),names:b"",edit dst:wire.as_mut_slice())!=-2: return false
+	if ce_fields_motion_document(owned:0,lists:p.as_slice(),entries:anim.as_slice(),stops:stop.as_slice().take(19),names:b"",edit dst:wire.as_mut_slice())!=-2: return false
+	return ce_fields_layers(src:p.as_slice().take(7),edit dst:wire.as_mut_slice())==-2

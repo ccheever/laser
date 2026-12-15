@@ -41,7 +41,7 @@ u32 IDs, using optimized builds and a checksum. Report alternating raw pairs
 and peak memory, with no adoption inference. The host owns ABI transport.
 An unexpected trap invalidates unpublished outputs and leaves charge unknown.
 
-Harness 5336 lines including bench and driver. Adapter 2867 lines.
+Harness 7136 lines including bench and driver. Adapter 4424 lines.
 
 ## Persistent state
 
@@ -94,3 +94,31 @@ in K word buffers. Typed rows and product descriptors are borrowed.
 page_commit selects token refusal, retry or strict submission. The
 host applies the selected operations to the partition. The page set
 in pages.lsrk is shared with replacement batches.
+
+Point edits use point_position, rows_slot and the point action
+sequence in point_apply.lsrk. K owns gathering, duplicate detection,
+slot selection, generation checks, write ordering and final counts.
+The adapter lends the key and index buffers. It also lends typed slots
+for the original API values associated with the K index. These slots
+and the unpublished write owner expire together.
+
+Replacement batches use apply_begin, apply_delta and page_protect.
+K binds the source, schedules ticket and coverage lookups, enforces
+the offered range and journals deferred effects. The adapter projects
+the selected edits into typed values and dispatches point and mark calls.
+
+Coverage uses marks_stage to request both endpoint reads, the bounded
+change scan, run updates, retirements, job creation and writeback.
+The sorted point and counter buffers belong to one unpublished batch.
+K owns their layout and the live, retired and durable flags. The
+caller frees those buffers after publication or refusal.
+
+Reclamation uses reap_init, reap_next, reap_visit, reap_emit and
+reap_save. K owns the visit limit, bounded delete groups, progress
+and the fallback cursor. Rust performs ordered Store ranges, forwards
+the requests and presents the selected deletion log as a Store batch.
+
+The view index uses view_edit, view_slot, view_range and view_index.
+The adapter lends slots for typed row and point projections. K owns
+the sorted index, notice selection, cache budget and field reuse.
+The receipt diff uses the wire representation of each held value.

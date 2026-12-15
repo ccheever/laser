@@ -1,0 +1,151 @@
+fn ks_storage_type(edit dst: Slice[u8], pos: u64, code: u32, detail: Slice[u8]) -> u64:
+	if code==42: return ks_append(edit dst:, pos:, word: detail.tail(5))
+	return ks_codec_type(edit dst:, pos:, code:, detail:)
+
+fn ks_storage_initial(code, ty: u32, detail, field, text: Slice[u8], data: Slice[u64], colors: Slice[u8], edit scratch: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if code==9:
+		if sc_eq(a: detail, b: b"auto-color"):
+			return ks_schema_default(mode: 1, kind: 9, ty:, detail: b"auto", field:, text:, data:, colors:, edit dst: scratch)
+		return ks_schema_default(mode: 1, kind: 9, ty:, detail: b"currentcolor", field:, text:, data:, colors:, edit dst: scratch)
+	if code<15: return ks_schema_default(mode: 1, kind: code, ty:, detail: b"", field:, text:, data:, colors:, edit dst: scratch)
+	if code==42: return ks_schema_default(mode: 1, kind: 16, ty:, detail: detail.tail(5), field:, text:, data:, colors:, edit dst: scratch)
+	let variants=SC_CODEC_VARIANT
+	var first: u32=0
+	var i: u32=0
+	for j in 0..<variants.len:
+		if variants[j]!=32: continue
+		if code==i:
+			let tail=variants.tail(first)
+			return ks_schema_default(mode: 1, kind: 15, ty:, detail: tail.take(j-first), field:, text:, data:, colors:, edit dst: scratch)
+		i+=1
+		first=j+1
+	return -1
+
+// An all-rows request emits phases 0..10. Rare and cold blocks check
+// overlap before rendering fields. Preserve schema order within a phase.
+fn ks_storage_uses(phase, flags: u32) -> bool:
+	if phase==0 or phase==9: return (flags&13)==0
+	if phase<=3: return (flags&1)!=0
+	if phase<=6: return (flags&4)!=0
+	if phase==7: return (flags&2)!=0
+	return (flags&8)!=0
+
+fn ks_storage_begin(phase: u32, pos: u64, edit dst: Slice[u8]) -> u64:
+	if phase==0: return ks_append(edit dst:, pos:, word: KS_STORAGE_ORDINARY)
+	if phase==2: return ks_append(edit dst:, pos:, word: KS_STORAGE_RARE)
+	if phase==3: return ks_append(edit dst:, pos:, word: KS_STORAGE_RARE_DEFAULT)
+	if phase==5: return ks_append(edit dst:, pos:, word: KS_STORAGE_COLD)
+	if phase==6: return ks_append(edit dst:, pos:, word: KS_STORAGE_COLD_DEFAULT)
+	if phase==7: return ks_append(edit dst:, pos:, word: b"impl crate::style::wide::Colors for InheritedStyle {\x0a    fn colors(&self, m: &mut crate::style::wide::WideMark) {\x0a")
+	if phase==9: return ks_append(edit dst:, pos:, word: KS_STORAGE_ORDINARY_DEFAULT)
+	if phase==10: return ks_append(edit dst:, pos:, word: KS_STORAGE_DECLARATIONS)
+	return pos
+
+fn ks_storage_end(phase: u32, pos: u64, edit dst: Slice[u8]) -> u64:
+	if phase==0: return ks_append(edit dst:, pos:, word: KS_STORAGE_ORDINARY_FIELDS)
+	if phase==3: return ks_append(edit dst:, pos:, word: KS_STORAGE_RARE_END)
+	if phase==6: return ks_append(edit dst:, pos:, word: KS_STORAGE_COLD_END)
+	if phase==7: return ks_append(edit dst:, pos:, word: b"    }\x0a}\x0a")
+	if phase==10: return ks_append(edit dst:, pos:, word: KS_STORAGE_DECLARATIONS_END)
+	return pos
+
+fn ks_storage_separate(field, detail, initial: Slice[u8], code: u32, pos: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let pattern=KS_STORAGE_SEPARATE
+	var n=pos
+	for i in 0..<pattern.len:
+		let c=pattern[i]
+		if c==64: n=ks_schema_pascal(edit dst:, pos: n, s: field)
+		else if c==37: n=ks_storage_type(edit dst:, pos: n, code:, detail:)
+		else if c==36: n=ks_append(edit dst:, pos: n, word: initial)
+		else: n=num_byte(edit dst:, pos: n, c: as_u32(c))
+	return n
+
+// Typed schema rows carry four little-endian counts (field, detail,
+// text and numeric words), flags and JSON tag, then
+// the three byte ranges. Numeric payloads occupy a parallel word slice.
+fn ks_storage_phase(phase: u32, rows: Slice[u8], nums: Slice[u64], colors: Slice[u8], pos: u64, edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var p: u32=0
+	var q: u32=0
+	var n=ks_storage_begin(phase:, pos:, edit dst:)
+	while p<rows.len:
+		if rows.len-p<18: return -1
+		let a=rows.read_u32_le(p)
+		let b=rows.read_u32_le(p+4)
+		let c=rows.read_u32_le(p+8)
+		let d=rows.read_u32_le(p+12)
+		let flags=as_u32(rows[p+16])
+		let ty=as_u32(rows[p+17])
+		if flags>127 or ty>4: return -1
+		p+=18
+		if a>rows.len-p: return -1
+		let first=rows.tail(p)
+		let field=first.take(a)
+		p+=a
+		if b>rows.len-p: return -1
+		let second=rows.tail(p)
+		let detail=second.take(b)
+		p+=b
+		if c>rows.len-p: return -1
+		let third=rows.tail(p)
+		let text=third.take(c)
+		p+=c
+		if d>nums.len-q: return -1
+		let remaining=nums.tail(q)
+		let data=remaining.take(d)
+		q+=d
+		if not ks_storage_uses(phase:, flags:): continue
+		if not num_utf8(field) or not num_utf8(detail) or not num_utf8(text): return -1
+		if phase==1:
+			if (flags&2)!=0: return ks_build_problem(before: b"schema.json: rare row ", field:, after: b" is inherited", edit dst:)
+			continue
+		if phase==4:
+			if (flags&3)!=0: return ks_build_problem(before: b"schema.json: cold row ", field:, after: b" overlaps inherited or rare storage", edit dst:)
+			continue
+		if phase==10:
+			if (flags&7)!=0: return ks_build_problem(before: b"separate row overlaps grouped storage", field: b"", after: b"", edit dst:)
+			n=ks_schema_line(edit dst:, pos: n, pattern: b"    /// Declaration shared independently of ordinary rows.\x0a    pub $: @Declaration,\x0a", field:, rare: false)
+			continue
+		let code=ks_schema_codec(detail)
+		if code==SC_NONE: return ks_build_problem(before: b"schema: unknown codec `", field: detail, after: b"`", edit dst:)
+		if phase==7:
+			n=ks_row_action(mode: 3, flags:, code:, field:, pos: n, edit dst:)
+		else if phase==0 or phase==2 or phase==5:
+			n=ks_schema_line(edit dst:, pos: n, pattern: b"    pub $: ", field:, rare: false)
+			n=ks_storage_type(edit dst:, pos: n, code:, detail:)
+			n=ks_append(edit dst:, pos: n, word: b",\x0a")
+		else:
+			let length=ks_storage_initial(code:, ty:, detail:, field:, text:, data:, colors:, edit scratch:)
+			if length== -1: return -1
+			if length< -1: return 8589934592+(-2-length)
+			let staged=scratch.take(as_u32(length))
+			if length>=4294967296:
+				let size=ks_append(edit dst:, pos: 0, word: staged)
+				return ks_build_finish(size:, cap: dst.len, problem: true)
+			if phase==8:
+				n=ks_storage_separate(field:, detail:, initial: staged, code:, pos: n, edit dst:)
+			else:
+				n=ks_schema_line(edit dst:, pos: n, pattern: b"            $: ", field:, rare: false)
+				n=ks_append(edit dst:, pos: n, word: staged)
+				n=ks_append(edit dst:, pos: n, word: b",\x0a")
+	if q!=nums.len: return -1
+	let end=ks_storage_end(phase:, pos: n, edit dst:)
+	if end>4294967295: return -1
+	return as_i64(end)
+
+// The output and scratch buffer can each be retried from the beginning.
+// Bit 33 requests a new scratch size. Bit 32 publishes a diagnostic.
+@export_abi
+fn ks_emit_storage(mode: u32, rows: Slice[u8], nums: Slice[u64], colors: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if mode>3: return -1
+	var size: i64=0
+	for phase in 0..<11:
+		if mode==1 and (phase<1 or phase>3): continue
+		if mode==2 and (phase<4 or phase>7): continue
+		if mode==3 and phase!=8: continue
+		size=ks_storage_phase(phase:, rows:, nums:, colors:, pos: as_u64(size), edit scratch:, edit dst:)
+		if size<0 or size>=4294967296: return size
+	return ks_build_finish(size: as_u64(size), cap: dst.len, problem: false)

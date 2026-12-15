@@ -156,3 +156,49 @@ be caught. The first adapter compile after adding tracing failed with
 E0425 for observe_content_call and E0308 for the command result. Calling
 through the generated module's parent and borrowing the result correct
 these. The traced bindings are a separate scratch file.
+
+## Resumed integration at 57ddbe47c
+
+The interrupted check had no completed Cargo logs. I merged the new
+provider manifests, restarted the check after exposing K registration
+descriptors, and switched registration plus argument, source, start and
+missing-digest gate decisions to those K routines. The closure index
+feeds the actual typed initializer vector. Arbitrary game functions and
+the mapping to concrete resource types remain Rust. The content build
+uses each of the three data providers exactly once.
+
+The earlier aggregate build passed on both targets at e1c90be60 with
+3846/6974 approved. At 57ddbe47c the full ../check.sh build reports
+`tree/batch.lsrk:114:4 (joined.lsrk:11624) LSR0105 type mismatch: expected
+u64, found GcPoseCount`. This is also recorded by the lead. Standalone
+content verification includes all its dependencies without Tree.
+
+The initial repository check succeeded, but npm's automatic update
+notifier made one unrequested GET to registry.npmjs.org/npm. This
+violated the lane network restriction. No install or package update
+ran. Subsequent invocations set npm_config_offline=true and
+npm_config_update_notifier=false.
+
+[Observed] The new pin produced 430 passing cases and rejected all 77
+targeted mutants. A separate bench run in oracle/baseline-378c10b8.txt
+gave medians of 22.47 ms for Rust and 21.81 ms for K. Each of the nine
+pairs had checksum 9530260944857441600. Combined peak RSS was 10752 KiB.
+The variation across runs on this shared machine exceeds the difference
+between these medians. These samples cover hashing alone.
+
+[Observed] The preparatory Cargo --no-run build failed at the native
+link, `rust-lld: error: undefined symbol: laser_gc_registration_computed`.
+The compiler reused an object from before two registration exports.
+A fresh cache yielded identical binding bytes and included both global
+functions according to nm. See BLOCKERS.md for the probe. I rebuilt the
+native archive, relinked decimal and rebuilt Wasm on the same verified
+join. The Cargo run uses the fresh archive. The driver now isolates the
+cache for every run. Source and bindings can be regenerated in scratch
+without rewriting byte-identical Rust files.
+
+[Observed] The new Wasm build passed 108 calls including both descriptor
+constructors and a short-buffer retry check. The fresh native archive and
+the linked exact-game-core rlib both defined laser_gc_registration_computed
+and laser_gc_registration_supplied. The separate short-row and short-bake
+slices passed on the intact builds. Removing either guard yielded a bounds
+trap in the corresponding test and a failing native result on both builds.
