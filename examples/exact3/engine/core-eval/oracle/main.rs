@@ -7,6 +7,7 @@ fn random(seed: &mut u64) -> u32 {
     (*seed >> 32) as u32
 }
 fn main() {
+    locale_diff();
     if std::env::args().nth(1).as_deref() == Some("bench") {
         return bench();
     }
@@ -162,4 +163,34 @@ fn bench() {
         assert_eq!(a.1, c.1);
         println!("{} {} {}", a.0, b.0, c.0);
     }
+}
+fn locale_diff(){
+    let mut dst=[0;4096];
+    let mut errors=0;
+    let mut total=0;
+    for file in std::fs::read_dir(concat!(env!("S"),"/ref/vectors")).unwrap(){
+        let file=file.unwrap().path();
+        if !file.file_name().unwrap().to_str().unwrap().starts_with("fmt-")||file.extension().unwrap()!="bin"{continue}
+        let data=std::fs::read(file.with_extension("data")).unwrap();
+        let bytes=std::fs::read(&file).unwrap();
+        let mut s=&bytes[..];
+        let mut i=0;
+        while !s.is_empty(){
+            let f=s[4] as u32;
+            let a=u32::from_le_bytes(s[28..32].try_into().unwrap()) as usize;
+            let n=u32::from_le_bytes(s[40..44].try_into().unwrap()) as usize;
+            let want=&s[44+a..44+a+n];
+            let args=&s[44..44+a];
+            let got=k::ce_format(f,args,&data,&mut dst).unwrap();
+            if (s[20]==1 && got!=u32::MAX)||(s[20]==0 && dst.get(..got as usize)!=Some(want)){
+                if errors<15 {eprintln!("{file:?} {i} {f} {} want {} got {got} {}",String::from_utf8_lossy(args),String::from_utf8_lossy(want),String::from_utf8_lossy(dst.get(..got as usize).unwrap_or(&[])))}
+                errors+=1;
+            }
+            s=&s[44+a+n..];
+            total+=1;
+            i+=1
+        }
+    }
+    println!("{total} formatter vectors, {errors} differences");
+    assert_eq!(errors,0);
 }

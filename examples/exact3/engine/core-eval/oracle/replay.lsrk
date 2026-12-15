@@ -1,5 +1,5 @@
 // Trusted test records. The verifier still guards every vector read.
-fn ce_row(op: u32, x, y, z: u64, a, b, c, want, data: Slice[u8], edit dst: Slice[u8]) -> bool:
+fn ce_row(op: u32, x, y, z: u64, a, b, c, want, data: Slice[u8], fields: FixedArray[u32, 39], edit dst: Slice[u8]) -> bool:
 	if op==0: return as_u8(ce_order(a:, b:))==want[0]
 	if op==1: return as_u64(ce_index_of(s: a, t: b))==want.read_u64_le(0)
 	if op==2:
@@ -43,6 +43,12 @@ fn ce_row(op: u32, x, y, z: u64, a, b, c, want, data: Slice[u8], edit dst: Slice
 		let status=ce_join(s: a, sep: b, initial: c.len, limit: x, edit dst:, edit progress: progress.as_mut_slice())
 		if (z==0 and status!=0) or (z==1 and status!=CE_BAD) or (z==2 and status!=CE_LONG): return false
 		n=progress[0]
+	if op==14:
+		if data.len==0:
+			n=ce_format(f: as_u32(x), args: a, data:, edit dst:)
+		else:
+			n=ce_format_indexed(f: as_u32(x), args: a, s: data, index: fields, edit dst:)
+		if z==1: return n==CE_BAD
 	if op==16: n=ce_numeric(raw: x, mode: as_u32(y), places: as_u32(z), edit dst:)
 	if n!=want.len: return false
 	for i in 0..<n:
@@ -53,6 +59,8 @@ fn ce_replay(rows, data: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets fuel
 	var p: u32=0
 	var count: u32=0
+	var fields: FixedArray[u32, 39]=fixed_new()
+	if not ce_fields(s: data, edit index: fields): return CE_BAD
 	while p<rows.len:
 		let op=rows.read_u32_le(p)
 		let x=rows.read_u64_le(p+4)
@@ -76,5 +84,5 @@ fn ce_replay(rows, data: Slice[u8], edit dst: Slice[u8]) -> u32:
 		let want=sw.take(nw)
 		p+=nw
 		count+=1
-		if not ce_row(op:, x:, y:, z:, a:, b:, c:, want:, data:, edit dst:): return count
+		if not ce_row(op:, x:, y:, z:, a:, b:, c:, want:, data:, fields:, edit dst:): return count
 	return 0

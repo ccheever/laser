@@ -28,3 +28,15 @@ record ce_dec_Width:
 	limit: u64
 	power: i64
 
+record CeSpan:
+	a: u32
+	z: u32
+
+record CeDate:
+	y: u32
+	m: u32
+	d: u32
+	weekday: u32
+	days: i64
+	minutes: u32
+

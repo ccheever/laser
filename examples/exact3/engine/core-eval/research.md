@@ -59,3 +59,16 @@ record calls and 12 extra calls matched in a 239-test replay. Stable
 merge keeps two runs of pairs in caller workspace. Join publishes the
 separator even on type rejection. The list-only replay passed nine
 three-arm tests including six extra sets and 32 seeded sorts.
+
+[observed] Locale inputs come from Plan format records, with an English
+constant from contract/lower/cldr/formats.json for empty locale. Local K
+ports cover exact-num civil dates and exact-stdlib wall clipping. Lean
+rejected 13 cutpoint checks until ranges over record fields used local
+bounds. The first native formatter comparison found 2,956 differences.
+The nested floor conversion silently produced day zero. A minimized case
+is in lane BLOCKERS.md. Truncating then adjusting negatives left 64
+mismatches, all percent zeros or negative zeros shifted to three digits.
+Skipping that shift for zero yielded 14,252 matching native answers.
+The formatter-only replay passed 134 tests including the 13,376 fixture
+rows and original day-key cases. Compiler table-generation assertions
+remain Rust dependency tests. K consumes the records as data.

@@ -311,7 +311,7 @@ fn formatting(f: Stdlib, args: &[Value], plan: &Plan) -> Option<Value> {
     let locale = args.last().unwrap().as_str().unwrap();
     let tag = locale.split(' ').next().unwrap();
     let data = plan.format_data(locale).map(|x| x.0).unwrap_or("");
-    let group = format!("fmt-{tag}");
+    let group = if data.is_empty() && !tag.is_empty(){String::from("fmt-missing")}else{format!("fmt-{tag}")};
     let file = format!("vectors/{group}.data");
     if !std::path::Path::new(&file).exists() {
         std::fs::write(file, data).unwrap()

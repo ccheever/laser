@@ -18,6 +18,10 @@ mutations=[
  ("total=total+f64_from_bits","total=total-f64_from_bits","vec_lists"),
  ("size+=s.read_u32_le(p+1)","size+=1+s.read_u32_le(p+1)","vec_lists"),
  ("as_u64(w.pos)>limit","as_u64(w.pos)>=limit","vec_lists"),
+ ("days+719468","days+719469","vec_fmt-en"),
+ ("if bits!=0: d.point=d.point+2","d.point=d.point+2","vec_fmt-en"),
+ ("hour+11","hour+10","vec_fmt-de"),
+ ("if shown<magnitude+1","if shown<magnitude","vec_fmt-en"),
 ]
 for old,new,test in mutations:
     assert old in src,old
@@ -32,5 +36,5 @@ for old,new,test in mutations:
     path.write_text(body.replace(old,new,1))
     result=subprocess.run([os.environ["LASER"],"test",path],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     print(result.stdout[:500])
-    assert result.returncode and "test_ce_"+test in result.stdout
+    assert result.returncode and "FAIL test_ce_"+test.replace("-","_") in result.stdout
     print("refused "+test)
