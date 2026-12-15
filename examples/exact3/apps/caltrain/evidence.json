@@ -156,8 +156,8 @@
   },
   "rust_tests": 10,
   "rung1": {
-    "approved": 69,
-    "sites": 106,
+    "approved": 70,
+    "sites": 107,
     "residual": 37
   },
   "vectors_sha256": "37f1887ada73825768d1270bfef06e699dff5dcd58b0f807c8170b8a89a51162",
@@ -173,7 +173,7 @@
       "chars==per",
       "size*1.25",
       "size*0.75",
-      "(b&192)!=128",
+      "if b<128:",
       "if op==2: next=2",
       "req==2: next=3",
       "result<=1",
@@ -189,5 +189,5 @@
       "if limit>1"
     ]
   },
-  "integrated_lean": "327/462"
+  "integrated_lean": "328/463"
 }
