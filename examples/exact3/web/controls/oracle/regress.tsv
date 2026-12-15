@@ -38,3 +38,5 @@ needs.lsrk	130	1	<	<=
 ordinary.lsrk	15	1	not only	true
 ordinary.lsrk	68	1	h.text	true
 ordinary.lsrk	88	1	h.text	true
+report.lsrk	4	1	false	true
+report.lsrk	4	1	p<0	false

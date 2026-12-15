@@ -520,3 +520,9 @@ pub fn test_web_controls_empty_report() -> bool:
 	fields[4]=7
 	if web_control_complete(edit data: data.as_mut_slice(), fields: fields.as_slice())!=0: return false
 	return data[0]==1 and data[5]==7
+
+pub fn test_web_controls_failed_quote() -> bool:
+	var d: FixedArray[u8,4]=fixed_new()
+	var p: i64=-2
+	if web_controls_quote(edit d: d.as_mut_slice(), edit p:, text: b"a"): return false
+	return p==-2 and d[0]==0
