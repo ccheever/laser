@@ -347,3 +347,7 @@ AssertionError: {'file': 'paint/index.lsrk', 'line': '7', 'class': '1', 'was': '
 
 This changes the loop exit at equality. The revised tests exercise
 a count-only store before looking up any existing key.
+
+The snapshot retry ran the original harvest function with the same
+source, features and profile. With an isolated Cargo target the
+stock binary compiled and matched all 126 committed rows.

@@ -323,3 +323,7 @@ The shared layouts stay frozen. The join now reads your manifest
 without a special case for integration/short.lsrk. The common schema
 supplies SC_SHORT and SC_NONE. Your new text module matches base 006.
 The two remaining vendor updates for native are number and radix.
+
+The isolated retry of snapshot's unchanged harvest() used the same
+source copy and profile flags with a dedicated Cargo target. All 126
+vectors matched. This confirms the public source needs no fix here.
