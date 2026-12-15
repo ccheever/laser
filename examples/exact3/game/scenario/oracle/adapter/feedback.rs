@@ -5,10 +5,11 @@
         answers.chunks_exact(2).map(|x|(x[0] as usize,x[1])).collect()
     }
     fn append(&mut self,cause:Cause,tick:Tick,value:u32,event:bool) {
-        let id=self.causes.len() as u64;
-        let id=*self.causes.entry(cause).or_insert(id);
+        let equal=self.causes.iter().map(|x|u8::from(x.cmp(&cause).is_eq())).collect::<Vec<_>>();
+        let id=scenario_k::sc_cause(self.causes.len().try_into().unwrap(),&equal).unwrap();
+        if id as usize==self.causes.len(){self.causes.push(cause);}
         self.rows.resize(self.rows.len()+3,0);
-        let n=scenario_k::sc_record(&mut self.rows,self.used,id,tick.0,value,event).unwrap();
+        let n=scenario_k::sc_record(&mut self.rows,self.used,id as u64,tick.0,value,event).unwrap();
         assert_ne!(n,u32::MAX);
         self.used=n;
     }
@@ -23,20 +24,26 @@
     pub fn report(&self,window_ticks:u64)->Vec<EventCoverage<Cause>>{
         self.responses(window_ticks).into_iter().map(|(index,mask)|{
             let (cause,tick,event)=self.events[index].clone();
-            let answered_by=SC_CHANNELS.into_iter().filter(|&ch|mask&(1<<ch as u32)!=0).collect();
+            let mut ids=[0;4];
+            let n=scenario_k::sc_channels(mask,&mut ids).unwrap();
+            let answered_by=ids[..n as usize].iter().map(|&ch|SC_CHANNELS[ch as usize]).collect();
             EventCoverage{cause,tick,event,answered_by}
         }).collect()
     }
     pub fn check(&self,window_ticks:u64,policy:&BTreeMap<String,Vec<FeedbackChannel>>)
         ->Result<Vec<EventCoverage<Cause>>,Vec<UnansweredEvent<Cause>>>{
-        let bytes=|key:&str|policy.get(key).into_iter().flatten().map(|&ch|ch as u8).collect::<Vec<_>>();
-        let fallback=bytes("*");
+        let mut data=Vec::new();
+        for (key,list) in policy {
+            data.extend((key.len() as u32).to_le_bytes());
+            data.extend(key.as_bytes());
+            data.extend((list.len() as u32).to_le_bytes());
+            data.extend(list.iter().map(|&ch|ch as u8));
+        }
+        let mut out=vec![0;data.len()];
         let mut gaps=Vec::new();
         for (index,mask) in self.responses(window_ticks) {
             let (cause,tick,event)=&self.events[index];
-            let named=bytes(event);
-            let mut out=vec![0;named.len().max(fallback.len())];
-            let n=scenario_k::sc_missing(mask,policy.contains_key(event),&named,&fallback,&mut out).unwrap();
+            let n=scenario_k::sc_policy(mask,event.as_bytes(),&data,&mut out).unwrap();
             if n!=0 {
                 let missing=out[..n as usize].iter().map(|&ch|SC_CHANNELS[ch as usize]).collect();
                 gaps.push(UnansweredEvent{cause:cause.clone(),tick:*tick,event:event.clone(),missing});
