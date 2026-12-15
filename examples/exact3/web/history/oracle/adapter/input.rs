@@ -152,11 +152,16 @@ impl Input {
         let derives=4+plan.slots.len()*2;
         let actions=derives+plan.derives.len();
         input.m.resize(actions+plan.actions.len(),0);
+        input.m.extend([plan.router.map_or(u32::MAX,|id|id.0),plan.mutations.len() as u32]);
+        input.m.extend(plan.mutations.iter().map(|r|r.slot.0));
+        for action in &plan.actions {
+            let ids=crate::active::access(plan,action.body,exact_plan::Opcode::StoreSlot);
+            input.m.push(ids.len() as u32);
+            input.m.extend(ids);
+        }
         input.body(plan,code,0);
         for (i,slot) in plan.slots.iter().enumerate(){
-            let id=exact_plan::SlotsId(i as u32);
-            input.m[5+i*2]=(plan.router==Some(id)) as u32 | ((slot.persist as u32)<<1)
-                | ((plan.mutations.iter().any(|m|m.slot==id) as u32)<<2);
+            input.m[5+i*2]=slot.persist as u32;
             input.body(plan,slot.init,4+i*2);
         }
         for (i,row) in plan.derives.iter().enumerate(){input.body(plan,row.body,derives+i);}

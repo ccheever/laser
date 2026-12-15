@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 web/src/route_moves.rs,120,src,complete,2,route_moves.lsrk bytes.lsrk,decoded instruction proof and branch joins
-web/src/route_fragments.rs,268,src,partial,2,route_fragments.lsrk bytes.lsrk,sanitizer and source DAG over decoded code. action index supplied from plan
+web/src/route_fragments.rs,268,src,complete,2,route_fragments.lsrk bytes.lsrk,sanitizer and source DAG over decoded code. K follows slot and mutation edges over sibling access sets
 web/src/route_instances.rs,217,src,partial,2,route_instances.lsrk bytes.lsrk,depth and token passes. Rust drives route view and binding hooks
 web/src/route_kept.rs,386,src,partial,2,route_kept.lsrk bytes.lsrk,instance runtime and commit wiring only
 web/src/route_scroll.rs,431,src,partial,2,route_scroll.lsrk route_scroll_facts.lsrk bytes.lsrk,stack and tab frames private paths client flags and scroll composition. Rust supplies mount and shared path facts

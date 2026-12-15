@@ -170,9 +170,11 @@ fn web_history_sources(m: Slice[u32], data: Slice[u8], offset, target: u32, edit
 	return 0
 
 // Root offset, slot/derive/action counts. Each slot has its init offset
-// and router, persisted and mutation flags. Derives and actions have one
+// and persist flag. Derives and actions have one
 // offset each. A body starts with a row count. Str uses operands 2 and 3
-// to describe the literal span in the UTF-8 store.
+// to describe the literal span in the UTF-8 store. Following the action
+// offsets are router id, a counted mutation list and the counted StoreSlot
+// access set for each action. These include transitive sibling accesses.
 fn web_history_link(m: Slice[u32], data: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	if m.len<4 or m[1]>(m.len-4)/2: return -3
@@ -180,6 +182,9 @@ fn web_history_link(m: Slice[u32], data: Slice[u8]) -> i64:
 	if m[2]>m.len-derives: return -3
 	let actions=derives+m[2]
 	if m[3]>m.len-actions: return -3
+	let router=actions+m[3]
+	if m.len-router<2 or m[router+1]>m.len-router-2: return -3
+	let writes=router+2+m[router+1]
 	var seen: Arena[u8]=arena_new(0)
 	var pending: Arena[u32]=arena_new(0)
 	let total=m[1]+m[2]
@@ -193,16 +198,19 @@ fn web_history_link(m: Slice[u32], data: Slice[u8]) -> i64:
 		var offset: u32=0
 		if id<m[1]:
 			if m[5+id*2]!=0: return 1
+			if id==m[router]: return 1
+			for k in 0..<m[router+1]:
+				if m[router+2+k]==id: return 1
 			offset=m[4+id*2]
+			var row=writes
 			for i in 0..<m[3]:
-				let body=m[actions+i]
-				if body>=m.len or m[body]>(m.len-body-1)/6: return -3
-				for j in 0..<m[body]:
-					let at=body+1+j*6
-					if m[at+1]==34 and m[at+2]==id:
-						let written=web_history_sources(m:, data:, offset: body, target: id, edit pending:, edit seen:)
+				if row>=m.len or m[row]>m.len-row-1: return -3
+				for j in 0..<m[row]:
+					if m[row+1+j]==id:
+						let written=web_history_sources(m:, data:, offset: m[actions+i], target: id, edit pending:, edit seen:)
 						if written!=0: return written
 						break
+				row+=1+m[row]
 		else:
 			offset=m[derives+(id-m[1])]
 		let next=web_history_sources(m:, data:, offset:, target: 0xffffffff, edit pending:, edit seen:)
