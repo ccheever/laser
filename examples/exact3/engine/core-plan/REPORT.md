@@ -1,28 +1,28 @@
 # exact-core-plan lead
 
 The port remains partial. The pin is Exact3 fa6a2bcc with Rust 1.100.1
-and compiler 378c10b8. The shared interface stays frozen at 90 records,
-473 public integer fields and 910 inventory entries. Two native consumers
-used every field. The native import test passed 1/1 with all 181 Lean
-sites certified. Native owners, mutable arena loans, non-scalar calls
-and wasm32 still require standalone joins. See BLOCKERS.md for probes.
+and compiler 2f0700f0. The frozen interface has 90 records, 473 public
+integer fields and 910 inventory entries. Native and wasm32 each
+certified 181/181 sites in the import graph. The native three-arm
+test passed 1/1 and Node passed the same exchange. Native owners
+and mutable arena loans still require a join. See BLOCKERS.md.
 
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,332 and 698 production K lines respectively. All twenty
+and session, 1,332 and 911 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
-Eight collaborator directories have landed through 57ddbe47c. Four
-notes answered, no shared layout changes. All 332 vendored K files
-match upstream.
+Eight collaborator directories have landed through 9a723f226. The
+lead answered their notes without changing the shared layout. All
+347 vendored K files match upstream.
 
 | Highest rung | Files | Physical Rust lines | Status |
 |---|---:|---:|---|
-| 0 | 91 | 44,073 | 90 untouched including 42 tests, one partial |
-| 1 | 6 | 3,453 | One complete, five partial |
-| 2 | 18 | 9,872 | Four complete, 13 partial, one replayed test file |
+| 0 | 80 | 42,275 | 77 untouched including 42 tests, three partial |
+| 1 | 13 | 3,820 | Three complete, ten partial |
+| 2 | 22 | 11,303 | Eight complete, 13 partial, one replayed test file |
 | 3 or 4 | 0 | 0 | No integrated or audit credit |
-| Total | 115 | 57,398 | Five complete files |
+| Total | 115 | 57,398 | Eleven complete files |
 
 The brief counts a trailing empty split on every file, 57,513 lines.
 The group and aggregate ledgers now count physical lines at the pin.
@@ -32,7 +32,7 @@ window calculations, previews, anchors and work counts. The caller can interleav
 read-only tree. Host preview handles, test-only accounting across owners, slice
 charges, indexed map transfer and allocation refusal parity remain open.
 The session owner stores clocks, attachments, modal order, command
-and journal queues and dense numeric root tables. K can stage direct
+and journal queues, host frames and dense or sparse root tables. K can stage direct
 writes, evaluate numeric actions and check one candidate derive.
 A commit selects the first occurrence of each UTF-8 journal line.
 The full evaluator, arbitrary values, hooks, admission, mounted graph, resource and
@@ -44,15 +44,26 @@ The index compares 54 scalar vectors and 1,293 operations over 18
 traces. Scalar replay passed 1/1 on the three arms and in wasm32 under
 Node. All 19 stateful and private tests passed. The latest 40 sampled
 changes failed after adding collision, splice and partial-spread cases.
-Session passed 32/32 with 902 operations in 26 traces. Both bad action
-operands and derive stack faults were caught. The journal includes
-credit refusal, retry, allocation failure and two colliding strings.
-The last full session evidence covers an earlier 761-operation slice.
+Session passed 39/39 with 1,081 operations in 29 traces and ten
+private tests. Lean certified 704/1,216 sites. This slice includes
+frame storage, UTF-8 journal selection, stable command partitioning
+and pending direct writes across refusal. Node ran 66 launch and
+modal cases on the preceding slice. The earlier mounted overlay
+initially failed E0425 at state/list/feedback.rs:762. Routing that
+journal through K let it match 1,059/1,059 stock operations, including
+17 numeric actions, 30 stores, six nonempty journal batches, 50 geometry
+calls and nine callback drains. Expressions passed 4/4. Cost phases
+passed four and ignored one, holding 153,984 bytes for one row.
+The separate session evidence file is older than these focused runs.
 
-The ten-group import graph, joined verification, library, both owners
-and native link passed at 57ddbe47c. Lean certified 2,392 sites in
-the joined helpers and retained 2,624 checks. This snapshot precedes
-the journal extension. The combined check is running on that snapshot.
+All nine stages of the ten-group joined build passed at 9a723f226.
+Lean certified 4,206 sites in the joined helpers and retained 4,202
+checks. The combined run on 57ddbe47c reached the bytecode group
+when the compiler changed. I stopped its drivers and restarted on
+the new compiler and updated graph. The completed index result
+matched the previous stock and adapted outcomes below, with 153,446
+bytes held in the one-row overlay. The old combined evidence remains
+historical until the fresh full run finishes.
 
 The first two integration runs each had identical stock and adapted
 outcomes. exact-core-plan passed 457 and failed the census, with
@@ -107,7 +118,9 @@ Rung 3 requires the passing reference and the missing linked paths.
 The clocks standalone check at 95645d51d omits base_floor and
 base_validate. Both are defined in the combined graph, which passed
 all seven stages. Requested the standalone fix in LEAD-NOTES.md.
-The lead is integrating the remaining group work as it lands.
+The clocks and native groups have since supplied corrections in
+9a723f226. The new standalone checks are pending. The lead is
+integrating the remaining group work as it lands.
 The K session uses one local core Constraints conversion. Persistent
 wasm32 arenas and a shared test-thread observer remain unavailable.
 

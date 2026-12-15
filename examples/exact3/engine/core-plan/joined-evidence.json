@@ -1,9 +1,9 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "compiler_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
+  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
   "landed": [
     "index",
     "catalogue",
@@ -39,6 +39,24 @@
       "tests": 1
     },
     {
+      "step": "types_wasm",
+      "command": "$LASER build client.lsrk --release --lean --target=wasm32 -o schema.wasm",
+      "exit": 0,
+      "records": 90,
+      "fields": 473,
+      "consumers": 2,
+      "lean_approved": 181,
+      "lean_residual": 0
+    },
+    {
+      "step": "imports_wasm",
+      "command": "node wasm.js schema.wasm test_cp_imports",
+      "exit": 0,
+      "records": 90,
+      "fields": 473,
+      "consumers": 2
+    },
+    {
       "step": "joined",
       "command": "$LASER verify joined.lsrk --lean",
       "exit": 0,
@@ -54,9 +72,9 @@
         "native",
         "session"
       ],
-      "sha256": "576914687b30fceb1a952d6a136d1e7e322f6a34aed19223fd4150d44ca02994",
-      "lean_approved": 2392,
-      "lean_residual": 2624
+      "sha256": "9d768a473b00a2d0d3bd32b91b91f09dc3c3f4fba8c9e3c1e4c0bde6c1a27b8d",
+      "lean_approved": 4206,
+      "lean_residual": 4202
     },
     {
       "step": "library",

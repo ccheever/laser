@@ -481,3 +481,36 @@ The new session traces and their limits are recorded in
 [session/research.md](session/research.md). A repeated four-change
 queue sample rejected the missing end-of-row check after adding a
 private call exactly at and past the end of the frame.
+
+## Modules and joined providers at 9a723f226
+
+Compiler 2f0700f0 now supports passing and returning all 90 shared
+integer records. The three-module test passes each through an imported
+sibling function, checks every field and repeats the test in wasm32.
+Both builds certified all 181 sites. The native three-arm test and Node
+both passed. Record-only files now check. With the new import recipe,
+the 54 scalar index vectors passed native and Node with 98/98 sites.
+The portable session projection imported two siblings and replayed
+66 launch and bounds cases in Node with 284/284 sites. Standalone
+native owners and mutable arena loans still force a join. Even unused
+arena declarations prevented a wasm32 sibling build. Removing the
+unused arena helper in scratch let both value signatures pass in Node.
+The reduced examples are in BLOCKERS.md.
+
+The sites and native projections both supply SC_NONE and sc_flag.
+The join requires identical declarations and selects one copy.
+The changed display and links manifests rely on the lead for layout,
+radix and the decimal reader. After restoring those from the unchanged
+providers, all nine stages passed. Lean certified 4,206 of 8,408 sites.
+The library, CpSizeIndex, CpSession and whole-archive link succeeded.
+All 347 vendored K files matched their sources.
+
+The compiler changed during a combined run on the earlier snapshot.
+I stopped its coordinator and bytecode driver and kept the completed
+index and catalogue logs. The new combined run uses the changed
+compiler, manifests, record exchange and sparse slot tests throughout.
+The index portion of the interrupted run had 457 plan passes and
+one census failure on each side and 25 cost passes with six ignored
+on each side. The two candidate censuses were identical. The older
+adapter matched all 775 operations. The later mounted session
+experiments are in session/research.md.
