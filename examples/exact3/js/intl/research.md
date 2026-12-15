@@ -284,3 +284,26 @@ The [current compiler benchmark](oracle/bench-378c10b8.txt) uses Rust
 Rust 3.544 ms (3.231–3.755) and Rust control 3.399 ms (3.305–3.491).
 K took longer in all nine pairs. Peak process RSS was 2,476 KiB.
 The earlier measurements are retained as historical results only.
+
+## Final evidence on 378c10b8
+
+[The recorded run](evidence.json) passed every group on native O3,
+native ASan/UBSan, Pilot and Wasm32. Lean verified each native library
+and each Wasm test program. The counts show approved and residual sites
+separately. The combined formatter contains the provider and decimal
+code, so adding the site counts would double count shared functions.
+
+| Suite | Groups per arm | Mutations rejected | Native approved | Native residual | Wasm approved | Wasm residual |
+|---|---:|---:|---:|---:|---:|---:|
+| Blob and fallback | 16 | 20 | 282 | 248 | 521 | 272 |
+| Decimal and options | 29 | 11 | 168 | 159 | 255 | 159 |
+| Full formatter | 82 | 59 | 1,307 | 1,488 | 2,135 | 1,555 |
+
+All 127 groups passed per arm. All 90 edits failed their matching
+tests. The four original crate tests and the collator test passed both
+against stock Rust and through the K library. Comparison of the complete
+consumer traces found zero byte differences in 4,576 public results and
+8,400 calendar results. The compiler fingerprint, source and vector
+digests, assets and consumer hashes were recomputed from the files
+after the run. The two complete files and one partial file all reached
+rung 3. See [coverage.csv](coverage.csv) for the boundary of each claim.
