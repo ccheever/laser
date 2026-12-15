@@ -22,3 +22,9 @@ Viewport uses base_display for Rust-style lengths, checks grid capacity
 before publication and treats validation of a fold separately from a
 viewport. All 1431 cases matched on four builds. Nine mutations changed
 observable results. The output sizes assume the portable u32 limit.
+
+Device uses a static table of 35 rows with parallel indexes for policy,
+needs, conflicts and narrowing. The byte-for-byte oracle checks every
+platform column. Parsing stores at most three words per device, with
+purpose spans into the input. All 815 cases matched. Lean needed a
+separate line consumer. Invalid specifications discard the whole grant set.

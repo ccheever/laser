@@ -68,3 +68,17 @@ fn pa_pick(edit d: Slice[u8], p: u32, s: Slice[u8], id: u32) -> u32:
 			n+=1
 	if n==id: return pa_string(edit d:, p:, s: s.tail(a))
 	return p
+
+fn pa_at(s: Slice[u8], i: u32, key: Slice[u8]) -> bool:
+	if i>s.len or key.len>s.len-i: return false
+	return pa_eq(a: s.tail(i).take(key.len), b: key)
+
+fn pa_cut(s: Slice[u8], id, sep: u32) -> PlanBytes:
+	var a: u32=0
+	var n: u32=0
+	for i in 0..<s.len:
+		if as_u32(s[i])==sep:
+			if n==id: return PlanBytes(offset: a, len: i-a)
+			a=i+1
+			n+=1
+	return PlanBytes(offset: a, len: s.len-a)

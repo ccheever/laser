@@ -57,7 +57,8 @@ def rust(name,libs,*extra):
     return run(2,'./'+name)
 
 modules={'page':'vendor/plan/types vendor/plan/page common page'}
-modules['viewport']='vendor/base/number common format viewport'
+modules['device']='vendor/plan/types types common space device_table device' 
+modules['viewport']='vendor/plan/types vendor/base/number common format viewport'
 def join(parts):
     return '\n'.join((src/(p+'.lsrk')).read_text() for p in parts.split())
 
@@ -106,6 +107,10 @@ def main():
         print(samples)
         (oracle/'bench.csv').write_text(samples)
         return
+    import re
+    tests=(root/'rust/plan/analysis/src/device.rs').read_text().split('#[cfg(test)]')[1]
+    specs=[s for s in re.findall(r'"(?:[^"\\]|\\.)*"',tests) if 'device.' in s]
+    Path('device_cases.rs').write_text('['+','.join(specs)+']')
     rust('main',libs)
     for name,parts in modules.items():
         if len(sys.argv)==1 or name in sys.argv: check(name,parts)

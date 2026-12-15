@@ -33,7 +33,9 @@ fn page(){
         }
     }
 }
-fn main(){page();viewport();}
+mod device;
+fn put(b:&mut Vec<u8>,s:&str){b.extend((s.len()as u32).to_le_bytes());b.extend(s.as_bytes())}
+fn main(){device::harvest();page();viewport();}
 fn viewport(){
     use facts::*;
     use a::viewport::*;

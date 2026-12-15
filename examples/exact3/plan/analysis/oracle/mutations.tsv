@@ -12,3 +12,12 @@ viewport	s: PA_POSTURE, key: s	s: PA_POINTER, key: s
 viewport	390.0	391.0
 viewport	pa_flag(s.read_u32_le(0)!=0)	pa_flag(s.read_u32_le(0)==0)
 viewport	as_u32(s[i])<<as_u32(PA_SHIFTS[i])	as_u32(s[i])<<0
+device	return pa_at(s:, i: pa_skip(s:, i: 0), key: b"device.")	return false
+device	other: as_u32(PA_NEEDS[id])	other: 255
+device	other: as_u32(PA_CONFLICTS[id])	other: 255
+device	other: as_u32(PA_NARROWS[id])	other: 255
+device	wanted!=PA_FULL and	wanted==PA_FULL and
+device	mask!=0 and forget	mask!=0 and not forget
+device	s: b"self"	s: b"none"
+device	android.permission.NFC	android.permission.NFA
+device	names two purposes	names ten purposes
