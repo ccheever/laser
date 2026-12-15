@@ -40,6 +40,7 @@ fn test_scene_boundary_wire_source() -> bool:
 	var i: u32=0
 	if not scene_field_widths(spec: fields.as_slice(), edit i:, family: 0, v1: 0, v2: 0, v3: 4): return false
 	var empty: FixedArray[u32, 19]=fixed_new()
+	empty[10]=4294967295
 	return not scene_exgl_spec(empty.as_slice())
 
 @export_abi
