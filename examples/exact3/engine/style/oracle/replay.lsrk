@@ -635,3 +635,14 @@ pub fn test_es_trace_css_default() -> bool:
 	var b: FixedArray[u8, 16]=fixed_new()
 	var dst: FixedArray[u8, 16]=fixed_new()
 	return es_value(raw: b"", row: 0, points: false, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit dst: dst.as_mut_slice())==STYLE_BAD
+
+// A token loan exactly as long as the tape: the admission loop reads
+// only published tokens.
+pub fn test_es_parse_exact_loan() -> bool:
+	var b: FixedArray[u8, 64]=fixed_new()
+	var t: FixedArray[u32, 64]=fixed_new()
+	let s=b"{\"a\":[1,\"x\"]}"
+	let end=es_parse(s:, edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())
+	if end==0 or end>64: return false
+	var exact: FixedArray[u32, 64]=fixed_new()
+	return es_parse(s:, edit buf: b.as_mut_slice(), edit t: exact.as_mut_slice().take_mut(end))==end

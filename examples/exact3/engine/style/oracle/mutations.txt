@@ -118,3 +118,5 @@ if x>255 or n>=bytes.len: return STYLE_BAD-1 => if x>255 or n>bytes.len: return 
 else if c==91 or c==123: => else if c==91:
 if depth>=128: return 0 => if depth>128: return 0
 if buf[i]==255: return 0 => if false: return 0
+while a<end:\n\t\tlet c=buf[t[a]] => while a<=end:\n\t\tlet c=buf[t[a]]
+if c==45 or (c>=48 and c<=57):\n\t\t\tif base_read_number => if c==45 or (c>=48 and c<57):\n\t\t\tif base_read_number
