@@ -233,9 +233,13 @@ def vary_result(match):
 def require_results(harvest, tests, entries, bindings):
     rows=Path("oracle/vectors.txt").read_text().splitlines()
     sigs={m[1]:m[0] for m in re.finditer(r"^pub fn (lx_\w+)\(.*$",bindings.read_text(),re.M)}
+    # A changed answer that makes a test hang is a changed outcome too.
     def altered(cmd, alter):
-        return subprocess.run(cmd,cwd=harvest[1],capture_output=True,text=True,timeout=300,
-                              env={**env,"LX_ALTER":alter})
+        try:
+            return subprocess.run(cmd,cwd=harvest[1],capture_output=True,text=True,timeout=60,
+                                  env={**env,"LX_ALTER":alter})
+        except subprocess.TimeoutExpired:
+            return subprocess.CompletedProcess(cmd,"timeout","","")
     witnesses={}
     # The direct public outputs: the same input row must change value.
     for name,(_,kind) in values.items():
@@ -250,13 +254,14 @@ def require_results(harvest, tests, entries, bindings):
     for name in sorted(set(entries)-set(values)):
         alter=name+":out" if outputs(sigs[name]) else name
         r=altered(harvest[0],alter)
-        if r.stdout.splitlines()!=rows:
+        if r.returncode=="timeout" or r.stdout.splitlines()!=rows:
             witnesses[name]=("harvest",alter)
             continue
         first=entries[name][1]
         for cmd in [first]+[c for c in tests if c!=first]:
-            if altered(cmd,alter).returncode:
-                witnesses[name]=(Path(cmd[0]).name,alter)
+            code=altered(cmd,alter).returncode
+            if code:
+                witnesses[name]=(Path(cmd[0]).name,alter,"hang" if code=="timeout" else "fail")
                 break
     missing=sorted(set(entries)|set(values))
     missing=[n for n in missing if n not in witnesses]
