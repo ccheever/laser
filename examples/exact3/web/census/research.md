@@ -175,6 +175,6 @@ mixed ownership prevent a rung 3 claim. The test files remain at rung 0.
 
 [Observed] The repository gate exceeded its 60-second wall budget. Its
 four parts passed separately on the merged tree, including 22 caps tests
-and the check of 2,089 references across 47,022 files. See the
+and the check of 2,120 references across 49,064 files. See the
 [combined timeout output](oracle/failures/repository.txt) and
 [separate results](oracle/failures/repository-parts.txt).
