@@ -88,3 +88,28 @@ crate tests, with 3 ignored. Two redundant unoptimized dependent runs
 were stopped during fuzz while a third proceeded. The initial adapter
 run failed limits, linear and look_build in scene-text. Subsequent runs
 use the workspace optimization setting.
+
+## Bounded model documents
+
+The glTF JSON reader differs from serde_json. It checks field uniqueness
+after decoding, limits a map to 512 fields and exposes the exact decimal
+parser's f64 bits. The explicit stack allows empty containers at depth
+64 and rejects a value at 65. A six-word preorder tape keeps each key,
+payload and exclusive subtree end. The adapter unpacks it into Rust
+containers for consumers which still use Rust Json methods. Source and
+decoded bytes are separate. A pathological document can require roughly
+24 MB of tape plus 32 MiB of decoded storage before Rust projection.
+The text form decodes base64 only after checking the URI, size and padding.
+GLB returns a checked subrange. The oracle includes the three private Rust
+modules byte for byte. Comparisons cover the entire tape and payload on
+success, or the adapter's exact error table on refusal.
+
+Base 006 replaces 005 after the coordination merge. The glTF parser uses
+base_hex4 to reproduce FromStr radix accepting a leading plus. The
+ordinary serde JSON reader has different duplicate and escape semantics.
+The join includes fields before number and omits its now redundant import.
+The first mutation pruner stopped at an internal blank line in base_inverse,
+giving “expected a field name and type”. Keeping intra-function blank lines
+fixed that harness defect. 596 cases passed all builds, including the 75
+document cases. Twelve seeded faults failed. No claim of complete failure
+branch coverage follows from these counts.

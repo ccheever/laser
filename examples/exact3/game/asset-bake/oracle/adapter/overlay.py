@@ -22,8 +22,16 @@ def siblings(parent, exclude):
 
 
 siblings('', {'game', 'target', '.git'})
-siblings('game', {'asset-bake', 'target', 'Cargo.toml', 'Cargo.lock'})
+siblings('game', {'scene-text', 'asset-bake', 'target', 'Cargo.toml', 'Cargo.lock'})
 game = dst / 'game'
+# Cargo normalizes manifest paths with .. before opening them. A symlink
+# here would put the nested look-build manifests under the reference tree.
+scene = game / "scene-text"
+if scene.is_symlink():
+    scene.unlink()
+elif scene.exists():
+    shutil.rmtree(scene)
+shutil.copytree(root/'game/scene-text', scene)
 for name in ['Cargo.toml', 'Cargo.lock']:
     shutil.copyfile(root / 'game' / name, game / name)
 ref = root / 'game/asset-bake'
@@ -90,3 +98,6 @@ replace('settings.rs', '    pub fn resolved', '\n}\n', """
         result[..n as usize].iter().map(|&v|[Rgba8,Astc4x4,Astc8x8,Bc7][v as usize]).collect()
     }
 """)
+shutil.copy(here/'document.rs',src/'gltf_document.rs')
+replace('gltf_json.rs','pub(crate) fn parse',None,'pub(crate) use crate::gltf_document::parse;')
+replace('gltf_accessor.rs','pub(crate) fn chunks','#[derive(Clone, Copy)]','')

@@ -57,12 +57,10 @@ committed corpus, K replay, Lean, wasm32 and mutation checks.
 runs the paired checksum baseline. The harness uses a scratch directory
 under CARGO_TARGET_DIR and prints its path.
 
-The scratch adapter replaces WAV, ASTC, zlib and PNG plus nearest,
-place, wav_facts and resolved. K selects counts and constructs bytes.
-Rust lends output storage, handles allocation failures and converts
-samples to i16. Remaining behavior stays Rust. The integrated suite
-is pending. Run `./check.sh portable` to harvest and produce portable
-evidence in scratch. The Rust oracle and benchmark use 458 lines,
-adapter Rust uses 174 lines, overlay and integration use 121 Python
-lines, with 212 lines of Python driver and 88 of K replay helpers.
-No scaffolding counts as ported.
+The scratch adapter replaces WAV, ASTC, zlib, PNG, glTF JSON parsing
+and document loading plus nearest, place, wav_facts and resolved. Rust
+supplies storage, converts samples to i16 and projects the parsed tree.
+The other items still run in Rust. The dependent integration is pending.
+Run `./check.sh portable` to harvest and produce portable evidence in
+scratch. All adapter and oracle lines are excluded from ported code.
+Scaffolding includes 390 lines under oracle/adapter and 913 lines directly under oracle.

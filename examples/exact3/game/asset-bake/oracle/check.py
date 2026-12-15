@@ -65,6 +65,9 @@ def replay(line):
         return f'return ab_resolved_case(tags: {raw(args[0])}, expected: {raw(args[1])})'
     if kind=="facts":
         return f'return ab_facts_case(src: {raw(args[0])}, expected: {raw(args[1])})'
+    if kind in ("json","uri","glb"):
+        code,src,words,text,data=args
+        return f'return ab_document_case(src:{raw(src)}, json:{str(kind=="json").lower()}, code:{code}, words:{raw(words)}, text:{raw(text)}, bytes:{raw(data)})'
     raise ValueError(kind)
 
 
@@ -84,6 +87,11 @@ def rust(name):
     lib = target / profile
     shutil.copy(root / "tests/common/encode.rs", d)
     shutil.copy("oracle/zlib.rs",d)
+    for part in ["gltf_json","gltf_document","gltf_accessor"]:
+        shutil.copy(root/f"src/{part}.rs",d)
+    shutil.copy("oracle/document.rs",d)
+    table=Path("oracle/adapter/document.rs").read_text()
+    (d/"messages.rs").write_text(table[table.index("pub const MESSAGES"):])
     f=(root/"src/facts.rs").read_text()
     (d/"other.rs").write_text(Path("oracle/other.rs").read_text()+f[f.index("fn make_pcm16_wav"):f.index("fn read_plant_life_barrel_glb")])
     png=(root/"tests/png.rs").read_text()
@@ -152,7 +160,7 @@ assert wasm == a
 def subset(unit):
     # Keep complete function bodies. Prune unrelated entry points only for
     # mutation probes to avoid compiling the entire library for each edit.
-    decl = re.compile(r'(?m)^(?:@export_abi\n)?(?:pub )?fn (\w+)\(.*(?:\n\t.*)*')
+    decl = re.compile(r'(?m)^(?:@export_abi\n)?(?:pub )?fn (\w+)\(.*(?:\n(?:\t.*|(?=\n)))*')
     funcs = {m[1]: m[0] for m in decl.finditer(unit)}
     todo = [key for key in funcs if key.startswith('test_ab_')]
     seen = set()
@@ -166,6 +174,9 @@ def subset(unit):
 
 mutants = []
 for group, before, after in [
+        ("json","if b==110:", "if b==111:"),
+        ("uri","if s[p+3]==61: pad=1","if s[p+3]==60: pad=1"),
+        ("glb","if p!=20: return 44","if p==20: return 44"),
         ("near", "return a[i]<b[i]", "return a[i]>b[i]"),
         ("facts", "s==32767 or", "s==32766 or"),
         ("resolved", "dst[0]=first", "dst[0]=3"),

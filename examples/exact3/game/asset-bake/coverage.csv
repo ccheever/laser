@@ -9,11 +9,11 @@ game/asset-bake/src/compress.rs,924,src,untouched,0,,
 game/asset-bake/src/disk.rs,266,src,untouched,0,,
 game/asset-bake/src/facts.rs,568,src,partial,2,facts.lsrk,WAV statistics. Model and PNG facts still Rust.
 game/asset-bake/src/gltf.rs,578,src,untouched,0,,
-game/asset-bake/src/gltf_accessor.rs,249,src,untouched,0,,
+game/asset-bake/src/gltf_accessor.rs,249,src,partial,2,gltf_accessor.lsrk,GLB chunk admission. Accessor validation and reads pending.
 game/asset-bake/src/gltf_animation.rs,443,src,untouched,0,,
 game/asset-bake/src/gltf_animation_budget.rs,90,src,untouched,0,,
-game/asset-bake/src/gltf_document.rs,62,src,untouched,0,,
-game/asset-bake/src/gltf_json.rs,300,src,untouched,0,,
+game/asset-bake/src/gltf_document.rs,62,src,complete,2,gltf_document.lsrk,Embedded URI decode and borrowed binary ranges. Rust lends storage.
+game/asset-bake/src/gltf_json.rs,300,src,partial,2,gltf_json.lsrk,JSON parser and preorder tree. Rust still projects Json and handles some getters.
 game/asset-bake/src/gltf_motion.rs,445,src,untouched,0,,
 game/asset-bake/src/inflate.rs,252,src,complete,2,inflate.lsrk deflate.lsrk types.lsrk,Stored fixed and dynamic DEFLATE plus Adler-32. Rust supplies requested output.
 game/asset-bake/src/layout.rs,405,src,partial,2,layout.lsrk,Layer placement. Planning and estimation still Rust.

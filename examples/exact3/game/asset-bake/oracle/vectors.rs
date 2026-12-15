@@ -1,3 +1,8 @@
+#![allow(dead_code)]
+mod gltf_json;
+mod gltf_accessor;
+mod gltf_document;
+mod document;
 mod other;
 mod png;
 mod zlib;
@@ -22,6 +27,7 @@ fn adler(s: &[u8]) {
 }
 
 fn main() {
+    document::harvest();
     zlib::harvest();
     png::harvest();
     other::harvest();
