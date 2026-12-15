@@ -92,3 +92,14 @@ The runner takes pins and tools from the environment and uses Cargo JSON
 artifact paths. The lead's generated constants and typed rows are checked
 in under ../generated. The emit command regenerates them from the local
 compressed schema and verifies byte equality without a Rust source tree.
+
+## Final local rerun
+
+Clean archive 166150558 passed on macOS arm64. Each K backend ran 129
+distinct tests and 38 short repeats. All 19 explicit mutations failed.
+Of 569 sampled kmutate changes, 560 failed and nine were equivalent.
+The two Cargo suites passed 164 and three tests with three existing
+plan ignores. All five adapter boundary tests passed. A separate emit
+with RUST_TREE unset reproduced the generated files. Neither run changed
+the archived schema directory. See [the receipt](evidence.json) for the
+commands, compiler checks and unsupported hosted Wasm probe.
