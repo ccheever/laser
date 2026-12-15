@@ -72,3 +72,20 @@ pub fn test_cli_resolver_selectors() -> bool:
 	if cli_module_path(mode: 1, dir: b"/a", spec: b"local/n", edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=28 or not dst.as_slice().eq_at(0,b"/a/modules/n/module.contract"): return false
 	if cli_module_path(mode: 2, dir: b"/a", spec: b"", edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=32 or not dst.as_slice().eq_at(0,b"/a/modules/registry/declarations"): return false
 	return cli_module_path(mode: 3, dir: b"/a/b/..", spec: b"", edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())==32 and dst.as_slice().eq_at(0,b"/a/modules/registry/declarations")
+
+pub fn test_cli_resolution_boundaries() -> bool:
+	facets no_gc, fuel
+	var info: FixedArray[u32, 3]=fixed_new()
+	var dst: FixedArray[u8, 320]=fixed_new()
+	if cli_specifier(view: false, origin: 4, spec: b"a", edit dst: dst.as_mut_slice(), edit info: info.as_mut_slice())!=-2: return false
+	if cli_specifier(view: false, origin: 0, spec: b"a", edit dst: dst.as_mut_slice(), edit info: info.as_mut_slice().take_mut(2))!=-2: return false
+	if cli_specifier(view: false, origin: 0, spec: b"\xff", edit dst: dst.as_mut_slice(), edit info: info.as_mut_slice())!=-2: return false
+	if cli_specifier(view: false, origin: 0, spec: b"../", edit dst: dst.as_mut_slice(), edit info: info.as_mut_slice())>=0: return false
+	if cli_specifier(view: false, origin: 0, spec: b"\\abc", edit dst: dst.as_mut_slice(), edit info: info.as_mut_slice())>=0: return false
+	if cli_specifier(view: false, origin: 0, spec: b"@s/p/sub", edit dst: dst.as_mut_slice(), edit info: info.as_mut_slice())!=5: return false
+	if info[1]!=4 or info[2]!=5: return false
+	var state: FixedArray[u32, 5]=fixed_new()
+	var target: FixedArray[u8, 6]=fixed_new()
+	var folded: FixedArray[u8, 6]=fixed_new()
+	state[0]=8
+	return cli_relative(package: false, overlays: false, bounded: false, status: 0, spec: b"./a", dir: b"/", root: b"/", name: b"", policy: b"", key: b"", error: b"", edit state: state.as_mut_slice(), edit target: target.as_mut_slice(), edit folded: folded.as_mut_slice(), edit dst: dst.as_mut_slice())==-2
