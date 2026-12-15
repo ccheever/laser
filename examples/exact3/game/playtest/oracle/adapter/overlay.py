@@ -36,28 +36,18 @@ def overlay(src):
         return code[:i]+body+'\n'+code[j:]
     code=splice(code,'#[derive(Clone, Debug, PartialEq, Eq)]\nstruct GestureLease','/// A checkpoint','')
     code=splice(code,'    pub fn active_gesture(','    pub fn sim(','')
-    code=splice(code,'    active_pointers:','\n}', '    leases: Vec<u8>,')
     code=splice(code,'    pub(crate) active_pointers:', '    look_provider:', '    leases: Vec<u8>,')
     code=splice(code,'            active_pointers: BTreeMap::new()', '            look_provider:', '            leases: Vec::new(),')
-    code=splice(code,'            active_pointers: self.', '        };', '            leases: self.leases.clone(),')
-    code=splice(code,'        self.active_pointers = slot.', '        self.events_ring.clear()', '        self.leases = slot.leases.clone();')
+    code=splice(code,'        self.active_pointers = slot.', '        self.events_ring.clear()', '        self.leases = self.directory[info[2] as usize..info[3] as usize].to_vec();')
     session.write_text(code.replace('use std::collections::{BTreeMap, BTreeSet};',''))
     f=src/'session/input.rs'
     code=splice(f.read_text(),'    fn validate_gesture_id','    pub fn press(',(here/'input.rs').read_text())
     code=code.replace('ActivePointer, GestureLease,','ActivePointer,').replace(', MAX_RETIRED_GESTURES','').replace('use std::collections::BTreeSet;','')
-    code=code.replace('self.record_action_hold(player, gid.as_deref(), &name);','self.commit_input(1,player,gid.as_deref(),name.as_bytes());')
-    code=splice(code,'        self.release_action_hold','        Ok(())','        self.commit_input(2,player,gid.as_deref(),name.as_bytes());')
-    code=splice(code,'        if let Some(lease) = self.active_gestures', '        Ok(actions.len())','        self.commit_input(3,player,gid.as_deref(),&[]);')
     code=splice(code,'        let pointers: Vec<','        let actions =','''        let pointers:Vec<_>=self.active_rows(3,player.0 as u32).into_iter().map(|i|{
         let (_,v,ap)=self.pointer_row(i); (v,ap)
         }).collect();''')
-    code=splice(code,'        for (view, _) in &pointers', '        Ok(ResetInputOutcome','''        let retired_gesture=self.active_gesture(player).map(str::to_owned);
-        self.commit_input(4,player,None,&[]);''')
     code=splice(code,'        match phase {','        Ok(())','''        self.pointer_state(player,gid.as_deref(),view,ActivePointer{pos_px:[x_px,y_px],view_size_px,scale},phase);''')
     f.write_text(code)
-    f=src/'gestures.rs'
-    f.write_text(splice(f.read_text(),'            self.active_pointers.insert(', '        }\n        Ok(())',
-        '            self.pointer_state(player,gid,view,ActivePointer{pos_px:to,view_size_px:size,scale},PointerPhase::Down);'))
     f=src/'session/observe.rs'
     f.write_text(splice(f.read_text(),'        let active_gestures:', '        Observation {','''        let active_gestures=self.active_rows(1,256).into_iter().map(|i|{
             let p=self.leases[i as usize+1];
@@ -81,15 +71,14 @@ def overlay(src):
     code=splice(session.read_text(),'    pub fn step(', '    fn admit_event(', (here/'advance.rs').read_text())
     code=code.replace('use observe::{eval_level_stop, eval_post_tick_stop};','')
     code=code.replace('pub(crate) total_ticks_run: u64,','clock:[u64;4],')
-    code=code.replace('events_ring: Vec<(Tick, String)>,','events_ring: Vec<Option<(Tick,String)>>,')
+    code=code.replace('events_ring: Vec<(Tick, String)>,','events_ring: Vec<Vec<u8>>,')
     code=code.replace('    dropped_events: u64,','')
     code=splice(code,'            total_ticks_run: 0,','            last_observed_facts:', '''            clock:[0;4],
-            events_ring:vec![None; MAX_EVENTS_RETAINED],''')
+            events_ring:vec![Vec::new(); MAX_EVENTS_RETAINED],''')
     code=code.replace('total_ticks_run: self.total_ticks_run','total_ticks_run: self.clock[0]')
-    code=code.replace('self.total_ticks_run = slot.total_ticks_run;', 'pt::pt_session(&mut self.clock,0,slot.total_ticks_run).unwrap();')
-    code=code.replace('self.events_ring.clear();','self.events_ring.fill(None);').replace('self.dropped_events = 0;','')
+    code=code.replace('self.total_ticks_run = slot.total_ticks_run;', 'pt::pt_session(&mut self.clock,0,info[1]).unwrap();')
+    code=code.replace('self.events_ring.clear();','self.events_ring.fill(Vec::new());').replace('self.dropped_events = 0;','')
     code=code.replace('if limit == 0 {','if !pt::pt_limit(limit as u64).unwrap() {')
-    code=code.replace('self.checkpoints.get(&name).is_none() && self.checkpoints.len() >= self.max_checkpoints','!pt::pt_checkpoint(self.checkpoints.get(&name).is_some(),self.checkpoints.len() as u64,self.max_checkpoints as u64).unwrap()')
     code=code.replace('if self.sim.is_paused() {','let mut pin=[0;2];\n        let inputs: Vec<_> = self.input_log.iter().cloned().collect();\n        if !pt::pt_drive(self.sim.is_paused(),inputs.len() as u64,self.sim.tick().0,&mut pin).unwrap() {')
     code=code.replace('let inputs: Vec<_> = self.input_log.iter().cloned().collect();\n        let drive','let drive')
     code=code.replace('tick: self.sim.tick(),\n                input_cursor: inputs.len() as u64,','tick: Tick(pin[0]),\n                input_cursor: pin[1],')
@@ -125,12 +114,6 @@ def overlay(src):
     f.write_text(code)
     f=src/'stdio.rs'
     code=splice(f.read_text(),'    let mut raw = Vec::new();','fn input_difference',(here/'stream.rs').read_text())
-    code=splice(code,'    let index = a','    let describe =','''    let pack=|events:&[InputEvent]|{
-        let mut bytes=Vec::new();
-        for e in events {crate::clock::field(&mut bytes,&exact_game_data::encode(e));}
-        bytes
-    };
-    let index=pt::pt_event_difference(&pack(a),&pack(b)).unwrap() as usize;''')
     code=splice(code,'        for step in 0..target_tick {','        let capsule = recorder.finish()', '''        let mut step=0;
         let mut advanced=false;
         loop {
@@ -195,7 +178,6 @@ def overlay(src):
         }''')
     code=code.replace('let hash_matched = base_hash.map(|h| h == world_hash);','''let verdict=pt::pt_parity(base_hash.is_some(),base_hash.unwrap_or_default(),world_hash,true).unwrap();
             let hash_matched=[None,Some(false),Some(true)][(verdict&3) as usize];''').replace('if hash_matched == Some(true) {','if verdict&4==0 {')
-    code=code.replace('if x >= w || y >= h {','if !pt::pt_pick(x,y,w,h).unwrap() {')
     f.write_text(code)
     session.write_text(session.read_text().replace('pub(crate) use input::make_pointer;','').replace('InputEvent, Player, Policy','InputEvent, Policy'))
     f=src/'json/encode.rs'
@@ -217,7 +199,7 @@ def overlay(src):
     code=splice(code,'    total_ticks_run: u64,','\n}', '')
     code=code.replace('checkpoints: OrderedMap<String, CheckpointSlot<A>>,','checkpoints: Vec<CheckpointSlot<A>>,\n    directory: Vec<u8>,')
     code=code.replace('checkpoints: OrderedMap::new(),','checkpoints: Vec::new(),directory:Vec::new(),')
-    code=splice(code,'        if !pt::pt_checkpoint(', '            return Err(PlaytestError::CheckpointLimitReached', '''        let mut directory=vec![0;self.directory.len()+name.len()+self.leases.len()+16];
+    code=splice(code,'        if self.checkpoints.get(&name).is_none()', '            return Err(PlaytestError::CheckpointLimitReached', '''        let mut directory=vec![0;self.directory.len()+name.len()+self.leases.len()+16];
         let mut info=[0;4];
         let status=pt::pt_save(&self.directory,name.as_bytes(),&self.leases,self.clock[0],self.max_checkpoints as u64,&mut directory,&mut info).unwrap();
         if status==1 {''')
@@ -232,7 +214,6 @@ def overlay(src):
             return Err(PlaytestError::UnknownCheckpoint(name.into()));
         }
         let slot=&self.checkpoints[info[0] as usize];''')
-    code=code.replace('slot.total_ticks_run','info[1]').replace('slot.leases.clone()', 'self.directory[info[2] as usize..info[3] as usize].to_vec()')
     session.write_text(code)
     f=src/'session/observe.rs'
     code=splice(f.read_text(),'        let checkpoints: Vec<String>', '        let mask=ObserveMask', '''        let mut spans=vec![0;self.checkpoints.len()];
@@ -273,11 +254,6 @@ def overlay(src):
     stdio.write_text(code.replace('first_divergence, Capsule','Capsule'))
     code=session.read_text().replace('last_observed_facts: Option<(Tick, OrderedMap<String, FactValue>)>', 'last_observed_facts: Vec<u8>')
     code=code.replace('last_observed_facts: None','last_observed_facts: Vec::new()').replace('self.last_observed_facts = None;', 'self.last_observed_facts.clear();')
-    code=code.replace('events_ring: Vec<Option<(Tick,String)>>','events_ring: Vec<Vec<u8>>')
-    code=code.replace('events_ring:vec![None;', 'events_ring:vec![Vec::new();').replace('self.events_ring.fill(None);','self.events_ring.fill(Vec::new());')
-    code=code.replace('self.events_ring[i]=Some((tick,name.clone()));','''let bytes=&mut self.events_ring[i];
-            bytes.resize(8+name.len(),0);
-            assert!(pt::pt_retain(tick.0,name.as_bytes(),bytes).unwrap());''')
     session.write_text(code)
     f=src/'session/observe.rs'
     code=splice(f.read_text(),'            let delta = compute_facts_delta', '            Some(delta)', '            let delta=compute_facts_delta(&mut self.last_observed_facts,tick,&facts_map);')
@@ -286,3 +262,4 @@ def overlay(src):
     for ch in ['EVENTS','LOOKS','AUDIO','SCREENSHOT','FACTS','FACTS_DELTA']:
         code=code.replace('mask.contains(ObserveMask::'+ch+')','pt::pt_contains(mask.0,ObserveMask::'+ch+'.0).unwrap()')
     f.write_text(code)
+    session.write_text(session.read_text().replace('AudioProbe, FactValue, FrameCapture','AudioProbe, FrameCapture'))

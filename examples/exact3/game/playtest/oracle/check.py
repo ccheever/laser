@@ -220,6 +220,8 @@ def main():
     run(laser,'build',suite,'--lean','--target=wasm32','--release','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',work/'suite.wasm')
     wasm=run('node','oracle/wasm.mjs',work/'suite.wasm')
     print(wasm,flush=True)
+    total=suite.read_text().count('pub fn test_')
+    assert f'{total}/{total} passed' in result and wasm.startswith(str(total)+' ')
     killed=[]
     for line in Path('oracle/mutations.tsv').read_text().splitlines():
         family,old,new=line.split('\t')
@@ -229,6 +231,7 @@ def main():
         failure=run(laser,'test',mutant,negative=True)
         assert 'FAIL test_pt_'+family in failure,failure[-1200:]
         killed.append(line)
+        if len(killed)%25==0:print("mutations checked",len(killed),flush=True)
     report['rungs'][2]=dict(tests=suite.read_text().count('pub fn test_'),wasm=wasm.strip(),
                             vectors=sum(report['vectors'].values()),mutations=killed)
     print('mutations refused',len(killed),flush=True)
@@ -239,4 +242,7 @@ try:
     report['passed']=True
 finally:
     if not bench:
+        for index,entry in enumerate(report['commands']):
+            entry['rung']=1 if index<3 else 3 if '/overlay' in entry['cwd'] or entry['cmd'].startswith(('diff ', 'rustc --crate-type=rlib')) else 2
+        report['counts']={i:sum(c['rung']==i for c in report['commands']) for i in [1,2,3]}
         Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')

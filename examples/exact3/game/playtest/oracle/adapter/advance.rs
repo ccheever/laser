@@ -1,109 +1,164 @@
-    pub fn step(&mut self,ticks:u64)->Result<AdvanceOutcome,PlaytestError>{
-        self.advance(None,ticks)
+pub fn step(&mut self, ticks: u64) -> Result<AdvanceOutcome, PlaytestError> {
+    self.advance(None, ticks)
+}
+pub fn run_until(&mut self, stop: &StopOn, max_ticks: u64) -> Result<AdvanceOutcome, PlaytestError> {
+    self.advance(Some(stop), max_ticks)
+}
+fn advance(&mut self, stop: Option<&StopOn>, limit: u64) -> Result<AdvanceOutcome, PlaytestError> {
+    use crate::clock;
+    if !pt::pt_budget(limit, self.max_step_budget).unwrap() {
+        return Err(PlaytestError::BudgetExceeded {
+            requested: limit,
+            limit: self.max_step_budget,
+        });
     }
-    pub fn run_until(&mut self,stop:&StopOn,max_ticks:u64)->Result<AdvanceOutcome,PlaytestError>{
-        self.advance(Some(stop),max_ticks)
+    let mut rows = Vec::new();
+    let mut nodes = Vec::new();
+    if let Some(s) = stop {
+        clock::nodes(s, &mut nodes, &mut rows, 0);
     }
-    fn advance(&mut self,stop:Option<&StopOn>,limit:u64)->Result<AdvanceOutcome,PlaytestError>{
-        use crate::clock;
-        if !pt::pt_budget(limit,self.max_step_budget).unwrap(){
-            return Err(PlaytestError::BudgetExceeded{requested:limit,limit:self.max_step_budget});
-        }
-        let mut rows=Vec::new();
-        let mut nodes=Vec::new();
-        if let Some(s)=stop {clock::nodes(s,&mut nodes,&mut rows,0);}
-        let needs=clock::validate(&nodes,self.max_step_budget)?;
-        let start_tick=self.tick();
-        let mut stepped=0;
-        let mut baseline=OrderedMap::new();
-        if needs{self.adapter.observe_facts(&self.sim.world(),&mut baseline);}
-        let initial=clock::facts(&baseline);
-        let mut now=OrderedMap::new();
-        for (k,v) in baseline.iter(){now.insert(k.clone(),v.clone());}
-        let mut events=Vec::new();
-        let stopped_by=loop {
-            match pt::pt_advance(&nodes,&initial,&clock::facts(&now),&events,stepped,limit,self.sim.is_paused()).unwrap(){
-                0=>{
-                    events.clear();
-                    for name in self.step_one_tick(){
-                        clock::field(&mut events,name.as_bytes());
-                        clock::field(&mut events,&[]);
-                    }
-                    if needs{
-                        now=OrderedMap::new();
-                        self.adapter.observe_facts(&self.sim.world(),&mut now);
-                    }
-                    stepped+=1;
+    let needs = clock::validate(&nodes, self.max_step_budget)?;
+    let start_tick = self.tick();
+    let mut stepped = 0;
+    let mut baseline = OrderedMap::new();
+    if needs {
+        self.adapter.observe_facts(&self.sim.world(), &mut baseline);
+    }
+    let initial = clock::facts(&baseline);
+    let mut now = OrderedMap::new();
+    for (k, v) in baseline.iter() {
+        now.insert(k.clone(), v.clone());
+    }
+    let mut events = Vec::new();
+    let stopped_by = loop {
+        match pt::pt_advance(
+            &nodes,
+            &initial,
+            &clock::facts(&now),
+            &events,
+            stepped,
+            limit,
+            self.sim.is_paused(),
+        )
+        .unwrap()
+        {
+            0 => {
+                events.clear();
+                for name in self.step_one_tick() {
+                    clock::field(&mut events, name.as_bytes());
+                    clock::field(&mut events, &[]);
                 }
-                1=>break StopReason::CompletedSteps,
-                2=>break StopReason::Paused,
-                3=>break StopReason::BudgetReached{max_ticks:limit},
-                i=>break match rows[i as usize-4]{
-                    StopOn::Ticks(_)=>StopReason::CompletedSteps,
-                    StopOn::PausedIs(v)=>StopReason::PausedBecame(*v),
-                    StopOn::Event(name)=>StopReason::Event{name:name.clone(),tick:self.tick()},
-                    StopOn::FactChanged(key)=>StopReason::FactChanged{
-                        key:key.clone(),before:baseline.get(key).cloned(),after:now.get(key).cloned()
+                if needs {
+                    now = OrderedMap::new();
+                    self.adapter.observe_facts(&self.sim.world(), &mut now);
+                }
+                stepped += 1;
+            }
+            1 => break StopReason::CompletedSteps,
+            2 => break StopReason::Paused,
+            3 => break StopReason::BudgetReached { max_ticks: limit },
+            i => {
+                break match rows[i as usize - 4] {
+                    StopOn::Ticks(_) => StopReason::CompletedSteps,
+                    StopOn::PausedIs(v) => StopReason::PausedBecame(*v),
+                    StopOn::Event(name) => StopReason::Event {
+                        name: name.clone(),
+                        tick: self.tick(),
                     },
-                    StopOn::FactThreshold{key,..}=>StopReason::FactThreshold{key:key.clone(),value:now.get(key).unwrap().clone()},
-                    StopOn::Any(_)=>unreachable!()
+                    StopOn::FactChanged(key) => StopReason::FactChanged {
+                        key: key.clone(),
+                        before: baseline.get(key).cloned(),
+                        after: now.get(key).cloned(),
+                    },
+                    StopOn::FactThreshold { key, .. } => StopReason::FactThreshold {
+                        key: key.clone(),
+                        value: now.get(key).unwrap().clone(),
+                    },
+                    StopOn::Any(_) => unreachable!(),
                 }
             }
-        };
-        let end_tick=self.tick();
-        Ok(AdvanceOutcome{start_tick,end_tick,ticks_run:pt::pt_elapsed(start_tick.0,end_tick.0).unwrap(),stopped_by,world_hash:self.world_hash()})
-    }
-
-    fn step_one_tick(&mut self)->Vec<String>{
-        self.sim.step(1);
-        pt::pt_session(&mut self.clock,1,0).unwrap();
-        self.looks_dirty=true;
-        let tick=self.tick();
-        let outbound=self.sim.deliver(&mut self.delivery,Policy::Live).unwrap_or_default();
-        let mut events=Vec::new();
-        self.adapter.tick_events(&self.sim.world(),tick,&outbound,&mut events);
-        for name in &events{
-            let i=pt::pt_session(&mut self.clock,2,0).unwrap() as usize;
-            self.events_ring[i]=Some((tick,name.clone()));
         }
-        events
-    }
+    };
+    let end_tick = self.tick();
+    Ok(AdvanceOutcome {
+        start_tick,
+        end_tick,
+        ticks_run: pt::pt_elapsed(start_tick.0, end_tick.0).unwrap(),
+        stopped_by,
+        world_hash: self.world_hash(),
+    })
+}
 
-    pub(crate) fn admit_events(&mut self,events:Vec<InputEvent>)->Result<(),PlaytestError>{
-        let mut cp=None;
-        let mut done=0usize;
-        let mut failure=None;
-        let enqueue=self.sim.tick();
-        loop{
-            let req=pt::pt_admit(events.len() as u64,done as u64,cp.is_some(),failure.is_some(),Rc::get_mut(&mut self.input_log).is_some()).unwrap();
-            match req{
-                0=>return Ok(()),
-                1=>cp=Some(self.sim.checkpoint()),
-                2=>{
-                    #[cfg(test)]
-                    if self.seed_fail_admit_at==Some(done){
-                        self.seed_fail_admit_at=None;
-                        failure=Some(format!("seeded mid-sequence admit refusal at event {done}"));
-                        continue;
-                    }
-                    failure=self.sim.input(events[done].clone()).err().map(|e|format!("{e:?}"));
-                    done+=1;
+fn step_one_tick(&mut self) -> Vec<String> {
+    self.sim.step(1);
+    pt::pt_session(&mut self.clock, 1, 0).unwrap();
+    self.looks_dirty = true;
+    let tick = self.tick();
+    let outbound = self
+        .sim
+        .deliver(&mut self.delivery, Policy::Live)
+        .unwrap_or_default();
+    let mut events = Vec::new();
+    self.adapter
+        .tick_events(&self.sim.world(), tick, &outbound, &mut events);
+    for name in &events {
+        let i = pt::pt_session(&mut self.clock, 2, 0).unwrap() as usize;
+        let bytes = &mut self.events_ring[i];
+        bytes.resize(8 + name.len(), 0);
+        assert!(pt::pt_retain(tick.0, name.as_bytes(), bytes).unwrap());
+    }
+    events
+}
+
+pub(crate) fn admit_events(&mut self, events: Vec<InputEvent>) -> Result<(), PlaytestError> {
+    let mut cp = None;
+    let mut done = 0usize;
+    let mut failure = None;
+    let enqueue = self.sim.tick();
+    loop {
+        let req = pt::pt_admit(
+            events.len() as u64,
+            done as u64,
+            cp.is_some(),
+            failure.is_some(),
+            Rc::get_mut(&mut self.input_log).is_some(),
+        )
+        .unwrap();
+        match req {
+            0 => return Ok(()),
+            1 => cp = Some(self.sim.checkpoint()),
+            2 => {
+                #[cfg(test)]
+                if self.seed_fail_admit_at == Some(done) {
+                    self.seed_fail_admit_at = None;
+                    failure = Some(format!("seeded mid-sequence admit refusal at event {done}"));
+                    continue;
                 }
-                3=>{
-                    let _=self.sim.restore(cp.as_ref().unwrap());
-                    self.looks_dirty=true;
-                    return Err(PlaytestError::InputRefused(failure.unwrap()));
-                }
-                4|5=>{
-                    let inputs=events.into_iter().map(|event|RecordedInput{enqueue,event});
-                    if req==4{
-                        Rc::get_mut(&mut self.input_log).unwrap().inputs.extend(inputs);
-                    }else{
-                        self.input_log=Rc::new(InputLog{previous:Some(self.input_log.clone()),inputs:inputs.collect()});
-                    }
-                    return Ok(())
-                }
-                _=>unreachable!()
+                failure = self
+                    .sim
+                    .input(events[done].clone())
+                    .err()
+                    .map(|e| format!("{e:?}"));
+                done += 1;
             }
+            3 => {
+                let _ = self.sim.restore(cp.as_ref().unwrap());
+                self.looks_dirty = true;
+                return Err(PlaytestError::InputRefused(failure.unwrap()));
+            }
+            4 | 5 => {
+                let inputs = events.into_iter().map(|event| RecordedInput { enqueue, event });
+                if req == 4 {
+                    Rc::get_mut(&mut self.input_log).unwrap().inputs.extend(inputs);
+                } else {
+                    self.input_log = Rc::new(InputLog {
+                        previous: Some(self.input_log.clone()),
+                        inputs: inputs.collect(),
+                    });
+                }
+                return Ok(());
+            }
+            _ => unreachable!(),
         }
     }
+}

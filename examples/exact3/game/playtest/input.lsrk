@@ -194,3 +194,9 @@ pub fn pt_schedule(kind,player: u32, at,hold,limit: u64, x,y,pointers,actions: u
 		dst[p+3]=as_u64(player)
 		if kind==7: dst[p+3]=0
 	return 0
+
+@export_abi
+pub fn pt_pointer_operation(phase: u32) -> u32:
+	if phase==0: return 5
+	if phase==1: return 6
+	return 7

@@ -229,3 +229,12 @@ or copied and performs the calls. All 1,048 traced calls still match.
 Parser grammar, readers, field selection, explicit errors and numeric
 defaults now operate on K storage. The adapter binds requested views
 and constructs the Rust public types.
+
+## Host protocol checks
+
+Additional comparisons cover the line cap, both configurable limits,
+drive pin publication, paused export refusal and nested batch mutation
+flags. Private checks exercise request order where a completed Rust
+result alone cannot distinguish capture, send, rollback, extension
+and prefix branching. Simplified the adapter splices with a byte
+comparison of the assembled sources before formatting Rust helpers.
