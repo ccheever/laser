@@ -135,3 +135,15 @@ median 2,032 KiB peak RSS and checksum 101753344. Both implementations
 are linked into the measurement executable. This is process memory,
 not a measure of heap retained by the lookup. The spread in raw times
 is large.
+
+## Final differential run
+
+The unmodified public probe and the additional private harvest
+reproduced all 814 rows. The K suite passed 128 tests in the optimized,
+sanitized and Pilot arms, then 128 on Wasm32 under Node. All 36
+targeted mutations failed their tests. The joined library built without
+a Rust tree. Lean approved 301 sites and left 174 residuals there,
+and approved 3,299 with 182 residuals on the full suite. The standalone
+native imports yielded 41 approvals with no residuals for links and
+266 with 179 residuals for columns. The larger combined build is
+an independent check described in NOTES.md.

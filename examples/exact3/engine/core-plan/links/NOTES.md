@@ -26,3 +26,15 @@ helper, in this order before the groups.
 
 The stock census still reports 83 apps and 103 plans. Retain the
 pinned fixtures until an upstream change is authorized.
+
+The final scratch check with these providers found no duplicate names.
+The combined library passed the Lean gate with 1,441 approved sites and
+1,442 residuals. The unmodified join still emits the same eight errors.
+
+The four links entry points named by PLAN.md are cp_regions_with,
+cp_carried_kind, cp_column and cp_publish. Call cp_links_operand before
+the store, and cp_publish after a successful call with its acceptance
+boolean. Propagate a store fault immediately. cp_links_scan borrows a
+two-word cursor initialized to zero. cp_links_admission requests the
+authored-only scan and the ordered panel changes. Its return packs
+the request in the low word and the count in the high word.
