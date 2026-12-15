@@ -1,7 +1,107 @@
 {
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
+    {
+      "command": "$LASER check $TMPDIR/joint.4dhpicfv/webjoined.lsrk",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 oracle/arguments.rs -o $TMPDIR/arguments",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 $RUST_TREE/web/build.rs -o $TMPDIR/reference",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/reference",
+      "exit": 0
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-static-web --lib web_active_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify $TMPDIR/publication.lsrk --target=native64 --lean --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify $TMPDIR/publication.lsrk --target=wasm32 --lean --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $TMPDIR/publication.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libpublication.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $TMPDIR/publication.lsrk --release --lean --target=wasm32 -o $TMPDIR/publication.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/publication.mjs $TMPDIR/publication.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
     {
       "command": "rustc --version",
       "exit": 0
@@ -19,6 +119,10 @@
       "exit": 0
     },
     {
+      "command": "$TMPDIR/reader parse",
+      "exit": 0
+    },
+    {
       "command": "$LASER verify $TMPDIR/webactive.lsrk --target=native64 --lean --json",
       "exit": 0
     },
@@ -31,35 +135,134 @@
       "exit": 0
     },
     {
-      "command": "$LASER build $TMPDIR/webactive.lsrk --release --lean --target=wasm32 -o $TMPDIR/active.wasm",
+      "command": "$LASER build $TMPDIR/webactive.lsrk --release --lean --target=wasm32 --wasm-shim oracle/adapter/reader.c --wasm-opt-size -o $TMPDIR/webactive.wasm",
       "exit": 0
     },
     {
-      "command": "$LASER test $TMPDIR/replay.lsrk --json",
+      "command": "node oracle/reader.mjs $TMPDIR/webactive.wasm oracle/parse.tsv",
       "exit": 0
     },
     {
-      "command": "$LASER test $TMPDIR/replay.lsrk --json",
+      "command": "rustc --edition=2021 -Awarnings -O $TMPDIR/publication_bench.rs -L $TMPDIR -l static=publication -o $TMPDIR/publication_bench",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/publication_bench",
+      "exit": 0
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Awarnings -O $TMPDIR/bench.rs --extern exact_markdown=$TMPDIR/libexact_markdown.rlib -L $TMPDIR -l static=webactive -o $TMPDIR/bench",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/bench",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 $RUST_TREE/web/build.rs -o $TMPDIR/reference",
+      "exit": 0
+    },
+    {
+      "command": "env OUT_DIR=$TMPDIR/reference_out RUSTC=rustc $TMPDIR/reference",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/wasm_bench.mjs $TMPDIR/reference_out/reader.wasm $TMPDIR/webactive.wasm",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Awarnings -O $TMPDIR/fuzz.rs --extern exact_markdown=$TMPDIR/libexact_markdown.rlib -L $TMPDIR -l static=webactive -o $TMPDIR/fuzz",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/fuzz",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/readertest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/readertest.lsrk --pilot-fuel 200000000 --json",
       "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/readertest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "rustc --edition=2021 --crate-type=rlib --crate-name active_bindings -O oracle/adapter/lib.rs -L $TMPDIR -lstatic=publication -o $TMPDIR/libactive_bindings.rlib",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O oracle/adapter/build.rs -L $TMPDIR -o $TMPDIR/active_build",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 $RUST_TREE/web/build.rs -o $TMPDIR/reference",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/reference",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/active_build 0",
+      "exit": 0
     }
   ],
-  "failures": [],
-  "mode": "check",
+  "failures": [
+    "dependent exited 101, see integration.json",
+    "web exited 101, see integration.json",
+    "Full Cargo results in integration.json"
+  ],
+  "mode": "all",
+  "joint": {
+    "groups": [
+      "draw",
+      "timers",
+      "events",
+      "controls",
+      "hooks",
+      "bindings",
+      "active"
+    ],
+    "files": 143,
+    "output": "check $JOINT/webjoined.lsrk (5 modules): OK (20332.26 ms, 0 diags, 2970/8717 checks deleted)\n"
+  },
+  "js_bytes": {
+    "auth.js": 13155,
+    "live_markdown.js": 2386,
+    "event_stream.js": 3552
+  },
+  "build_commands": 4,
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "native64": {
-    "approved": 3,
-    "residual": 0
+  "harvested": {
+    "web": 35,
+    "walk": 3
   },
-  "wasm32": {
-    "approved": 3,
-    "residual": 0
+  "publication_native64": {
+    "approved": 883,
+    "residual": 295
   },
-  "three_arm": {
+  "publication_wasm32": {
+    "approved": 883,
+    "residual": 295
+  },
+  "publication_wasm": {
+    "vectors": 42,
+    "calls": 83
+  },
+  "publication_three_arm": {
     "ok": true,
-    "passed": 20,
+    "passed": 61,
     "failed": 0,
-    "pilot_fuel": 5000000,
+    "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
     "arms": [
       "native-o3",
@@ -67,9 +270,466 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 55452.649
+    "elapsed_ms": 8126.675
   },
-  "tests": 20,
-  "mutations": 1,
-  "complete": true
+  "publication_tests": 61,
+  "mutations": [
+    [
+      "b\",raw:parsed\"",
+      "b\",raw:parse\""
+    ],
+    [
+      "b\"resources.map(row=>row.pageLimit?null:row.value)\"",
+      "b\"resources.map(row=>row.value)\""
+    ],
+    [
+      "b\"if(row.reader)patchMarkdown(node,row);else if(row.text!==undefined){\"",
+      "b\"if(row.reader)patchMarkdown(node,row);\""
+    ],
+    [
+      "if idle<100",
+      "if idle<=100"
+    ],
+    [
+      "if step==1:",
+      "if step==0:"
+    ],
+    [
+      "if stages!=0 or uses>1",
+      "if stages!=0 or uses>2"
+    ],
+    [
+      "if snapshot or guarded or trapping:",
+      "if guarded or trapping:"
+    ],
+    [
+      "if button!=0: return result",
+      "if button==0: return result"
+    ],
+    [
+      "jobs[n]=i",
+      "jobs[n]=j"
+    ],
+    [
+      "done.status==1",
+      "done.status==2"
+    ],
+    [
+      "if prop==42 and kind!=11",
+      "if prop==42 and kind==11"
+    ],
+    [
+      "dst[used+3]=ins.arg1",
+      "dst[used+3]=ins.arg0"
+    ],
+    [
+      "if op==7:\n\t\t\t\tif id>=derives.len",
+      "if op==0:\n\t\t\t\tif id>=derives.len"
+    ],
+    [
+      "size>16384",
+      "size>=16384"
+    ],
+    [
+      "let weight=(flags&1)*700",
+      "let weight=(flags&1)*701"
+    ]
+  ],
+  "base": "006",
+  "webactive_native64": {
+    "approved": 1349,
+    "residual": 1897
+  },
+  "webactive_wasm32": {
+    "approved": 1349,
+    "residual": 1897
+  },
+  "wasm_vectors": 91,
+  "account_bench": {
+    "workload": "1000 account_script calls",
+    "columns": "rust_ns k_ns rust_control_ns checksum",
+    "k_buffer_bytes": 32768,
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "plain": {
+      "samples": [
+        [
+          254292,
+          159583,
+          255541,
+          13216000
+        ],
+        [
+          256792,
+          193500,
+          344917,
+          13216000
+        ],
+        [
+          271750,
+          293084,
+          234375,
+          13216000
+        ],
+        [
+          211917,
+          148250,
+          247125,
+          13216000
+        ],
+        [
+          235750,
+          160250,
+          264166,
+          13216000
+        ],
+        [
+          244625,
+          189750,
+          291416,
+          13216000
+        ],
+        [
+          278000,
+          187542,
+          239875,
+          13216000
+        ],
+        [
+          282916,
+          156750,
+          213000,
+          13216000
+        ],
+        [
+          332041,
+          199542,
+          251292,
+          13216000
+        ],
+        [
+          268500,
+          150375,
+          284375,
+          13216000
+        ],
+        [
+          238791,
+          161958,
+          247417,
+          13216000
+        ]
+      ],
+      "length": 13155,
+      "rust_output_capacity": 13155,
+      "medians": [
+        256792,
+        161958,
+        251292,
+        13216000
+      ],
+      "paired": -76833,
+      "interval": [
+        -126166,
+        -54875
+      ]
+    },
+    "paginated": {
+      "samples": [
+        [
+          5925875,
+          110458916,
+          5305084,
+          13268000
+        ],
+        [
+          6994959,
+          118612417,
+          5782500,
+          13268000
+        ],
+        [
+          5050792,
+          116512750,
+          5546667,
+          13268000
+        ],
+        [
+          6872959,
+          115294750,
+          5303625,
+          13268000
+        ],
+        [
+          5705792,
+          111615208,
+          5638125,
+          13268000
+        ],
+        [
+          5392792,
+          110476541,
+          5133083,
+          13268000
+        ],
+        [
+          5896000,
+          114569000,
+          5261166,
+          13268000
+        ],
+        [
+          5451000,
+          115478208,
+          5156083,
+          13268000
+        ],
+        [
+          5522292,
+          123064958,
+          5651834,
+          13268000
+        ],
+        [
+          5350292,
+          115397208,
+          5461500,
+          13268000
+        ],
+        [
+          5272583,
+          108088375,
+          6193417,
+          13268000
+        ]
+      ],
+      "length": 13236,
+      "rust_output_capacity": 16312,
+      "medians": [
+        5522292,
+        115294750,
+        5461500,
+        13268000
+      ],
+      "paired": 108673000,
+      "interval": [
+        104533041,
+        111617458
+      ]
+    }
+  },
+  "workload": "reader prepare 14000 resizes",
+  "columns": "rust_ns k_ns rust_control_ns checksum",
+  "samples": [
+    [
+      456041,
+      373709,
+      454792,
+      0
+    ],
+    [
+      392459,
+      349834,
+      392708,
+      0
+    ],
+    [
+      411167,
+      377750,
+      420583,
+      0
+    ],
+    [
+      473625,
+      408625,
+      383583,
+      0
+    ],
+    [
+      410084,
+      338708,
+      445250,
+      0
+    ],
+    [
+      489209,
+      351625,
+      330667,
+      0
+    ],
+    [
+      350500,
+      368583,
+      406208,
+      0
+    ],
+    [
+      419291,
+      521333,
+      371458,
+      0
+    ],
+    [
+      358542,
+      527417,
+      420917,
+      0
+    ],
+    [
+      499791,
+      371375,
+      394625,
+      0
+    ],
+    [
+      436750,
+      469583,
+      436416,
+      0
+    ]
+  ],
+  "bytes_per_buffer": 16384,
+  "generated_accepted_refused": [
+    550073,
+    449927
+  ],
+  "reader_three_arm": {
+    "ok": true,
+    "passed": 112,
+    "failed": 0,
+    "pilot_fuel": 200000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 17917.12
+  },
+  "reader_tests": 112,
+  "sweep": [
+    {
+      "command": "kmutate active.lsrk --root . --max 8 --seed 1 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\"; ./check.sh mutation' --out $TMPDIR/active.tsv",
+      "tried": 8,
+      "refused": 8
+    },
+    {
+      "command": "kmutate auth.lsrk --root . --max 8 --seed 1 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\"; ./check.sh mutation' --out $TMPDIR/auth.tsv",
+      "tried": 8,
+      "refused": 8
+    },
+    {
+      "command": "kmutate build.lsrk --root . --max 8 --seed 1 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\"; ./check.sh mutation' --out $TMPDIR/build.tsv",
+      "tried": 8,
+      "refused": 8
+    },
+    {
+      "command": "kmutate effects.lsrk --root . --max 8 --seed 1 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\"; ./check.sh mutation' --out $TMPDIR/effects.tsv",
+      "tried": 8,
+      "refused": 8
+    },
+    {
+      "command": "kmutate live_reader.lsrk --root . --max 8 --seed 1 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\"; ./check.sh test' --out $TMPDIR/live_reader.tsv",
+      "tried": 8,
+      "refused": 8
+    },
+    {
+      "command": "kmutate live_replies.lsrk --root . --max 8 --seed 1 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\"; ./check.sh mutation' --out $TMPDIR/live_replies.tsv",
+      "tried": 8,
+      "refused": 8
+    },
+    {
+      "command": "kmutate runtime.lsrk --root . --max 8 --seed 1 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\"; ./check.sh mutation' --out $TMPDIR/runtime.tsv",
+      "tried": 8,
+      "refused": 8
+    },
+    {
+      "command": "kmutate stage.lsrk --root . --max 8 --seed 1 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\"; ./check.sh mutation' --out $TMPDIR/stage.tsv",
+      "tried": 8,
+      "refused": 8
+    },
+    {
+      "command": "kmutate templates.lsrk --root . --max 8 --seed 1 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\"; ./check.sh mutation' --out $TMPDIR/templates.tsv",
+      "tried": 0,
+      "refused": 0
+    },
+    {
+      "command": "kmutate walk.lsrk --root . --max 8 --seed 1 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\"; ./check.sh mutation' --out $TMPDIR/walk.tsv",
+      "tried": 8,
+      "refused": 8
+    }
+  ],
+  "cargo": {
+    "auth": {
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0,
+      "command": "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --no-fail-fast -p exact-static-web --lib auth::tests"
+    },
+    "assigned": {
+      "passed": 15,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0,
+      "command": "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --no-fail-fast -p exact-static-web --test account_admission --test reply_mount --test request_retirement_1247 -- --include-ignored"
+    },
+    "dependent": {
+      "passed": 85,
+      "failed": 6,
+      "ignored": 21,
+      "exit": 101,
+      "command": "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --no-fail-fast -p exact-web-routes-check"
+    },
+    "web": {
+      "passed": 1038,
+      "failed": 46,
+      "ignored": 250,
+      "exit": 101,
+      "command": "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --no-fail-fast -p exact-static-web"
+    }
+  },
+  "sample_command": "kmutate FILE --root . --max 8 --seed 1 --run ./check.sh MODE (test for live_reader, mutation otherwise)",
+  "cargo_output": "integration.json",
+  "control_comparison": "controls.json",
+  "complete": false,
+  "artifacts": {
+    "integration.json": "9076439186d42aedee677160c1151bc541491b270d5bcc9cd0232eb06c53504d",
+    "controls.json": "54764711db7da761385c74285beb45179e37eb836d89fc87875c79175b7c56ff",
+    "baseline.json": "2594907c69fd9b9c017c3940a4a134e1de568c7ad9556e2ab5d777f5aa0434d2",
+    "publication-baseline.json": "88459e970d992708ad167e361610178b9e93b52bffc71fff4ef576cbea05d9a0",
+    "wasm-baseline.json": "0d57155af2ea7797672547a68bc25dd0bb5e7c064fca6313f0a983d7e860b9c0",
+    "sweep.tsv": "3be1d043579f01f87188e0adea45c69696b6914769a3b6516f01e575e04af400"
+  },
+  "sampled_mutations": {
+    "active.lsrk": {
+      "refused": 8
+    },
+    "auth.lsrk": {
+      "refused": 8
+    },
+    "build.lsrk": {
+      "refused": 8
+    },
+    "effects.lsrk": {
+      "refused": 8
+    },
+    "live_reader.lsrk": {
+      "refused": 8
+    },
+    "live_replies.lsrk": {
+      "refused": 8
+    },
+    "runtime.lsrk": {
+      "refused": 8
+    },
+    "stage.lsrk": {
+      "refused": 8
+    },
+    "walk.lsrk": {
+      "refused": 8
+    }
+  }
 }

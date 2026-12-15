@@ -17,6 +17,8 @@ def clean(s):
 def run(*cmd, **opts):
     desc = clean(shlex.join(list(map(str,cmd))))
     print(desc, flush=True)
+    if '--wasm-export' in desc:
+        desc=desc[:desc.index('--wasm-export')]+'--wasm-export laser_<each replay test> -o $TMPDIR/tests.wasm'
     stage['commands'].append(desc)
     p = subprocess.run(cmd, capture_output=True, text=True, **opts)
     if p.returncode:
@@ -31,13 +33,23 @@ def stage_k():
     shutil.copyfile(parent/'types.lsrk',work/'types.lsrk')
     import siblings
     siblings.stage(parent,work)
-    for p in Path('vendor/base').glob('*/*.lsrk'):
+    newest=max(p.name for p in (parent.parent/'base/snapshot').iterdir() if p.is_dir() and p.name.isdigit())
+    vendored=sorted(Path('vendor/base').glob('*/*.lsrk'))
+    assert vendored
+    for p in vendored:
+        assert p.parent.name==newest, (p,newest)
+        print('base snapshot',p.parent.name,p.name,flush=True)
         assert p.read_bytes()==(parent.parent/'base/snapshot'/p.parent.name/p.name).read_bytes()
         shutil.copyfile(p,work/p.name)
     code = '\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk')))
     lines=code.splitlines()
     code='\n'.join(sorted(set(x for x in lines if x.startswith('from '))))+'\n'+'\n'.join(x for x in lines if not x.startswith('from '))
-    src = work/'websplit.lsrk' 
+    names=re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',code,re.M)
+    assert len(names)==len(set(names)), 'duplicate split declaration'
+    stage['source_audit']=dict(base=newest,files=len(vendored),declarations=len(names),
+        byte_comparisons=code.count('.eq_at('),float32=code.count('f32'),signed_slices=code.count('Slice[i64]'),
+        fixed_arrays=code.count('FixedArray['))
+    src = work/'websplit.lsrk'
     src.write_text(code)
     return src
 
@@ -76,7 +88,7 @@ pub fn test_web_split_runtime_{i}() -> bool:
     path=work/'replay.lsrk'
     path.write_text(src.read_text()+'\n'+tests)
     result=json.loads(run(laser,'test',path,'--json'))
-    print(result)
+    print(result['passed'], result['arms'])
     assert result['ok'] and result['passed']==tests.count('pub fn test_')
     assert result['arms']==['native-o3','native-asan-ubsan','pilot']
     stage.update(passed=result['passed'],arms=result['arms'])
@@ -86,7 +98,10 @@ def main():
     src=stage_k()
     if mode=='replay': return replay(src)
     if mode!='k': harvest()
-    if mode=='harvest': return
+    if mode=='harvest':
+        import report
+        report.harvest(True)
+        return
     for target in ['native64','wasm32']:
         flags=['--emit-abi',work,'--static-lib',work/'libwebsplit.a'] if target=='native64' else ['--target=wasm32','-o',work/'websplit.wasm']
         log=run(laser,'build',src,'--release','--lean',*flags)
@@ -94,7 +109,6 @@ def main():
         stage[target]=dict(approved=a,residual=t-a)
     stage=ev['rung2']=dict(commands=[])
     if mode=='bench':
-        import resource
         run('rustc','--edition=2021','-O','oracle/bench.rs','-L',work,'-lstatic=websplit','-o',work/'bench',
             env=dict(env,BINDINGS=str(work/'websplit.rs'),REFERENCE=str(work/'reference.rs')))
         import os as system
@@ -105,13 +119,40 @@ def main():
             assert not proc.returncode
         data=(work/'samples').read_text().splitlines()
         assert len(data)==14
-        sample=dict(columns=['library','bytes','rust_ns','k_ns'],batch=10000,rows=data,
+        sample=dict(workload='runtime',compiler_pin=env['K_PIN'],rust_pin=env['EXACT3_PIN'],rustc=ev['rustc'],columns=['library','bytes','rust_ns','k_ns'],batch=10000,rows=data,
                     peak_rss_bytes=rss.ru_maxrss*(1 if sys.platform=='darwin' else 1024),host=ev['host'])
         print(sample)
         Path('baseline.json').write_text(json.dumps(sample,indent=2)+'\n')
         return
     replay(src)
-    stage['wasm']=int(run('node','oracle/wasm.mjs',work/'websplit.wasm'))
+    stage['wasm_abi_calls']=int(run('node','oracle/wasm.mjs',work/'websplit.wasm'))
+    if mode=='k': return
+    import proofs, report
+    stage['generated']=report.comparison.module_cases(run,Path(env['RUST_TREE']))
+    stage['generated_readers']=report.comparison.text_cases(run,Path(env['RUST_TREE']))
+    stage['wasm_tests']=proofs.wasm(run,work)
+    assert stage['wasm_tests']==stage['passed']
+    stage['bypass_command']='$LASER test $TMPDIR/bypass.lsrk --json'
+    stage['bypass_witnesses']=proofs.bypass(work)
+    (work/'verified.json').write_text(json.dumps(ev,indent=2)+'\n')
+    if mode=='verify':
+        return
+    run('python3','-B','oracle/ranges.py')
+    stage['range_mutations']=json.loads((work/'range-results.json').read_text())
+    observed=report.harvest()
+    (work/'new.json').write_text(json.dumps(observed))
+    report.vectors(ev,observed)
+    import joined
+    report.joined(ev,joined.verify(work))
+    # The single mutation worker uses an independent copy and cache of
+    # staged sources. Cargo retains its lane allocation of two jobs.
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        audit=pool.submit(report.audit,run)
+        results=report.integrate.integrated()
+        report.attach(ev,results,report.comparison.baseline())
+        stage['mutations']=audit.result()
+    if ev['failures']: raise SystemExit(1)
 
 try:
     main()

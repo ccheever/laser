@@ -7,6 +7,17 @@ fn key_vectors() {
     for address in [
         "",
         "/1/002",
+        ":9:s:abcdefg",
+        ":10:s:abcdefgh",
+        ":10:s:abcdefg",
+        ":10:s:abcdefghi",
+        ":0010:s:abcdefgh:+12:s:abcdefghij",
+        ":16:s:abcdefghijklmn",
+        ":20:b:abcdefghijklmnopqr",
+        ":1:é",
+        ":4:😀",
+        ":1:u:2:u0:3:d1:",
+        ":18446744073709551617:a",
         "/0:2:12:3:u44",
         ":3:s:a:4:n:-0",
         ":5:s:雪:6:b:true",
@@ -208,9 +219,9 @@ fn code_vectors(plan: &Plan) {
                     end as u32,
                     f.key_steps.len() as u32,
                 ];
-                for step in f.key_steps.iter() {
-                    steps.extend([step.pc as u32, step.operand as u32]);
-                }
+                let mut key = c[expected[2] as usize..end].to_vec();
+                key.push(exact_plan::Opcode::Return as u8);
+                steps = packed_steps(&key, &f.key_steps);
             }
             println!("{}", json!(["find", c, flags, expected, steps]));
         }
@@ -248,10 +259,24 @@ fn code_vectors(plan: &Plan) {
     }
 }
 
+include!("packed.rs");
+
 fn synthetic_codes() {
+    // Both programs begin with Unit. Repeat each slice on the reverse pass.
+    let mut b = PlanBuilder::new(0, 0);
+    let ty = b.primitive(TypeKind::Number);
+    for len in [1, 2, 4] {
+        b.derive(&len.to_string(), ty, Code { offset: 0, len });
+    }
+    let mut shared = b.plan().clone();
+    shared.code = vec![4, 40, 33, 24].into();
+    step_vectors(&shared, &index::PlanIndex::new(Arc::new(shared.clone())));
+
     for bytes in [
         vec![],
         vec![4, 40],
+        vec![33, 24, 40],
+        vec![0, 1, 2, 3, 4, 5, 6, 7, 8, 40],
         vec![4, 255],
         vec![33, 255],
         vec![33, 25],
@@ -268,8 +293,8 @@ fn synthetic_codes() {
             len: bytes.len() as u32,
         };
         let (size, err) = match index.steps(code) {
-            Ok(steps) => (steps.len(), String::new()),
-            Err(e) => (0, e),
+            Ok(steps) => (packed_steps(&bytes, &steps), String::new()),
+            Err(e) => (vec![], e),
         };
         println!("{}", json!(["uncached", bytes, size, err]));
     }
@@ -378,13 +403,7 @@ fn step_vectors(plan: &Plan, index: &index::PlanIndex) {
         };
         let next = handles.len() as u32 + 1;
         outputs.extend([*handles.entry(key).or_insert(next), s.len() as u32]);
-        for step in s.iter() {
-            outputs.extend([
-                step.pc as u32,
-                step.operand as u32,
-                (step.operand >> 32) as u32,
-            ]);
-        }
+        outputs.extend(packed_steps(plan.code(*code), s));
     }
     println!(
         "{}",

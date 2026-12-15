@@ -1,6 +1,7 @@
 // Positive flex weights use a 2^43 scale. Cross products fit 128 bits
 // for grid limits even when a sum no longer fits a single limb.
-
+fn gd_sz_positive(w: LuWide) -> bool:
+	return as_i64(w.hi)>0 or (w.hi==0 and w.lo!=0)
 
 record GdSzFraction:
 	n: i64
@@ -41,7 +42,9 @@ fn gd_sz_find_step(edit f: GdSzSearch, edit tracks: Arena[GdTrack], edit candida
 		var t=tracks[at]
 		let weight=gd_track_bits(gd_track_weight(t))
 		let q=f.fraction
-		if t.fr_frozen==0 and lu_less(a: gd_sz_product(x: as_u64(q.n), y: weight), b: gd_sz_product(x: as_u64(t.base), y: q.d)):
+		// Candidates have positive bases and the search numerator is positive.
+		// A negative factor always gives a smaller product than the base.
+		if t.fr_frozen==0 and (as_i64(weight.hi)<0 or lu_less(a: gd_sz_product(x: as_u64(q.n), y: weight), b: gd_sz_product(x: as_u64(t.base), y: q.d))):
 			t.fr_frozen=1
 			tracks[at]=t
 			f.remaining=f.remaining-as_i64(t.base)

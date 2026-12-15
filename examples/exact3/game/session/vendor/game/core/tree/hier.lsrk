@@ -163,3 +163,154 @@ pub fn gc_tree_despawn(edit order: Slice[u64], alive: bool, faults: u64) -> u32:
 		order[i]=order[j]
 		order[j]=v
 	return order.len
+
+// A request is suspended only at a typed Store or presentation effect.
+// Pass back its tag when the effect completes. The index is meaningful
+// for walks and writes, never an address into another owner's table.
+record GcTreeRequest:
+	op: u32
+	at: u32
+	mode: u32
+	serial: u32
+	since: u64
+
+fn gc_tree_request() -> GcTreeRequest:
+	return GcTreeRequest(op: 0, at: 0, mode: 0, serial: 0, since: 0)
+
+// Propagation order: probe, parentless fault, sort, collect, union,
+// reduce, walk every root, charge, publish all rows, place, release.
+// The observation flags are every, pending, links, poses and marked.
+@export_abi
+pub fn gc_tree_tick(done, at, inputs, moved, dirty, roots, rows: u32, since, faults: u64) -> GcTreeRequest:
+	var r=gc_tree_request()
+	let plan=gc_tree_propagate(since:, faults:, every: (inputs&1)!=0, moved: (inputs&2)!=0, links: (inputs&4)!=0, poses: (inputs&8)!=0, tested: done!=0, marked: (inputs&16)!=0)
+	r.since=plan.since
+	r.mode=plan.action
+	if done<=1:
+		r.op=3
+		if plan.action==3: r.op=1
+		if plan.action==0: r.op=2
+	else if done==3: r.op=4
+	else if done==4:
+		r.op=11
+		if dirty!=0 or moved!=0: r.op=5
+	else if done==5: r.op=6
+	else if done==6 or done==7:
+		if done==7: r.at=at+1
+		r.op=8
+		if r.at<roots:
+			r.op=7
+			r.mode=0
+			if (faults&0x8000)!=0: r.mode=1
+	else if done==8 or done==9:
+		if done==9: r.at=at+1
+		r.op=10
+		if r.at<rows: r.op=9
+	else if done==10: r.op=11
+	return r
+
+// A break keeps its serial for the whole traversal. Select a root,
+// emit one epoch and presentation report, then ask for the successor.
+@export_abi
+pub fn gc_tree_report(done, at, serial, pending, roots: u32, current, faults: u64) -> GcTreeRequest:
+	var r=gc_tree_request()
+	r.serial=serial
+	if done==0:
+		r.op=1
+	else if done==1:
+		let plan=gc_tree_apply_breaks(serial:, pending: pending!=0, faults:)
+		r.serial=plan.serial
+		r.mode=plan.reduce
+		if pending!=0: r.op=2
+	else if done>=2 and done<=5:
+		r.at=at
+		if done==4 and (faults&32)==0:
+			r.op=5
+			return r
+		if done==3 or (done==5 and current!=GC_TREE_NONE):
+			r.op=4
+			return r
+		if done!=2: r.at+=1
+		if r.at<roots: r.op=3
+	return r
+
+// K chooses both the root selection and the rebuild sink. Sink 0 is
+// pose, 1 matrix and 2 membership. Complete the read pass before writes.
+@export_abi
+pub fn gc_tree_restore(done, at, sink, roots, rows: u32, parented, local, matrix: bool, faults: u64) -> GcTreeRequest:
+	var r=gc_tree_request()
+	if done==0:
+		r.op=1
+		r.mode=sink
+		return r
+	if done==1 or done==2:
+		if done==2: r.at=at+1
+		if r.at<roots:
+			r.op=2
+			if sink==2: r.op=6
+			return r
+		r.at=0
+	else if done==6:
+		r.at=at+1
+		if r.at<roots: r.op=6
+		return r
+	else if done==3 or done==4:
+		r.at=at
+		if parented and local:
+			if done==3 and (faults&16)!=0:
+				r.op=4
+				return r
+			r.mode=gc_tree_rebuild(parented:, children: false, local:, matrix:, poses: sink==0)
+			if r.mode==6 or r.mode==10:
+				r.op=5
+				return r
+		r.at+=1
+	else if done==5: r.at=at+1
+	if r.at<rows: r.op=3
+	return r
+
+// Select the marked streams first. Only the seeded variant reads
+// presence-filtered pose rows. Reduce the merged sorted set once.
+@export_abi
+pub fn gc_tree_feed(done: u32, faults: u64) -> u32:
+	let mode=gc_tree_changed_subtrees(faults)
+	if done==0:
+		if (mode&1)!=0: return 1
+		return 2
+	if done==2: return 3
+	if done==3: return 4
+	if done==1 or done==4:
+		if (mode&2)!=0: return 5
+		return 6
+	return 0
+
+// First gather the chain of handles, then fold root first. The driver
+// lends storage and observes a single parent or Transform per request.
+@export_abi
+pub fn gc_tree_chain(current: u64, count, total: u32) -> GcTreeRequest:
+	var r=gc_tree_request()
+	if current!=GC_TREE_NONE:
+		r.op=1
+		r.at=count
+	else if count!=0:
+		r.op=2
+		r.at=count-1
+		if count==total: r.mode=1
+	return r
+
+// kind 0 reserves memo nodes, kind 1 reserves the active frame path.
+@export_abi
+pub fn gc_tree_grow(count: u32, kind: u32) -> u32:
+	var limit: u32=0xffffffff
+	if kind==0: limit=limit/6
+	if count>=limit: return 0
+	if count<2: return 4
+	if count>limit/2: return limit
+	return count*2
+
+@export_abi
+pub fn gc_tree_stored_source(has, parented, local: bool) -> u32:
+	if not has: return 0
+	if parented: return 2
+	if local: return 1
+	return 0

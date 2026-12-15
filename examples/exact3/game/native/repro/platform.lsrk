@@ -1,0 +1,3 @@
+extern fn gn_surface(window: u64) -> u64
+pub fn gn_window_surface(window: u64) -> u64:
+	return gn_surface(window)

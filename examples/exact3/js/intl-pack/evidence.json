@@ -1,9 +1,9 @@
 {
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "entry": "./check.sh",
-  "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
+  "compiler_sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
   "base_snapshot": "006",
   "setup": [
     "python3 ../../base/refresh.py vendor/base",
@@ -11,20 +11,22 @@
     "clang -dumpversion"
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "981c5a4d1c2b79a71520fafe2cb74f89f6c38e8502071a82bf110ae8ddc131eb",
+  "source_sha256": "f6421c4268d999b481d8694ffeb9e4e6c174842f71be39abc72e1ad6a74360cc",
   "rung1": [
     "$LASER verify $WORK/jp.lsrk --lean --target=native64 --json",
     "$LASER build $WORK/jp.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libjp.a"
   ],
   "native64": {
-    "approved": 554,
-    "residual": 547
+    "approved": 569,
+    "residual": 561
   },
   "rung2": [
     "cargo run --offline --locked --release -p exact-js-intl-pack --example jp_native",
     "cargo run --offline --locked --release -p exact-js-intl-pack --example jp_vectors",
     "cargo run --offline --locked --release -p exact-js-intl-pack --example jp_generated",
     "cargo run --offline --locked --release -p exact-js-intl-pack --example jp_entry",
+    "$WORK/cargo-ref/release/examples/jp_entry",
+    "$WORK/cargo-ref/release/examples/jp_entry",
     "python3 oracle/freeze.py $WORK/ref/js/intl-pack",
     "python3 $CRATE/oracle/data.py $WORK/ref/js/intl-pack",
     "$LASER test $WORK/jp_tests.lsrk --json",
@@ -54,36 +56,40 @@
     "$LASER test $WORK/jp_bad.lsrk --json",
     "$LASER test $WORK/jp_bad.lsrk --json",
     "$LASER test $WORK/jp_bad.lsrk --json",
+    "$LASER test $WORK/jp_bad.lsrk --json",
+    "$LASER test $WORK/jp_bad.lsrk --json",
+    "$LASER test $WORK/jp_bad.lsrk --json",
+    "$LASER test $WORK/jp_bad.lsrk --json",
     "$LASER test $WORK/jp_bad.lsrk --json"
   ],
-  "native_sha256": "2772a8741dc70843ac923e2b856ff67390e679fd8c5d6096c2400a42e846dde7",
-  "native_differential": 96,
+  "native_sha256": "c09d59b2df7e155c773b30ed0971b9b4f165616315963f73f0888bda9478548c",
+  "native_differential": 148,
   "generated": {
     "locale": {
-      "compared": 1000000,
-      "accepted": 684502
+      "compared": 2000000,
+      "accepted": 801946
     },
     "pack_base": {
-      "compared": 1000669,
-      "accepted": 1158
+      "compared": 2000784,
+      "accepted": 1328
     },
     "pack_collator": {
-      "compared": 1000669,
-      "accepted": 1158
+      "compared": 2000784,
+      "accepted": 1328
     }
   },
   "provider_export": {
     "tables.lsrk": "34b5141f71ce8a2d9ec971d8726c2236a3a89e1e57e6fcd3c20323d068f15e1a",
     "baked.lsrk": "5d06d4dd46ea0bcce087adc214d99ffdd19ff4cfcccec788fee337df91704862"
   },
-  "tests": 59,
+  "tests": 87,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "vectors_sha256": "ff0536dc7e46c3791d2e20d6af41d41638f701faafec79d4d63d15cdde2954c8",
-  "assertions": 71,
+  "vectors_sha256": "b52cfebe87a548a95ff0aaad40464cda1e381dd1d01dc92b861df0d1c39f4b85",
+  "assertions": 96,
   "rejected": [
     "n>=2\tn>2",
     "i>=3\ti>3",
@@ -106,12 +112,16 @@
     "while rest>=128\twhile rest>128",
     "index[h+4]\tindex[h+5]",
     "marker==3 or marker==44\tmarker==3",
-    "!=0 and count!=0\t!=0"
+    "!=0 and count!=0\t!=0",
+    "if base_compare(a:, b:)==0: return ids[entry-1]\tif true: return ids[entry-1]",
+    "*%16777619\t*16777619",
+    "key<best\tkey<=best",
+    "ext==120 or n<2 or n>8\text==120 or n<3 or n>8"
   ],
   "wasm32": {
-    "approved": 554,
-    "residual": 547,
-    "passed": 59,
+    "approved": 569,
+    "residual": 561,
+    "passed": 87,
     "full_assets": 6
   },
   "boundaries": [
@@ -119,8 +129,8 @@
     "$LASER build $WORK/jp_boundary.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/jp_boundary.wasm",
     "node $RUNNER/wasm.js $WORK/jp_boundary.wasm"
   ],
-  "extra_cases": 4,
-  "boundary_sha256": "7ed114ff6cff950a57c8a721a53b9b00e93e7f95e91bf0592b263cb3c4236f14",
+  "extra_cases": 3,
+  "boundary_sha256": "aea306e1806e0bfd13045f35cb5540d525e7c41f6e471ec7d012989d39016e51",
   "rung3": [
     "cargo test --offline --locked --release --config profile.release.lto=false -p exact-js-intl-pack",
     "cargo test --offline --locked --release --config profile.release.lto=false -p exact-js-ibex --features intl"
@@ -138,9 +148,117 @@
     "$WORK/cargo-integration/release/examples/audit_entry",
     "$WORK/cargo-integration/release/examples/audit_entry",
     "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
     "$WORK/cargo-integration/release/examples/audit_entry"
   ],
-  "entry_trace_sha256": "9f42f41047309d533af3469b2c56ea9e042b6eef886cd21555ed7715f95feaad",
+  "entry_cases": [
+    {
+      "entry_trace_sha256": "9d15fd82bcc58e5b2276f0cfa45b05b6b3eebc2d525bf02f834ab1ca82d1c983",
+      "binding_calls": {
+        "jp_workspace": 6,
+        "from_status": 12,
+        "jp_start": 2,
+        "jp_add": 2,
+        "jp_build": 2
+      },
+      "bypasses": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "remaining": 1,
+          "sha256": "1a4bcc6e9ceb616bf87317f24d796ebbd915f189da8ad563a5b5d8584aebc0dc"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "remaining": 1,
+          "sha256": "d5929ab28db4cff97158869827356d48cd4e20ad470c548213f5d767f11d0306"
+        }
+      },
+      "changed_results": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "4fbd79e700ad8be2cd96a8b151c6449f7f38021c9dd251b8e2c58af101e0e8ed"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "1e7f182e04d52209178fd274db7551dc7b3c048d98e1aa62a7500196e74c4296"
+        }
+      }
+    },
+    {
+      "entry_trace_sha256": "4c9286ac80ead7d622471ef24ba889a4dace5fd229366a16033243ea2a96cf31",
+      "binding_calls": {
+        "jp_workspace": 6,
+        "from_status": 12,
+        "jp_start": 2,
+        "jp_add": 2,
+        "jp_build": 2
+      },
+      "bypasses": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "remaining": 1,
+          "sha256": "9efac826721136963e0d7d98ff88750ef700623b0de66662d867298375a9070e"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "remaining": 1,
+          "sha256": "664cc48b365143e3864e0c2ef4533f0453c633c44461f9ac3f756e33eb419ff7"
+        }
+      },
+      "changed_results": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "112be266a8a41966dd5670487e95a9880a180a9c84f8fa631bbb33f737c10838"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "d7c1d348a664678f5f59d4a636a12937209815eed11ddb6ac4140f05da173d50"
+        }
+      }
+    },
+    {
+      "entry_trace_sha256": "84d15a25505c21c69e2f51f600605e1425ca94ee3628d96f97c6f1d2fdd4c3cb",
+      "binding_calls": {
+        "jp_workspace": 6,
+        "from_status": 12,
+        "jp_start": 2,
+        "jp_add": 2,
+        "jp_build": 2
+      },
+      "bypasses": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "remaining": 1,
+          "sha256": "90f81cf62bcdfb0ecb87e06aaf8ca6c531815a49079e59911c718143ce59ecde"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "remaining": 1,
+          "sha256": "d08d96b526f3ebc7c2d3c66ad80bc3190a95c07a7e8b080a89774a98bd3cbb79"
+        }
+      },
+      "changed_results": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "1e410d7539620dae27a3fdf000e80883ed586b2cff4dfbf017bcf07864c5ba6d"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "df39060a2fccffe82bba4668dce5a3914ba777c5d216ef116a5990a827ee513b"
+        }
+      }
+    }
+  ],
+  "entry_trace_sha256": "9d15fd82bcc58e5b2276f0cfa45b05b6b3eebc2d525bf02f834ab1ca82d1c983",
   "binding_calls": {
     "jp_workspace": 6,
     "from_status": 12,
@@ -152,22 +270,22 @@
     "pack_base": {
       "symbol": "jp_build",
       "remaining": 1,
-      "sha256": "4e0dd5b8672a968c2ce052da65cd4d277c7dec5c8a12e825c93fc12bd3af1120"
+      "sha256": "1a4bcc6e9ceb616bf87317f24d796ebbd915f189da8ad563a5b5d8584aebc0dc"
     },
     "pack_collator": {
       "symbol": "jp_build",
       "remaining": 1,
-      "sha256": "f6c962520571e0831b80f4e04022b358a62691e0d5dd965b7c433e543b5dda78"
+      "sha256": "d5929ab28db4cff97158869827356d48cd4e20ad470c548213f5d767f11d0306"
     }
   },
   "changed_results": {
     "pack_base": {
       "symbol": "jp_build",
-      "sha256": "06dd801e89b9533f2000d245dc41b34f3d44fb9261637430446e5987f2799286"
+      "sha256": "4fbd79e700ad8be2cd96a8b151c6449f7f38021c9dd251b8e2c58af101e0e8ed"
     },
     "pack_collator": {
       "symbol": "jp_build",
-      "sha256": "937382ba6c8df1eda5b5804e6e2cb22abc8837ab7de94b450707258df6bc4707"
+      "sha256": "1e7f182e04d52209178fd274db7551dc7b3c048d98e1aa62a7500196e74c4296"
     }
   },
   "asset_checks": [

@@ -71,6 +71,8 @@ fn basics(){
     }
     for s in [format!("{{\"{}\":0}}","n".repeat(4097)),format!("[\"{}\"]","v".repeat(4097)),
         format!("{{\"{}\":0,\"{}\":0}}","a".repeat(4096),"b".repeat(4097)),
+        format!("{{\"{}\":0,\"b\":0}}","a".repeat(4097)),
+        format!("{{\"{}\":0,\"{}\":0}}","a".repeat(4097),"b".repeat(4098)),
         format!("{{\"a\":0,\"{}\":0}}","b".repeat(4097)),
         format!("{{\"{}\":\"{}\"}}","k".repeat(4097),"(".repeat(33)),
         format!("{{\"x\":\"{}\",\"x\":true}}","(".repeat(33))]{

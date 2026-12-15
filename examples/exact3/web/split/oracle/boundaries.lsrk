@@ -1,0 +1,82 @@
+pub fn test_web_split_library_envelope() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	let s=b"function regionLibrary($c){}"
+	let expected=b"export default function($c){}"
+	if web_split_arm_source(library: s, edit dst: dst.as_mut_slice().take_mut(expected.len))!=as_i64(expected.len): return false
+	if not dst.as_slice().eq_at(0,expected): return false
+	if web_split_arm_source(library: s, edit dst: dst.as_mut_slice().take_mut(expected.len-1))!=-1: return false
+	if web_split_arm_source(library: b"function regionLibrarx($c){}", edit dst: dst.as_mut_slice())!=-3: return false
+	if web_split_arm_source(library: b"function regionLibrary($c){!", edit dst: dst.as_mut_slice())!=-3: return false
+	if web_split_arm_source(library: b"function regionLibrary($c){", edit dst: dst.as_mut_slice())!=-3: return false
+	return web_split_arm_source(library: b"\xff", edit dst: dst.as_mut_slice())==-2
+
+pub fn test_web_split_variable_needle() -> bool:
+	facets no_gc, fuel
+	var span: FixedArray[u32,2]=fixed_new()
+	span[0]=1
+	span[1]=3
+	let text=b"afoo"
+	let wrong=b"foz"
+	if web_split_eq(store: text, names: span.as_slice(), id: 0, text: wrong): return false
+	if not web_split_eq(store: text, names: span.as_slice(), id: 0, text: text.tail(1)): return false
+	var call: FixedArray[u32,4]=fixed_new()
+	var selector: FixedArray[u32,4]=fixed_new()
+	call[1]=2
+	selector[1]=2
+	selector[0]=2
+	if web_split_target(store: b"abab", dispatch: call.as_slice(), selectors: selector.as_slice(), id: 0, at: 0)!=1: return false
+	return web_split_target(store: b"abac", dispatch: call.as_slice(), selectors: selector.as_slice(), id: 0, at: 0)==WEB_SPLIT_NONE
+
+pub fn test_web_split_invalid_initializer() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u32,10]=fixed_new()
+	if web_split_inert(store: b"", rows: nodes.as_slice().take(4))!=-3: return false
+	if web_split_inert(store: b"", rows: nodes.as_slice())!=-3: return false
+	nodes[0]=12
+	if web_split_inert(store: b"", rows: nodes.as_slice().take(5))!=-3: return false
+	nodes[0]=5
+	if web_split_inert(store: b"", rows: nodes.as_slice().take(5))!=-3: return false
+	nodes[1]=1
+	nodes[2]=1
+	if web_split_inert(store: b"", rows: nodes.as_slice().take(5))!=-3: return false
+	nodes[5]=3
+	nodes[9]=1
+	if web_split_inert(store: b"\xff", rows: nodes.as_slice())!=-2: return false
+	if web_split_inert(store: b"", rows: nodes.as_slice())!=-2: return false
+	if web_split_inert(store: b"x", rows: nodes.as_slice())!=1: return false
+	nodes[7]=4
+	return web_split_inert(store: b"x", rows: nodes.as_slice())==-3
+
+pub fn test_web_split_census_limits() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,8]=fixed_new()
+	var order: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	if web_split_census(store: b"", runtime: b"", rows: rows.as_slice().take(7), templates: 1, patterns: 0, edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_split_census(store: b"", runtime: b"", rows: rows.as_slice(), templates: 3, patterns: 0, edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_split_census(store: b"", runtime: b"", rows: rows.as_slice(), templates: 1, patterns: 2, edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_split_census(store: b"", runtime: b"", rows: rows.as_slice(), templates: 1, patterns: 0, edit order: order.as_mut_slice().take_mut(1), edit dst: dst.as_mut_slice())!=-1: return false
+	if web_split_census(store: b"", runtime: b"\xff", rows: rows.as_slice(), templates: 1, patterns: 0, edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	if web_split_census(store: b"", runtime: b"", rows: rows.as_slice(), templates: 1, patterns: 0, edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())<=0: return false
+	rows[7]=1
+	if web_split_census(store: b"", runtime: b"", rows: rows.as_slice(), templates: 1, patterns: 0, edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	return web_split_census(store: b"x", runtime: b"", rows: rows.as_slice(), templates: 1, patterns: 0, edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())==-3
+
+pub fn test_web_split_style_limits() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u8,4]=fixed_new()
+	let text=b"abcd"
+	if web_split_styles(store: b"", rows: rows.as_slice(), headers: 2, module: text, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_split_styles(store: b"", rows: rows.as_slice().take(3), headers: 0, module: text, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_split_styles(store: b"", rows: rows.as_slice(), headers: 1, module: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	rows[1]=1
+	if web_split_styles(store: b"", rows: rows.as_slice(), headers: 1, module: text, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_split_styles(store: b"\xff", rows: rows.as_slice(), headers: 1, module: text, edit dst: dst.as_mut_slice())!=-2: return false
+	if web_split_styles(store: b"k", rows: rows.as_slice(), headers: 1, module: text, edit dst: dst.as_mut_slice().take_mut(3))!=-1: return false
+	if web_split_styles(store: b"k", rows: rows.as_slice(), headers: 1, module: text, edit dst: dst.as_mut_slice())!=4: return false
+	if not dst.as_slice().eq_at(0,text): return false
+	let tag=b"remote-surface"
+	rows[1]=tag.len
+	return web_split_styles(store: tag, rows: rows.as_slice().take(2), headers: 0, module: b"\xff", edit dst: dst.as_mut_slice())==-2

@@ -10,10 +10,10 @@ The [group ledger](coverage.csv) distinguishes implemented behavior from the tar
 | LinkRule (Dead, NotReciprocal, NotAnEnd, NotInItsParentsList, Cycle) | GcLinkRule, gc_tree_message | Validation reports the first offending row and any dead handle before load commits. |
 | HierFault, HierWork | GcHierFault, GcHierWork | Simulation owns the development bit mask in declaration order and eight u64 counters. |
 | Hier, fault, inject, count, work, reset, resume | gc_tree_fault, gc_tree_inject, gc_tree_count, gc_tree_work, gc_tree_reset, gc_tree_resume | Tree owns requests and reusable scratch. Resume releases pending changes. |
-| Epochs, start_over | gc_tree_start_over, gc_tree_apply_breaks | Presentation keeps per-index serials, reset revision and pending breaks outside saves. |
+| Epochs, start_over | gc_tree_start_over, gc_tree_epoch, gc_tree_apply_breaks | Presentation keeps per-index serials, reset revision and pending breaks outside saves. K decides whether a restart clears them (the owner truncates its Vec) and writes the one slot the owner lends for a break. |
 | World::set_parent, set_parent_keep_world | gc_world_set_parent, gc_world_set_parent_keep_world | Tree checks life, cycle and unchanged parent before any inverse, then publishes edits and queues a break. |
-| World::parent, children, descendants | gc_world_parent, gc_world_children, gc_world_descendants | Borrowed link reads. Depth first excludes the starting entity. |
-| Children, Iterator::next, DoubleEndedIterator::next_back | GcChildren, gc_tree_next, gc_tree_next_back | Cursor owns both remaining ends. Neither operation retains a loan. |
+| World::parent, children, descendants | gc_world_parent, gc_world_children, gc_world_descendants | Borrowed link reads. Depth first excludes the starting entity. Every handle carries a presence bit. |
+| Children, Iterator::next, DoubleEndedIterator::next_back | GcChildren, gc_tree_next, gc_tree_next_back | Cursor owns both remaining ends and their presence. Neither operation retains a loan. |
 | World::forge_links | gc_world_forge_links | Development replacement through the same row writer. |
 | Read::parent, children, descendants | gc_read_parent, gc_read_children, gc_read_descendants | Reads records a row dependency for parent and a column dependency for iteration. |
 | Read::pose_epoch, epochs_start_over | gc_read_pose_epoch, gc_read_epochs_start_over | Epoch and life dependencies for an index, reset for the strict revision test. |
@@ -57,8 +57,16 @@ that stops before publication discards its candidate and its loans.
 | gc_tree_restore | Select the sink and roots, complete walks before publication, recompose if requested | Query Links, stage rows and insert the requested typed values |
 | gc_tree_feed, gc_tree_chain | Select revision streams, reduce roots, follow parents and fold transforms root first | Supply marked indices and requested parent or local values |
 
-On load, dead-link masks distinguish a forged all-ones handle from
-absence while an earlier row checks a neighbor. If a saved owner is
+A handle is a u64 (index low, generation high), and absence is not a
+value of it: a forged `Entity(u32::MAX, u32::MAX)` has the all-ones
+bits. So every optional handle that crosses the ABI travels with a
+presence bit (`some` masks in GcChildren, GcTreeYield, GcTreeVisit,
+GcTreePatch, GcTreeLinks and the arguments of gc_world_set_parent and
+gc_tree_root), and only K's own World specialization, which stores live
+handles alone, reads the all-ones word as absence. On load, dead-link
+masks distinguish a forged all-ones handle from absence while an earlier
+row checks a neighbor. Rust's epochs can reach index u32::MAX for a
+forged descendant; the owner lends the one slot, not the whole vector. If a saved owner is
 missing, K returns rule 7 before checking the relation and the adapter
 raises the original store-invariant panic. The normal store admits only
 live owners. The u32 ABI checks scalar counts and loan lengths before
@@ -98,7 +106,7 @@ Bun are needed for the full check.
   overlaps the core count.
   The check also generates one million single-row and one million
   multi-run inputs, comparing result, error, reader progress and work.
-  It compares public reads and all 17 load vectors against both crates.
+  It compares public reads and all 19 load vectors against both crates.
   Each ABI entry needs a successful call and a separate test that skips it. The
   receipt distinguishes a changed result from a missing call.
 * `./check.sh replay` stops after writing replay.json in the printed
@@ -108,14 +116,24 @@ Bun are needed for the full check.
   Forest, including each ABI crossing. The optimized processes run in
   alternating order. One warmup pair precedes seven recorded pairs.
   The command checks each checksum and reports nanoseconds and peak KiB.
-* For the separate randomized mutation sweep, use the directory printed
-  by the full check as WORK. Run
-  `oracle/faults.sh "$WORK" api.lsrk validate.lsrk copy.lsrk hier.lsrk roots.lsrk frames.lsrk world.lsrk batch.lsrk error.lsrk`.
-  This invokes kmutate on each implementation with seed 1 and eight
-  edits per file. The private type projection and unchanged upstream
-  index are excluded. Results go to WORK. The ordinary check reproduces
-  the formerly surviving changes from the first two sweeps and the
-  extra boundary tests described in the research notes.
+* `python3 oracle/replay.py` joins the K and replays the committed
+  vectors under `laser test` with no Rust tree. For the mutation sweep,
+  `OUT=<dir> oracle/faults.sh validate.lsrk api.lsrk ...` runs
+  `kmutate FILE --root <tree> --run 'python3 oracle/replay.py'` on each
+  file (seed 1, 30 faults, TREE_CORE naming the crate directory for the
+  shared K). The ordinary check repeats every formerly surviving fault
+  of the earlier sweeps ([mutation-survivors.tsv](mutation-survivors.tsv)
+  lists the equivalent ones, [oracle/restated.tsv](oracle/restated.tsv)
+  the lines a later fix rewrote).
+* The probe (`oracle/adapter/probe.rs` with `edges.rs`) runs the same
+  program against stock Rust and Rust over K: public reads, the 19 load
+  vectors, the CollectedByQuery charge for 0..40 and around each power of
+  two up to 1025 rows, and 1106 forged-row cases (all-ones and low-index
+  forged handles in every field of a root, a middle child and a lone
+  entity, through every read and edit). Both programs must print the
+  same bytes. The few cases on which stock Rust itself allocates 16 GiB
+  (a break that reaches a forged first child of index u32::MAX) are
+  left out on both sides, and the run stops if either passes 4 GiB.
 
 ## Size and evidence
 
@@ -130,18 +148,21 @@ oracle, checks and unchanged dependency snapshots earn no coverage.
 
 | Files | Lines |
 |---|---:|
-| Tree K including the private index declaration | 1,516 |
+| Tree K including the private index declaration | 1,609 |
 | Vendored game/data and game/math snapshots | 1,395 |
-| Rust harness and benchmark in oracle | 583 |
-| Private K probes and vector drivers in oracle | 782 |
-| Python, Node and shell harness including check.sh | 508 |
-| Rust transport and generic store drivers in oracle/adapter | 828 |
-| Python overlay and integration runner in oracle/adapter | 453 |
+| Rust harness and benchmark in oracle | 732 |
+| Private K probes and vector drivers in oracle | 1,227 |
+| Python, Node and shell harness including check.sh | 630 |
+| Rust transport and generic store drivers in oracle/adapter | 1,038 |
+| Python overlay and integration runner in oracle/adapter | 466 |
 
 [Research](research.md) records the cases, mutation sample, failures
 and limits of the timing comparison. The raw sample in
 [oracle/sample.tsv](oracle/sample.tsv) predates the initial private
-probes. [oracle/sample3.tsv](oracle/sample3.tsv) records the compiler update sweep. The
-[latest sample](oracle/audit.tsv) retains only two equivalent edits,
-listed in
-[mutation-survivors.tsv](mutation-survivors.tsv).
+probes. [oracle/sample3.tsv](oracle/sample3.tsv) records the compiler update sweep.
+[oracle/sample4.tsv](oracle/sample4.tsv) records the audit fix sweep on
+335a4d45: 30 faults in each of ten files, 68 accepted by the replay of
+that day. Each is now refused by a Rust-recorded vector or a K test, or
+listed with the reason it is the same program in
+[mutation-survivors.tsv](mutation-survivors.tsv). The check repeats every
+fault of the three samples that is not listed there.

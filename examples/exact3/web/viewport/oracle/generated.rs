@@ -10,7 +10,12 @@ fn main(){
     for i in 0..1_000_000u32{
         seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
         let mut bytes=fields[(seed%6) as usize].as_bytes().to_vec();
-        if seed&7!=0 {
+        if i==0 {
+            bytes=b"devicePosture".repeat(5000);
+        } else if i%5==0 {
+            bytes.push((seed>>24) as u8);
+            if i%19==0 {bytes.extend_from_slice(fields[(i%6) as usize].as_bytes());}
+        } else if seed&7!=0 {
             let j=(seed>>8) as usize%bytes.len();
             bytes[j]=i as u8;
             if seed&16!=0{bytes.truncate(j+1)}
@@ -47,6 +52,20 @@ fn main(){
         dom_source.push_str(&text);
         check(3,15,0,&dom_source,&text,dom(dom_source.clone(),&text));
         cases+=1;
+    }
+    // The status and exact output remain observable at publication sizes.
+    let input="A".repeat(16*1024*1024);
+    let expected=topology::Field::named(fields[0]).unwrap().valid(&input);
+    buf.resize(expected.len()+1,0);
+    buf[expected.len()]=0xa5;
+    for cap in [expected.len()-1,expected.len()] {
+        let n=k::web_viewport_emit(9,0,0,input.as_bytes(),&[],&[],&mut tags,&mut buf[..cap]).unwrap();
+        assert_eq!(buf[expected.len()],0xa5);
+        if cap<expected.len(){assert_eq!(n,-1);}
+        else {
+            assert_eq!((n,tags[0]),(expected.len() as i64,0));
+            assert!(buf[..cap]==*expected.as_bytes());
+        }
     }
     println!("{cases} {refused}");
 }

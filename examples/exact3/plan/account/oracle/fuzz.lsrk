@@ -1,0 +1,22 @@
+// Generated-input comparison entries (fuzz.rs). The envelope entry
+// replays one record as drive.rs does; the others expose the paging
+// rules Rust also exports.
+@export_abi
+pub fn plan_fuzz_envelope(record: Slice[u8], edit normalized: Slice[u8], edit body: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	return plan_envelope_case(record:, edit normalized:, edit body:, edit scratch:, edit map:)
+
+@export_abi
+pub fn plan_fuzz_query_ok(name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return plan_paging_query_param_ok(name)
+
+@export_abi
+pub fn plan_fuzz_collision(url, name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return plan_paging_query_collision(url:, name:)
+
+@export_abi
+pub fn plan_fuzz_refused(c: u32) -> bool:
+	facets no_gc
+	return plan_paging_refused_char(c)

@@ -14,7 +14,7 @@ owned inputs and the returned String. The allocator records requested Rust heap
 bytes, including adapter and input, excluding stack and C allocations. The K
 writer uses slices only. K lost all seven time pairs on this loaded host.
 
-## Recheck on 91ed8193
+## Earlier check on 91ed8193
 
 [observed] The previous checkout had recorded evidence for only the original
 hook. The expanded module graph now builds for native and wasm32. See
@@ -94,3 +94,189 @@ metadata and web_dataset_emit results through the expressions interface.
 and immutable WebCompletion work across the new compiler's ABI. No
 language change is needed here. Extend negative tests for each provider
 branch before relying on this implementation for publication.
+
+## World assembly and preview policy
+
+[observed] A world can be declared in the plain map and also own a
+selected bundle. K now merges those sorted sets before the Rust caller
+installs indices in facts. It orders literal options by name, replaces
+duplicate literals and carries a dynamic renderScale separately. Rust
+supplies the exact-plan constant and formats the number. The scalar
+ABI avoids exposing a pointer to a Rust Code or a world delivery.
+The preview adapter stores unsorted origin bytes until K selects the
+literal subset, adds declared origins only for a bound source and
+deduplicates. Twelve policy and twelve head cases compare with the
+original Rust functions. At this stage non-ASCII host conversion was still missing.
+
+[observed] A mutated merge consumed the plain row on a greater-than
+comparison. The overlapping test passed because the two mistakes
+cancelled on its last two keys. A disjoint case with the bundles first
+caught it. A sampled change made all world manifests appear absent.
+A short output slice, an unreachable invalid declaration and ordered
+selection now check that boundary. Neither discovery licenses claims
+about mutations outside the sample. The message projection has 58
+Rust cases after adding a recursive list fixture at depths 64 and 65.
+
+[inferred] Keep the fixed-width indices and borrowed byte views. They
+permit direct tests of order and failure. Building new string tables
+for every lookup in the Rust adapter is avoidable. An integrated owner
+could retain the sorted tables across route, view and resource queries.
+Until those costs are measured, a cheaper lookup in isolation would
+not establish a faster publication. No language change proposed.
+
+## Current experiment on 335a4d45
+
+The reference runs on rustc 1.100.1. The previous native and Wasm
+builds used 91ed8193. The native build had refused the nested shift loop
+in the older preview work. The same minimal loop now verifies with one
+of eleven sites approved on wasm32. The production u64 address reader
+keeps the explicit u32 shift count. No remaining row needs a compiler
+change to share record fields. The host paths, upstream Contract source
+map, typed operation model and publication census are still external
+objects. Changing the ABI for a local row cannot produce those inputs.
+
+The source audit runs on the joined production module. It checks for
+duplicate declarations, i64 slices, f32 literals and large local arrays.
+The compiler checks unresolved calls. An equal-length unequal pair and a
+nonzero offset exercise variable needles. The audit also compares every
+imported base file with snapshot 006 and checks the assigned coverage
+paths against the other groups.
+
+### Provider and world ownership
+
+K owns the pending path indices, sort and action selection for the app's
+modules/web walk. One checked request spans each list, canonicalization
+or read. The Rust host assigns contiguous handles to directory entries
+and owns the opaque paths. A K heap orders children and a LIFO index
+table retains the unvisited paths across calls. Cancellation invalidates
+the epoch. A stale identity leaves the current request unchanged. Returning
+the indices to the caller after each action costs a boundary crossing.
+Retaining every resolved PathBuf until the walk ends can grow with the
+number of files. The Rust recursive walker drops some paths earlier.
+There is no measurement supporting a faster integrated walk.
+
+The esbuild graph now crosses as bytes. K decodes the input keys, checks
+output cardinality and returns the export strings. Path failures take
+precedence over a deferred output error. The Rust host still supplies
+provider types, generated API objects and Oxc's count of import edges.
+The projected world manifest similarly carries the raw names and surface
+keys. Reachability is computed by K. A quadratic scan over two tables
+remains possible. Measure it before choosing a sorted index.
+
+The bridge keeps the compact per-delivery declaration bytes in the
+projected plan. The shim passes them unchanged. K assembles the outer
+document and projects the payload. The message adapter is tested again
+against the original harvested answers with either of its bindings
+skipped. Both early returns invalidate the replay. The direct generated
+test and these adapter calls cover different stages of the path.
+
+### Generated comparisons
+
+The generator links the same Cargo artifacts as the fixed-vector oracle.
+Use the pinned compiler-artifact filenames before switching to the stock
+dependent workspace. During an earlier run a concurrent Cargo build
+replaced transitive rlibs, leaving rustc unable to load exact_static_web
+(E0463). The current check finishes linking both probes first.
+
+One seed composes a million cases for each of the URL, policy, frame,
+send, attachment, esbuild graph and bridge readers. The bridge reports
+two comparisons on the same inputs, one for values and refusal class
+and one for exact public diagnostic bytes. The generator prints the first
+difference per comparison. Its counts include repeated grammar choices.
+It does not enumerate all Unicode, all malformed schemas, all OS paths
+or the full plan type space.
+
+The first five streams exposed 180,043 origin differences, 5,119 policy
+differences and 224 bridge differences. IgnoredAny takes an input-sized
+delimiter stack, separate from Value's recursion limit. Calling
+base_skip_field for unknown fields removed the deep-input differences.
+A second comparison found 673,804 cases where the adapter had lost a
+serde diagnostic. Replaying the typed visitor reduced that to 58 on the
+first attempt. The remaining cases involved a failing ignored field,
+escaped strings and a newline at the error cursor. The final reader uses
+the failed field's independent stack to locate the error. It renders
+the diagnostic only on refusal. This keeps diagnostic reconstruction
+off the successful read path at the cost of scanning rejected inputs twice.
+One more mismatch came from negative zero. A serde type error prints
+the decoded f64, including its decimal point. Reusing base_display over
+the decoded bits fixes that distinction without recognizing a particular
+spelling in the input. The final difference was a duplicate key followed
+by a newline. The visitor signals the duplicate before reading the value.
+The enclosing map then skips trailing whitespace before adding the
+location. Moving the cursor accordingly makes the reported location
+line 3, column 0 in the generated document.
+
+K maps labels from committed UTS #46 runs, handles scalar expansion,
+composes common Latin pairs and emits Punycode. It also decodes existing
+A-labels enough to validate the supported scalar subset. All eight
+initial fixed origin differences and controls now agree. The broader
+probe includes Arabic and Hindi domains for which K lacks contextual
+and bidi handling. Do not infer general URL parity from the generated
+distribution. These cases remain red in oracle/origins.tsv.
+
+### Experimental workload and adoption
+
+Seven alternating pairs in baseline.csv measure 2,000 owned calls to
+the enabled pagehide attachment hook per sample. Rust's median was
+2.481 ms per batch. The K adapter's was 11.631 ms. The median of the
+paired K/Rust ratios was 4.49 with a range of 3.51 to 5.58. The repeated
+Rust control had median ratio 0.94 with a range of 0.83 to 1.30. Host
+contention makes these uncertainty bounds descriptive. They are the
+observed extrema, with no distributional confidence claim. Every K pair
+was slower. Rust requested 9,428,000 bytes and the K adapter requested
+4,648,000 bytes per batch from Rust's global allocator. Stack, peak
+resident and native K allocations are excluded. The same private Rust
+function ships in the reference. No integrated speed or memory comparison
+is established. Keep Rust.
+
+The standing language ergonomics question is whether a borrowed ordered
+table and a capacity-checked output cursor can avoid repeated argument
+packing. Shared records and arena loans address some of the earlier
+friction. Profile the joined workload before proposing a language change.
+No language change is proposed, so there is no new sub-RFC. The lane's
+no-reviewer instruction leaves the design seats open.
+
+### Message timing and memory
+
+The earlier wire workload omitted the complete message compiler.
+Run ./check.sh message-bench to reproduce the section comparison.
+This links the unmodified private world_message.rs with its quote and
+escape functions and the released exact-plan and serde_json artifacts.
+The direct Cargo request for a build-only serde_json panicked at
+resolver/features.rs:326 with “did not find features”. Building
+exact-grants alongside exact-plan provides the normal target dependency.
+The Rust harness uses opt-level 3, panic abort, thin LTO and one codegen
+unit. K uses a Lean-checked release library and its generated ABI.
+
+Each side starts from an owned plan and its published delivery.
+Rust's map holds parsed declarations. K's delivery holds compact JSON.
+The benchmark includes K table packing, output growth, lookups, the
+native calls and conversion back to the public Result. It excludes plan
+construction, parsing the fixture, the producer of each delivery, and
+rendering the rest of an application. It calls the shipping Rust body
+but does not measure an integrated web publication. This is a baseline
+for an experimental section only.
+
+The first trial used 100 repetitions. Some samples lasted less than
+one millisecond. The raw trial remains in oracle/message-pilot.csv.
+The reported run used one unmeasured warmup per implementation and
+2,000 repetitions per pair. Each implementation answered the same
+58 inputs correctly before measurement. Each pair alternated which
+implementation ran first, with a second Rust measurement at the end.
+
+| Workload | Median Rust ms | Median K ms | Paired K/Rust median (min–max) | Repeat Rust median (min–max) |
+|---|---:|---:|---:|---:|
+| Success, 46,000 calls | 15.298 | 104.260 | 3.77 (1.05–16.57) | 0.81 (0.15–1.17) |
+| Refusal, 70,000 calls | 31.256 | 402.934 | 14.00 (5.40–32.06) | 1.66 (0.39–3.50) |
+
+The ratios use individual pairs, so dividing the column medians gives
+different values. The range describes observed samples on a shared
+machine. Scheduling uncertainty is large even after the longer runs.
+Both comparisons favor Rust in every pair. The Rust allocator counted
+20,564,000 requested bytes for successful Rust batches and 62,220,000
+for K with its adapter. The refusal batches requested 10,656,000 and
+114,430,000 bytes respectively. The counters miss K native storage
+and peak resident memory. Adapter instrumentation is present with
+tracing disabled. These measurements cannot isolate the cost of K
+projection from rebuilding tables or retrying short buffers. Profile
+that split in the integrated subsystem before optimizing or adopting it.

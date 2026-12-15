@@ -1,0 +1,64 @@
+from "text.lsrk" import base_compare, base_validate
+
+// Row layout: exclusive ends of id, message and actual, followed by an
+// Option tag. The preceding row supplies the start. None sorts before
+// Some(""), and identical keys preserve their original diagnostic order.
+fn web_publication_before(data: Slice[u8], rows: Slice[u32], a, b: u32) -> bool:
+	facets no_gc, fuel
+	let left=a*4
+	let right=b*4
+	var x: u32=0
+	var y: u32=0
+	if left!=0: x=rows[left-2]
+	if right!=0: y=rows[right-2]
+	for field in 0..<3:
+		if field==2 and rows[left+3]!=rows[right+3]: return rows[left+3]<rows[right+3]
+		let end_x=rows[left+field]
+		let end_y=rows[right+field]
+		let order=base_compare(a: data.tail(x).take(end_x-x), b: data.tail(y).take(end_y-y))
+		if order!=0: return order<0
+		x=end_x
+		y=end_y
+	return true
+
+@export_abi
+pub fn web_publication_order(data: Slice[u8], rows: Slice[u32], edit order: Slice[u32], edit scratch: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if rows.len%4!=0: return -3
+	let n=rows.len/4
+	if order.len<n or scratch.len<n: return -1
+	var at: u32=0
+	for i in 0..<n:
+		let start=i*4
+		if rows[start+3]>1: return -3
+		if rows[start+3]==0 and rows[start+2]!=rows[start+1]: return -3
+		for j in 0..<3:
+			let end=rows[start+j]
+			if end<at or end>data.len: return -3
+			if base_validate(data.tail(at).take(end-at))!=as_u64(end-at): return -2
+			at=end
+	if at!=data.len: return -3
+	for i in 0..<n: order[i]=i
+	var width: u32=1
+	while width<n:
+		var lo: u32=0
+		while lo<n:
+			var mid=lo+width
+			if mid>n: mid=n
+			var hi=mid+width
+			if hi>n: hi=n
+			var a=lo
+			var b=mid
+			var k=lo
+			while k<hi:
+				if b==hi or (a<mid and web_publication_before(data:, rows:, a: order[a], b: order[b])):
+					scratch[k]=order[a]
+					a+=1
+				else:
+					scratch[k]=order[b]
+					b+=1
+				k+=1
+			lo=hi
+		for i in 0..<n: order[i]=scratch[i]
+		width=width*2
+	return as_i64(n)

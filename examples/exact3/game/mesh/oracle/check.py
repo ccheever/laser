@@ -4,6 +4,7 @@ import hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from runtime import instrument, observe, controls, hits
 
+os.environ["CARGO_PROFILE_RELEASE_LTO"]="false"
 here=Path.cwd()
 cfg=json.loads(Path("oracle/config.json").read_text())
 package="exact-game-"+cfg["name"]
@@ -72,7 +73,26 @@ def revisions():
                         else os.environ.get("EXACT3_PIN") or run("git","rev-parse","HEAD",cwd=tree).stdout.strip())
     assert re.fullmatch("[0-9a-f]{40}",info["exact3_pin"])
 
+def providers():
+    exact=next(p for p in here.parents if p.name=="exact3")
+    snapshot=exact/"base/snapshot"
+    newest=max(p.name for p in snapshot.iterdir() if p.is_dir() and p.name.isdigit())
+    checked={}
+    for file in sorted(Path("vendor/base").rglob("*.lsrk")):
+        matches=[p.name for p in sorted(snapshot.iterdir()) if (p/file.name).is_file()
+                 and (p/file.name).read_bytes()==file.read_bytes()]
+        print(file,"matches base",matches,flush=True)
+        assert newest in matches and file.parent.name==newest, (file,newest)
+        checked[str(file)]=matches
+    assert checked
+    for file in sorted(Path("vendor/math").glob("*.lsrk")):
+        src=exact/"game/math"/("shaders" if file.name=="definitions.lsrk" else "")/file.name
+        assert src.read_bytes()==file.read_bytes(),file
+        checked[str(file)]=str(src.relative_to(exact))
+    info["providers"]=checked
+
 def build():
+    providers()
     code=join(Path("modules").read_text().split())+"\n"
     names=re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)",code,re.M)
     assert len(set(names))==len(names), "duplicate declarations in joined K"
@@ -121,6 +141,11 @@ def oracle():
         run(*args,here/"oracle/generated.rs","-O","-C","debug-assertions=yes","-C","overflow-checks=yes",
             "-C","link-arg="+str(work/"port.o"),"-o",work/"generated",cwd=game)
         info["generated"]=json.loads(run("./generated").stdout)
+        info["renderer_frames"]=info["generated"].pop("frames")
+        assert info["renderer_frames"]>=512
+        times=info["generated"].pop("stress_ns")
+        assert len(times)==5
+        info["owner_stress_ns"]=dict(zip([64,256,512,1024,2048], times))
         assert info["generated"] and min(info["generated"].values())>=1000000
         print("Generated comparisons:",info["generated"],flush=True)
     if bench:
@@ -147,6 +172,7 @@ def replay(code):
     killed=[]
     for line in Path("oracle/mutations.tsv").read_text().splitlines():
         tag,a,b=line.split("\t")
+        a,b=(s.replace(r"\n", "\n").replace(r"\t", "\t") for s in (a,b))
         assert code.count(a)==1,a
         (work/"mutant.lsrk").write_text(tests.replace(a,b,1))
         m=run(laser,"test","mutant.lsrk",allow=True)

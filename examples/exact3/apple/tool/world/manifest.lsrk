@@ -1,0 +1,180 @@
+fn at_world_json_error(s: Slice[u8], code, pos: u32, edit d: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	if code==16: at_world_put(edit d:, edit n:, s: b"EOF while parsing a list")
+	if code==17: at_world_put(edit d:, edit n:, s: b"EOF while parsing an object")
+	if code==18: at_world_put(edit d:, edit n:, s: b"EOF while parsing a string")
+	if code==19: at_world_put(edit d:, edit n:, s: b"EOF while parsing a value")
+	if code==20: at_world_put(edit d:, edit n:, s: b"expected `:`")
+	if code==21: at_world_put(edit d:, edit n:, s: b"expected `,` or `]`")
+	if code==22: at_world_put(edit d:, edit n:, s: b"expected `,` or `}`")
+	if code==23: at_world_put(edit d:, edit n:, s: b"expected ident")
+	if code==24: at_world_put(edit d:, edit n:, s: b"expected value")
+	if code==25: at_world_put(edit d:, edit n:, s: b"invalid escape")
+	if code==26: at_world_put(edit d:, edit n:, s: b"invalid number")
+	if code==27: at_world_put(edit d:, edit n:, s: b"number out of range")
+	if code==28: at_world_put(edit d:, edit n:, s: b"invalid unicode code point")
+	if code==29: at_world_put(edit d:, edit n:, s: b"control character (\\u0000-\\u001F) found while parsing a string")
+	if code==30: at_world_put(edit d:, edit n:, s: b"key must be a string")
+	if code==31: at_world_put(edit d:, edit n:, s: b"lone leading surrogate in hex escape")
+	if code==32: at_world_put(edit d:, edit n:, s: b"trailing comma")
+	if code==33: at_world_put(edit d:, edit n:, s: b"trailing characters")
+	if code==34: at_world_put(edit d:, edit n:, s: b"unexpected end of hex escape")
+	if code==35: at_world_put(edit d:, edit n:, s: b"recursion limit exceeded")
+	var line: u64=1
+	var column: u64=0
+	for i in 0..<pos:
+		if s[i]==10:
+			line+=1
+			column=0
+		else: column+=1
+	at_world_put(edit d:, edit n:, s: b" at line ")
+	at_world_number(edit d:, edit n:, v: line, radix: 10)
+	at_world_put(edit d:, edit n:, s: b" column ")
+	at_world_number(edit d:, edit n:, v: column, radix: 10)
+	return at_world_done(n:, limit: d.len, bad: true)
+
+// Four words per value or key. A container's skip link jumps past its
+// descendants. Validation consumes the suffix before any projection.
+fn at_world_json(s: Slice[u8], edit e: Slice[u32], edit t: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if e.len<8 or t.len<s.len: return -4294967296
+	var st: FixedArray[u32,135]=fixed_new()
+	var open: FixedArray[u32,128]=fixed_new()
+	var next: FixedArray[u32,1]=fixed_new()
+	var i: u32=4
+	e[0]=0
+	while true:
+		let tag=base_pull(s:, edit state: st.as_mut_slice())
+		if tag==0: break
+		if tag>=16: return at_world_json_error(s:, code: tag, pos: st[0], edit d:)
+		if tag==2 or tag==4:
+			e[open[st[1]]+3]=i
+			continue
+		if e.len-i<4: return -4294967296
+		e[i]=tag
+		e[i+1]=st[3]
+		e[i+2]=st[4]
+		e[i+3]=i+4
+		if tag==1 or tag==3: open[st[1]-1]=i
+		if tag==5 or tag==6:
+			let n=base_unquote(s:, start: st[3], edit next: next.as_mut_slice(), edit dst: t.tail_mut(st[3]))
+			if n<0 or next[0]!=st[4]: return -4294967296
+			e[i+2]=st[3]+as_u32(n)
+		i+=4
+	return 0
+
+fn at_world_key(e: Slice[u32], t: Slice[u8], parent: u32, key: Slice[u8]) -> u32:
+	facets fuel
+	if e[parent]!=3: return 0
+	var i=parent+4
+	var value: u32=0
+	while i<e[parent+3]:
+		if at_world_eq(a: t.take(e[i+2]).tail(e[i+1]), b: key): value=i+4
+		i=e[i+7]
+	return value
+
+fn at_world_selection(e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	let obj=at_world_key(e:, t:, parent: 4, key: b"worlds")
+	if e[obj]!=3: return 0
+	var rows: Arena[AtWorldName]=arena_new(0)
+	var i=obj+4
+	while i<e[obj+3]:
+		var stop: u32=0
+		if e[i+4]==6: stop=e[i+6]
+		if at_world_add(s: t, edit rows:, start: e[i+1], end: e[i+2], value: e[i+5], stop:)==2: return -4294967296
+		i=e[i+7]
+	var n: u32=0
+	for j in 0..<rows.len:
+		let x=rows.at(j)
+		if x.stop!=0:
+			at_world_frame(edit d:, edit n:, s: t.take(x.end).tail(x.start))
+			at_world_frame(edit d:, edit n:, s: t.take(x.stop).tail(x.value))
+	return at_world_done(n:,limit: d.len,bad: false)
+
+fn at_world_has(keys, key: Slice[u8]) -> bool:
+	facets fuel
+	var p: u32=0
+	while p<keys.len:
+		let end=at_world_end(s: keys, p:)
+		if end==0: return false
+		if at_world_eq(a: key, b: keys.take(end).tail(p+4)): return true
+		p=end
+	return false
+
+fn at_world_surfaces(e: Slice[u32], t, keys: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	let apple=at_world_key(e:,t:,parent: 4,key: b"apple")
+	let arr=at_world_key(e:,t:,parent: apple,key: b"twoFingerWorlds")
+	if arr==0: return 0
+	var n: u32=0
+	if e[arr]!=1:
+		at_world_put(edit d:, edit n:, s: b"apple.twoFingerWorlds requires an array of declared world surface names")
+		return at_world_done(n:,limit: d.len,bad: true)
+	var rows: Arena[AtWorldName]=arena_new(0)
+	var i=arr+4
+	while i<e[arr+3]:
+		let name=t.take(e[i+2]).tail(e[i+1])
+		if e[i]!=6 or not at_world_has(keys:, key: name):
+			at_world_put(edit d:, edit n:, s: b"each apple.twoFingerWorlds entry must name a declared worlds surface")
+			return at_world_done(n:,limit: d.len,bad: true)
+		let r=at_world_add(s: t, edit rows:,start: e[i+1],end: e[i+2],value: 0,stop: 0)
+		if r==2: return -4294967296
+		if r==1:
+			at_world_put(edit d:, edit n:, s: b"declare ")
+			at_world_debug(edit d:, edit n:, s: name)
+			at_world_put(edit d:, edit n:, s: b" only once in apple.twoFingerWorlds")
+			return at_world_done(n:,limit: d.len,bad: true)
+		i=e[i+3]
+	return at_world_emit_names(s: t,rows:,prefix: false,pairs: false,edit d:)
+
+@export_abi
+pub fn at_world_contacts(s, keys: Slice[u8], edit e: Slice[u32], edit t: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	let status=at_world_json(s:,edit e:,edit t:,edit d:)
+	if status!=0: return status
+	return at_world_surfaces(e:, t:, keys:, edit d:)
+
+@export_abi
+pub fn at_world_manifest(s: Slice[u8], edit e: Slice[u32], edit t: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	let status=at_world_json(s:,edit e:,edit t:,edit d:)
+	if status!=0: return status
+	return at_world_selection(e:, t:, edit d:)
+
+fn at_world_match(e: Slice[u32], t: Slice[u8], parent: u32, key, value: Slice[u8]) -> bool:
+	facets fuel
+	let row=at_world_key(e:,t:,parent:,key:)
+	return e[row]==6 and at_world_eq(a: t.take(e[row+2]).tail(e[row+1]), b: value)
+
+@export_abi
+pub fn at_world_artifact(s: Slice[u8], edit e: Slice[u32], edit t: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	var p: u32=0
+	var n: u32=0
+	while p<s.len:
+		let start=p
+		while p<s.len and s[p]!=10: p+=1
+		let line=s.take(p).tail(start)
+		if p<s.len: p+=1
+		let status=at_world_json(s: line, edit e:,edit t:,edit d:)
+		if status== -4294967296: return status
+		if status!=0: continue
+		if not at_world_match(e:,t:,parent: 4,key: b"reason",value: b"compiler-artifact"): continue
+		let target=at_world_key(e:,t:,parent: 4,key: b"target")
+		if not at_world_match(e:,t:,parent: target,key: b"name",value: b"exact_apple_world_table"): continue
+		let files=at_world_key(e:,t:,parent: 4,key: b"filenames")
+		if e[files]!=1: continue
+		var i=files+4
+		while i<e[files+3]:
+			if e[i]==6:
+				let name=t.take(e[i+2]).tail(e[i+1])
+				var end=name.len
+				while end!=0 and name[end-1]==47: end-=1
+				if end>=3 and name.eq_at(end-2,b".a") and name[end-3]!=47:
+					at_world_put(edit d:,edit n:,s: name)
+					return at_world_done(n:,limit: d.len,bad: false)
+			i=e[i+3]
+	at_world_put(edit d:, edit n:, s: b"Cargo did not report the world archive")
+	return at_world_done(n:,limit: d.len,bad: true)

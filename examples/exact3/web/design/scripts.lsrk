@@ -19,7 +19,7 @@ fn web_design_parts(r: WebDesignRoute) -> u64:
 
 fn web_design_valid_route(text: Slice[u8], r: WebDesignRoute) -> bool:
 	facets fuel
-	if r.policy>2: return false
+
 	if as_u64(r.start)+as_u64(r.file)+web_design_parts(r)>as_u64(text.len): return false
 	var pos=r.start
 	for i in 0..<6:
@@ -89,4 +89,55 @@ fn web_design_matches(text: Slice[u8], installed, candidate: WebEditScripts, bas
 		let slot=web_design_find(text:, rows: base, item:)
 		if slot==base.len: return false
 		if not web_design_same_parts(text:, left: base.at(slot), right: item): return false
+	return true
+
+// Each call appends a route to one of two ordered logs. Replay folds
+// duplicates by file. The result includes both work counters and the
+// comparison verdict, so a caller cannot mistake zero stored bytes for
+// zero bytes compared.
+@export_abi
+pub fn web_design_scripts(text: Slice[u8], spans: Slice[u32], split: u32, compare, related: u8, edit work: Slice[u64]) -> u32:
+	facets fuel
+	if compare>1 or related>1: return 2
+	if spans.len%7!=0 or split>spans.len/7: return 2
+	if work.len<7: return 1
+	var empty: Arena[WebDesignRoute]=arena_new(0)
+	var base: Arena[WebDesignRoute]=arena_new(0)
+	var rows: Arena[WebDesignRoute]=arena_new(0)
+	var installed=WebEditScripts(tag: 0, installed: 1, seen: 0, bytes: 0)
+	var candidate=WebEditScripts(tag: as_u32(compare), installed: as_u32(related), seen: 0, bytes: 0)
+	var pos: u32=0
+	for i in 0..<spans.len/7:
+		let j=i*7
+		if spans[j+6]>2: return 2
+		let item=WebDesignRoute(start: pos, file: spans[j], a: spans[j+1], b: spans[j+2], c: spans[j+3], d: spans[j+4], e: spans[j+5], policy: as_u8(spans[j+6]), same: 0)
+		var status: u32=0
+		if i<split:
+			status=web_design_route(text:, baseline: empty, edit rows: base, edit scripts: installed, item:)
+		else:
+			status=web_design_route(text:, baseline: base, edit rows:, edit scripts: candidate, item:)
+		if status!=0: return status
+		pos+=item.file+as_u32(web_design_parts(item))
+	if pos!=text.len: return 2
+	work[0]=as_u64(base.len)
+	work[1]=installed.bytes
+	work[2]=installed.bytes
+	work[3]=as_u64(rows.len)
+	work[4]=candidate.bytes
+	work[5]=0
+	if compare==0: work[5]=candidate.bytes
+	if work.len>=8:
+		work[7]=0
+		if compare==1 and rows.len==1: work[7]=as_u64(rows.at(0).same)
+	work[6]=0
+	if web_design_matches(text:, installed:, candidate:, base:, rows:): work[6]=1
+	return 0
+
+// Streaming publication already owns a unique verdict per file.
+@export_abi
+pub fn web_design_agrees(related: bool, count: u32, seen: Slice[u8]) -> bool:
+	facets fuel
+	if not related or count!=seen.len: return false
+	for i in 0..<seen.len:
+		if seen[i]!=1: return false
 	return true

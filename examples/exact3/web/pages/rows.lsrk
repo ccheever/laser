@@ -1,0 +1,106 @@
+from "json.lsrk" import base_quote, base_unquote
+
+fn web_pages_quoted(s: Slice[u8], edit dst: Slice[u8], edit n: u32) -> bool:
+	let count=base_quote(s:, edit dst: dst.tail_mut(n))
+	if count<0: return false
+	n+=as_u32(count)
+	return true
+
+// Keys are emitted in serde_json's default sorted order. Tags select
+// exact document, literal redirect, explicit entry and cold link.
+@export_abi
+pub fn web_pages_row(tag: u32, url, file: Slice[u8], independent: bool, edit dst: Slice[u8]) -> i64:
+	if tag>3: return -3
+	if not web_pages_utf8(url) or not web_pages_utf8(file): return -2
+	var n: u32=0
+	if not web_pages_write(edit dst:, edit n:, s: b"{\"document\":"): return -1
+	if not web_pages_quoted(s: file, edit dst:, edit n:): return -1
+	if tag==1:
+		if not web_pages_write(edit dst:, edit n:, s: b",\"pattern\":\""): return -1
+		let length=web_pages_redirect(pattern: url, edit dst: dst.tail_mut(n))
+		if length<0: return length
+		n+=as_u32(length)
+		if not web_pages_write(edit dst:, edit n:, s: b"\",\"redirect\":"): return -1
+		if not web_pages_quoted(s: url, edit dst:, edit n:): return -1
+		if not web_pages_write(edit dst:, edit n:, s: b",\"status\":308}"): return -1
+		return as_i64(n)
+	if tag>=2:
+		if tag==3 and web_pages_path_head(resources: false, mutations: false, query: not independent, url:):
+			if not web_pages_write(edit dst:, edit n:, s: b",\"head_path\":true"): return -1
+		else:
+			if not web_pages_write(edit dst:, edit n:, s: b",\"head_path\":false"): return -1
+	if not web_pages_write(edit dst:, edit n:, s: b",\"url\":"): return -1
+	if not web_pages_quoted(s: url, edit dst:, edit n:): return -1
+	if not web_pages_write(edit dst:, edit n:, s: b"}"): return -1
+	return as_i64(n)
+
+@export_abi
+pub fn web_pages_literal(notfound: bool, pattern: Slice[u8]) -> bool:
+	return not notfound and web_pages_utf8(pattern) and base_find(s: pattern, needle: b":", start: 0)<0
+
+@export_abi
+pub fn web_pages_removed(first, target: Slice[u8], count: u32, fix: bool, edit dst: Slice[u8]) -> i64:
+	if count==0: return -3
+	if not web_pages_utf8(first) or not web_pages_utf8(target): return -2
+	var n: u32=0
+	if fix:
+		if not web_pages_write(edit dst:, edit n:, s: b"Restore the removed entry or declare `redirect \""): return -1
+		if not web_pages_write(edit dst:, edit n:, s: first): return -1
+		if not web_pages_write(edit dst:, edit n:, s: b"\" -> "): return -1
+		if not web_pages_write(edit dst:, edit n:, s: target): return -1
+		if not web_pages_write(edit dst:, edit n:, s: b"` in `routes`"): return -1
+		return as_i64(n)
+	if not web_pages_write(edit dst:, edit n:, s: b"Previously published static URL `"): return -1
+	if not web_pages_write(edit dst:, edit n:, s: first): return -1
+	if not web_pages_write(edit dst:, edit n:, s: b"`"): return -1
+	if count>1:
+		if not web_pages_write(edit dst:, edit n:, s: b" (and "): return -1
+		let digits=base_digits(bits: as_u64(count-1), is_signed: false, edit dst: dst.tail_mut(n))
+		if digits<0: return -1
+		n+=as_u32(digits)
+		if not web_pages_write(edit dst:, edit n:, s: b" more)"): return -1
+	if not web_pages_write(edit dst:, edit n:, s: b" was removed without a redirect"): return -1
+	return as_i64(n)
+
+// The plan owner lends its own serialized exact-route table. The page
+// owner writes the operation, argument list and name in wire order.
+@export_abi
+pub fn web_pages_request(path: bool, table, name, arg: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not web_pages_utf8(arg): return -2
+	if path and (not web_pages_utf8(name) or not web_pages_utf8(table)): return -2
+	if path and table.len==0: return -3
+	var n: u32=0
+	if not web_pages_write(edit dst:, edit n:, s: b"{\"arg\":"): return -1
+	if path and not web_pages_write(edit dst:, edit n:, s: b"["): return -1
+	if not web_pages_quoted(s: arg, edit dst:, edit n:): return -1
+	if path:
+		if not web_pages_write(edit dst:, edit n:, s: b"],\"name\":"): return -1
+		if not web_pages_quoted(s: name, edit dst:, edit n:): return -1
+		if not web_pages_write(edit dst:, edit n:, s: b",\"op\":\"path\",\"table\":"): return -1
+		if not web_pages_write(edit dst:, edit n:, s: table): return -1
+	else:
+		if not web_pages_write(edit dst:, edit n:, s: b",\"op\":\"canonical\""): return -1
+	if not web_pages_write(edit dst:, edit n:, s: b"}"): return -1
+	return as_i64(n)
+
+// A completed route request returns either a JSON string or the single
+// path error envelope from exact-route. The tag commits only on success.
+@export_abi
+pub fn web_pages_answer(raw: Slice[u8], edit kind: Slice[u32], edit dst: Slice[u8]) -> i64:
+	if kind.len==0: return -1
+	if raw.len==0 or not web_pages_utf8(raw): return -2
+	let prefix=b"{\"code\":\"route-unknown\",\"message\":"
+	var start: u32=0
+	var end=raw.len
+	var tag: u32=0
+	if raw[0]==123:
+		if raw.len<=prefix.len or not raw.eq_at(0,prefix) or raw[end-1]!=125: return -3
+		start=prefix.len
+		end-=1
+		tag=1
+	var next: FixedArray[u32,1]=fixed_new()
+	let n=base_unquote(s: raw, start:, edit next: next.as_mut_slice(), edit dst:)
+	if n<0: return n
+	if next[0]!=end: return -3
+	kind[0]=tag
+	return n

@@ -1,0 +1,54 @@
+// AccountFrameWork probe: open frame with decode_account, give the
+// declaration a fresh pair of work counters, wrap it again with
+// from_plan_account and report encodes, blocks, site visits, frame site
+// visits, payload bytes and frame bytes. With rounds 2 the declaration
+// is cloned and wrapped once first, so the second wrap reports
+// counters its sites already advanced. 0 wrapped, 1 decode refused,
+// 2 the wrap refused, 3 room.
+@export_abi
+pub fn plan_account_work_probe(frame: Slice[u8], edit normalized: Slice[u8], edit body: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64], rounds: u32, edit counters: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var view=plan_codec_view()
+	var spans: Arena[PlanText]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var sites: Arena[PlanWriteSite]=arena_new(0)
+	var work: Arena[u64]=arena_new(0)
+	var parts: Arena[PlanServedPart]=arena_new(0)
+	var texts: Arena[PlanText]=arena_new(0)
+	var opened=plan_collection_opened(d: plan_collection_empty(), source: b"")
+	var visits: u32=0
+	var instructions: u32=0
+	var partition=plan_account_keep_sealed()
+	var block=PlanBytes(offset: 0, len: 0)
+	if counters.len<PLAN_ACCOUNT_FRAME_WORK or rounds<1 or rounds>2: return 3
+	let read=plan_collection_plan_decode_account(source: frame, admission: 0, reader: 1, charged: false, edit normalized:, edit scratch:, edit map:, edit opened:, edit view:, edit spans:, edit tables:, edit cells:, edit sites:, edit work:, edit parts:, edit texts:, edit visits:, edit instructions:, edit partition:, edit origin: block)
+	if read.tag==1 and read.refusal.error.tag==PLAN_CAPACITY: return 3
+	if read.tag!=0: return 1
+	let size=plan_envelope_body_len(frame.tail(block.offset).take(block.len))
+	if size>normalized.len: return 3
+	let data=normalized.take(size)
+	let code=data.tail(view.code.offset).take(view.code.len)
+	let bytes=data.tail(view.bytes.offset).take(view.bytes.len)
+	var d=opened.declaration
+	d.sites=plan_write_sites_from(rows: d.sites.rows, charged: true, edit work:)
+	if d.sites.work==PLAN_NONE: return 3
+	var origin: Arena[u8]=arena_new(0)
+	var dst: Arena[u8]=arena_new(0)
+	let names=frame.tail(block.offset).take(block.len)
+	if rounds==2:
+		// Rust clones the declaration for the first wrap: one access.
+		let rows=plan_write_sites_access(sites: d.sites, edit work:)
+		if rows.start==PLAN_NONE: return 3
+		var first=plan_collection_opened(d:, source: names)
+		var first_origin: Arena[u8]=arena_new(0)
+		var first_dst: Arena[u8]=arena_new(0)
+		if not plan_account_frame_work_clear(edit frame_work: counters): return 3
+		let first_e=plan_collection_plan_from_plan_account(header: view.header, tables:, cells:, data:, spans:, text: data, bytes:, code:, source: names, d:, sites:, edit work:, parts:, texts:, partition:, edit body:, edit scratch:, edit map:, edit origin: first_origin, edit dst: first_dst, edit opened: first, edit frame_work: counters)
+		if first_e.tag!=0: return 2
+	var wrapped=plan_collection_opened(d:, source: names)
+	if not plan_account_frame_work_clear(edit frame_work: counters): return 3
+	let e=plan_collection_plan_from_plan_account(header: view.header, tables:, cells:, data:, spans:, text: data, bytes:, code:, source: names, d:, sites:, edit work:, parts:, texts:, partition:, edit body:, edit scratch:, edit map:, edit origin:, edit dst:, edit opened: wrapped, edit frame_work: counters)
+	if e.tag!=0: return 2
+	if not plan_account_frame_work_read(sites: d.sites, work:, edit frame_work: counters): return 3
+	return 0

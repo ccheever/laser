@@ -3,3 +3,4 @@ wire.lsrk	50	51	false	true	5ad4e72262f2862bda09da2bb675a67ec3980cb1984ca26bd25ab
 lib.lsrk	18	17	>=	>	71bdf16a6a3aeae8e9671fcc5ece659ef2e14eb59b9352a39e409019adc07fe3	A 37-byte video prefix leaves no decimal id. Both paths reject it.
 lib.lsrk	21	17	>=	>	71bdf16a6a3aeae8e9671fcc5ece659ef2e14eb59b9352a39e409019adc07fe3	A 23-byte picker prefix leaves no user id. Both paths reject it.
 lib.lsrk	23	28	<	<=	71bdf16a6a3aeae8e9671fcc5ece659ef2e14eb59b9352a39e409019adc07fe3	With exactly 47 bytes remaining the fixed suffix leaves no media id. Both paths reject it.
+wire.lsrk	81	35	false	true	5ad4e72262f2862bda09da2bb675a67ec3980cb1984ca26bd25ab4136a359f3f	A fresh arena holds s.len bytes and the loop pushes exactly s.len single bytes. Every push succeeds. A failure to create the arena traps before either program reaches this branch.

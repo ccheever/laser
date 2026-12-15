@@ -14,7 +14,8 @@ fn sa_payload(kind: u32, value: Slice[u8], edit tape: Slice[u32], edit nodes: Sl
 	facets no_gc, fuel
 	if kind==6:
 		if tape.len<value.len: return -3
-		return base_json(s: value, edit tape:, edit dst:)
+		if not base_index(s: value, edit tape:): return -2
+		return sa_value_bytes(s: value, tape:, edit dst:)
 	if not dg_init(edit t: nodes): return -3
 	var p=dg_state()
 	var w=dg_writer()
@@ -23,3 +24,61 @@ fn sa_payload(kind: u32, value: Slice[u8], edit tape: Slice[u32], edit nodes: Sl
 	if root==0: return -2
 	if not dg_json(t: nodes, b: text, root:, edit w:, edit dst:): return -1
 	return as_i64(w.pos)
+
+// base_index validated every token and linked each surviving object key
+// to the next key in decoded order. Resume arrays at the end of each
+// child and objects at that link. Numeric scalars are source spans, even
+// for negative zero, exponent notation and integers wider than u64.
+fn sa_value_bytes(s: Slice[u8], tape: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var resume: FixedArray[u32, 127]=fixed_new()
+	var depth: u32=0
+	var pos: u32=0
+	var written: u32=0
+	var done=false
+	while true:
+		if written==SA_FAIL: return -1
+		if done and depth==0: return as_i64(written)
+		if depth!=0:
+			let next=resume[depth-1]
+			if next!=s.len:
+				pos=next
+			else:
+				pos=base_space(s:, start: pos)
+				if s[pos]==44: pos=base_space(s:, start: pos+1)
+			if s[pos]==93 or s[pos]==125:
+				written=sa_byte(edit dst:, at: written, c: s[pos])
+				pos+=1
+				depth-=1
+				done=true
+				continue
+			if done:
+				written=sa_byte(edit dst:, at: written, c: 44)
+				if written==SA_FAIL: return -1
+			if next!=s.len:
+				let key=base_string(s:, start: pos, edit dst:, at: written)
+				if key.status!=0: return key.status
+				resume[depth-1]=tape[pos]
+				written=sa_byte(edit dst:, at: key.written, c: 58)
+				if written==SA_FAIL: return -1
+				pos=sa_value(s:, key: pos)
+		let c=s[pos]
+		if c==123 or c==91:
+			resume[depth]=s.len
+			if c==123: resume[depth]=tape[pos]
+			depth+=1
+			written=sa_byte(edit dst:, at: written, c:)
+			pos+=1
+			done=false
+		else:
+			if c==34:
+				let word=base_string(s:, start: pos, edit dst:, at: written)
+				if word.status!=0: return word.status
+				written=word.written
+				pos=word.end
+			else:
+				let stop=sa_end(s:, pos:)
+				written=sa_put(edit dst:, at: written, text: s.tail(pos).take(stop-pos))
+				pos=stop
+			done=true
+	return -2

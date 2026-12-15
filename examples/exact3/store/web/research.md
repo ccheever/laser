@@ -934,3 +934,87 @@ uses the ordinary sound rule. The diagnostic alternatives are still
 covered by the fixed and integrated tests. This run covers native
 slot and layout parsing. It does not generate a million complete
 log recoveries, table traversals or compactions.
+
+## Relocation, point reads and range reads (session 3)
+
+[observed] The previous session left four scratch overlays
+(iqdev, radev, mvdev, mcdev) with I/query, I/range, J/victim and
+J/transfer. Their focused vectors passed, but no join had run them
+together and five transfer mutations had not run. Joining them
+exposed a generator defect: `query_vectors.rs` printed the header of
+an `iqbatch` case, then all `rascan` cases, then the batch body, so
+`test_sw_iqbatch_0` had no body (`K line 45585: function requires an
+executable body`). radev had hidden this by taking the batch cases
+from the older iqdev output. The range cases now print after the
+batch case. The joined 763 cases passed on three builds and all 70
+new seeds were refused. Join a0fde53e passed 6,236 cases, 1,370
+refused mutations, a million generated trials, Wasm and 456 ordinary
+plus 141 scheduled tests.
+
+## Which tests reach the native store
+
+[observed] A traced copy of the reference walk recorded no walk in
+the 350 active store tests. exact-store-web-host never builds
+`Native`. Only exact-store-file-host does (`file-host/src/lib.rs:223`).
+Every rung-3 claim for `native/runs/*` before this session therefore
+rested on the vectors and on the few native unit tests in the crate.
+The ordinary suites never ran those adapters end to end. Running
+the 1,007 active file-host tests on the joined adapter failed four
+`native::handles_tests` cases at `read.rs:737` (`unreachable!()`).
+The delete-probe adapter had no arm for request 6, the probe's hit.
+The K and its vectors were right. The vectors test K alone, and no
+ordinary test reached the adapter. With the arm added, all 1,007
+pass. From this version the check runs the file host as a second
+integrated dependent. Its 117 ignored cases are not yet run.
+[inferred] Other adapters on paths that only the file host reaches
+were never exercised before this run. This run now exercises them,
+and they pass. It does not show that their ignored cases would.
+
+## Walk sequencing
+
+[observed] `walk_on` is the loop that drives a job's walk. It holds
+eight exits and three checks each of drain, stop and pause. K now
+makes every decision: J/walking is a 23-position state machine that
+returns one request per turn and keeps three flags across calls in
+the walk. The vectors are traces of the reference itself. A Python
+patch adds only trace calls to a copy of the unmodified walk.rs. It
+records the request made, the reply received, each call's start and
+each failed call. The file host's tests then run on that copy. They
+recorded 6,351 walks, 792 distinct, and 775 of the distinct ones are
+at most 16,000 trace bytes. The first replay failed 1 of 600. That
+walk ended in a refusal after the cutter finished and left the call
+open. The recorder now marks a failed call (253). K also clears the
+pending flags when it asks the host to write or drop the row. The
+host takes the row before it can fail, so after a refusal both sides
+agree that no row is pending. No traced walk yields at its last
+drain, so the seed that drops the finishing flag survived the traces.
+One K test, derived from the reference's `while !*finishing` head,
+now covers it. The stop decision has 72 grid cases from the
+reference's own `stopped`. Of 25 seeds, all are refused.
+
+Friction: `s[1]|=flag` is rejected (`invalid assignment target`),
+so each flag update reads `s[1]=s[1]|flag`.
+
+[observed] The join of this version ran under compiler 91ed8193,
+which replaced 9d7587d8 during the session. It passed 7,089 cases on
+three builds and Wasm, refused all 1,395 seeds and passed a million
+generated trials. Lean approved 4,468 of 6,980 sites on both targets,
+leaving 2,512 residual. The integrated runs passed 347 store,
+3 allocation, 106 web-host and 1,007 file-host tests, plus 141
+scheduled and 457 profiling cases. The negative control failed as
+required. Its evidence was not published: compiler 335a4d45 replaced
+91ed8193 four minutes before the final pin assertion. The log is
+scratch/join22.log and the results are in scratch/web-91ed8193.
+Separately, the file host's ignored cases ran on the joined adapter
+for 74 minutes. 26 passed and none failed. The run was stopped
+there because these are long crash-cut explorations. No claim
+covers the remaining 91.
+
+[observed] Rerun under compiler 335a4d45 after merging port/exact3.
+No K source changed. The run passed the same 7,089 cases on three
+builds and Wasm and refused all 1,395 seeds. It passed a million
+generated trials. Lean approved 4,468 of 6,980 sites on both targets,
+the same as under 91ed8193. The integrated runs passed 1,463 tests:
+347 store, 3 allocation, 106 web-host and 1,007 file-host. They also
+passed 141 scheduled and 457 profiling cases, and the negative
+control failed as required. evidence.json records this run.

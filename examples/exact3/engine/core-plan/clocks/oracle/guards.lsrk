@@ -34,3 +34,10 @@ pub fn test_cp_clocks_short_outputs() -> bool:
 	if cp_clocks_apply(update: a.as_slice(), text: b"", edit dst: b.as_mut_slice().take_mut(6), edit key: bytes.as_mut_slice().take_mut(0))!=1: return false
 	if cp_clocks_apply(update: a.as_slice(), text: b"", edit dst: b.as_mut_slice(), edit key: bytes.as_mut_slice().take_mut(0))!=0: return false
 	return b[2]==CP_CLOCKS_INF-1
+
+pub fn test_cp_clocks_checked_range() -> bool:
+	let inf=f64_from_bits(CP_CLOCKS_INF)
+	if cp_clocks_format_status(dt: 0.0, now: 0.0, offset: inf, name: b"countdown")!=0: return false
+	if cp_clocks_format_status(dt: 0.0, now: 0.0, offset: inf, name: b"date-short")!=3: return false
+	if cp_clocks_format_status(dt: 0.0, now: 0.0, offset: inf, name: b"time-medium")!=3: return false
+	return cp_clocks_format_status(dt: 0.0, now: 0.0, offset: inf, name: b"relative-reservation")==0
