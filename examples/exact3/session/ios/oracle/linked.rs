@@ -10,6 +10,8 @@ fn main(){
     design::capture();
     edit::capture();
     replay::capture();
+    println!("// PLAN");
+    design::capture_plan();
 }
 
 fn capture_listener(){

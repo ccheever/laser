@@ -20,17 +20,26 @@
     if crate::k::ios_prepare(true,false,false,false,fold.tokens==previous.tokens,false,2).unwrap()==0 {
         return Ok((edited.text,None,changed));
     }
-    let original=Plan::decode(&fs::read(bundle.join("hello.plan")).map_err(|e|e.to_string())?)
-        .map_err(|e|e.to_string())?;
+    let mut input=fs::read(bundle.join("hello.plan")).map_err(|e|e.to_string())?;
+    let size=u32::try_from(input.len()).map_err(|_|"oversize plan")?;
+    let mut theme=vec![0;input.len()];
+    let count=crate::plan_abi::ios_plan(&input,size,false,&mut theme,&[],&[],&mut [],&mut []).unwrap();
+    if count<0 {
+        return Err(match Plan::decode(&input) {
+            Err(e)=>e.to_string(),Ok(_)=>"K refused a valid launched plan".into()
+        })
+    }
+    theme.truncate(count as usize*5);
     let mut store=vec![];
     let (mut rows,mut tokens,mut old)=(vec![],vec![],vec![]);
     let mut span=|text:&str,dst:&mut Vec<u32>| {
         dst.extend([u32::try_from(store.len()).unwrap(),u32::try_from(text.len()).unwrap()]);
         store.extend_from_slice(text.as_bytes());
     };
-    for row in &original.theme {
-        span(original.str(row.name),&mut rows);
-        rows.extend([row.kind as u32,row.slices.len as u32]);
+    for row in theme.chunks_exact(5) {
+        let lo=row[0] as usize;
+        span(std::str::from_utf8(&input[lo..lo+row[1] as usize]).unwrap(),&mut rows);
+        rows.extend([row[2],row[3]]);
     }
     for t in &fold.tokens {
         span(&t.name,&mut tokens);
@@ -46,22 +55,29 @@
     let mut entries=vec![];
     let mut css=vec![];
     store.clear();
-    for (row,pair) in original.theme.iter().zip(pairs.chunks_exact(2)) {
+    for (row,pair) in theme.chunks_exact(5).zip(pairs.chunks_exact(2)) {
         let token=&fold.tokens[pair[0] as usize];
         let differs=previous.tokens.get(pair[1] as usize).is_none_or(|old|old.values!=token.values);
         let value=token.values[0].css();
-        entries.extend([row.value.0 as u32,store.len() as u32,value.len() as u32,u32::from(differs)]);
+        entries.extend([row[4],store.len() as u32,value.len() as u32,u32::from(differs)]);
         store.extend_from_slice(value.as_bytes());
         css.push(value);
     }
     let mut order=vec![0;css.len()];
     let n=crate::k::ios_values(&store,&entries,&mut order).unwrap();
     if n==0 {return Ok((edited.text,None,changed))}
-    let mut plan=original.clone();
-    for &i in &order[..usize::try_from(n).map_err(|_|"invalid theme order")?] {
-        plan.strings.set(entries[4*i as usize] as usize,css[i as usize].clone());
+    order.truncate(n.try_into().map_err(|_|"invalid theme order")?);
+    let mut scratch=vec![0;input.len()];
+    input.extend_from_slice(&store);
+    let mut encoded=vec![0;input.len()];
+    loop {
+        match crate::plan_abi::ios_plan(&input,size,true,&mut [],&entries,&order,&mut scratch,&mut encoded).unwrap(){
+            -2=>encoded.resize(encoded.len()*2,0),
+            -1=>return Err("invalid plan candidate".into()),
+            0=>return Ok((edited.text,None,changed)),
+            bytes=>{
+                encoded.truncate(bytes.try_into().unwrap());
+                return Ok((edited.text,Some(encoded),changed))
+            }
+        }
     }
-    if crate::k::ios_prepare(true,false,false,false,false,plan.structure()==original.structure(),3).unwrap()==0 {
-        return Ok((edited.text,None,changed));
-    }
-    Ok((edited.text,Some(plan.encode()),changed))

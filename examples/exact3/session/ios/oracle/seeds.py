@@ -3,6 +3,14 @@ from fault import decls
 import re
 # use one Wasm link to avoid recompiling base's decimal tables per fault
 changes=[
+ ('pid','if mode==4','if mode==3','pid'),
+ ('watch','environment and','environment or','effect_errors'),
+ ('delete','if not found','if found','effect_errors'),
+ ('response','if root!=3','if root==3','spans'),
+ ('boot','if not booted','if booted','pool_boot_7'),
+ ('row','if primary:','if not primary:','row_0'),
+ ('resource','if id.len==0','if id.len!=0','row_0'),
+ ('lease_json','if n<0:','if n>0:','lease_diagnostic'),
  ('expired','>=600000','>600000','idle_0'),
  ('release','if released: return 0','if released: return 1','release'),
  ('container','i>=id.len','i>id.len','private_paths'),

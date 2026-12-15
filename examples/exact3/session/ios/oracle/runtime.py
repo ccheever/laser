@@ -57,6 +57,11 @@ def trace():
     text,n=re.subn(r'^pub fn (ios_\w+)\(.*?\) -> Result<.*?> \{',hit,body,flags=re.M)
     assert n==body.count('pub fn ios_')>0
     (work/'trace.rs').write_text(text)
+    plan=(work/'iosplan.rs').read_text()
+    bindings,count=re.subn(r'^pub fn (ios_plan)\(.*?\) -> Result<.*?> \{',hit,plan,flags=re.M)
+    assert count==1
+    (work/'plan-trace.rs').write_text(bindings)
+    os.environ["IOS_PLAN"]=str(work/'plan-trace.rs')
     return log
 
 def cargo_tests(run,report,pkg,log):

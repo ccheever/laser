@@ -60,12 +60,16 @@ def install(tree,crate):
             s=library(s)+(here/"command.rs").read_text()
             s=once(s,'#![forbid(unsafe_code)]','''#![deny(unsafe_code)]
 #[allow(unsafe_code,dead_code)]
-mod k { include!(env!("IOS_ABI")); }''')
+mod k { include!(env!("IOS_ABI")); }
+#[allow(unsafe_code,dead_code)]
+mod plan_abi { include!(env!("IOS_PLAN")); }''')
         (src/(file+".rs")).write_text(s)
     (crate/"build.rs").write_text('''fn main(){
         let dir=std::env::var("IOS_LIB").unwrap();
         println!("cargo:rustc-link-search=native={dir}");
         println!("cargo:rustc-link-lib=static=ios");
+        println!("cargo:rustc-link-lib=static=iosplan");
+        println!("cargo:rerun-if-changed={dir}/libiosplan.a");
         println!("cargo:rerun-if-changed={dir}/libios.a");
     }
 ''')

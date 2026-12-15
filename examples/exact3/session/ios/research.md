@@ -105,3 +105,42 @@ The native stress run matched serde_json on one million seeded inputs
 (413224 invalid), and the original private Pool::container on one million
 paths. The generator exercises a bounded grammar. It cannot establish
 parity for every JSON number or arbitrarily large files.
+
+## Second pass after the shared merge
+
+The plan codec is now available. The design adapter borrows the launched
+bytes twice. K decodes immutable theme descriptors and returns five words
+per row. Once the order vector is accepted K builds two structure images,
+replaces CSS references in a private arena, compares the images and
+encodes only a compatible candidate. The implementation keeps the original
+and new text in one loan. A negative result cannot publish. A decode
+failure still uses Rust's Plan::decode for its exact diagnostic. Typed
+Forma values, source graph and edit resolution remain external Rust calls.
+The current session branch has frozen type declarations and checks.
+The channel, resident hosting and editing groups have no matching K body.
+The Apple tool still lacks simulator and resident publishing. No local
+types file substitutes for any shared type.
+
+The vendored Plan files are unchanged. design/order lists the subset
+containing definitions reachable from ios_plan. Its record arguments and
+Arena arguments need a separate joined compilation. Public fixed integer
+record imports cannot express these interfaces. The first Wasm comparison
+reported Error: laser_test_ios_plan_0. The call had succeeded with status
+0 and returned byte 1. Memory grew from 196608 to 262144 bytes, detaching
+the reader's typed array. Reacquiring the view after each call fixes it.
+
+The linked oracle places the private source modules unchanged in a Cargo
+example with harvesting functions appended and links the original crate
+for launch refusal. The plan cases compare exact forward and inverse
+publication bytes, including the duplicate ID checks in the separate
+private suite. They do not cover a large application or every design
+diagnostic. No selected sample stands for every source file's tests.
+
+K now writes durable pool JSON, identifies pending and acquired resources
+and tracks process IDs in a compact prefix. The Rust driver still reads
+ownership records, interprets simctl inventory, performs process operations,
+holds leases and supplies storage. K separates response fields using base
+pull events and enforces duplicate rejection. Rust decodes the values of
+the nested exchange and the legacy array representation, and supplies the
+error display. The live socket reader borrows a buffer per chunk. K selects
+the consumed prefix, retry and refusal using the host port's receive.
