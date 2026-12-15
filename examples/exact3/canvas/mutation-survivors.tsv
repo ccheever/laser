@@ -1,0 +1,2 @@
+file	line	was	became	reason
+outline.lsrk	49	a!=1.0 or d!=1.0	true	The extra branch runs only when a and d are both exactly 1. The two extra f32 multiplications by positive one preserve the point coordinates including signed zero before the same translations.

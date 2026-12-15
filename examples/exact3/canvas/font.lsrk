@@ -76,3 +76,30 @@ fn canvas_prepare_text(s: Slice[u8],edit dst: Slice[u8]) -> bool:
 	for i in 0..<s.len:
 		dst[i]=as_u8(canvas_prepare(as_u32(s[i])))
 	return true
+
+@export_abi
+fn canvas_default_font(edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return canvas_parse_font(s: b"10px sans-serif",edit dst:)
+
+@export_abi
+fn canvas_raw_metrics(values: Slice[f64],edit raw: Slice[f64]) -> bool:
+	if raw.len<11: return false
+	for i in 0..<11:
+		raw[i]=0.0
+		if i<values.len and canvas_finite(values[i]): raw[i]=values[i]
+	return true
+
+// The caller lends font and prepared UTF-8 storage until completion.
+// A request of 1 completed the estimate in raw. A request of 2 needs
+// the host's measurement of this run. Its response is the raw input
+// to canvas_metrics or canvas_position.
+@export_abi
+fn canvas_measure_begin(s: Slice[u8],size,letter_px,letter_em,word_px,word_em: f64,host: bool,edit spacing: Slice[f64],edit raw: Slice[f64]) -> u32:
+	facets no_gc, fuel
+	if spacing.len<2 or raw.len<11 or not canvas_utf8(s): return 0
+	spacing[0]=letter_px+letter_em*size
+	spacing[1]=word_px+word_em*size
+	if host: return 2
+	if not canvas_measure(s:,size:,letter: spacing[0],word: spacing[1],edit raw:): return 0
+	return 1
