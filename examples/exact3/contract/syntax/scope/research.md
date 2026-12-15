@@ -16,3 +16,12 @@ An initial combined attribute loop failed Lean cutpoint checking. Moving
 the single attribute decision to a helper retained its checks and passed.
 With only clock replaced, the scratch Rust adapter passed 167 syntax and
 78 contract-types tests. This run does not exercise all public paths.
+
+K now uses one ordered row agenda for summary and the older collecting
+walk. The summary keeps members separate and omits synthetic locals.
+Reversing only the newly appended range preserves callback order.
+Replacing summary in addition to the clock passed the same 245 tests.
+The unchanged motion dependencies are in vendor/motion. oracle/vendor.py
+selects the private definitions needed by Slots::take, fill and is_easing.
+The syntax join cannot include the other motion operations because they
+depend on the motion engine, its ABI exports and its own module graph.

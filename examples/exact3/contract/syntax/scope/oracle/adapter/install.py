@@ -70,7 +70,9 @@ def install():
     for name in ['lib.rs','lexer.rs','lex_raw.rs','clock.rs','scope.rs','scope/summary.rs','notfound.rs']:
         shutil.copyfile(root/name,dest/name)
     with (dest/'lib.rs').open('a') as f:f.write('\nmod sc_bridge;\n')
-    code=wire()
+    code=wire()+'\n'+(here/'summary_bridge.rs').read_text()
+    summary=(root/'scope/summary.rs').read_text()
+    (dest/'scope/summary.rs').write_text(summary[:summary.index('/// Summarize')]+(here/'summary.rs').read_text()+summary[summary.index('#[cfg(test)]'):])
     for module in ['clock','notfound','scope']:
         file=here/(module+'.rs')
         if not file.exists():continue
