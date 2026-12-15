@@ -54,7 +54,7 @@ and clock faults ran before both compiler changes.
 | Native index surface | seven fingerprints, 18 thread samples, 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
 | Session owner | 334/334 native and wasm32 | 8,209 operations in 272 traces, 61 private tests and one provider test |
 | Session portable subset | Node passed | 249 launch and modal cases |
-| Native session adapter | 7,712/7,712 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
+| Native session adapter | 8,286/8,286 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
 | Joined graph | 13/13 | Eleven groups through op 119 on base 006 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 2,169 references in 328 LLP documents |
 
@@ -832,3 +832,13 @@ ignored. Overlay held 153,880 and 81,681,964 bytes. The first
 mounted run matched all 8,209 operations. The isolated stock and
 overlay Cargo profiles in this run disabled incremental compilation
 and debug symbols for disk space. Debug assertions remained on.
+
+The full index stage at 7a1f147452 refused 168/168 seeded faults
+including the unit faults. Its evidence retains "2 integration runs
+failed or diverged. See rung 3." The combined run continued into
+catalogue. The newer mounted adapter through op 119 matched all
+8,286 operations. It recorded 210 action starts, 477 attributed
+stores, 24 value actions with 38 stores, eight pending batches and
+three reads from the K value pool. The exact-core-link components
+suite passed 2/2. The million-row allocation test passed 1/1.
+These focused reruns do not replace the earlier full failure.
