@@ -16,6 +16,10 @@ def prepare():
 def suite(label,opts,**extra):
     cmd=["cargo","test","--offline","--locked","--no-fail-fast",*opts]
     log=work/(label+".log")
+    if "exact-session-web" in opts:
+        directory=Path(os.environ["REGIONS_TEST_TMP"]).resolve()
+        directory.mkdir(parents=True,exist_ok=True)
+        extra["TMPDIR"]=str(directory)
     with log.open("w") as f:
         r=sp.run(cmd,cwd=tree,env=dict(os.environ,RUST_TEST_THREADS="2",**extra),stdout=f,stderr=sp.STDOUT)
     data=log.read_text()
