@@ -1,5 +1,7 @@
 # Slice study
 
+## Earlier checkpoints
+
 [observed] The oracle recovers six calls from outcome.rs. Twenty seeded
 calls add repeated and UTF-8 failures. The first comparison checks the
 decision, so incorrect diagnostic text could survive. Snapshot 001 supplies
@@ -83,3 +85,38 @@ matched the source hash. The only arithmetic-literal candidate is a
 vendored f64 operation. All 291 cases passed four ways. All 38 mutations
 were refused, and the overlay matched all 286 answers and passed 5
 slice and 41 worker tests. Updated the timing and peak RSS samples.
+
+## Update 5
+
+[observed] The earlier checkpoints describe the code at those pins.
+The current join takes the published 006 files unchanged, drops their
+sibling imports and lowers public record declarations for the single
+compilation unit. The build compares all copies with the published
+snapshot. Rust 1.100.1 changed the Debug escape intervals. The new oracle
+regenerates them over every Unicode scalar before accepting a run.
+
+[observed] The compact fixture scanner and its fixed 64-level stack
+have been replaced by the 006 TOML reader. slice_document follows parent
+and sibling links, handles the sorted table keys and emits step tags,
+quoted text, integer digits and narrowed float bits. The generator varies
+arrays, nested tables, malformed strings, invalid bytes, integer bounds,
+quoted headers, multiline continuation and CRLF. For numeric results two
+NaNs agree regardless of their payload. Every other float is compared by
+bits, including the sign of zero.
+
+[limit] The worker exercises delivered and presented schedules. Rust
+still holds the arbitrary Engine and its associated capabilities, invokes
+the engine, constructs the typed Slice and Step values, and runs parts of
+the outer loop. The generated comparison checks syntax acceptance and the
+decoded transport for the tested grammar. It does not verify all schema
+errors. The public parse diagnostic still lacks Rust's source excerpt.
+
+## Recorded measurements
+
+[observed] Lean approved 844 sites on native64 with
+607 residual and 844 on wasm32 with
+607 residual. The generated comparisons in the README use
+the same static library as the overlay. Baseline median paired time was
+361,250 ns in Rust and 2,798,583 ns in K. The separate single-sided
+processes peaked at 1,982,464 and 1,982,464 bytes of RSS
+respectively. These microbenchmarks use prepacked inputs on a shared host.

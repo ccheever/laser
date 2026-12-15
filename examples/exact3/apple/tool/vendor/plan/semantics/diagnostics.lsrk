@@ -1,0 +1,77 @@
+// PlanError::Display uses the ordinary Debug representation. Template
+// positions follow the lead tags. Digits select numeric payload words.
+// @, %, ^ are quoted names. ~ is RegionKind, ! the italic flag.
+// BadCode ends with the selected nested error and the closing brace.
+const PLAN_SEMANTICS_ERRORS: Slice[u8]=b"Truncated { needed: 2, available: 3 }|BadMagic|DeriveOrder { row: 1, dependency: 2 }|WrongEntry|WrongSurface { plan: @, host: % }|UnsupportedVersion(2)|FormatDigestMismatch { expected: 2, actual: 3 }|UnadmittedTable { id: 2, table: @ }|TableDigestMismatch { table: @, expected: 2, actual: 3 }|BadCount(2)|BadUtf8|TrailingBytes(2)|UnknownEnum { table: @, field: %, value: 2 }|BadReference { table: @, row: 1, field: % }|BadCode { table: @, row: 1, field: %, error: |UnknownValueTag(2)|NonFiniteValue|ValueTooDeep|RegionArms { region: 1, kind: ~, arms: 3 }|ArmOwner { arm: 1 }|TimerWait { timer: 1 }|ZeroInterval { timer: 1 }|FrameTimer { timer: 1 }|MutationSlotOwned { mutation: 1, slot: 2 }|MutationSlotType { mutation: 1, slot: 2 }|FaceWeight { face: 1, weight: 2 }|FaceStretch { face: 1 }|FaceSource { face: 1 }|DuplicateFace { family: 1, face: 2, weight: 3, italic: ! }|StackMembers { stack: 1, members: 2 }|StackMember { member: 1 }|GenericStacks|TooManyStacks(2)|SiteTooDeep { table: @, row: 1 }|TypeCycle { ty: 1 }|"
+const PLAN_SEMANTICS_CODE_ERRORS: Slice[u8]=b"Empty|Truncated { pc: 6 }|UnknownOpcode { pc: 6, byte: 7 }|NonFinite { pc: 6 }|BadIndex { pc: 6, table: ^, index: 7 }|BadEnum { pc: 6, name: ^, value: 7 }|NoReturn|BadJump { pc: 6, target: 7 }|"
+
+fn plan_semantics_number(edit dst: Arena[u8], value: u64) -> bool:
+	facets no_gc, fuel
+	var digits: FixedArray[u8,20]=fixed_new()
+	var n: u32=0
+	var v=value
+	while n<20:
+		digits[n]=as_u8(48+v%10)
+		n+=1
+		v=v/10
+		if v==0: break
+	while n>0:
+		n-=1
+		if not dst.push(digits[n]): return false
+	return true
+
+fn plan_semantics_quote(edit dst: Arena[u8], s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return false
+	var owned: Arena[u8]=arena_new(0)
+	return plan_strings_quote(edit dst:, text: PlanText(offset: 0, len: s.len, lent: true), owned:, data: s)
+
+fn plan_semantics_template(edit dst: Arena[u8], formats: Slice[u8], tag: u64, words: Slice[u64], a, b, c: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var current: u64=1
+	for i in 0..<formats.len:
+		let ch=formats[i]
+		if ch==124:
+			if current==tag: return true
+			current+=1
+			continue
+		if current!=tag: continue
+		if ch>=49 and ch<=55:
+			if not plan_semantics_number(edit dst:, value: words[as_u32(ch)-48]): return false
+		else if ch==64:
+			if not plan_semantics_quote(edit dst:, s: a): return false
+		else if ch==37:
+			if not plan_semantics_quote(edit dst:, s: b): return false
+		else if ch==94:
+			if not plan_semantics_quote(edit dst:, s: c): return false
+		else if ch==33:
+			if words[4]==0:
+				if not plan_writer_bytes(edit dst:, b: b"false"): return false
+			else if not plan_writer_bytes(edit dst:, b: b"true"): return false
+		else if ch==126:
+			if words[2]==0:
+				if not plan_writer_bytes(edit dst:, b: b"When"): return false
+			else if words[2]==1:
+				if not plan_writer_bytes(edit dst:, b: b"Match"): return false
+			else if words[2]==2:
+				if not plan_writer_bytes(edit dst:, b: b"Each"): return false
+			else: return false
+		else if not dst.push(ch): return false
+	return false
+
+// Borrow the resolved labels and [tag, row, x, y, field, code tag, pc,
+// value]. Host-sized counts and PCs keep their full width. A short
+// destination gets the required size without a partially written string.
+@export_abi
+pub fn plan_semantics_display(words: Slice[u64], a, b, c: Slice[u8], edit output: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if words.len!=8: return PLAN_NONE
+	var dst: Arena[u8]=arena_new(0)
+	if not plan_semantics_template(edit dst:, formats: PLAN_SEMANTICS_ERRORS, tag: words[0], words:, a:, b:, c:): return PLAN_NONE
+	if words[0]==as_u64(PLAN_BAD_CODE):
+		if not plan_semantics_template(edit dst:, formats: PLAN_SEMANTICS_CODE_ERRORS, tag: words[5], words:, a:, b:, c:): return PLAN_NONE
+		if not plan_writer_bytes(edit dst:, b: b" }"): return PLAN_NONE
+	let n=dst.len
+	if n>output.len: return n
+	if not plan_writer_into_vec(edit dst:, edit result: output): return PLAN_NONE
+	return n

@@ -1098,3 +1098,156 @@ also reached stack publication. These two rows are partial at rung 3.
 The adapter still supplies syntax and type projections, theme values,
 expression compilation and storage of materialized selections.
 See join_co in the parent evidence for the per-suite traces.
+
+## Row order regression
+
+Seed 748 inverted membership at every step in the family scanner.
+The original named inputs still found an unequal entry, even for
+an admitted family. The 80-edit run stopped with local seed 62
+surviving. It also crossed a compiler update. It provides no full
+mutation count. The direct Rust predicate supplied eleven additional
+answers including reversed, repeated and wrong-width row sequences.
+On 91ed8193 the focused original passed 58 tests. The altered copy
+failed test_cl_styles_seed748_family_order on all three arms. Its
+other 62 tests passed.
+
+## Adopting values edit functions
+
+At 0b618a2e6 the values group published its colour and non-colour
+role scanner, range shift and text formatters. These replace the
+private decoration scanner and the border adapter's call to Rust
+edits. The shorthand parser still asks the kernel whether a proposed
+colour is valid and consults the design when necessary.
+
+The earlier decoration mutations that targeted the removed scanner
+now edit equivalent decisions in the actual values source in memory.
+They cover function names, system roles, comma boundaries and colour
+lookup. The original source file stays under its own group's control.
+The border tests check both the shifted interval and the exact lead
+text from K against the captured Rust service. The integration probe
+requires the new K call on a refused bare role.
+
+The five focused families and private probes passed 320 three-arm
+tests on 91ed8193. The library approved 5,209 of 8,195 sites.
+There are 35,593 Rust answers including 643 decoration, 1,312
+border, 1,960 style projection and 11 direct family answers.
+The capture continues to call Rust four_sided for class projection.
+The class adapter requests that decision from values in K.
+The standalone shared role snapshot passed 2,314 native cases and
+2,314 in Wasm. Its portable build approved 41,773 of 45,451 sites.
+This snapshot includes the 11 Rust family vectors. The following
+one keeps the explicit family order regression in addition.
+
+The separate run with the direct regression passed 2,315 cases on
+each target. The portable suite approved 41,784 of 45,462 sites.
+A fresh capture using the Rust four_sided function for projection
+reproduced the 35,593 answers byte for byte. The shared role snapshot
+refused all 27 selected mutations, including the direct family
+comparison and the mutations moved into the values implementation.
+
+## Sharing folded function bodies
+
+The adapter previously indexed a graph's function calls in a Rust
+HashMap. K now records the target field of the first call and reuses
+its resolved offset, including a failed lookup. The declaration
+service still supplies syntax and the adapter still encodes nodes.
+A HashMap remains in the separate answer generator. Regenerating
+all 35,593 answers produced the same bytes. The 1,330 fold answers
+and private checks passed 142 tests. The index build approved 5,250
+of 8,260 sites. The initial parser refusal on mixed shifts and
+comparisons was resolved by grouping the shifts.
+
+The full suite including the new growth and bounds tests passed
+2,317 cases on each target. The portable suite approved 41,856 of
+45,558 sites. All 13 independent changes to the name index failed
+a named control test. The tests exercise a repeated name at a
+different arena offset, a failed lookup, rehashing into nonempty
+workspace, malformed input, slot counts and capacity.
+
+The additional shared role run refused all 72 mutations of border,
+component projection and binding selected for recheck. Together the
+two runs account for 99 distinct seed positions, including all 88
+positions from 686 through 773. This is separate from the earlier
+mixed-pin failure. The 278-file adapter exercised both forms of
+padding and the border edit and width decisions. Shorthands remains
+partial at rung 3 because syntax and typed expression services are
+still external.
+
+## Class name storage
+
+Two Rust BTreeMaps previously chose the handles for kept and omitted
+rows. K now owns the sorted name index and both lookup decisions.
+Kept and omitted ranges share one stable handle. The projected
+syntax vectors and their release still belong to the adapter. The
+capture adds 112 cases with the original Rust write stream and both
+final views. They include prior names, duplicates, parameterized
+styles, Unicode and omission capture turned on and off. Removing
+these cases from the new capture reproduces all 35,593 earlier
+answers byte for byte. The 112 index and 112 storage cases plus the
+private checks passed 73 tests on all three arms. The library build
+approved 5,283 of 8,346 sites.
+
+The registry run passed 2,325 native and portable tests. The portable
+build approved 42,037 of 45,810 sites. The initial storage mutation
+run stopped at `mutations survived all replay cases: [1]`. Reversing
+the comparison in the binary search caused both insertion and lookup
+to use descending order. They still agreed on every handle and row.
+A dedicated test now inserts b, a and aa and checks the physical key
+offsets, omitted bits and handles against ascending UTF-8 order.
+
+The generated driver now compares the class index to two BTreeMaps
+and the function name index to a HashMap. A separate seed 0x11212026
+keeps the existing million text comparisons unchanged. Each iteration
+uses four calls, including a repeated first key after growth. The
+driver passed one million cases per entry and 499,968 ill-formed
+UTF-8 inputs. Returning early from each of the 11 bindings made the
+comparison fail independently. This is a subset of the adapter surface.
+
+The separate run with the ascending-order assertion passed 74
+focused cases and 2,326 full tests on native, sanitizer and Pilot.
+Both runs use the registry library and the same Rust answer file.
+All 2,326 tests also passed on Wasm with 42,052 of 45,825
+sites approved. There were 3,773 residual checks.
+
+The rerun refused all 14 registry mutations in one three-arm batch.
+The witness for the earlier survivor was test_cl_styles_seed1_store_order.
+See the order entry of evidence.json for the selected seed numbers,
+the source and vector digests, and each failing test name.
+
+A separate kmutate run on fold_link at 01c1c5ebf refused 33 of
+40 sampled faults. Seven survived the small standalone harness,
+including a stale target and an empty-name boundary. Extend the
+harness with a truncated graph, altered operation tag, zero and
+out-of-range offsets, a live empty key, an impossible slot count
+and a zero cached offset. Keep this sample separate from the
+hand-selected mutations in evidence.json.
+
+The same isolated sample for class_store refused 28 of 40 faults.
+Cases with a bare header, a single empty name in exact-size storage,
+truncated slots, a bad length, invalid handle or bit, and mismatched
+omission counts now exercise the registry at its boundaries.
+
+Repeating those same 40 fold_link edits with the 12-test harness at
+ff5dd7ae1 refused 38 with no timeouts. The two remaining changes
+make the graph-length comparison inclusive for the incoming and
+cached calls. Equality already leaves zero bytes for a four-byte
+read. See mutation-survivors.tsv for both checks at their current
+locations in cl_graph_link. The later split into tags 6 and 7 keeps
+these comparisons unchanged.
+
+The class sample repeated the same 40 edits with the extra header
+tests and refused 39 with no timeouts. Its last survivor deleted the
+check for end == CL_NONE. A name can fill a maximal arena to that
+reserved cursor. Factor the publication step into cl_class_insert
+to test a failed append without allocating four GiB. The test passes
+the poisoned cursor and checks that no handle, omission bit or name
+is published. Mutation 806 removes the guard in that helper.
+
+The computed shorthand projection now uses the same K byte map as
+keyframes. The Rust vector generator still uses an independent
+HashMap and reproduced all 35,705 answers byte for byte. The check
+at 57942d2bf passed 176 three-arm tests with 1,330 fold, 289 computed,
+8 possibility and 112 registry inputs. This includes the poisoned
+cursor control. The library approved 5,284 of 8,349 sites. The repeated
+lookup, recursive call and missing-body integration probes await
+the new library. No file is promoted by this check.

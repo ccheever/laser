@@ -1,13 +1,13 @@
 file	line	class	was	became	result	seconds	source
-loader_values.lsrk	10	1	tag<3	true	refused	25	if tag<3:
-loader_values.lsrk	14	1	==	!=	refused	22	if tag==1:
-loader_values.lsrk	23	1	not web_regions_valid(text)	false	refused	26	if not web_regions_valid(text): return -2
-loader_values.lsrk	24	1	not	(removed)	refused	21	if not web_regions_quote(edit dst:, edit pos:, text:): return -1
-loader_values.lsrk	33	1	n<0	true	refused	26	if n<0: return -1
-loader_values.lsrk	40	1	values.len%3!=0	false	SURVIVED	30	if values.len%3!=0: return -3
-loader_values.lsrk	59	1	tag<7	false	refused	28	if tag<7:
-loader_values.lsrk	66	1	not web_regions_put(edit dst:, edit pos:, s: b"{")	false	refused	30	if not web_regions_put(edit dst:, edit pos:, s: b"{"): return -1
-loader_values.lsrk	104	1	==	!=	refused	24	if detail==4 and not web_regions_put(edit dst:, edit pos:, s: b"redirects"): return -1
-loader_values.lsrk	104	1	detail==4 and not web_regions_put(edit dst:, edit pos:, s: b"redirects")	true	refused	26	if detail==4 and not web_regions_put(edit dst:, edit pos:, s: b"redirects"): return -1
-loader_values.lsrk	106	1	not	(removed)	refused	26	if not web_regions_put(edit dst:, edit pos:, s: b"*/ slot in order"): return -1
-loader_values.lsrk	123	1	<	<=	SURVIVED	28	if n<0: return n
+loader_values.lsrk	10	1	tag<3	true	refused	41	if tag<3:
+loader_values.lsrk	14	1	==	!=	refused	25	if tag==1:
+loader_values.lsrk	23	1	not web_regions_valid(text)	false	refused	27	if not web_regions_valid(text): return -2
+loader_values.lsrk	24	1	not	(removed)	refused	26	if not web_regions_quote(edit dst:, edit pos:, text:): return -1
+loader_values.lsrk	33	1	n<0	true	refused	20	if n<0: return -1
+loader_values.lsrk	40	1	values.len%3!=0	false	refused	19	if values.len%3!=0: return -3
+loader_values.lsrk	59	1	tag<7	false	refused	19	if tag<7:
+loader_values.lsrk	66	1	not web_regions_put(edit dst:, edit pos:, s: b"{")	false	refused	28	if not web_regions_put(edit dst:, edit pos:, s: b"{"): return -1
+loader_values.lsrk	104	1	==	!=	refused	29	if detail==4 and not web_regions_put(edit dst:, edit pos:, s: b"redirects"): return -1
+loader_values.lsrk	104	1	detail==4 and not web_regions_put(edit dst:, edit pos:, s: b"redirects")	true	refused	22	if detail==4 and not web_regions_put(edit dst:, edit pos:, s: b"redirects"): return -1
+loader_values.lsrk	106	1	not	(removed)	refused	25	if not web_regions_put(edit dst:, edit pos:, s: b"*/ slot in order"): return -1
+loader_values.lsrk	123	1	<	<=	SURVIVED	20	if n<0: return n

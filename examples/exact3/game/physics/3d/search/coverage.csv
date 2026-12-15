@@ -1,0 +1,9 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/physics/3d/src/ccd/search.rs,738,src,partial,1,plane.lsrk grant.lsrk,"K chooses the approach side and computes plane time, slide reserve and directional grants. Rust retains the outer search, ground callbacks and event decisions."
+game/physics/3d/src/ccd/trajectory.rs,336,src,partial,1,time.lsrk cache.lsrk turning.lsrk,"K owns carry, at_time, turning_advance and the per-substep cache. Rust still resolves Ground and drives next_plane."
+game/physics/3d/tests/unit/corpus/turning.rs,329,test,untouched,0,,Rust
+game/physics/3d/tests/unit/tunnels.rs,769,test,untouched,0,,Rust
+game/physics/3d/tests/unit/sweep_families.rs,447,test,untouched,0,,Rust
+game/physics/3d/tests/unit/solid_flights.rs,204,test,untouched,0,,Rust
+game/physics/3d/tests/unit/progress_shapes.rs,61,test,untouched,0,,Rust
+game/physics/3d/tests/architecture/swept.rs,287,test,untouched,0,,Rust

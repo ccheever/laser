@@ -1,0 +1,10 @@
+unit {'passed': 451, 'failed': 4, 'ignored': 117, 'exit': 101}
+web0 {'passed': 27, 'failed': 2, 'ignored': 3, 'exit': 101}
+web1 {'passed': 52, 'failed': 6, 'ignored': 18, 'exit': 101}
+web2 {'passed': 2, 'failed': 2, 'ignored': 3, 'exit': 101}
+web3 {'passed': 30, 'failed': 2, 'ignored': 2, 'exit': 101}
+web4 {'passed': 26, 'failed': 4, 'ignored': 4, 'exit': 101}
+web5 {'passed': 36, 'failed': 3, 'ignored': 5, 'exit': 101}
+web6 {'passed': 13, 'failed': 1, 'ignored': 5, 'exit': 101}
+web7 {'passed': 24, 'failed': 4, 'ignored': 2, 'exit': 101}
+Pin 9d7587d8. Stopped the driver during web8 to restart the full run under 91ed8193.

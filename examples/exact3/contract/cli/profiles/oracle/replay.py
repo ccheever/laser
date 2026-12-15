@@ -34,3 +34,25 @@ pub fn test_cli_profiles_{kind}_{idx}() -> bool:
 \treturn size=={len(expected)} and dst.as_slice().eq_at(0,{lit(expected)})
 '''
     return tests
+
+
+def traces(data,lit):
+    tests=''
+    for i,row in enumerate(data.splitlines()):
+        loaded,failure,ops=row.split('\t')
+        tests+=f'''pub fn test_cli_profiles_trace_{i}() -> bool:
+	facets no_gc, fuel
+	let ops={lit(bytes.fromhex(ops))}
+	var log: FixedArray[u32,30]=fixed_new()
+	var req: FixedArray[u32,10]=fixed_new()
+	for i in 0..<ops.len:
+		let pos=i*5
+		if cli_compile_watch_with_sites(session: 3, generation: 7, capture: {loaded}, loaded: {loaded}, history: log.as_slice().take(pos), edit request: req.as_mut_slice())!=4: return false
+		if req[3]!=as_u32(ops[i]): return false
+		if req[3]==25 and (req[4]!={loaded} or req[5]!=1 or req[6]!=1): return false
+		for j in 0..<4: log[pos+j]=req[j]
+	log[ops.len*5-1]={failure}
+	return cli_compile_watch_with_sites(session: 3, generation: 7, capture: {loaded}, loaded: {loaded}, history: log.as_slice().take(ops.len*5), edit request: req.as_mut_slice())=={failure}
+
+'''
+    return tests
