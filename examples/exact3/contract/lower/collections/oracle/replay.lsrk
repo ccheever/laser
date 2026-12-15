@@ -438,12 +438,21 @@ pub fn test_cl_col_work_edges() -> bool:
   var w: FixedArray[u64,9]=fixed_new()
   if cl_col_work(edit work: w.as_mut_slice().take_mut(8), slot: 1, amount: 0): return false
   if cl_col_descriptor_bound(work: w.as_slice().take(8), controls: 0): return false
+  var wide: FixedArray[u64,10]=fixed_new()
+  wide[0]=1
+  wide[1]=4
+  wide[4]=3
+  wide[6]=1
+  wide[8]=1
+  if not cl_col_descriptor_bound(work: wide.as_slice().take(9), controls: 0): return false
+  if cl_col_descriptor_bound(work: wide.as_slice(), controls: 0): return false
   var offsets: FixedArray[u32,4]=fixed_new()
   offsets[0]=3
   offsets[1]=7
   offsets[2]=CL_NONE
   offsets[3]=3
   var table: FixedArray[u32,4]=fixed_new()
+  if cl_col_filter_visits(offsets: offsets.as_slice(), edit table: table.as_mut_slice().take_mut(3))!=0xffffffffffffffff: return false
   if cl_col_filter_visits(offsets: offsets.as_slice(), edit table: table.as_mut_slice())!=16: return false
   var dst: FixedArray[u32,7]=fixed_new()
   if cl_col_rescan(fields: 0, names: offsets.as_slice(), edit dst: dst.as_mut_slice(), edit work: w.as_mut_slice())!=5: return false

@@ -80,7 +80,10 @@ pub fn cl_col_filter_visits(offsets: Slice[u32], edit table: Slice[u32]) -> u64:
   for i in 0..<offsets.len:
     let key=offsets[i]
     var pos=(key*%2654435761)%table.len
+    var probes: u32=0
     while true:
+      if probes==table.len: return 0xffffffffffffffff
+      probes+=1
       let prior=table[pos]
       if prior==CL_NONE:
         table[pos]=i

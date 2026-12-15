@@ -28,6 +28,8 @@ fn drive(input: &str, mut job: [u32; 5]) -> (Work, Option<Output>) {
     let checked = OnceCell::new();
     let mut counts = Work::default();
     let mut result: Option<Output> = None;
+    let [mode, controls, passes, ..] = job;
+    let mut timer = None;
     let mut finished = 0;
     let mut sites = 0;
     let mut ok = true;
@@ -41,6 +43,9 @@ fn drive(input: &str, mut job: [u32; 5]) -> (Work, Option<Output>) {
                 .is_ok()),
             3 => {
                 contract_analyze::check(checked.get().unwrap()).unwrap();
+                if mode == 0 {
+                    timer = Some(std::time::Instant::now());
+                }
             }
             4 | 5 => {
                 let mut origin = Origin::new(file.get().unwrap()).unwrap().unwrap();
@@ -70,7 +75,15 @@ fn drive(input: &str, mut job: [u32; 5]) -> (Work, Option<Output>) {
                     *plan = decoded
                 }
             }
-            8 => return (counts, result),
+            8 => {
+                if let Some(start) = timer {
+                    println!(
+                        "controls={controls}, passes={passes}, {counts:?}, {:?}",
+                        start.elapsed()
+                    );
+                }
+                return (counts, result);
+            }
             _ => panic!("Work request {op} failed with {job:?}"),
         }
     }
