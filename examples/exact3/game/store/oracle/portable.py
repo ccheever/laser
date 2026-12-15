@@ -29,6 +29,10 @@ def check(args):
         result = subprocess.run(['./check.sh', *args], env=env, cwd=stage)
         if output and (stage/output).exists():
             shutil.copyfile(stage/output, crate/output)
+        if output == 'evidence.json' and result.returncode == 0:
+            for plan in stage.glob('*/checks.json'):
+                group = plan.parent.name
+                shutil.copyfile(plan.parent/output, crate/group/output)
         if result.returncode == 0 and output and not (stage/output).exists():
             raise RuntimeError(f'check produced no {output}')
         return result.returncode

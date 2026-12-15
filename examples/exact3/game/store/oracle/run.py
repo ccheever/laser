@@ -1,5 +1,6 @@
 """Build a joined K store and exercise it against the pinned Rust crate."""
 import csv
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -31,11 +32,11 @@ steps = {}
 phase = 'setup'
 
 
-def run(*args, reject=False, cwd=None):
+def run(*args, reject=False, cwd=None, bucket=None):
     cmd = shlex.join(list(map(str, args))).replace(laser, '$LASER').replace(str(lane), '$LANE_ROOT')
     if cwd:
         cmd = 'cd ' + str(cwd).replace(str(lane), '$LANE_ROOT') + ' && ' + cmd
-    steps.setdefault(phase, []).append(cmd)
+    steps.setdefault(bucket or phase, []).append(cmd)
     p = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=cwd)
     if (p.returncode == 0) == reject:
         raise RuntimeError(cmd + '\n' + p.stdout)
@@ -112,6 +113,54 @@ def benchmark():
     print(result['paired_percent'], result['control_percent'], rss)
 
 
+def portable_mutations(production, replay, tests, r2):
+    # Only generated replay entries may be omitted. Helpers can have
+    # similar names. Test the exact unmutated subset before each family.
+    controls = r2['controls'] = []
+    families = {}
+    entries = re.split(r'(?=^fn )', replay, flags=re.M)
+    def keep(entry, key):
+        label = re.match(r'fn gs_replay_(\w+)\(', entry)
+        return not label or label[1] not in tests or label[1] == key
+
+    lines = []
+    for path in [oracle/'mutations.tsv', *sorted(Path('.').glob('*/oracle/mutations.tsv'))]:
+        lines.extend(path.read_text().splitlines())
+    cases = []
+    for line in lines:
+        key, name, old, new = line.split('\t')
+        assert production.count(old) == 1, old
+        mutant = work / (name+'.lsrk')
+        # Keep the entire production join. Recompile just the replay entry
+        # under mutation plus the shared test helpers.
+        if key not in families:
+            selected = ''.join(e for e in entries if keep(e, key))
+            families[key] = '\n' + selected + '\n' + tests[key]
+            control = work/('control_'+key+'.lsrk')
+            control.write_text(production + families[key])
+            baseline = json.loads(run(laser, 'test', control, '--json', bucket='controls'))
+            assert baseline['ok'] and baseline['passed'] == 1, baseline
+            controls.append(key)
+        mutant.write_text(production.replace(old, new) + families[key])
+        cases.append((name, mutant))
+
+    def refuse(case):
+        name, mutant = case
+        raw_verdict = run(laser, 'test', mutant, '--json', reject=True, bucket='mutants')
+        try:
+            verdict = json.loads(raw_verdict)
+        except ValueError as err:
+            raise RuntimeError(f'{name} did not run a replay: {raw_verdict}') from err
+        assert verdict['failed'] == 1 and not verdict['ok'], verdict
+        return name
+
+    assert len({name for name, _ in cases}) == len(cases)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        r2['rejected'].extend(pool.map(refuse, cases))
+    steps['mutants'].sort()
+    print('Mutations', len(r2['rejected']), flush=True)
+
+
 def check(bench):
     global phase
     phase = 'setup'
@@ -164,37 +213,6 @@ def check(bench):
     r2 = report['rung2'] = dict(vectors=counts, sha256=digest(raw), tests=passed['passed'],
                                 arms=passed['arms'], rejected=[])
     print('Replay', counts, passed['arms'], flush=True)
-    # Only generated replay entries may be omitted. Helpers can have
-    # similar names. Test the exact unmutated subset before each family.
-    controls = r2['controls'] = []
-    families = {}
-    entries = re.split(r'(?=^fn )', replay, flags=re.M)
-    def keep(entry, key):
-        label = re.match(r'fn gs_replay_(\w+)\(', entry)
-        return not label or label[1] not in tests or label[1] == key
-
-    for line in (oracle/'mutations.tsv').read_text().splitlines():
-        key, name, old, new = line.split('\t')
-        assert production.count(old) == 1, old
-        mutant = work / (name+'.lsrk')
-        # Keep the entire production join. Recompile just the replay entry
-        # under mutation plus the shared test helpers.
-        if key not in families:
-            selected = ''.join(e for e in entries if keep(e, key))
-            families[key] = '\n' + selected + '\n' + tests[key]
-            control = work/('control_'+key+'.lsrk')
-            control.write_text(production + families[key])
-            baseline = json.loads(run(laser, 'test', control, '--json'))
-            assert baseline['ok'] and baseline['passed'] == 1, baseline
-            controls.append(key)
-        mutant.write_text(production.replace(old, new) + families[key])
-        raw_verdict = run(laser, 'test', mutant, '--json', reject=True)
-        try:
-            verdict = json.loads(raw_verdict)
-        except ValueError as err:
-            raise RuntimeError(f'{name} did not run a replay: {raw_verdict}') from err
-        assert verdict['failed'] == 1 and not verdict['ok'], verdict
-        r2['rejected'].append(name)
     phase = 'rung1'
     build(src)
     main = work/'native'/src.name
@@ -209,7 +227,12 @@ def check(bench):
         report[phase] = check_owner(phase, work, run, verify, digest)
         print(phase, report[phase], flush=True)
     phase = 'rung3'
-    report['rung3'] = integrated(lane, work, run)
+    # Cargo keeps its two build jobs. The two independent mutation workers
+    # take the remaining slots and write only their own K programs.
+    with ThreadPoolExecutor(max_workers=1) as background:
+        mutations = background.submit(portable_mutations, production, replay, tests, r2)
+        report['rung3'] = integrated(lane, work, run)
+        mutations.result()
     print(report['rung3'])
     groups = [report[g] for g in ('page', 'slots', 'holds', 'ties')]
     report['totals'] = dict(portable_rows=sum(counts.values()),
@@ -224,6 +247,15 @@ def check(bench):
             active = current.read_text().strip()
     if active != report['compiler_pin']:
         raise RuntimeError('Compiler changed during check to ' + active)
+    phase = 'sections'
+    fresh = work/'combined.json'
+    fresh.write_text(json.dumps(dict(report, commands=steps)))
+    for group, info in writers.items():
+        if info['check'] != 'pending joined results':
+            continue
+        info['check'] = 'failed'
+        print(run('./check.sh', '--joined', fresh, cwd=Path(group).resolve()).strip())
+        info['check'] = 'passed'
     print(report['totals'])
 
 

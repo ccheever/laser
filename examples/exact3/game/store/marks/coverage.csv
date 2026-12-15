@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/store/src/column/derive.rs,194,src,untouched,0,,"marks group. typed picks, row loans and encoding before and after a write. See BLOCKERS.md."
+game/store/src/column/marks.rs,186,src,partial,3,types.lsrk marks/words.lsrk,"K decides row probes, words, spans and next marked bit. Rust manages page selection, watermark, stamps and iterator lifetime."
+game/store/src/marks.rs,210,src,partial,3,types.lsrk marks/words.lsrk,"K filters entity deaths. Rust owns the underlying iterators, fallback merging and revision storage."
+game/store/src/pages.rs,275,src,untouched,0,,"marks group. typed picks, row loans and encoding before and after a write. See BLOCKERS.md."
+game/store/src/watch.rs,245,src,untouched,0,,"marks group. typed picks, row loans and encoding before and after a write. See BLOCKERS.md."
+game/store/tests/alloc.rs,93,test,untouched,0,,"marks group. Incomplete input replay for typed picks, row loans and encoding before and after a write. See BLOCKERS.md."
+game/store/tests/derive.rs,358,test,untouched,0,,"marks group. Incomplete input replay for typed picks, row loans and encoding before and after a write. See BLOCKERS.md."

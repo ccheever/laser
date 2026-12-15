@@ -108,6 +108,9 @@ def group_checks(writers, work, run):
         if not check.is_file():
             info['check'] = 'root suite' if info['sources'] else 'awaiting sources'
             continue
+        if (folder/'checks.json').is_file():
+            info['check'] = 'pending joined results'
+            continue
         print('Group', group, flush=True)
         try:
             result = run('./check.sh', cwd=folder.resolve())
