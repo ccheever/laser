@@ -97,7 +97,7 @@ def overlay(s):
              gravity_scale:f32::from_bits(x[4]),linear_damping:f32::from_bits(x[5]),angular_damping:f32::from_bits(x[6])}''')
     s+='\nuse exact_game_math::{Vec3,Quat};\n#[allow(dead_code)] mod reflection { use super::*;\n'+metadata+'\n}\n'
     from pathlib import Path
-    ids=dict(re.findall(r'const PC_ROW_(\w+): u32=(\d+)',Path('schema.lsrk').read_text()))
+    ids=dict(re.findall(r'const PC_ROW_(\w+): u32=(\d+)',(Path(__file__).resolve().parents[2]/'schema.lsrk').read_text()))
     for name in fields:
         if name not in ['Vec3','Quat','Pose']:s+=binding(name,int(ids[name.upper()]))
     return s
