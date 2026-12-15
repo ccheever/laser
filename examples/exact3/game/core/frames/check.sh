@@ -12,4 +12,7 @@ esac
 export TMPDIR=$(mktemp -d "$CARGO_TARGET_DIR/frames.XXXXXXXX")
 cd "$TMPDIR"
 echo "$PWD"
-exec python3 -B "$here/oracle/run.py" "${1:-check}"
+python3 -B "$here/oracle/run.py" "${1:-check}"
+case ${1:-check} in
+  check|harvest) exec python3 -B "$here/oracle/supplement.py" "${1:-check}" ;;
+esac
