@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/resolved_use.rs,272,src,partial,1,resolved_use.lsrk alias.lsrk,Native mounted plan comparisons. Mutation run pending
 contract/cli/src/resolved_use/evaluator.rs,246,src,partial,1,evaluator.lsrk,Published values compared on compiled plans. Mutations pending
-contract/cli/src/tests_json.rs,735,src,partial,1,quote.lsrk layouts.lsrk tests_json.lsrk,Writer vectors pass. Rust still formats property Expr
+contract/cli/src/tests_json.rs,735,src,complete,1,quote.lsrk layouts.lsrk tests_json.lsrk debug.lsrk debug_layouts.lsrk,K owns both writers and expression Debug. Mutations pending
 contract/cli/tests/it/tests_decl.rs,1219,test,partial,1,oracle/replay.lsrk,All parsed declarations projected. Syntax errors remain upstream

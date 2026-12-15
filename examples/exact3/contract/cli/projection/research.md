@@ -48,3 +48,21 @@ A K syntax producer could avoid repacking the entire tree. Neither
 experiment needs a new language feature. No change to K proposed.
 The lane brief precludes independent review. Astra, Fable and Neon
 remain open.
+
+## Expression formatting
+
+[observed] The K formatter now takes the full expression tree, including
+all 24 expression tags, embedded type rows, operators, patterns and spans.
+The private expression ID does not appear in Rust's Span Debug output.
+The explicit visit stack survives nested syntax. A two-layer escape writer
+uses the unchanged loader Unicode transition table and base 006 scalar
+reader. The check regenerates the transition table with pinned rustc.
+The three-arm replay passed 157 checks including nested patterns and
+exponent boundaries. Wasm passed 1,486 ABI calls on the same vectors.
+The login and Badge benchmarks do not measure expression Debug directly.
+The schema led to regular field layouts. No syntax change proposed.
+
+[observed] Building the replay helper itself with Lean refused
+cli_projection_json_case and cli_projection_plan_case at the cutpoint
+check. The production module passed both native and wasm Lean. The
+Wasm check calls the production ABI directly with the oracle records.

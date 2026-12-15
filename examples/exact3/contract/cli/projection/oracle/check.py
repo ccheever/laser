@@ -4,6 +4,7 @@ from pathlib import Path
 from join import join
 from link import prepare
 from replay import cases,literal
+from wasm import flags
 from integration import stage,suites
 
 here=Path.cwd()
@@ -85,6 +86,8 @@ def main():
         assert f.read_bytes()==(newest/f.name).read_bytes()
         print(f,newest.name)
     evidence['base']=newest.name
+    run(2,'unicode_compile','rustc','--edition=2024','-O',here/'oracle/unicode.rs')
+    assert run(2,'unicode_table','./unicode')==Path('vendor/loader/unicode.lsrk').read_text()
     src=join(work)
     out=run(1,'lean',laser,'build','projection.lsrk','--release','--lean','--static-lib','libprojection.a','--emit-abi','abi','--json')
     report=json.loads(out)
@@ -108,6 +111,10 @@ def main():
     report=json.loads(out)
     assert report['ok'] and report['passed']>=tests.count('pub fn test_') and len(report['arms'])==3
     evidence['replay']=report
+    shutil.copy('oracle/wasm.js',work)
+    shutil.copy('oracle/quote.tsv',work)
+    evidence['wasm_build']=json.loads(run(1,'wasm_build',*flags(src)))
+    evidence['wasm']=json.loads(run(2,'wasm','node','wasm.js'))
     bench()
     if 'bench' not in sys.argv:
         root=stage(work,tree)

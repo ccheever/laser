@@ -2,6 +2,7 @@ use contract_syntax::*;
 pub fn cases() {
     super::json(&[], &[]);
     let span = Span::point(u32::MAX, 1);
+    debug_cases(span);
     let mut steps = vec![
         Step::At {
             location: "here".into(),
@@ -183,4 +184,164 @@ pub fn cases() {
     })
     .collect::<Vec<_>>();
     super::json(&[], &props)
+}
+
+fn debug_cases(span: Span) {
+    use Expr as E;
+    let node = || Box::new(E::None(span));
+    let mut expressions = vec![
+        E::Str(
+            (0..=127)
+                .map(char::from)
+                .chain("水🌱\u{301}\u{200d}".chars())
+                .collect(),
+            span,
+        ),
+        E::Template(
+            vec![TemplatePart::Text("t".into()), TemplatePart::Expr(*node())],
+            span,
+        ),
+        E::Bool(false, span),
+        E::List(vec![*node(), E::Hole(span)], span),
+        E::Some(node(), span),
+        E::Ident("name".into(), span),
+        E::Member(node(), "x".into(), span),
+        E::RecordUpdate {
+            base: node(),
+            fields: vec![E::NamedArg("k".into(), node(), span)],
+            span,
+        },
+        E::Call("func".into(), vec![], span),
+        E::Unary(UnOp::Not, node(), span),
+        E::Unary(UnOp::Neg, node(), span),
+        E::Ternary(node(), node(), node(), span),
+        E::Match {
+            subject: node(),
+            var: "it".into(),
+            some: node(),
+            none: node(),
+            span,
+        },
+        E::ParseId {
+            entity: "id".into(),
+            carrier: IdCarrier::Number,
+            expr: node(),
+            span,
+        },
+        E::EnumVariant {
+            enum_name: "T".into(),
+            variant: "A".into(),
+            args: vec![*node()],
+            span,
+        },
+        E::EnumMatch {
+            subject: node(),
+            outcome: None,
+            arms: vec![],
+            span,
+        },
+        E::Arrow {
+            params: vec!["x".into(), "y".into()],
+            body: node(),
+            span,
+        },
+        E::Let {
+            name: "x".into(),
+            value: node(),
+            body: node(),
+            span,
+        },
+    ];
+    for gate in [None, Some(node())] {
+        let arms = [
+            MatchPattern::Wildcard,
+            MatchPattern::StrLits(vec!["x".into()]),
+            MatchPattern::Variant {
+                qualifier: gate.as_ref().map(|_| "T".into()),
+                variant: "A".into(),
+                bindings: vec![],
+            },
+        ]
+        .into_iter()
+        .map(|pattern| EnumMatchArm {
+            pattern,
+            body: *node(),
+            span,
+        })
+        .collect();
+        expressions.push(E::EnumMatch {
+            subject: node(),
+            outcome: Some(Box::new(OutcomeSubject {
+                name: "q".into(),
+                is_mutation: true,
+                gate,
+            })),
+            arms,
+            span,
+        });
+    }
+    for variant in [
+        OutcomeVariant::Ok,
+        OutcomeVariant::Pending,
+        OutcomeVariant::Failed,
+        OutcomeVariant::Idle,
+    ] {
+        expressions.push(E::OutcomeIs {
+            subject: node(),
+            variant,
+            span,
+        })
+    }
+    use BinOp::*;
+    for op in [Add, Sub, Mul, Div, Rem, Eq, Ne, Lt, Le, Gt, Ge, And, Or] {
+        expressions.push(E::Binary(op, node(), node(), span))
+    }
+    use TypeExpr as T;
+    for ty in [
+        T::Enum(vec!["a".into()], span),
+        T::Id("N".into(), IdCarrier::String, span),
+        T::Named("n".into(), span),
+        T::Option(Box::new(T::Infer(span)), span),
+        T::List(Box::new(T::Infer(span)), span),
+        T::BoundedList(Box::new(T::Infer(span)), 5.try_into().unwrap(), span),
+        T::Action(None, span),
+        T::Action(Some(vec![T::Infer(span)]), span),
+    ] {
+        expressions.push(E::Typed(node(), ty, span))
+    }
+    for n in [
+        0.0,
+        -0.0,
+        0.0001,
+        0.00001,
+        1.5,
+        -1.0,
+        1.0e15,
+        1.0e16,
+        f64::from_bits(1),
+        f64::MAX,
+        f64::INFINITY,
+        f64::NAN,
+    ] {
+        expressions.push(E::Number(n, span))
+    }
+    for items in expressions.chunks(5) {
+        let lines = items
+            .iter()
+            .cloned()
+            .map(|x| PropertyLine {
+                span,
+                form: PropertyForm::Expr(x),
+            })
+            .collect();
+        super::json(
+            &[],
+            &[PropertyDecl {
+                kind: PropertyKind::Always,
+                span,
+                name: "expr".into(),
+                lines,
+            }],
+        );
+    }
 }
