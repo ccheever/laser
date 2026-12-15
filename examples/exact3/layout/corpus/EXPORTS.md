@@ -106,3 +106,12 @@ The [waiting list](SEAMS.tsv) counts each partial file once per applicable seam.
 * `from "shared.lsrk" import LcFrame`
 * `pub fn lc_seed_frame(edit rows: Arena[LcFrame], tag: u32, edges: bool) -> bool`
 * `pub fn lc_seed_lost(expected, actual, baseline: LcFrame) -> bool`
+
+## Command and file operations
+
+[shared/files.lsrk](shared/files.lsrk) Expand capture and cluster actions over each selected corpus and stop on a failed reply. For atomic_write, the host executes K requests 10–12 for write, rename and cleanup. Operation 13 retains the first error or zero on success.
+
+* `from "shared.lsrk" import LcRequest, LcCompletion`
+* `pub fn lc_each_command(edit req: LcRequest, action, first, n: u32) -> bool`
+* `pub fn lc_atomic_write(job: u64, first, n, bytes: u32) -> LcRequest`
+* `pub fn lc_file_complete(edit r: LcRequest, reply: LcCompletion) -> bool`
