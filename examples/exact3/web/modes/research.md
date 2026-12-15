@@ -48,17 +48,18 @@ returned census deltas to its map. K checks conflicts. The adapter now
 packs all seven bridge error kinds, the 40 style error variants and a
 preorder stream of typed values. K renders the public text using an arena
 of pending values with no fixed nesting limit. Plan and arm tables are
-validated, acyclic Exact data. Nonempty declared axis names and values
-are invariants. Arbitrary serialized plans are outside this interface.
+validated, acyclic Exact data. Forma requires identifier names and values.
+The setter also has tests on synthetic axes with empty names or values. Arbitrary serialized plans are outside this interface.
 
 ## Comparison with Rust
 
 The harness installs forwarding modules in a fresh scratch workspace.
 The original modules and their test files stay verbatim. A second build
 substitutes the K adapter for both modules. In an instrumented probe
-build a thread-local counter advances after successful ABI calls. Each
-of 34 entries must call K and return the original answer. The same
-guard must reject a closure returning that answer with no K call.
+build a thread-local log records each successful ABI export by name.
+Each of 34 entries must call its designated export and return the
+original answer. The same guard rejects a closure returning that answer
+either without calling K or after a call to web_modes_any alone.
 The pin, census and package tests use bindings without the counter.
 
 The initial exploratory matrix omitted EXACT_MODE_PINS_OUT and had 39
@@ -70,7 +71,15 @@ a trace at the observed entries. Some inputs use retired syntax and
 never reach publication. Both census cases pass on both builds. The
 shape census scans 64 corpus and 315 fixture paths through the sibling
 bridge and style printer directly. The second reaches window modes.
-These gaps keep all five test files below full replay.
+A second invocation includes the original shape test unchanged in a
+module with a local bridge. The stock bridge provides tuple counts and
+unset facts. On the linked side kh_tuples sizes the buffer, the number
+of IDs from web_modes_control supplies the original loop bound, and
+web_mode_read determines the unset branch from the sibling fact. Each
+K response is compared to the corresponding Rust expectation. The
+unchanged test checks the entire resulting classification. Five plan
+calls and 2,197 read requests yielded 94 distinct vectors. Both tests in
+the census file now exercise K. All four pin files have untraced cases.
 
 The first linked attempt had an extra failure at the same-shape
 box-shadow fixture. Its isolated retry passed. A later run instead
@@ -84,22 +93,22 @@ failed eight then six and ignored 21. Two file lookup failures vary
 across runs. No stock comparison for the entire package was made.
 The source of every broad-suite failure has not been isolated.
 
-The new full check ran 88 web targets with 1,034 passed, 50 failed
+The pre-audit check at 9be871bb8 ran 88 web targets with 1,034 passed, 50 failed
 and 250 ignored. The only previously failing web test to change was
 every_browser_fixture_script_parses_without_a_browser, which passed.
 The dependent passed 83, failed eight and ignored 21. The two returning
 file lookup failures were routes_history_blocking and
 seeded_url_lowering_compares_every_engine_url_row. The full check
 exited 1 after recording the results. The old failure logs are available
-at 114c120c0. The current run has fresh_run set in evidence.json.
+at 114c120c0. See AUDIT-RESPONSE.md for the rerun.
 
 ## Differential and mutation checks
 
-The 744 committed rows comprise 267 extracted or modeled vectors, 189
-distinct traced inputs and 288 additional observations from two stock
-probes. The latter cover ink flags, malformed declarations, boundaries,
+The 867 committed rows comprise 296 extracted or modeled vectors, 189
+distinct traced inputs, 94 shape vectors and 288 additional observations
+from two stock probes. The latter cover ink flags, malformed declarations, boundaries,
 literal and fragment selectors, dynamic validation and bridge errors.
-The 22 private tests add short tables, unequal variable needles,
+The 25 private tests add short tables, unequal variable needles,
 scheduling, refusal text and capacity edges. The joined build rejects
 duplicate declarations. The runtime suite checks exact and one-short
 output sizes and a trailing guard. One wasm Lean test loop over many
@@ -127,21 +136,21 @@ to new cases for marker bounds, missing numeric payload bytes, short
 buffers, selector escapes and declaration refusals. See the per-file
 tables and mutation-survivors.tsv for the final sample.
 
-The first complete sample missed a mutation at ink.lsrk line 54
-that set the reads bit unconditionally. I added a scheme boundary
-with plain ancestors to test_web_modes_path. The repeated ink run
-refused all 40 faults, including that mutation. The independent
-./check.sh k run with RUST_TREE unset reran all 766 cases after this
-test change. The final tables include 437 refusals and 13 equivalent
-changes across 450 mutations. No production file or Rust fixture
-changed during the run.
+Earlier samples missed an unconditional ink read at a scheme boundary.
+A case with plain ancestors now catches it. The audit's empty-name and
+empty-value mutations have direct setter vectors as well. The new
+overflow vectors come from extracted words and boundary_ink bodies with
+a minimal plan, a census map and an ASCII-only quote helper. The four
+setter cases use explicit JS expectations, including the audit's
+trailing empty option. See AUDIT-RESPONSE.md for the limits exercised
+and the final mutation outcomes.
 
 ## Measurement
 
 The nine release pairs in baseline.json alternate order. Each process
 writes 200,000 owned attributes for 5,960,000 output bytes. Median
-elapsed time was 26.82 ms for Rust and 12.12 ms for K. Median peak RSS
-was 2,310,144 and 2,293,760 bytes respectively. This includes the K
+elapsed time was 29.22 ms for Rust and 12.94 ms for K. Median peak RSS
+was 2,310,144 and 2,277,376 bytes respectively. This includes the K
 call and Rust buffer allocation. RSS covers the process. This shared
 machine measurement concerns the attribute writer alone. Plan packing,
 scope visits and publication costs are outside the measurement.
