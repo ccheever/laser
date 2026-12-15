@@ -35,9 +35,12 @@ for label,pkg,args in suites:
     stock=label.startswith("stock-")
     cmd=["cargo","test","--offline","--locked","--no-fail-fast","-p","exact-game-physics-"+pkg,*args]
     log=build/(group+"-"+label+".log")
+    settings=getattr(project,"suite_env",{}).get(label,{})
     with log.open("w") as out:
-        proc=subprocess.run(cmd,env=None if stock else env,cwd=game if stock else work/"game",stdout=out,stderr=subprocess.STDOUT)
+        proc=subprocess.run(cmd,env=None if stock else {**env,**settings},cwd=game if stock else work/"game",stdout=out,stderr=subprocess.STDOUT)
     results[label]=summarize(log.read_text(),[dict(command=cmd,exit=proc.returncode)])
+    if settings:
+        results[label]["environment"]={k:dict(count=len(v.split(",")),sha256=hashlib.sha256(v.encode()).hexdigest()) for k,v in settings.items()}
     print(label,proc.returncode,results[label]["totals"],flush=True)
     if stock:
         current=results[label.removeprefix("stock-")]

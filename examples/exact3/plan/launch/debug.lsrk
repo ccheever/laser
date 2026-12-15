@@ -119,7 +119,7 @@ fn plan_launch_field_text(edit dst: Arena[u8], label: Slice[u8], text: Arena[u8]
 	if not plan_launch_put(edit dst:, s: label): return false
 	return plan_launch_quote(edit dst:, text:, t: b)
 
-pub fn plan_launch_debug(nodes: Arena[PlanLaunch], children: Arena[u32], names: Arena[PlanText], vslots: Arena[PlanValuesSlot], vcells: Arena[PlanValue], text: Arena[u8], rows: Arena[PlanLaunchRow], headers: Arena[PlanLaunchHeader], refused: Arena[PlanLaunchRefusal], set: PlanLaunchSet, edit dst: Arena[u8]) -> bool:
+fn plan_launch_debug(nodes: Arena[PlanLaunch], children: Arena[u32], names: Arena[PlanText], vslots: Arena[PlanValuesSlot], vcells: Arena[PlanValue], text: Arena[u8], rows: Arena[PlanLaunchRow], headers: Arena[PlanLaunchHeader], refused: Arena[PlanLaunchRefusal], set: PlanLaunchSet, edit dst: Arena[u8]) -> bool:
 	facets no_gc, fuel
 	if not plan_launch_put(edit dst:, s: b"(["): return false
 	let rs=set.rows

@@ -28,8 +28,8 @@ fn game_space_publish(edit dst: Slice[u32], q: SpaceRequest, picks: Arena[SpaceP
 		dst[at+1]=ans.generation
 		if width>=3: dst[at+2]=f32_to_bits(ans.distance)
 		if width==9:
-			let p=game_space_write_point(edit dst:, at: at+3, p: ans.point)
-			let normal=game_space_write_point(edit dst:, at: at+6, p: ans.normal)
+			game_space_write_point(edit dst:, at: at+3, p: ans.point)
+			game_space_write_point(edit dst:, at: at+6, p: ans.normal)
 		at+=width
 		count+=1
 	dst[start]=count
@@ -98,7 +98,7 @@ pub fn game_space_batch(data, requests: Slice[u8], size: f32, coarse: u32, edit 
 				if not value.live:
 					result.error=11
 					break
-			let erased=game_space_disconnect(edit edges:, id: value.id)
+			game_space_disconnect(edit edges:, id: value.id)
 			if kind==9:
 				let ask=game_space_overlaps(value:)
 				result.error=game_space_query(edit index:, edit dense:, q: ask, rows:, buckets:, cells:, links:, edit seen:, stamp: i+1, edit picks:, edit far:)

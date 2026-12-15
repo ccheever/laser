@@ -26,3 +26,4 @@ Err(Refusal("supply finite positive view extents and scale, 1 to 8192 pixels per
 WallTime(18446744073709551615) Forecast Rgba8Unorm Err("supply a bundle-capable device for this world")
 true None 9
 Ok(SurfaceId(1)) Ok(Released)
+forecast Some([112, 97, 121, 108, 111, 97, 100]) 0 0

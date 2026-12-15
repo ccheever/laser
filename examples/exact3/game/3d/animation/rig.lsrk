@@ -1,0 +1,110 @@
+from "types.lsrk" import G3Progress
+
+// The two sides retain separate errors. A missing clip is sticky until a
+// mismatched length is seen. An unarrived model is not a playback failure.
+@export_abi
+pub fn g3_animation_pair(b: Slice[u8], spans: Slice[u32], arrived, enabled: bool, request: Slice[u64], edit index: Slice[u32]) -> u32:
+	facets fuel
+	if not enabled: return 0
+	if b.len==0:
+		if arrived: return 1
+		return 0
+	if not g3_animation_bounds(b:, spans:): return 4
+	let n=b.read_u32_le(20)
+	if n==0: return 1
+	if request.len%2!=0 or request.len>6 or index.len<request.len/2: return 4
+	var error: u32=0
+	for i in 0..<(request.len/2):
+		var found=false
+		for j in 0..<n:
+			let p=spans[8]+24*j
+			if b.read_u64_le(p+8)!=request[i*2]: continue
+			found=true
+			if as_u64(b.read_u32_le(p+16))!=request[i*2+1]:
+				error=3
+			else: index[i]=j
+			break
+		if not found and error==0: error=2
+	return error
+
+@export_abi
+pub fn g3_animation_playing(ready, active: bool, before, now: u32) -> bool:
+	return ready and active and (before==0 or now==0)
+
+// Action 0 leaves rows untouched, 1 restores the rest pose, 2 samples.
+// The phase key is canonical at the current endpoint, including fallback.
+@export_abi
+pub fn g3_animation_evaluate(ready: bool, side, phase, flags, prior, current: u32, revision: u64, sampled: bool, old_revision: u64, old_phase: u32) -> G3Progress:
+	var chosen=side
+	if prior!=0: chosen=1
+	var key=phase
+	if chosen==1: key=0x3f800000
+	key=g3_clock_pair_key(flags:, phase: key)
+	var action: u32=2
+	if chosen==1 and current!=0: action=1
+	if not ready or (sampled and old_revision==revision and old_phase==key): action=0
+	return G3Progress(status: 0, detail: action, completed: as_u64(chosen), remaining: as_u64(key))
+
+fn g3_animation_word(edit bytes: Slice[u8], p, v: u32) -> u32:
+	for i in 0..<4: bytes[p+i]=as_u8(v>>(8*i))
+	return 0
+
+// The asset owner guarantees a validated bake and its matching offsets.
+// Check every destination before publishing new weights or the draw stride.
+@export_abi
+pub fn g3_animation_bind(b: Slice[u8], spans: Slice[u32], base, old_stride: u32, edit nodes: Slice[u32], edit weights: Slice[u8]) -> G3Progress:
+	facets fuel
+	if not g3_animation_bounds(b:, spans:) or weights.len<4: return g3_anim_refuse(1)
+	let parts=(spans[10]-spans[9])/8
+	let n=b.read_u32_le(12)
+	if nodes.len<n or spans[6]<40 or spans[2]>spans[6] or parts>(spans[6]-spans[2])/48: return g3_anim_refuse(2)
+	let room=(weights.len-4)/20
+	let count=(spans[11]-spans[10])/20
+	for j in 0..<parts:
+		let binding=spans[9]+j*8
+		let src=b.read_u32_le(binding+4)
+		if b.read_u32_le(binding)>=n: return g3_anim_refuse(1)
+		if src==0xffffffff: continue
+		let p=spans[2]+j*48
+		let dst=b.read_u32_le(p)
+		let size=b.read_u32_le(p+4)
+		if src>count or size>count-src: return g3_anim_refuse(1)
+		if base>room or dst>room-base or size>room-base-dst: return g3_anim_refuse(2)
+	for i in 0..<n: nodes[i]=0
+	for j in 0..<parts:
+		let binding=spans[9]+j*8
+		let src=b.read_u32_le(binding+4)
+		if src==0xffffffff:
+			nodes[b.read_u32_le(binding)]=1
+		else:
+			let p=spans[2]+j*48
+			let dst=4+(base+b.read_u32_le(p))*20
+			let start=spans[10]+src*20
+			for k in 0..<(b.read_u32_le(p+4)*20): weights[dst+k]=b[start+k]
+	var used: u32=0
+	for i in 0..<n:
+		if nodes[i]!=0:
+			nodes[used]=i
+			used+=1
+	var stride=used+b.read_u32_le(16)
+	if old_stride>stride: stride=old_stride
+	let _=g3_animation_word(edit bytes: weights, p: 0, v: stride)
+	return G3Progress(status: 0, detail: used, completed: as_u64(stride), remaining: as_u64(spans[6]-40))
+
+@export_abi
+pub fn g3_animation_material(b: Slice[u8], spans, nodes: Slice[u32], part, base: u32, edit bytes: Slice[u8]) -> u32:
+	facets fuel
+	if not g3_animation_bounds(b:, spans:) or part>=(spans[10]-spans[9])/8 or bytes.len<80: return 1
+	let at=spans[9]+part*8
+	var position: u32=0
+	for i in 0..<nodes.len:
+		if nodes[i]==b.read_u32_le(at):
+			position=i
+			break
+	var weight=f64_to_f32(u32_to_f64(base))
+	if b.read_u32_le(at+4)==0xffffffff: weight= -1.0
+	let _=g3_animation_word(edit bytes:, p: 64, v: f32_to_bits(f64_to_f32(u32_to_f64(position))))
+	let _=g3_animation_word(edit bytes:, p: 68, v: f32_to_bits(f64_to_f32(u32_to_f64(nodes.len))))
+	let _=g3_animation_word(edit bytes:, p: 72, v: f32_to_bits(weight))
+	let _=g3_animation_word(edit bytes:, p: 76, v: 0)
+	return 0

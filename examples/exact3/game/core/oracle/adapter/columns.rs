@@ -14,4 +14,5 @@
         if selected == u32::MAX {
             return Err(Unstaged::Column(id));
         }
+        self.check_ordinal(k, true);
         let slot = selected as usize;

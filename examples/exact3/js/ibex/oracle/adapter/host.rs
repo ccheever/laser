@@ -12,7 +12,7 @@ fn record_console() {
 }
 fn fill() {
     loop {
-        let offset = self.os.as_ref().map_or(0, |o| o.offset as u32);
+        let offset = self.os.as_ref().map_or(0, |o| u32::try_from(o.offset).expect("bounded entropy offset"));
         match crate::k::ibx_draw(
             out.len() as u64,
             self.agent.is_some(),

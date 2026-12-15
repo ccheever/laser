@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+driver.lsrk	3	1	or	and	SURVIVED	15	return required==0 or required==construction
+driver.lsrk	7	1	and	or	SURVIVED	14	return holds or (scope.len!=0 and base_compare(a: scope, b: implementation)!=0)
+driver.lsrk	7	1	!=	==	refused	15	return holds or (scope.len!=0 and base_compare(a: scope, b: implementation)!=0)
+driver.lsrk	14	1	after>=22	true	refused	14	if after>=22: return 0
+driver.lsrk	26	1	want==0	true	refused	14	if want==0: return effective
+driver.lsrk	27	1	and	or	refused	13	if effective!=0 and whole!=0 and effective!=whole: return 4
+driver.lsrk	28	1	and	or	SURVIVED	13	if want==2 and effective==0: return 8
+driver.lsrk	28	1	want==2 and effective==0	true	refused	14	if want==2 and effective==0: return 8
+driver.lsrk	28	1	want==2 and effective==0	false	refused	15	if want==2 and effective==0: return 8
+driver.lsrk	29	1	and	or	SURVIVED	15	if want==1 and effective!=0: return 16
+driver.lsrk	37	1	ack or refuse	true	SURVIVED	15	if ack or refuse: n+=1
+driver.lsrk	49	1	or	and	refused	15	if index<from_index or dst.len==0: return false
+driver.lsrk	57	1	==	!=	refused	14	if revision==1: fields=fields|1
+driver.lsrk	63	1	ack or refuse	true	SURVIVED	14	if ack or refuse: fields=fields|32
+driver.lsrk	64	1	reply	true	SURVIVED	15	if reply: fields=fields|64
+driver.lsrk	65	1	inspect	false	SURVIVED	14	if inspect: fields=fields|128
+driver.lsrk	69	1	writes	true	SURVIVED	15	if writes: fields=fields|16384
+driver.lsrk	70	1	and	or	refused	15	if writes and source: fields=fields|32768
+driver.lsrk	70	1	writes and source	true	refused	15	if writes and source: fields=fields|32768
+driver.lsrk	70	1	writes and source	false	SURVIVED	15	if writes and source: fields=fields|32768
+driver.lsrk	73	1	revision!=0	true	SURVIVED	15	if revision!=0: fields=fields|262144
+driver.lsrk	74	1	==	!=	refused	16	if revision==0 and present: fields=fields|524288
+driver.lsrk	81	1	tag==4	false	SURVIVED	14	if tag==4: return 1
+driver.lsrk	82	1	and	or	SURVIVED	14	if tag==3 and not mounted: return 2
+driver.lsrk	83	1	shown and tag>1	false	SURVIVED	13	if shown and tag>1: return 3
+driver.lsrk	83	1	and	or	refused	15	if shown and tag>1: return 3
+driver.lsrk	85	1	result.len<2	true	refused	15	if result.len<2: return 5
+driver.lsrk	86	1	shown and offset>4294967295-generation	true	refused	15	if shown and offset>4294967295-generation: return 5
+driver.lsrk	96	1	failed	true	refused	13	if failed: return 65536
+driver.lsrk	98	1	not has_status	true	refused	15	if not has_status: return 200
+driver.lsrk	98	1	not has_status	false	refused	15	if not has_status: return 200
+driver.lsrk	107	1	false	true	refused	13	if verdicts[i]!=EA_QUEUED: return false
+driver.lsrk	107	1	!=	==	refused	14	if verdicts[i]!=EA_QUEUED: return false
+driver.lsrk	108	1	true	false	refused	13	return true
+driver.lsrk	111	1	==	!=	refused	15	return verdict==EA_IDLE
+driver.lsrk	116	1	previous==0	true	refused	15	if previous==0: return 1
+driver.lsrk	119	1	seen	true	refused	16	if seen: return 2
+driver.lsrk	122	1	ack	false	refused	13	if ack: return 3
+driver.lsrk	124	1	==	!=	refused	14	if previous==3: return 4
+driver.lsrk	124	1	previous==3	false	refused	15	if previous==3: return 4
