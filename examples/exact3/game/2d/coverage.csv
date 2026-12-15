@@ -20,7 +20,7 @@ game/2d/src/pictures.rs,419,src,partial,3,pictures.lsrk,Pending frame cursor and
 game/2d/src/pixel.rs,180,src,partial,3,pixel.lsrk,Parallax checks and lookup. Rust owns storage and view registration
 game/2d/src/refusal.rs,77,src,partial,3,refusal.lsrk,Delivery codes and typed arguments. Rust retains formatting and raising
 game/2d/src/report.rs,251,src,partial,3,report.lsrk,Architecture digest. Rust report and projection
-game/2d/src/shader.rs,428,src,partial,1,shader.lsrk,Source and patch engine. Host owns callback order and storage
+game/2d/src/shader.rs,428,src,partial,3,shader.lsrk,Source and patch engine. Host owns callback order and storage
 game/2d/src/shapes.rs,280,src,partial,3,shapes.lsrk,Geometry and validation. Rust registers and synchronizes
 game/2d/src/sort.rs,55,src,complete,3,sort.lsrk,Y and explicit order plus ranges and refusal
 game/2d/src/sync.rs,460,src,partial,3,sync.lsrk,Order faults and glyph reuse and digest. Rust owns cache storage and record updates
