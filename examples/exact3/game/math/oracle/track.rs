@@ -1,5 +1,7 @@
 // Compile the pinned downstream invocation using the unmodified Rust macro.
-mod sampling { include!(concat!(env!("O"), "/sampling.rs")); }
+mod sampling {
+    include!(concat!(env!("O"), "/sampling.rs"));
+}
 
 use crate::ffi as k;
 pub fn check() {
