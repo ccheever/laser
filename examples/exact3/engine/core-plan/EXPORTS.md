@@ -181,3 +181,28 @@ style provider's responsibility.
 - `cp_style_replay(literal, display, grid, field, evaluator, state)`
   selects literal translation (1), a dynamic update (2), or no
   work (0) on design replacement.
+
+## Mounted region handles
+
+Import the frozen CpMountedRegion and CpRegionChange from
+`types.lsrk`. Operations are in `shared/mounted.lsrk`. Scope
+all handles to one mounted region and keep the provider loans
+alive for every use. Zero denotes absence.
+
+- Start with `cp_mounted_empty()`. Call `cp_mounted_register` once,
+  lending nonzero links, live instances, position and reader set.
+  Supply an optional row handle, a forest flag and the index flag.
+  A second registration leaves the existing handles intact.
+- `cp_mounted_member(region, member, windows)` returns the public
+  program (0), window payload (1), kept rows (2), live instances (3),
+  readers (4), links (5), position (6) or index flag (7). Program
+  1 selects the outer provider. Program 2 selects the forest's
+  nested renderer when windows are enabled.
+- `cp_mounted_install(edit region, change)` installs a whole change
+  (tag 0) by replacing candidate rows, readers and live instances
+  together. Tag 1 checks that a patch has a row provider. The
+  patch keeps all loans in place. Resolve a window change in its
+  provider before submitting its outer change.
+- `cp_mounted_instances(region, window)` selects a nonzero nested
+  instances loan only in a forest. Otherwise it returns the live
+  outer instances. Drop the region with its session.

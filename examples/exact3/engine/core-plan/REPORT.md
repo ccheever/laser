@@ -1273,3 +1273,13 @@ original tests. Both style faults failed at tests.rs:893, one
 with "skipped style binding" and the other with
 "core boot refused: Refused(Fault(InvalidPlan))". BoundStyle
 application is adopted. The package checks are still running.
+
+### Mounted region handles
+
+Published shared/mounted.lsrk over the original CpMountedRegion
+and CpRegionChange layouts. Both direct tests passed on native
+and wasm32, including whole replacement, patch refusal, duplicate
+registration and window selection. The wasm32 contract checks
+passed. The first session prototype passed 410/410 on each target
+with 580 new operations. The 4,649 waiting lines overlap the style
+rows. No additional completion is claimed.

@@ -857,3 +857,35 @@ use cp_session_style_publish before lending the turn. For the design
 edit in state/hooks.rs use cp_style_replay to keep a dynamic grid
 or display selection in its existing scope. Those four rows cover
 4,649 lines. The parser and provider bodies remain separate work.
+
+## Mounted region
+
+### session
+
+Import CpMountedRegion and CpRegionChange from `types.lsrk` and
+the operations from `shared/mounted.lsrk`. In state/mount.rs
+register the program variant, provider handles and index flag
+after placement. In state.rs replace the downcast choice in
+program and windows with cp_mounted_member. Use
+cp_mounted_instances in instances to select the occurrence used
+by state/hooks.rs. In state/settlement.rs query the row and
+reader handles before rendering. Commit with cp_mounted_install
+after window installation. These callers span 4,649 lines.
+The program and live tree payloads still need the external loans
+listed in NEEDS.md.
+
+### rows
+
+Use cp_mounted_member with member 2 for the current kept row
+provider and 7 for the index flag. On patch, cp_mounted_install
+leaves the provider identity intact. On whole replacement, borrow
+the new row and live handles together. Resolve callback tables
+through the original region links.
+
+### windows
+
+Use member 1 with the selected windows flag to resolve a window
+payload. Member 0 gives the nested renderer handle for that same
+selection. Supply a nested instances loan to cp_mounted_instances
+only when the provider resolves the requested slot. An outer
+whole change is installed after the provider's window changes.
