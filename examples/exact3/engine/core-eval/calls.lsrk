@@ -102,6 +102,7 @@ fn ce_math(edit f: CeFrame, id: u32, s: Slice[u8], b: u32, edit dst: Slice[u8]) 
 	if s[5]!=0: return CE_BAD
 	let raw=s.read_u64_le(6)
 	let x=f64_from_bits(raw)
+	if id==52 or id==53: return ce_num_out(edit dst:, bits: ce_trig(raw:, cosine: id==53))
 	if id==5 or id==46 or id==47: return ce_num_out(edit dst:, bits: ce_round_op(id:, raw:))
 	if id==6 or id==7:
 		if s[b]!=0: return CE_BAD
@@ -260,7 +261,7 @@ fn ce_apply(edit f: CeFrame, id: u32, s: Slice[u8], edit dst: Slice[u8], edit au
 		if tag==2 and not ce_put(edit dst:, edit w:, s: s.tail(10)): return w.err
 		if tag!=1 and tag!=2: return CE_BAD
 		return w.pos
-	if id==5 or id==6 or id==7 or id==46 or id==47 or id==57:
+	if id==5 or id==6 or id==7 or id==46 or id==47 or id==52 or id==53 or id==57:
 		return ce_math(edit f:, id:, s:, b:, edit dst:)
 	if tag==14 and (id==54 or id==58 or id==24 or id==33 or id==22 or id==40 or id==28 or id==36 or id==39 or id==55): return ce_items(edit f:, id:, s:, b:, c:, edit dst:, edit aux:)
 	if tag==2: return ce_call_text(edit f:, id:, s:, b:, c:, edit dst:, edit aux:)

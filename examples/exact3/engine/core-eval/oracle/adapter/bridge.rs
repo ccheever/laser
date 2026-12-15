@@ -260,6 +260,52 @@ fn drive(
     depth: usize,
     locals: &[Value],
 ) -> Result<Value, Trap> {
+    let mut state = [0; 17];
+    state[2] = depth as u64;
+    execute(
+        steps,
+        p,
+        scope,
+        locals,
+        &mut state,
+        &[],
+        &[],
+        &mut |_, _, _, _| unreachable!(),
+    )
+}
+impl Step {
+    pub fn projected_length(&mut self, slot: SlotsId, index: u32) {
+        let mut words = [self.head, self.operand];
+        assert!(k::ce_projected_length(slot.0, index, &mut words).unwrap());
+        [self.head, self.operand] = words;
+        self.run = linked;
+    }
+}
+type Marker<'a> =
+    dyn FnMut(usize, &mut dyn Scope, &[Value], bool) -> Result<Option<Value>, Trap> + 'a;
+pub fn run_marked<F>(
+    steps: &[Step],
+    code: &[u8],
+    p: &Plan,
+    scope: &mut dyn Scope,
+    markers: &[u32],
+    mut at: F,
+) -> Result<Value, Trap>
+where
+    F: FnMut(usize, &mut dyn Scope, &[Value], bool) -> Result<Option<Value>, Trap>,
+{
+    execute(steps, p, scope, &[], &mut [0; 17], code, markers, &mut at)
+}
+fn execute(
+    steps: &[Step],
+    p: &Plan,
+    scope: &mut dyn Scope,
+    locals: &[Value],
+    state: &mut [u64; 17],
+    wire: &[u8],
+    markers: &[u32],
+    at: &mut Marker<'_>,
+) -> Result<Value, Trap> {
     let mut plan = vec![];
     for l in [
         p.strings.len(),
@@ -283,29 +329,151 @@ fn drive(
         };
         code.extend([(s.pc as u64) << 32 | head as u64, s.operand])
     }
-    let mut state = [0; 16];
+    assert_eq!(k::ce_mark_steps(&mut code, wire, markers).unwrap(), 0);
     state[1] = steps.len() as u64;
-    state[2] = depth as u64;
+
     let mut mem = vec![0; 1 << 19];
     let mut h = vec![0; 1 << 24];
     let mut tmp = vec![0; 1 << 22];
     let mut aux = vec![0; 1 << 19];
-    let mut text=vec![0;1<<20];
-    let mut schema=vec![0;1<<20];
+    let mut text = vec![0; 1 << 20];
+    let mut schema = vec![0; 1 << 20];
     let mut reply = seq(locals);
     loop {
         let tag = k::ce_drive(
-            &code, &plan, &reply, &mut state, &mut mem, &mut h, &mut tmp, &mut aux, &mut text, &mut schema,
+            &code,
+            &plan,
+            &reply,
+            state,
+            &mut mem,
+            &mut h,
+            &mut tmp,
+            &mut aux,
+            &mut text,
+            &mut schema,
         )
         .unwrap();
         let pc = state[10] as usize;
         let op = state[11] as u8;
         let arg = state[12] as u32;
+        let read = |i: usize| dec(&mut &h[mem[i] as usize..]);
+        let off = state[3] as usize;
+        let args = |n: usize| (off..off + n).map(read).collect::<Vec<_>>();
+        let operand = || steps[state[7] as usize - 1].operand;
+        let cut = |scope: &dyn Scope, owner: Option<exact_plan::ArmsId>| {
+            scope
+                .cut(owner.map(|id| p.arm(id).region.0))
+                .map(u32::from)
+                .unwrap_or(BAD)
+        };
         reply = val(&match tag {
             0 => return Ok(dec(&mut &h[arg as usize..state[13] as usize])),
             102 => Value::str(p.str(exact_plan::StrId(arg))),
-            106 => scope.slot(SlotsId(arg), pc)?,
-            107 => scope.derive(arg, pc)?,
+            106 | 162 => {
+                if tag == 106 && state[2] != 0 {
+                    if let Some(id) = p.slot(SlotsId(arg)).owner {
+                        let e = k::ce_scope_cut(state, cut(scope, Some(id))).unwrap();
+                        if e != 0 {
+                            return Err(trap(e, pc, op, 0));
+                        }
+                    }
+                }
+                scope.slot(SlotsId(arg), pc)?
+            }
+            107 => match p.unsettled_body(arg) {
+                None => scope.derive(arg, pc)?,
+                Some(row) => match scope.component_prop(p, arg, pc, state[2] as usize)? {
+                    Some(v) => v,
+                    None => {
+                        let mut child = [0; 17];
+                        let e = k::ce_enter(state, cut(scope, row.owner), &mut child).unwrap();
+                        if e != 0 {
+                            return Err(trap(e, pc, op, 0));
+                        }
+                        let body = scope.executable(arg).ok_or(Trap::Malformed { pc })?;
+                        let value = execute(&body, p, scope, &[], &mut child, &[], &[], at)?;
+                        assert!(k::ce_leave(state, &child).unwrap());
+                        value
+                    }
+                },
+            },
+            108 | 143 | 145 | 153 | 156..=160 => {
+                use ResourcePart::*;
+                let part = match tag {
+                    108 => Value,
+                    143 => Pending,
+                    145 => Failed,
+                    153 => Current,
+                    156 => HasMore,
+                    157 => Capped,
+                    158 => PendingMore,
+                    159 => FailedMore,
+                    _ => FailureMore,
+                };
+                scope.resource(arg, part, pc)?
+            }
+            133 if arg == 0 => Value::Number(scope.clock().ok_or(Trap::TypeMismatch {
+                pc,
+                op: Opcode::Call,
+            })?),
+            133 => scope.geometry(
+                if arg == 31 {
+                    exact_plan::Stdlib::Frame
+                } else {
+                    exact_plan::Stdlib::Measure
+                },
+                &args(operand() as usize),
+                pc,
+            )?,
+            134 => {
+                scope.store(SlotsId(arg), read(off), pc)?;
+                reply.clear();
+                continue;
+            }
+            135 | 141 => {
+                let v = operand();
+                let values = args(v as u16 as usize);
+                if tag == 135 {
+                    scope.command(exact_plan::StrId((v >> 16) as u32), values, pc)?
+                } else {
+                    scope.send(
+                        (v >> 40) as usize,
+                        exact_plan::StrId(((v >> 16) & 0xffffff) as u32),
+                        values,
+                        pc,
+                    )?
+                }
+                reply.clear();
+                continue;
+            }
+            142 | 154 | 155 => {
+                scope.demand(
+                    arg as usize,
+                    match tag {
+                        142 => Demand::Refresh,
+                        154 => Demand::More,
+                        _ => Demand::Retry,
+                    },
+                    pc,
+                )?;
+                reply.clear();
+                continue;
+            }
+            144 | 151 => scope.mutation(arg as usize, tag == 151, pc)?,
+            150 => scope.resource_failure(arg as usize, pc)?,
+            152 => scope.mutation_failure(arg as usize, pc)?,
+            163 | 164 => {
+                let values = (mem.len() / 4..state[5] as usize)
+                    .map(read)
+                    .collect::<Vec<_>>();
+                let made = at(arg as usize, scope, &values, tag == 163)?;
+                reply = if tag == 163 {
+                    made.as_ref().map(val).unwrap_or_default()
+                } else {
+                    vec![]
+                };
+                continue;
+            }
             109 => scope.param(arg as u16, pc)?,
             110 => scope.item(arg as u16, pc)?,
             111 => scope.bound(arg as u16, pc)?,

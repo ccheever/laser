@@ -545,7 +545,7 @@ fn more_calls(){
  let l=Value::list;
  let xs=l(vec![n(2.),n(1.),n(3.)]);
  for x in [-2.7,-1.5,-0.5,-0.,0.,0.5,1.,3.,65537.,f64::INFINITY,f64::NAN]{
-  for id in [4,5,46,47,57]{call(id,&[n(x)])}
+  for id in [4,5,46,47,52,53,57]{call(id,&[n(x)])}
   for id in [6,7]{call(id,&[n(x),n(0.)])}
   call(33,&[xs.clone(),n(x)]);
   call(36,&[xs.clone(),n(x),n(3.)]);
@@ -572,6 +572,7 @@ fn more_calls(){
  let mut seed=41u64;
  for i in 0..96{
    seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+   for id in [52,53]{call(id,&[n(f64::from_bits(seed))])}
    let a=(seed as i32)as f64;
    let c=((seed>>32)as i32)as f64;
    program(&[n(a),n(c)],&[[15,16,17,18,19,21,22,23,24,25,26][i%11]]);

@@ -1,7 +1,14 @@
-import os, pathlib, subprocess
+import os, pathlib, subprocess, re
 root=pathlib.Path(os.environ["S"])
 src=(root/"ce.lsrk").read_text()
 mutations=[
+ ("ce_trig(raw:, cosine: id==53)","ce_trig(raw:, cosine: id==52)","vec_calls"),
+ ("or (id==47 and x-r>=0.5)","or (id==47 and x-r>0.5)","vec_calls"),
+ ("if x>65536.0: return CE_ITER","if x>65536.0: return CE_RANGE_ERROR","vec_calls"),
+ ("if not ce_js_space(c):","if ce_js_space(c):","vec_calls"),
+ ("if not ce_charge(edit f:, n: count+n)", "if ce_charge(edit f:, n: count+n)", "vec_calls"),
+ ("parent[15]>=65536","parent[15]>65536","scope"),
+ ("mark=mark|0x80000000","mark=mark|0x40000000","marker"),
  ("b+16","b+0","order"),
  ("p.low=56320","p.low=56321","slice"),
  ("return as_i64(ce_length","return 1+as_i64(ce_length","index_split"),
@@ -28,7 +35,23 @@ mutations=[
  ("if h[v+1]==0:","if h[v+1]==1:","vec_wire"),
  ("operand=1\n","operand=0\n","vec_link"),
 ]
-for old,new,test in mutations:
+# Compile only the code reachable by the targeted private-state tests.
+# Replay tests use the ordinary shared vector interpreter.
+def focused(body,test):
+    if test.startswith("vec_"): return body
+    parts=re.split(r'(?m)(?=^(?:pub )?fn |^const |^record )',body)
+    keep={"test_ce_"+test}
+    functions={}
+    for part in parts:
+        name=re.match(r'(?:pub )?fn (\w+)',part)
+        if name: functions[name[1]]=part
+    while True:
+        before=len(keep)
+        for name in list(keep):
+            keep.update(set(re.findall(r'\b(\w+)\(',functions[name])).intersection(functions))
+        if len(keep)==before: break
+    return ''.join(part for part in parts if part not in functions.values() or re.match(r'(?:pub )?fn (\w+)',part)[1] in keep)
+for old,new,test in mutations[27:]+mutations[:27]:
     assert old in src,old
     path=root/"fault.lsrk"
     body=src
@@ -38,8 +61,10 @@ for old,new,test in mutations:
         if test=="vec_record":
             blocks=body.split("\npub fn test_ce_vec_")
             body="\npub fn test_ce_vec_".join(blocks[:3]+blocks[-2:])
+    body=focused(body,test)
+    assert old in body,old
     path.write_text(body.replace(old,new,1))
     result=subprocess.run([os.environ["LASER"],"test",path],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     print(result.stdout[:500])
     assert result.returncode and "FAIL test_ce_"+test.replace("-","_") in result.stdout
-    print("refused "+test)
+    print("refused "+test,old,flush=True)

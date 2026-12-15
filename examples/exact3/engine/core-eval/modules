@@ -8,4 +8,6 @@ locale.lsrk format.lsrk
 wire.lsrk
 bounds.lsrk
 callback.lsrk
+trig.lsrk
 calls.lsrk lib.lsrk
+state_test.lsrk

@@ -1,7 +1,7 @@
 fn ce_trace(wire, plan, slots: Slice[u8], initial, reads: u64, edit dst: Slice[u8]) -> u32:
 	facets fuel
 	var steps: FixedArray[u64, 512]=fixed_new()
-	var state: FixedArray[u64, 16]=fixed_new()
+	var state: FixedArray[u64, 17]=fixed_new()
 	var mem: FixedArray[u32, 1024]=fixed_new()
 	var h: FixedArray[u8, 8192]=fixed_new()
 	var tmp: FixedArray[u8, 2048]=fixed_new()

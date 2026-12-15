@@ -20,6 +20,6 @@ node oracle/wasm.js "$S/ce.wasm" | tee "$S/wasm-tests.log"
 python3 oracle/replay.py text number quadratic rem lists record bounds wire calls link "fmt-*"
 "$LASER" test "$S/replay.lsrk" --target=native64 2>&1 | tee "$S/replay.log"
 cp "$S/counts.json" "$S/replayed.json"
-python3 oracle/mutate.py | tee "$S/fault.log"
+python3 -u oracle/mutate.py | tee "$S/fault.log"
 source oracle/adapter/run.sh
 python3 oracle/evidence.py
