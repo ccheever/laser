@@ -10,7 +10,10 @@ install(lower) in oracle/adapter/install.py for the scratch Rust join.
 The argument is the lower src directory. Install on untouched copies
 of the six modules, then bind the surrounding services. The driver
 uses the parent tags stream and a private projection module, and
-adds message_input.rs from the contract types events harness.
+uses message_input.rs adapted from the contract types events harness
+and the type tape from its algebra oracle. The adapter now calls
+ct_ag_display through cl_attrs_type_text for unsupported subjects,
+attribute errors and handler signatures.
 
 The 335a4d45 run used the scope projection from the live Rust visitor.
 Retain the distinction between absent and failed lookups. The match
@@ -31,7 +34,10 @@ parts and the inferred carrier for each occurrence before the next
 builder edit. See repro/route_path.lsrk. Keep the existing ClLowerer.b
 and ClLowerer.types handles tied to one generation. No shared layout
 request. The tab projection holds one parent index per occurrence in
-preorder. The group now owns linked-list construction and link selection.
+preorder. K builds the tab links and selects panels. For each scheduled
+guard, return the actual interned predicate range and the resource names
+from guard_root_resources. K collects unique resource IDs in Plan order
+and returns the pending field location and hold slot index.
 
 The match visitor now iterates K's ordered region schedule. Supply
 entry's scope push and restoration, typed occurrence lookup, and a
