@@ -248,3 +248,19 @@ program and field collectors and the two error writers. The focused
 relink of the final standalone library recorded the same 57,523 calls
 for all 21 original cases. The adapter does not call the new packed
 delivery path. Rung 3 remains unearned.
+
+## Direct inclusion in authored_data
+
+The authored_data integration target compiles dataset-format.rs by path
+as a module of its own crate. The original adapter's crate-root lookup
+therefore failed before it could call K. That build diagnostic is in
+oracle/failures/authored_data-before.txt. The module now imports expr_k
+itself, so both contexts link through the same runtime binding. The
+original test and the Rust checkout are untouched.
+
+The first full run at 91ed8193 reached the authored_data build failure.
+Its 2,701 mechanism publication cases passed. I stopped that run after
+the compiler update to repeat every stage with the corrected adapter.
+The new check runs the publication matrix separately alongside batches
+of up to four test targets. Cargo still uses two build jobs. The matrix
+has one test thread. The mutation sweep has one worker.

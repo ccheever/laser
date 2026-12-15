@@ -97,7 +97,7 @@ Set RUST_TREE to the disposable reference for checks that use Rust.
 The default check compares a fresh Cargo harvest with committed vectors,
 verifies the lead join, builds both targets, replays the vectors, samples
 mutations and runs the focused suite, library, dependent, integration
-targets in batches and doc tests. Failures are preserved. The default
+targets in batches, the publication matrix and doc tests. Failures are preserved. The default
 check exits unsuccessfully when integration fails.
 
 `./check.sh k` needs no Rust source. `./check.sh combined` checks the
@@ -124,6 +124,6 @@ including both signed zeros. The controls first require the unchanged
 bindings to pass, then return success without writing output at each
 tested binding and require a failing result from that same comparison.
 
-The scaffold contains 277 Rust adapter lines and 2,582 harness lines
+The scaffold contains 278 Rust adapter lines and 2,582 harness lines
 including check.sh, Python, Rust, Node and K replay source. Counts exclude
 test data, generated bindings, evidence and diagnostics.
