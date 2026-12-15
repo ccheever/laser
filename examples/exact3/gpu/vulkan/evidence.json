@@ -1,6 +1,6 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": [
     "Darwin",
@@ -17,7 +17,11 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2024 --crate-type=rlib --crate-name gv_bridge $S/abi/gv.rs -L native=$S -l static=gv -o $S/libgv_bridge-4ff74985f3af0a86.rlib",
+      "command": "$LASER build $S/gvslots.lsrk --owner GvSlots --release --lean --emit-abi $S/slotabi --static-lib $S/libgvslots.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 --crate-type=rlib --crate-name gv_bridge $S/bridge.rs -L native=$S -l static=gv -l static=gvslots -o $S/libgv_bridge-6ca783dcea7db972.rlib",
       "exit": 0
     },
     {
@@ -26,6 +30,10 @@
     },
     {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-gpu-vulkan --manifest-path $S/overlay/Cargo.toml",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-gpu-vulkan --manifest-path $S/overlay/Cargo.toml --test gv_core --features surface-tests",
       "exit": 0
     },
     {
@@ -38,15 +46,16 @@
     }
   ],
   "rung1": {
-    "approved": 52,
-    "total": 104,
-    "unapproved": 52,
-    "checks_elided": 31,
-    "residual": 52
+    "owner": "GvSlots",
+    "approved": 64,
+    "total": 124,
+    "unapproved": 60,
+    "checks_elided": 41,
+    "residual": 60
   },
   "rung2": {
-    "vectors": 6590,
-    "tests": 120,
+    "vectors": 6808,
+    "tests": 122,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -59,9 +68,16 @@
     "ignore zero actual time": 2,
     "unbounded timing queue": 2,
     "expiry equality": 2,
+    "miss fourth word": 1,
+    "map lower bound": 1,
     "format table": 1
   },
   "integration": {
+    "adapter_vectors": {
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0
+    },
     "stock": {
       "passed": 59,
       "failed": 0,
@@ -73,6 +89,8 @@
       "ignored": 0
     },
     "adapters": [
+      "convert.rs",
+      "slots.rs",
       "timing.rs"
     ],
     "dependent": "not run",

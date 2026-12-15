@@ -35,10 +35,15 @@ def harvest():
 def replay():
     tests=[]
     traces={}
+    slots=bytearray()
     count=0
     for line in Path("oracle/vectors").read_text().splitlines():
         op,*data=line.split()
-        if op=="trace":
+        if op=="slot":
+            import struct
+            slots.extend(struct.pack("<III8Q",*map(int,data)))
+            count+=1
+        elif op=="trace":
             name=data[0]
             traces[name]=bytearray()
         elif op=="time":
@@ -91,6 +96,10 @@ def replay():
     for name,data in traces.items():
         b="".join(f"\\x{x:02x}" for x in data)
         tests.append(f'pub fn test_gv_time_{name}() -> bool:\n\treturn gv_test_time(b"{b}")\n')
+    assert slots
+    tests.append(Path("oracle/slots_tests.lsrk").read_text())
+    b="".join(f"\\x{x:02x}" for x in slots)
+    tests.append(f'pub fn test_gv_slot_trace() -> bool:\n\treturn gv_test_slots(b"{b}")\n')
     (S/"replay.lsrk").write_text((S/"gv.lsrk").read_text()+"\n".join(tests))
     report=json.loads(run([laser,"test",S/"replay.lsrk","--json"],"test.log"))
     assert report["ok"] and report["passed"]==len(tests) and len(report["arms"])==3
@@ -107,7 +116,9 @@ def build():
     proof=re.search(r"(\d+)/(\d+) CheckIr sites approved by Lean",r)
     approved,total=map(int,proof.groups()) if proof else (0,0)
     assert proof or "Lean CheckIr (no sites)" in r
-    return dict(approved=approved,total=total,unapproved=total-approved,checks_elided=elided,residual=emitted)
+    (S/"gvslots.lsrk").write_text("".join(Path(p).read_text() for p in ["shared.lsrk","core/slots.lsrk","oracle/adapter/slots_owner.lsrk"]))
+    run([laser,"build",S/"gvslots.lsrk","--owner","GvSlots","--release","--lean","--emit-abi",S/"slotabi","--static-lib",S/"libgvslots.a"],"owner.log")
+    return dict(owner="GvSlots",approved=approved,total=total,unapproved=total-approved,checks_elided=elided,residual=emitted)
 
 def mutations():
     refused={}
@@ -116,6 +127,8 @@ def mutations():
                          ("ignore zero actual time","if at==0: return gv_core_one","if at==1: return gv_core_one"),
                          ("unbounded timing queue","if n==10:","if n==11:"),
                          ("expiry equality","at>=q[p+2]","at>q[p+2]"),
+                         ("miss fourth word","row.d==item.d","row.d==row.d"),
+                         ("map lower bound","row.key<key","row.key<=key"),
                          ("format table",r'\x25\x2b',r'\x26\x2b')]:
         src=(S/"replay.lsrk").read_text()
         assert src.count(old)==1

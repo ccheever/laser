@@ -65,3 +65,23 @@ All 59 available original crate tests pass in a scratch overlay using the K
 timing library, including the four timing tests under presentation. Only
 that driver calls the replacement on Darwin. The adapter does not establish
 equivalence under panicking Rust callbacks or physical presentation.
+
+## Pass bindings
+
+K directly indexes eight common slots and keeps a sorted sparse suffix in
+one arena. Growth reserves the entire gap before moving rows, with rollback
+on refusal. All four concrete Rust payload shapes fit four u64s. The same
+K code serves an owner session through generated scalar bindings. The Rust
+adapter projects values and drops the generated session. It has no slot map.
+
+The replay includes 218 operations and a private 80-byte refusal case.
+The upper half of the key space and keys 7, 8 and UINT32_MAX matter here.
+An initial fault removing a push from the loop condition made the two
+native mutant binaries spin. I stopped those binaries, bounded reservation
+by the computed gap, and consolidated two allocation checks. Another
+fault treating every key as dense timed out on the full-range fixture.
+Bounding the replay arena to 4 KiB allows that fault to fail with ordinary
+allocation refusal. The production owner still grows on demand. A surviving
+equivalent shortcut is explained in mutation-survivors.tsv. The two K
+examples informed reservation order and arena ownership. No code was
+copied from either.

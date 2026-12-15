@@ -41,6 +41,7 @@ fn gv_harvest() {
     }
     conversions(&mut out);
     gv_time::harvest(&mut out);
+    slot_vectors(&mut out);
     out.flush().unwrap();
 }
 
@@ -82,4 +83,36 @@ fn conversions(out: &mut impl Write) {
         write!(out, " {}", convert::buffer_usage(&d).as_raw()).unwrap();
     }
     writeln!(out).unwrap();
+}
+
+#[path = "../src/slots.rs"]
+mod slots;
+fn slot_vectors(out:&mut impl Write) {
+    let mut rows=slots::Slots::<[u64;4]>::default();
+    let mut x=0x452821e638d01377u64;
+    let keys=[7,0,6,1,2,3,4,5,u32::MAX,8,9,18,11,1<<31,10];
+    let mut step=|key, value:Option<[u64;4]>| {
+        let change=value.map(|v| rows.set(key,v) as u32).unwrap_or(2);
+        let got=rows.get(key);
+        write!(out,"slot {key} {change} {}",got.is_some() as u8).unwrap();
+        for word in value.unwrap_or_default().into_iter().chain(got.unwrap_or_default()) {
+            write!(out," {word}").unwrap();
+        }
+        writeln!(out).unwrap();
+    };
+    for &key in &keys {
+        step(key,None);
+        let mut v=[0;4];
+        step(key,Some(v));
+        step(key,Some(v));
+        for i in 0..4 {
+            v[i]=u64::MAX-i as u64;
+            step(key,Some(v));
+        }
+    }
+    for _ in 0..64 {
+        x=x.wrapping_mul(2862933555777941757).wrapping_add(3037000493);
+        step((x%32) as u32,Some([x,x>>1,x<<2,!x]));
+    }
+    for k in (0..34).chain(keys) { step(k,None); }
 }

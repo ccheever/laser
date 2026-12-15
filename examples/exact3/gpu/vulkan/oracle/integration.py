@@ -16,11 +16,14 @@ def integrate(s,run):
     for f in sorted(Path("oracle/adapter").glob("*.rs")):
         shutil.copyfile(f,tree/"vulkan/src"/f.name)
         installed.append(f.name)
+    with (tree/"vulkan/src/preflight.rs").open("a") as f:
+        f.write(Path("oracle/adapter/bound.in").read_text())
+    (s/"bridge.rs").write_text('include!("abi/gv.rs");\npub mod slot {include!("slotabi/gvslots.rs");}\n')
     # Keep the generated unsafe ABI out of the tests' forbid(unsafe_code) scope.
-    digest=hashlib.sha256((s/"libgv.a").read_bytes()).hexdigest()[:16]
+    digest=hashlib.sha256((s/"libgv.a").read_bytes()+(s/"libgvslots.a").read_bytes()).hexdigest()[:16]
     lib=s/f"libgv_bridge-{digest}.rlib"
-    run(["rustc","--edition=2024","--crate-type=rlib","--crate-name","gv_bridge",s/"abi/gv.rs",
-         "-L",f"native={s}","-l","static=gv","-o",lib],"bridge.log")
+    run(["rustc","--edition=2024","--crate-type=rlib","--crate-name","gv_bridge",s/"bridge.rs",
+         "-L",f"native={s}","-l","static=gv","-l","static=gvslots","-o",lib],"bridge.log")
     flags=f"--extern=gv_bridge={lib}"
     env={**os.environ,"RUSTFLAGS":flags,"RUSTDOCFLAGS":flags,"CARGO_TARGET_DIR":str(s/"overlay-target")}
     args=["cargo","test","--offline","--locked","--no-fail-fast","-p","exact-gpu-vulkan","--manifest-path"]
@@ -30,5 +33,12 @@ def integrate(s,run):
         return sorted(re.findall(r"^test (.+?) \.\.\. (?:ok|ignored.*)$",text,re.M))
     assert names(stock)==names(log) and test_count(stock)==test_count(log)
     assert "test timing::tests::the_eleventh_picture_evicts_the_oldest ... ok" in log
-    return dict(stock=test_count(stock),overlay=test_count(log),adapters=installed,
+    tests=tree/"vulkan/tests"
+    for filename in ("gv_core.rs","gv_time.rs"):
+        shutil.copyfile(s/"reference/vulkan/tests"/filename,tests/filename)
+    path=s/"integration-vectors"
+    result=run([*args,tree/"Cargo.toml","--test","gv_core","--features","surface-tests"],
+               "adapter-tests.log",env={**env,"GV_VECTORS":str(path)})
+    assert path.read_bytes()==Path("oracle/vectors").read_bytes()
+    return dict(adapter_vectors=test_count(result),stock=test_count(stock),overlay=test_count(log),adapters=installed,
                 dependent="not run",rung3=False)
