@@ -114,3 +114,4 @@ beside each source shows exact call labels and imports.
 | `types::Item` | [semantic_rows](shared/semantic_rows.lsrk) | `DtTypeItem` | `dt_type_item_` | add, find, set | Keep mutation description, optional Rust failure and generated program together. |
 | `types::Kind` | [semantic_rows](shared/semantic_rows.lsrk) | `DtKind` | `dt_type_kind_` | add, find, set | Select Literal, Field, ArgDrop, ArgAdd, ArgType, Eq or Cond in original order. |
 | `types::Role` | [semantic_rows](shared/semantic_rows.lsrk) | `DtTypeRole` | `dt_type_role_` | add, find, set | Preserve Plain, Cond and HostArg contexts for the visitor. |
+| `types::walk_expr.visitor` | [visitors](shared/visitors.lsrk) | `DtVisitSite` | `dt_visit_site_` | step | Count eligible nodes first, then stop on the selected node without consuming later sites. |

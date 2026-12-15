@@ -1,4 +1,4 @@
-from "visitors.lsrk" import DtSeen, dt_seen_apply, DtCommitTrace, dt_trace_start, dt_trace_emit, dt_trace_finish, dt_holds_test, DtListItem, dt_list_item_next
+from "visitors.lsrk" import DtSeen, dt_seen_apply, DtCommitTrace, dt_trace_start, dt_trace_emit, dt_trace_finish, dt_holds_test, DtListItem, dt_list_item_next, DtVisitSite, dt_visit_site_step
 from "shared.lsrk" import DtPredicate
 
 pub fn test_dt_seen() -> u32:
@@ -63,4 +63,16 @@ pub fn test_dt_list_item() -> u32:
 		if dt_list_item_next(edit item:, count: 3) or item.index!=3: return 6
 	var fixed=DtListItem(tag: 1, env: 0, ty: 1, depth: 3, pinned: 1, index: 0)
 	if not dt_list_item_next(edit item: fixed, count: 1) or fixed.pinned!=1: return 7
+	return 0
+
+pub fn test_dt_visit_site() -> u32:
+	var state=DtVisitSite(phase: 0, seen: 0, target: 1, found: 0xffffffff)
+	for i in 0..<4:
+		if dt_visit_site_step(edit state:, node: 10+i, applies: i!=1): return 1
+	if state.seen!=3 or state.found!=0xffffffff: return 2
+	state.phase=1
+	state.seen=0
+	for i in 0..<4:
+		if dt_visit_site_step(edit state:, node: 10+i, applies: i!=1)!=(i>=2): return 3
+	if state.seen!=1 or state.found!=12: return 4
 	return 0

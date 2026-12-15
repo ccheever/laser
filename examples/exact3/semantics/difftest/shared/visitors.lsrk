@@ -129,3 +129,40 @@ pub fn dt_list_item_next(edit item: DtListItem, count: u32) -> bool:
 	if item.tag==0: return dt_list_dispatch(edit item:, kind: DtItemBody.Leaf)
 	if item.tag==1: return dt_list_dispatch(edit item:, kind: DtItemBody.Expr)
 	return false
+
+// Feed the dt_types_applies results in original depth-first order.
+// The first pass counts sites. The second stops at the selected site.
+pub record DtVisitSite:
+	phase: u32
+	seen: u32
+	target: u32
+	found: u32
+
+sum DtVisitorPhase:
+	Count
+	Select
+
+fn dt_site_count(index: u32, target: u32) -> bool:
+	return false
+
+fn dt_site_select(index: u32, target: u32) -> bool:
+	return index==target
+
+fn dt_site_visit(edit state: DtVisitSite, node: u32, stop: fn(index: u32, target: u32) -> bool) -> bool:
+	if stop(index: state.seen, target: state.target):
+		state.found=node
+		return true
+	state.seen+=1
+	return false
+
+fn dt_site_dispatch(edit state: DtVisitSite, node: u32, phase: DtVisitorPhase) -> bool:
+	match phase:
+		DtVisitorPhase.Count: return dt_site_visit(edit state:, node:, stop: dt_site_count)
+		DtVisitorPhase.Select: return dt_site_visit(edit state:, node:, stop: dt_site_select)
+
+pub fn dt_visit_site_step(edit state: DtVisitSite, node: u32, applies: bool) -> bool:
+	requires state.phase<=1 and state.seen<0xffffffff and node<0xffffffff
+	if state.found!=0xffffffff: return true
+	if not applies: return false
+	if state.phase==0: return dt_site_dispatch(edit state:, node:, phase: DtVisitorPhase.Count)
+	return dt_site_dispatch(edit state:, node:, phase: DtVisitorPhase.Select)
