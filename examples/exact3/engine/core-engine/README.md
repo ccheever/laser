@@ -296,6 +296,11 @@ accounting and conversion into the Rust scene container. See
   after each operation. Request 4 advances the parent cursor and
   5 resolves the retained channels with ce_vector. ce_paint_failure
   renders border, vector or tint refusals in a fresh UTF-8 loan.
+* Start ce_colour_step with action zero and four zero cursor words.
+  Lend the range for node cursor[0] on 4, the binding at cursor[2]
+  on 5 and the string at cursor[2] on 1. Keep the range until the
+  next node request. Publish the current string for background on 2
+  and text on 3. Stop on 0. SC_NONE invalidates the candidate list.
 * Start ce_stack_query with a declaration and cursor zero. Request 2
   borrows its binding range. For each later request of 4 or above,
   lend the binding at that value minus 4 and its original code pool.

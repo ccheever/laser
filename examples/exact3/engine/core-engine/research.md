@@ -1022,3 +1022,15 @@ the opacity fixtures, the original and the adapter read the same 111
 binding IDs in order, skipping 156 further lookups. The list view
 sentinel made no binding reads. The old temporary descriptor buffer
 is gone. Rust retains the live plan and supplies the requested rows.
+
+## Development colour lookup
+
+[observed] The previous bridge built two words per node and three
+per binding before it could report a single colour. The live bridge
+now lends only the requested node range, binding and string. Packed
+callers use the same ce_colour_step controller. Its four-word cursor
+keeps the node, local binding offset, requested ID and style. String
+replies precede publication, and a skipped colour immediately resumes
+the binding walk. Both Rust configurations still produce 199 matching
+rows. The targeted stale-cursor change resets the offset when yielding
+the string request, the same state transition as the old packed loop.

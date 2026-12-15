@@ -506,3 +506,9 @@ the four focused probes matched 256 journal, 338 clock, 640 post
 and 634 measurement observations. The current engine/evidence.json
 comes from this run. The K source, test driver, fixtures and probe
 adapters matched the run copy byte for byte.
+
+The colour cursor matched all 199 palette observations and 256
+ancestor traces. All 33 tests passed on three arms and Wasm and
+all 27 targeted mutations were rejected. The paint build reported
+680 approvals and 401 residuals for both targets. See
+oracle/colour-cursor-comparison.json.
