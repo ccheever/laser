@@ -53,7 +53,7 @@ and clock faults ran before both compiler changes.
 | Index owner | 40/40 native and wasm32 | 2,490 operations in 35 traces plus five private tests |
 | Native index surface | seven fingerprints, 18 thread samples, 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
 | Session owner | 358/358 native and wasm32 | 8,423 operations in 286 traces, 71 private tests and one provider test |
-| Session portable subset | Node passed | 262 launch and modal cases at bb54ed476d |
+| Session portable subset | Node passed | 263 launch and modal cases at 0e414392be |
 | Native session adapter | 8,423/8,423 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
 | Joined graph | 13/13 | Eleven groups through op 122 on base 006 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 2,169 references in 328 LLP documents |
@@ -942,3 +942,17 @@ The interruption ended the full 7a1f147452 run during bytecode.
 A direct check of all 29 native seed locations found one missing
 target, reproducing `AssertionError: op==38 and args[0]>=` for the
 third row. The correction belongs to bytecode. See LEAD-NOTES.md.
+
+The split at 0e414392be passed the full session replay on compiler
+335a4d45. Native three-arm and wasm32 each passed 358/358 across
+8,423 operations. The portable check passed 263 vectors. The
+extracted action generator matched a million cases in each of
+value execution, record construction, attribution, pending prefixes
+and pooled writes. See `session/replay-evidence.json` for the
+commands and counts.
+
+The rebuilt adapter passed 457 plan tests and failed only
+`app_and_declared_fixture_plans` with "census differs at line 1".
+All outcomes and the census bytes matched the stock run. The
+cost suite passed 25 and ignored six. Held bytes were unchanged
+at 154,968 for one row and 81,683,052 for 10,000 rows.
