@@ -76,7 +76,7 @@ for function, status, vector in [
 ]:
     seeds.append((function, f"return {status}", "return 5", f"xml_{vector}"))
 
-def mutants(code, cases):
+def mutants(code, cases, edits=seeds):
     # Copy the path from the refusing test to the edit. The original
     # bodies remain reachable from every other test in this batch.
     text = code + cases
@@ -86,7 +86,7 @@ def mutants(code, cases):
              for k,v in bodies.items()}
     failed = []
     copies = []
-    for i,(target,old,new,case) in enumerate(seeds):
+    for i,(target,old,new,case) in enumerate(edits):
         if isinstance(case, bytes):
             prefix = ''.join(f'\\x{x:02x}' for x in case)
             root = next(k for k in bodies if k.startswith("test_svg_tree_") and prefix in bodies[k])

@@ -10,7 +10,7 @@ from parts import joined, make_cases
 # Group selection is fixed across all copies, including the control.
 groups = {
     "lib": "vector",
-    "text": "vector xml font",
+    "text": "vector xml font byte_edges",
     "xml": "xml budget",
     "natural": "size",
     "css": "css work sheet",

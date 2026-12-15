@@ -411,3 +411,15 @@ pub fn test_svg_xml_progress() -> bool:
 	var q=SvgScan(pos: 0,line: 1,n: 0,used: 0,open: SVG_NONE,flags: 0,left: 0,a: 0,b: 0,c: 0,d: 0,from_line: 0)
 	let rc=svg_step(s: b"<svg/>",edit q:,edit dst: dst.as_mut_slice(),edit rows: rows.as_mut_slice())
 	return rc==0 and q.pos==6 and q.n==6 and rows[0]==2
+
+@export_abi
+pub fn test_svg_byte_edges() -> bool:
+	facets no_gc, fuel
+	if not svg_at(s: b"x",p: 1,t: b""): return false
+	if not svg_at(s: b"x",p: 0,t: b"x"): return false
+	if svg_at(s: b"x",p: 1,t: b"x"): return false
+	if svg_find(s: b"ab",i: 0,c: 98)!=1: return false
+	if svg_lower(65)!=97 or svg_lower(90)!=122: return false
+	if svg_skip(s: b" \t",i: 0)!=2: return false
+	if svg_end(s: b"  ",i: 1)!=1: return false
+	return svg_end(s: b"x\xe2\x80\x80",i: 0)==1

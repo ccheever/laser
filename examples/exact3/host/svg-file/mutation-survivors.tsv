@@ -4,3 +4,4 @@ lib.lsrk	24	<	<=	The comment terminator search starts at pos plus four. Its resu
 lib.lsrk	29	<	<=	A declaration at offset zero starts with a less-than sign so its closing greater-than sign cannot be at offset zero.
 lib.lsrk	37	>	>=	The extra assignment at equality only writes 4096 back to n when it already holds 4096.
 xml.lsrk	164	<	<=	A CDATA terminator search starts nine bytes beyond the current input position. Its result cannot be zero.
+text.lsrk	15	>	>=	The trim start is always a UTF-8 scalar boundary. At j equal to i the continuation-byte predicate is false and the loop never decrements past i.

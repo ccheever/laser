@@ -10,7 +10,8 @@ import sys
 from pathlib import Path
 
 from integrate import adapt
-from mutations import mutants
+from mutations import mutants, seeds
+from regressions import regressions
 from parts import collect, documents, joined, make_cases
 
 d = Path(os.environ["TMPDIR"])
@@ -97,12 +98,18 @@ run(laser,"build",file,"--release","--lean","--target=wasm32","-o",d/"svg.wasm")
 results["wasm"] = int(run("node","oracle/wasm.js",d/"svg.wasm"))
 assert results["wasm"]==r["passed"]
 
-source,expected = mutants(code,cases)
-(d/"mutants.lsrk").write_text(source)
-log = run(laser,"test",d/"mutants.lsrk",reject=True)
-failed = re.findall(r"FAIL (test_seed_\d+):",log)
-assert sorted(failed)==sorted(expected), (set(expected)-set(failed),log[-500:])
-results["mutations"] = len(failed)
+def check_mutations(name, edits):
+    source, expected = mutants(code, cases, edits)
+    file = d / (name+".lsrk")
+    file.write_text(source)
+    log = run(laser, "test", file, reject=True)
+    failed = re.findall(r"FAIL (test_seed_\d+):", log)
+    assert sorted(failed)==sorted(expected), (set(expected)-set(failed),log[-900:])
+    return len(failed)
+
+
+results["mutations"] = check_mutations("mutants", seeds)
+results["followup_mutations"] = check_mutations("followups", list(regressions()))
 
 adapt(svg,d)
 dump("adapter")
