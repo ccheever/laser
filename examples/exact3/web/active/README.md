@@ -33,3 +33,4 @@ more space only for -1. Never reuse an index with a different generation.
 Run `./check.sh` with RUST_TREE set to the pinned workspace and the tools,
 cache and target directories from the lane environment. Use `./check.sh bench`
 for the paired baseline. Scaffolding at interface freeze is zero lines.
+Reader harness at first replay is 21 lines of Rust and 91 lines of Python. No adapter yet.
