@@ -174,7 +174,7 @@ two copies of the call path with one binding skipped at a time. It checks
 that both skips reach their injected early return and change the answer.
 
 The scaffolding consists of 1,139 lines of Rust probes and timing code,
-540 lines of Rust adapter and observation code, 223 lines of Python
+540 lines of Rust adapter and observation code, 224 lines of Python
 overlay and bypass code, 563 lines of K probes, private tests, replay and timing
 code, and 443 lines of Python and Node drivers. These counts exclude
 the lead's workspace helpers and generated bindings. None counts toward
