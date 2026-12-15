@@ -149,3 +149,43 @@ pub fn test_cp_clocks_key_boundaries() -> bool:
 	slot[0]=1
 	if not cp_clocks_valid(slot.as_slice()): return false
 	return cp_clocks_due(slot.as_slice().take(0))==0xffffffff
+
+pub fn test_cp_clocks_publish() -> bool:
+	var a: FixedArray[u64, 14]=fixed_new()
+	var b: FixedArray[u8, 320]=fixed_new()
+	var e: FixedArray[u64, 7]=fixed_new()
+	var q: FixedArray[u64, 5]=fixed_new()
+	var sz: FixedArray[u32, 3]=fixed_new()
+	if cp_clocks_layout(rows: a.as_slice(), writes: 1, edit sizes: sz.as_mut_slice())!=0: return false
+	if sz[0]!=14 or sz[1]!=320 or sz[2]!=7: return false
+	if cp_clocks_layout(rows: a.as_slice(), writes: 13421772, edit sizes: sz.as_mut_slice())!=0: return false
+	if cp_clocks_layout(rows: a.as_slice(), writes: 13421773, edit sizes: sz.as_mut_slice())!=1: return false
+	if cp_clocks_layout(rows: a.as_slice(), writes: 0, edit sizes: sz.as_mut_slice().take_mut(2))!=2: return false
+	if cp_live_times_write(edit rows: a.as_mut_slice(), edit bytes: b.as_mut_slice(), id: 65536, op: 0, present: true, bits: 0, text: b"time")!=1: return false
+	if cp_live_times_write(edit rows: a.as_mut_slice(), edit bytes: b.as_mut_slice(), id: 65535, op: 0, present: true, bits: 0, text: b"time")!=0: return false
+	if cp_live_times_write(edit rows: a.as_mut_slice(), edit bytes: b.as_mut_slice(), id: 65535, op: 2, present: true, bits: 0, text: b"\xff")!=2: return false
+	if cp_clocks_prune(edit rows: a.as_mut_slice(), edit bytes: b.as_mut_slice(), edit cursor: q.as_mut_slice().take_mut(3), live: false)!=1: return false
+	if q[2]!=65535: return false
+	if cp_clocks_prune(edit rows: a.as_mut_slice(), edit bytes: b.as_mut_slice(), edit cursor: q.as_mut_slice().take_mut(3), live: true)!=0 or a[0]!=1: return false
+	q[0]=0
+	if cp_clocks_advance(rows: a.as_slice(), effects: e.as_slice(), edit cursor: q.as_mut_slice(), role: false, failed: false)!=0: return false
+	a[9]=64
+	a[10]=256
+	e[0]=2
+	e[1]=65535
+	e[2]=2
+	e[4]=65535
+	e[5]=3
+	if cp_clocks_advance(rows: a.as_slice(), effects: e.as_slice(), edit cursor: q.as_mut_slice(), role: false, failed: false)!=2: return false
+	if q[3]!=64 or q[4]!=320: return false
+	if cp_clocks_advance(rows: a.as_slice(), effects: e.as_slice(), edit cursor: q.as_mut_slice(), role: false, failed: false)!=3: return false
+	if cp_clocks_advance(rows: a.as_slice(), effects: e.as_slice(), edit cursor: q.as_mut_slice(), role: false, failed: true)!=10: return false
+	if cp_clocks_advance(rows: a.as_slice(), effects: e.as_slice(), edit cursor: q.as_mut_slice(), role: false, failed: false)!=4: return false
+	if q[3]!=0 or q[4]!=64: return false
+	if cp_clocks_advance(rows: a.as_slice(), effects: e.as_slice(), edit cursor: q.as_mut_slice(), role: false, failed: false)!=9: return false
+	if cp_clocks_advance(rows: a.as_slice(), effects: e.as_slice(), edit cursor: q.as_mut_slice(), role: true, failed: false)!=5: return false
+	if cp_clocks_advance(rows: a.as_slice(), effects: e.as_slice(), edit cursor: q.as_mut_slice(), role: true, failed: false)!=11: return false
+	q[0]=0
+	if cp_clocks_prune(edit rows: a.as_mut_slice(), edit bytes: b.as_mut_slice(), edit cursor: q.as_mut_slice().take_mut(3), live: false)!=1: return false
+	if cp_clocks_prune(edit rows: a.as_mut_slice(), edit bytes: b.as_mut_slice(), edit cursor: q.as_mut_slice().take_mut(3), live: false)!=0: return false
+	return a[0]==0
