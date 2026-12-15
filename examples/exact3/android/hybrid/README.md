@@ -7,6 +7,20 @@ covers the field group. [Navigation](navigation/coverage.csv) and
 each other group track their own rows. The coordinator combines these
 files by Rust path.
 
+## Verified scope
+
+All 14 groups passed the combined check on compiler `335a4d45`.
+Of 74 files, 36 reached rung 2. These include six complete source
+files, 24 partial source files and six replayed test files. The
+remaining two platform bridges and 36 test files are at rung 0.
+The [results by group](research.md#combined-results-on-compiler-update-6)
+separate the portable comparisons from the Rust adapter tests.
+
+The complete sources cover fields, clipboard, navigation entries,
+JNI measurement, layout motion and symbols. The session, engine,
+snapshot and platform owners still supply parts of the other paths.
+There is no Cargo dependent to exercise this package at rung 3.
+
 ## Public interface
 
 The table is the target interface across all build selections. Only the
@@ -420,7 +434,7 @@ are tracked in [LEAD-NOTES.md](LEAD-NOTES.md).
 The JVM mode needs Java 17 or newer, Kotlin with its standard library,
 and Android platform 36. Set ANDROID_HOME to the SDK root and KOTLINC
 to the compiler executable. It writes the Cargo log and results under
-`$CARGO_TARGET_DIR/jvm/android_hybrid/` as jvm.log and jvm.json. No
+`$CARGO_TARGET_DIR/jvm/android_hybrid/` as jvm.log and, on success, jvm.json. No
 device test is selected in this mode.
 
 The oracle uses the Android image flags plus the Shop configuration in

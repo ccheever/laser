@@ -671,3 +671,73 @@ as K values. The session lends compact data to the existing K
 owners. Retained values are represented by offsets or IDs. Keeping
 the host's objects and effects outside the K release remains a
 limitation of these partial rows.
+
+## Combined results on compiler update 6
+
+The full check passed on Linux x86_64 with glibc 2.39 and Rust
+1.100.1. The pins are Laser `335a4d4504eec71fe52b2eec6c4cfcbad0c7b039`
+and Exact3 `fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f`. The [root
+evidence](evidence.json) records the manifest order and exit codes.
+Each group's evidence contains its own commands and samples. All
+134 vendored K files matched blobs in the merged Exact3 port at
+b6a8643bd7. Every copy from base matched snapshot 006.
+
+The joined library built for native and wasm32. Lean approved 3,545
+sites on each target and left 2,703 residual. The shared declaration
+probe covered 31 imported records and four locally joined sums.
+The lead reference selection passed 47 tests. With the replacements
+installed together, the unchanged host suite passed 178 and ignored
+12. The alternate tab configuration passed 12 and ignored one.
+The latter overlaps the main suite.
+
+| Group | Three-arm tests | Vectors | Native cases | Directed faults caught | Mechanical edits refused | Edits tried | Bypasses caught |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| lead | 9 | 768 | 4,000,000 | 23 | 569 | 577 | 15 |
+| effects | 13 | 385 | 4,000,000 | 12 | 158 | 160 | 30 |
+| text | 12 | 277 | 2,000,000 | 8 | 126 | 128 | 9 |
+| motion | 10 | 125 | 1,000,000 | 12 | 102 | 106 | 11 |
+| colours | 16 | 507 | 3,000,000 | 21 | 108 | 110 | 16 |
+| media | 15 | 386 | 4,000,000 | 14 | 124 | 128 | 8 |
+| views | 9 | 236 | 2,000,000 | 12 | 93 | 96 | 7 |
+| navigation | 13 | 586 | 1,000,000 | 14 | 128 | 128 | 0 |
+| dialogs | 15 | 338 | 2,000,000 | 18 | 142 | 144 | 21 |
+| delta | 16 | 2,579 | 2,000,000 | 20 | 129 | 130 | 19 |
+| flight | 7 | 293 | 1,000,000 | 16 | 88 | 88 | 21 |
+| session | 7 | 255 | 1,000,000 | 18 | 85 | 86 | 10 |
+| window | 8 | 64 | 1,000,000 | 16 | 80 | 82 | 9 |
+| jni | 6 | 82 | 4,000,000 | 20 | 90 | 90 | 13 |
+| Total | 156 | 6,881 | 32,000,000 | 224 | 2,022 | 2,053 | 189 |
+
+Each vector count is the number of Rust observations replayed in K.
+The three arms are native optimized, forced checks with sanitizers
+and Pilot. The Wasm replay matched the vector count in every group.
+Native counts add the primary generated comparisons by entry point.
+The same input can exercise several entries. The separate platform
+math comparisons are excluded.
+
+The lead's 15 bypasses include all seven navigation calls. The other
+groups ran their own bypass checks. Directed edits were executed
+again. The standard check reviewed the recorded mechanical samples
+against the source. Of 2,053 sampled edits, 31 survived. Each has
+an equivalence argument in the corresponding mutation-survivors.tsv.
+Run `./check.sh audit` to generate fresh samples.
+
+The 36 files with differential evidence contain 15,209 physical
+Rust lines. Of the 30 source rows, 24 still have Rust or host work.
+Only six test files have full input replay. The remaining 38 files
+account for 24,524 lines. Two are the JNI clipboard and palette
+bridges. The other 36 contain platform, source, feature, engine or
+other tests without complete replay. Passing a Rust suite alone
+cannot promote those files. The workspace has no dependent of
+exact-android, so none of the rows reaches rung 3.
+
+### Field packing on the joined release
+
+The [nine measured pairs](oracle/bench-335a4d45.tsv) use the same
+field packer protocol as the original baseline. The median for a
+million calls was 3.008 ms in Rust (1.735 to 6.251 ms) and 16.115 ms
+through the K ABI (12.292 to 17.336 ms). K was slower in every pair.
+Checksums were 262143508704 throughout. The Rust allocator counted
+zero bytes in both loops. The earlier limitations apply. This was
+a shared host during another build. The timings include ABI overhead
+and say little about the cost of a complete Android frame.
