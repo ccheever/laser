@@ -55,3 +55,15 @@ pub fn pt_io(previous,line: u32, success: bool, bytes: Slice[u8], edit dst: Slic
 	if previous==1: return 2
 	if previous==2: return 3
 	return 0
+
+// Long inputs may split between any two bytes. Concatenate compacted
+// prefixes before selecting whole-quad windows for the decoder.
+@export_abi
+pub fn pt_compact64(src: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var n: u32=0
+	for i in 0..<src.len:
+		if pt_space(src[i]): continue
+		if n==dst.len: return -1
+		dst[n]=src[i]
+		n+=1
+	return as_i64(n)

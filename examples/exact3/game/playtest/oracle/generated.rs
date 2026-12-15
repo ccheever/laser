@@ -254,8 +254,33 @@ mod fixture {
         checked
     }
 
+    fn chunk_boundaries() -> usize {
+        let mut checked = 0;
+        for len in [0, 49151, 49152, 49153, 98305] {
+            let input = vec![255; len];
+            let encoded = crate::base64_encode(&input);
+            assert_eq!(encoded, ported::base64_encode(&input));
+            checked += 1;
+            for text in [
+                encoded.clone(),
+                format!(" TQ==\n{encoded}\tT Q=="),
+                format!("!AAA{encoded}A"),
+                format!("AA=A{encoded}!!!!"),
+                format!("{encoded}AA=A"),
+            ] {
+                assert_eq!(
+                    crate::base64_decode(&text).map_err(|e| format!("{e:?}")),
+                    ported::base64_decode(&text).map_err(|e| format!("{e:?}"))
+                );
+                checked += 1;
+            }
+        }
+        checked
+    }
+
     pub(super) fn compare() {
         let panics = capacity();
+        let chunks = chunk_boundaries();
         const SEED: u64 = 0xc0de3ead;
         let mut r = Rng(SEED);
         let (mut a, mut b) = pair();
@@ -419,7 +444,7 @@ mod fixture {
                 std::process::exit(1)
             }
         }
-        println!(r#"{{"seed":{SEED},"capacity_panics":{panics},"calls":{calls:?},"refusals":{refusals:?}}}"#);
+        println!(r#"{{"seed":{SEED},"capacity_panics":{panics},"chunk_checks":{chunks},"calls":{calls:?},"refusals":{refusals:?}}}"#);
     }
 }
 fn main() {
