@@ -49,6 +49,12 @@ def check(name, program, temp):
             raise RuntimeError(run.stderr[-1000:])
         return failed[1]
     assert int(run.stdout.split()[-1]) == count
+    if name == "payloads":
+        labels = subprocess.run(["node","oracle/label_rows.js",wasm],capture_output=True,text=True,timeout=60)
+        if labels.returncode:
+            if "Error: laser_test_ibx_label_rows" in labels.stderr:
+                return "laser_test_ibx_label_rows"
+            raise RuntimeError(labels.stderr[-1000:])
     if name == "wire":
         limit = subprocess.run(["node","oracle/wire_limit.js",wasm],capture_output=True,text=True,timeout=60)
         if limit.returncode:

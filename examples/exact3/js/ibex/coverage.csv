@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-js/ibex/src/actor.rs,227,src,partial,3,actor.lsrk origins.lsrk,K timer slots and delivery records and actor lifecycle and origin grants. Rust owns label storage and guest turns
+js/ibex/src/actor.rs,227,src,partial,3,actor.lsrk origins.lsrk payloads.lsrk,K timer slots and compact label pool and delivery records and actor lifecycle and origin grants. Rust lends backing and owns url::Url parsing and ibex_vm guest turns
 js/ibex/src/capsec.rs,1039,src,partial,3,capsec.lsrk names.lsrk,K app and per-principal family indexes and live usage rows and two-budget decision and epoch and lease transitions. Rust lends ledger backing and owns Mutex and ResolvedPolicy grant graph and ibex_vm registry
 js/ibex/src/capsec_carriers.rs,727,src,partial,3,capsec_carriers.lsrk response.lsrk methods.lsrk,K HTTP method parsing and steps and address policy and Location and sensitive fields and redirects and response cursor. Rust owns HttpTransport and url::Url joins and grant denials and FS env and module backends
 js/ibex/src/carrier.rs,241,src,partial,3,carrier.lsrk names.lsrk payloads.lsrk,K checked parameter windows and sorted key pool and source handles and selection and invocation and worker protocol. Rust lends plan rows and owns exact_js_value shapes and worker threads and ibex_vm execution

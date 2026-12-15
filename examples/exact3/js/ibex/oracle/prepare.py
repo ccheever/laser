@@ -181,7 +181,8 @@ def engine():
     keys: Vec<u8>,
     clock: [u64; 6],
     slots: Vec<u64>,
-    labels: Vec<Option<String>>,""")
+    labels: Vec<crate::k::IbxLabel>,
+    label_bytes: Vec<u8>,""")
     path.write_text(code+Path("oracle/adapter/origins.rs").read_text())
     change('actor',[('if self.state != ActorState::Running {',
                    'let gate=crate::k::ibx_can_turn(&self.clock,epoch).unwrap(); if gate==1 {'),

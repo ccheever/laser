@@ -69,6 +69,8 @@ def main(name):
             assert int(out.split()[-1]) == expected
             if name == "wire":
                 subprocess.run(["node","oracle/wire_limit.js",wasm],check=True)
+            if name == "payloads":
+                subprocess.run(["node","oracle/label_rows.js",wasm],check=True)
             if name == "names":
                 subprocess.run(["node","oracle/name_rows.js",wasm],check=True)
             if name == "strings":

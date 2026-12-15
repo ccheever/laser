@@ -41,3 +41,39 @@ pub fn ibx_params(first, count: u32, available: u64) -> IbxParams:
 	let stop=begin+as_u64(count)
 	if stop>available: return IbxParams(begin: 0,stop: 0,count: 0,valid: 0)
 	return IbxParams(begin:,stop:,count:,valid: 1)
+
+// Timer slots are stable. The byte pool contains exactly the nonempty
+// labels. Releasing a label also releases its space for the next schedule.
+pub record IbxLabel:
+	at: u32
+	size: u32
+
+fn ibx_pack_label(edit pool: Slice[u8], used: u32, old: IbxLabel, text: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if used>pool.len or old.at>used: return 0
+	if old.size>used-old.at: return 0
+	let append=used-old.size
+	if text.len>pool.len-append: return 0
+	if old.size!=0:
+		for j in old.at..<append:
+			pool[j]=pool[j+old.size]
+	for j in 0..<text.len:
+		pool[append+j]=text[j]
+	return as_u64(append+text.len)+1
+
+@export_abi
+pub fn ibx_set_label(edit rows: Slice[IbxLabel], edit pool: Slice[u8], used, slot: u32, text: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if slot>=rows.len: return 0
+	let old=rows[slot]
+	let n=ibx_pack_label(edit pool:,used:,old:,text:)
+	if n==0: return 0
+	if old.size!=0:
+		for j in 0..<rows.len:
+			let r=rows[j]
+			if r.at>old.at:
+				rows[j]=IbxLabel(at: r.at-old.size,size: r.size)
+	var at: u32=0
+	if text.len!=0: at=used-old.size
+	rows[slot]=IbxLabel(at:,size: text.len)
+	return n

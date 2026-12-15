@@ -22,3 +22,20 @@ pub fn test_ibx_source_limits() -> bool:
 	if wrap.valid!=0: return false
 	let fits=ibx_params(first: 4294967295,count: 2,available: 4294967297)
 	return fits.valid==1 and fits.count==2 and fits.begin==4294967295 and fits.stop==4294967297
+
+@export_abi
+pub fn test_ibx_replace_label() -> bool:
+	facets no_gc, fuel
+	var pool: FixedArray[u8,4]=fixed_new()
+	let zero=IbxLabel(at: 0,size: 0)
+	if ibx_pack_label(edit pool: pool.as_mut_slice(),used: 0,old: zero,text: b"abcd")!=5: return false
+	let mid=IbxLabel(at: 1,size: 2)
+	if ibx_pack_label(edit pool: pool.as_mut_slice(),used: 5,old: mid,text: b"")!=0: return false
+	if ibx_pack_label(edit pool: pool.as_mut_slice(),used: 0,old: mid,text: b"")!=0: return false
+	if ibx_pack_label(edit pool: pool.as_mut_slice(),used: 2,old: mid,text: b"")!=0: return false
+	if ibx_pack_label(edit pool: pool.as_mut_slice(),used: 4,old: mid,text: b"xyz")!=0: return false
+	if not pool.as_slice().eq_at(0,b"abcd"): return false
+	if ibx_pack_label(edit pool: pool.as_mut_slice(),used: 4,old: mid,text: b"xy")!=5: return false
+	if not pool.as_slice().eq_at(0,b"adxy"): return false
+	if ibx_pack_label(edit pool: pool.as_mut_slice(),used: 4,old: IbxLabel(at: 0,size: 1),text: b"")!=4: return false
+	return pool.as_slice().eq_at(0,b"dxy")
