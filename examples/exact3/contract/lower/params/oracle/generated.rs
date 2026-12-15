@@ -29,6 +29,7 @@ mod word {
         use crate::cl_ffi;
         include!(concat!(env!("CL_ADAPTER"), "/word.rs"));
         pub fn compare(s: &str, g: (bool, bool), q: Option<char>) {
+            assert_eq!(param_words(s).collect::<Vec<_>>(),super::param_words(s).collect::<Vec<_>>(),"{s:?}");
             assert_eq!(found(s, g, q), super::found(s, g, q), "{s:?} {g:?} {q:?}");
             let (mut a, mut b) = (vec![], vec![]);
             let at = || At {
@@ -84,6 +85,9 @@ mod timing {
                 ],
                 Span::default(),
             );
+            let literal = Expr::Str(s.into(), Span::at(2,1,3,4));
+            assert_eq!(helper_literal(&literal,t),super::helper_literal(&literal,t),"{s:?}");
+            assert_eq!(helper_literal(&e,t),super::helper_literal(&e,t),"{e:?}");
             let mut other = e.clone();
             let (mut left, mut right) = (vec![], vec![]);
             rewrite(&mut e, t, &mut left);
@@ -189,6 +193,7 @@ mod vars {
                 contract_lower::var_tokens::whole_var(s),
                 "{s:?}"
             );
+            assert_eq!(call_name(s),super::call_name(s),"{s:?}");
             assert_eq!(reads_owner(s), super::reads_owner(s), "{s:?}");
             assert_eq!(host_property(key), super::host_property(key), "{key:?}");
             let mut parts = vec![
@@ -501,7 +506,7 @@ fn main() {
         assert!(OBSERVED[i].get().is_some(), "missing K receipt for {name}");
     }
     println!("invalid_utf8 {invalid}");
-    for entry in "variable_selection motion_selection unused expanded place found written grouped scoped source symbolic motion_text motion_template folded row layout var_text refusal whole_var reads_owner host_property completed scale_substitute scale_shadow columns ranged unfolded shadow_columns scale_refusal values px token_name full_name shown shown_index resolve names_a_param identities tokens declared unknown collisions folds fallback_warning number range byte_tag".split_whitespace(){
+    for entry in "variable_selection motion_selection unused expanded place found written param_words call_name helper_literal grouped scoped source symbolic motion_text motion_template folded row layout var_text refusal whole_var reads_owner host_property completed scale_substitute scale_shadow columns ranged unfolded shadow_columns scale_refusal values px token_name full_name shown shown_index resolve names_a_param identities tokens declared unknown collisions folds fallback_warning number range byte_tag".split_whitespace(){
  println!("{entry} {count}");
  }
 }

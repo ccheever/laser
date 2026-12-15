@@ -68,6 +68,15 @@ mod word {
     use super::{flags, hex};
     include!("word.rs");
     pub fn run() {
+        for s in ["", "param", "param.", "param.x", "param.x param.y param.x", "param.param.",
+                  "🚦param._-!xparam.a, .param.z", "x param.é", "'param.x' #param.y", "PARAM.a", "param.\0param."] {
+            let mut offsets = vec![];
+            for w in param_words(s) {
+                let start = (w.as_ptr() as usize - s.as_ptr() as usize) as u32;
+                offsets.extend([start, start+w.len() as u32]);
+            }
+            println!("reads\t{}\t{}",hex(s),super::words(&offsets));
+        }
         let run = |s: &str, x: u32| {
             let (g, q) = flags(x);
             let (v, q) = found(s, g, q);
@@ -134,6 +143,13 @@ mod timing {
             .map(|&(a, b)| (a.to_owned(), b.to_owned()))
             .collect();
         let data = pairs(&pairs_in);
+        for value in ["", "fast", ". duration.fast", "duration.fast", "duration.faster", "é duration.fast, easing.standard", "'duration.fast'", "duration.fast duration.fast"] {
+            let e = Expr::Str(value.into(), Span::default());
+            let result = helper_literal(&e, &tokens);
+            let yes = result.is_some();
+            let text = match result { Some(Expr::Str(out, _)) => out, None => String::new(), _ => unreachable!() };
+            println!("helper\t{}\t{data}\t{}\t{}",hex(value),yes as u32,hex(&text));
+        }
         let run = |s: &str, x: u32| {
             let (g, mut q) = flags(x);
             let (value, used) = text(s, &tokens, g, &mut q).unwrap_or_default();
@@ -290,6 +306,11 @@ mod vars {
     }
 
     pub fn run() {
+        for s in ["", "var", "var(", "var(-", "var(--", "var( --ink , x)", "var(\u{3000}--猫\u{a0})", "var(--a)b,c",
+                  "var(abc", "abcd-é", "abcé--name", "éé--x", "var(-a, y)", "var(---)", "var())"] {
+            println!("call\t{}\t{}", hex(s), hex(call_name(s)));
+        }
+
         let run = |s: &str, x: u32| {
             let tokens = Tokens {
                 parsed: x & 2 == 0,

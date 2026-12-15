@@ -49,7 +49,7 @@ def run_generated():
     refused=skip.check(work,calls)
     result=run('generated','./generated')
     print(result,flush=True)
-    return dict(skips_refused=refused, removed_calls_refused=removed,counts=dict((k,int(n)) for k,n in re.findall(r'^(\w+) (\d+)$',result,re.M)))
+    return dict(altered_result_refused="cl_params_token_name",skips_refused=refused, removed_calls_refused=removed,counts=dict((k,int(n)) for k,n in re.findall(r'^(\w+) (\d+)$',result,re.M)))
 
 def lit(s):
     return 'b"'+''.join(chr(b) if 32<=b<127 and b not in (34,92) else f'\\x{b:02x}' for b in bytes.fromhex(s))+'"'
@@ -58,7 +58,7 @@ def replay(raw,template=None):
     cases=collections.defaultdict(list)
     for line in raw.splitlines():
         tag,*vals=line.split('\t')
-        labels={'plan':'s _column _mode want expression bits output','candidates':'names want','columns':'data px flat msg','entries':'data entries want msg','identity':'data _flag a b','tokens':'data msg want','filter':'data want','uses':'data s want','declared':'full kind attrs msg want','resolve':'data name _status _ordinal msg _known','warning':'s _count msg',
+        labels={'reads':'s want','call':'s want','helper':'s data _yes want','plan':'s _column _mode want expression bits output','candidates':'names want','columns':'data px flat msg','entries':'data entries want msg','identity':'data _flag a b','tokens':'data msg want','filter':'data want','uses':'data s want','declared':'full kind attrs msg want','resolve':'data name _status _ordinal msg _known','warning':'s _count msg',
                 'layout':'s supported msg','template':'data names _ok want','size':'_index value','scale':'s data value','px':'_bits value',
                 'range':'_present s _status want why','number':'_tag bits s _status want','shown':'s data value','collision':'data value want','rewrite':'s data value bad','names':'id p token full','motion':'s data _flags value want','found':'s _flags want','row':'s _yes','var':'s data _flags _status _quote value reason notes _owner whole _fb'}[tag].split()
         assert len(labels)==len(vals)
@@ -197,6 +197,12 @@ if __name__=='__main__':
             ('let size=cl_scale_px(bits: replies[i]', 'let size=cl_scale_px(bits: replies[i]^0x80000000')]:
         groups.append('plan')
         mutations.append((before,after))
+    groups.extend(['reads','call','helper'])
+    mutations.extend([
+        ('if at-start<6 or not text.eq_at(start, CL_PARAMS_PREFIX)', 'if at-start<=6 or not text.eq_at(start, CL_PARAMS_PREFIX)'),
+        ('call[end]!=44 and call[end]!=41','call[end]!=44 and call[end]!=42'),
+        ('if kind==2: return 1\n  if base_find(s: value', 'if kind==1: return 1\n  if base_find(s: value'),
+    ])
     assert len(groups)==len(mutations)
     failures=[]
     for i,(before,after) in enumerate(mutations):

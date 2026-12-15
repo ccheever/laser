@@ -746,3 +746,60 @@ pub fn test_cl_params_bad_replies() -> bool:
   if cl_scale_finish(value: s, rows: rows.as_slice(), replies: bits.as_slice(), edit dst: dst.as_mut_slice().take_mut(3))!=CL_NONE: return false
   rows[0]=1
   return cl_scale_finish(value: b"\xc3\xa9cd", rows: rows.as_slice(), replies: bits.as_slice(), edit dst: dst.as_mut_slice())==CL_NONE
+
+fn cl_params_test_reads(s, want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var pairs: FixedArray[u32,24]=fixed_new()
+  let n=cl_params_words(text: s, edit ranges: pairs.as_mut_slice())
+  return n!=CL_NONE and cl_params_test_words(words: pairs.as_slice(), count: n*2, want:)
+
+fn cl_params_test_call(s, want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let range=cl_var_tokens_call_name(s)
+  let start=as_u32(range)
+  let end=as_u32(range>>32)
+  if start>end or end>s.len: return false
+  return end-start==want.len and s.eq_at(start,want)
+
+fn cl_params_test_helper(s, data: Slice[u8], yes: u32, want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,256]=fixed_new()
+  var site: FixedArray[u32,12]=fixed_new()
+  let action=cl_motion_helper_literal(kind: 1, value: s, tokens: data, edit dst: dst.as_mut_slice(), edit site: site.as_mut_slice())
+  if yes==0: return action==0
+  return (action>>32)!=0 and as_u32(action)==want.len and dst.as_slice().eq_at(0,want)
+
+pub fn test_cl_params_literal_bounds() -> bool:
+  facets no_gc, fuel
+  var rows: FixedArray[u32,2]=fixed_new()
+  var dst: FixedArray[u8,32]=fixed_new()
+  if cl_var_tokens_call_name(b"\xff")!=0xffffffffffffffff: return false
+  if cl_params_words(text: b"\xff", edit ranges: rows.as_mut_slice())!=CL_NONE: return false
+  if cl_params_words(text: b"param.", edit ranges: rows.as_mut_slice().take_mut(1))!=CL_NONE: return false
+  if cl_params_words(text: b"param.", edit ranges: rows.as_mut_slice())!=1: return false
+  let tokens=b"\x03\x00\x00\x00\x01\x00\x00\x00a.bx"
+  if cl_motion_helper_literal(kind: 1, value: b"plain", tokens:, edit dst: dst.as_mut_slice(), edit site: rows.as_mut_slice().take_mut(0))!=0: return false
+  if cl_motion_helper_literal(kind: 1, value: b"a.b", tokens:, edit dst: dst.as_mut_slice(), edit site: rows.as_mut_slice().take_mut(0))!=0xffffffffffffffff: return false
+  if cl_motion_helper_literal(kind: 0, value: b"a.b", tokens:, edit dst: dst.as_mut_slice(), edit site: rows.as_mut_slice())!=0: return false
+  if cl_motion_helper_literal(kind: 2, value: b"", tokens: b"", edit dst: dst.as_mut_slice(), edit site: rows.as_mut_slice())!=0: return false
+  if cl_motion_helper_literal(kind: 2, value: b"", tokens:, edit dst: dst.as_mut_slice(), edit site: rows.as_mut_slice())!=1: return false
+  if cl_motion_helper_literal(kind: 1, value: b"\xff", tokens:, edit dst: dst.as_mut_slice(), edit site: rows.as_mut_slice())!=0xffffffffffffffff: return false
+  if cl_motion_helper_literal(kind: 2, value: b"", tokens: b"bad", edit dst: dst.as_mut_slice(), edit site: rows.as_mut_slice())!=0xffffffffffffffff: return false
+  return cl_motion_helper_literal(kind: 3, value: b"", tokens:, edit dst: dst.as_mut_slice(), edit site: rows.as_mut_slice())==0xffffffffffffffff
+
+pub fn test_cl_params_retained_bounds() -> bool:
+  facets no_gc, fuel
+  var rows: FixedArray[u32,6]=fixed_new()
+  var dst: FixedArray[u8,16]=fixed_new()
+  if cl_var_tokens_rewrite(text: b"plain", names: b"", flags: 0, edit dst: dst.as_mut_slice(), edit meta: rows.as_mut_slice().take_mut(5))!=6: return false
+  if cl_var_tokens_rewrite(text: b"plain", names: b"", flags: 0, edit dst: dst.as_mut_slice(), edit meta: rows.as_mut_slice())!=0: return false
+  if cl_var_tokens_reads_owner(b"\xff"): return false
+  let names=b"\x03\x00\x00\x00\x00\x00\x00\x00ink"
+  let parts=b"\x01\x00\x00\x00\x07\x00\x00\x00tvar(--i\x01\x00\x00\x00\x00\x00\x00\x00e\x01\x00\x00\x00\x01\x00\x00\x00t)"
+  if cl_var_tokens_completed(parts:, names:, edit retained: rows.as_mut_slice().take_mut(2))!=CL_NONE: return false
+  if cl_var_tokens_completed(parts:, names:, edit retained: rows.as_mut_slice().take_mut(5))!=CL_NONE: return false
+  if cl_var_tokens_completed(parts:, names:, edit retained: rows.as_mut_slice())!=3: return false
+  let bad=b"\x01\x00\x00\x00\x06\x00\x00\x00tvar(--\x01\x00\x00\x00\x01\x00\x00\x00ex\x01\x00\x00\x00\x01\x00\x00\x00t)"
+  if cl_var_tokens_completed(parts: bad, names:, edit retained: rows.as_mut_slice())!=CL_NONE: return false
+  let tag=b"\x01\x00\x00\x00\x06\x00\x00\x00tvar(--\x01\x00\x00\x00\x00\x00\x00\x00x\x01\x00\x00\x00\x01\x00\x00\x00t)"
+  return cl_var_tokens_completed(parts: tag, names:, edit retained: rows.as_mut_slice())==CL_NONE
