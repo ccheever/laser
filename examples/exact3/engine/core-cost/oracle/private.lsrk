@@ -536,6 +536,8 @@ pub fn test_cc_delta_pairs() -> bool:
 	if cc_deltas(names:, ends: e.as_slice(), before: a.as_slice().take(3), after: b.as_slice(), edit dst: d.as_mut_slice())!=4: return false
 	if d[0]!=0 or as_i64(d[1])!=-4 or d[2]!=2 or d[3]!=6: return false
 	if cc_deltas(names:, ends: e.as_slice(), before: a.as_slice(), after: b.as_slice(), edit dst: d.as_mut_slice())!=EC_SHORT: return false
+	b[3]=0
+	if cc_deltas(names:, ends: e.as_slice(), before: a.as_slice(), after: b.as_slice(), edit dst: d.as_mut_slice())!=4: return false
 	e[1]=0
 	return cc_deltas(names:, ends: e.as_slice(), before: a.as_slice(), after: b.as_slice(), edit dst: d.as_mut_slice())==EC_SHORT
 
