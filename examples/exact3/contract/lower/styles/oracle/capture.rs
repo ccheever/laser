@@ -20,7 +20,7 @@ mod decorations {
     include!("decorations.rs");
 }
 mod tags {
-    pub use contract_lower::tags::rows;
+    pub use contract_lower::tags::{rows,tag};
     include!("paragraph.rs");
 }
 include!("shorthands.rs");

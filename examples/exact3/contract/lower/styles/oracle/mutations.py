@@ -19,7 +19,7 @@ seeds = [
     ('long','b"padding-inline") or','b"padding-ixline") or'),
     ('long','b"-y"', 'b"-z"'),
     ('trim','module or cl_tags_paragraph(tag)','module and cl_tags_paragraph(tag)'),
-    ('trim','b"text-box-trim"', 'b"text-box-edge"'),
+    ('trim','b"text-box-trim") and not cl_same', 'b"text-box-edge") and not cl_same'),
 ]
 seeds += [
     ('press','b"-exact-press-opacity-to"', 'b"-exact-press-opacity"'),
@@ -154,4 +154,19 @@ seeds += [
     ('timeline','one timeline per node, not a list','one timeline, not a list'),
     ('timeline','one axis, before or after the inset','one axis, before the inset'),
     ('timeline','--card x 10px','--card y 10px'),
+]
+seeds += [
+    ('trim_policy','if code==0: flags=15','if code==0: flags=0'),
+    ('trim_policy','if cl_styles_unset(word): return 0','if cl_styles_unset(word): return 1'),
+    ('trim_policy','if (code>>32)==0 and dst.eq_at', 'if (code>>32)!=0 and dst.eq_at'),
+    ('trim_policy','if key==3: return cl_styles_column_flags(text)', 'if key==3: return 6'),
+    ('trim_policy','if parsed.status==0:\n          flags=flags|2', 'if parsed.status!=0:\n          flags=flags|2'),
+    ('trim_policy','if key==3 or key==4:', 'if key==4:'),
+    ('trim_policy','if key==3 or key==5:', 'if key==5:'),
+    ('trim_policy','if (flags&8)!=0:', 'if (flags&8)==0:'),
+    ('trim_policy','if other==CL_NONE: other=rows[2]', 'if other!=CL_NONE: other=rows[2]'),
+    ('trim_policy','let inline=cl_tags_kind(cl_tags_tag(parent))==kind','let inline=cl_tags_kind(cl_tags_tag(parent))!=kind'),
+    ('trim_policy','if cl_tags_kind(cl_tags_tag(tag))!=kind:', 'if cl_tags_kind(cl_tags_tag(tag))==kind:'),
+    ('trim_policy','if not inline and other==CL_NONE:', 'if not inline or other==CL_NONE:'),
+    ('trim_policy','CSS does not trim a flex', 'CSS does trim a flex'),
 ]

@@ -261,7 +261,8 @@
   "choices": {
     "commands": [
       "laser verify styles.lsrk --lean",
-      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)",
+      "laser test mutant.lsrk (literals and portable seeds from oracle/mutations.py)"
     ],
     "source_sha256": "3cf66d7ede00afbadd5aac513e20b7ce9dc0517607534519a4d37f7b1b434b74",
     "vectors_sha256": "dd8f7d60db02e40cb1fc418200cfbad605bc438e1753ff9e0e52bb8589d49b64",
@@ -271,7 +272,8 @@
     "vectors": {
       "literals": 114,
       "portable": 114
-    }
+    },
+    "mutations_refused": 9
   },
   "box": {
     "commands": [
@@ -333,6 +335,20 @@
     "tests": 36,
     "vectors": {
       "timeline": 387
+    }
+  },
+  "policy": {
+    "commands": [
+      "laser verify styles.lsrk --lean",
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+    ],
+    "source_sha256": "b2dc1ec7d238a724d216c7dde0ee62edb0d8ca0c2221a57a745110a621b5dbc1",
+    "vectors_sha256": "2c4c3fa12232b7aaa8a3107aa1fe6e35d423f6f8a637286355be17bf36c153bf",
+    "approved": 1617,
+    "residual": 1016,
+    "tests": 35,
+    "vectors": {
+      "trim_policy": 377
     }
   }
 }

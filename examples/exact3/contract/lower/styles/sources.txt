@@ -13,3 +13,4 @@ computed.lsrk
 literals.lsrk
 text_box.lsrk
 timeline.lsrk
+trim_policy.lsrk

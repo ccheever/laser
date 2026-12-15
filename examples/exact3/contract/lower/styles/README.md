@@ -169,9 +169,9 @@ the literal span, and the result holds the diagnostic ID, NUL and message.
 The low word is the byte count. Invalid UTF-8 or insufficient storage
 returns CL_TAGS_BAD. The job drops all unpublished data.
 
-At this checkpoint the oracle directory contains 1,401 Rust, 426 Python,
-340 K, 13 JavaScript and 16 shell lines, excluding the adapter.
-The driver adds seven shell lines. The adapter has 611 Rust and 172
+At this checkpoint the oracle directory contains 1,647 Rust, 463 Python,
+357 K, 13 JavaScript and 16 shell lines, excluding the adapter.
+The driver adds seven shell lines. The adapter has 702 Rust and 174
 Python lines. All of these counts exclude data and generated bindings.
 
 ## Timeline components
@@ -183,3 +183,18 @@ a little-endian u32 length, axis with a one-byte length and remaining
 inset bytes for a view timeline. A high word of one publishes the
 diagnostic ID, NUL and message at the literal span. The low word counts
 bytes. On CL_TAGS_BAD discard all output. The caller retains all storage.
+
+## Trim policy
+
+cl_styles_check_text_box consumes the tag, parent tag (empty for none)
+and a stream of declarations in source order. Each declaration holds
+the name, literal-choice node kinds, then one UTF-8 string per literal
+node. Each field starts with its little-endian u32 byte count. Keep
+the source span at the first byte of each declaration. Supply two more
+offset slots than the stream length, a lowercase buffer as long as
+the stream and a result buffer 256 bytes larger than the stream.
+
+Zero accepts. A diagnostic uses the effective trim declaration's byte
+offset plus one in the high word and the diagnostic ID, NUL and message
+size in the low word. CL_TAGS_BAD rejects a malformed projection or
+short buffer. All work storage is private until a diagnostic is returned.

@@ -208,3 +208,22 @@ lists precede bad axis placement and excessive insets. The 387 new
 vectors and private probes passed 36 tests across three arms. Lean
 approved 1,546 of 2,524 sites in the style module. This comparison
 covers neither kernel inset validation nor plan publication.
+
+## Effective trim
+
+K walks attribute names and choice kinds in declaration order. It
+keeps four offsets into the input and resets them when later values clear
+a field. Column count takes precedence over column width. Inline text
+wins over either and display is checked last. The number test uses
+num_parse_f64, including nonfinite inputs, and splits columns on Unicode
+whitespace. The implementation uses the joined tag descriptor for text
+nodes, including runs. Invalid shorthand values are conservatively
+treated as possible trims, as in the pinned source.
+
+The replay compared 377 calls with the original check_text_box and
+passed 35 three-arm tests including private probes. Nine earlier
+literal choice mutations were refused. During the text-box and
+timeline mutation run, the body remained at the timeline checkpoint
+while replay read a new helper from disk. Attempts 119–134 reported
+LSR0102 unknown K function cl_styles_check_text_box. These are excluded
+from refusal totals. The retry uses a snapshot of all inputs.

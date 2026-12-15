@@ -63,6 +63,7 @@ def shorthand_bridge(text, tag_data):
     text=replace(text,'fn portable_literal(', '    crate::lower_style_k::portable_literal(value, name)')
     text=replace(text,'fn text_box(', '    crate::lower_style_k::text_box(name, text, span)')
     text=replace(text,'fn timeline(', '    crate::lower_style_k::timeline(name, text, span)')
+    text=replace(text,'fn check_text_box(', '    crate::lower_style_k::check_text_box(tag, parent_tag, attrs)')
     choices=[]
     while tag_data:
         family,k=tag_data[:2]

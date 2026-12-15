@@ -508,3 +508,39 @@ pub(crate) fn timeline(
     }
     Ok(out)
 }
+
+pub(crate) fn check_text_box(
+    tag: &str,
+    parent_tag: Option<&str>,
+    attrs: &[Attr],
+) -> Result<(), crate::LowerError> {
+    let (data, sites) = crate::lower_choice_k::attributes(attrs);
+    let mut offsets = vec![0; data.len() + 2];
+    let mut lower = vec![0; data.len()];
+    let mut dst = vec![0; 256 + data.len()];
+    let code = cl_ffi::cl_styles_check_text_box(
+        tag.as_bytes(),
+        parent_tag.unwrap_or_default().as_bytes(),
+        &data,
+        &mut offsets,
+        &mut lower,
+        &mut dst,
+    )
+    .unwrap();
+    assert_ne!(code, u64::MAX);
+    record("check_text_box");
+    if code == 0 {
+        return Ok(());
+    }
+    let i = sites.binary_search(&((code >> 32) as u32)).unwrap();
+    let (id, message) = std::str::from_utf8(&dst[..code as u32 as usize])
+        .unwrap()
+        .split_once('\0')
+        .unwrap();
+    assert_eq!(id, "lower-attr-tag");
+    Err(crate::LowerError {
+        id: "lower-attr-tag",
+        message: message.into(),
+        span: attrs[i].span,
+    })
+}

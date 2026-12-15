@@ -16,6 +16,7 @@ families = {
     'branches': ['branches'],
     'computed': ['computed','possibilities'],
     'timeline': ['timeline'],
+    'trim_policy': ['trim_policy'],
     'text_box': ['text_box'],
     'literals': ['literals','portable'],
     'template': ['template'],
