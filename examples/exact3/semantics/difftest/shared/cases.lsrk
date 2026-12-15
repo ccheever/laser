@@ -1,4 +1,4 @@
-from "shared.lsrk" import DtCase, DtEvent, DtScripted, DtDelivery
+from "shared.lsrk" import DtCase, DtEvent, DtScripted, DtDelivery, DtItem
 
 // Indices remain stable while this case arena lives. Names are interned.
 // Equal names are allowed. Search from a supplied offset to see variants.
@@ -100,5 +100,28 @@ pub fn dt_delivery_row_add(edit rows: Arena[DtDelivery], value: DtDelivery, limi
 
 pub fn dt_delivery_row_set(edit rows: Arena[DtDelivery], id: u32, value: DtDelivery) -> bool:
 	requires id<rows.len
+	rows[id]=value
+	return true
+
+// script::Item. Preserve Event, Expect, Observe, Settle and Until, including the literal and full wait bound.
+pub fn dt_script_item_find(rows: Arena[DtItem], tag: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.tag==tag: return i
+	return 0xffffffff
+
+pub fn dt_script_item_add(edit rows: Arena[DtItem], value: DtItem, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.tag>=5: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_script_item_set(edit rows: Arena[DtItem], id: u32, value: DtItem) -> bool:
+	requires id<rows.len
+	if value.tag>=5: return false
 	rows[id]=value
 	return true

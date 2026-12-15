@@ -71,6 +71,7 @@ Import `shared/strings.lsrk` for `script.rs`, `settle.rs`. Use push and next for
 * For `script.rs`, `settle.rs`, replace `script::Delivery` with `DtDelivery` via `shared/cases.lsrk`. Use `dt_delivery_row_` with add, find, set. Retain stop location, ordered event spans, clock counts and expansion state.
 * For `settle.rs`, replace `observe::Driver` with `DtDriver` via `shared/runner.lsrk`. Use `dt_driver_row_` with add, find, set. Keep plan, optional live runner, oracle and current step together.
 * For `script.rs`, replace `walk::Inputs` with `DtWalkInputs` via `shared/walk_rows.lsrk`. Use `dt_walk_inputs_` with add, find, set. Keep authored test inputs distinct from source literals.
+* For `script.rs`, `settle.rs`, replace `script::Item` with `DtItem` via `shared/cases.lsrk`. Use `dt_script_item_` with add, find, set. Preserve Event, Expect, Observe, Settle and Until, including the literal and full wait bound.
 
 ### properties
 
@@ -101,6 +102,7 @@ Import `shared/strings.lsrk` for `lib.rs`, `property_corpus.rs`, `gate.rs`. Use 
 * For `lib.rs`, `gate.rs`, replace `compare::Verdict` with `DtVerdict` via `shared/outcomes.lsrk`. Use `dt_verdict_row_` with add, find, set. Preserve the six comparison alternatives and separate raw and projected Lean output.
 * For `lib.rs`, replace `script::Delivery` with `DtDelivery` via `shared/cases.lsrk`. Use `dt_delivery_row_` with add, find, set. Retain stop location, ordered event spans, clock counts and expansion state.
 * For `lib.rs`, replace `leanrun::LeanCase` with `DtLeanCase` via `shared/outcomes.lsrk`. Use `dt_lean_case_row_` with add, find, set. Retain the program, oracle text and ordered event strings for each Lean job.
+* For `lib.rs`, replace `script::Item` with `DtItem` via `shared/cases.lsrk`. Use `dt_script_item_` with add, find, set. Preserve Event, Expect, Observe, Settle and Until, including the literal and full wait bound.
 
 ### validation
 
@@ -125,6 +127,7 @@ Import `shared/strings.lsrk` for `walk.rs`, `receipt.rs`, `verify.rs`. Use push 
 * For `walk.rs`, `receipt.rs`, `verify.rs`, replace `BTreeSet<String>` with `DtStrings` via `shared/ordered.lsrk`. Use `dt_set_` with insert, rank. Insert unique byte strings in lexical order and return the rank. Import DtStrings from strings.lsrk.
 * For `walk.rs`, `verify.rs`, replace `observe::Control` with `DtControl` via `shared/runner.lsrk`. Use `dt_live_control_` with add, find, set. Index currently rendered controls by test ID. Keep press and change labels separate.
 * For `walk.rs`, `verify.rs`, replace `walk::Inputs` with `DtWalkInputs` via `shared/walk_rows.lsrk`. Use `dt_walk_inputs_` with add, find, set. Keep authored test inputs distinct from source literals.
+* For `walk.rs`, replace `script::Item` with `DtItem` via `shared/cases.lsrk`. Use `dt_script_item_` with add, find, set. Preserve Event, Expect, Observe, Settle and Until, including the literal and full wait bound.
 
 ### commands
 

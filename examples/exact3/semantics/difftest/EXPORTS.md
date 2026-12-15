@@ -59,3 +59,4 @@ beside each source shows exact call labels and imports.
 | `walk::Inputs` | [walk_rows](shared/walk_rows.lsrk) | `DtWalkInputs` | `dt_walk_inputs_` | add, find, set | Keep authored test inputs distinct from source literals. |
 | `Oracle.stored` | [oracles](shared/oracles.lsrk) | `DtStoredFact` | `dt_stored_fact_` | add, find, set | Keep persisted names and their typed values in plan order. |
 | `leanrun::LeanCase` | [outcomes](shared/outcomes.lsrk) | `DtLeanCase` | `dt_lean_case_row_` | add, find, set | Retain the program, oracle text and ordered event strings for each Lean job. |
+| `script::Item` | [cases](shared/cases.lsrk) | `DtItem` | `dt_script_item_` | add, find, set | Preserve Event, Expect, Observe, Settle and Until, including the literal and full wait bound. |
