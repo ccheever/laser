@@ -28,3 +28,10 @@ needs, conflicts and narrowing. The byte-for-byte oracle checks every
 platform column. Parsing stores at most three words per device, with
 purpose spans into the input. All 815 cases matched. Lean needed a
 separate line consumer. Invalid specifications discard the whole grant set.
+
+Delivery has a separate development link for replay. The ordinary link
+returns production authority for every tag. Base JSON validates complete
+metadata. The permissive extractor scans immediate members even when later
+data are truncated. A Wasm case starting with a quoted fragment exposed
+an absent-member bug, fixed by checking the occurrence count before
+unquoting. All 417 vectors then matched, with nine mutations rejected.

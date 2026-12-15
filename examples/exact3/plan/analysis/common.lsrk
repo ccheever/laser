@@ -82,3 +82,8 @@ fn pa_cut(s: Slice[u8], id, sep: u32) -> PlanBytes:
 			a=i+1
 			n+=1
 	return PlanBytes(offset: a, len: s.len-a)
+
+fn pa_item(s: Slice[u8], pos, id: u32) -> PlanBytes:
+	var p=pos
+	for i in 0..<id: p+=4+s.read_u32_le(p)
+	return PlanBytes(offset: p+4, len: s.read_u32_le(p))

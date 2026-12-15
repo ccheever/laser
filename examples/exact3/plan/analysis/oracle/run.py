@@ -37,7 +37,7 @@ def run(r,*args,cwd=work,mut=None):
     return out
 
 def artifacts(release):
-    options=['--release'] if release else ['-p','exact-plan-kernel-helpers']
+    options=['--release','--features','exact-plan-analysis/dev-authority'] if release else ['-p','exact-plan-kernel-helpers']
     log=run(2 if release else 3,'cargo','build','--offline','--locked',*options,'-p','exact-plan-analysis','--message-format=json',cwd=root/'rust')
     libs={}
     for line in log.splitlines():
@@ -57,9 +57,14 @@ def rust(name,libs,*extra):
     return run(2,'./'+name)
 
 modules={'page':'vendor/plan/types vendor/plan/page common page'}
+modules['delivery']='vendor/plan/types types common space strings oracle/linked delivery'
 modules['device']='vendor/plan/types types common space device_table device' 
 modules['viewport']='vendor/plan/types vendor/base/number common format viewport'
 def join(parts):
+    if 'delivery' in parts.split(): parts='vendor/base/text vendor/base/number vendor/base/json '+parts
+    return '\n'.join(l for l in join_raw(parts).splitlines() if not l.startswith('from '))+'\n'
+
+def join_raw(parts):
     return '\n'.join((src/(p+'.lsrk')).read_text() for p in parts.split())
 
 def build(name,body):
@@ -111,6 +116,10 @@ def main():
     tests=(root/'rust/plan/analysis/src/device.rs').read_text().split('#[cfg(test)]')[1]
     specs=[s for s in re.findall(r'"(?:[^"\\]|\\.)*"',tests) if 'device.' in s]
     Path('device_cases.rs').write_text('['+','.join(specs)+']')
+    tests=(root/'rust/plan/analysis/src/delivery.rs').read_text().split('#[cfg(test)]')[1]
+    strings=re.findall(r'r#"(.*?)"#',tests)
+    compat=re.search(r'const COMPAT: &str = (concat!.*?);',tests,re.S)[1]
+    Path('delivery_cases.rs').write_text('['+compat+','+','.join('r#"'+s+'"#' for s in strings)+']')
     rust('main',libs)
     for name,parts in modules.items():
         if len(sys.argv)==1 or name in sys.argv: check(name,parts)

@@ -21,3 +21,12 @@ device	mask!=0 and forget	mask!=0 and not forget
 device	s: b"self"	s: b"none"
 device	android.permission.NFC	android.permission.NFA
 device	names two purposes	names ten purposes
+delivery	key: b"analysis"	key: b"publish"
+delivery	b.count!=1	b.count==0
+delivery	authority!=PA_PRODUCTION	authority==PA_PRODUCTION
+delivery	p: 30, s: b"A"	p: 30, s: b"0"
+delivery	s: b"native"	s: b"js"
+delivery	key: b"seq"	key: b"sequence"
+delivery	key: b"version"	key: b"revision"
+delivery	key: b"executors"	key: b"executor"
+delivery	if id==3: return pa_bool	if id==2: return pa_bool
