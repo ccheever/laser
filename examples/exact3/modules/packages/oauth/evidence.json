@@ -1,0 +1,53 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "setup": [
+    "cargo tree --offline",
+    "cargo run --offline --locked --quiet -p exact-pkg-oauth --example vectors"
+  ],
+  "source_sha256": "dd11739531e11a7a857e6ce3a1c1544e1fb5486a9591d419a7609ae9617ec311",
+  "rung2": {
+    "vectors": 58,
+    "sha256": "063f87cbb1d7fb275b7a8f5bea6c4f365b14b5aa73c72407d421fd80c3683b5a",
+    "commands": [
+      "$LASER test $SCRATCH/oauth/replay.lsrk --json",
+      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
+      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
+      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
+      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
+      "$LASER test $SCRATCH/oauth/mutant.lsrk --json"
+    ],
+    "refused": [
+      "verifier.len<43|verifier.len<=43",
+      "verifier.len>128|verifier.len>=128",
+      "if c==61: continue|if c==61: return -2",
+      "if bits>0:|if bits>2:",
+      "return diff==0|return diff!=0"
+    ],
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 58
+  },
+  "rung1": {
+    "commands": [
+      "$LASER verify $SCRATCH/oauth/port.lsrk --lean --target=native64 --json",
+      "$LASER build $SCRATCH/oauth/port.lsrk --target=native64 --lean --release --emit-abi $SCRATCH/oauth --static-lib $SCRATCH/oauth/libport.a",
+      "$LASER verify $SCRATCH/oauth/port.lsrk --lean --target=wasm32 --json",
+      "$LASER build $SCRATCH/oauth/replay.lsrk --target=wasm32 --lean --release -o replay.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js replay.wasm"
+    ],
+    "native64": {
+      "approved": 229,
+      "residual": 78
+    },
+    "wasm32": {
+      "approved": 229,
+      "residual": 78
+    },
+    "wasm_tests": 58
+  }
+}
