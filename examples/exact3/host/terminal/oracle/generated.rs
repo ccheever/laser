@@ -271,16 +271,22 @@ fn texts(count: usize) {
             name.push_str(&"x".repeat(65536));
         }
         let s = name.as_bytes();
-        let mut pos=0;
-        for piece in s.split_inclusive(|b|*b==10) {
-            let end=k::term_vt_piece(s,pos).unwrap();
-            assert_eq!(end as usize,pos as usize+piece.len(),"vt {i} {name:?}");
-            pos=end;
+        let mut pos = 0;
+        for piece in s.split_inclusive(|b| *b == 10) {
+            let end = k::term_vt_piece(s, pos).unwrap();
+            assert_eq!(end as usize, pos as usize + piece.len(), "vt {i} {name:?}");
+            pos = end;
         }
-        assert_eq!(k::term_vt_piece(s,pos).unwrap(),0);
-        assert_eq!(k::term_vt_trim(s).unwrap() as usize,name.trim_end().len(),"vt trim {i} {name:?}");
+        assert_eq!(k::term_vt_piece(s, pos).unwrap(), 0);
+        assert_eq!(
+            k::term_vt_trim(s).unwrap() as usize,
+            name.trim_end().len(),
+            "vt trim {i} {name:?}"
+        );
         rows(i, &name);
         edits(i, &name);
+        field::compare(i, &name);
+        routes(i, &name);
         let key = Key::parse(&name);
         assert_eq!(key, decoder::parse(&name), "parse {i} {name:?}");
         assert_eq!(key.chord(), chord(&key), "chord {i} {name:?}");
@@ -336,7 +342,7 @@ fn texts(count: usize) {
     }
     for entry in [
         "parse", "chord", "format", "fit", "mode", "link", "paste", "query", "cluster", "width",
-        "rows", "glyph", "edit", "shortcut","piece","trim",
+        "rows", "glyph", "edit", "shortcut", "piece", "trim", "field", "overlay", "fixture",
     ] {
         println!("{entry} {tried}");
     }
@@ -442,12 +448,16 @@ fn environment(count: usize) {
 }
 use unicode_width::UnicodeWidthChar;
 include!("scalar.inc");
-fn scalars(){
-    let mut tried=0;
-    for cp in (0..=0x110000).chain([u32::MAX]){
-        let expected=sanitize_scalar(cp).map_or(0,|(c,w)|c as u32|((w as u32)<<24));
-        assert_eq!(expected,k::term_raster_scalar(cp).unwrap(),"scalar {cp:x}");
-        tried+=1;
+fn scalars() {
+    let mut tried = 0;
+    for cp in (0..=0x110000).chain([u32::MAX]) {
+        let expected = sanitize_scalar(cp).map_or(0, |(c, w)| c as u32 | ((w as u32) << 24));
+        assert_eq!(
+            expected,
+            k::term_raster_scalar(cp).unwrap(),
+            "scalar {cp:x}"
+        );
+        tried += 1;
     }
     println!("scalar {tried}");
 }
@@ -496,4 +506,124 @@ fn grapheme() {
         tried += 1;
     }
     println!("grapheme {tried}");
+}
+
+mod field {
+    use super::k;
+    use exact_terminal::measure::cluster_cols;
+    use unicode_segmentation::UnicodeSegmentation;
+    include!("field.inc");
+    pub fn compare(i: usize, text: &str) {
+        let width = i % 11;
+        let multi = i % 2 == 0;
+        let secure = i % 3 == 0;
+        let layout = FieldLayout::new(text, width, multi, secure);
+        let mut ends = vec![0; text.len()];
+        let n = k::term_measure_boundaries(text.as_bytes(), false, &mut ends).unwrap();
+        ends.truncate(n as usize);
+        let mut start = 0;
+        let mut glyphs = vec![];
+        let widths = ends
+            .iter()
+            .map(|&e| {
+                let g = &text[start..e as usize];
+                start = e as usize;
+                glyphs.push(g);
+                k::term_measure_cluster_cols(g.as_bytes()).unwrap() as u8
+            })
+            .collect::<Vec<_>>();
+        let mut out = vec![0; 4 * (ends.len() + 1)];
+        assert!(
+            k::term_paint_field(
+                text.as_bytes(),
+                &ends,
+                &widths,
+                width as u32,
+                multi,
+                secure,
+                &mut out
+            )
+            .unwrap(),
+            "field {i} {text:?}"
+        );
+        assert_eq!(layout.0.len(), out.len() / 4, "field {i} {text:?}");
+        for (j, (c, t)) in layout.0.iter().zip(out.chunks_exact(4)).enumerate() {
+            let glyph = match t[3] {
+                0 => glyphs[j],
+                1 => "•",
+                2 => "",
+                3 => " ",
+                _ => unreachable!(),
+            };
+            assert_eq!(
+                (c.at, c.width, c.glyph),
+                ((t[0] as usize, t[1] as usize), t[2] as usize, glyph),
+                "field {i} {text:?} stop {j}"
+            );
+        }
+        let mut spans = vec![0; text.len() * 3];
+        ends.resize(text.len(), 0);
+        let size = k::term_reload_line(text.as_bytes(), width as u32, &mut ends, &mut spans)
+            .unwrap() as usize;
+        if width > 0 && !text.is_empty() {
+            let g = exact_terminal::render_overlay_grid(
+                width,
+                exact_terminal::OverlayTone::Info,
+                text,
+                &[],
+                1,
+            )
+            .unwrap();
+            let mut x = 0;
+            for t in spans[..size].chunks_exact(3) {
+                assert_eq!(
+                    g.cell(x, 0).text.as_str(),
+                    &text[t[0] as usize..t[1] as usize],
+                    "overlay {i} {text:?}"
+                );
+                x += t[2] as usize;
+            }
+            for col in x..width {
+                assert_eq!(g.cell(col, 0).text.as_str(), " ", "overlay {i} {text:?}");
+            }
+        } else {
+            assert_eq!(size, 0);
+        }
+    }
+}
+
+fn routes(i: usize, text: &str) {
+    use exact_engine_api::Reply;
+    use exact_terminal::{FixtureHttp, HttpHandler};
+    let verb = ["GET", "post", "PoSt", "get", text][i % 5];
+    let url = ["/a", "/b", "/A", text][(i / 5) % 4];
+    let mut http = FixtureHttp::default();
+    let mut data = vec![];
+    let mut ends = vec![];
+    for (j, (a, b)) in [("GET", "/a"), ("post", "/b"), ("get", "/a"), ("GET", text)]
+        .into_iter()
+        .enumerate()
+    {
+        http.on(a, b, (j + 1) as u16, "");
+        let mut dst = vec![0; a.len()];
+        let n = k::term_handlers_text(0, a.as_bytes(), b.as_bytes(), &mut dst).unwrap();
+        data.extend_from_slice(&dst[..n as usize]);
+        ends.push(data.len() as u32);
+        data.extend_from_slice(b.as_bytes());
+        ends.push(data.len() as u32);
+    }
+    let Reply::Response { status, body, .. } = http.fetch(verb, url, None) else {
+        unreachable!()
+    };
+    let id = k::term_handlers_find(verb.as_bytes(), url.as_bytes(), &data, &ends).unwrap();
+    assert_eq!(
+        if status == 404 { 0 } else { status as u32 },
+        id,
+        "route {i} {verb:?} {url:?}"
+    );
+    if status == 404 {
+        let mut msg = vec![0; verb.len() + url.len() + 40];
+        let n = k::term_handlers_text(3, verb.as_bytes(), url.as_bytes(), &mut msg).unwrap();
+        assert_eq!(body, &msg[..n as usize], "refusal {i} {verb:?} {url:?}");
+    }
 }

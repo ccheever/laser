@@ -157,7 +157,7 @@ if mode!="harvest":
     counts=run(Path(env["CARGO_TARGET_DIR"])/"debug/examples/generated")
     print(counts,flush=True)
     evidence["generated"]={op:int(n) for op,n in map(str.split,counts.splitlines())}
-    assert set(evidence["generated"])==set("decoder parse chord format fit mode link paste query cluster header osc color protocol grapheme width rows glyph edit shortcut scalar piece trim".split())
+    assert set(evidence["generated"])==set("decoder parse chord format fit mode link paste query cluster header osc color protocol grapheme width rows glyph edit shortcut scalar piece trim field overlay fixture".split())
     assert min(evidence["generated"].values())>=1_000_000
     (crate/"examples/generated.rs").unlink()
     if mode=="generated": sys.exit()
@@ -198,6 +198,12 @@ for package in ("exact-terminal","llp-terminal"):
     print(package,passed,"passed",evidence["integration"][package]["through_k"],"called K",flush=True)
 
 
+# Additional opt-in path. Keep the default Cargo counts separate.
+env["TERM_WITNESS"]=str(work/"ibex.calls")
+(work/"ibex.calls").write_text("")
+ibex_log=cargo("test","--features","ibex")
+evidence["with_ibex_feature"]=sum(map(int,re.findall(r"test result: ok\. (\d+) passed",ibex_log)))
+assert evidence["with_ibex_feature"]
 from mutations import seeds
 from subset import subset
 

@@ -107,7 +107,7 @@ fn colors(f: &mut std::fs::File) {
 }
 
 fn geometry(f: &mut std::fs::File) {
-    use exact_terminal::{CellRect as Rect, Grid, Painted, columns, paint::snap_rect, pointer::*};
+    use exact_terminal::{columns, paint::snap_rect, pointer::*, CellRect as Rect, Grid, Painted};
     let rect = |x, y, w, h| Rect { x, y, w, h };
     for (a, w, b, v) in [
         (0, 0, 0, 0),
@@ -294,7 +294,12 @@ fn surface(f: &mut std::fs::File) {
                         .unwrap(),
                 ),
             };
-            writeln!(f, "frame {w} {h} {stride} {n} {status} {need} _{}",hex(error.as_deref().unwrap_or("").as_bytes())).unwrap();
+            writeln!(
+                f,
+                "frame {w} {h} {stride} {n} {status} {need} _{}",
+                hex(error.as_deref().unwrap_or("").as_bytes())
+            )
+            .unwrap();
         }
     }
     let store = SurfaceStore::new();
@@ -427,13 +432,27 @@ mod image_reference {
                 writeln!(f, "emit {} {n} _{}", p as u32 + 1, hex(buf.as_bytes())).unwrap();
             }
         }
-        for (w,h,cols,rows) in [(1,1,0,0),(1,1,4,5),(3,5,2,2),(16,15,1,1),(7,11,4,3),(1,31,2,1)] {
-            let img=Decoded{width:w,height:h,rgba:(0..w*h*4).map(|i|(i*37+13) as u8).collect(),png:vec![]};
-            let mut pixels=vec![];
-            for (t,b) in img.half_blocks(cols,rows).into_iter().flatten(){
-                for Rgb(r,g,b) in [t,b]{pixels.extend_from_slice(&[b,g,r,0]);}
+        for (w, h, cols, rows) in [
+            (1, 1, 0, 0),
+            (1, 1, 4, 5),
+            (3, 5, 2, 2),
+            (16, 15, 1, 1),
+            (7, 11, 4, 3),
+            (1, 31, 2, 1),
+        ] {
+            let img = Decoded {
+                width: w,
+                height: h,
+                rgba: (0..w * h * 4).map(|i| (i * 37 + 13) as u8).collect(),
+                png: vec![],
+            };
+            let mut pixels = vec![];
+            for (t, b) in img.half_blocks(cols, rows).into_iter().flatten() {
+                for Rgb(r, g, b) in [t, b] {
+                    pixels.extend_from_slice(&[b, g, r, 0]);
+                }
             }
-            writeln!(f,"half {w} {h} {cols} {rows} _{}",hex(&pixels)).unwrap();
+            writeln!(f, "half {w} {h} {cols} {rows} _{}", hex(&pixels)).unwrap();
         }
         for (_, mut bytes, _) in header_cases() {
             header(f, &bytes);
@@ -603,21 +622,29 @@ fn keyboard(f: &mut std::fs::File) {
     let mut decoder = Decoder::new();
     for (bytes, expected, flush) in [
         (&b"\x1b[?9u\x1b[9;2:3u\x1b[1;1:3B"[..], false, false),
-        (b"\x1b[1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1A",false,false),
-        (b"\x1b[1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1A",false,false),
-        (b"\xe9\x1b",false,false),
-        (b"[A",false,false),
-        (b"\xc2",false,false),
-        (b"\x80",false,false),
-        (b"\xcd\x7f\xb5\x1b\xa5\x1ba",false,false),
-        (b"\x1b[200~\x1bO\xea\x1b\x1b\r\n\x1b[201~",false,false),
-        (b"\x1bP\x9cY\x9cZ\x1bP2?q\x9cY\x18",false,false),
-        (b"\x1b[  A\x1b[   A\x1b[<2;2;2 M",false,false),
-        (b"\x1b[27u\x1b[1?23Aa",false,false),
-        (b"\x1bP 3q\x9cZ\x18X",false,false),
-        (b"\x1b[200~\xe9Y\x1b[201~",false,false),
-        (b"\xed\x9f\xbf\xed\xa0\x80\xe1\xa0\x80",false,false),
-        (b"\xe2\x1b\r\n",false,false),
+        (
+            b"\x1b[1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1A",
+            false,
+            false,
+        ),
+        (
+            b"\x1b[1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1A",
+            false,
+            false,
+        ),
+        (b"\xe9\x1b", false, false),
+        (b"[A", false, false),
+        (b"\xc2", false, false),
+        (b"\x80", false, false),
+        (b"\xcd\x7f\xb5\x1b\xa5\x1ba", false, false),
+        (b"\x1b[200~\x1bO\xea\x1b\x1b\r\n\x1b[201~", false, false),
+        (b"\x1bP\x9cY\x9cZ\x1bP2?q\x9cY\x18", false, false),
+        (b"\x1b[  A\x1b[   A\x1b[<2;2;2 M", false, false),
+        (b"\x1b[27u\x1b[1?23Aa", false, false),
+        (b"\x1bP 3q\x9cZ\x18X", false, false),
+        (b"\x1b[200~\xe9Y\x1b[201~", false, false),
+        (b"\xed\x9f\xbf\xed\xa0\x80\xe1\xa0\x80", false, false),
+        (b"\xe2\x1b\r\n", false, false),
         (b"\x1b[9;2:1u", false, false),
         (b"\x1b[27;2;9~", false, false),
         (b"\x1b[1;1:2B", false, false),
@@ -703,7 +730,7 @@ include!("osc.inc");
 
 fn effects(f: &mut std::fs::File) {
     use exact_engine_api::Reply;
-    use exact_terminal::{CallHandler, FixtureHttp, HttpHandler, OverlayTone, render_overlay_grid};
+    use exact_terminal::{render_overlay_grid, CallHandler, FixtureHttp, HttpHandler, OverlayTone};
     for tone in [
         OverlayTone::Info,
         OverlayTone::Warn,
@@ -770,18 +797,35 @@ fn effects(f: &mut std::fs::File) {
         ("gez", "/a"),
         ("", ""),
     ] {
-        let Reply::Response { status, headers, body } = http.fetch(method, path, None) else {
+        let Reply::Response {
+            status,
+            headers,
+            body,
+        } = http.fetch(method, path, None)
+        else {
             unreachable!()
         };
-        let call=().call(path,&[]).unwrap_err();
-        let Reply::Failed{message,..}=().fetch(method,path,None) else {unreachable!()};
-        let (a,b)=headers.first().cloned().unwrap_or_default();
-        let mut registered=FixtureHttp::default();
-        registered.on(method,path,200,"");
-        writeln!(f,"fixture _{} _{} {} _{} _{} _{} _{} _{} _{}",
-            hex(method.as_bytes()),hex(path.as_bytes()),if status==404{0}else{status},
-            hex(registered.routes[0].0.as_bytes()),hex(call.as_bytes()),hex(message.as_bytes()),
-            hex(&body),hex(a.as_bytes()),hex(b.as_bytes())).unwrap();
+        let call = ().call(path, &[]).unwrap_err();
+        let Reply::Failed { message, .. } = ().fetch(method, path, None) else {
+            unreachable!()
+        };
+        let (a, b) = headers.first().cloned().unwrap_or_default();
+        let mut registered = FixtureHttp::default();
+        registered.on(method, path, 200, "");
+        writeln!(
+            f,
+            "fixture _{} _{} {} _{} _{} _{} _{} _{} _{}",
+            hex(method.as_bytes()),
+            hex(path.as_bytes()),
+            if status == 404 { 0 } else { status },
+            hex(registered.routes[0].0.as_bytes()),
+            hex(call.as_bytes()),
+            hex(message.as_bytes()),
+            hex(&body),
+            hex(a.as_bytes()),
+            hex(b.as_bytes())
+        )
+        .unwrap();
     }
 }
 
@@ -789,16 +833,46 @@ use exact_terminal::{COLUMN, ROW};
 #[path = "../src/measure.rs"]
 mod measure;
 fn wraps(f: &mut std::fs::File) {
-    use exact_scene::text::{AxisOffer,WhiteSpace};
+    use exact_scene::text::{AxisOffer, WhiteSpace};
     use measure::columns;
-    struct Para{white_space: WhiteSpace}
-    struct Req{paragraph:Para,width:AxisOffer}
-    for (space,white_space) in [WhiteSpace::Normal,WhiteSpace::Pre,WhiteSpace::PreWrap,WhiteSpace::Nowrap].into_iter().enumerate() {
-        for (kind,w) in [(0,0.0),(1,0.0),(2,-1.0),(2,0.0),(2,7.99),(2,40.0),(2,f32::INFINITY)] {
-            let request=Req{paragraph:Para{white_space},width:match kind {0=>AxisOffer::MaxContent,1=>AxisOffer::MinContent,_=>AxisOffer::Definite(w)}};
-            let (max,pre)=include!("offer.inc");
-            let flags=(pre as u64)<<33 | (max.is_some() as u64)<<32 | max.unwrap_or(0).min(u32::MAX as usize) as u64;
-            writeln!(f,"offer {space} {kind} {} {flags}",w.to_bits()).unwrap();
+    struct Para {
+        white_space: WhiteSpace,
+    }
+    struct Req {
+        paragraph: Para,
+        width: AxisOffer,
+    }
+    for (space, white_space) in [
+        WhiteSpace::Normal,
+        WhiteSpace::Pre,
+        WhiteSpace::PreWrap,
+        WhiteSpace::Nowrap,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        for (kind, w) in [
+            (0, 0.0),
+            (1, 0.0),
+            (2, -1.0),
+            (2, 0.0),
+            (2, 7.99),
+            (2, 40.0),
+            (2, f32::INFINITY),
+        ] {
+            let request = Req {
+                paragraph: Para { white_space },
+                width: match kind {
+                    0 => AxisOffer::MaxContent,
+                    1 => AxisOffer::MinContent,
+                    _ => AxisOffer::Definite(w),
+                },
+            };
+            let (max, pre) = include!("offer.inc");
+            let flags = (pre as u64) << 33
+                | (max.is_some() as u64) << 32
+                | max.unwrap_or(0).min(u32::MAX as usize) as u64;
+            writeln!(f, "offer {space} {kind} {} {flags}", w.to_bits()).unwrap();
         }
     }
     for g in [
@@ -881,7 +955,7 @@ fn wraps(f: &mut std::fs::File) {
 }
 
 mod transition {
-    use super::{ColorDepth, Rgb, grid::Style};
+    use super::{grid::Style, ColorDepth, Rgb};
     use std::io::Write;
     include!("sgr.inc");
     fn style(i: u64) -> Style {

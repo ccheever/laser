@@ -12,7 +12,9 @@ term_grid_sgr
 term_handlers_find
 term_handlers_text
 term_host_commit_presented
+term_host_revision
 term_host_scroll
+term_host_settle
 term_image_decoded_at
 term_image_evict
 term_image_half_blocks
@@ -60,4 +62,6 @@ term_surface_frame
 term_surface_transition
 term_unix_ready
 term_vt_collect
+term_vt_piece
 term_vt_queries
+term_vt_trim
