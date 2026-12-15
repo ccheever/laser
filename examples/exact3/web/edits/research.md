@@ -95,7 +95,7 @@ The lead now assembles the Contract lexer from its original paths
 and normalizes indentation. Removing the earlier tab-indented copies
 left both the production source and the replay source byte-identical.
 The original lexer inputs are listed in order. The lead's unmodified
-build of embed and edits verified 2,490 sites with 1,559 residual checks
+build of embed and edits verified 2,491 sites with 1,558 residual checks
 per target. Both builds exposed all 46 public edits functions and ten
 embed functions. The lead wasm probe made 189 calls. The assembler at 7ed7c602a
 handles the duplicate exact-num declarations. Its CSS dependency still
@@ -143,7 +143,7 @@ New cases cover missing source coordinates, a different applying file,
 a short output buffer and independent corruption of three proof inputs.
 Removing the decoder's zero-progress check at bytes.lsrk line 20 caused
 a loop on malformed UTF-8. The mutation driver caps native CPU time at
-60 seconds per process. That refusal took 222 seconds of wall time on Update 4.
+60 seconds per process. That refusal took 229 seconds of wall time on Update 5.
 The two equivalent mutations are explained in mutation-survivors.tsv.
 
 ## Failed checks and limitations
@@ -173,13 +173,13 @@ unchanged. The larger publication traces still have only native evidence.
 ## Baseline
 
 Nine alternating pairs of 10,000 equivalent opacity edits gave a median
-of 8,485,875 ns for Rust and 24,560,542 ns for K on this arm64 host. The
-K path took 2.89 times as long. Both ran in one process with a peak
+of 6,546,875 ns for Rust and 11,356,167 ns for K on this arm64 host. The
+K path took 1.73 times as long. Both ran in one process with a peak
 resident size of 2,441,216 bytes. This measures the native ABI and fresh
 lexer scratch allocation on every K call. It does not isolate either
 implementation's memory or predict end-to-end publication time. See
 baseline.json for the individual pairs. The shared host was under load.
-Rust batches ranged from 4.56 to 24.11 ms and K from 10.03 to 68.18 ms.
+Rust batches ranged from 4.62 to 15.54 ms and K from 10.50 to 17.33 ms.
 
 The intermediate failures and the lead join diagnostic are preserved
 in oracle/failures/intermediate.txt. The integration negative control
