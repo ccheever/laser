@@ -1,0 +1,38 @@
+record JcReader:
+	pos: u32
+	end: u32
+	error: u32
+
+record JcSpan:
+	pos: u32
+	len: u32
+
+record JcTrie:
+	limit: u32
+	small: bool
+	index: JcSpan
+	data: JcSpan
+	ces: JcSpan
+	ce32: JcSpan
+	ctx: JcSpan
+
+record JcKey:
+	size: u32
+	option: u32
+	numeric: bool
+	error: u32
+
+record JcData:
+	root: JcTrie
+	tailoring: JcTrie
+	nfd: JcTrie
+	diacritics: JcSpan
+	jamo: JcSpan
+	scalars: JcSpan
+	wide: JcSpan
+	flags: u32
+	limit: u32
+	perm: JcSpan
+	ranges: JcSpan
+	variable: u32
+	numeric: u32

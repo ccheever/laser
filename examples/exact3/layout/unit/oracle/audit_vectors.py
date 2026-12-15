@@ -1,6 +1,6 @@
 from pathlib import Path
 import os,struct,subprocess,collections
-d=Path(os.environ["LANE_ROOT"])/"scratch/u"
+d=Path(os.environ["OUT_DIR"])
 ref=d/"ref/layout/unit"
 original=(ref/"tests/unit_throughout.rs").read_text()
 for name in ("declared","gate_tests_reading_the_workspace","table","verdict","typed_sites","mentions_float"):
@@ -29,7 +29,10 @@ while p<len(raw):
 def literal(b):
     return 'b"'+''.join('\\x%02x'%c for c in b)+'"'
 k=(d/"audit.lsrk").read_text()+Path("oracle/audit_replay.lsrk").read_text()
-ops=["declared","gate","table","mentions","typed","compiled","verdict","inventory"]
+ops=["declared","gate","table","mentions","typed","compiled","verdict","inventory","utf8"]
+with (d/"utf8.txt").open("w") as out:
+    for op,x,y in rows:
+        if op==b"utf8": print(x.hex(),int(y),file=out)
 small=k
 for i,(op,x,y) in enumerate(rows):
     test=f'fn test_lu_audit_{op.decode()}_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn lu_replay_audit(op: {ops.index(op.decode())}, s: {literal(x)}, expected: {literal(y)})\n'

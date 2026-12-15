@@ -104,13 +104,16 @@ pub fn harvest() {
             vector(10, &x, &[plural_category(l, n) as u8]);
         }
     }
+    let mut words = vec![];
     for s in ["zero", "one", "two", "few", "many", "other", "One", "x", ""] {
         let c = PluralCategory::parse(s);
         vector(11, &input(s), &[c.map_or(255, |c| c as u8)]);
         if let Some(c) = c {
+            words.extend_from_slice(c.as_str().as_bytes());
             vector(12, &[c as u8], c.as_str().as_bytes())
         }
     }
+    vector(24, &[], &words);
     for s in [
         "Save {count} items",
         "",

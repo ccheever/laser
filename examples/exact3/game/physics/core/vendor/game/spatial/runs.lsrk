@@ -1,0 +1,183 @@
+// Packed per-mask runs for callers that need position updates and a growth
+// accounting trace. Each offset is local to its run. Released segments stay
+// in a spare list for reuse. A caller drops all three arenas together.
+fn game_space_run(runs: Arena[SpaceRun], mask: u32) -> SpaceCost:
+	facets no_gc
+	var lo: u32=0
+	var hi=runs.len
+	var n=hi
+	var compared: u32=0
+	for i in 0..<32:
+		if n==0: break
+		n=n>>1
+		compared+=1
+		if lo==hi: continue
+		let mid=lo+(hi-lo)/2
+		if runs.at(mid).mask<mask: lo=mid+1
+		else: hi=mid
+	return SpaceCost(error: 0, at: lo, compared:, moved: 0, growth: 0, allocations: 0, masks: false)
+
+fn game_space_blank() -> SpaceItem:
+	facets no_gc
+	let zero=game_space_zero()
+	return SpaceItem(lo: zero, hi: zero, id: 0, sides: 0)
+
+fn game_space_add_item(edit runs: Arena[SpaceRun], edit spare: Arena[SpaceRun], edit items: Arena[SpaceItem], edit budget: SpaceRunBudget, mask: u32, item: SpaceItem, linear: bool) -> SpaceCost:
+	facets no_gc
+	var cost=game_space_run(runs:, mask:)
+	let pos=cost.at
+	cost.error=9
+	if not game_space_present(runs:, mask:, pos:):
+		if not game_space_reserve_masks(edit budget:, edit cost:, active: runs.len, empty: spare.len==0, linear:): return cost
+	if not game_space_ensure_run(edit runs:, edit spare:, mask:, pos:): return cost
+	var run=runs.at(pos)
+	cost.at=run.used
+	cost.masks=run.used==0
+	if run.used==run.room:
+		let extra=game_space_growth(room: run.room, linear:)
+		if extra>0xffffffff-run.room: return cost
+		let newsize=run.room+extra
+		cost.growth+=as_u64(run.room)*32
+		cost.allocations+=1
+		if not game_space_extend_run(edit items:, edit run:, extra:): return cost
+		run.room=newsize
+	items[run.base+run.used]=item
+	run.used+=1
+	runs[pos]=run
+	cost.error=0
+	return cost
+
+fn game_space_edit_item(edit runs: Arena[SpaceRun], edit spare: Arena[SpaceRun], edit items: Arena[SpaceItem], mask, at: u32, take: bool, lo, hi: SpacePoint3) -> SpaceCost:
+	facets no_gc
+	var cost=game_space_run(runs:, mask:)
+	let pos=cost.at
+	cost.error=11
+	if pos>=runs.len: return cost
+	var run=runs.at(pos)
+	if run.mask!=mask or at>=run.used: return cost
+	let slot=run.base+at
+	if take:
+		run.used-=1
+		if at!=run.used:
+			let moved=items.at(run.base+run.used)
+			cost.at=moved.id
+			items[slot]=moved
+			cost.moved=1
+		if run.used==0:
+			cost.masks=true
+			if not spare.push(run):
+				cost.error=9
+				return cost
+			let n=runs.len
+			for i in pos+1..<n:
+				let successor=runs.at(i)
+				runs[i-1]=successor
+			runs.pop()
+		else:
+			runs[pos]=run
+	else:
+		var item=items.at(slot)
+		item.lo=lo
+		item.hi=hi
+		items[slot]=item
+	cost.error=0
+	return cost
+
+fn game_space_insert_run(edit runs: Arena[SpaceRun], pos: u32, fresh: SpaceRun) -> bool:
+	facets no_gc
+	let n=runs.len
+	if not runs.push(fresh): return false
+	let shifted=n-pos
+	for step in 0..<shifted:
+		let old=runs.at(n-step-1)
+		runs[n-step]=old
+	runs[pos]=fresh
+	return true
+
+fn game_space_extend_run(edit items: Arena[SpaceItem], edit run: SpaceRun, extra: u32) -> bool:
+	facets no_gc
+	let base=items.len
+	let used=run.used
+	if run.room==0 or run.base+run.room!=base:
+		for i in 0..<used:
+			let previous=items.at(run.base+i)
+			if not items.push(previous): return false
+		run.base=base
+	for j in 0..<extra:
+		if not items.push(game_space_blank()): return false
+	return true
+
+fn game_space_layers(runs: Arena[SpaceRun]) -> u32:
+	facets no_gc
+	var layers: u32=0
+	let n=runs.len
+	for i in 0..<n:
+		layers=layers|runs.at(i).mask
+	return layers
+
+fn game_space_ensure_run(edit runs: Arena[SpaceRun], edit spare: Arena[SpaceRun], mask, pos: u32) -> bool:
+	facets no_gc
+	if game_space_present(runs:, mask:, pos:): return true
+	let fresh=game_space_recycle(edit spare:, mask:)
+	return game_space_insert_run(edit runs:, pos:, fresh:)
+
+fn game_space_present(runs: Arena[SpaceRun], mask, pos: u32) -> bool:
+	facets no_gc
+	if pos>=runs.len: return false
+	return runs.at(pos).mask==mask
+
+fn game_space_recycle(edit spare: Arena[SpaceRun], mask: u32) -> SpaceRun:
+	facets no_gc
+	let n=spare.len
+	if n==0: return SpaceRun(mask:, base: 0, used: 0, room: 0)
+	let previous=spare.at(n-1)
+	spare.pop()
+	return SpaceRun(mask:, base: previous.base, used: 0, room: previous.room)
+
+fn game_space_growth(room: u32, linear: bool) -> u32:
+	facets no_gc
+	if linear: return 1
+	if room<4: return 4
+	return room
+
+// A contiguous insertion which fits in the existing segment. Never crosses
+// a growth boundary, so the position and cost of each insert are known.
+fn game_space_append_range(edit items: Arena[SpaceItem], edit run: SpaceRun, first: SpaceItem, n: u32) -> bool:
+	facets no_gc
+	if n>run.room-run.used or run.used==0: return false
+	let start=run.base+run.used
+	for i in 0..<n:
+		var value=first
+		value.id=first.id+i
+		items[start+i]=value
+	run.used+=n
+	return true
+
+// Repeatedly swap the last member into one gap, publishing moved ids.
+fn game_space_take_range(edit items: Arena[SpaceItem], edit run: SpaceRun, at, n: u32, edit moved: Arena[u32]) -> bool:
+	facets no_gc
+	if n>=run.used or at>=run.used-n: return false
+	let pos=run.base+at
+	let end=run.base+run.used-1
+	for i in 0..<n:
+		let last=items.at(end-i)
+		if not moved.push(last.id): return false
+		items[pos]=last
+	run.used-=n
+	return true
+
+fn game_space_reserve_masks(edit budget: SpaceRunBudget, edit cost: SpaceCost, active: u32, empty, linear: bool) -> bool:
+	facets no_gc
+	if active==0xffffffff: return false
+	if empty and budget.spares<=active:
+		if budget.spares>0x7fffffff: return false
+		budget.spares=budget.spares*2
+		if budget.spares<=active: budget.spares=active+1
+		cost.allocations+=1
+	if active==budget.active:
+		let extra=game_space_growth(room: active, linear:)
+		if extra>0xffffffff-active: return false
+		budget.active+=extra
+		cost.allocations+=1
+		cost.growth+=as_u64(active)*32
+	return true

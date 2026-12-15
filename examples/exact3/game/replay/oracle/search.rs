@@ -69,6 +69,7 @@ fn quiet(n: u64, every: u64, change: u64, seed: u64) -> Capsule {
     recorder.finish().unwrap()
 }
 fn searches() {
+    frame_walks();
     for (n, m, i, j, change, seed) in [
         (0, 0, 8, 8, 9, 9),
         (20, 21, 8, 8, 0, 9),
@@ -112,5 +113,62 @@ fn searches() {
                 .flat_map(u64::to_le_bytes)
                 .collect::<Vec<_>>(),
         );
+    }
+}
+
+include!("changed.rs");
+fn frame_walks() {
+    let mut replay = Replay::open::<cases::Still>(&quiet(6, 2, 9, 9), Identity::default()).unwrap();
+    for tick in 0..6 {
+        let result = replay.chain(Tick(tick));
+        let folded = replay.fold(Tick(tick), 13).unwrap();
+        words(
+            "probe",
+            &[
+                tick,
+                result
+                    .as_ref()
+                    .err()
+                    .map_or(0, |e| e.code()[1..].parse().unwrap()),
+                result.unwrap_or(0),
+                folded,
+                replay.ticks_folded(),
+            ],
+        );
+    }
+    for (left, right, change) in [
+        (vec![], vec![], 0),
+        (vec![0, 1], vec![], 1),
+        (vec![], vec![3, 1], 0),
+        (vec![1, 2, 4], vec![5, 2, 3, 1, 0], 2),
+        (vec![1, 2, 3], vec![1, 2, 3], 4),
+    ] {
+        let frame = |n| Frame::Messages {
+            ordinal: n,
+            tick: Tick(1),
+            events: vec![],
+        };
+        let mut comparisons = 0;
+        let (a, b) = changed_frames(
+            left.iter().copied().map(frame).collect(),
+            right.iter().copied().map(frame).collect(),
+            |a, _| {
+                comparisons += 1;
+                a.ordinal() != change
+            },
+        );
+        let mut row = vec![
+            left.len() as u64,
+            right.len() as u64,
+            change,
+            comparisons,
+            a.len() as u64,
+            b.len() as u64,
+        ];
+        row.extend(left);
+        row.extend(right);
+        row.extend(a.iter().map(Frame::ordinal));
+        row.extend(b.iter().map(Frame::ordinal));
+        words("frames", &row);
     }
 }

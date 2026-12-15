@@ -1,0 +1,126 @@
+// Page directory backing. Each page reserves four words for its descriptor
+// and four for a radix branch. Descriptors and branches compact separately.
+// The fixed prefix holds counts, a root edge, free lists and a 64-chunk ring.
+const LA_PG_PAGES: u32=0
+const LA_PG_LIVE: u32=1
+const LA_PG_BASE: u32=2
+const LA_PG_END: u32=3
+const LA_PG_ROOT: u32=4
+const LA_PG_SPARSE: u32=5
+const LA_PG_TOP: u32=6
+const LA_PG_FREE: u32=8
+const LA_PG_RING: u32=17
+const LA_PG_HEADER: u32=81
+const LA_PG_LEAF: u64=0x100000000
+
+fn la_pg_record(index: u32) -> u32:
+	facets no_gc
+	return LA_PG_HEADER+index*8
+
+fn la_pg_branch(index: u32) -> u32:
+	facets no_gc
+	return la_pg_record(index)+4
+
+fn la_pg_base(key: LaPageKey) -> LaPageKey:
+	facets no_gc
+	return la_page_key_slot(lo: key.lo&0xffffffffffffff00, hi: key.hi)
+
+fn la_pg_key(meta: Slice[u64], page: u32) -> LaPageKey:
+	facets no_gc
+	return la_page_key_slot(lo: meta[page], hi: meta[page+1])
+
+fn la_pg_set(key: LaPageKey, bit: u64) -> bool:
+	facets no_gc
+	if bit>=64: return ((key.hi>>(bit-64))&1)!=0
+	return ((key.lo>>bit)&1)!=0
+
+fn la_pg_difference(a, b: LaPageKey) -> u64:
+	facets no_gc, fuel
+	var diff=a.lo^b.lo
+	var bit: u64=0
+	if a.hi!=b.hi:
+		diff=a.hi^b.hi
+		bit=64
+	while diff>1:
+		diff=diff>>1
+		bit=bit+1
+	return bit
+
+// Follow decreasing split positions to the edge that owns the matching
+// subtree. An incoming edge is either the root word or a child link.
+fn la_pg_edge(meta: Slice[u64], key: LaPageKey, stop: u64) -> u32:
+	facets no_gc, fuel
+	var edge=LA_PG_ROOT
+	while meta[edge]!=0 and meta[edge]<LA_PG_LEAF:
+		let at=as_u32(meta[edge])
+		let bit=meta[at]
+		if bit<stop: return edge
+		edge=at+1
+		if la_pg_set(key:, bit:): edge=at+2
+	return edge
+
+fn la_pg_link(edit meta: Slice[u64], edge: u32, child: u64) -> void:
+	facets no_gc
+	meta[edge]=child
+	if child!=0 and child<LA_PG_LEAF:
+		meta[as_u32(child)+3]=as_u64(edge)
+
+fn la_pg_sparse_get(meta: Slice[u64], key: LaPageKey) -> u32:
+	facets no_gc, fuel
+	if meta[LA_PG_ROOT]==0: return 0
+	let edge=la_pg_edge(meta:, key:, stop: 0)
+	let page=as_u32(meta[edge])
+	if meta[page]==key.lo and meta[page+1]==key.hi: return page
+	return 0
+
+// Only absent keys reach insert. An n-page table has room for n-1 branches
+// even while a whole dense chunk is being demoted into the sparse index.
+fn la_pg_sparse_insert(edit meta: Slice[u64], key: LaPageKey, page: u32) -> void:
+	facets no_gc, fuel
+	let n=as_u32(meta[LA_PG_SPARSE])
+	let leaf=LA_PG_LEAF|as_u64(page)
+	if n==0:
+		meta[LA_PG_ROOT]=leaf
+	else:
+		let closest=la_pg_edge(meta:, key:, stop: 0)
+		let old_key=la_pg_key(meta:, page: as_u32(meta[closest]))
+		let bit=la_pg_difference(a: old_key, b: key)
+		let edge=la_pg_edge(meta:, key:, stop: bit)
+		let previous=meta[edge]
+		let branch=la_pg_branch(n-1)
+		meta[branch]=bit
+		var left=leaf
+		var right=previous
+		if la_pg_set(key:, bit:):
+			left=previous
+			right=leaf
+		let _=la_pg_link(edit meta:, edge: branch+1, child: left)
+		let _=la_pg_link(edit meta:, edge: branch+2, child: right)
+		let _=la_pg_link(edit meta:, edge:, child: as_u64(branch))
+	meta[LA_PG_SPARSE]=as_u64(n)+1
+
+// Splice the sibling into its parent's incoming link, then move the last
+// branch into the hole. Read the tail only after splicing: it can be either
+// the parent or the child whose incoming edge just changed.
+fn la_pg_sparse_remove(edit meta: Slice[u64], key: LaPageKey) -> void:
+	facets no_gc, fuel
+	let n=as_u32(meta[LA_PG_SPARSE])
+	if n==1:
+		meta[LA_PG_ROOT]=0
+		meta[LA_PG_SPARSE]=0
+	else:
+		let edge=la_pg_edge(meta:, key:, stop: 0)
+		let hole=edge-((edge-la_pg_branch(0))&7)
+		let sibling=meta[hole+(3-(edge-hole))]
+		let incoming=as_u32(meta[hole+3])
+		let _=la_pg_link(edit meta:, edge: incoming, child: sibling)
+		let last=la_pg_branch(n-2)
+		if hole!=last:
+			let parent=as_u32(meta[last+3])
+			let left=meta[last+1]
+			let right=meta[last+2]
+			meta[hole]=meta[last]
+			let _=la_pg_link(edit meta:, edge: hole+1, child: left)
+			let _=la_pg_link(edit meta:, edge: hole+2, child: right)
+			let _=la_pg_link(edit meta:, edge: parent, child: as_u64(hole))
+		meta[LA_PG_SPARSE]=as_u64(n-1)

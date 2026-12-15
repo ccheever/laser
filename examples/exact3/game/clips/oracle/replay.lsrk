@@ -236,3 +236,117 @@ fn gcx_replay_bounds(data: Slice[u8]) -> bool:
 		if f64_to_bits(r.value)!=d.read_u64_le(76) or f64_to_bits(r.mid)!=d.read_u64_le(84): return false
 		at+=92
 	return true
+
+fn gcx_replay_receipts(data: Slice[u8]) -> bool:
+	facets fuel
+	var fields: FixedArray[u64, 8]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let d=data.tail(at)
+		let n=d.read_u32_le(4)
+		let span=d.read_u32_le(8)
+		let size=d.read_u32_le(12)
+		let base=16+n*8
+		for i in 0..<n:
+			fields[i]=d.read_u64_le(16+i*8)
+		let m=gcx_receipt(code: d.read_u32_le(0), fields: fields.as_slice().take(n), payload: d.tail(base).take(span), edit dst: dst.as_mut_slice())
+		if m!=size: return false
+		for i in 0..<size:
+			if dst[i]!=d[base+span+i]: return false
+		at+=base+span+size
+	return at==data.len
+
+fn gcx_replay_mixed(data: Slice[u8]) -> bool:
+	facets fuel
+	var at: u32=0
+	var rest: u64=0
+	var over: u64=0
+	var back=false
+	var crossed=false
+	while at<data.len:
+		let d=data.tail(at)
+		if d.read_u32_le(0)==0:
+			rest=0
+			over=0
+			back=false
+			crossed=false
+		let x=d.read_u32_le(4)
+		let y=d.read_u32_le(8)
+		let mode=d.read_u32_le(12)
+		let rate=as_i32(d.read_u32_le(16))
+		let mix=gcx_mix(a: gcx_float(d:, at: 20), b: gcx_float(d:, at: 24), c: 0.0, x:, y:, z: y)
+		let s=gcx_span(fraction: d.read_u64_le(28), rest:, over:, den: mix.den, sum: mix.sum, part: 65536, rate:, mode:, back:, crossed:, drop_rest: false)
+		if s.status!=0 or s.fraction!=d.read_u64_le(36): return false
+		let initial_crossed=crossed
+		let delta=gcx_difference(a: GcxWide(lo: s.end_lo, hi: s.end_hi), b: GcxWide(lo: s.start_lo, hi: s.start_hi))
+		rest=s.rest
+		over=s.over
+		crossed=s.crossed
+		back=s.back
+		let read=gcx_span(fraction: s.fraction, rest:, over:, den: mix.den, sum: mix.sum, part: 0, rate:, mode:, back:, crossed:, drop_rest: false)
+		for i in 0..<2:
+			var end=as_u64(x)<<16
+			if i==1: end=as_u64(y)<<16
+			var p=gcx_place(lo: read.start_lo, hi: read.start_hi, end:, den: mix.den)
+			if p>end: p=(end<<1)-p
+			if rate<0: p=end-p
+			if p!=d.read_u64_le(44+8*i): return false
+			var initial=gcx_place(lo: s.start_lo, hi: s.start_hi, end:, den: mix.den)
+			let returning=initial>end
+			if returning: initial=(end<<1)-initial
+			if rate<0: initial=end-initial
+			let got=gcx_snapshot(length: as_u32(end>>16), pos: as_u32(initial), mode:, back: returning, crossed: initial_crossed, rate:, phase: 0.25, start_lo: s.start_lo, start_hi: s.start_hi, step_lo: (delta.lo>>16)|(delta.hi<<48), step_hi: delta.hi>>16, den: mix.den)
+			if got!=d.read_u64_le(60+8*i): return false
+		at+=76
+	return true
+
+fn gcx_replay_components(data: Slice[u8]) -> bool:
+	for i in 0..<4:
+		if gcx_component(i)!=data.read_u64_le(i*8): return false
+		if gcx_resource(i)!=(i==3): return false
+	return true
+
+fn gcx_replay_digest(data: Slice[u8]) -> bool:
+	let got=gcx_digest(data.tail(27))
+	if got!=data.read_u64_le(0): return false
+	var text: FixedArray[u8, 19]=fixed_new()
+	if gcx_print_digest(n: got, edit dst: text.as_mut_slice())!=19: return false
+	for i in 0..<19:
+		if text[i]!=data[8+i]: return false
+	return true
+
+fn gcx_replay_indexed(data: Slice[u8]) -> bool:
+	facets fuel
+	var at: u32=0
+	var poses: FixedArray[u32, 64]=fixed_new()
+	while at<data.len:
+		let count=data.read_u32_le(at+8)
+		var s=gcx_indexed(frames: data.read_u32_le(at), characters: data.read_u32_le(at+4), blended: count, available: true)
+		if (s.entries==1)!=(count==0): return false
+		let digest=data.read_u64_le(at+12)
+		at+=20
+		while not s.done:
+			if s.position!=data.read_u64_le(at): return false
+			at+=8
+			for i in 0..<64:
+				poses[i]=data.read_u32_le(at)
+				at+=4
+			s=gcx_poses(state: s, bits: poses.as_slice(), accepted: true)
+		if s.digest!=digest: return false
+	return at==data.len
+
+fn gcx_replay_hex(data: Slice[u8]) -> bool:
+	facets fuel
+	var text: FixedArray[u8, 256]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let n=data.read_u32_le(at)
+		let size=data.read_u32_le(at+4)
+		at+=8
+		if gcx_fixture(bytes: data.tail(at).take(n), edit dst: text.as_mut_slice())!=size: return false
+		at+=n
+		for i in 0..<size:
+			if text[i]!=data[at+i]: return false
+		at+=size
+	return true

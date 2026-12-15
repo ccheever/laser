@@ -1,28 +1,3 @@
-fn jp_alpha(x: u32) -> bool:
-	let c=x|32
-	return c>=97 and c<=122
-
-@export_abi
-pub fn jp_language(tag: Slice[u8]) -> bool:
-	facets no_gc, fuel
-	var n: u32=0
-	for i in 0..<tag.len:
-		let ch=as_u32(tag[i])
-		if ch==45: break
-		if not jp_alpha(ch) or i>=3: return false
-		n+=1
-	return n>=2
-
-fn jp_lower(x: u8) -> u8:
-	if x>=65 and x<=90: return x+32
-	return x
-
-fn jp_equal(a, b: Slice[u8]) -> bool:
-	if a.len!=b.len: return false
-	for i in 0..<a.len:
-		if jp_lower(a[i])!=jp_lower(b[i]): return false
-	return true
-
 @export_abi
 pub fn jp_calendar(name: Slice[u8]) -> u32:
 	if jp_equal(a: name, b: b"gregory"): return 1
@@ -39,48 +14,9 @@ pub fn jp_calendar(name: Slice[u8]) -> u32:
 	if jp_equal(a: name, b: b"roc"): return 2048
 	return 0
 
-record JpLocale:
-	lang: u32
-	script: u32
-	region: u32
-	posix: bool
-
-fn jp_word(s: Slice[u8], pos, n: u32) -> u32:
-	var x: u32=0
-	for i in 0..<n:
-		x=x|(as_u32(jp_lower(s[pos+i]))<<(i*8))
-	return x
-
-// The language-priority fallback tables have three-byte language and
-// region fields, and a four-byte script field. All use trailing zeroes.
-fn jp_implied(lang, region: u32) -> u32:
-	let n=JP_SCRIPTS.len/10
-	for i in 0..<n:
-		let pos=i*10
-		if jp_word(s: JP_SCRIPTS, pos:, n: 3)!=lang: continue
-		if jp_word(s: JP_SCRIPTS, pos: pos+3, n: 3)==region: return JP_SCRIPTS.read_u32_le(pos+6)
-	return 0
-
-fn jp_key(loc: JpLocale, edit dst: Slice[u8]) -> u32:
-	var pos: u32=0
-	for i in 0..<3:
-		var x=loc.lang
-		if i==1: x=loc.script
-		if i==2: x=loc.region
-		if x==0: continue
-		if pos!=0:
-			dst[pos]=45
-			pos+=1
-		for j in 0..<4:
-			let c=as_u8(x>>(8*j))
-			if c==0: break
-			dst[pos]=c
-			pos+=1
-	return pos
-
 fn jp_matches(data: Slice[u8], at: u32, key: Slice[u8], n: u32) -> bool:
 	for i in 0..<n:
-		if jp_lower(data[at+i])!=key[i]: return false
+		if jp_lower(data[at+i])!=jp_lower(key[i]): return false
 	return true
 
 fn jp_mark(key: Slice[u8], n: u32, edit keep: Slice[u8]) -> bool:
@@ -93,39 +29,21 @@ fn jp_mark(key: Slice[u8], n: u32, edit keep: Slice[u8]) -> bool:
 			return true
 	return false
 
-fn jp_parent(key: Slice[u8], n: u32, edit loc: JpLocale) -> bool:
-	let count=JP_PARENTS.len/22
-	for i in 0..<count:
-		let pos=i*22
-		if n>12: return false
-		if n<12 and JP_PARENTS[pos+n]!=0: continue
-		if not jp_matches(data: JP_PARENTS, at: pos, key:, n:): continue
-		loc.lang=jp_word(s: JP_PARENTS, pos: pos+12, n: 3)
-		loc.script=JP_PARENTS.read_u32_le(pos+15)
-		loc.region=jp_word(s: JP_PARENTS, pos: pos+19, n: 3)
-		return true
-	return false
-
-fn jp_fallback(initial: JpLocale, edit keep: Slice[u8]) -> bool:
-	var loc=initial
-	let normal=jp_implied(lang: loc.lang, region: 0)
-	var implied=jp_implied(lang: loc.lang, region: loc.region)
-	if implied==0: implied=normal
-	if loc.script==implied: loc.script=0
-	var maximum=loc.script
-	if maximum==0: maximum=implied
-	var key: FixedArray[u8, 16]=fixed_new()
-	// CLDR parents are acyclic. Bound corrupt input independently of fuel.
+fn jp_fallback(initial: IntlTag, edit keep: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var tag=initial
+	var index: FixedArray[u32, 6]=fixed_new()
+	if intl_decode(src: JP_FALLBACK, edit index: index.as_mut_slice())!=6: return false
+	var t=IntlTables(script_keys: 0, script_values: 0, scripts: 0, region_keys: 0, region_values: 0, regions: 0, lang_keys: 0, lang_values: 0, langs: 0, parent_keys: 0, parent_end: 0, parent_values: 0, parents: 0)
+	if not intl_tables(src: JP_FALLBACK, index: index.as_slice(), edit t:): return false
+	let preferred=intl_normalize(src: JP_FALLBACK, t:, priority: 0, edit tag:)
+	var chain=IntlChain(preferred:, region: 0, variant: 0, sd: 0)
+	var key: FixedArray[u8, 64]=fixed_new()
 	for step in 0..<32:
-		let n=jp_key(loc:, edit dst: key.as_mut_slice())
+		let n=intl_render_tag(tag:, edit dst: key.as_mut_slice())
 		let found=jp_mark(key: key.as_slice(), n:, edit keep:)
-		if loc.posix and loc.lang==0x6e65 and loc.region==0x7375 and loc.script==0:
-			let special=jp_mark(key: b"en-us-posix", n: 11, edit keep:)
-		if jp_parent(key: key.as_slice(), n:, edit loc:): continue
-		if loc.region==0: return true
-		loc.region=0
-		loc.script=0
-		if maximum!=normal: loc.script=maximum
+		if tag.lang==INTL_UND and n==3: return true
+		let advanced=intl_step(src: JP_FALLBACK, t:, priority: 0, name: key.as_slice().take(n), edit tag:, edit chain:)
 	return false
 
 // Validate the full tag before changing the keep set.
@@ -133,62 +51,22 @@ fn jp_fallback(initial: JpLocale, edit keep: Slice[u8]) -> bool:
 pub fn jp_add(tag: Slice[u8], edit keep: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if keep.len<JP_LOCALES.len/12: return 5
-	if not jp_language(tag): return 1
-	var loc=JpLocale(lang: 0, script: 0, region: 0, posix: false)
-	var begin: u32=0
-	var stage: u32=0
-	var extension: u32=0
-	var pending=false
-	var seen: u64=0
-	while begin<=tag.len:
-		var end=begin
-		var letters=true
-		var numbers=true
-		var valid=true
-		while end<tag.len:
-			let x=as_u32(tag[end])
-			if x==45: break
-			let digit=x>=48 and x<=57
-			if not digit: letters=letters and jp_alpha(x)
-			if digit: letters=false
-			if not digit: numbers=false
-			if not jp_alpha(x) and not digit: valid=false
-			end+=1
-		let n=end-begin
-		if n==0 or n>8 or not valid:
-			if extension!=0: return 3
-			return 2
-		let first=as_u32(jp_lower(tag[begin]))
-		if stage==0:
-			loc.lang=jp_word(s: tag, pos: begin, n:)
-			stage=1
-		else:
-			if n==1 and extension!=120:
-				if pending: return 3
-				let bit=as_u64(1)<<(first&63)
-				if (seen&bit)!=0: return 4
-				seen=seen|bit
-				extension=first
-				pending=true
-			else:
-				if extension!=0:
-					pending=false
-				else:
-					if n==4 and letters and stage==1:
-						loc.script=jp_word(s: tag, pos: begin, n:)
-						stage=2
-					else:
-						if stage<3 and ((n==2 and letters) or (n==3 and numbers)):
-							loc.region=jp_word(s: tag, pos: begin, n:)
-							stage=3
-						else:
-							if n<5 and not (n==4 and first>=48 and first<=57): return 2
-							let rest=tag.tail(begin)
-							let part=rest.take(n)
-							if jp_equal(a: part, b: b"posix"): loc.posix=true
-							stage=3
-		if end==tag.len: break
-		begin=end+1
-	if pending: return 3
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let status=jp_parse(tag:, edit loc:)
+	if status!=0: return status
 	if not jp_fallback(initial: loc, edit keep:): return 5
 	return 0
+
+@export_abi
+pub fn jp_start(edit keep: Slice[u8], calendars: bool) -> u32:
+	facets no_gc, fuel
+	if keep.len<JP_LOCALES.len/12: return 0
+	for i in 0..<keep.len:
+		keep[i]=0
+	if not jp_mark(key: b"und", n: 3, edit keep:): return 0
+	if calendars: return 0
+	return 4294967295
+
+@export_abi
+pub fn jp_select(mask: u32, name: Slice[u8]) -> u32:
+	return mask|jp_calendar(name)

@@ -15,6 +15,7 @@ pub fn model_run(edit m: Slice[u64], data: Slice[u8], edit dst: Slice[u8], mode:
 	var start=as_u32(m[0])
 	if m[1]==0:
 		if mode==0 or (mode>=7 and mode<=9 or mode==11):
+			if press>1: return MODEL_INVALID
 			let wrote15=model_schedule(edit m:, s:)
 			if m[1]==0:
 				start=model_replay(edit m:, session:, press:, mode:)

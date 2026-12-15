@@ -57,7 +57,7 @@ fn sc_image_edges(dir: u32,s: Slice[u8]) -> u32:
 fn sc_shown(hyphens: u32,s: Slice[u8],edit dst: Slice[u8]) -> u32:
 	if not sc_utf8(s): return SC_NONE
 	if hyphens!=0 or base_find(s:,needle:b"\xc2\xad",start:0)<0: return 0
-	if s.len>dst.len: return SC_NONE
+	if s.len>dst.len: return SC_SHORT
 	for i in 0..<s.len:
 		dst[i]=s[i]
 		if s[i]==173 and i>0 and s[i-1]==194:

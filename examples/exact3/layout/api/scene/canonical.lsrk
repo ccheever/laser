@@ -1,0 +1,95 @@
+// Seven offsets per input ID select fragment, space, space exclusion,
+// incoming break, output exclusion, outgoing break and line block.
+// Each nonzero offset points at (source ID, word count, normalized payload).
+// Work on a private copy. Rewrite only after children have canonical IDs.
+// The output header is root and five counts followed by dense tables of
+// offsets. The source ID is deliberately excluded from content equality.
+fn la_scene_content_equal(data: Slice[u64], x, y: u32) -> bool:
+	facets fuel
+	if data[x+1]!=data[y+1]: return false
+	let n=as_u32(data[x+1])
+	for i in 0..<n:
+		if data[x+2+i]!=data[y+2+i]: return false
+	return true
+
+fn la_scene_intern(data: Slice[u64], edit table: Slice[u64], edit buckets: Slice[u64], cap, domain, at: u32) -> u32:
+	facets fuel
+	let len=as_u32(data[at+1])
+	var h: u64=14695981039346656037
+	for i in 0..<len:
+		h=(h^data[at+2+i])*%1099511628211
+	let n=cap*2
+	var idx=as_u32(h^(h>>32))%n
+	let start=6+domain*cap
+	for i in 0..<n:
+		let slot=domain*n+idx
+		if buckets[slot]==0:
+			let id=as_u32(table[domain+1])
+			table[start+id]=as_u64(at)
+			table[domain+1]=as_u64(id)+1
+			buckets[slot]=as_u64(id)+1
+			return id
+		let id=as_u32(buckets[slot])-1
+		if la_scene_content_equal(data:, x: as_u32(table[start+id]), y: at): return id
+		idx=(idx+1)%n
+	return LA_SCENE_NONE
+
+fn la_scene_finish_fragment(edit data: Slice[u64], refs, mapped: Slice[u64], edit table: Slice[u64], edit buckets: Slice[u64], cap, id: u32) -> u32:
+	facets fuel
+	let r=id*7
+	let at=as_u32(refs[r])
+	let f=at+2
+	let n=as_u32(data[f+4])
+	for i in 0..<n:
+		let pos=f+26+i*2
+		let child=as_u32(data[pos])
+		data[pos]=mapped[child]-1
+	let space=as_u32(refs[r+1])
+	if refs[r+2]!=0:
+		let ex=la_scene_intern(data:, edit table:, edit buckets:, cap:, domain: 2, at: as_u32(refs[r+2]))
+		data[space+30]=as_u64(ex)
+	if refs[r+3]!=0:
+		let token=la_scene_intern(data:, edit table:, edit buckets:, cap:, domain: 4, at: as_u32(refs[r+3]))
+		data[space+35]=as_u64(token)
+	let sid=la_scene_intern(data:, edit table:, edit buckets:, cap:, domain: 1, at: space)
+	data[f+1]=la_graph_pair(hi: as_u32(data[f+1]>>32), lo: sid)
+	if refs[r+4]!=0:
+		let ex=la_scene_intern(data:, edit table:, edit buckets:, cap:, domain: 2, at: as_u32(refs[r+4]))
+		data[f+21]=as_u64(ex)|4294967296
+	if refs[r+5]!=0:
+		let token=la_scene_intern(data:, edit table:, edit buckets:, cap:, domain: 4, at: as_u32(refs[r+5]))
+		data[f+22]=as_u64(token)|4294967296
+	if refs[r+6]!=0:
+		let lines=la_scene_intern(data:, edit table:, edit buckets:, cap:, domain: 3, at: as_u32(refs[r+6]))
+		data[f+5]=as_u64(lines)|4294967296
+	return la_scene_intern(data:, edit table:, edit buckets:, cap:, domain: 0, at:)
+
+@export_abi
+fn la_canonicalize_fragment_tree(root: u32, refs: Slice[u64], edit data: Slice[u64], edit stack: Slice[u64], edit mapped: Slice[u64], edit table: Slice[u64], edit buckets: Slice[u64]) -> bool:
+	facets fuel
+	let n=refs.len/7
+	if root>=n or n>stack.len or n>mapped.len: return false
+	if table.len<6 or n>(table.len-6)/10 or n>buckets.len/20: return false
+	let cap=n*2
+	var depth: u32=1
+	stack[0]=as_u64(root)
+	while depth!=0:
+		let top=depth-1
+		let id=as_u32(stack[top])
+		let idx=as_u32(stack[top]>>32)
+		if id>=n or refs[id*7]==0 or refs[id*7+1]==0: return false
+		let f=as_u32(refs[id*7])+2
+		if idx<as_u32(data[f+4]):
+			let child=as_u32(data[f+26+idx*2])
+			if child>=n: return false
+			stack[top]=la_graph_pair(hi: idx+1, lo: id)
+			if mapped[child]==0:
+				if depth>=n: return false
+				stack[depth]=as_u64(child)
+				depth+=1
+			continue
+		let result=la_scene_finish_fragment(edit data:, refs:, mapped:, edit table:, edit buckets:, cap:, id:)
+		mapped[id]=as_u64(result)+1
+		depth=top
+	table[0]=mapped[root]-1
+	return true

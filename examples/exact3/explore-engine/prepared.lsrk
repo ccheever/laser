@@ -1,0 +1,18 @@
+// Policy tags 0 and 1 are the two Rust variants. Tag 2 selects the diagnostic.
+@export_abi
+pub fn ee_policy(s: Slice[u8]) -> u32:
+	if s.len==7 and s.eq_at(0, b"discard"): return 0
+	if s.len==4 and s.eq_at(0, b"keep"): return 1
+	return 2
+
+fn ee_copy(edit dst: Slice[u8], text: Slice[u8]) -> u32:
+	if text.len<=dst.len:
+		for i in 0..<text.len:
+			dst[i]=text[i]
+	return text.len
+
+@export_abi
+pub fn ee_policy_text(tag: u32, edit dst: Slice[u8]) -> u32:
+	if tag==0: return ee_copy(edit dst:, text: b"discard")
+	if tag==1: return ee_copy(edit dst:, text: b"keep")
+	return ee_copy(edit dst:, text: b"Use host discard or keep.")

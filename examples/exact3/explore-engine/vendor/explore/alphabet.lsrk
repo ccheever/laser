@@ -1,0 +1,74 @@
+// Commands occupy six words. The first is the model command tag. A call
+// carries owner, mode, action. Delivery carries ticket, sequence, kind, value.
+// Offset 6 in an observation points to owners, 7 to capability views.
+fn explore_index(v: Slice[u64], p: u32) -> u32:
+	return as_u32(v[p])
+
+fn explore_emit(edit dst: Slice[u64], pos: u32, tag,a,b,c,d,e: u64) -> u32:
+	if pos<=dst.len and dst.len-pos>=6:
+		dst[pos]=tag
+		dst[pos+1]=a
+		dst[pos+2]=b
+		dst[pos+3]=c
+		dst[pos+4]=d
+		dst[pos+5]=e
+	return pos+6
+
+fn explore_simple(edit dst: Slice[u64], pos: u32, tag,a,b,c: u64) -> u32:
+	return explore_emit(edit dst:, pos:, tag:, a:, b:, c:, d: 0, e: 0)
+
+pub fn explore_alphabet(obs: Slice[u64], base,app: u32, edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let owners=base+explore_index(v: obs, p: base+6)
+	let caps=base+explore_index(v: obs, p: base+7)
+	let count=explore_index(v: obs, p: owners)
+	var visit: u64=1
+	var component: u64=2
+	var arg: u64=3
+	for i in 0..<count:
+		let p=owners+1+i*6
+		if obs[p+5]!=4:
+			if obs[p+3]==1: visit=obs[p]
+			if obs[p+3]==2: component=obs[p]
+			if obs[p+3]==3: arg=obs[p]
+	var n: u32=0
+	let fixed: Slice[u8]=b"\x04\x01\x09\x0a\x0b\x0c\x0d\x0e"
+	for i in 0..<8:
+		n=explore_simple(edit dst:, pos: n, tag: as_u64(fixed[i]), a: 0, b: 0, c: 0)
+	n=explore_emit(edit dst:, pos: n, tag: 3, a: obs[base]+%1000, b: 1, c: 0, d: 0, e: 1)
+	n=explore_simple(edit dst:, pos: n, tag: 6, a: visit, b: 0, c: 0)
+	n=explore_simple(edit dst:, pos: n, tag: 6, a: arg, b: 0, c: 0)
+	let life: Slice[u8]=b"\x02\x00\x03\x01"
+	for i in 0..<4:
+		n=explore_simple(edit dst:, pos: n, tag: 7, a: arg, b: as_u64(life[i]), c: 0)
+	n=explore_simple(edit dst:, pos: n, tag: 8, a: 0, b: 1, c: 1)
+	n=explore_simple(edit dst:, pos: n, tag: 8, a: visit, b: 2, c: 2)
+	n=explore_simple(edit dst:, pos: n, tag: 8, a: component, b: 3, c: 3)
+	n=explore_simple(edit dst:, pos: n, tag: 0, a: arg, b: 0, c: 0)
+	n=explore_simple(edit dst:, pos: n, tag: 0, a: arg, b: 0, c: 2)
+	if app==2 or app==9:
+		n=explore_simple(edit dst:, pos: n, tag: 0, a: arg, b: 0, c: 1)
+	if app==0 or app==5:
+		let other: Slice[u8]=b"\x03\x00\x02\x01"
+		for i in 0..<count:
+			let id=obs[owners+1+i*6]
+			if id==0 or id==arg: continue
+			n=explore_simple(edit dst:, pos: n, tag: 6, a: id, b: 0, c: 0)
+			for j in 0..<4:
+				n=explore_simple(edit dst:, pos: n, tag: 7, a: id, b: as_u64(other[j]), c: 0)
+	if app==0:
+		n=explore_simple(edit dst:, pos: n, tag: 0, a: arg, b: 0, c: 3)
+		n=explore_simple(edit dst:, pos: n, tag: 0, a: arg, b: 0, c: 4)
+		n=explore_simple(edit dst:, pos: n, tag: 0, a: arg, b: 5, c: 0)
+	let issued=explore_index(v: obs, p: caps)
+	for i in 0..<issued:
+		let p=caps+1+i*17
+		let ticket=obs[p]
+		n=explore_simple(edit dst:, pos: n, tag: 5, a: ticket, b: 0, c: 0)
+		var choices: u32=1
+		if obs[p+4]==1: choices=3
+		for j in 0..<choices:
+			n=explore_emit(edit dst:, pos: n, tag: 2, a: ticket, b: as_u64(j), c: 0, d: 1, e: 0)
+			n=explore_emit(edit dst:, pos: n, tag: 2, a: ticket, b: as_u64(j), c: 0, d: 18446744073709551615, e: 0)
+			n=explore_emit(edit dst:, pos: n, tag: 2, a: ticket, b: as_u64(j), c: 1, d: 503, e: 0)
+	return n

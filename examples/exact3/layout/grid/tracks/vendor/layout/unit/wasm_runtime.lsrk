@@ -1,0 +1,12 @@
+// LLVM may recognize the limb product and lower it to __multi3.
+// Keep its freestanding implementation independent of multiplication.
+@export_abi
+fn lu_runtime_mul(al,ah,bl,bh: u64) -> LuWide:
+	facets no_gc, fuel
+	var a=LuWide(hi: ah,lo: al)
+	let b=LuWide(hi: bh,lo: bl)
+	var p=lu_wide(0)
+	for j in 0..<128:
+		if lu_nth(a: b,i: j)!=0: p=lu_plus(a: p,b: a)
+		a=lu_twice(a:)
+	return p

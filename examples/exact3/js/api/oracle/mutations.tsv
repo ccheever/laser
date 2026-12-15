@@ -12,3 +12,4 @@ if fault!=9: s.crossings=1	if fault!=8: s.crossings=1
 s.replacements+=1	s.replacements+=2
 s.draws=draws	s.draws=0
 args[0]!=6	args[0]!=7
+if tag>=6:	if tag>=7:

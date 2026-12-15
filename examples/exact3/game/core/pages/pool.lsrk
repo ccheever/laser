@@ -1,0 +1,143 @@
+// The caller lends zeroed storage and may extend it between calls.
+// Header: issued pages, free head, free count, last root serial.
+// Page: refs, height, fanout, cached, sum, spare, 33 (key, slot/child) pairs.
+// The extra pair belongs to a split in progress. No child is unlinked
+// while an operation can still fail.
+// @ref LLP 0041#parallel-handoff — retain before publishing the root.
+const GC_PAGES_WIDTH: u32=72
+const GC_PAGES_ROOT: u64=18
+const GC_PAGES_LIMIT: u32=17
+
+record GcPagesRead:
+	key: u64
+	slot: u32
+	kind: u32
+	visits: u32
+
+record GcPagesEdit:
+	key: u64
+	slot: u32
+	status: u32
+	copies: u32
+	written: u32
+	need: u32
+
+fn gc_pages_room(p: Slice[u64]) -> u32:
+	if p.len<4: return 0
+	return (p.len-4)/GC_PAGES_WIDTH-as_u32(p[0])+as_u32(p[2])
+
+fn gc_pages_alloc(edit p: Slice[u64], height: u32) -> u32:
+	var a=as_u32(p[1])
+	if a==0:
+		a=4+as_u32(p[0])*GC_PAGES_WIDTH
+		p[0]=p[0]+1
+	else:
+		p[1]=p[a]
+		p[2]=p[2]-1
+	p[a]=1
+	p[a+1]=as_u64(height)
+	p[a+2]=0
+	p[a+3]=0
+	p[a+4]=0
+	p[a+5]=0
+	return a
+
+fn gc_pages_free(edit p: Slice[u64], a: u32) -> bool:
+	p[a]=p[1]
+	p[a+1]=19
+	p[1]=as_u64(a)
+	p[2]=p[2]+1
+	return true
+
+// A root is the only persistent public handle. Each clone gets its own
+// descriptor. Internal edges cannot escape the pool as live handles.
+fn gc_pages_root(p: Slice[u64], h: u64) -> u32:
+	let a=as_u32(h)
+	if a<4 or a>=p.len: return 0
+	if p.len-a<GC_PAGES_WIDTH or (a-4)%GC_PAGES_WIDTH!=0: return 0
+	if p[a+1]!=GC_PAGES_ROOT or p[a]!=(h>>32): return 0
+	return a
+
+fn gc_pages_publish(edit p: Slice[u64], node, count: u32) -> u64:
+	let a=gc_pages_alloc(edit p:, height: 18)
+	p[3]=p[3]+1
+	p[a]=p[3]
+	p[a+2]=as_u64(count)
+	p[a+3]=as_u64(node)
+	p[a+6]=0
+	return (p[3]<<32)|as_u64(a)
+
+@export_abi
+pub fn gc_paged_map_new(edit p: Slice[u64]) -> u64:
+	if gc_pages_room(p)<2: return 0
+	if p[3]>=4294967295: return 0
+	let node=gc_pages_alloc(edit p:, height: 0)
+	return gc_pages_publish(edit p:, node:, count: 0)
+
+@export_abi
+pub fn gc_paged_map_clone(edit p: Slice[u64], h: u64) -> u64:
+	let a=gc_pages_root(p:, h:)
+	if a==0 or gc_pages_room(p)==0: return 0
+	if p[3]>=4294967295 or p[a+4]!=0: return 0
+	let node=as_u32(p[a+3])
+	let count=as_u32(p[a+2])
+	// Internal references are bounded by the number of allocated
+	// parents, itself bounded by the u32 length of the word loan.
+	if p[node]>=4294967295: return 0
+	p[node]=p[node]+1
+	let fresh=gc_pages_publish(edit p:, node:, count:)
+	p[as_u32(fresh)+6]=p[a+6]
+	return fresh
+
+// Consume the children from the right only on the last release. A
+// bounded stack reserves one return address per level before unlink.
+@export_abi
+pub fn gc_pages_release(edit p: Slice[u64], h: u64) -> bool:
+	facets fuel
+	let a=gc_pages_root(p:, h:)
+	if a==0: return false
+	var stack: FixedArray[u32, 17]=fixed_new()
+	stack[0]=as_u32(p[a+3])
+	var d: u32=1
+	while d>0:
+		let node=stack[d-1]
+		if p[node]>1:
+			p[node]=p[node]-1
+			d=d-1
+		else if p[node+1]>0 and p[node+2]>0:
+			p[node+2]=p[node+2]-1
+			stack[d]=as_u32(p[node+7+2*as_u32(p[node+2])])
+			d=d+1
+		else:
+			let _=gc_pages_free(edit p:, a: node)
+			d=d-1
+	return gc_pages_free(edit p:, a:)
+
+@export_abi
+pub fn gc_paged_map_len(p: Slice[u64], h: u64) -> u64:
+	let a=gc_pages_root(p:, h:)
+	if a==0 or p[a+4]!=0: return 4294967296
+	return p[a+2]
+
+@export_abi
+pub fn gc_paged_map_depth(p: Slice[u64], h: u64) -> u32:
+	let a=gc_pages_root(p:, h:)
+	if a==0: return 0
+	let node=as_u32(p[a+3])
+	return as_u32(p[node+1])+1
+
+@export_abi
+pub fn gc_paged_map_first_key(p: Slice[u64], h: u64) -> GcPagesRead:
+	let a=gc_pages_root(p:, h:)
+	if a==0 or p[a+4]!=0: return GcPagesRead(key: 0, slot: 0, kind: 3, visits: 0)
+	if p[a+2]==0: return GcPagesRead(key: 0, slot: 0, kind: 0, visits: 0)
+	let node=as_u32(p[a+3])
+	return GcPagesRead(key: p[node+6], slot: 0, kind: 1, visits: 0)
+
+@export_abi
+pub fn gc_pages_capacity(words, pages: u32) -> u32:
+	let n=as_u64(words)
+	let minimum=n+4+as_u64(pages)*%72
+	if minimum>4294967295: return 0
+	if minimum<=n+n and n<=2147483647: return words+words
+	return as_u32(minimum)

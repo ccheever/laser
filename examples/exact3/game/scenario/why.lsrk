@@ -99,10 +99,12 @@ pub fn sc_why(data: Slice[u8], edit result: Slice[u32]) -> u32:
 		if same: continue
 		let other_layer=as_i32(data.read_u32_le(p+20))
 		let other=sc_float(data,p+16)
-		let near: f32=depth+0.00001
+		let epsilon: f32=0.00001
+		let near: f32=depth+epsilon
 		if other_layer>layer or (other_layer==layer and other>near):
 			let cover=sc_area(sc_intersect(a: visible,b: sc_rect(data,p)))
-			let threshold: f32=size*0.98
+			let fraction: f32=0.98
+			let threshold: f32=size*fraction
 			if cover>=threshold:
 				result[1]=i
 				result[2]=f32_to_bits(other-depth)

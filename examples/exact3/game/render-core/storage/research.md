@@ -1,0 +1,84 @@
+# Render storage study
+
+**Type:** Research
+
+**Status:** Draft
+
+**Systems:** Exact3, Language, Compiler, Interop
+
+**Author:** Codex
+
+**Date:** 2026-12-15
+
+## Mirror publication
+
+[observed] A new mirror validates a nonempty multiple of four. Fixed
+geometry may instead use a two-byte stride. Reserve, gap fill, writes,
+marking, replay after device loss, sorting and clipping are K decisions.
+The scratch adapter owns the physical backing and transports a writer
+or upload callback. A writer publishes its mark on successful return.
+The merged, unclipped ranges remain live until the uploader returns.
+Short loans refuse before publication. The u32 loan limit prevents
+representing a single buffer of four GiB or more.
+
+[observed] The oracle uses the exact module with an appended read-only
+accessor for pending intervals. It compares 90 operations with every
+visible byte, mark charge and sorted upload interval, 13 direct marks,
+one 4,096-run merge and 14 capacity boundaries. The first overlap
+mutation survived because the trace lacked direct adjacent appends.
+Adding left and right adjacency caught it. All 33 changes failed.
+Separating update and comparison functions cleared a Wasm cutpoint
+failure. The storage-only production release had 94/94 Lean sites.
+The five tests passed in three arms and on Wasm. Their test-only Wasm
+build retained runtime bounds checks, with 209/247 sites approved.
+
+[inferred] The packed u64 is both sort key and entire value. Equal
+intervals are indistinguishable. In-place heapsort avoids a second
+buffer of key and payload pairs and calls no provider sort function.
+For u32 factors widened to u64 a product cannot overflow. The narrow
+result is checked by division before multiplication. These operations
+use explicit modular syntax for exact wide arithmetic on Wasm. This
+is easy to misread. Prefer the upstream checked multiply lowering once
+available. Keep the clip operation separate from draining so that an
+unwind followed by growth can retry the full extent.
+
+## Contiguous write baseline
+
+[observed] The [raw pairs](oracle/mirror.csv) cover 500 frames with 256
+adjacent order records each. Each arm charges 1,024 bytes per frame
+and consumes the same output. Timed samples include initial allocation
+and final drop. K requests the data span and the adapter supplies the
+memory. The direct K and compact Rust arms use fixed backing. The
+Rust compact comparison specializes the single contiguous dirty run
+and skips generic gap and sorting cases. The stock implementation and
+adapter use the complete interface. A checksum is weaker than the
+full byte comparisons in the differential suite.
+
+| Arm | Median ns | Paired median vs stock, 95% bootstrap range |
+|---|---:|---:|
+| Shipping | 261,166 | Reference |
+| Compact Rust | 95,000 | Specialized reference |
+| Direct K | 980,459 | +273.92% [+256.43%, +277.32%] |
+| K through adapter | 1,224,084 | +363.49% [+348.85%, +366.76%] |
+| Duplicate stock | 262,042 | +0.05% [−0.05%, +0.60%] |
+
+[observed] Versus compact Rust, K cost +930.64% [+909.83%, +931.62%].
+There were 21 rotated rounds after three warmups, 10,000 resamples
+with seed 401. The stock object occupied 120 bytes, the K descriptor
+40 bytes and the adapter object including it 112 bytes. Both paths
+retain the 1,024 bytes, fill and dirty backing separately. The direct
+K arm reserves 16 bytes of dirty words. The initial run overlapped a
+different test job on a shared host.
+
+[inferred] Keep shipping Rust. Run contiguous writes in K when the
+chunk writer joins, then profile and repeat the integrated comparison.
+The lane brief prohibits review, leaving Astra 6.3, Fable and Neon open.
+
+## Query boundaries
+
+[observed] K selects directory probes, full-chunk shortcuts, physical
+spans and successive prefixes over immutable Rust rows. The initial
+67 vectors matched including exact work counts. The mutation of the
+exclusive upper bound from >= to > survived. Added queries ending at
+zero and exactly at the second chunk's first key for both forced and
+ordinary searches. Run the full three-arm and mutation suite again.

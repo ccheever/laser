@@ -1,0 +1,74 @@
+// Lowering and capture use spans in the owning plan. Return zero on
+// completion, one plus the next program id, or all ones on refusal.
+@export_abi
+pub fn cr_program(start, count, done: u32, ok: bool) -> u64:
+	if not ok or done>count or count>CR_NONE-start: return 18446744073709551615
+	if done==count: return 0
+	return as_u64(start+done)+1
+
+// The five-word call is independent of addresses in the evaluator.
+// Props start, body start, body count, captured flag and optional outlet.
+@export_abi
+pub fn cr_call(props, start, count: u32, captured: bool, outlet: u32, edit row: Slice[u32]) -> bool:
+	if row.len!=5 or count>CR_NONE-start: return false
+	row[0]=props
+	row[1]=start
+	row[2]=count
+	row[3]=0
+	if captured: row[3]=1
+	row[4]=outlet
+	return true
+
+// Frame flags: low bit captured, second bit lazy continuation, third
+// bit caller link. A replay lacking retained props is always lazy.
+@export_abi
+pub fn cr_frame(row: Slice[u32], retained: bool) -> u32:
+	if row.len!=5: return CR_NONE
+	var flags: u32=0
+	if retained: flags=1
+	if not retained and row[2]!=0: flags=2
+	if flags==2 or row[4]!=CR_NONE: flags+=4
+	return flags
+
+// Requests 1 evaluate prop, 2 enter instance with initialization callback,
+// 3 make lazy frame, 4 publish frame and links, 0 propagate first failure.
+// A re-used instance never requests initialization.
+@export_abi
+pub fn cr_enter(row: Slice[u32], done, phase: u32, ok: bool) -> u32:
+	if row.len!=5 or not ok or done>row[2]: return 0
+	if phase==2 or phase==3: return 4
+	if phase>1: return 0
+	if row[3]==0: return 3
+	if done<row[2]: return 1
+	return 2
+
+// Requests 1 run initializer, 2 check type, 3 install slot, 4 finish,
+// 0 propagate trap, 5 produce slot-value error. cursor points at the
+// pending body until its value has been installed.
+@export_abi
+pub fn cr_init(edit state: Slice[u32], count: u32, ok: bool) -> u32:
+	if state.len!=2 or state[0]>count: return 0
+	let phase=state[1]
+	if not ok:
+		if phase==2: return 5
+		return 0
+	if phase==1 or phase==2:
+		state[1]=phase+1
+		return phase+1
+	if phase==3:
+		if state[0]>=count: return 0
+		state[0]=state[0]+1
+	else if phase!=0: return 0
+	state[1]=4
+	if state[0]<count: state[1]=1
+	return state[1]
+
+// Component and fill paths share the address grammar and never format
+// the numeric id in the host. kind is the ASCII tag u or s.
+@export_abi
+pub fn cr_link_path(path: Slice[u8], kind: u8, id: u32, edit dst: Slice[u8]) -> u64:
+	var key: FixedArray[u8, 11]=fixed_new()
+	key[0]=kind
+	let n=num_unsigned(edit dst: key.as_mut_slice(), pos: 1, v: as_u64(id))
+	let bytes=key.as_slice()
+	return cr_address(path:, key: bytes.take(as_u32(n)), edit dst:)

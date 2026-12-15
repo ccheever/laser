@@ -1,0 +1,88 @@
+from "shared.lsrk" import TeParts, TeWork
+
+// A page holds row IDs into one typed payload table. Equal IDs are
+// allowed. Publishing a list transfers its holds in insertion order.
+record TePartRow:
+	value: u32
+
+fn te_parts_push(edit rows: Arena[TePartRow], edit parts: TeParts, value: u32) -> bool:
+	facets no_gc
+	var next=parts
+	if not te_parts_add(edit parts: next): return false
+	if not rows.push(TePartRow(value:)): return false
+	parts=next
+	return true
+
+fn te_parts_pop(edit rows: Arena[TePartRow], edit parts: TeParts) -> i64:
+	facets no_gc
+	if not te_parts_take(edit parts:): return -1
+	let value=rows.at(parts.count).value
+	rows.pop()
+	return as_i64(value)
+
+fn te_parts_get(rows: Arena[TePartRow], index: u32) -> i64:
+	facets no_gc
+	if index>=rows.len: return -1
+	return as_i64(rows.at(index).value)
+
+fn te_parts_set(edit rows: Arena[TePartRow], index, value: u32) -> bool:
+	facets no_gc
+	if index>=rows.len: return false
+	rows[index]=TePartRow(value:)
+	return true
+
+// Reserve and link the whole batch or restore the exact old tail.
+// @ref LLP 0035#break-token-ownership — no visible partial batch.
+fn te_parts_append(edit rows: Arena[TePartRow], edit parts: TeParts, src: Slice[u32], capacity: u32) -> bool:
+	facets no_gc, fuel
+	let saved=parts
+	if saved.count>capacity or src.len>capacity-saved.count: return false
+	for i in 0..<src.len:
+		if not te_parts_push(edit rows:, edit parts:, value: src[i]):
+			while rows.len>saved.count:
+				rows.pop()
+			parts=saved
+			return false
+	return true
+
+// Draining is exclusive. Charge each complete page plus the tail for
+// gather, only complete pages for discard. Only the ready count exposes
+// the result. The owner can cancel at any yield by retiring its session.
+record TePartsDrain:
+	page: u32
+	charged: u32
+	mode: u32
+	width: u32
+
+fn te_parts_step(edit rows: Arena[TePartRow], edit parts: TeParts, edit drain: TePartsDrain, edit work: TeWork, discard: bool, width: u32, edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var mode: u32=1
+	if discard: mode=2
+	if drain.mode!=0 and (drain.mode!=mode or drain.width!=width): return -3
+	if not discard and parts.count>dst.len: return -2
+	drain.mode=mode
+	drain.width=width
+	var pages=parts.full
+	var charges: u32=1
+	if not discard:
+		pages+=1
+		charges=te_page_charges(width)
+	while drain.page<pages:
+		while drain.charged<charges:
+			drain.charged+=1
+			if te_work_due(edit work:): return -1
+		if not discard:
+			let base=drain.page*256
+			var count: u32=256
+			if drain.page==parts.full: count=parts.tail
+			for i in 0..<count:
+				dst[base+i]=rows.at(base+i).value
+		drain.page+=1
+		drain.charged=0
+	let n=parts.count
+	// Logical transfer is complete. Physical storage is reclaimed by the
+	// paged retirement iterator, at most one backing block per call.
+	parts.first=n
+	drain.mode=3
+	if discard: return 0
+	return as_i64(n)

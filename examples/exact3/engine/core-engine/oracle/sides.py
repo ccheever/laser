@@ -49,6 +49,22 @@ def cases(c):
 
     actual = (c.rust / 'scene/tables/scene.json').read_bytes()
     path.write_bytes(actual)
+    for fault in ('missing env', 'missing input', 'invalid UTF-8', 'missing parent'):
+        env["OUT_DIR"] = str(root)
+        path.write_bytes(actual)
+        if fault == 'missing env':
+            del env["OUT_DIR"]
+        elif fault == 'missing input':
+            path.unlink()
+        elif fault == 'invalid UTF-8':
+            path.write_bytes(b'{"tables":[],"name":"\xff"}')
+        else:
+            env["OUT_DIR"] = str(root / "absent")
+        result = invoke("original", 0)
+        assert not result[0] and result[2] is None
+        assert invoke("replacement", 0) == result, fault
+    env["OUT_DIR"] = str(root)
+    path.write_bytes(actual)
     for mask in range(8):
         result = invoke('original', mask)
         assert result[0] and result[2]
@@ -75,6 +91,23 @@ def test(c, src):
     rows = cases(c)
     assert json.dumps(rows, indent=1) + '\n' == Path('oracle/sides.json').read_text()
     tests = """
+@export_abi
+fn test_ce_build_cursor() -> bool:
+	var a: FixedArray[u8,128]=fixed_new()
+	for i in 0..<10:
+		let next=ce_build_next(cursor:i,success:false)
+		if i>=2 and i<=4:
+			if next!=i+1: return false
+		else:
+			if ce_build_request(cursor:next,edit msg:a.as_mut_slice())!=0: return false
+			if ce_build_next(cursor:next,success:true)!=next: return false
+	if ce_build_next(cursor:10,success:false)!=10: return false
+	if ce_build_next(cursor:2,success:true)!=259: return false
+	if ce_build_next(cursor:259,success:true)!=772: return false
+	if ce_build_request(cursor:772,edit msg:a.as_mut_slice())!=6: return false
+	if ce_build_next(cursor:772,success:true)!=773: return false
+	return as_u32(ce_build_request(cursor:6,edit msg:a.as_mut_slice()))==7
+
 @export_abi
 fn test_ce_build_policy() -> bool:
 	var a: FixedArray[u8,128]=fixed_new()
@@ -106,6 +139,10 @@ fn ce_example(src, expected: Slice[u8], status: i64) -> bool:
         tests += f'\n@export_abi\nfn test_ce_catalogue_{i}() -> bool:\n\tfacets fuel\n'
         tests += f'\treturn ce_example(src:{literal(s.encode())},expected:{literal((result or "").encode())},status:{code})\n'
     entry = c.replay('sides', src, tests, [
+        ('failure latch', 'return cursor|2048', 'return cursor'),
+        ('environment flags', '1<<(step+6)', '1<<(step+5)'),
+        ('skip dialogs', 'step==4 and (cursor&512)!=0', 'step==4 and (cursor&512)==0'),
+        ('output path', '0xffffffff00000000)|7','0xffffffff00000000)|2'),
         ('nodes', 'value:b"nodes"', 'value:b"node"'),
         ('fence', '(present&6)!=0', '(present&2)!=0'),
         ('sparse', 'if sparse:\n\t\tif absent:', 'if not sparse:\n\t\tif absent:'),
@@ -114,6 +151,6 @@ fn ce_example(src, expected: Slice[u8], status: i64) -> bool:
         ('short buffer', 'if pos==SC_NONE: return -1\n\treturn as_i64(pos)', 'if pos==SC_NONE: return -2\n\treturn as_i64(pos)'),
         ('cancel', 'if not ok: return 0', 'if not ok: return 1'),
     ])
-    entry.update(synthetic_catalogues=len(rows), full_catalogue_flag_combinations=8,
+    entry.update(synthetic_catalogues=len(rows), full_catalogue_flag_combinations=8, host_failures=4,
                  full_catalogue_output_bytes=Path('oracle/sides.txt').stat().st_size)
     entry['commands'].append('rustc build.rs and oracle/adapter/build.rs then compare effects in oracle/sides.py')
