@@ -1,11 +1,11 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-kernel/style/src/control.rs,180,src,untouched,0,,Group properties_text
-kernel/style/src/decorations.rs,260,src,untouched,0,,Group properties_text
-kernel/style/src/mono_text.rs,537,src,untouched,0,,Group properties_text
-kernel/style/src/props.rs,261,src,untouched,0,,Group properties_text
-kernel/style/src/style/decoration.rs,6,src,untouched,0,,Group properties_text
-kernel/style/src/style/decoration_tests.rs,39,test,untouched,0,,Group properties_text
-kernel/style/src/style/features.rs,3,src,untouched,0,,Group properties_text
-kernel/style/src/style/snap.rs,45,src,untouched,0,,Group properties_text
-kernel/style/src/style/touch_action_tests.rs,25,test,untouched,0,,Group properties_text
-kernel/style/src/style/variations.rs,3,src,untouched,0,,Group properties_text
+kernel/style/src/control.rs,180,src,partial,2,properties_text/controls.lsrk,K selects kind and size and label and number and limits. Rust supplies typed fields and metric lookup and borrowed text and Range panic and Choice storage.
+kernel/style/src/decorations.rs,260,src,partial,2,properties_text/edits.lsrk,K owns UTF16 common edges and boundary mapping and span validity and clamping. Rust stores strings and clones names on publication.
+kernel/style/src/mono_text.rs,537,src,partial,2,properties_text/mono.lsrk,K collapses and measures runs and wraps lines and trims. Rust constructs TextStyle and Paragraph and projects inherited StyleProps and packs caller buffers.
+kernel/style/src/props.rs,261,src,partial,2,properties_text/props.lsrk,K owns heading and link policy and ordered key and handle insertion replacement and removal. Rust owns PropValue and SmolStr storage and typed access and clear.
+kernel/style/src/style/decoration.rs,6,src,untouched,0,,Only loads the Rust test module. No executable grammar here. Its cases are counted once in decoration_tests.rs.
+kernel/style/src/style/decoration_tests.rs,39,test,replayed,2,properties_text/schema.lsrk,All cases and rejected spellings reach K via the schema adapter. K locates the name in the shared packed spellings.
+kernel/style/src/style/features.rs,3,src,partial,2,properties_text/schema.lsrk,Reexport. Schema K owns parse and check status and get and CSS. Rust supplies typed arrays and features borrow and maps error text.
+kernel/style/src/style/snap.rs,45,src,partial,2,properties_text/schema.lsrk,K resolves strictness and axes and both alignments. Rust publishes the SnapAlign type and typed values.
+kernel/style/src/style/touch_action_tests.rs,25,test,replayed,2,properties_text/schema.lsrk,Every named action in the tests reaches K. K locates the names. The published enum and ALL slice are Rust.
+kernel/style/src/style/variations.rs,3,src,partial,2,properties_text/schema.lsrk,Reexport. Schema K owns parse and from_axes and get and CSS. Rust supplies typed arrays and axes borrow.

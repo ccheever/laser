@@ -762,3 +762,11 @@ as well as the paint reader. See rung3.regressions for the calls
 and the denied binding in each case. This adds a Python driver
 and no handwritten Rust. Counts for the two suites exclude
 all these repeated runs.
+
+The [properties and text group](properties_text/README.md)
+covers ordered key and handle mutation, control policy, UTF-16
+reconciliation, monospace line measurement and shared schema
+grammars. [The ABI](properties_text/NOTES.md) describes
+ownership of opaque payloads, packing and rejection. The
+[ledger](properties_text/coverage.csv) separates these decisions
+from borrowed typed storage, inheritance and publication.

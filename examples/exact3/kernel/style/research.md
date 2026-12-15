@@ -1107,3 +1107,12 @@ and distinguished all 184 skipped binding calls.
 The stock and integrated builds each passed 153 style tests
 and 30 SVG tests. Native had 4,687 approved and 2,027 residual
 sites. Wasm had 4,687 approved and 2,027 residual sites.
+
+### Properties and text
+
+See [the property and text results](properties_text/research.md)
+for the signed zero counterexample, the ordered map test, public
+panic checks and the treatment of text runs. The generated
+oracle uses two streams, advancing the map once per grammar
+iteration. The integration copy keeps the original inputs to
+the schema digest unchanged.
