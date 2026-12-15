@@ -143,10 +143,10 @@ boundaries independently of content.
 ## Cost
 
 The rotating clock-mixed run on the shared machine has median times of
-2,900,465 ns for Rust, 7,637,217 ns for K including the generated ABI,
-and 4,286,226 ns for the repeated Rust control. Each arm ran 452,000
+1,938,049 ns for Rust, 3,666,314 ns for K including the generated ABI,
+and 1,977,028 ns for the repeated Rust control. Each arm ran 452,000
 calls per round. All 27 checksums agree. The joint process peak was
-2,264 KiB. See baseline.tsv. Even the two identical Rust paths differ
+2,268 KiB. See baseline.tsv. Even the two identical Rust paths differ
 substantially in these samples. This run cannot establish a speed ratio.
 
 The full corpus includes an 8,194-node plan. Projecting the whole plan
@@ -183,6 +183,14 @@ of the same name and stopped with
 Resolving the local integration module first removed the collision.
 A fresh check starts both the Cargo comparisons and the independent
 mutation worker from their inputs.
+
+A subsequent full run rejected all sampled edits but exhausted shared
+disk space during adapter linking. Rust reported
+`rustc-LLVM ERROR: IO failure on output stream: No space left on device`
+for nan_bits and a linker bus error for traps. The collector could
+not find adapter.entries because the tests had not run. The retry
+sets CARGO_PROFILE_TEST_DEBUG=0 uniformly to omit debug symbols while
+retaining test assertions. It records that setting in evidence.json.
 
 ## Verification
 

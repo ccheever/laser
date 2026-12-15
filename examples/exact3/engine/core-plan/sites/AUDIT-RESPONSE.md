@@ -99,8 +99,14 @@ eight and more than eight words are now tested.
 The explicit K_PIN or LASER_PIN now identifies the tool even if a
 machine-wide compiler-pin file differs. The check records the executable
 digest and both project pins. A bench run with an intentionally stale
-compiler-pin also reached the optimized comparison. The new evidence
-uses compiler 9d7587d8. The check retains a nonzero exit when the
+compiler-pin also reached the optimized comparison. The Update 4 run is preserved in commit
+d812c33a8. It used 9d7587d8, matched all 2,014,449 Rust replies and
+exposed the three remaining sampled edits documented under F4.
+After their repair all 192 edits were refused. During the final
+verification the exported compiler advanced to Update 5, 91ed8193.
+The gate uses the exported compiler for the new evidence.
+
+The check retains a nonzero exit when the
 unmodified stock and adapter tests fail. The pinned app directories
 yield 83 apps and 103 plans. The checked-in census expects 81 and 101.
 `python3 -B repro/census.py` isolates the discrepancy.
