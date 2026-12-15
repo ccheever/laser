@@ -17111,7 +17111,7 @@
     },
     "clusters": {
       "command": 1,
-      "sha256": "be80a9b9b12605a8ce5c1ec50885fbe71ec43beccdde219fbe24d4b283ea85bf",
+      "sha256": "65a0f447efe1cc9ad4b78cae4dab26c05bd95e2dab15a4e64c25b319db7f1aaf",
       "rungs": {
         "1": {
           "native64": {
@@ -17126,7 +17126,7 @@
         "2": {
           "test": {
             "ok": true,
-            "passed": 53,
+            "passed": 54,
             "failed": 0,
             "pilot_fuel": 5000000,
             "fuel_exhausted": 0,
@@ -17136,9 +17136,9 @@
               "pilot"
             ],
             "failures": [],
-            "wasm": 53
+            "wasm": 54
           },
-          "mutations_refused": 80
+          "mutations_refused": 81
         }
       }
     },

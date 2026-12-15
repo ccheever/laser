@@ -15,14 +15,13 @@ Each Rust path has exactly one writer and one coverage row.
 
 ## Current result
 
-The first complete production join passed at 13:24 on compiler
-335a4d45. It ran 359 replay batches on optimized native, checked native,
-Pilot and Wasm. It rejected 1,494 directed changes and 438 native
+The 13:35 production join passed on compiler 335a4d45. It ran
+360 replay batches on optimized native, checked native,
+Pilot and Wasm. It rejected 1,495 directed changes and 438 native
 early returns. Both targets recorded 4,834 Lean approvals and 3,760
 residual checks. The [joined receipt](evidence.json) records each
-command and the hashes of the twelve child receipts. The later
-cluster equality and extra animation and model harness cases are
-being checked separately. They change no production K or adapter.
+command and the hashes of the twelve child receipts. The extra animation, model and atlas tests are being checked in
+the follow-up runs. They change no production K or native adapter.
 
 The unmodified release programs passed 232 3D and five sky tests
 with 31 ignores. Terrain and foliage passed four each. The producer
@@ -1624,3 +1623,13 @@ reported operators caught 25 of 26. Changing the second disjunction
 in the atlas fit guard still escaped. The additional test independently
 shortens the camera and the light row and checks that the allocation
 count stays untouched. No production code changed.
+
+## Integrated cluster boundary
+
+The first full production run at 13:24 passed 359 batches and refused
+1,494 directed edits. The 13:35 run added the exact tolerance case.
+It passed 360 batches and refused 1,495 edits. Both rejected 438
+early returns, linked all 13 groups and ran the same original release
+programs and producer clients. The 13:29 repository check passed in
+19.89 seconds with 22 of 22 self-tests and 2,169 references across
+328 LLP documents, with no errors or unchecked references.
