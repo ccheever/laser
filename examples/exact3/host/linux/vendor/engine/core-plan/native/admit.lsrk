@@ -65,3 +65,33 @@ pub fn cp_native_tables_admit(mask,id,node_type: u32, appkit: bool, ty: Slice[u8
 		at=ends[i]
 	if at!=words.len: return 3
 	return 0
+
+// Projection protocol used by the code-domain provider. 1 word domain,
+// 2 command targets, 3 paired sheet domains, 4 capitalization with Type.
+@export_abi
+pub fn cp_native_domain_request(mask,binding,node_type: u32) -> u32:
+	if mask>255 or (binding>>16)!=0: return 0
+	if (mask&32)!=0:
+		if binding==69: return 2
+		if binding==70 or binding==279: return 1
+	if (mask&16)!=0:
+		if binding==72 or binding==266: return 3
+		if binding==61: return 1
+	if binding==40 and (mask&2)!=0: return 1
+	if node_type==5 and (mask&1)!=0:
+		if binding==57: return 4
+		if binding==39 or binding==230 or binding==252: return 1
+	return 0
+
+@export_abi
+pub fn cp_native_last_id(bindings: Slice[u32]) -> u32:
+	var last=CP_NATIVE_NONE
+	for i in 0..<bindings.len:
+		if bindings[i]==44: last=i
+	return last
+
+@export_abi
+pub fn cp_native_sheet_request(binding: u32) -> u32:
+	if binding==45: return 1
+	if binding==21: return 2
+	return 0

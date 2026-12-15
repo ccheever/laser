@@ -1,0 +1,211 @@
+// Signed Java words cross the ABI as their unmodified two's complement bits.
+@export_abi
+pub fn ah_dynamic_colours_from_words(words: Slice[u32],edit dst: Slice[u32]) -> bool:
+	if words.len!=24 or dst.len<24: return false
+	for i in 0..<24:
+		dst[i]=words[i]
+	return true
+
+const AH_DYNAMIC_ROLE_COUNT: u32=12
+const AH_DYNAMIC_PALETTE_WORDS: u32=24
+
+@export_abi
+pub fn ah_dynamic_colours_set_dynamic_palette(words,previous: Slice[u32],roots: bool,edit dst: Slice[u32]) -> i32:
+	if not ah_dynamic_colours_from_words(words:,edit dst:): return -1
+	var changed=previous.len!=24
+	if not changed:
+		for i in 0..<24:
+			if previous[i]!=words[i]: changed=true
+	if not changed: return 0
+	if roots: return 2
+	return 1
+
+@export_abi
+pub fn ah_dynamic_colours_role(words: Slice[u32],role: u32,dark: bool) -> u32:
+	if role>=12 or words.len!=24: return 0
+	if dark: return words[12+role]
+	return words[role]
+
+// Return the Material role in the low byte, with its alpha percentage
+// in the next byte. No Material mapping means use the neutral schema.
+fn ah_material_mapping(role: u32) -> u32:
+	if role==1 or role==21: return 25603
+	if role==2 or role==13 or role==10 or role==6: return 25604
+	if role==14 or role==17: return 25605
+	if role==15 or role==4: return 38*256+4
+	if role==16: return 12*256+4
+	if role==18 or role==19: return 25610
+	if role==7 or role==3 or role==20 or role==12 or role==38 or role==44: return 25600
+	if role==8: return 25601
+	if role==9 or (role>=27 and role<=30): return 25609
+	if role==11: return 25602
+	if role==22 or role==24: return 25606
+	if role==25 or role==23: return 25607
+	if role==26: return 25608
+	if role==5: return 40*256
+	if role==31: return 25611
+	return 0
+
+@export_abi
+pub fn ah_role_follows_accent(role: u32) -> bool:
+	return role==7 or role==8 or role==3 or role==20 or role==12 or role==5 or role==44
+
+fn ah_argb(rgba: u32) -> u32:
+	return (rgba>>8)|(rgba<<24)
+
+fn ah_neutral(role: u32,dark: bool) -> u64:
+	if role==0: return 0
+	let rgba=ah_schema_rgba(table: b"colors",i: role-1,column: 6,dark:)
+	if rgba==0: return 0
+	return 0x100000000|as_u64(ah_argb(rgba: as_u32(rgba)))
+
+fn ah_colour_alpha(argb,pct: u32) -> u32:
+	var a=((argb>>24)*pct+50)/100
+	if a>255: a=255
+	return (argb&0xffffff)|(a<<24)
+
+fn ah_colour_over(fg,bg: u32) -> u32:
+	let alpha=fg>>24
+	var rgb: u32=0xff000000
+	for i in 0..<3:
+		let shift=8*i
+		let f=(fg>>shift)&255
+		let b=(bg>>shift)&255
+		let channel=(f*alpha+b*(255-alpha)+127)/255
+		rgb=rgb|(channel<<shift)
+	return rgb
+
+fn ah_colour_linear(channel: u32) -> f32:
+	let c=ce_unit(channel:)
+	let cut: f32=0.04045
+	let scale: f32=12.92
+	if c<=cut: return c/scale
+	let offset: f32=0.055
+	let factor: f32=1.055
+	let exponent: f32=2.4
+	return base_m_f_powf(x: (c+offset)/factor,y: exponent)
+
+@export_abi
+pub fn ah_colour_luminance(rgb: u32) -> u32:
+	let r: f32=0.2126
+	let g: f32=0.7152
+	let b: f32=0.0722
+	return f32_to_bits(r*ah_colour_linear(channel: (rgb>>16)&255)+g*ah_colour_linear(channel: (rgb>>8)&255)+b*ah_colour_linear(channel: rgb&255))
+
+fn ah_colour_contrast(rgb: u32) -> u32:
+	let threshold: f32=0.17912878
+	if f32_from_bits(ah_colour_luminance(rgb:))>threshold: return 0xff000000
+	return 0xffffffff
+
+fn ah_colour_base(pal: Slice[u32],dark: bool) -> u32:
+	if pal.len==24: return ah_dynamic_colours_role(words: pal,role: 3,dark:)
+	return as_u32(ah_neutral(role: 1,dark:))
+
+// Colours are tagged in bit 32 so that transparent authored paint
+// survives. A surface code of one requests the platform OnPrimary ink.
+@export_abi
+pub fn ah_colour_resolve(role: u32,dark: bool,pal: Slice[u32],accent,surface: u64) -> u64:
+	if role==0: return 0
+	if role==8:
+		if surface>1: return 0x100000000|as_u64(ah_colour_contrast(rgb: as_u32(surface)))
+		if surface==1:
+			if pal.len==24: return 0x100000000|as_u64(ah_dynamic_colours_role(words: pal,role: 1,dark:))
+			return ah_neutral(role:,dark:)
+	if accent!=0 and ah_role_follows_accent(role:):
+		if role==5: return 0x100000000|as_u64(ah_colour_alpha(argb: as_u32(accent),pct: 40))
+		if role==8:
+			let rgb=ah_colour_over(fg: as_u32(accent),bg: ah_colour_base(pal:,dark:))
+			return 0x100000000|as_u64(ah_colour_contrast(rgb:))
+		return accent
+	let mapping=ah_material_mapping(role:)
+	if pal.len==24 and mapping!=0:
+		let argb=ah_dynamic_colours_role(words: pal,role: mapping&255,dark:)
+		return 0x100000000|as_u64(ah_colour_alpha(argb:,pct: mapping>>8))
+	return ah_neutral(role:,dark:)
+
+fn ah_colour_surface_ink(saw,authored,overlay,last,dark: bool,rgb: u32,accent: u64) -> u64:
+	if saw:
+		if authored or overlay or last!=dark: return 0x100000000|as_u64(rgb)
+		return 1
+	if accent==0: return 0
+	return 0x100000000|as_u64(ah_colour_over(fg: as_u32(accent),bg: rgb))
+
+// Rows arrive leaf first. The two effective scope values were resolved
+// independently from the node's own ancestry before this paint pass.
+@export_abi
+pub fn ah_colour_surface(rows,pal: Slice[u32],accent: u64,dark,host: bool) -> u64:
+	var rgb=ah_colour_base(pal:,dark: host)
+	var saw=false
+	var authored=false
+	var overlay=false
+	var last=host
+	let n=rows.len/12
+	for i in 0..<n:
+		let p=(n-1-i)*12
+		let scheme=rows[p]!=0
+		let local=(as_u64(rows[p+1])<<32)|as_u64(rows[p+2])
+		var bg=ah_argb(rgba: rows[p+3])
+		if scheme: bg=ah_argb(rgba: rows[p+4])
+		let role=rows[p+5]
+		var ink: u64=0
+		if role==8: ink=ah_colour_surface_ink(saw:,authored:,overlay:,last:,dark: scheme,rgb:,accent: local)
+		let resolved=ah_colour_resolve(role:,dark: scheme,pal:,accent: local,surface: ink)
+		if resolved!=0: bg=as_u32(resolved)
+		var fallback=false
+		if (bg>>24)==0:
+			let mat=as_u32(ah_material_background_rgba(mat: rows.tail(p+6).take(5),dark: scheme))
+			if mat!=0:
+				bg=ah_argb(rgba: mat)
+				fallback=true
+		if (bg>>24)==0 and rows[p+11]!=0:
+			bg=0xfff1f5f9
+			if scheme: bg=0xff1e293b
+			if pal.len==24: bg=ah_dynamic_colours_role(words: pal,role: 9,dark: scheme)
+			fallback=true
+		if (bg>>24)!=0: rgb=ah_colour_over(fg: bg,bg: rgb)
+		if role==7:
+			saw=true
+			authored=local!=0
+			last=scheme
+			overlay=fallback or (bg>>24)<255
+		else:
+			if (bg>>24)!=0:
+				if role==8: saw=true
+				if saw: overlay=true
+	return ah_colour_surface_ink(saw:,authored:,overlay:,last:,dark:,rgb:,accent:)
+
+@export_abi
+pub fn ah_colour_text_role(symbol: bool,image,tint,symbol_role,typed,text: u32) -> u32:
+	if symbol:
+		if image>0 and image<=44: return image
+		if tint!=0: return 0
+		return symbol_role
+	if typed!=0: return typed
+	return text
+
+@export_abi
+pub fn ah_colour_paint(argb,channel,inset: u32) -> u32:
+	let rgba=(argb<<8)|(argb>>24)
+	if channel<4 and ((inset>>channel)&1)!=0: return ce_inset_rgba(rgba:,shadowed: channel==0 or channel==3)
+	return rgba
+
+// Keys are removed node, removed roles, removed image, removed paint,
+// removed material, updated roles and updated image. Bit 0 drops a
+// subscription, 1 installs, 2 invalidates paint, 3 publishes a role.
+@export_abi
+pub fn ah_colour_change(kind: u32,uses: bool) -> u32:
+	if kind==0: return 1
+	if kind==1:
+		if uses: return 4
+		return 5
+	if kind==2:
+		if uses: return 0
+		return 1
+	if kind==3 or kind==4: return 4
+	if kind==5:
+		if uses: return 14
+		return 13
+	if kind==6:
+		if uses: return 2
+		return 1
+	return 0

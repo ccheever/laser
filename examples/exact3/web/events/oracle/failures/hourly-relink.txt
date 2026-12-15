@@ -1,0 +1,51 @@
+Compiling exact-static-web v0.1.0 ($TMPDIR/linked/web)
+error[E0463]: can't find crate for `event_bindings`
+  --> web/src/events.rs:64:1
+   |
+64 | extern crate event_bindings as k;
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ can't find crate
+
+error[E0463]: can't find crate for `event_bindings`
+ --> web/src/press_haptic.rs:1:1
+  |
+1 | extern crate event_bindings as k;
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ can't find crate
+
+error[E0463]: can't find crate for `event_bindings`
+ --> web/src/shortcuts.rs:1:1
+  |
+1 | extern crate event_bindings as k;
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ can't find crate
+
+error[E0463]: can't find crate for `event_bindings`
+ --> web/src/tooltip.rs:1:1
+  |
+1 | extern crate event_bindings as k;
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ can't find crate
+
+error[E0463]: can't find crate for `event_bindings`
+ --> web/src/commands.rs:1:1
+  |
+1 | extern crate event_bindings as k;
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ can't find crate
+
+error[E0463]: can't find crate for `event_bindings`
+ --> web/src/focus.rs:1:1
+  |
+1 | extern crate event_bindings as k;
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ can't find crate
+
+error[E0463]: can't find crate for `event_bindings`
+ --> web/src/destructive.rs:1:1
+  |
+1 | extern crate event_bindings as k;
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ can't find crate
+
+error[E0463]: can't find crate for `event_bindings`
+ --> web/src/press_rows.rs:1:1
+  |
+1 | extern crate event_bindings as k;
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ can't find crate
+
+For more information about this error, try `rustc --explain E0463`.
+error: could not compile `exact-static-web` (lib) due to 8 previous errors

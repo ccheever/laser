@@ -44,61 +44,135 @@ pub fn cp_baked_mounts_any(nodes, bindings: Slice[u32]) -> bool:
 	for i in 0..<count:
 		let base=i*3
 		if nodes[base+2]!=1: continue
-		for j in 0..<bindings.len:
-			if nodes[base]<=bindings[j] and bindings[j]<nodes[base+1]: return true
+		// The input is the ordered sequence of BTreeSet binding ids.
+		var low: u32=0
+		var high=bindings.len
+		while low<high:
+			let mid=low+(high-low)/2
+			if bindings[mid]<nodes[base]: low=mid+1
+			else: high=mid
+		if low<bindings.len and bindings[low]<nodes[base+1]: return true
 	return false
+
+fn cp_paint_mix(x: u32) -> u32:
+	let a=(x^(x>>16))*%0x7feb352d
+	let b=(a^(a>>15))*%0x846ca68b
+	return b^(b>>16)
+
+fn cp_paint_hash(data: Slice[u8], tag: u32) -> u32:
+	facets no_gc, fuel
+	var hash: u32=2166136261^tag
+	for i in 0..<data.len: hash=(hash^as_u32(data[i]))*%16777619
+	return cp_paint_mix(hash)
+
+// Chained indices for stable ids. Header: bucket count, used entries.
+// Each four-word block has an independent bucket head, then one entry
+// (hash, previous entry + 1, id). Growth only relinks existing entries.
+fn cp_paint_reindex(edit index: Slice[u32], reset: bool) -> bool:
+	facets no_gc, fuel
+	if index.len<6: return false
+	let cap=(index.len-2)/4
+	if reset: index[1]=0
+	let n=index[1]
+	if n>cap or n>index[0]: return false
+	if reset or cap!=index[0]:
+		index[0]=cap
+		for i in 0..<cap: index[2+4*i]=0
+		for i in 0..<n:
+			let at=2+4*i
+			let head=2+4*(index[at+1]%cap)
+			index[at+2]=index[head]
+			index[head]=i+1
+	return true
+
+fn cp_paint_append(edit index: Slice[u32], hash,id: u32) -> unit:
+	let n=index[1]
+	let at=2+4*n
+	let head=2+4*(hash%index[0])
+	index[at+1]=hash
+	index[at+2]=index[head]
+	index[at+3]=id
+	index[head]=n+1
+	index[1]=n+1
+
+fn cp_paint_lookup(pool,word: Slice[u8], index: Slice[u32], end,hash: u32) -> u32:
+	facets no_gc, fuel
+	if index.len<6 or index[0]==0 or index[0]>(index.len-2)/4 or index[1]>index[0]: return CP_PAINT_MISSING
+	var link=index[2+4*(hash%index[0])]
+	while link!=0:
+		if link>index[1]: return CP_PAINT_MISSING
+		let pos=2+4*(link-1)
+		if index[pos+1]==hash:
+			let at=index[pos+3]
+			if at<4 or at>end or end-at<4: return CP_PAINT_MISSING
+			if pool.read_u32_le(at)==word.len and word.len<=end-at-4 and pool.eq_at(at+4,word): return at
+		if index[pos+2]>=link: return CP_PAINT_MISSING
+		link=index[pos+2]
+	return CP_PAINT_MISSING
 
 // One intern pool for raw strings and resolved aliases. The byte cursor
 // and each length are stored as four little-endian bytes. The returned
 // key names a stable byte offset, never a pointer into a host string.
 @export_abi
-pub fn cp_paint_text(edit pool: Slice[u8], word: Slice[u8], insert: bool) -> u32:
+pub fn cp_paint_text(edit pool: Slice[u8], edit index: Slice[u32], word: Slice[u8], insert: bool) -> u32:
 	facets no_gc, fuel
 	if pool.len<4 or base_validate(word)!=as_u64(word.len): return CP_PAINT_MISSING
 	var end=pool.read_u32_le(0)
 	if end==0: end=4
 	if end<4 or end>pool.len: return CP_PAINT_MISSING
-	var at: u32=4
-	while at<end:
-		if end-at<4: return CP_PAINT_MISSING
-		let n=pool.read_u32_le(at)
-		if n>end-at-4: return CP_PAINT_MISSING
-		if n==word.len and pool.eq_at(at+4,word): return at
-		at+=4+n
-	if not insert or pool.len-end<4: return CP_PAINT_MISSING
+	if not cp_paint_reindex(edit index:, reset: end==4): return CP_PAINT_MISSING
+	let hash=cp_paint_hash(data: word, tag: 0)
+	let found=cp_paint_lookup(pool:, word:, index:, end:, hash:)
+	if found!=CP_PAINT_MISSING or not insert: return found
+	if pool.len-end<4 or index[1]==index[0]: return CP_PAINT_MISSING
 	if word.len>pool.len-end-4: return CP_PAINT_MISSING
 	let next=end+4+word.len
 	for j in 0..<word.len: pool[end+4+j]=word[j]
 	for j in 0..<4:
 		pool[end+j]=as_u8(word.len>>(8*j))
 		pool[j]=as_u8(next>>(8*j))
+	cp_paint_append(edit index:, hash:, id: end)
 	return end
 
 // Records are (property, written, kind, low, high, value). Kinds
 // 1 raw number, 2 text id, 3 clear text id, 4 fallback binding.
 // Header words count all records and records in the typed table.
+// A zero kind is an empty slot. The adapter reserves two slots per
+// possible entry. Even a completely full table has a bounded miss.
+fn cp_baked_slot(table: Slice[u32], prop, written, kind, lo, hi: u32) -> u32:
+	facets no_gc, fuel
+	if table.len<8: return CP_PAINT_MISSING
+	let cap=(table.len-2)/6
+	if table[0]>cap: return CP_PAINT_MISSING
+	let key=prop|(written<<16)|(kind<<17)
+	var slot=cp_paint_mix(cp_paint_mix(cp_paint_mix(key)^lo)^hi)%cap
+	for i in 0..<cap:
+		let at=2+6*slot
+		if table[at+2]==0: return at
+		if table[at]==prop and table[at+1]==written and table[at+2]==kind:
+			if table[at+3]==lo and table[at+4]==hi: return at
+		slot+=1
+		if slot==cap: slot=0
+	return CP_PAINT_MISSING
+
 fn cp_baked_find(table: Slice[u32], prop, written, kind, lo, hi: u32) -> u32:
 	facets no_gc, fuel
-	if table.len<2: return CP_PAINT_MISSING
-	let count=table[0]
-	if count>(table.len-2)/6: return CP_PAINT_MISSING
-	for i in 0..<count:
-		let at=2+6*i
-		if table[at]!=prop or table[at+1]!=written or table[at+2]!=kind: continue
-		if table[at+3]==lo and table[at+4]==hi: return at
-	return CP_PAINT_MISSING
+	if table.len<2 or table[0]==0: return CP_PAINT_MISSING
+	let at=cp_baked_slot(table:, prop:, written:, kind:, lo:, hi:)
+	if at==CP_PAINT_MISSING or table[at+2]==0: return CP_PAINT_MISSING
+	return at
 
 fn cp_baked_put(edit table: Slice[u32], prop, written, kind, lo, hi, value: u32) -> u32:
 	facets no_gc, fuel
 	if table.len<2: return 2
 	if prop>65535 or written>1 or kind<1 or kind>4 or value==CP_PAINT_MISSING: return 1
 	if kind!=1 and (hi!=0 or lo==CP_PAINT_MISSING): return 1
-	var at=cp_baked_find(table:, prop:, written:, kind:, lo:, hi:)
-	if at!=CP_PAINT_MISSING:
+	let at=cp_baked_slot(table:, prop:, written:, kind:, lo:, hi:)
+	if at==CP_PAINT_MISSING: return 2
+	if table[at+2]!=0:
 		if kind!=4: table[at+5]=value
 		return 0
 	if table[0]>=(table.len-2)/6: return 2
-	at=2+table[0]*6
 	table[at]=prop
 	table[at+1]=written
 	table[at+2]=kind
@@ -196,6 +270,7 @@ pub fn cp_baked_prepare_with(rows: Slice[u32], select: u32, edit table: Slice[u3
 	if table.len<2: return 2
 	table[0]=0
 	table[1]=0
+	for i in 0..<(table.len-2)/6: table[4+6*i]=0
 	let status=cp_baked_build(rows:, select:, edit table:)
 	if status!=0:
 		table[0]=0
@@ -225,19 +300,12 @@ pub fn cp_baked_mount_operands(styles, stateful, paint, regional, typed, dynamic
 // Lookup on a published text pool never mutates its cursor. This includes
 // failed lookups made concurrently with a borrowed reader.
 @export_abi
-pub fn cp_paint_text_find(pool, word: Slice[u8]) -> u32:
+pub fn cp_paint_text_find(pool: Slice[u8], index: Slice[u32], word: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if pool.len<4 or base_validate(word)!=as_u64(word.len): return CP_PAINT_MISSING
 	let end=pool.read_u32_le(0)
 	if end<4 or end>pool.len: return CP_PAINT_MISSING
-	var at: u32=4
-	while at<end:
-		if end-at<4: return CP_PAINT_MISSING
-		let n=pool.read_u32_le(at)
-		if n>end-at-4: return CP_PAINT_MISSING
-		if n==word.len and pool.eq_at(at+4,word): return at
-		at+=4+n
-	return CP_PAINT_MISSING
+	return cp_paint_lookup(pool:, word:, index:, end:, hash: cp_paint_hash(data: word, tag: 0))
 
 // The cursor is the completed link id. Each call consumes its result
 // in flags (the binding row layout above) and requests the next link.

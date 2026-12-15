@@ -20,3 +20,43 @@ resource or borrowed slice crosses that boundary.
 
 These are planned interfaces. [Coverage](coverage.csv) records the
 implemented portions. The test module stays in Rust.
+
+## Stage protocol
+
+The K implementation in stage.lsrk lends a seven-word private continuation
+to the driver. Start once on zeroed storage. Each request carries the
+current operation and serial. Only a matching completion advances it.
+After a short write the cursor selects the remaining tail. Drop sends
+cancel at the staged boundary. Commit rereads the source before issuing
+rename. A missing source and a changed preimage both mean Moved. An
+absent candidate during rename means Failed. Cleanup errors leave the
+first diagnostic intact.
+
+Run `./check.sh` here to regenerate the Rust oracle, exercise the host
+adapter, replay the frozen cases and reject each seeded fault. Use
+`./check.sh k-only` for the replay and both builds without Rust sources.
+The independent registry and platform file handles belong to the host.
+
+## Byte ranges and diffs
+
+lines.lsrk accepts one-based byte columns. It trims a complete line only
+when both sides of the removed attribute are Unicode whitespace. Inline
+removal consumes ASCII spaces and tabs from one side. Candidate assembly
+and signed diff rows take a half-open range. Every emitted row ends in
+LF and starts with its sign. A short output span returns -1 and publishes
+nothing. The adapter supplies the loan and decodes the final rows.
+
+`./check.sh bench` measures 50,000 changes across eight lines, including
+the owned line strings. The full check compares a million generated
+edits with the private Rust functions and rejects skipped adapter calls.
+
+## Component calls
+
+Each lookup borrows one graph generation. Rust projects parsed uses
+to triples of file rank, line and column. The caller retains the
+corresponding arguments and spans. K sorts a permutation of the row
+numbers in place, breaking ties by insertion order. Binary lookup
+returns the last equal row plus one, or zero when absent. Release
+the permutation with the graph. The original component test contributes
+its 50 and 400 use sources. The oracle checks every returned borrow and
+records the ordinal and the number of visits.

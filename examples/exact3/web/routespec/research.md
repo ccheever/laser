@@ -15,3 +15,23 @@ collects a Vec of borrowed strings. The combined benchmark and generated
 comparison process peaked at 2326528 bytes RSS. This is not per-arm memory.
 Scheduling noise is large and these observations establish no parity.
 Base 006 provides UTF-8 validation. WebSpan imports directly from types.lsrk.
+
+## Codec and locations
+
+The pinned location store and URL routines are private and use spaces.
+The joined build takes copies converted to tabs with no other changes.
+Their original bytes are under vendor/location. A direct source join
+failed with "mixed indentation. Use one tab or two spaces per level
+throughout the file". The shared web sanitizer owns script escaping and
+base snapshot 006 owns UTF-8, byte comparison and JSON quoting. The K
+codec constructs the data and emits the browser source directly. Static
+fragments from route-url-input.js, route-url-encode.js and the Rust
+literals are committed in K. No Rust input is needed to build K.
+
+The isolated oracle executes the original emit_codec, name, feature and
+guard-expression methods using their production helpers and a stand-in
+presentation enum. The 39 native comparisons include the test suite's
+rich spec and variants that exercise contexts, typed parameters, pages,
+spelling, sorted keys and redirects. There were zero differences.
+This does not cover construction from plan, controller enforcement or
+the tests that build an app. No end-to-end claim follows from it.

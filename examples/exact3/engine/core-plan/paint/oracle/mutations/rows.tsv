@@ -1,11 +1,11 @@
 file	line	class	was	became	result	seconds	source
-rows.lsrk	35	1	or	and	refused	6	if field==3 or field==5 or field==6 or field==28 or field==29: return false
-rows.lsrk	108	1	keys.len<2 or kind>2	true	refused	6	if keys.len<2 or kind>2: return CP_PAINT_MISSING
-rows.lsrk	115	1	kind==2 and lo!=CP_PAINT_MISSING and keys[at+3]==lo and result==CP_PAINT_MISSING	true	refused	6	if kind==2 and lo!=CP_PAINT_MISSING and keys[at+3]==lo and result==CP_PAINT_MISSING: result=keys[at+4]
-rows.lsrk	133	1	and	or	refused	6	if kind!=1 and hi!=0: return 1
-rows.lsrk	257	1	kind==1 or kind==2	false	refused	6	if kind==1 or kind==2:
-rows.lsrk	320	1	not cp_paint_valid_op(ops: op, id: 0)	true	refused	6	if not cp_paint_valid_op(ops: op, id: 0): return false
-rows.lsrk	369	1	store[0]>(store.len-1)/12	false	refused	6	if store[0]>(store.len-1)/12: return 1
-rows.lsrk	448	1	!=	==	refused	6	if data[0]!=8 or data[1]!=field: return 1
-rows.lsrk	509	1	generation==0 or action>3	true	refused	6	if generation==0 or action>3: return 1
-rows.lsrk	557	1	not	(removed)	refused	6	if not cp_paint_reindex(edit index:, reset: n==0): return 2
+rows.lsrk	35	1	or	and	refused	17	if field==3 or field==5 or field==6 or field==28 or field==29: return false
+rows.lsrk	108	1	keys.len<2 or kind>2	true	refused	15	if keys.len<2 or kind>2: return CP_PAINT_MISSING
+rows.lsrk	115	1	kind==2 and lo!=CP_PAINT_MISSING and keys[at+3]==lo and result==CP_PAINT_MISSING	true	refused	14	if kind==2 and lo!=CP_PAINT_MISSING and keys[at+3]==lo and result==CP_PAINT_MISSING: result=keys[at+4]
+rows.lsrk	133	1	and	or	refused	13	if kind!=1 and hi!=0: return 1
+rows.lsrk	257	1	kind==1 or kind==2	false	refused	14	if kind==1 or kind==2:
+rows.lsrk	320	1	not cp_paint_valid_op(ops: op, id: 0)	true	refused	19	if not cp_paint_valid_op(ops: op, id: 0): return false
+rows.lsrk	369	1	store[0]>(store.len-1)/12	false	refused	10	if store[0]>(store.len-1)/12: return 1
+rows.lsrk	448	1	!=	==	refused	18	if data[0]!=8 or data[1]!=field: return 1
+rows.lsrk	509	1	generation==0 or action>3	true	refused	15	if generation==0 or action>3: return 1
+rows.lsrk	557	1	not	(removed)	refused	14	if not cp_paint_reindex(edit index:, reset: n==0): return 2

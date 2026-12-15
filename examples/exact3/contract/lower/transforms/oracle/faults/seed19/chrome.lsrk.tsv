@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+chrome.lsrk	19	1	cl_same(a: s, b: b"visible")	true	refused	17	if cl_same(a: s, b: b"visible"): return 0
+chrome.lsrk	199	1	==	!=	refused	19	if not head and decls[decl+2]!=CL_NONE and (flags&4)==0:
+chrome.lsrk	265	1	and	or	refused	18	if present and not bound: error=2
+chrome.lsrk	286	1	tree[p]==3 and entry!=CL_NONE and tree[p+10]!=CL_NONE	true	SURVIVED	17	if tree[p]==3 and entry!=CL_NONE and tree[p+10]!=CL_NONE:

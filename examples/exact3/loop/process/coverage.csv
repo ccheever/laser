@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 loop/src/lease.rs,74,src,partial,2,lease.lsrk effects.lsrk step.lsrk,Unix lease lifecycle. K grows busy reads and decodes Holder. Driver performs OS effects. Some serde errors still differ.
-loop/src/process.rs,850,src,partial,2,policy.lsrk run.lsrk step.lsrk effects.lsrk reap.lsrk configuration.lsrk reader_services.lsrk commands.lsrk watch.lsrk,Cargo configuration and recorded group cleanup and filtering and command lifecycle with host syscalls and callbacks
+loop/src/process.rs,850,src,partial,2,policy.lsrk run.lsrk step.lsrk effects.lsrk reap.lsrk configuration.lsrk reader_services.lsrk commands.lsrk watch.lsrk,K command and cleanup state machines plus growing Cargo traversal and digest. Host retains guards and signal registration and tool setup. TOML diagnostics incomplete.
 loop/src/process_tests.rs,315,test,replayed,0,oracle/adapter.py,Seven cases reach K. Six pass. Stock and adapter fail the same wide ps assertion.
 loop/src/tests/environment.rs,122,test,replayed,1,oracle/fixture.lsrk,Four original tests through K fixture preparation.
 loop/tests/support/mod.rs,122,test,replayed,1,oracle/fixture.lsrk,No cases defined here. Fixture inputs via four environment tests. Filesystem setup stays Rust.

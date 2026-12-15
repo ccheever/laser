@@ -52,3 +52,6 @@ impl View {
         }
     }
 }
+fn plain_index(name: &str) -> usize {
+    cli_k::cli_watch_plain(name.as_bytes()).unwrap() as usize
+}

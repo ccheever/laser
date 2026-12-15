@@ -200,3 +200,24 @@ pub fn test_la_txn_insert_no_style_room() -> bool:
 	var t=la_layout_job_begin_txn(m: m.as_slice(), calculations: 0)
 	let r=la_layout_job_txn_insert(edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit dirty: dirty.as_mut_slice(), edit crossed: crossed.as_mut_slice(), parent: la_tree_none(), style: la_box_style_default())
 	return not r.present and not t.begun and m[0]==0 and t.undo==0 and t.dirty==0
+
+// A detached insert has no siblings to renumber. A detached move
+// instead returns to the logged parent, adding one sibling there.
+pub fn test_la_txn_detached_order() -> bool:
+	var m: FixedArray[u64, 136]=fixed_new()
+	var log: FixedArray[u64, 16]=fixed_new()
+	m[1]=2
+	m[la_tree_row(0)+1]=1
+	m[la_tree_row(1)+1]=1
+	m[la_tree_row(1)+18]=127
+	log[0]=LA_TXN_INSERT
+	log[1]=la_tree_pack(la_tree_key(m: m.as_slice(), i: 0))
+	log[2]=la_tree_pack(la_tree_key(m: m.as_slice(), i: 1))
+	if la_txn_wide_undo(m: m.as_slice(), log: log.as_slice(), at: 0): return false
+	log[0]=LA_TXN_MOVE
+	if not la_txn_wide_undo(m: m.as_slice(), log: log.as_slice(), at: 0): return false
+	log[0]=LA_TXN_INSERT
+	m[la_tree_row(0)+2]=2
+	if la_txn_wide_undo(m: m.as_slice(), log: log.as_slice(), at: 0): return false
+	m[la_tree_row(1)+18]=128
+	return la_txn_wide_undo(m: m.as_slice(), log: log.as_slice(), at: 0)
