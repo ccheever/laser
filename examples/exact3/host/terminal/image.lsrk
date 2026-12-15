@@ -160,3 +160,52 @@ pub fn term_image_write(protocol: u32,png: Slice[u8],cols,rows: u64,edit dst: Sl
 		dst[n]=7
 		n+=1
 	return n
+
+// Fractional sample endpoints use the same binary32 order as Decoded.
+fn term_sample_edge(i,size,total: u32,up: bool) -> u32:
+	let a=f64_to_f32(u32_to_f64(i))
+	let b=f64_to_f32(u32_to_f64(size))
+	let c=f64_to_f32(u32_to_f64(total))
+	let v=f32_to_f64(a*b/c)
+	let n=as_u32(f64_to_i64_sat(v))
+	if up and u32_to_f64(n)<v: return n+1
+	return n
+
+@export_abi
+pub fn term_image_half_blocks(rgba: Slice[u8],w,h,cols,rows: u32,edit dst: Slice[u32]) -> bool:
+	facets fuel
+	if rows==0 or cols==0: return true
+	if w==0 or h==0 or (as_u64(w)*%as_u64(h))>as_u64(rgba.len/4): return false
+	if (as_u64(cols)*%as_u64(rows))>as_u64(dst.len/2): return false
+	for row in 0..<rows*2:
+		let ya=term_sample_edge(i: row,size: h,total: rows*2,up: false)
+		var yb=term_sample_edge(i: row+1,size: h,total: rows*2,up: true)
+		yb=term_image_bound(start: ya,end: yb)
+		for col in 0..<cols:
+			let xa=term_sample_edge(i: col,size: w,total: cols,up: false)
+			var xb=term_sample_edge(i: col+1,size: w,total: cols,up: true)
+			xb=term_image_bound(start: xa,end: xb)
+			var step=(xb-xa)/4
+			if (yb-ya)/4>step: step=(yb-ya)/4
+			if step==0: step=1
+			var red: u32=0
+			var green: u32=0
+			var blue: u32=0
+			var n: u32=0
+			var y=ya
+			while y<yb:
+				var x=xa
+				while x<xb:
+					let rgb=term_image_decoded_at(rgba:,w:,h:,x:,y:)
+					red+=rgb>>16
+					green+=(rgb>>8)&255
+					blue+=rgb&255
+					n+=1
+					x+=step
+				y+=step
+			dst[((row/2)*cols+col)*2+(row&1)]=((red/n)<<16)|((green/n)<<8)|(blue/n)
+	return true
+
+fn term_image_bound(start,end: u32) -> u32:
+	if end<=start: return start+1
+	return end

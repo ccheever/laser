@@ -171,7 +171,12 @@ fn parse<'a>(
 ) -> Result<(Envelope<'a>, Meta, Bank), TrustError> {
     let mut m = [0; 32];
     let mut b = [0; 3168];
-    let code = k::trust_parse(s, tag, limit.min(u32::MAX as usize) as u32, &mut m, &mut b).unwrap();
+    if u32::try_from(s.len()).is_err() {
+        return Err(TrustError::Oversized { role, limit });
+    }
+    // A larger caller limit admits every representable input.
+    let cap = u32::try_from(limit).unwrap_or(u32::MAX);
+    let code = k::trust_parse(s, tag, cap, &mut m, &mut b).unwrap();
     if code != 0 {
         return Err(error(
             &[code as u64, 0, limit as u64, 0, 0],
@@ -321,7 +326,7 @@ pub fn serialize_root(r: &RootMetadata) -> String {
         m[14 + i * 2] = role.keys.len() as u64;
         m[26 + i] = b.len() as u64;
         for key in &role.keys {
-            b.extend((key.key_id.len() as u32).to_le_bytes());
+            b.extend((u32::try_from(key.key_id.len()).expect("delivery count exceeds the u32 ABI")).to_le_bytes());
             b.extend(key.key_id.as_bytes());
             b.extend(key.public_key);
         }
@@ -369,12 +374,12 @@ pub fn serialize_timestamp(t: &TimestampMetadata) -> String {
 pub fn encode_envelope(payload: &str, sigs: &[SignatureEntry]) -> String {
     let mut b = Vec::new();
     for sig in sigs {
-        b.extend((sig.key_id.len() as u32).to_le_bytes());
+        b.extend((u32::try_from(sig.key_id.len()).expect("delivery count exceeds the u32 ABI")).to_le_bytes());
         b.extend(sig.key_id.as_bytes());
         b.extend(sig.signature);
     }
     text(payload.len() + 5 + 2 * b.len(), |dst| {
-        k::trust_encode_rows(payload.as_bytes(), &b, sigs.len() as u32, dst)
+        k::trust_encode_rows(payload.as_bytes(), &b, u32::try_from(sigs.len()).expect("delivery count exceeds the u32 ABI"), dst)
     })
 }
 type Reply = [u64; 17];

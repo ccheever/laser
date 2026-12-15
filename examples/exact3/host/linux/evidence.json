@@ -69,6 +69,14 @@
       0
     ],
     [
+      "rustc --edition=2021 $RUST_TREE/host/linux/build.rs -o $TMPDIR/stock-build",
+      0
+    ],
+    [
+      "rustc --edition=2021 $TMPDIR/fonts-test/forge.rs -L $TMPDIR -l static=lx -o $TMPDIR/forge",
+      0
+    ],
+    [
       "cargo test -p exact-linux --message-format=json --offline --locked",
       0
     ],
@@ -82,26 +90,350 @@
     ]
   ],
   "laser_sha256": "32796f7e57be70bbce14478848abbc95202e4c64caf04a6797527a74990443fa",
-  "source_sha256": "4f405edd20e3b02652dc08c0db3aa07ee49634fc06ffb1b1e5b1ad183a0bf52b",
+  "source_sha256": "b7a4956c6d49d9d42dad3893266bd36728c8cbc243de9c45a4fe56e09a5689b2",
   "rung1": {
-    "approved": 747,
-    "residual": 480
+    "approved": 945,
+    "residual": 616
   },
   "rung2": {
     "ok": true,
-    "passed": 1729,
+    "passed": 1998,
     "failed": 0,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "elapsed_ms": 22932.448
+    "elapsed_ms": 20415.543
   },
-  "vectors": 1717,
+  "vectors": 1965,
   "mutations": {
-    "refused": 29,
+    "refused": 83,
     "seeds": [
+      [
+        "sources",
+        "j: ids[j])!=0",
+        "j: ids[j])==0",
+        "test_lx_pictures"
+      ],
+      [
+        "keep_picture",
+        "if cmp==0: return true",
+        "if cmp==0: return false",
+        "test_lx_pictures"
+      ],
+      [
+        "face",
+        "if empty:",
+        "if not empty:",
+        "test_lx_faces"
+      ],
+      [
+        "line_position",
+        "if not base_whitespace(c):",
+        "if true:",
+        "test_lx_faces"
+      ],
+      [
+        "mail_slot",
+        "cursor.len!=2 or",
+        "cursor.len!=2 and",
+        "test_lx_reply_bounds"
+      ],
+      [
+        "mail_slot",
+        "cursor[0]>cursor[1] or",
+        "cursor[0]>cursor[1] and",
+        "test_lx_reply_bounds"
+      ],
+      [
+        "mail_slot",
+        "cursor.len!=2 or cursor[0]>cursor[1] or cursor[1]>capacity",
+        "false",
+        "test_lx_reply_bounds"
+      ],
+      [
+        "reply",
+        "dst.len<bytes",
+        "dst.len<=bytes",
+        "test_lx_reply_bounds"
+      ],
+      [
+        "reply test_reply",
+        "bits=bits>>8",
+        "bits=bits>>7",
+        "reply 0 4609"
+      ],
+      [
+        "bdf_num",
+        "value>2147483647",
+        "value>=2147483647",
+        "test_lx_bdf_edges"
+      ],
+      [
+        "bdf_bits",
+        "x>=16",
+        "x>16",
+        "test_lx_bdf_edges"
+      ],
+      [
+        "bdf_bits",
+        "s.len==0 or s.len>8",
+        "s.len==0 and s.len>8",
+        "test_lx_bdf_edges"
+      ],
+      [
+        "bdf_bits",
+        "s.len>8 or x>=16",
+        "s.len>8 and x>=16",
+        "test_lx_bdf_edges"
+      ],
+      [
+        "bdf_bits",
+        "s.len==0 or s.len>8 or x>=16",
+        "false",
+        "test_lx_bdf_edges"
+      ],
+      [
+        "bdf_scan",
+        "if cursor<src.len: cursor+=1",
+        "if false: cursor+=1",
+        "test_lx_bdf_edges"
+      ],
+      [
+        "bdf_scan",
+        "as_u64(rows)>as_u64(table.len)",
+        "as_u64(rows)>=as_u64(table.len)",
+        "test_lx_bdf_edges"
+      ],
+      [
+        "bdf_scan",
+        "bits>65535",
+        "false",
+        "test_lx_bdf_edges"
+      ],
+      [
+        "bdf_scan",
+        "dx<0 or w+%dx>16",
+        "false",
+        "test_lx_bdf_edges"
+      ],
+      [
+        "bdf_scan",
+        "top>=0 and as_u32(top)<rows",
+        "true",
+        "test_lx_bdf_edges"
+      ],
+      [
+        "bdf_scan",
+        "top>=0 and as_u32(top)<rows",
+        "top>=0 or as_u32(top)<rows",
+        "test_lx_bdf_edges"
+      ],
+      [
+        "bdf_scan",
+        "slot>=count",
+        "slot>count",
+        "test_lx_bdf_edges"
+      ],
+      [
+        "bdf",
+        "dst.len<3515",
+        "false",
+        "test_lx_bdf_edges"
+      ],
+      [
+        "compile_font",
+        "table[record_at+3+row]",
+        "table[record_at+3]",
+        "test_lx_compile"
+      ],
+      [
+        "label_push",
+        "children[children.len-1-i]",
+        "children[i]",
+        "test_lx_walk"
+      ],
+      [
+        "walk",
+        "focused and pos==",
+        "focused and pos!=",
+        "test_lx_walk"
+      ],
+      [
+        "turn",
+        "done<=3: return 4",
+        "done<3: return 4",
+        "test_lx_turn"
+      ],
+      [
+        "raster",
+        "hole.w>0 and hole.h>0",
+        "hole.w>0 or hole.h>0",
+        "test_lx_collapsed"
+      ],
+      [
+        "raster",
+        "hole.w>0",
+        "hole.w>=0",
+        "test_lx_collapsed"
+      ],
+      [
+        "raster",
+        "colours[3],invert: false",
+        "colours[3],invert: true",
+        "test_lx_collapsed"
+      ],
+      [
+        "ppm",
+        "as_u64(w),hex: false",
+        "as_u64(w),hex: true",
+        "test_lx_decimal"
+      ],
+      [
+        "ppm",
+        "as_u64(h),hex: false",
+        "as_u64(h),hex: true",
+        "test_lx_decimal"
+      ],
+      [
+        "wrap test_wrap",
+        "if not preserve and lx_space(s[i]):",
+        "if false:",
+        "wrap x612020620a 0 0 "
+      ],
+      [
+        "wrap test_wrap",
+        "(breaks and b==10)",
+        "(breaks or b==10)",
+        "wrap x612020620a 0 2 "
+      ],
+      [
+        "wrap",
+        "if ink>widest:",
+        "if true:",
+        "test_lx_widest"
+      ],
+      [
+        "wrap",
+        "\n  if ink>widest:",
+        "\n  if true:",
+        "test_lx_widest"
+      ],
+      [
+        "wrap",
+        "\n  if ink>widest:",
+        "\n  if false:",
+        "test_lx_widest"
+      ],
+      [
+        "measure",
+        "if offer==0:",
+        "if true:",
+        "test_lx_widest"
+      ],
+      [
+        "measure",
+        "if work[i]==10:",
+        "if work[i]!=10:",
+        "test_lx_widest"
+      ],
+      [
+        "mail_slot",
+        "if slot==cursor[1]",
+        "if slot!=cursor[1]",
+        "test_lx_mail"
+      ],
+      [
+        "notify",
+        "phase==3 and present",
+        "phase==3 and not present",
+        "test_lx_mail"
+      ],
+      [
+        "pointer",
+        "if event!=4:",
+        "if false:",
+        "test_lx_release"
+      ],
+      [
+        "aim",
+        "if takes:",
+        "if false:",
+        "test_lx_pointer_edges"
+      ],
+      [
+        "button_action",
+        "enabled and not repeated",
+        "enabled or not repeated",
+        "test_lx_device"
+      ],
+      [
+        "stroke test_op",
+        "if back or",
+        "if back and",
+        "test_lx_stroke"
+      ],
+      [
+        "edit test_edit",
+        "name.len!=0",
+        "name.len==0",
+        "edit x x48 "
+      ],
+      [
+        "tab",
+        "if prev!=0",
+        "if prev==0",
+        "test_lx_tab"
+      ],
+      [
+        "nearest",
+        "s.far<=t.near",
+        "s.far<t.near",
+        "remote 1 4294967303 0 0 0 0 "
+      ],
+      [
+        "beats better nearest",
+        "m<one",
+        "m<=one",
+        "remote 1 4294967297 0 0 2 2 1 2 2 2 1 "
+      ],
+      [
+        "beats better nearest",
+        "m<b.far",
+        "m<=b.far",
+        "remote 1 4294967297 0 0 2 2 1 2 2 2 1 "
+      ],
+      [
+        "hit",
+        "i>=9",
+        "i>9",
+        "hit 0 0 "
+      ],
+      [
+        "pointer",
+        "if event==9:",
+        "if event==10:",
+        "test_lx_pointer_edges"
+      ],
+      [
+        "scaled test_ppm",
+        "dst[pos]=src[start+x]",
+        "dst[pos]=0",
+        "ppm 0 "
+      ],
+      [
+        "line_end",
+        "lines[i]==10",
+        "lines[i]!=10",
+        "test_lx_font_bounds"
+      ],
+      [
+        "run",
+        "if first:",
+        "if not first:",
+        "test_lx_font_bounds"
+      ],
       [
         "empty",
         "w<=0",
@@ -229,9 +561,9 @@
         "draw 1 "
       ],
       [
-        "scaled test_ppm",
-        "if k==0: k=1",
-        "if k==0: k=2",
+        "scaled_size test_ppm",
+        "if scale==0: return n",
+        "if scale==0: return 2*n",
         "ppm 0 "
       ],
       [
@@ -278,7 +610,7 @@
       ]
     ]
   },
-  "wasm": 1729,
+  "wasm": 1998,
   "atlas": {
     "glyphs": 95,
     "rows": 1710,
@@ -300,10 +632,19 @@
     ]
   },
   "generated": {
+    "scalars": 1112064,
     "per_entry": 1000000,
     "invalid": 499968
   },
   "bench": "oracle/bench.txt",
+  "build_script": {
+    "outputs": 6,
+    "refused": 12,
+    "bypass": [
+      "lx_build_step",
+      "lx_compile_font"
+    ]
+  },
   "integration": {
     "linux": 72,
     "windows": 4,
@@ -311,91 +652,115 @@
   },
   "bypass": {
     "refused": {
-      "base_roundf": "session",
+      "base_roundf": "typing",
+      "lx_abandoned": "answers",
       "lx_activate": "native",
-      "lx_aim": "native",
-      "lx_answer": "answers",
+      "lx_aim": "harvest",
+      "lx_answer": "keyboard",
       "lx_ask": "answers",
       "lx_bit": "harvest",
       "lx_boot": "harvest",
-      "lx_caret": "keyboard",
-      "lx_center": "session",
+      "lx_button_action": "typing",
+      "lx_center": "typing",
       "lx_changed": "harvest",
       "lx_children": "harvest",
       "lx_chord": "harvest",
-      "lx_command": "remote",
-      "lx_consumed": "remote",
+      "lx_command": "typing",
+      "lx_consumed": "harvest",
+      "lx_contact_boot": "harvest",
       "lx_contains": "harvest",
       "lx_control": "harvest",
-      "lx_declares": "remote",
-      "lx_display": "keyboard",
+      "lx_declares": "keyboard",
+      "lx_device": "keyboard",
+      "lx_display": "harvest",
       "lx_draw_text": "harvest",
       "lx_due": "session",
-      "lx_edit": "typing",
+      "lx_edit": "harvest",
+      "lx_edit_room": "harvest",
       "lx_empty": "harvest",
+      "lx_face": "harvest",
       "lx_faded": "harvest",
-      "lx_field": "keyboard",
+      "lx_field": "harvest",
       "lx_finish_pass": "harvest",
-      "lx_flags": "remote",
+      "lx_flags": "harvest",
       "lx_focus": "harvest",
       "lx_focus_by": "harvest",
+      "lx_frame_bounds": "harvest",
       "lx_glyph": "harvest",
       "lx_glyph_index": "harvest",
       "lx_held": "harvest",
-      "lx_hit": "native",
+      "lx_hit": "harvest",
       "lx_indicators": "harvest",
       "lx_inner": "harvest",
+      "lx_keep_picture": "pictures",
       "lx_key": "harvest",
       "lx_key_byte": "harvest",
       "lx_key_event": "typing",
       "lx_keyboard": "keyboard",
       "lx_keypad": "typing",
-      "lx_left": "harvest",
-      "lx_maximum": "session",
+      "lx_label_next": "typing",
+      "lx_label_part": "typing",
+      "lx_label_push": "typing",
+      "lx_line_end": "harvest",
+      "lx_line_position": "harvest",
+      "lx_mail_slot": "harvest",
+      "lx_maximum": "typing",
       "lx_measure": "harvest",
       "lx_name": "harvest",
       "lx_nearest": "harvest",
       "lx_new": "harvest",
+      "lx_notify": "keyboard",
       "lx_opacity": "harvest",
       "lx_opaque": "harvest",
+      "lx_pad": "harvest",
       "lx_page": "typing",
       "lx_paint_actions": "harvest",
-      "lx_paint_offset": "session",
+      "lx_paint_offset": "typing",
+      "lx_paragraph": "harvest",
       "lx_pending": "harvest",
       "lx_picture": "harvest",
       "lx_pixel": "harvest",
       "lx_pixels": "harvest",
-      "lx_pointer": "native",
+      "lx_pixels_needed": "harvest",
+      "lx_pointer": "harvest",
       "lx_ppm": "harvest",
+      "lx_ppm_room": "harvest",
       "lx_present": "harvest",
-      "lx_progress": "harvest",
       "lx_raster": "harvest",
       "lx_rect": "harvest",
+      "lx_reply": "answers",
+      "lx_reply_next": "answers",
       "lx_reset_keys": "typing",
       "lx_resize": "harvest",
-      "lx_reveal": "session",
+      "lx_reveal": "typing",
       "lx_revision": "harvest",
-      "lx_round_edge": "session",
+      "lx_round_edge": "native",
+      "lx_run": "harvest",
       "lx_scale": "harvest",
       "lx_scaled": "harvest",
+      "lx_scaled_count": "harvest",
       "lx_scaled_size": "harvest",
-      "lx_scroll": "session",
-      "lx_scroller": "regressions",
-      "lx_shortcut": "session",
-      "lx_shortcut_allowed": "remote",
-      "lx_show_focus": "session",
+      "lx_scroll": "typing",
+      "lx_scroller": "pointer",
+      "lx_shortcut": "harvest",
+      "lx_shortcut_allowed": "keyboard",
+      "lx_show_focus": "harvest",
       "lx_size": "harvest",
       "lx_snap": "harvest",
+      "lx_sources": "pictures",
       "lx_stale": "harvest",
-      "lx_stop": "remote",
-      "lx_strike": "remote",
-      "lx_stroke": "session",
+      "lx_stop": "keyboard",
+      "lx_strike": "keyboard",
+      "lx_stroke": "harvest",
       "lx_tab": "typing",
+      "lx_turn": "harvest",
       "lx_types": "harvest",
       "lx_visible_node": "harvest",
+      "lx_walk": "harvest",
       "lx_width": "harvest",
       "lx_word_count": "harvest",
-      "lx_wrap": "harvest"
+      "lx_wrap": "harvest",
+      "lx_wrap_room": "harvest"
     },
     "unexercised": []
   }

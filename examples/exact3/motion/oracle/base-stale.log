@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "$LANE_ROOT/laser/examples/exact3/motion/oracle/check.py", line 585, in <module>
+    main()
+  File "$LANE_ROOT/laser/examples/exact3/motion/oracle/check.py", line 414, in main
+    body=build()
+  File "$LANE_ROOT/laser/examples/exact3/motion/oracle/check.py", line 246, in build
+    assert source([entry]).count(before)==1 and before!=after, (entry,label)
+AssertionError: ('gesture_arena_mod', 'span')

@@ -19,6 +19,11 @@ fi
 export NATIVE_CLANG="${NATIVE_CLANG:-$(command -v clang)}"
 export WASM_CLANG="${WASM_CLANG:-$(dirname "$(command -v llvm-ar)")/clang}"
 if [[ ! -x "$WASM_CLANG" ]]; then export WASM_CLANG="$NATIVE_CLANG"; fi
+# Some Linux installations ship only the linker bundled with the toolchain.
+if ! command -v wasm-ld >/dev/null && command -v rustc >/dev/null; then
+    linker_dir="$(rustc --print target-libdir)/../bin/gcc-ld"
+    if [[ -x "$linker_dir/wasm-ld" ]]; then export PATH="$linker_dir:$PATH"; fi
+fi
 export PATH="$PWD/oracle:$PATH"
 if [[ ${1:-} == all ]]; then
     python3 oracle/check.py

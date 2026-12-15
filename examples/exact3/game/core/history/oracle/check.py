@@ -1,6 +1,7 @@
 """Reharvest from the reference, then test only joined K and frozen data."""
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
+import edges
 import json
 import os
 from pathlib import Path
@@ -43,6 +44,12 @@ def record():
     flags = ['--edition=2021', '-O', '-C', 'overflow-checks=yes', '--extern',
              f'exact_game_core={target}/release/libexact_game_core.rlib',
              *['-Ldependency=' + d for d in deps]]
+    if mode in ('edges', 'record-edges', 'check', 'differential'):
+        result = edges.check(core, group, work, game, flags, laser, run, mode == 'record-edges')
+        (work / 'edges.json').write_text(json.dumps(result))
+        if mode in ('edges', 'record-edges'):
+            print(result)
+            sys.exit()
     if mode == 'bench':
         shutil.copy(here / 'bench.rs', work)
         run('rustc', *flags, '-Lnative=.', '-lstatic=history', 'bench.rs')
@@ -90,6 +97,8 @@ frozen = here / 'vectors.txt'
 if mode == 'replay':
     parity(src + replay(frozen.read_text()))
     sys.exit()
+if mode in ('edges', 'record-edges'):
+    record()
 if mode == 'record':
     frozen.write_text(record())
     sys.exit()
@@ -161,6 +170,7 @@ evidence = dict(exact3=pin('exact3'), compiler=pin('compiler'), rustc=run('rustc
                 rung2=dict(command='./check.sh (cargo build --offline --locked --release, rustc -O, laser test, node wasm.mjs and wasm-replay.mjs)',
                            tests=count, vectors=len(vectors.splitlines()), wasm=wasm_replay,
                            wasm_physics=wasm, mutants=len(mutations),
+                           edges=json.loads((work / 'edges.json').read_text()),
                            generated_per_entry=int((work / 'generated-count').read_text())))
 if mode == 'check':
     integration_log = adapter.result()

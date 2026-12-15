@@ -17,6 +17,7 @@ fn rejected<T>(
         .or_else(|| e.downcast_ref::<&str>().copied())
         .unwrap();
     assert!(text.contains(message), "{text}");
+    eprintln!("{text}");
     row(op, a, status, 0, fields);
 }
 
@@ -83,6 +84,50 @@ pub fn cases() {
     rejected(15, &[0, b(nan)], 110, &[361, 110], "look_ahead", || {
         follow().look_ahead(0., nan)
     });
+    let invalid = Vec3::new(nan, 0., 0.);
+    rejected(
+        6,
+        &[v(Vec3::ZERO), v(invalid)].concat(),
+        105,
+        &[360, 105],
+        "look_rotation",
+        || look_rotation(Vec3::ZERO, invalid),
+    );
+    rejected(
+        7,
+        &[b(2.), 0, 0, b(nan)],
+        107,
+        &[360, 107],
+        "bounds must be finite",
+        || Bounds::new(Vec2::new(2., 0.), Vec2::new(0., nan)),
+    );
+    rejected(
+        11,
+        &[v(invalid), v(invalid)].concat(),
+        108,
+        &[360, 108],
+        "follow offset",
+        || follow().look_from(invalid, invalid),
+    );
+    rejected(
+        11,
+        &[v(Vec3::ZERO), v(invalid)].concat(),
+        105,
+        &[360, 105],
+        "look_rotation",
+        || follow().look_from(Vec3::ZERO, invalid),
+    );
+    rejected(
+        13,
+        &[0, b(-f32::from_bits(1))],
+        368,
+        &[368],
+        "dead zone",
+        || follow().dead_zone(Vec2::new(0., -f32::from_bits(1))),
+    );
+    rejected(15, &[b(-1.), 0], 110, &[361, 110], "look_ahead", || {
+        follow().look_ahead(-1., 0.)
+    });
     set(13, &[b(1.), b(1.)]);
     set(15, &[0, 0]);
     new(1, perspective);
@@ -91,6 +136,25 @@ pub fn cases() {
     });
     new(1, l);
     let tilt = Quat::from_axis_angle(Vec3::X, 0.5);
+    let bounds = Bounds::new(Vec2::ZERO, Vec2::ZERO);
+    set(16, &[0; 4]);
+    rejected(12, &q(tilt), 367, &[367], "XY plane", || {
+        follow().bounds(bounds).rotation(tilt)
+    });
+    rejected(
+        11,
+        &[v(Vec3::X), v(Vec3::Y)].concat(),
+        367,
+        &[367],
+        "XY plane",
+        || follow().bounds(bounds).look_from(Vec3::X, Vec3::Y),
+    );
+    new(1, perspective);
+    set(12, &q(tilt));
+    rejected(16, &[0; 4], 369, &[369], "orthographic", || {
+        Follow::new(hero, perspective).rotation(tilt).bounds(bounds)
+    });
+    new(1, l);
     set(12, &q(tilt));
     rejected(16, &[0; 4], 367, &[367], "XY plane", || {
         follow()
@@ -117,6 +181,17 @@ pub fn cases() {
             orbit().pitch_limits(lo, hi)
         });
     }
+    rejected(
+        18,
+        &[b(pole), b(f32::NEG_INFINITY)],
+        112,
+        &[360, 112],
+        "pitch_limits",
+        || orbit().pitch_limits(pole, f32::NEG_INFINITY),
+    );
+    let inside = pole.next_down();
+    let _ = orbit().pitch_limits(-inside, inside);
+    set(18, &[b(-inside), b(inside)]);
     set(18, &[0, 0]);
     rejected(
         20,
@@ -129,6 +204,14 @@ pub fn cases() {
     rejected(20, &[b(1.), 0], 376, &[376], "recover", || {
         orbit().distance_half_lives(1., 0.)
     });
+    rejected(
+        20,
+        &[0, b(-1.)],
+        113,
+        &[361, 113],
+        "distance half-life",
+        || orbit().distance_half_lives(0., -1.),
+    );
     set(20, &[0, 0]);
     let frame = || Frame::new::<Focus>(l);
     new(3, l);
@@ -150,6 +233,20 @@ pub fn cases() {
     rejected(22, &[b(2.), b(1.)], 373, &[373], "frame limits", || {
         frame().limits(2., 1.)
     });
+    rejected(22, &[0, b(-1.)], 114, &[362, 114, 0], "frame min", || {
+        frame().limits(0., -1.)
+    });
+    rejected(12, &[0; 4], 363, &[363, 206], "frame rotation", || {
+        frame().rotation(Quat {
+            x: 0.,
+            y: 0.,
+            z: 0.,
+            w: 0.,
+        })
+    });
+    rejected(21, &[b(-f32::from_bits(1))], 372, &[372], "margin", || {
+        frame().margin(-f32::from_bits(1))
+    });
     set(21, &[b(0.5f32.next_down())]);
     set(22, &[b(1.), b(1.)]);
     set(5, &[4]);
@@ -167,6 +264,14 @@ pub fn cases() {
     rejected(26, &[b(high)], 377, &[377], "frequency must be <=", || {
         shake().frequency(high)
     });
+    rejected(
+        26,
+        &[b(f32::INFINITY)],
+        117,
+        &[362, 117, b(f32::INFINITY)],
+        "frequency must be >",
+        || shake().frequency(f32::INFINITY),
+    );
     set(26, &[b(65536.)]);
     set(26, &[1]);
     rejected(5, &[6], 370, &[370], "at least one", || {
@@ -183,6 +288,22 @@ pub fn cases() {
         &[371, 371, 1, 0, 1],
         "out of range",
         || Director::new(vec![Box::new(Still(0))], |_| 1).step(&sim.world(), &at),
+    );
+    // A wide index with a valid low word must still be rejected.
+    let mut director = Director::new(vec![Box::new(Still(0))], |_| 1usize << 32);
+    set(5, &[6, 1]);
+    assert!(director.rig_mut(0).is_some());
+    set(32, &[0, 0]);
+    assert!(director.rig_mut(1usize << 32).is_none());
+    row(32, &[0, 1], 1, 0, &[]);
+    row(1, &a, 15, 0, &[]);
+    rejected(
+        1,
+        &[&a[..], &[0, 1]].concat(),
+        371,
+        &[371, 371, 0, 1, 1],
+        "4294967296",
+        || director.step(&sim.world(), &at),
     );
     std::panic::set_hook(old);
     println!();
@@ -408,6 +529,7 @@ pub fn invalid_geometry() {
     std::panic::set_hook(Box::new(|_| {}));
     let b = f32::to_bits;
     for (bad, status, who, bits) in [
+        (Lens::perspective(0., -1.), 151, "fov_y in", 0),
         (Lens::orthographic(-1.), 150, "height=-1", b(-1.)),
         (
             Lens::perspective(std::f32::consts::PI, 0.1),
@@ -441,6 +563,15 @@ pub fn invalid_geometry() {
     let p = w
         .admit_world_pose(hero, &w.get::<WorldPose>(hero).unwrap())
         .translation;
+    let extreme = Lens::perspective(3., f32::MAX);
+    new(3, extreme);
+    let mut input = args(at);
+    row(1, &input, 13, 0, &[]);
+    input.resize(50, 0);
+    input.extend(v(p));
+    rejected(1, &input, 122, &[360, 122], "frame points nearer", || {
+        Frame::new::<Focus>(extreme).step(&w, &at)
+    });
     for x in [true, false] {
         let mut tick = at;
         if x {
@@ -491,6 +622,31 @@ pub fn invalid_geometry() {
         );
     }
     new(1, l);
+    let mut bad = at;
+    bad.safe.width = -1.;
+    bad.safe.y = f32::NAN;
+    bad.size.height = -1.;
+    rejected(1, &args(bad), 101, &[361, 101], "view size", || {
+        Follow::new(hero, l).step(&w, &bad)
+    });
+    bad.size.height = 0.;
+    rejected(
+        1,
+        &args(bad),
+        103,
+        &[360, 103],
+        "safe rect must be finite",
+        || Follow::new(hero, l).step(&w, &bad),
+    );
+    bad.safe.y = 0.;
+    rejected(
+        1,
+        &args(bad),
+        104,
+        &[361, 104],
+        "safe rect must be >=",
+        || Follow::new(hero, l).step(&w, &bad),
+    );
     for (i, status, msg) in [
         (0, 101, "view size"),
         (2, 103, "safe rect must be finite"),
@@ -591,4 +747,136 @@ pub fn retained_follow() {
     a[15] = 0;
     row(1, &a, 10, 0, &[]);
     answer(1, &a, follow.step(&sim.world(), &at));
+}
+
+pub fn thresholds() {
+    println!();
+    let old = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    let sim = Sim::new::<Stage>(StageArgs { scripted: false }, 7, Identity::default()).unwrap();
+    let e = hero_of(&sim.world());
+    let b = f32::to_bits;
+    let tiny = f32::from_bits(1);
+    let ortho = Lens::orthographic(tiny);
+    for lens_ok in [
+        ortho,
+        Lens::perspective(tiny, tiny),
+        Lens::perspective(std::f32::consts::PI.next_down(), tiny),
+    ] {
+        let _ = Follow::new(e, lens_ok);
+        new(1, lens_ok);
+    }
+    for (bad, status, text) in [
+        (Lens::orthographic(0.), 150, "height=0"),
+        (Lens::perspective(1., 0.), 152, "near=0"),
+    ] {
+        rejected(
+            5,
+            &[&[1][..], &lens(bad)].concat(),
+            status,
+            &[status, status, 0],
+            text,
+            || Follow::new(e, bad),
+        );
+    }
+    let follow = || Follow::new(e, ortho);
+    new(1, ortho);
+    let _ = follow()
+        .dead_zone(Vec2::ZERO)
+        .half_life(0.)
+        .look_ahead(0., 0.);
+    set(13, &[0, 0]);
+    set(14, &[0]);
+    set(15, &[0, 0]);
+    rejected(14, &[b(-tiny)], 109, &[361, 109], "follow half", || {
+        follow().half_life(-tiny)
+    });
+    rejected(15, &[0, b(-tiny)], 110, &[361, 110], "look_ahead", || {
+        follow().look_ahead(0., -tiny)
+    });
+    let bounds = Bounds::new(Vec2::ZERO, Vec2::ZERO);
+    row(7, &[0; 4], 0, 0, &[]);
+    rejected(
+        7,
+        &[0, b(tiny), 0, 0],
+        366,
+        &[366],
+        "invalid bounds",
+        || Bounds::new(Vec2::new(0., tiny), Vec2::ZERO),
+    );
+    set(16, &[0; 4]);
+    for x in [true, false] {
+        let tilt = |v| {
+            if x {
+                Quat {
+                    x: v,
+                    ..Quat::IDENTITY
+                }
+            } else {
+                Quat {
+                    y: v,
+                    ..Quat::IDENTITY
+                }
+            }
+        };
+        let ok = tilt(0.00005);
+        let bad = tilt(0.00005f32.next_up());
+        let _ = follow().bounds(bounds).rotation(ok);
+        set(12, &q(ok));
+        rejected(12, &q(bad), 367, &[367], "XY plane", || {
+            follow().bounds(bounds).rotation(bad)
+        });
+    }
+    new(2, ortho);
+    let orbit = || Orbit::new::<Aim>(e, ortho, |a| (a.yaw, a.pitch));
+    let _ = orbit()
+        .distance(tiny)
+        .aim_half_life(0.)
+        .distance_half_lives(1., 1.);
+    set(17, &[b(tiny)]);
+    set(14, &[0]);
+    set(20, &[b(1.), b(1.)]);
+    rejected(
+        20,
+        &[b(1.), b(1f32.next_down())],
+        376,
+        &[376],
+        "recover",
+        || orbit().distance_half_lives(1., 1f32.next_down()),
+    );
+    new(3, ortho);
+    let frame = || Frame::new::<Focus>(ortho);
+    let _ = frame().margin(0.).half_life(0.).limits(tiny, tiny);
+    set(21, &[0]);
+    set(14, &[0]);
+    set(22, &[b(tiny), b(tiny)]);
+    rejected(22, &[b(tiny), 0], 115, &[362, 115, 0], "frame max", || {
+        frame().limits(tiny, 0.)
+    });
+    rejected(
+        22,
+        &[b(1.), b(1f32.next_down())],
+        373,
+        &[373],
+        "frame limits",
+        || frame().limits(1., 1f32.next_down()),
+    );
+    set(5, &[4]);
+    let shake = || Shake::new::<Trauma>(Still(0), e, |t| t.0, 0);
+    let _ = shake()
+        .max_rotation(Vec3::ZERO)
+        .max_translation(Vec3::ZERO)
+        .frequency(tiny);
+    set(24, &[0; 3]);
+    set(25, &[0; 3]);
+    set(26, &[b(tiny)]);
+    for bad in [Vec3::new(0., -tiny, 0.), Vec3::new(0., 0., -tiny)] {
+        rejected(24, &v(bad), 116, &[361, 116], "translation", || {
+            shake().max_translation(bad)
+        });
+        rejected(25, &v(bad), 116, &[361, 216], "rotation", || {
+            shake().max_rotation(bad)
+        });
+    }
+    std::panic::set_hook(old)
 }

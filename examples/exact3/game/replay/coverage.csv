@@ -1,13 +1,13 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/replay/examples/replay_wasm.rs,95,example,complete,3,types.lsrk wasm.lsrk,K drives all nine exports. Host supplies fixture and Replay effects
-game/replay/src/capsule.rs,338,src,partial,2,types.lsrk capsule.lsrk,K lookup and frame wire and schema and input gate and ordered validation. Rust owns capsule graph and save inspection
+game/replay/src/capsule.rs,338,src,partial,2,types.lsrk capsule.lsrk,K lookup and frame wire and schema and pending queue and event gates and ordered validation. Rust owns capsule graph and save inspection
 game/replay/src/cause.rs,185,src,complete,3,types.lsrk cause.lsrk,K selects rows and arguments and child conversions. Rust transports external enum fields and Display
 game/replay/src/codec.rs,389,src,complete,3,types.lsrk codec.lsrk,Part reader and writer and action cursor and save ordering. Host projects data and calls Sim inspect
 game/replay/src/events.rs,462,src,partial,2,types.lsrk events.lsrk,K enum directory and name index and fingerprints and DFS and atoms. Rust projects static names and retains typed Shape and edge conversion
 game/replay/src/history.rs,371,src,complete,3,types.lsrk history.lsrk,K chunk directory and record walk and spill and history play. Host supplies sink and Sim
 game/replay/src/keeper.rs,60,src,complete,3,types.lsrk keeper.lsrk,K owns pins and storage requests. Host lends words and opaque objects
 game/replay/src/lib.rs,87,src,partial,2,lib.lsrk modules,Fault dispatch and public limits in K. Root reexports depend on remaining owners
-game/replay/src/recorder.rs,545,src,partial,2,types.lsrk recorder.lsrk,K cursor and publication and core lease actions and charge decisions. Rust still retains recording lifetime and graph
+game/replay/src/recorder.rs,545,src,partial,2,types.lsrk recorder.lsrk,K cursor and publication and core lease actions and charge decisions. Rust retains the live Sim lifetime and trace guard
 game/replay/src/refusal.rs,141,src,complete,3,types.lsrk refusal.lsrk,K selects and writes 119 delivery records and renders development text. Host transports Fragment
 game/replay/src/replay.rs,620,src,partial,2,types.lsrk replay.lsrk,K drives ticks and seek and shape checks and recovery decisions. Rust constructs and reopens worlds
 game/replay/src/rollback.rs,520,src,partial,2,types.lsrk rollback.lsrk,K owns tick indices and loan retirement plus admission and staged catch-up. Rust holds typed frames and Sim checkpoints

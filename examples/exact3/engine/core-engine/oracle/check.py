@@ -1,6 +1,7 @@
 """Rebuild from the pin and refuse stale evidence."""
 import combined
 import inventory
+import base_vendor
 import csv
 import hashlib
 import json
@@ -16,6 +17,7 @@ import sides
 import paint
 import stack
 import palette
+import urls
 import shutil
 from adapter.run import integrated
 
@@ -182,6 +184,7 @@ def sibling():
 
 
 def main(bench):
+    report['base'] = base_vendor.audit()
     source_check()
     if not bench:
         linear.test(sys.modules[__name__])
@@ -198,6 +201,7 @@ def main(bench):
     sides.test(sys.modules[__name__], join.sides)
     sibling()
     stack.test(sys.modules[__name__], join.stack)
+    urls.test(sys.modules[__name__])
     palette.test(sys.modules[__name__], join.paint)
     report["differential_passed"] = True
     if sys.argv[1:] == ["differential"]:

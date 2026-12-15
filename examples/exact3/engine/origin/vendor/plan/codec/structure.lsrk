@@ -64,45 +64,6 @@ fn plan_codec_uses(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8],
 			offset+=width
 	return true
 
-fn plan_codec_before(a, b: u32, spans: Arena[PlanText], text: Slice[u8]) -> bool:
-	facets no_gc, fuel
-	let left=spans.at(a)
-	let right=spans.at(b)
-	let cmp=base_compare(a: text.tail(left.offset).take(left.len), b: text.tail(right.offset).take(right.len))
-	if cmp==0: return a<b
-	return cmp<0
-
-// Max-heap in the index vector. Leave all text bytes and IDs untouched.
-fn plan_codec_sift(edit order: Arena[u32], start, stop: u32, spans: Arena[PlanText], text: Slice[u8]) -> bool:
-	facets no_gc, fuel
-	var i=start
-	while i<stop/2:
-		var child=i*2+1
-		if child+1<stop and plan_codec_before(a: order.at(child), b: order.at(child+1), spans:, text:): child+=1
-		let parent=order.at(i)
-		let high=order.at(child)
-		if not plan_codec_before(a: parent, b: high, spans:, text:): break
-		order[i]=high
-		order[child]=parent
-		i=child
-	return true
-
-fn plan_codec_sort(edit order: Arena[u32], spans: Arena[PlanText], text: Slice[u8]) -> bool:
-	facets no_gc, fuel
-	let total=order.len
-	var n=order.len/2
-	while n>0:
-		n-=1
-		let _=plan_codec_sift(edit order:, start: n, stop: total, spans:, text:)
-	n=order.len
-	while n>1:
-		n-=1
-		let top=order.at(0)
-		order[0]=order.at(n)
-		order[n]=top
-		let _=plan_codec_sift(edit order:, start: 0, stop: n, spans:, text:)
-	return true
-
 fn plan_structure(header: PlanHeader, tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], text, bytes, code: Slice[u8], edit dst: Arena[u8], edit values: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if values.len<spans.len or tables.len!=PLAN_TABLE_COUNT: return false

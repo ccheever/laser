@@ -1,4 +1,8 @@
-use super::{k, read, Value};
+use super::{
+    k,
+    limits::{low, width},
+    read, Value,
+};
 use std::path::{Path, PathBuf};
 #[derive(Clone, Debug)]
 pub struct Entry {
@@ -30,9 +34,9 @@ pub fn count_ci(s: &str, q: &str) -> usize {
     k::llp_count(s.as_bytes(), q.as_bytes()).unwrap() as usize
 }
 pub fn parse_llp_number(s: &str) -> (String, Vec<u32>) {
-    let mut keys = vec![0; s.len()];
+    let mut keys = vec![0; width(s.len()) as usize];
     let v = k::llp_number(s.as_bytes(), &mut keys).unwrap();
-    keys.truncate(v as u32 as usize);
+    keys.truncate(low(v) as usize);
     (s[..(v >> 32) as usize].into(), keys)
 }
 pub fn scan_corpus(dir: &Path) -> Vec<Entry> {
@@ -81,7 +85,7 @@ pub fn scan_corpus(dir: &Path) -> Vec<Entry> {
                 }
                 let name = std::str::from_utf8(name).unwrap();
                 let mut sort_key = vec![0; name.len()];
-                let mut b = vec![0; 128 + 4 * name.len() + 5 * body.len()];
+                let mut b = vec![0; width(128 + 4 * name.len() + 5 * body.len()) as usize];
                 let n =
                     k::llp_entry(name.as_bytes(), body.as_bytes(), &mut sort_key, &mut b).unwrap();
                 let Value::Record(r) = read(&mut &b[..n as usize]) else {
@@ -90,15 +94,15 @@ pub fn scan_corpus(dir: &Path) -> Vec<Entry> {
                 let string = |i: usize| r[i].as_str().unwrap().to_string();
                 sort_key.truncate(r[2].as_number().unwrap() as usize);
                 let (i, kp, np) = (index.len(), keys.len(), names.len());
-                index.resize(i + 4, 0);
-                keys.resize(kp + sort_key.len(), 0);
-                names.resize(np + name.len(), 0);
+                index.resize(width(i + 4) as usize, 0);
+                keys.resize(width(kp + sort_key.len()) as usize, 0);
+                names.resize(width(np + name.len()) as usize, 0);
                 assert!(k::llp_append(
                     name.as_bytes(),
                     &sort_key,
-                    i as u32,
-                    kp as u32,
-                    np as u32,
+                    width(i),
+                    width(kp),
+                    width(np),
                     &mut index,
                     &mut keys,
                     &mut names

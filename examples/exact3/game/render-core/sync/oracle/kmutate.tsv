@@ -1,0 +1,161 @@
+file	line	was	became	result	reason
+sync/renderer.lsrk	4	same	true	refused	-
+sync/renderer.lsrk	4	same	false	refused	-
+sync/renderer.lsrk	5	not supported	true	refused	-
+sync/renderer.lsrk	5	not supported	false	refused	-
+sync/renderer.lsrk	5	not	(removed)	refused	-
+sync/renderer.lsrk	5	1	0	refused	-
+sync/renderer.lsrk	5	1	2	refused	-
+sync/renderer.lsrk	6	fixed or used	true	refused	-
+sync/renderer.lsrk	6	or	and	refused	-
+sync/renderer.lsrk	6	fixed or used	false	refused	-
+sync/renderer.lsrk	6	2	1	refused	-
+sync/renderer.lsrk	7	3	4	refused	-
+sync/renderer.lsrk	7	3	2	refused	-
+sync/renderer.lsrk	11	same	true	refused	-
+sync/renderer.lsrk	11	same	false	refused	-
+sync/renderer.lsrk	11	0	1	refused	-
+sync/renderer.lsrk	12	used	true	refused	-
+sync/renderer.lsrk	12	used	false	refused	-
+sync/renderer.lsrk	12	1	0	refused	-
+sync/renderer.lsrk	12	1	2	refused	-
+sync/renderer.lsrk	13	2	1	refused	-
+sync/renderer.lsrk	17	not named	false	refused	-
+sync/renderer.lsrk	17	not named	true	refused	-
+sync/renderer.lsrk	17	not	(removed)	refused	-
+sync/renderer.lsrk	17	1	0	refused	-
+sync/renderer.lsrk	17	1	2	refused	-
+sync/renderer.lsrk	18	not pipeline	true	refused	-
+sync/renderer.lsrk	18	not pipeline	false	refused	-
+sync/renderer.lsrk	18	not	(removed)	refused	-
+sync/renderer.lsrk	18	2	1	refused	-
+sync/renderer.lsrk	18	2	3	refused	-
+sync/renderer.lsrk	19	payload%4!=0	false	refused	-
+sync/renderer.lsrk	19	payload%4!=0	true	refused	-
+sync/renderer.lsrk	19	!=	==	refused	-
+sync/renderer.lsrk	19	4	5	refused	-
+sync/renderer.lsrk	19	3	2	refused	-
+sync/renderer.lsrk	19	4	3	refused	-
+sync/renderer.lsrk	20	0	1	refused	-
+sync/renderer.lsrk	24	shared	false	refused	-
+sync/renderer.lsrk	24	shared	true	refused	-
+sync/pose_map.lsrk	3	and	or	refused	-
+sync/pose_map.lsrk	3	!=	==	refused	-
+sync/pose_map.lsrk	3	or	and	refused	-
+sync/pose_map.lsrk	11	row.len!=3	true	refused	-
+sync/pose_map.lsrk	11	row.len!=3	false	refused	-
+sync/pose_map.lsrk	13	count==0	true	refused	-
+sync/pose_map.lsrk	13	==	!=	refused	-
+sync/pose_map.lsrk	13	count==0	false	refused	-
+sync/pose_map.lsrk	14	not add or extra	true	refused	-
+sync/pose_map.lsrk	14	not	(removed)	refused	-
+sync/pose_map.lsrk	14	or	and	refused	-
+sync/pose_map.lsrk	14	not add or extra	false	refused	-
+sync/pose_map.lsrk	19	row[0]!=producer or row[1]!=record	false	refused	-
+sync/pose_map.lsrk	19	!=	==	refused	-
+sync/pose_map.lsrk	19	or	and	refused	-
+sync/pose_map.lsrk	19	!=	==	refused	-
+sync/pose_map.lsrk	19	row[0]!=producer or row[1]!=record	true	refused	-
+sync/pose_map.lsrk	20	add	false	refused	-
+sync/pose_map.lsrk	20	add	true	refused	-
+sync/pose_map.lsrk	21	count==0xffffffff	true	refused	-
+sync/pose_map.lsrk	21	==	!=	refused	-
+sync/pose_map.lsrk	25	==	!=	refused	-
+sync/pose_map.lsrk	25	count==1	true	refused	-
+sync/pose_map.lsrk	25	count==1	false	refused	-
+sync/pose_map.lsrk	30	equal	false	refused	-
+sync/pose_map.lsrk	30	false	true	refused	-
+sync/pose_map.lsrk	30	equal	true	refused	-
+sync/pose_map.lsrk	31	or	and	refused	-
+sync/pose_map.lsrk	31	not	(removed)	refused	-
+sync/pose_map.lsrk	35	syncing and equal	false	refused	-
+sync/pose_map.lsrk	35	false	true	refused	-
+sync/pose_map.lsrk	35	syncing and equal	true	refused	-
+sync/pose_map.lsrk	35	and	or	refused	-
+sync/pose_map.lsrk	36	and	or	refused	-
+sync/pose_map.lsrk	36	and	or	refused	-
+sync/pose_map.lsrk	36	not	(removed)	refused	-
+sync/pose_map.lsrk	36	breaking and not equal and wants	false	refused	-
+sync/pose_map.lsrk	36	breaking and not equal and wants	true	refused	-
+sync/pose_map.lsrk	36	false	true	refused	-
+sync/pose_map.lsrk	37	true	false	refused	-
+sync/read.lsrk	4	or	and	refused	-
+sync/read.lsrk	4	not unwind or read	true	refused	-
+sync/read.lsrk	4	not	(removed)	refused	-
+sync/read.lsrk	4	not unwind or read	false	refused	-
+sync/read.lsrk	5	had or known or schedule or serial	true	refused	-
+sync/read.lsrk	5	or	and	refused	-
+sync/read.lsrk	5	had or known or schedule or serial	false	refused	-
+sync/read.lsrk	5	or	and	refused	-
+sync/read.lsrk	5	or	and	refused	-
+sync/read.lsrk	10	not	(removed)	refused	-
+sync/read.lsrk	10	not same	true	refused	-
+sync/read.lsrk	10	not same	false	refused	-
+sync/read.lsrk	11	>	>=	SURVIVED	When serials match, their difference is zero and cannot exceed one. Both conditions reject a missed present.
+sync/read.lsrk	11	current>prior and current-prior>1 and not restored	true	refused	-
+sync/read.lsrk	11	not	(removed)	refused	-
+sync/read.lsrk	11	>	>=	refused	-
+sync/read.lsrk	11	current>prior and current-prior>1 and not restored	false	refused	-
+sync/read.lsrk	12	current!=prior or replay	false	refused	-
+sync/read.lsrk	12	or	and	refused	-
+sync/read.lsrk	12	!=	==	refused	-
+sync/read.lsrk	12	current!=prior or replay	true	refused	-
+sync/read.lsrk	17	skip or not over	false	refused	-
+sync/read.lsrk	17	not	(removed)	refused	-
+sync/read.lsrk	17	skip or not over	true	refused	-
+sync/read.lsrk	18	and	or	refused	-
+sync/read.lsrk	18	live and reset	true	refused	-
+sync/read.lsrk	26	as_u64(index)<start	true	refused	-
+sync/read.lsrk	26	as_u64(index)<start	false	refused	-
+sync/read.lsrk	28	>=	>	refused	-
+sync/read.lsrk	28	d>=as_u64(per)	false	refused	-
+sync/read.lsrk	28	d>=as_u64(per)	true	refused	-
+sync/read.lsrk	30	w>=words.len	false	refused	-
+sync/read.lsrk	30	w>=words.len	true	refused	-
+sync/read.lsrk	30	>=	>	refused	-
+sync/read.lsrk	31	((words[w]>>(d%64))&1)!=0	false	refused	-
+sync/read.lsrk	31	((words[w]>>(d%64))&1)!=0	true	refused	-
+sync/read.lsrk	31	!=	==	refused	-
+sync/read.lsrk	36	or	and	refused	-
+sync/read.lsrk	36	and	or	refused	-
+sync/read.lsrk	36	or	and	refused	-
+sync/world.lsrk	4	false	true	refused	-
+sync/world.lsrk	4	single	true	refused	-
+sync/world.lsrk	4	single	false	refused	-
+sync/world.lsrk	5	whole	true	refused	-
+sync/world.lsrk	5	true	false	refused	-
+sync/world.lsrk	5	whole	false	refused	-
+sync/world.lsrk	7	<	<=	refused	-
+sync/world.lsrk	9	!=	==	refused	-
+sync/world.lsrk	9	b!=0	false	refused	-
+sync/world.lsrk	11	count>=16	false	refused	-
+sync/world.lsrk	11	true	false	refused	-
+sync/world.lsrk	11	>=	>	refused	-
+sync/world.lsrk	11	count>=16	true	refused	-
+sync/world.lsrk	13	false	true	refused	-
+sync/world.lsrk	20	>	>=	refused	-
+sync/world.lsrk	20	or	and	refused	-
+sync/world.lsrk	20	words.len>8 or dst.len<words.len*32	true	refused	-
+sync/world.lsrk	20	words.len>8 or dst.len<words.len*32	false	refused	-
+sync/world.lsrk	22	<	<=	refused	-
+sync/world.lsrk	24	b!=0	false	refused	-
+sync/world.lsrk	24	!=	==	refused	-
+sync/world.lsrk	28	rest!=0	false	refused	-
+sync/world.lsrk	28	rest!=0	true	SURVIVED	At zero ctz64 returns 64, exactly the preinitialized length of a full word. The nonzero branch is unchanged.
+sync/world.lsrk	31	and	or	refused	-
+sync/world.lsrk	31	!=	==	refused	-
+sync/world.lsrk	31	n!=0 and (dst[n-1]>>16)==start	true	refused	-
+sync/world.lsrk	31	==	!=	refused	-
+sync/world.lsrk	36	==	!=	refused	-
+sync/world.lsrk	36	bit+len==64	false	refused	-
+sync/world.lsrk	36	bit+len==64	true	refused	-
+sync/world.lsrk	42	reset or whole	false	refused	-
+sync/world.lsrk	42	reset or whole	true	refused	-
+sync/world.lsrk	42	or	and	refused	-
+sync/world.lsrk	43	or	and	refused	-
+sync/world.lsrk	43	not	(removed)	refused	-
+sync/world.lsrk	43	not same or moved	false	refused	-
+sync/world.lsrk	43	not same or moved	true	refused	-
+sync/world.lsrk	48	or	and	refused	-
+sync/world.lsrk	48	and	or	refused	-
+sync/world.lsrk	48	or	and	refused	-

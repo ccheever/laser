@@ -1,0 +1,159 @@
+file	line	was	became	result	reason
+records/clip.lsrk	6	and	or	refused	-
+records/clip.lsrk	6	>=	>	refused	-
+records/clip.lsrk	9	false	true	refused	-
+records/clip.lsrk	9	>	>=	refused	-
+records/clip.lsrk	9	<	<=	refused	-
+records/clip.lsrk	15	true	false	refused	-
+records/clip.lsrk	22	<	<=	refused	-
+records/clip.lsrk	22	or	and	refused	-
+records/clip.lsrk	23	<	<=	refused	-
+records/clip.lsrk	26	not rc_clip_store(edit table:,p:,rect:)	true	refused	-
+records/clip.lsrk	26	not	(removed)	refused	-
+records/clip.lsrk	32	table.len<385 or id.slot==0 or id.slot>64 or id.owner!=owner or id.renderer!=renderer	false	refused	-
+records/clip.lsrk	32	or	and	refused	-
+records/clip.lsrk	32	or	and	refused	-
+records/clip.lsrk	32	or	and	refused	-
+records/clip.lsrk	32	!=	==	refused	-
+records/clip.lsrk	34	!=	==	refused	-
+records/clip.lsrk	38	not rc_clip_valid(table:,id:,owner:,renderer:)	true	refused	-
+records/clip.lsrk	40	not drop_slot	false	refused	-
+records/clip.lsrk	41	not rc_clip_rect(rect)	false	refused	-
+records/clip.lsrk	41	not	(removed)	refused	-
+records/clip.lsrk	41	false	true	refused	-
+records/clip.lsrk	43	referenced or id.generation==0xffffffff	false	refused	-
+records/clip.lsrk	43	referenced or id.generation==0xffffffff	true	refused	-
+records/clip.lsrk	51	==	!=	refused	-
+records/clip.lsrk	51	or	and	refused	-
+records/clip.lsrk	51	<	<=	refused	-
+records/clip.lsrk	51	table.len<385 or old==next	false	refused	-
+records/clip.lsrk	54	!=	==	refused	-
+records/clip.lsrk	54	old!=0 and a!=0	false	refused	-
+records/clip.lsrk	57	next!=0	true	refused	-
+records/clip.lsrk	68	x>=2147483648.0	true	refused	-
+records/clip.lsrk	74	<	<=	refused	-
+records/clip.lsrk	74	==	!=	refused	-
+records/clip.lsrk	74	or	and	refused	-
+records/clip.lsrk	74	table.len<385 or slot==0 or slot>64	false	refused	-
+records/clip.lsrk	76	table[p]==0	false	refused	-
+records/clip.lsrk	76	table[p]==0	true	refused	-
+records/clip.lsrk	84	or	and	refused	-
+records/clip.lsrk	84	x1<=x0 or y1<=y0	false	refused	-
+records/counted.lsrk	10	!=	==	refused	-
+records/counted.lsrk	10	tree.code!=0	true	refused	-
+records/counted.lsrk	10	tree.code!=0	false	refused	-
+records/counted.lsrk	19	false	true	refused	-
+records/counted.lsrk	21	t.used>nodes.len	false	refused	-
+records/counted.lsrk	21	>	>=	refused	-
+records/counted.lsrk	21	t.used>nodes.len	true	refused	-
+records/counted.lsrk	23	scan	true	refused	-
+records/counted.lsrk	23	scan	false	refused	-
+records/counted.lsrk	26	<	<=	refused	-
+records/counted.lsrk	29	>=	>	refused	-
+records/counted.lsrk	29	and	or	refused	-
+records/counted.lsrk	29	key>=start and key<best	true	refused	-
+records/counted.lsrk	29	<	<=	SURVIVED	Only duplicate or end-equal keys differ. AVL insertion has one node per key and the subsequent strict end comparison excludes an end-equal candidate.
+records/counted.lsrk	29	key>=start and key<best	false	refused	-
+records/counted.lsrk	34	<	<=	refused	-
+records/counted.lsrk	34	and	or	refused	-
+records/counted.lsrk	34	p<t.used and p+1<nodes.len and nodes[p]<as_u64(end)	false	refused	-
+records/counted.lsrk	36	true	false	refused	-
+records/counted.lsrk	42	product>0xffffffff	true	refused	-
+records/counted.lsrk	42	product>0xffffffff	false	refused	-
+records/counted.lsrk	42	>	>=	refused	-
+records/counted.lsrk	47	not	(removed)	refused	-
+records/counted.lsrk	47	not empty or not procedural	true	refused	-
+records/counted.lsrk	47	or	and	refused	-
+records/counted.lsrk	47	not	(removed)	refused	-
+records/counted.lsrk	48	vertices==0	false	refused	-
+records/counted.lsrk	48	==	!=	refused	-
+records/counted.lsrk	48	vertices==0	true	refused	-
+records/counted.lsrk	59	lo<hi	false	refused	-
+records/counted.lsrk	59	<	<=	refused	-
+records/counted.lsrk	61	linear	false	refused	-
+records/counted.lsrk	61	linear	true	refused	-
+records/counted.lsrk	63	values[mid]==index	false	refused	-
+records/counted.lsrk	63	values[mid]==index	true	refused	-
+records/counted.lsrk	63	==	!=	refused	-
+records/counted.lsrk	64	<	<=	SURVIVED	The equality arm has already returned. Both conditions therefore choose exactly the same half.
+records/counted.lsrk	64	linear or values[mid]<index	true	refused	-
+records/counted.lsrk	64	or	and	refused	-
+records/counted.lsrk	64	linear or values[mid]<index	false	refused	-
+records/records.lsrk	4	<	<=	refused	-
+records/records.lsrk	4	false	true	refused	-
+records/records.lsrk	4	dst.len<20	true	refused	-
+records/records.lsrk	4	dst.len<20	false	refused	-
+records/records.lsrk	7	present	false	refused	-
+records/records.lsrk	7	present	true	refused	-
+records/records.lsrk	11	<	<=	refused	-
+records/records.lsrk	14	>>	<<	refused	-
+records/records.lsrk	15	>>	<<	refused	-
+records/records.lsrk	15	+	-	refused	-
+records/records.lsrk	15	&	|	refused	-
+records/records.lsrk	16	+	-	refused	-
+records/records.lsrk	17	true	false	refused	-
+records/records.lsrk	21	and	or	refused	-
+records/records.lsrk	21	==	!=	refused	-
+records/records.lsrk	21	==	!=	refused	-
+records/records.lsrk	21	!=	==	refused	-
+records/records.lsrk	21	and	or	refused	-
+records/records.lsrk	32	or	and	refused	-
+records/records.lsrk	32	not exists or not same or force	true	refused	-
+records/records.lsrk	32	or	and	refused	-
+records/records.lsrk	32	not	(removed)	refused	-
+records/records.lsrk	32	not exists or not same or force	false	refused	-
+records/records.lsrk	32	not	(removed)	refused	-
+records/records.lsrk	33	==	!=	refused	-
+records/records.lsrk	33	and	or	refused	-
+records/records.lsrk	33	exists and old==sort	false	refused	-
+records/records.lsrk	33	exists and old==sort	true	refused	-
+records/records.lsrk	33	|	&	refused	-
+records/records.lsrk	34	and	or	refused	-
+records/records.lsrk	34	not exists and tracked	true	refused	-
+records/records.lsrk	34	not	(removed)	refused	-
+records/records.lsrk	34	not exists and tracked	false	refused	-
+records/records.lsrk	39	and	or	refused	-
+records/records.lsrk	41	ordered	false	refused	-
+records/records.lsrk	41	ordered	true	refused	-
+records/records.lsrk	42	ordered!=was	true	refused	-
+records/records.lsrk	42	ordered!=was	false	refused	-
+records/records.lsrk	42	!=	==	refused	-
+records/records.lsrk	42	|	&	refused	-
+records/seams.lsrk	4	0	1	refused	-
+records/seams.lsrk	5	told!=before	false	refused	-
+records/seams.lsrk	5	!=	==	refused	-
+records/seams.lsrk	5	told!=before	true	refused	-
+records/seams.lsrk	5	1	0	refused	-
+records/seams.lsrk	5	1	2	refused	-
+records/seams.lsrk	6	has!=prior	false	refused	-
+records/seams.lsrk	6	has!=prior	true	refused	-
+records/seams.lsrk	6	!=	==	refused	-
+records/seams.lsrk	6	|	&	refused	-
+records/seams.lsrk	6	2	1	refused	-
+records/seams.lsrk	6	2	3	refused	-
+records/seams.lsrk	14	>	>=	refused	-
+records/seams.lsrk	14	used>values.len	true	refused	-
+records/seams.lsrk	14	used>values.len	false	refused	-
+records/seams.lsrk	14	0x100000000	0xffffffff	refused	-
+records/seams.lsrk	14	0x100000000	0x100000001	refused	-
+records/seams.lsrk	15	add	true	refused	-
+records/seams.lsrk	15	add	false	refused	-
+records/seams.lsrk	16	used==values.len	false	refused	-
+records/seams.lsrk	16	==	!=	refused	-
+records/seams.lsrk	16	used==values.len	true	refused	-
+records/seams.lsrk	16	0x100000000	0x100000001	refused	-
+records/seams.lsrk	16	0x100000000	0xffffffff	refused	-
+records/seams.lsrk	18	+	-	refused	-
+records/seams.lsrk	18	1	2	refused	-
+records/seams.lsrk	18	1	0	refused	-
+records/seams.lsrk	19	0	1	refused	-
+records/seams.lsrk	20	<	<=	refused	-
+records/seams.lsrk	21	values[i]!=index	true	refused	-
+records/seams.lsrk	21	values[i]!=index	false	refused	-
+records/seams.lsrk	21	!=	==	refused	-
+records/seams.lsrk	23	1	0	refused	-
+records/seams.lsrk	23	1	2	refused	-
+records/seams.lsrk	28	and	or	refused	-
+records/seams.lsrk	28	<	<=	refused	-
+records/seams.lsrk	28	and	or	refused	-
+records/seams.lsrk	28	>=	>	refused	-

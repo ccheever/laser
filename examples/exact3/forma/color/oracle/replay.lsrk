@@ -1,0 +1,153 @@
+fn forma_fold_probe(s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var pool: FixedArray[u8,8192]=fixed_new()
+	var tmp: FixedArray[u8,4096]=fixed_new()
+	var work: FixedArray[u64,1536]=fixed_new()
+	var frames: FixedArray[u32,128]=fixed_new()
+	return forma_color(s:,x:,edit frames: frames.as_mut_slice(),edit pool: pool.as_mut_slice(),edit work: work.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst:)
+
+fn forma_parameter_probe(op: u32,s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if op==4: return forma_write(edit dst:,pos: 0,v: forma_param_short(s))
+	if op==5:
+		var flag: u32=0
+		if forma_params_empty(n: s.read_u32_le(0),joined: s.read_u32_le(8),icons: s.read_u32_le(12)): flag=1
+		return forma_write(edit dst:,pos: 0,v: flag)
+	var index: FixedArray[u32,1024]=fixed_new()
+	let used=forma_params_index(s:,edit tab: index.as_mut_slice())
+	if used==FORMA_SHORT: return used
+	let tab=index.as_slice().take(used)
+	if op==6: return forma_write(edit dst:,pos: 0,v: forma_param_lookup(s:,tab:,name: x))
+	var work: FixedArray[u32,512]=fixed_new()
+	if op==7: return forma_params_called(s:,tab:,name: x,edit order: work.as_mut_slice(),edit dst:)
+	var tmp: FixedArray[u8,2048]=fixed_new()
+	return forma_params_laid(authored: op==8,s:,index: tab,edit tab: work.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst:)
+
+fn forma_color_replay(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,32768]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let op=data.read_u32_le(at)
+		let len=data.read_u32_le(at+4)
+		let s=data.tail(at+8).take(len)
+		at+=8+len
+		let size=data.read_u32_le(at)
+		let x=data.tail(at+4).take(size)
+		at+=4+size
+		let want=data.read_u32_le(at)
+		at+=4
+		var work: FixedArray[u32,2048]=fixed_new()
+		var tmp: FixedArray[u8,4096]=fixed_new()
+		var actual: u32=0
+		if op==17: actual=forma_fold_probe(s:,x:,edit dst: dst.as_mut_slice())
+		else if op>=10: actual=forma_color_view(op:,s:,edit dst: dst.as_mut_slice())
+		else if op>=4: actual=forma_parameter_probe(op:,s:,x:,edit dst: dst.as_mut_slice())
+		else: actual=forma_icons(op:,s:,edit work: work.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())
+		if actual!=want: return false
+		for i in 0..<want:
+			if data[at+i]!=dst[i]: return false
+		at+=want
+	return true
+
+@export_abi
+pub fn test_forma_icon_loans() -> bool:
+	var work: FixedArray[u32,3]=fixed_new()
+	var tmp: FixedArray[u8,8]=fixed_new()
+	var dst: FixedArray[u8,4]=fixed_new()
+	let packet=b"\x00\x00\x00\x00\x00\x00\x00\x00"
+	if forma_icons(op: 3, s: packet, edit work: work.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if forma_icons(op: 0, s: b"icon(sf \"a\")", edit work: work.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=FORMA_SHORT: return false
+	return true
+
+// Private invariant: three distinct names collide at the final bucket.
+// The probe must wrap once, use exactly three words per row and find
+// the prior positions again without overwriting a neighbour.
+@export_abi
+pub fn test_forma_index_wrap() -> bool:
+	var slots: FixedArray[u32,21]=fixed_new()
+	let data=b"71314"
+	let a=forma_param_insert(s: data,edit tab: slots.as_mut_slice(),base: 0,count: 7,off: 0,size: 1,id: 1)
+	let b=forma_param_insert(s: data,edit tab: slots.as_mut_slice(),base: 0,count: 7,off: 1,size: 2,id: 2)
+	let c=forma_param_insert(s: data,edit tab: slots.as_mut_slice(),base: 0,count: 7,off: 3,size: 2,id: 3)
+	if a!=18 or b!=0 or c!=3: return false
+	return forma_bucket(data:,key: b"14",table: slots.as_slice(),start: 0,count: 7)==c and slots[c+2]==3 and slots[20]==1
+
+@export_abi
+pub fn test_forma_empty_index_key() -> bool:
+	var table: FixedArray[u32,9]=fixed_new()
+	let p=forma_param_insert(s: b"",edit tab: table.as_mut_slice(),base: 0,count: 3,off: 0,size: 0,id: 7)
+	let text=b"abcdef"
+	for i in 0..<text.len:
+		let slot=forma_bucket(data: text,key: text.tail(i).take(1),table: table.as_slice(),start: 0,count: 3)
+		if slot==p: return false
+	return table[p+2]==7
+
+@export_abi
+pub fn test_forma_params_loans() -> bool:
+	let s=b"\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x28\x00\x00\x00\x2d\x00\x00\x00\x01\x00\x00\x00\x41\x03\x00\x00\x00\x78\x23\x41"
+	var short_table: FixedArray[u32,59]=fixed_new()
+	var table: FixedArray[u32,60]=fixed_new()
+	var order: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	if forma_params_index(s:,edit tab: short_table.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_params_index(s:,edit tab: table.as_mut_slice())!=60: return false
+	return forma_params_called(s:,tab: table.as_slice(),name: b"A",edit order: order.as_mut_slice(),edit dst: dst.as_mut_slice())==FORMA_SHORT
+
+@export_abi
+pub fn test_forma_placement_capacity() -> bool:
+	let s=b"\x04\x00\x00\x00\x01\x00\x00\x00x"
+	var few: FixedArray[u32,2]=fixed_new()
+	var exact: FixedArray[u32,3]=fixed_new()
+	var five: FixedArray[u32,5]=fixed_new()
+	var six: FixedArray[u32,6]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	if forma_param_join(s:,own: 0,n: 0,joined: 0,m: 1,tag: 0,edit tab: few.as_mut_slice(),edit dst: dst.as_mut_slice(),pos: 0)!=FORMA_SHORT: return false
+	if forma_param_join(s:,own: 0,n: 0,joined: 0,m: 1,tag: 0,edit tab: exact.as_mut_slice(),edit dst: dst.as_mut_slice(),pos: 0)!=8: return false
+	if forma_param_maps(s:,index: exact.as_slice(),defs: 0,n: 0,m: 0,edit tab: five.as_mut_slice(),edit tmp: dst.as_mut_slice())!=FORMA_SHORT: return false
+	return forma_param_maps(s:,index: exact.as_slice(),defs: 0,n: 0,m: 0,edit tab: six.as_mut_slice(),edit tmp: dst.as_mut_slice())==6
+
+@export_abi
+pub fn test_forma_hex_loans() -> bool:
+	var dst: FixedArray[u8,9]=fixed_new()
+	if forma_hex(rgb: 0xfeda32,alpha: 1.0,edit dst: dst.as_mut_slice(),pos: 1)!=FORMA_SHORT: return false
+	if forma_hex(rgb: 0xfeda32,alpha: 1.0,edit dst: dst.as_mut_slice(),pos: 0)!=9: return false
+	return forma_hex(rgb: 1,alpha: 0.0,edit dst: dst.as_mut_slice(),pos: FORMA_SHORT)==FORMA_SHORT
+
+// Exactly enough scratch space for the normalized absolute form.
+@export_abi
+pub fn test_forma_color_canonical_capacity() -> bool:
+	var channels: FixedArray[u64,4]=fixed_new()
+	var exact: FixedArray[u8,14]=fixed_new()
+	var short_buf: FixedArray[u8,13]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	let n=forma_absolute(name: b"rgb",space_id: b"",text: b"",space: 0,channels: channels.as_slice(),edit tmp: exact.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if n==FORMA_SHORT: return false
+	return forma_absolute(name: b"rgb",space_id: b"",text: b"",space: 0,channels: channels.as_slice(),edit tmp: short_buf.as_mut_slice(),edit dst: dst.as_mut_slice())==FORMA_SHORT
+
+@export_abi
+pub fn test_forma_color_frame_capacity() -> bool:
+	let s=b"\x02\x00\x00\x00\x18\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	var frames: FixedArray[u32,3]=fixed_new()
+	var few: FixedArray[u32,2]=fixed_new()
+	var pool: FixedArray[u8,64]=fixed_new()
+	var tmp: FixedArray[u8,64]=fixed_new()
+	var work: FixedArray[u64,32]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	if forma_color(s:,x: b"",edit frames: few.as_mut_slice(),edit pool: pool.as_mut_slice(),edit work: work.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=FORMA_SHORT: return false
+	return forma_color(s:,x: b"",edit frames: frames.as_mut_slice(),edit pool: pool.as_mut_slice(),edit work: work.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=FORMA_SHORT
+
+@export_abi
+pub fn test_forma_mix_allocations() -> bool:
+	let s=b"\x00\x00\x00\x00\x1b\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00red\x0a\x00\x00\x00"
+	let two=b"\x00\x00\x00\x00\x1b\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x72\x65\x64\x09\x00\x00\x00\x33\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x4f\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x62\x6c\x75\x65\x0a\x00\x00\x00\x67\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	var small: FixedArray[u64,417]=fixed_new()
+	var exact: FixedArray[u64,418]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	if forma_color_mix(s:,text: b"color-mix(red)",x: b"",start: 0,stop: 27,edit w: small.as_mut_slice(),edit dst: dst.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_color_mix(s:,text: b"color-mix(red)",x: b"",start: 0,stop: 27,edit w: exact.as_mut_slice(),edit dst: dst.as_mut_slice())==FORMA_SHORT: return false
+	if dst.as_slice().read_u32_le(0)!=12: return false
+	// One child's opaque reply is present. A second slot must be reserved before the next request.
+	let first=b"\x01\x00\x00\x00\x04\x00\x00\x00\x01\x00\x00\x00"
+	if forma_color_mix(s: two,text: b"color-mix(red,blue)",x: first,start: 0,stop: 79,edit w: exact.as_mut_slice(),edit dst: dst.as_mut_slice())!=FORMA_SHORT: return false
+	exact[417]=0
+	if forma_mix_weights(edit w: exact.as_mut_slice(),n: 1,missing: 0,specified: 0.0)!=0.0: return false
+	return exact[417]==0

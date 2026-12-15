@@ -86,23 +86,20 @@ fn wm_unpack_companions(a: Slice[u64],edit companions: Slice[f64],n: u32) -> uni
 
 fn wm_typed(edit s: Slice[u64],node: u32,a: Slice[u64]) -> u64:
 	var header: FixedArray[f64,38]=fixed_new()
-	var cues: FixedArray[f64,64]=fixed_new()
-	var stops: FixedArray[f64,16]=fixed_new()
-	var companions: FixedArray[f64,32]=fixed_new()
+	var cues: FixedArray[f64,68]=fixed_new()
+	var stops: FixedArray[f64,17]=fixed_new()
+	var companions: FixedArray[f64,40]=fixed_new()
 	var nh=0
 	var nd=0
 	var nc=0
 	let kind=a[3]
 	let id=s[node]
 	if a.len<160: return 0
-	if a[24]>16 or a[50]>16 or a[115]>4:
-		s[76]=123
-		if a[50]>16: s[76]=121
-		if a[24]>16: s[76]=112
-		return 0
-	nd=as_u32(a[24])
-	nh=4*as_u32(a[50])
-	nc=8*as_u32(a[115])
+	// Present an overlong slice to the validator without reading a single
+	// excess element. Earlier errors (shape, scale, spring) take priority.
+	if a[24]<=16: nd=as_u32(a[24])
+	if a[50]<=16: nh=4*as_u32(a[50])
+	if a[115]<=4: nc=8*as_u32(a[115])
 	let _=motion_gesture_program_with_node(edit a: header.as_mut_slice(),node: id)
 	for i in 1..<21:
 		header[i]=f64_from_bits(a[i+3])
@@ -127,6 +124,9 @@ fn wm_typed(edit s: Slice[u64],node: u32,a: Slice[u64]) -> u64:
 		cues[i]=f64_from_bits(a[51+i])
 		if i%2==1: cues[i]=u32_to_f64(as_u32(a[51+i]))
 	let _=wm_unpack_companions(a:,edit companions: companions.as_mut_slice(),n: nc/8)
+	if a[24]>16: nd=17
+	if a[50]>16: nh=68
+	if a[115]>4: nc=40
 	return wm_bind(edit s:,node:,a: header.as_slice(),d: stops.as_slice().take(nd),h: cues.as_slice().take(nh),c: companions.as_slice().take(nc),handle: false)
 
 fn wm_register(edit s: Slice[u64],node: u32,a: Slice[u64]) -> u64:

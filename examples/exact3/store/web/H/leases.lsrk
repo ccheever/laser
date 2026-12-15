@@ -1,0 +1,96 @@
+// The caller holds opaque path components, compared using its platform's
+// path order. Search a sorted set. The host supplies only comparisons.
+// State contains low, high, probe and whether a reply is pending.
+// 1 requests comparison of a stored path against the key. 2 found,
+// 0 missing at the insertion position.
+@export_abi
+pub fn sw_path(edit s: Slice[u32], count: u32, order: i32) -> u32:
+	if s.len!=4: return SW_NONE
+	if s[3]==0:
+		s[1]=count
+	else:
+		if order==0: return 2
+		if order<0:
+			s[0]=s[2]+1
+		else:
+			s[1]=s[2]
+	s[2]=s[0]+(s[1]-s[0])/2
+	if s[0]==s[1]: return 0
+	s[3]=1
+	return 1
+
+// Handles, exclusive bit, published generation and epoch.
+// An unnamed worker grant has its own permanent slot. Release
+// returns 1 for an empty named slot that may be erased.
+@export_abi
+pub fn sw_claim(edit state: Slice[u64], exclusive: bool) -> bool:
+	if state.len!=4: return false
+	if state[1]!=0 or (exclusive and state[0]!=0): return false
+	if state[0]==SW_LIMIT: return false
+	state[0]+=1
+	if exclusive: state[1]=1
+	return true
+
+@export_abi
+pub fn sw_record(edit state: Slice[u64], generation, epoch: u64) -> bool:
+	if state.len!=4 or state[0]==0: return false
+	if generation>state[2] or (generation==state[2] and epoch>state[3]):
+		state[2]=generation
+		state[3]=epoch
+	return true
+
+@export_abi
+pub fn sw_release(edit state: Slice[u64], named: bool) -> u32:
+	if state.len!=4 or state[0]==0: return SW_NONE
+	state[0]-=1
+	state[1]=0
+	if named and state[0]==0 and state[2]==0 and state[3]==0: return 1
+	return 0
+
+@export_abi
+pub fn sw_fence(requested, recorded: u64) -> bool:
+	return requested>=recorded
+
+@export_abi
+pub fn sw_open_fence(generation, epoch, published, recorded: u64) -> bool:
+	return generation>published or sw_fence(requested: epoch, recorded:)
+
+@export_abi
+pub fn sw_advance(edit fields: Slice[u64], epoch, log: u64) -> bool:
+	if fields.len!=4 or fields[0]==SW_LIMIT: return false
+	fields[0]+=1
+	fields[1]=epoch
+	fields[2]=log
+	if fields[3]==0: fields[3]=1
+	return true
+
+// Next after every observed file, with 1 the default only when empty.
+// The widened result distinguishes u32::MAX from overflow.
+@export_abi
+pub fn sw_next_number(present: Slice[u32], next: u32) -> u64:
+	facets no_gc, fuel
+	var largest: u32=0
+	if present.len==0: largest=1
+	for i in 0..<present.len:
+		if present[i]>largest: largest=present[i]
+	if next>largest: return as_u64(next)
+	return as_u64(largest)+1
+
+fn sw_is_live(live: Slice[u32], file: u32) -> bool:
+	facets no_gc, fuel
+	if file<2: return true
+	for i in 0..<live.len:
+		if live[i]==file: return true
+	return false
+
+// Return the exact loan size when short. Duplicate file observations
+// survive in the order supplied by the host.
+@export_abi
+pub fn sw_finished(present, live: Slice[u32], edit files: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	for i in 0..<present.len:
+		if not sw_is_live(live:, file: present[i]):
+			if n<files.len: files[n]=present[i]
+			n+=1
+	return n

@@ -85,7 +85,7 @@ constants into K.
 * Collection API supplies UTF-8 checking and collection IDs. Collection
   checkpoint and storage supply row digest matching and byte equality.
   The SHA-256 core is from base snapshot 004. Its file is byte-identical
-  to snapshot 005. The current coordinator merge changed none of those
+  to snapshot 005. Commit 9a723f226 supplies all the pinned
   inputs.
 * No substitute dependency algorithm is kept locally. The typed calls
   in the integration are genuine calls into the other crates. For example
@@ -154,3 +154,14 @@ invocation supplies that run's result. The ordinary and extended
 worker tests share neither stores nor writable source files during
 this overlap. The original seed harness's cwd probes run in the subprocess
 launched by their parent tests.
+
+## Provenance of the dependency copies
+
+All ten files under vendor compare byte for byte with the corresponding
+sources under examples/exact3 at 9a723f226df7ee0ff08488d9c5e9e96b24a09041.
+The base source path includes snapshot/004. The following coordinator
+merge changed collection-api's internal UTF-8 implementation to call
+base_validate and added base snapshot 006. The writer already uses the
+upstream collection-api implementation from its pinned copy. There is no
+local UTF-8 stand-in to replace. Both sides of the long test run retain
+the same library and generated bindings.

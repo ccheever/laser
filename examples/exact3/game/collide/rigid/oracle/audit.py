@@ -1,5 +1,5 @@
 """Fail closed on a missing baseline, a new timeout or an unexplained survivor."""
-import csv
+import csv,re
 from pathlib import Path
 
 def audit(run, here, s, wide):
@@ -12,10 +12,12 @@ def audit(run, here, s, wide):
             return list(csv.DictReader(f,delimiter='\t'))
     key=lambda r: tuple(r[k] for k in ('file','line','was','became'))
     allowed={key(r) for r in rows(here/'mutation-survivors.tsv') if r['reason']}
+    possible={file:int(n) for file,n in re.findall(r'kmutate: (\S+): (\d+) possible faults',log)}
+    assert set(possible)==set(files),possible
     totals={}
     for file in files:
         results=rows(s/'sweep'/(file+'.tsv'))
-        assert len(results)==min(limit,{'types.lsrk':0,'tally.lsrk':16}.get(file,limit)),file
+        assert len(results)==min(limit,possible[file]),file
         refused=sum(r['result']=='refused' for r in results)
         passed=[key(r) for r in results if r['result']=='SURVIVED']
         timeout=[key(r) for r in results if r['result']=='timeout']

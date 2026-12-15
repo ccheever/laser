@@ -50,6 +50,10 @@ pub fn gmsh_reserve(s: Slice[u32], vertices: u32, indices, ranges: Slice[u32], e
 	if code!=0: return code
 	let reason=gmsh_model(registered: s[2]!=0, vertices:, indices:, ranges:, edit reason: size)
 	if reason!=0: return reason
+	// Check the returned byte and word extents before any addition.
+	if vertices>268435455 or s[4]>268435455-vertices: return 5
+	if s[5]>0xffffffff-indices.len: return 5
+	if s[3]>=1073741823 or s[6]>171798691-ranges.len/2: return 5
 	size[0]=(s[3]+1)*4
 	size[1]=(s[4]+vertices)*16
 	size[2]=s[5]+indices.len

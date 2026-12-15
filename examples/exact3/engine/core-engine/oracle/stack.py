@@ -1,12 +1,13 @@
 """Generate scene snapshots using the original private stacking module."""
 from pathlib import Path
 import shutil
+import stock
 import json
 import struct
 from sides import literal
 
 
-def driver(c, src, flags=()):
+def driver(c, src, flags=(), extra=()):
     flags = list(flags)
     compiler = c.run('rustup', 'which', 'rustc', cwd=c.rust).strip()
     libs = {}
@@ -20,7 +21,7 @@ def driver(c, src, flags=()):
                     libs[event["target"]["name"]] = path
     args = [a for d in sorted(dirs) for a in ('-L', d)]
     for name in ('exact_core', 'exact_core_plan', 'exact_scene', 'exact_plan', 'exact_core_engine',
-                 'exact_core_link', 'exact_schema', 'exact_engine_api', 'contract', 'serde_json'):
+                 'exact_core_link', 'exact_schema', 'exact_engine_api', 'contract', 'serde_json', *extra):
         args += ['--extern', f'{name}={libs[name]}']
     binary = src.with_suffix('')
     c.run(compiler, '--edition=2021', '-Awarnings', *args, *flags, src, '-o', binary)
@@ -29,9 +30,7 @@ def driver(c, src, flags=()):
 
 def harvest(c):
     pkg = c.rust / 'engine/core-engine'
-    build = c.run('cargo', 'test', '--offline', '--locked', '-p', 'exact-core-engine',
-                  '--lib', '--no-run', '--message-format=json', cwd=c.rust)
-    (c.scratch / 'libraries.jsonl').write_text(build)
+    stock.artifacts(c)
     src = c.scratch / 'ce_stack.rs'
     src.write_text(Path("oracle/stack.rs").read_text().replace(
         "mod stacking;", '#[path="private/stacking.rs"] mod stacking;').replace(
@@ -171,7 +170,7 @@ def replay(c, source, text, mutate=True):
     entry = c.replay('stack', source, tests, mutants() if mutate else [])
     entry.update(vectors=len(rows), kinds={kind:sum(r[0] == kind for r in rows)
                  for kind in sorted(set(r[0] for r in rows))})
-    entry['commands'].append('cargo test --offline --locked -p exact-core-engine --lib --no-run --message-format=json then rustc ce_stack.rs')
+    entry['commands'].append(stock.description + ' then rustc ce_stack.rs')
 
 
 def expressions(c):

@@ -1,10 +1,15 @@
 // Fixed-width calls for the Rust adapter. State is (directory,count).
 @export_abi
-pub fn la_lists_lane(edit a: Slice[u64], edit state: Slice[u64], op, index, lane, span: u32, start, extent: i32) -> u32:
+pub fn la_lists_lane(edit a: Slice[u64], edit state: Slice[u64], op: u32, input: u64, lane, span: u32, start, extent: i32) -> u32:
 	facets fuel
 	var list=LaLaneItemList(directory: as_u32(state[0]), count: as_u32(state[1]))
 	let item=LaLaneItemRecord(start_lane: lane, span:, stack_start: start, outer_stack: extent)
-	if op==0: list=la_lane_item_list_with_capacity(edit a:, cap: index)
+	let index=as_u32(input)
+	if op==0:
+		// Reserve lazily for large hints, including usize values above u32.
+		var cap: u32=4096
+		if input<4096: cap=index
+		list=la_lane_item_list_with_capacity(edit a:, cap:)
 	if op==1: list=la_lane_item_list_clone(edit a:, list:)
 	if list.directory==LA_LISTS_NONE: return 0
 	if op==2:
@@ -38,7 +43,7 @@ pub fn la_lists_table(edit a: Slice[u64], key: u64, row: Slice[u64], op: u32) ->
 	if op==1: return la_fragment_arena_set_lanes_record(edit a:, node:, row:)
 	if op==2:
 		if a.len<3: return 0
-		let old=as_u32(a[2])
+		let old=la_lanes_first(a:)
 		if la_lanes_pop_one(edit a:): return old
 		return 0
 	if op==3:
@@ -50,13 +55,14 @@ pub fn la_lists_table(edit a: Slice[u64], key: u64, row: Slice[u64], op: u32) ->
 pub fn la_lists_containers(a: Slice[u64], edit dst: Slice[u64]) -> u32:
 	facets fuel
 	if a.len<3: return 0
-	var p=as_u32(a[2])
+	if dst.len==0 and a[2]!=0: return as_u32(a[as_u32(a[2])+1])
+	var p=la_lanes_first(a:)
 	var n: u32=0
 	while p!=0:
 		let node=la_lanes_container(a:, slot: p)
 		dst[n]=la_lanes_key(node)
 		n=n+1
-		p=as_u32(a[p])
+		p=as_u32(a[p+3])
 	return n
 
 @export_abi
@@ -69,3 +75,96 @@ pub fn la_lists_lane_same(a, left, b, right: Slice[u64]) -> bool:
 @export_abi
 pub fn la_lists_lane_empty(state: Slice[u64]) -> bool:
 	return la_lane_item_list_is_empty(LaLaneItemList(directory: as_u32(state[0]), count: as_u32(state[1])))
+
+@export_abi
+pub fn la_lists_lane_debug(a, state: Slice[u64], index, pretty: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let list=LaLaneItemList(directory: as_u32(state[0]), count: as_u32(state[1]))
+	return la_lane_item_list_debug_fmt(a:, list:, index:, pretty: pretty!=0, edit dst:)
+
+// Decode through the same typed K projection used by the other groups.
+// Spans borrow words in a until the next mutation. The Rust sink copies
+// the scalar values and materializes owned vectors for the public API.
+fn la_lists_span_word(s: LaSpan) -> u64:
+	return as_u64(s.start)|(as_u64(s.count)<<32)
+
+fn la_lists_copy_sides(edit dst: Slice[u64], p: u32, s: LaLayoutSides) -> void:
+	dst[p]=as_u64(as_u32(s.top))
+	dst[p+1]=as_u64(as_u32(s.right))
+	dst[p+2]=as_u64(as_u32(s.bottom))
+	dst[p+3]=as_u64(as_u32(s.left))
+
+@export_abi
+pub fn la_lists_snapshot(a: Slice[u64], key: u64, edit dst: Slice[u64]) -> u32:
+	facets fuel
+	let node=LaNodeKey(index: as_u32(key), generation: as_u32(key>>32))
+	let slot=la_fragment_arena_lanes_record(a:, node:)
+	if slot==0: return 0
+	let row=la_lanes_record(a:, slot:)
+	dst[0]=as_u64(row.fragment)
+	dst[1]=as_u64(row.space)
+	dst[2]=row.run_serial
+	dst[3]=as_u64(row.grid_axis)
+	dst[4]=la_lists_flag(row.equal_tracks)
+	dst[5]=as_u64(as_u32(row.grid_gap))
+	dst[6]=as_u64(as_u32(row.stack_gap))
+	dst[7]=as_u64(row.tolerance)
+	dst[8]=la_lists_flag(row.tolerance_infinite)
+	dst[10]=as_u64(as_u32(row.content_start.x))
+	dst[11]=as_u64(as_u32(row.content_start.y))
+	let _=la_lists_copy_sides(edit dst:, p: 12, s: row.padding)
+	let _=la_lists_copy_sides(edit dst:, p: 16, s: row.border)
+	dst[20]=as_u64(row.justify_items.tag)
+	dst[21]=as_u64(row.justify_items.align_self)
+	dst[22]=la_lists_flag(row.justify_items.safe)
+	dst[23]=as_u64(row.align_items)
+	dst[24]=la_lists_flag(row.overflow_contained)
+	dst[25]=as_u64(row.tail_cursor)
+	dst[26]=row.tail_has_item
+	dst[28]=la_lists_span_word(row.track_starts)
+	dst[29]=la_lists_span_word(row.track_sizes)
+	dst[30]=as_u64(row.checkpoints.count)
+	dst[31]=la_lists_span_word(row.tail_running_pos)
+	dst[34]=as_u64(row.items.count)
+	return slot
+
+@export_abi
+pub fn la_lists_checkpoint(a: Slice[u64], slot, i: u32, edit dst: Slice[u64]) -> bool:
+	if i>=la_lanes_record(a:, slot:).checkpoints.count: return false
+	let c=la_lane_checkpoint(a:, slot:, index: i)
+	let span=la_lanes_record(a:, slot:).checkpoints
+	// The shared item index is u32. Preserve higher usize bits for
+	// callers that store an arbitrary checkpoint on a 64-bit host.
+	dst[0]=(a[slot+4+span.start+4*i]&0xffffffff00000000)|as_u64(c.item_idx)
+	dst[1]=as_u64(c.cursor)
+	dst[2]=la_lists_span_word(c.running_pos)
+	dst[3]=c.has_item
+	return true
+
+@export_abi
+pub fn la_lists_saved_item(a: Slice[u64], slot, i: u32, edit dst: Slice[u64]) -> bool:
+	let r=la_lanes_snapshot_item(a:, slot:, index: i)
+	if not r.ok: return false
+	dst[0]=as_u64(r.value.start_lane)
+	dst[1]=as_u64(r.value.span)
+	dst[2]=as_u64(as_u32(r.value.stack_start))
+	dst[3]=as_u64(as_u32(r.value.outer_stack))
+	return true
+
+// The caller may retain the Rc it passed to set_lanes_record. Reuse
+// its identity only after comparing every field of the decoded result.
+// The two item heaps can differ in capacity, directory slots and holes.
+@export_abi
+pub fn la_lists_reuse_identity(original, decoded: Slice[u64]) -> bool:
+	facets fuel
+	if not la_lanes_valid(original) or not la_lanes_valid(decoded): return false
+	let old=la_lanes_span(original[32])
+	let new=la_lanes_span(decoded[32])
+	if old.start!=new.start or old.start<35: return false
+	for i in 0..<32:
+		if original[i]!=decoded[i]: return false
+	for i in 35..<old.start:
+		if original[i]!=decoded[i]: return false
+	let left=LaLaneItemList(directory: as_u32(original[33]), count: as_u32(original[34]))
+	let right=LaLaneItemList(directory: as_u32(decoded[33]), count: as_u32(decoded[34]))
+	return la_lane_item_list_partial_eq(a: original.tail(old.start).take(old.count), left:, b: decoded.tail(new.start).take(new.count), right:)

@@ -64,6 +64,8 @@ fn gci_short_inputs(d: Slice[u8]) -> bool:
 	// The first joint names node one, just past a one-node skeleton.
 	var joint: FixedArray[u8,56]=fixed_new()
 	joint[0]=1
+	// A bad output range wins over both excess entries and a short table.
+	if gci_sample(nodes:, joints: joint.as_slice(), d0: dir.take(24), k0: none, d1: none, k1: none, d2: none, k2: none, entries: meta.as_slice(), n: 4, first: 1, palette: false, edit poses: poses.as_mut_slice(), edit work: work.as_mut_slice())!=3 or poses[0]!=42: return false
 	for i in 0..<2:
 		let code=gci_sample(nodes:, joints: joint.as_slice(), d0: dir.take(24), k0: none, d1: none, k1: none, d2: none, k2: none, entries: meta.as_slice(), n: i, first: 0, palette: i==0, edit poses: poses.as_mut_slice(), edit work: work.as_mut_slice())
 		if code!=3-i or poses[0]!=42: return false

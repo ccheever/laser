@@ -32,11 +32,14 @@ fn ce_native_same(pool: Slice[u8], a,b: u32) -> bool:
 	return ce_native_word(pool:,h:a,s:pool.tail(b+4).take(pool.read_u32_le(b)))
 
 fn ce_native_validate(r,e: Slice[u32]) -> bool:
+	return ce_native_validate_rows(r:,e:,navigation:false)
+
+fn ce_native_validate_rows(r,e: Slice[u32],navigation: bool) -> bool:
 	if r.len<32 or r.len%32!=0: return false
 	for j in 0..<32:
 		if r[j]!=0: return false
 	for j in 0..<e.len:
-		if e[j]==0 or not ce_native_slot(r:,i:e[j]): return false
+		if (not navigation and e[j]==0) or not ce_native_slot(r:,i:e[j]): return false
 	let count=r.len/32
 	for k in 1..<count:
 		let i=k*32

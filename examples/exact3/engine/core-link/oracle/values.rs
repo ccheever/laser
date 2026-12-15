@@ -14,7 +14,7 @@ fn breadth(b: B) -> [u32; 2] {
         B::FitPercent(v) => [9, v as u32],
     }
 }
-fn record(t: T) -> [u32; 5] {
+pub fn record(t: T) -> [u32; 5] {
     let (mode, lo, hi) = match t {
         T::Size(a) => (0, a, None),
         T::MinMax(a, b) => (1, a, Some(b)),
@@ -99,6 +99,15 @@ pub fn cases() {
     }
     for s in [
         "none",
+        "nona",
+        "min-contEntX",
+        "minmaxx(1px,2px)",
+        "repeatX2, 1fr)",
+        "xalc(2px)",
+        "calc(0px)",
+        "calc(",
+        "repeat(4096, 1fr) 0",
+        "repeat(auto-fill, 1fr) repeat(auto-fit, 2px)",
         "auto min-content max-content",
         "10px 1fr",
         "0",
@@ -114,6 +123,9 @@ pub fn cases() {
         "repeat(auto-fill, minmax(12px,1fr))",
         "[start] 30px [end]",
         "calc(2px + 1%)",
+        "repeat(0, 17660.803px auto)",
+        "repeat(0, bad)",
+        "repeat(1, )",
         "repeat(4095, 1px) 2px",
         "repeat(4096, 4rem)",
         "repeat(4097, 4rem)",

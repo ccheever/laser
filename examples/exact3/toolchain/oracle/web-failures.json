@@ -1,0 +1,386 @@
+{
+  "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --features packed-toolchain",
+  "exit": 101,
+  "passed": 1041,
+  "failed": 46,
+  "ignored": 250,
+  "calls": 0,
+  "output": "ng_licensed_art ... ok\ntest wprops_tint_prints_current_color_ink ... ok\n\ntest result: ok. 16 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 1.01s\n\n   Doc-tests exact_static_web\n\nrunning 1 test\ntest web/src/tokens.rs - tokens::Design::accept_token_edit (line 424) - compile fail ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s\n\nerror: 24 targets failed:\n    `-p exact-static-web --lib`\n    `-p exact-static-web --test authored_data`\n    `-p exact-static-web --test browser_fixture`\n    `-p exact-static-web --test cold-entries`\n    `-p exact-static-web --test delivery-cold-scroll`\n    `-p exact-static-web --test dimensions`\n    `-p exact-static-web --test draft`\n    `-p exact-static-web --test duo_lab_publication`\n    `-p exact-static-web --test events`\n    `-p exact-static-web --test feed`\n    `-p exact-static-web --test form`\n    `-p exact-static-web --test list_decl`\n    `-p exact-static-web --test llp1184_regressions`\n    `-p exact-static-web --test mode_pins`\n    `-p exact-static-web --test omitted`\n    `-p exact-static-web --test paint_edits`\n    `-p exact-static-web --test products`\n    `-p exact-static-web --test refusals`\n    `-p exact-static-web --test root-static`\n    `-p exact-static-web --test route_requests`\n    `-p exact-static-web --test scope_publications`\n    `-p exact-static-web --test token_edits`\n    `-p exact-static-web --test turn-correctness`\n    `-p exact-static-web --test viewport`\n",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "run": "Supplementary Unix payload overlay, before raw mode transfer. Separate from the CLI integration check.",
+  "failure_excerpts": [
+    {
+      "test": "app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases",
+      "site": "web/src/app_data_esm.rs:1271:6:",
+      "output": [
+        "called `Result::unwrap()` on an `Err` value: \"missing bin/esbuild under $WORK/tmp/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory\""
+      ]
+    },
+    {
+      "test": "modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies",
+      "site": "web/src/modules/local_tests.rs:101:5:",
+      "output": [
+        "assertion `left == right` failed: [Diagnostic { id: \"web.input-invalid\", class: Finding, severity: Error, message: \"local/one: missing bin/esbuild under $WORK/tmp/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory\", range: None, lost:",
+        "  left: Findings",
+        " right: Pass"
+      ]
+    },
+    {
+      "test": "modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session",
+      "site": "web/src/modules/local_tests.rs:191:5:",
+      "output": [
+        "assertion `left == right` failed: [Diagnostic { id: \"web.input-invalid\", class: Finding, severity: Error, message: \"local/meter: missing bin/esbuild under $WORK/tmp/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory\", range: None, los",
+        "  left: Findings",
+        " right: Pass"
+      ]
+    },
+    {
+      "test": "regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact",
+      "site": "web/src/regions/data_split_tests.rs:891:5:",
+      "output": [
+        "assertion `left == right` failed: [Diagnostic { id: \"web.input-invalid\", class: Finding, severity: Error, message: \"local/item-code: missing bin/esbuild under $WORK/tmp/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory\", range: None,",
+        "  left: 1",
+        " right: 0"
+      ]
+    },
+    {
+      "test": "snapshot_constant_data_preserves_delivery",
+      "site": "web/tests/authored_data.rs:1145:5:",
+      "output": [
+        "assertion `left == right` failed",
+        "  left: [[\"404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265\", \"index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad\", \"routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a\"], [\"404.html eb5f2aad1c9cf15a6be105d41742d75c",
+        " right: [[\"404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265\", \"index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad\", \"routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a\"], [\"404.html eb5f2aad1c9cf15a6be105d41742d75c"
+      ]
+    },
+    {
+      "test": "counter_closure_ratchet",
+      "site": "web/tests/browser_fixture.rs:827:9:",
+      "output": [
+        "counter.brotli = 495"
+      ]
+    },
+    {
+      "test": "seeded_active_browser_steps",
+      "site": "web/tests/browser_fixture.rs:873:5:",
+      "output": [
+        "bun test v1.3.14 (d1632b29)",
+        "running 1 test",
+        "SITE_URL=http://127.0.0.1:52348",
+        "error: Cannot find module '$WORK/integration/node_modules/playwright-core' from '$WORK/integration/tools/browser/launch.mjs'"
+      ]
+    },
+    {
+      "test": "seeded_text_geometry",
+      "site": "web/tests/browser_fixture.rs:790:9:",
+      "output": [
+        "assertion `left == right` failed: bun test v1.3.14 (d1632b29)",
+        "running 1 test",
+        "SITE_URL=http://127.0.0.1:52662",
+        "error: Cannot find module '$WORK/integration/node_modules/playwright-core' from '$WORK/integration/tools/browser/launch.mjs'"
+      ]
+    },
+    {
+      "test": "cold_entry_browser_subset",
+      "site": "web/tests/cold-entries.rs:185:5:",
+      "output": [
+        "Cold-entry browser check failed (exit status: 1)"
+      ]
+    },
+    {
+      "test": "cold_entries_match_full_publications_in_chromium",
+      "site": "web/tests/cold-entries.rs:185:5:",
+      "output": [
+        "Cold-entry browser check failed (exit status: 1)"
+      ]
+    },
+    {
+      "test": "cold_scroll_publications",
+      "site": "web/tests/delivery-cold-scroll.rs:28:5:",
+      "output": [
+        "assertion `left == right` failed",
+        "  left: 0",
+        " right: 1"
+      ]
+    },
+    {
+      "test": "plain_lengths_match_the_complete_prior_publications",
+      "site": "web/tests/dimensions.rs:907:5:",
+      "output": [
+        "assertion `left == right` failed: plain-length publication paths and SHA-256 digests",
+        "  left: {\"development/404.html\": \"eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265\", \"development/index.html\": \"76d8ee3415fcbf8f99db4e7bbd4946310afe52e2e34ec887e90fa89a4796ca2d\", \"development/provenance.json\": \"5159704c8ca2825c405863a6f068535d529f1952198fcf173ad3f0daa9b23a3",
+        " right: {\"development/404.html\": \"eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265\", \"development/index.html\": \"7cd84a35458e5ea5bc01175ffac22e9da6a370dfa7e73202b543e7a04c277565\", \"development/provenance.json\": \"5159704c8ca2825c405863a6f068535d529f1952198fcf173ad3f0daa9b23a3"
+      ]
+    },
+    {
+      "test": "regressions::unwritten_child_lengths_keep_their_publications",
+      "site": "web/tests/dimensions/regressions.rs:27:5:",
+      "output": [
+        "assertion `left == right` failed: complete child-length publications",
+        "  left: {\"child-choice/development/404.html\": \"eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265\", \"child-choice/development/index.html\": \"4a28ff06db3ee23c958b4eaa9441535ed86300762787e90f9e761daa063a0ac8\", \"child-choice/development/provenance.json\": \"74a6b46abf741678f9d0124a",
+        " right: {\"child-choice/development/404.html\": \"eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265\", \"child-choice/development/index.html\": \"5bec3404f67783314287c5c316bb805e6f28f5016b2cfb8e45b36c9076850db6\", \"child-choice/development/provenance.json\": \"74a6b46abf741678f9d0124a"
+      ]
+    },
+    {
+      "test": "draft_is_emitted_before_publication",
+      "site": "web/tests/draft.rs:42:13:",
+      "output": [
+        "draft.raw = 7138: growth needs a recorded exception"
+      ]
+    },
+    {
+      "test": "a_literal_popover_fits_its_byte_ceiling",
+      "site": "web/tests/duo_lab_publication.rs:329:9:",
+      "output": [
+        "development: 36009 raw and 10228 Brotli bytes exceed the ceiling of 35717 and 10086"
+      ]
+    },
+    {
+      "test": "events_unchanged_pages_keep_all_main_artifacts",
+      "site": "web/tests/events.rs:317:5:",
+      "output": [
+        "apps/notes/404.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts",
+        "apps/notes/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts",
+        "apps/notes/regions/8MdiLojMMlY77Rp1tz19ri3df77LVlg_CTb0L0O0Jho.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts"
+      ]
+    },
+    {
+      "test": "feed_closure_and_handwritten_bytes",
+      "site": "web/tests/feed.rs:69:5:",
+      "output": [
+        "feed.raw = 17901: growth needs a recorded exception",
+        "feed.brotli = 5052: growth needs a recorded exception",
+        "feed.script = 16812: growth needs a recorded exception"
+      ]
+    },
+    {
+      "test": "seeded_feed_hostless_forced_refresh",
+      "site": "web/tests/feed.rs:313:5:",
+      "output": [
+        "feed hostless batches: [1]"
+      ]
+    },
+    {
+      "test": "standalone_form_and_static_items_keep_their_script_bounds",
+      "site": "web/tests/form.rs:364:5:",
+      "output": [
+        "standalone form ships 9664 bytes, above 8,909"
+      ]
+    },
+    {
+      "test": "control_publication_matches_main_bytes",
+      "site": "web/tests/list_decl.rs:521:5:",
+      "output": [
+        "assertion `left == right` failed: control variant release publication differs from main's recorded SHA-256 digests",
+        "  left: \"eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265  286  404.html\\n16c230f61c42b6422fa01e58d6b7c398bdaeb58eba15c4c18b0e486e57ecaa0b  27184  index.html\\n\"",
+        " right: \"eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265  286  404.html\\n0cac56ac1788c8846e6a4fef8dd573558a9c5d518ba46776a4c4b5dd740e8933  29720  index.html\\n\""
+      ]
+    },
+    {
+      "test": "long_list_fixture_writes_both_declarations_and_zero_extra_script_logic",
+      "site": "web/tests/list_decl.rs:112:73:",
+      "output": [
+        "called `Result::unwrap()` on an `Err` value: \"expected 1 occurrence of style:\\\"color:unset;\\\"+\\\"height:36px;\\\", got 0\""
+      ]
+    },
+    {
+      "test": "static_long_list_emits_declarations_and_zero_script",
+      "site": "web/tests/list_decl.rs:159:5:",
+      "output": [
+        "assertion `left == right` failed",
+        "  left: 1",
+        " right: 250"
+      ]
+    },
+    {
+      "test": "r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors",
+      "site": "web/tests/llp1184_regressions.rs:25:5:",
+      "output": [
+        "110 |     return /*mounted-caller{*/hostMountedSite(entry,this.mounted([+node.dataset.site],[node])[0].use_id)/*}else{*/{file:entry.file,site:entry.site}/*}mounted-caller*/;",
+        "                                                                                                                        ^",
+        "error: Expected \";\" but found \"{\""
+      ]
+    },
+    {
+      "test": "inherited_rows_awaiting_live_pin_projection_are_named",
+      "site": "web/tests/mode_pins.rs:1190:69:",
+      "output": [
+        "called `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"style.caret_color\\\": 1}\""
+      ]
+    },
+    {
+      "test": "changing_modes_refuse_incompatible_binding_shapes_by_name",
+      "site": "web/tests/mode_pins.rs:749:5:",
+      "output": [
+        "0/false: exit=1 messages=[\"`not` was retired in Contract Slate v1 (LLP 1248): write `!`\", \"`color=\\\"ink\\\"` is not a valid `color`: a color is a CSS colour: hex, `rgb()`, `hsl()`, `hwb()`, a named colour, `transparent`, or one in its own space: `color(display-p3 1 0 0)`, `oklch()`, `oklab()",
+        "0/true: exit=1 messages=[\"`not` was retired in Contract Slate v1 (LLP 1248): write `!`\", \"`color=\\\"ink\\\"` is not a valid `color`: a color is a CSS colour: hex, `rgb()`, `hsl()`, `hwb()`, a named colour, `transparent`, or one in its own space: `color(display-p3 1 0 0)`, `oklch()`, `oklab()`",
+        "1/false: exit=1 messages=[\"`not` was retired in Contract Slate v1 (LLP 1248): write `!`\"]"
+      ]
+    },
+    {
+      "test": "mode_delivery_is_selected_by_computed_pins_across_region_arms",
+      "site": "web/tests/mode_pins.rs:1000:5:",
+      "output": [
+        "selection-axes-false: 1182 bytes, digest c0a822c3c07feb0e397d335e85c90c2c17836401eba2e83760cad131bb47fcbf, expected ffbf6947eac93cee7969eee5f33a232f5068f36abcd691559b57f79a63ead46b",
+        "selection-axes-true: 38032 bytes, digest 2f50e3ada40bad3a868c7e9a8ee82630e86ac1dc4290b733d0e629d42c0c5354, expected f2ebd2767858cbaa9d2351dbefce870a41891c6309e302b16717656abed101f4",
+        "selection-literal-false: 1199 bytes, digest 6ae763d61cf36f681fc759009e0c0d854fccca03db0d3bf6b40bc2efa7b5ecea, expected 5fb76fa4426f50f76f39f7a5da3f1180bf193225ea07cf9ba8eaca7e3a330fa7"
+      ]
+    },
+    {
+      "test": "repairs::total_pin_publications",
+      "site": "web/tests/mode-pins/repairs.rs:108:5:",
+      "output": [
+        "total-equal-false: 6269 bytes, digest a83a65d39486cb3e97192b98fe5cf58929fe2a8b6b2b253001a604b6f9131695, expected bd5829b3dac129f8d3f6e1c12ca2f989542e94bffe47d0e64a888287513ca510",
+        "total-equal-true: 46788 bytes, digest 847a43836663c19225ef9b409b2ad478fb80c6ccc9d802c3aa8de045f08e8f73, expected d119158814942ad2d021a5e0b06329c0ea932f79b6a17ba3b47303063b2f3b0f",
+        "total-greater-false: 6267 bytes, digest c2b3d99054d6905f067f7971839f0b079dd7d1042ac16ce208f485794423e011, expected fbb8ced1574a6257e5eb069b3459e756a18c034358890919ca5e7a00b0cb602e"
+      ]
+    },
+    {
+      "test": "seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check",
+      "site": "web/tests/mode_pins.rs:111:40:",
+      "output": [
+        "called `Result::unwrap()` on an `Err` value: \"reader needs row-gap:4px; in  class=\\\"e0\\\"\""
+      ]
+    },
+    {
+      "test": "static_mode_pins_fold_to_the_engines_css_without_release_script",
+      "site": "web/tests/mode_pins.rs:90:40:",
+      "output": [
+        "called `Result::unwrap()` on an `Err` value: \"reader needs row-gap:8px; in  style=\\\"flex-direction:column;gap:8px;display:flex;\\\"\""
+      ]
+    },
+    {
+      "test": "window::window_mode_script_bytes",
+      "site": "web/tests/mode-pins/window.rs:120:5:",
+      "output": [
+        "window-mode script exceeds its Brotli allowance: [(\"static\", false, \"document\", 279, 271), (\"controls\", false, \"script\", 526, 524), (\"changing-pin\", false, \"document\", 513, 505)]"
+      ]
+    },
+    {
+      "test": "release_publications_keep_every_byte",
+      "site": "web/tests/omitted.rs:495:9:",
+      "output": [
+        "apps/apple-alerts: missing release archive row; run EXACT_OMITTED_RELEASE_RECORD='apps/apple-alerts' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture",
+        "apps/apple-gestures: missing release archive row; run EXACT_OMITTED_RELEASE_RECORD='apps/apple-gestures' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture",
+        "apps/apple-list: stale release inputs (recorded 35969467, measured ee3518ae); run EXACT_OMITTED_RELEASE_RECORD='apps/apple-list' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture"
+      ]
+    },
+    {
+      "test": "accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation",
+      "site": "web/tests/paint_edits/accepted.rs:207:5:",
+      "output": [
+        "assertion `left == right` failed",
+        "  left: String(\"opacity:0;\")",
+        " right: \"opacity:-0;\""
+      ]
+    },
+    {
+      "test": "products_documents_are_snapshots_without_script",
+      "site": "web/tests/products.rs:152:9:",
+      "output": [
+        "products.brotli = 300"
+      ]
+    },
+    {
+      "test": "seeded_products_zero_ceiling",
+      "site": "web/tests/products.rs:152:9:",
+      "output": [
+        "products.brotli = 300"
+      ]
+    },
+    {
+      "test": "refused_reply_and_failure_settle_their_work",
+      "site": "web/tests/support/refusals.rs:799:85:",
+      "output": [
+        "resource-both-refused: CompileError { pass: \"syntax\", id: \"syntax-legacy-boolean-op\", message: \"`or` was retired in Contract Slate v1 (LLP 1248): write `||`\", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some(\"$HOME/k-port/lanes/toolchain-lead/scratch/tmp/.t"
+      ]
+    },
+    {
+      "test": "refused_turns_hostless_product",
+      "site": "web/tests/support/refusals.rs:799:85:",
+      "output": [
+        "resource-both-refused: CompileError { pass: \"syntax\", id: \"syntax-legacy-boolean-op\", message: \"`or` was retired in Contract Slate v1 (LLP 1248): write `||`\", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some(\"$HOME/k-port/lanes/toolchain-lead/scratch/tmp/.t"
+      ]
+    },
+    {
+      "test": "release_refuses_navigation_with_a_windowed_row_without_a_site",
+      "site": "web/tests/refusals.rs:189:28:",
+      "output": [
+        "missing windowed list refusal: [Diagnostic { id: \"web.static-required\", class: Finding, severity: Error, message: \"property navigationKey needs its structural projection\", range: Some(Range { file: \"app/app.contract\", start: 118, end: 131, line: 8, column: 10 }), lost: Some(\"No site is pub"
+      ]
+    },
+    {
+      "test": "seeded_carrier_without_the_startup_script_refuses_the_routed_case",
+      "site": "web/tests/refusals.rs:71:5:",
+      "output": [
+        "assertion failed: differences(&refusals::hostless(&payloads)).is_empty()"
+      ]
+    },
+    {
+      "test": "seeded_short_resource_recovery_leaves_the_reply_pending",
+      "site": "web/tests/support/refusals.rs:799:85:",
+      "output": [
+        "resource-both-refused: CompileError { pass: \"syntax\", id: \"syntax-legacy-boolean-op\", message: \"`or` was retired in Contract Slate v1 (LLP 1248): write `||`\", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some(\"$HOME/k-port/lanes/toolchain-lead/scratch/tmp/.t"
+      ]
+    },
+    {
+      "test": "words_beside_live_fixture_reports_resource_reason_and_keeps_bytes",
+      "site": "web/tests/root-static.rs:251:13:",
+      "output": [
+        "index.html.brotli=3055/3054"
+      ]
+    },
+    {
+      "test": "publish_route_requests",
+      "site": "web/tests/route_requests.rs:292:5:",
+      "output": [
+        "$HOME/k-port/lanes/toolchain-lead/scratch/tmp/.tmph4YQT7/site/control/development index.html raw: 52523 exceeds 51231",
+        "$HOME/k-port/lanes/toolchain-lead/scratch/tmp/.tmph4YQT7/site/control/development index.html brotli: 15065 exceeds 14659",
+        "$HOME/k-port/lanes/toolchain-lead/scratch/tmp/.tmph4YQT7/site/control/development protected/index.html raw: 52238 exceeds 50946"
+      ]
+    },
+    {
+      "test": "cold_and_prunes_only_route_invariant_guards",
+      "site": "web/tests/scope_publications.rs:103:5:",
+      "output": [
+        "assertion `left == right` failed: [Diagnostic { id: \"web.input-invalid\", class: Finding, severity: Error, message: \"`and` was retired in Contract Slate v1 (LLP 1248): write `&&`\", range: Some(Range { file: \"app.contract\", start: 577, end: 580, line: 21, column: 36 }), lost: Some(\"No site i",
+        "  left: 1",
+        " right: 0"
+      ]
+    },
+    {
+      "test": "scalar_cold_counter_selects_its_fixed_helper",
+      "site": "web/tests/scope_publications.rs:103:5:",
+      "output": [
+        "assertion `left == right` failed: [Diagnostic { id: \"web.input-invalid\", class: Finding, severity: Error, message: \"`and` was retired in Contract Slate v1 (LLP 1248): write `&&`\", range: Some(Range { file: \"app.contract\", start: 577, end: 580, line: 21, column: 36 }), lost: Some(\"No site i",
+        "  left: 1",
+        " right: 0"
+      ]
+    },
+    {
+      "test": "resident_publications_select_optional_paint_helpers",
+      "site": "web/tests/token_edits.rs:463:9:",
+      "output": [
+        "assertion `left == right` failed: text: resident edit helper",
+        "  left: 0",
+        " right: 1"
+      ]
+    },
+    {
+      "test": "covered_members_fixture_publishes",
+      "site": "web/tests/turn-correctness.rs:674:5:",
+      "output": [
+        "member-deep-tab-release: script 1 uses 13022 B Brotli, limit 12998 B",
+        "member-deep-tab-release: digest fbe4ad95354df3d04483193a84fb0064108695bd724dca0971a41ead1609dd57 differs from the recorded membership publication ac9da621b75a57d4a89df8f84f8ae256808482576fb672729de7b73f0122c745",
+        "member-deep-stack-release: digest 77166f82fa0abf91be37cdb920c5ba40726bb880e04cd3190fbd226f73b1fea5 differs from the recorded membership publication 685074a6b781f875081915a89c5fc3da23345723cad8ebbd106350ee4f2e366a"
+      ]
+    },
+    {
+      "test": "viewport_bytes_and_seeded_growth",
+      "site": "web/tests/viewport.rs:223:5:",
+      "output": [
+        "pointer_style: measured bytes exceed their row"
+      ]
+    }
+  ]
+}

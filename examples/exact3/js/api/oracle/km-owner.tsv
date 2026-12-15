@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-owner.lsrk	21	1	!=	==	refused	3	if configs.len!=0 or words.len!=7 or format>2: return false
-owner.lsrk	21	1	>	>=	refused	7	if configs.len!=0 or words.len!=7 or format>2: return false
-owner.lsrk	21	1	configs.len!=0 or words.len!=7 or format>2	false	refused	4	if configs.len!=0 or words.len!=7 or format>2: return false
-owner.lsrk	22	1	false	true	refused	5	if not plan_utf8(data: name, offset: 0, len: name.len): return false
-owner.lsrk	23	1	!=	==	refused	5	let config=JaConfig(memory: words[0], timeout: words[1], stack: words[2], disable_eval: words[3]!=0, freeze_intrinsics: words[4]!=0, seeded: words[5]!=0, seed: words[6])
-owner.lsrk	51	1	name.len!=title.len or code.len!=data.len	false	refused	4	if name.len!=title.len or code.len!=data.len: return 3
+owner.lsrk	21	1	!=	==	refused	2	if configs.len!=0 or words.len!=7 or format>2: return false
+owner.lsrk	21	1	>	>=	refused	2	if configs.len!=0 or words.len!=7 or format>2: return false
+owner.lsrk	21	1	configs.len!=0 or words.len!=7 or format>2	false	refused	2	if configs.len!=0 or words.len!=7 or format>2: return false
+owner.lsrk	22	1	false	true	refused	2	if not plan_utf8(data: name, offset: 0, len: name.len): return false
+owner.lsrk	23	1	!=	==	refused	2	let config=JaConfig(memory: words[0], timeout: words[1], stack: words[2], disable_eval: words[3]!=0, freeze_intrinsics: words[4]!=0, seeded: words[5]!=0, seed: words[6])
+owner.lsrk	51	1	name.len!=title.len or code.len!=data.len	false	refused	2	if name.len!=title.len or code.len!=data.len: return 3
 owner.lsrk	52	1	<	<=	refused	1	for i in 0..<name.len:
-owner.lsrk	62	1	modules.len==1 and not ready	false	refused	5	if modules.len==1 and not ready: return 2
-owner.lsrk	62	1	==	!=	refused	3	if modules.len==1 and not ready: return 2
-owner.lsrk	66	1	!=	==	refused	5	if modules.len!=1 or not success or ready: return false
-owner.lsrk	66	1	modules.len!=1 or not success or ready	true	refused	4	if modules.len!=1 or not success or ready: return false
-owner.lsrk	73	1	not plan_utf8(data: name, offset: 0, len: name.len)	false	refused	5	if not plan_utf8(data: name, offset: 0, len: name.len): return false
-owner.lsrk	74	1	not ready or state.phase!=0 or pending or log.len!=0	false	refused	6	if not ready or state.phase!=0 or pending or log.len!=0: return false
-owner.lsrk	74	1	or	and	refused	4	if not ready or state.phase!=0 or pending or log.len!=0: return false
-owner.lsrk	74	1	!=	==	refused	3	if not ready or state.phase!=0 or pending or log.len!=0: return false
-owner.lsrk	78	1	!=	==	refused	6	if k.len!=4294967295:
-owner.lsrk	81	1	handles.len-start==args.len	true	refused	10	if handles.len-start==args.len:
-owner.lsrk	85	1	bytes.len>saved	false	refused	10	while bytes.len>saved:
-owner.lsrk	87	1	false	true	refused	7	return false
+owner.lsrk	62	1	modules.len==1 and not ready	false	refused	2	if modules.len==1 and not ready: return 2
+owner.lsrk	62	1	==	!=	refused	2	if modules.len==1 and not ready: return 2
+owner.lsrk	66	1	!=	==	refused	2	if modules.len!=1 or not success or ready: return false
+owner.lsrk	66	1	modules.len!=1 or not success or ready	true	refused	2	if modules.len!=1 or not success or ready: return false
+owner.lsrk	73	1	not plan_utf8(data: name, offset: 0, len: name.len)	false	refused	2	if not plan_utf8(data: name, offset: 0, len: name.len): return false
+owner.lsrk	74	1	not ready or state.phase!=0 or pending or log.len!=0	false	refused	3	if not ready or state.phase!=0 or pending or log.len!=0: return false
+owner.lsrk	74	1	or	and	refused	3	if not ready or state.phase!=0 or pending or log.len!=0: return false
+owner.lsrk	74	1	!=	==	refused	2	if not ready or state.phase!=0 or pending or log.len!=0: return false
+owner.lsrk	78	1	!=	==	refused	2	if k.len!=4294967295:
+owner.lsrk	81	1	handles.len-start==args.len	true	refused	4	if handles.len-start==args.len:
+owner.lsrk	85	1	bytes.len>saved	false	refused	3	while bytes.len>saved:
+owner.lsrk	87	1	false	true	refused	3	return false
 owner.lsrk	90	1	>=	>	refused	3	if index>=keys.len: return 4294967295
-owner.lsrk	97	1	>=	>	refused	5	if index>=keys.len: return 4294967295
-owner.lsrk	100	1	!=	==	refused	5	if span.len!=args.len: return 4294967295
-owner.lsrk	107	1	<	<=	refused	1	for i in 0..<keys.len:
-owner.lsrk	114	1	same	false	refused	5	if same: return i
-owner.lsrk	114	1	same	true	refused	5	if same: return i
-owner.lsrk	118	1	not ready or pending	false	refused	5	if not ready or pending: return 0
-owner.lsrk	126	1	false	true	refused	4	if not plan_utf8(data: source, offset: 0, len: source.len): return false
-owner.lsrk	127	1	not plan_utf8(data: detail, offset: 0, len: detail.len)	true	refused	5	if not plan_utf8(data: detail, offset: 0, len: detail.len): return false
-owner.lsrk	130	1	lines.len-at<4	false	refused	4	if lines.len-at<4: return false
-owner.lsrk	133	1	not	(removed)	refused	4	if not plan_utf8(data: lines, offset: at, len: n): return false
-owner.lsrk	139	1	!=	==	refused	5	if name.len!=4294967295 and text.len!=4294967295 and console.len!=4294967295:
-owner.lsrk	139	1	name.len!=4294967295 and text.len!=4294967295 and console.len!=4294967295	true	refused	7	if name.len!=4294967295 and text.len!=4294967295 and console.len!=4294967295:
-owner.lsrk	139	1	name.len!=4294967295 and text.len!=4294967295 and console.len!=4294967295	false	refused	6	if name.len!=4294967295 and text.len!=4294967295 and console.len!=4294967295:
-owner.lsrk	143	1	false	true	refused	4	pending=false
-owner.lsrk	144	1	true	false	refused	5	return true
-owner.lsrk	153	1	false	true	refused	6	if i>=log.len or fields.len<8: return false
-owner.lsrk	153	1	or	and	refused	5	if i>=log.len or fields.len<8: return false
-owner.lsrk	153	1	<	<=	refused	6	if i>=log.len or fields.len<8: return false
-owner.lsrk	178	1	false	true	refused	4	if source.len+detail.len+lines.len!=dst.len: return false
-owner.lsrk	179	1	<	<=	refused	1	for j in 0..<dst.len:
+owner.lsrk	97	1	>=	>	refused	3	if index>=keys.len: return 4294967295
+owner.lsrk	100	1	!=	==	refused	2	if span.len!=args.len: return 4294967295
+owner.lsrk	107	1	<	<=	refused	0	for i in 0..<keys.len:
+owner.lsrk	114	1	same	false	refused	2	if same: return i
+owner.lsrk	114	1	same	true	refused	2	if same: return i
+owner.lsrk	118	1	not ready or pending	false	refused	3	if not ready or pending: return 0
+owner.lsrk	126	1	false	true	refused	2	if not plan_utf8(data: source, offset: 0, len: source.len): return false
+owner.lsrk	127	1	not plan_utf8(data: detail, offset: 0, len: detail.len)	true	refused	2	if not plan_utf8(data: detail, offset: 0, len: detail.len): return false
+owner.lsrk	130	1	lines.len-at<4	false	refused	2	if lines.len-at<4: return false
+owner.lsrk	133	1	not	(removed)	refused	2	if not plan_utf8(data: lines, offset: at, len: n): return false
+owner.lsrk	139	1	!=	==	refused	2	if name.len!=4294967295 and text.len!=4294967295 and console.len!=4294967295:
+owner.lsrk	139	1	name.len!=4294967295 and text.len!=4294967295 and console.len!=4294967295	true	refused	5	if name.len!=4294967295 and text.len!=4294967295 and console.len!=4294967295:
+owner.lsrk	139	1	name.len!=4294967295 and text.len!=4294967295 and console.len!=4294967295	false	refused	2	if name.len!=4294967295 and text.len!=4294967295 and console.len!=4294967295:
+owner.lsrk	143	1	false	true	refused	2	pending=false
+owner.lsrk	144	1	true	false	refused	2	return true
+owner.lsrk	153	1	false	true	refused	3	if i>=log.len or fields.len<8: return false
+owner.lsrk	153	1	or	and	refused	2	if i>=log.len or fields.len<8: return false
+owner.lsrk	153	1	<	<=	refused	2	if i>=log.len or fields.len<8: return false
+owner.lsrk	178	1	false	true	refused	2	if source.len+detail.len+lines.len!=dst.len: return false
+owner.lsrk	179	1	<	<=	refused	0	for j in 0..<dst.len:

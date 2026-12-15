@@ -8,11 +8,11 @@ def overlay(src):
         let mut used=f[i].plane_count;
         for (s,&(v,k)) in f[i].planes[..used].iter().enumerate(){
             let n=pc_v(v);
-            slots[4*s..4*s+4].copy_from_slice(&[k as u32,n.x.to_bits(),n.y.to_bits(),n.z.to_bits()]);
+            slots[4*s..4*s+4].copy_from_slice(&[u32::try_from(k).unwrap(),n.x.to_bits(),n.y.to_bits(),n.z.to_bits()]);
         }
         for (j,other) in f.iter().enumerate(){
             for &(n,k) in &other.planes[..other.plane_count]{
-                used=pc_abi::pc_incident(i as u32,j as u32,k as u32,used as u32,pc_v(n),&mut slots).unwrap() as usize;
+                used=pc_abi::pc_incident(u32::try_from(i).unwrap(),u32::try_from(j).unwrap(),u32::try_from(k).unwrap(),u32::try_from(used).unwrap(),pc_v(n),&mut slots).unwrap() as usize;
             }
         }
         for (s,r) in slots[..used*4].chunks_exact(4).enumerate(){
@@ -75,7 +75,7 @@ def overlay(src):
         let mut edges=vec![0;4*rows.len()];
         for at in (0..rows.len()).rev(){
             let k=order(at);let [a,b]=rows[k].ids;
-            edges[4*at..4*at+4].copy_from_slice(&[a as u32,b as u32,k as u32,u32::from(loaded(k))]);
+            edges[4*at..4*at+4].copy_from_slice(&[u32::try_from(a).unwrap(),u32::try_from(b).unwrap(),u32::try_from(k).unwrap(),u32::from(loaded(k))]);
         }
         let mut work=vec![0;3*b.len()+2*rows.len()];
         let mut ids=vec![0;b.len()];
@@ -84,7 +84,7 @@ def overlay(src):
         let roots=&mut self.loads.roots;
         let planes=&mut self.loads.planes;
         for start in 0..flags.len(){
-            let counts=pc_abi::pc_held_component(start as u32,&flags,&edges,&mut work,&mut ids,&mut contacts).unwrap();
+            let counts=pc_abi::pc_held_component(u32::try_from(start).unwrap(),&flags,&edges,&mut work,&mut ids,&mut contacts).unwrap();
             if counts==0{continue;}
             roots.clear();
             roots.extend(ids[..(counts>>32) as usize].iter().map(|&v|v as usize));

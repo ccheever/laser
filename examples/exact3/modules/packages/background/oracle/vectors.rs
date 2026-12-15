@@ -77,6 +77,54 @@ fn main() {
         );
     }
     bg_refusals::vectors();
+    for value in [
+        "\0",
+        "\x08",
+        "\x0b",
+        "\x0c",
+        "\x7f",
+        "\u{85}",
+        "\u{200b}",
+        "ascii",
+        "\n\t\"\\",
+        "'",
+        "\u{301}x\u{301}",
+        "🦀\u{200d}",
+    ] {
+        let err = DoorError::Custom {
+            code: "UnknownOperation".into(),
+            message: format!("unsupported background operation \x60op{value}x\x60"),
+        };
+        println!(
+            "{}",
+            json!(["settled_reply", {"Err":err}, {"Err":format!("{err:?}")}])
+        );
+    }
+    let mut g = exact_module_door::SessionGrants::default();
+    g.allow_url_origin(
+        "net.fetch",
+        exact_grants::Origin::new("https", "api.example", 443),
+    );
+    for url in [
+        "https://bpi.example/file",
+        "https://api.examplf/file",
+        "https://api.example/file",
+    ] {
+        let result = match validate_redirect_chain(&g, &[url]) {
+            Ok(()) => json!([0, 0, ""]),
+            Err(BackgroundError::RedirectGrantDenied { hop, url }) => json!([2, hop, url]),
+            other => panic!("{other:?}"),
+        };
+        println!(
+            "{}",
+            json!([
+                "redirect",
+                [["net.fetch", "https", "api.example", 443]],
+                [url],
+                result
+            ])
+        );
+    }
 }
 
 fn redirects() {
@@ -162,7 +210,10 @@ fn redirects() {
     ] {
         record(&g, &[url]);
     }
-    record(&g, &["https://api.example", "https://bad.example", "broken"]);
+    record(
+        &g,
+        &["https://api.example", "https://bad.example", "broken"],
+    );
     record(&g, &["broken", "https://bad.example"]);
 }
 

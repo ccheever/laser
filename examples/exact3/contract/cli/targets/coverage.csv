@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/cli/src/module_targets.rs,1377,src,untouched,0,,targets
+contract/cli/src/preflight.rs,819,src,untouched,0,,targets
+contract/cli/src/sources/preflight.rs,1051,src,untouched,0,,targets
+contract/cli/tests/preflight/local.rs,458,test,untouched,0,,targets
+contract/cli/tests/preflight/providers.rs,828,test,untouched,0,,targets

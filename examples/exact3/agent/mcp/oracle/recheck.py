@@ -40,7 +40,11 @@ def main():
                 positions=0
                 start=0
                 while (pos:=lines[i].find(before,start))>=0:
-                    if before.isdecimal() and pos and lines[i][pos-1].isalnum():
+                    if before.isalnum() and (
+                        (pos and (lines[i][pos-1].isalnum() or lines[i][pos-1]=='_'))
+                        or lines[i][pos+len(before):][:1].isalnum()
+                        or lines[i][pos+len(before):].startswith('_')
+                    ):
                         start=pos+len(before)
                         continue
                     positions+=1

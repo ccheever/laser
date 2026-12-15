@@ -9,7 +9,9 @@ import sys
 import tempfile
 
 def read(path):
-    return re.sub(r'(?m)^from .*\n','',Path(str(path)+'.lsrk').read_text())
+    body=re.sub(r'(?m)^from .*\n','',Path(str(path)+'.lsrk').read_text())
+    # Snapshot 006 uses two spaces in digest and tabs elsewhere.
+    return re.sub(r'(?m)^(?:  )+',lambda m:'\t'*(len(m[0])//2),body)
 
 def join(*paths):
     return '\n'.join(map(read,paths))+'\n'
@@ -38,7 +40,7 @@ def tests(name):
         gen=Path(os.environ['PLAN_GENERATED'])
         return (join(lead/'types','wire','rows',gen/'constants',gen/'typed','oracle/arena_probe')+
                 join('oracle/rows_test').split('pub fn test_plan_schema_reader_boundary')[0]+rows)
-    code=join(lead/'types','vendor/base/text','vendor/base/number','vendor/base/json','vendor/base/digest','cursor','hash','json','digest')
+    code=join(lead/'types','vendor/base/fields','vendor/base/text','vendor/base/number','vendor/base/radix','vendor/base/pull','vendor/base/ignore','vendor/base/json','vendor/base/digest','cursor','hash','json','digest')
     if name in ('hash','digest'):
         return code+join('oracle/digest_test')+digest
     code+=join('codec','emit','typed','validate','runtime','descriptors','constants','vocab','rust','generate','oracle/small')

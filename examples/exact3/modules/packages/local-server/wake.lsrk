@@ -1,0 +1,27 @@
+// Unix pair or TCP rendezvous, then enable nonblocking accept.
+// Reject unrelated peers until the source equals our connected endpoint.
+@export_abi
+pub fn ls_pair(phase: u32, tcp, failed, same: bool) -> u32:
+	if failed: return 9
+	if phase==0:
+		if tcp: return 2
+		return 1
+	if phase==1 or phase==7: return 8
+	if phase==6 and not same: return 6
+	if phase==8: return 0
+	return phase+1
+
+@export_abi
+pub fn ls_poll(failed, interrupted, windows, listener, wake: bool) -> u32:
+	if failed:
+		if not windows and interrupted: return 0
+		return 3
+	if wake: return 2
+	if listener: return 1
+	return 0
+
+@export_abi
+pub fn ls_signal(phase: u32, byte: bool) -> u32:
+	if phase==0 and byte: return 1
+	if phase<=1: return 2
+	return 0

@@ -1,0 +1,45 @@
+// Find the watched entity by Step ordinal, including holes and reuse.
+fn gc_twin_nth(rows: Slice[u32], high, ordinal: u32) -> u32:
+	var seen: u32=0
+	for i in 0..<high:
+		if (rows[i*9+1]&4)==0: continue
+		if seen==ordinal: return i
+		seen+=1
+	return GS_NONE
+
+@export_abi
+pub fn gc_twin_interrupt(input: Slice[u8], edit rows: Slice[u32], edit held: Slice[u32]) -> u32:
+	if input.len!=80: return 1
+	let n=input.read_u32_le(0)
+	if n>1600 or n==0: return 2
+	if rows.len<n*9+240 or held.len!=rows.len: return 3
+	let plain=GcTwinLayout(n:, holes: true, empty: true, panic_at: 0)
+	var world=gc_twin_setup(edit rows:, layout: plain)
+	let index=gc_twin_nth(rows:, high: world.len, ordinal: input.read_u32_le(4))
+	if index==GS_NONE or index!=input.read_u32_le(8): return 4
+	if rows[index*9]!=input.read_u32_le(12): return 5
+	var watch=gc_twin_watch(index:)
+	for tick in 0..<3:
+		let end=gc_twin_advance(edit rows:, edit a: world, tick:, n:, panic_at: plain.panic_at, edit watch:)
+		let p=16+tick*16
+		if end!=world.len or tick!=input.read_u32_le(p): return 6
+		if watch.seen!=input.read_u32_le(p+4): return 7
+		if watch.before!=input.read_u32_le(p+8) or watch.after!=input.read_u32_le(p+12): return 8
+	let layout=GcTwinLayout(n:, holes: true, empty: true, panic_at: 3)
+	var a=gc_twin_setup(edit rows:, layout:)
+	watch=gc_twin_watch(0)
+	for tick in 0..<3:
+		if gc_twin_advance(edit rows:, edit a:, tick:, n:, panic_at: layout.panic_at, edit watch:)!=a.len: return 14
+	let before=gc_twin_read(rows:, layout:, high: a.len, tick: 3, watch:)
+	if before.poison or before.hash!=input.read_u64_le(64): return 9
+	for i in 0..<rows.len:
+		held[i]=rows[i]
+	let checkpoint=a
+	let failed=gc_twin_advance(edit rows:, edit a:, tick: 3, n:, panic_at: layout.panic_at, edit watch:)
+	if failed!=GS_NONE or watch.seen!=1: return 10
+	let refused=gc_twin_read(rows:, layout:, high: a.len, tick: 3, watch:)
+	if not refused.poison: return 11
+	if gc_twin_advance(edit rows:, edit a:, tick: 4, n:, panic_at: layout.panic_at, edit watch:)!=GS_NONE: return 12
+	let opened=gc_twin_read(rows: held, layout:, high: checkpoint.len, tick: 3, watch: gc_twin_watch(GS_NONE))
+	if opened.poison or opened.hash!=input.read_u64_le(72): return 13
+	return 0

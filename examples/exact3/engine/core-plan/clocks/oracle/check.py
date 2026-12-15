@@ -108,6 +108,7 @@ def check():
         "gate selection": ("gate_tag==3 and gate_bits==1", "gate_tag==3 and gate_bits==0"),
         "invoke restore": ("frame[3]=frame[1]", "frame[3]=0"),
         "prune": ("if not live:\n\t\t\tlet _=cp_clocks_erase", "if live:\n\t\t\tlet _=cp_clocks_erase"),
+        "retired generation": ("if not live:\n\t\treturn cp_live_times_write", "if live:\n\t\treturn cp_live_times_write"),
         "publish": ("if effects[0]!=0: return 11", "if effects[0]==0: return 11"),
         "frame order": ("*1000.0/60.0", "*(1000.0/60.0)"),
         "key zero": ("f64_from_bits(bits)==0.0", "f64_from_bits(bits)!=0.0"),

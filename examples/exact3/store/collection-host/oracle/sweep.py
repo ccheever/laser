@@ -39,8 +39,8 @@ if __name__=="__main__":
     for path in units:
         print(path,flush=True)
         cmd=f"python3 -B oracle/mutation.py {path.stem}"
-        if os.environ.get("LANE_ROOT"):
-            cmd='. "$LANE_ROOT/lane-env.sh" && '+cmd
+        if os.environ.get("CH_RUN_ENV"):
+            cmd='. "$CH_RUN_ENV" && '+cmd
         out=directory/(path.stem+".tsv")
         out.unlink(missing_ok=True)
         with out.with_suffix(".log").open("w") as log:

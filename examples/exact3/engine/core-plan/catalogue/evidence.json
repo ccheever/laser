@@ -9,20 +9,34 @@
       {
         "command": "$LASER build catalogue.lsrk --release --lean --emit-abi abi --static-lib abi/libcatalogue.a",
         "exit": 0,
-        "approved": 227,
-        "residual": 63
+        "approved": 560,
+        "residual": 326
       },
       {
         "command": "$LASER build tests.lsrk --target=wasm32 --lean --release -o replay.wasm",
         "exit": 0,
-        "approved": 660,
-        "residual": 206
+        "approved": 1131,
+        "residual": 486
       }
     ],
     "2": [
       {
         "command": "cargo build --offline --locked --config 'profile.dev.package.\"*\".opt-level=0' -p exact-core-plan --message-format=json",
         "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -Copt-level=3 @cargo-dependencies --extern exact_core_plan=$CARGO_TARGET_DIR/catalogue/debug/libexact_core_plan.rlib --extern exact_plan=$CARGO_TARGET_DIR/catalogue/debug/build/exact-plan/6d129a8746c0b311/out/libexact_plan-6d129a8746c0b311.rlib --extern exact_core=$CARGO_TARGET_DIR/catalogue/debug/build/exact-core/d7e9fb9a76b949a6/out/libexact_core-d7e9fb9a76b949a6.rlib --extern exact_schema=$CARGO_TARGET_DIR/catalogue/debug/build/exact-schema/d3c1018bd8a17353/out/libexact_schema-d3c1018bd8a17353.rlib --extern exact_core_data=$CARGO_TARGET_DIR/catalogue/debug/build/exact-core-data/ae052f478fcbc91b/out/libexact_core_data-ae052f478fcbc91b.rlib --extern exact_core_eval=$CARGO_TARGET_DIR/catalogue/debug/build/exact-core-eval/deb8ec1a6cdfa3b7/out/libexact_core_eval-deb8ec1a6cdfa3b7.rlib --extern libm=$CARGO_TARGET_DIR/catalogue/debug/build/libm/70f672782edb237a/out/liblibm-70f672782edb237a.rlib --extern serde_json=$CARGO_TARGET_DIR/catalogue/debug/build/serde_json/ef57e136df7ddb20/out/libserde_json-ef57e136df7ddb20.rlib generated.rs -L abi -lstatic=catalogue -o generated",
+        "exit": 0
+      },
+      {
+        "command": "./generated 1000000",
+        "exit": 0,
+        "seed": "0x174cb562a0d39",
+        "plan_inputs": 1000000,
+        "scene_inputs": 1000000,
+        "plan_refused": 460335,
+        "scene_refused": 460335,
+        "text_inputs": 1000000
       },
       {
         "command": "rustc --edition=2021 @cargo-dependencies --extern exact_core_plan=$CARGO_TARGET_DIR/catalogue/debug/libexact_core_plan.rlib --extern exact_plan=$CARGO_TARGET_DIR/catalogue/debug/build/exact-plan/6d129a8746c0b311/out/libexact_plan-6d129a8746c0b311.rlib --extern exact_core=$CARGO_TARGET_DIR/catalogue/debug/build/exact-core/d7e9fb9a76b949a6/out/libexact_core-d7e9fb9a76b949a6.rlib --extern exact_schema=$CARGO_TARGET_DIR/catalogue/debug/build/exact-schema/d3c1018bd8a17353/out/libexact_schema-d3c1018bd8a17353.rlib --extern exact_core_data=$CARGO_TARGET_DIR/catalogue/debug/build/exact-core-data/ae052f478fcbc91b/out/libexact_core_data-ae052f478fcbc91b.rlib --extern exact_core_eval=$CARGO_TARGET_DIR/catalogue/debug/build/exact-core-eval/deb8ec1a6cdfa3b7/out/libexact_core_eval-deb8ec1a6cdfa3b7.rlib --extern libm=$CARGO_TARGET_DIR/catalogue/debug/build/libm/70f672782edb237a/out/liblibm-70f672782edb237a.rlib harvest.rs -o harvest",
@@ -65,14 +79,14 @@
       {
         "command": "$LASER test tests.lsrk",
         "exit": 0,
-        "passed": 80,
-        "tests": 80
+        "passed": 89,
+        "tests": 89
       },
       {
-        "command": "node ./oracle/wasm.js replay.wasm 80",
+        "command": "node ./oracle/wasm.js replay.wasm 89",
         "exit": 0,
-        "passed": 80,
-        "tests": 80
+        "passed": 89,
+        "tests": 89
       },
       {
         "command": "kmutate catalog.lsrk --jobs 2 --root . --run python3 -B oracle/mutate.py --seed 71 --max 6 --out <scratch>/catalog.lsrk.tsv",
@@ -489,8 +503,54 @@
         "mutation_refused": true
       },
       {
+        "command": "kmutate generator.lsrk --jobs 2 --root . --run python3 -B oracle/mutate.py --seed 71 --max 6 --out <scratch>/generator.lsrk.tsv",
+        "seed": 71,
+        "exit": 0,
+        "faults": [
+          {
+            "line": 34,
+            "before": "tag==1 or tag==3",
+            "after": "true",
+            "result": "refused"
+          },
+          {
+            "line": 66,
+            "before": "at>=t[arr+1]",
+            "after": "false",
+            "result": "refused"
+          },
+          {
+            "line": 153,
+            "before": "not",
+            "after": "(removed)",
+            "result": "refused"
+          },
+          {
+            "line": 171,
+            "before": "!=",
+            "after": "==",
+            "result": "refused"
+          },
+          {
+            "line": 189,
+            "before": "not cp_catalogue_label(edit m:,edit d:,g: CP_SECTIONS,v: id+2,w: 0,name: b\"pool.data\")",
+            "after": "true",
+            "result": "refused"
+          },
+          {
+            "line": 265,
+            "before": "!=",
+            "after": "==",
+            "result": "refused"
+          }
+        ],
+        "seeded": 6,
+        "refused_count": 6,
+        "mutation_refused": true
+      },
+      {
         "command": "oracle/bypass.py ($LASER build --release --lean --target=wasm32, node oracle/wasm.js)",
-        "seeded": 42,
+        "seeded": 44,
         "refused": {
           "cp_catalogue_uikit_viewport": "test_cp_catalogue_viewport_0 0 2",
           "cp_catalogue_current": "test_cp_catalogue_boundaries 0 13",
@@ -533,7 +593,9 @@
           "cp_header": "test_cp_catalogue_descriptor_bounds 0 6",
           "cp_features": "test_cp_catalogue_descriptor_bounds 0 8",
           "cp_module_features": "test_cp_catalogue_descriptor_bounds 0 7",
-          "cp_catalogue_wait": "test_cp_catalogue_timer_0 0 5"
+          "cp_catalogue_wait": "test_cp_catalogue_timer_0 0 5",
+          "cp_catalogue_build_step": "test_cp_catalogue_silent 0 8",
+          "cp_catalogue_generate": "test_cp_catalogue_documents 0 2"
         },
         "exit": 0
       }
@@ -611,17 +673,17 @@
       }
     ]
   },
-  "source_sha256": "2899da221af0facc9795191128e09fc9f8d09f77f06f70d52a1d7686a797001a",
+  "source_sha256": "5f3e6a3bb15cbab8fa75654eeda4f19fa03fa3c7cec7ecada43897cc7cf56376",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
   "platform_comparison": "fract, round, ceil (different, max bit distance) [(0, 0), (0, 0), (0, 0)]",
-  "vectors": 5362,
-  "vectors_sha256": "dbfd2c79fe5c5d0d9b41b5f172f90b25ba83dfa9c2c53e036f2a97268d2401b3",
-  "bypasses": 42,
+  "vectors": 5367,
+  "vectors_sha256": "0de02fa3b3b471f9ba36154ae9bd498da83ae7a9e7cf2295d9fcafb8f36501a0",
   "same_cases": true,
   "same_census": true,
-  "mutations": 54,
+  "bypasses": 44,
+  "mutations": 60,
   "failure": "Rust integration failed, see evidence.json"
 }

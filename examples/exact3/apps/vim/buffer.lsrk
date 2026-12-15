@@ -47,6 +47,7 @@ fn vim_len(d: Slice[u8], a,z: u32) -> u32:
 
 @export_abi
 pub fn vim_clamp(row,col,lines,len: u32, insert: bool) -> u64:
+	if lines==0: return 0
 	var limit=len
 	if not insert and len!=0: limit-=1
 	return (as_u64(vim_min(x: row, y: lines-1))<<32)|as_u64(vim_min(x: col, y: limit))
@@ -391,16 +392,38 @@ fn vim_apply(edit m: Slice[u32], edit d: Slice[u8], edit h: Slice[u8], edit tmp:
 @export_abi
 pub fn vim_edit(edit m: Slice[u32], edit d: Slice[u8], edit h: Slice[u8], edit tmp: Slice[u8], op,row,col,er,ec,flags: u32, text: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	if m.len<2576 or m[0]==0 or m[0]>d.len or m[7]>h.len: return false
+	if m.len<2576 or m[0]>d.len or m[7]>h.len: return false
 	if base_validate(text)!=as_u64(text.len): return false
-	if not vim_apply(edit m:, edit d:, edit h:, edit tmp:, op:, row:, col:, er:, ec:, flags:, text:): return false
+	// The public Vec can be cleared by a caller. Refuse operations
+	// that index a missing row before subtracting one from the count.
+	if m[0]==0 or m[1]==0:
+		if m[0]!=m[1]: return false
+		m[8]=0
+		m[9]=0
+		m[10]=0
+		m[11]=0
+		m[12]=2
+		if op==3 or op==4 or op==5: return true
+		if op==10 and (flags&1)==0 and text.len==0:
+			m[8]=row
+			m[9]=col
+			return true
+		if op==11 or op==12:
+			if not vim_history(edit m:,edit d:,edit h:,edit tmp:,redo: op==12,row:,col:): return false
+			if m[0]==0: return true
+			m[12]=1
+		else:
+			if op!=7 and (op!=10 or flags!=1): return false
+			if not vim_commit(edit m:,edit d:,edit h:,pos: 0,old: 0,s: text,mode: 3,row: 0,col: 0): return false
+			m[12]=1
+	else if not vim_apply(edit m:, edit d:, edit h:, edit tmp:, op:, row:, col:, er:, ec:, flags:, text:): return false
 	if m[12]==2: return true
 	var rows: u32=0
 	let stop=m[0]
 	for i in 0..<stop:
 		if d[i]==255: rows+=1
 	m[1]=rows
-	if op==9 or op>=11:
+	if rows>0 and (op==9 or op>=11):
 		let r=vim_min(x: m[8], y: rows-1)
 		let a=vim_start(d:, n: m[0], r:)
 		let z=vim_endline(d:, n: m[0], start: a)
