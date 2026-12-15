@@ -4,6 +4,12 @@ pub fn test_cancelled_wait() -> bool:
 	facets no_gc, fuel
 	var rows: Arena[DoorRow]=arena_new(0)
 	let zero=door_put(edit r: rows,v: door_row(t: 0,a: 0,b: 0))
+	// A release without a holder must not clear the response row.
+	rows[0].t=99
+	let absent=door_mark(edit r: rows,key: 1,sid: 1,held: false)
+	let response=rows.at(0)
+	if response.t!=99: return false
+	rows[0].t=0
 	var waiter=door_row(t: 55,a: 1,b: 1)
 	waiter.c=17
 	let queued=door_put(edit r: rows,v: waiter)
@@ -29,6 +35,16 @@ pub fn test_cancelled_wait() -> bool:
 	let child=door_put(edit r: rows,v: proposal)
 	let extra=door_put(edit r: rows,v: door_row(t: 57,a: as_u64(child),b: 10))
 	if door_lease_admit(edit r: rows,p: child)!=2: return false
+	rows[parent].f=4294967294
+	let last=door_put(edit r: rows,v: proposal)
+	if door_lease_admit(edit r: rows,p: last)!=2: return false
+	let overflow=door_put(edit r: rows,v: proposal)
+	if door_lease_admit(edit r: rows,p: overflow)!=9: return false
+	let limit=rows.at(parent)
+	if limit.f!=4294967295: return false
+	proposal.d=11
+	let undeclared=door_put(edit r: rows,v: proposal)
+	if door_lease_admit(edit r: rows,p: undeclared)!=6: return false
 	let restore=door_step(edit r: rows,op: 50,x: x.as_slice())
 	x[0]=2
 	let destroyed=door_step(edit r: rows,op: 67,x: x.as_slice())

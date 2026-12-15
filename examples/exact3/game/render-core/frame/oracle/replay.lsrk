@@ -1,0 +1,93 @@
+fn rc_case_depth(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var flags: FixedArray[u8,5]=fixed_new()
+	let tag=v.read_u32_le(0)
+	for i in 0..<5: flags[i]=v[4+i*4]
+	if rc_depth_ops(flags: flags.as_slice(),at: 5,named: false,seeded: false)!=8: return false
+	for i in 0..<5:
+		let got=rc_depth_ops(flags: flags.as_slice(),at: i,named: (tag&1)!=0,seeded: (tag&2)!=0)
+		if got!=v.read_u32_le(24+i*4): return false
+	return true
+
+fn rc_case_share(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var history: FixedArray[u8,4]=fixed_new()
+	let tag=v.read_u32_le(0)
+	var valid=true
+	var live=false
+	for i in 0..<4:
+		history[i]=v[8+4*i]
+		if history[i]==2:
+			valid=false
+			live=false
+		if history[i]==1: live=true
+		if rc_depth_live(history: history.as_slice().take(i+1),colour: false,clear: false,equal_size: true)!=live: return false
+	let ok=rc_depth_live(history: history.as_slice(),colour: (tag&1)!=0,clear: (tag&2)!=0,equal_size: (tag&4)!=0)
+	return (valid and ok)==(v.read_u32_le(4)!=0)
+
+fn rc_case_sample(v: Slice[u8]) -> bool:
+	let i=v.read_u32_le(0)
+	let a=(i&1)!=0
+	let b=(i&2)!=0
+	let c=(i&4)!=0
+	let d=(i&8)!=0
+	let e=(i&16)!=0
+	let f=(i&32)!=0
+	let g=(i&64)!=0
+	let h=(i&128)!=0
+	let m=rc_frame_msaa(configured: a,depth: b,post: c,encoded: d,clear: e,lit: f,linear: g,attached: h,starts: (i&256)!=0,discard: (i&512)!=0)
+	if m!=(v.read_u32_le(4)!=0): return false
+	let stamp=rc_frame_stamp(world: 7,overlay: 4,target: 55,phase: v.read_u32_le(8),producer: a,poses: b,camera: c,post: d)
+	if stamp.world!=7 or stamp.overlay!=4 or stamp.target!=55 or stamp.settled!=v[12]: return false
+	if rc_plan_emits(count: i&7,spans: d)!=(v.read_u32_le(16)!=0): return false
+	if rc_frame_no_depth(fixed: a,colour: b,fault: c,multi: d,view: e)!=((i&7)==2 and (i&24)!=8): return false
+	let same=RcStamp(world: as_u64(i&64),overlay: as_u64(i&128),settled: 1,target: 0)
+	let wants=rc_frame_wants(stamp: same,world: 0,overlay: 0,scheduled: a,force: b,paused: c,deadline: d,rig: e,writing: f)
+	if wants!=((i&240)!=0 or (i&3)==3 or (i&12)==8): return false
+	if rc_frame_wants(stamp:,world: 7,overlay: 4,scheduled: false,force: false,paused: false,deadline: false,rig: false,writing: false)!=(v[12]==0): return false
+	let read=rc_plan_read(depth: a,own: b,colour: c,same_depth: d,bound: e)
+	if (read==1)!=((i&3)==2 or (i&12)==8) or (read==0)!=(e and read!=1): return false
+	if read>2: return false
+	let err=rc_plan_target(depth_role: a,depth_target: b,positive: c,prior: d,identical: e,alias: f)
+	if (err==1)!=(a!=b) or (err==2)!=(a==b and not c): return false
+	if (err==3)!=(a==b and (i&60)==12) or err>3: return false
+	let action=rc_retire_action(view: a,detach: b,pixels: c)
+	if (action==2)!=((i&3)==3) or (action==1)!=((i&7)==5) or action>2: return false
+	let visit=rc_report_visit(records: i&3,empty: c)
+	if (visit==2)!=((i&3)!=0) or (visit==1)!=((i&7)==4) or visit>2: return false
+	let bone=rc_report_bone(has: a,first: 7,len: 3,at: (i>>1)&3)
+	if not a or (i&6)==6: return bone==0x100000000
+	return bone==7+as_u64((i>>1)&3)
+
+fn rc_case_report(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let i=v.read_u32_le(0)
+	if i>=64: return false
+	var grid: FixedArray[u32,6]=fixed_new()
+	var rect: FixedArray[u32,4]=fixed_new()
+	for j in 0..<6: grid[j]=v.read_u32_le(4+4*j)
+	for j in 0..<4: rect[j]=v.read_u32_le(28+4*j)
+	if rc_virtual_rect(grid: grid.as_slice().take(5),edit rect: rect.as_mut_slice()): return false
+	if rc_virtual_rect(grid: grid.as_slice(),edit rect: rect.as_mut_slice().take_mut(3)): return false
+	var n: u32=6
+	if i==0: n=0
+	if not rc_virtual_rect(grid: grid.as_slice().take(n),edit rect: rect.as_mut_slice()): return false
+	for j in 0..<4:
+		if rect[j]!=v.read_u32_le(44+4*j): return false
+	if rc_report_tick(tick: as_u64(i))!=as_u64(v.read_u32_le(60)): return false
+	var d=rc_draw_new(sort: as_u64(i)<<33)
+	if d.sort!=v.read_u64_le(64) or d.flags!=0 or d.clip!=0 or d.words0!=0 or d.words1!=0: return false
+	if d.payload!=0 or d.clip_id!=0 or d.count!=0 or d.poses!=0: return false
+	if not rc_draw_words(edit d:,first: i,second: 0xffffffff-i): return false
+	if d.words0!=v.read_u32_le(72) or d.words1!=v.read_u32_le(76): return false
+	var src: FixedArray[u8,64]=fixed_new()
+	var dst: FixedArray[u8,68]=fixed_new()
+	for j in 0..<3: dst[j]=7
+	for j in 0..<i: src[j]=as_u8((j*137)&255)
+	if rc_frame_copy(data: src.as_slice(),edit dst: dst.as_mut_slice().take_mut(63)): return false
+	if dst[0]!=7 or dst[1]!=7 or dst[2]!=7: return false
+	if not rc_frame_copy(data: src.as_slice().take(i),edit dst: dst.as_mut_slice().tail_mut(3).take_mut(i)): return false
+	if v.read_u32_le(80)!=3 or v.read_u32_le(84)!=i: return false
+	for j in 0..<3+i:
+		if dst[j]!=v[88+j*4]: return false
+	return dst[3+i]==0

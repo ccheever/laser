@@ -131,7 +131,7 @@ pub fn all() {
     b.node(0, None, None, 0, &[], &[], None);
     let finished = b.finish().unwrap();
     let p = &finished;
-    let _ = role_overrides(p);
+    assert_eq!(role_overrides(p).iter().map(|x|x.0).collect::<Vec<_>>(), [0,2]);
     for tuple in [0, 1, 7] {
         let table = theme_table_at(p, tuple);
         let scope = theme::bind(&table);
@@ -281,4 +281,45 @@ pub fn paints() {
             message.strip_prefix("decorations: ").unwrap().as_bytes(),
         );
     }
+}
+
+// The typed kernel owns intern handles. Feed the actual stored wire text
+// back as the completion when replaying the K state machine in isolation.
+pub fn scoped() {
+    use exact_kernel_style::{PropValue, gradient::{color_text,ColorText}};
+    use crate::kh::decorations::face_color;
+    for s in ["color(display-p3 1 0 0)", "light-dark(red, color(display-p3 1 0 0))",
+        "-exact-platform-color(ios labelColor, light-dark(red, blue))",
+        "color(--rec709 0.1 0.2 0.3)", "color(--missing 0 0 1)"] {
+        let c=face_color(s);
+        assert_eq!(role_colour(s),c);
+        let tag=match c {
+            Some(C::Wide(_))=>4,
+            Some(C::Platform(_))=>5,
+            Some(C::Profiled(_))=>6,
+            None if s.contains("--missing")=>6,
+            _=>panic!("{s} {c:?}")
+        };
+        let mut reply=String::new();
+        if let Some(c)=c {color_text(&mut reply,c,ColorText::Wire);}
+        let mut b=new();
+        b.str(s);
+        let p=b.plan();
+        let data=format!(r#"[{{"color":"{s}","backgroundColor":"bad"}},{{"color":"red"}}]"#);
+        let mut bad=vec![];
+        let text=atom_face_paint(p,P::AtomFaces,PropValue::Str(data.as_str().into()),&mut bad);
+        let mut w=Wire::default();
+        for v in [s,reply.as_str(),data.as_str()] { w.blob(v.as_bytes()); }
+        w.0.extend(pack::plan(p,&[]));
+        let mut exp=Wire::default();
+        exp.blob(text.as_str().unwrap().as_bytes());
+        for v in bad { exp.blob(v.as_bytes()); }
+        emit("handle",&w.0,tag,&exp.0);
+    }
+    let _scope=theme::declarations([("token","#123456",false)]);
+    assert_eq!(face_color("token"),face_color("#123456"));
+    let mut bad=vec![];
+    let result=atom_face_paint(new().plan(),P::AtomFaces,r#"[{"color":"token"}]"#.into(),&mut bad);
+    assert!(bad.is_empty());
+    assert_eq!(result.as_str(),Some(r##"[{"color":"#123456ff"}]"##));
 }

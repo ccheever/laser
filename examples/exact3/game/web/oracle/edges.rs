@@ -5,6 +5,11 @@ use exact_game_web::{devices, schema, Session};
 
 exact_game_web::export_pipeline_warmup!("missing", "first");
 
+mod abi {
+    exact_game_web::export!(super::game::Walk);
+    exact_game_web::export_devices!(exact_game_session::Bindings::new());
+}
+
 fn main() {
     // At, past and across the BOM/length/control precedence boundaries.
     for (prefix, size) in [
@@ -70,6 +75,27 @@ fn main() {
     );
     println!("read {}", bridge.take(&mut s));
     println!("wants {}", s.wants_frame(0));
+    for raw in [0, 1, 2, u32::MAX] {
+        let code = abi::devices_focus(&mut s, raw);
+        println!(
+            "focus {raw} {code} {} {}",
+            abi::message_len(&mut s),
+            abi::output_len(&mut s)
+        );
+    }
+    for payload in [
+        &b"abc"[..],
+        b"\x01\0\0\0",
+        b"\x01\0\0\0\xff",
+        b"\x01\0\0\0\xffx",
+        b"\0\0\0\0x",
+        b"\0\0\0\0",
+        b"\x02\0\0\0\xc2\x80",
+    ] {
+        s.bytes = payload.to_vec();
+        let code = bridge.omit(&mut s);
+        println!("omit {payload:?} {code} {:?} {:?}", s.code, s.message);
+    }
     // The Rust print entry panics only after render has returned a refusal.
     std::panic::set_hook(Box::new(|_| {}));
     let result =

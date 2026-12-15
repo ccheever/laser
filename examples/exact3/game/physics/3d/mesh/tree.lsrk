@@ -1,0 +1,102 @@
+// A full binary subtree over c leaves occupies exactly 2c-1 preorder nodes.
+// Pending range headers live in the as-yet unwritten nodes themselves.
+fn p3_mesh_node_range(edit s: Slice[u32], base, node, start, count: u32) -> u32:
+	let at=base+8*node
+	s[at]=start
+	s[at+1]=count
+	return node
+
+fn p3_mesh_tree(edit s: Slice[u32], m: P3Mesh, edit tmp: Slice[u32], count, root: u32) -> u32:
+	facets fuel
+	let base=m.nodes.start
+	let first=p3_mesh_node_range(edit s:, base:, node: root, start: 0, count:)
+	let end=root+count*2-1
+	for i in first..<end:
+		let at=base+8*i
+		let start=s[at]
+		let size=s[at+1]
+		let last=start+size
+		var low=gm_v3_splat(f32_from_bits(0x7f800000))
+		var high=gm_v3_splat(f32_from_bits(0xff800000))
+		for j in start..<last:
+			for k in 0..<3:
+				let p=p3_mesh_corner(s:, m:, tri: tmp[j], j: k)
+				low=p3_mesh_min(a: low, b: p)
+				high=p3_mesh_max(a: high, b: p)
+		let half=p3_mesh_put(edit s:, at:, p: low)
+		let finish=p3_mesh_put(edit s:, at: half, p: high)
+		s[finish]=i+size*2-1
+		if size==1:
+			s[finish+1]=tmp[start]
+		else:
+			s[finish+1]=0xffffffff
+			let span=gm_v3_sub(a: high, b: low)
+			// max_by keeps the last axis on a tie.
+			var axis: u32=2
+			if span.y>span.z: axis=1
+			if span.x>span.y and span.x>span.z: axis=0
+			let sorted=p3_mesh_sort(s:, at: m.triangles.start, start:, count: size, axis:, edit tmp:)
+			let mid=sorted/2
+			let left=p3_mesh_node_range(edit s:, base:, node: i+1, start:, count: mid)
+			let right=p3_mesh_node_range(edit s:, base:, node: i+2*mid, start: start+mid, count: size-mid)
+	return end
+
+fn p3_mesh_on_plane(s: Slice[u32], m: P3Mesh, tri: u32, origin, n: GMV3) -> bool:
+	facets fuel
+	let normal=p3_mesh_vec(s:, at: m.normals.start+tri*3)
+	let threshold: f32=0.999999
+	if gm_v3_dot(a: n, b: normal)<threshold: return false
+	for j in 0..<3:
+		let p=p3_mesh_corner(s:, m:, tri:, j:)
+		let d=gm_v3_dot(a: gm_v3_sub(a: p, b: origin), b: n)
+		if not (gm_abs(d)<=m.plane_eps): return false
+	return true
+
+fn p3_mesh_fill(s: Slice[u32], m: P3Mesh, edit tmp: Slice[u32], first, id: u32, n: GMV3) -> u32:
+	facets fuel
+	let labels=m.triangles.count*2
+	let origin=p3_mesh_corner(s:, m:, tri: first, j: 0)
+	tmp[0]=first
+	tmp[labels+first]=id
+	var used: u32=1
+	var at: u32=0
+	while at<used:
+		let tri=tmp[at]
+		for j in 0..<3:
+			let k=s[m.neighbors.start+tri*3+j]
+			if k!=0xffffffff and tmp[labels+k]==0xffffffff:
+				if p3_mesh_on_plane(s:, m:, tri: k, origin:, n:):
+					tmp[labels+k]=id
+					tmp[used]=k
+					used=used+1
+		at=at+1
+	return used
+
+fn p3_mesh_clusters_build(edit s: Slice[u32], m: P3Mesh, edit tmp: Slice[u32]) -> u32:
+	facets fuel
+	let t=m.triangles.count
+	let labels=2*t
+	for i in 0..<t: tmp[labels+i]=0xffffffff
+	var id: u32=0
+	var root: u32=0
+	for i in 0..<t:
+		if tmp[labels+i]!=0xffffffff: continue
+		let n=p3_mesh_vec(s:, at: m.normals.start+3*i)
+		let used=p3_mesh_fill(s:, m:, edit tmp:, first: i, id:, n:)
+		var low=f32_from_bits(0x7f800000)
+		var high=f32_from_bits(0xff800000)
+		for j in 0..<used:
+			for k in 0..<3:
+				let v=p3_mesh_corner(s:, m:, tri: tmp[j], j: k)
+				let dot=gm_v3_dot(a: v, b: n)
+				low=gm_min(a: low, b: dot)
+				high=gm_max(a: high, b: dot)
+		s[m.spans.start+2*id]=f32_to_bits(low)
+		s[m.spans.start+2*id+1]=f32_to_bits(high)
+		s[m.clusters.start+id]=root
+		s[m.representatives.start+id]=i
+		root=p3_mesh_tree(edit s:, m:, edit tmp:, count: used, root:)
+		id=id+1
+	s[2]=id
+	s[3]=root
+	return id

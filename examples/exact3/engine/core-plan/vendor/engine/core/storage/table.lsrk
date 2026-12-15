@@ -89,12 +89,8 @@ fn core_byte_table_copy(edit table: CoreByteTable, nodes: Arena[CoreDirNode], li
 		dst[i]=rows.at(offset+i)
 	return 0
 
-fn core_byte_table_encode_delta(edit table: CoreByteTable, nodes: Arena[CoreDirNode], links: Arena[u32], entries: Arena[CoreIndexEntry], keys: Arena[u8], rows: Arena[u8], key: Slice[u8], edit dst: Arena[u8]) -> u32:
+fn core_delta_reserve(edit dst: Arena[u8], n: u32) -> u32:
 	facets no_gc, fuel
-	if table.status!=0 or key.len!=table.desc.key_size: return CORE_MALFORMED_RECORD
-	let loc=core_byte_table_lookup(edit table:, nodes:, links:, entries:, keys:, key:)
-	var n=3+key.len
-	if loc.present: n+=table.desc.row_size
 	let mark=dst.len
 	if not core_storage_fits(mark:, size: n): return CORE_ALLOCATION_REFUSED
 	for i in 0..<n:
@@ -102,6 +98,17 @@ fn core_byte_table_encode_delta(edit table: CoreByteTable, nodes: Arena[CoreDirN
 			while dst.len>mark:
 				dst.pop()
 			return CORE_ALLOCATION_REFUSED
+	return CORE_OK
+
+fn core_byte_table_encode_delta(edit table: CoreByteTable, nodes: Arena[CoreDirNode], links: Arena[u32], entries: Arena[CoreIndexEntry], keys: Arena[u8], rows: Arena[u8], key: Slice[u8], edit dst: Arena[u8]) -> u32:
+	facets no_gc, fuel
+	if table.status!=0 or key.len!=table.desc.key_size: return CORE_MALFORMED_RECORD
+	let loc=core_byte_table_lookup(edit table:, nodes:, links:, entries:, keys:, key:)
+	var n=3+key.len
+	if loc.present: n+=table.desc.row_size
+	let mark=dst.len
+	let status=core_delta_reserve(edit dst:, n:)
+	if status!=0: return status
 	dst[mark]=as_u8(table.desc.tag)
 	dst[mark+1]=as_u8(table.desc.tag>>8)
 	for i in 0..<key.len:

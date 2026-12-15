@@ -15,12 +15,17 @@ pub fn test_cl_transforms_projection() -> bool:
   let tree=t.as_slice()
   let attrs=a.as_slice()
   if not cl_tx_check_tree(data:, tree:, attrs:): return false
+  d[0]=2
+  if cl_tx_tablist(data:, tree:, attrs:, hide: 1, edit dst: d.as_mut_slice()): return false
+  if d[0]!=2: return false
   if cl_tx_check_tree(data:, tree: tree.take(0), attrs:): return false
   if cl_tx_check_tree(data:, tree: tree.take(23), attrs:): return false
   if cl_tx_check_tree(data:, tree:, attrs: attrs.take(7)): return false
   if cl_tx_check_tree(data: data.take(5), tree:, attrs:): return false
   if cl_tx_attr(data:, tree:, attrs:, node: 1, name: b"id", last: false)!=0: return false
   if cl_tx_attr(data:, tree:, attrs:, node: 1, name: b"id", last: true)!=4: return false
+  if cl_a11y_merge_mark_merged_view(data:, tree:, attrs:, edit frames: f.as_mut_slice().tail_mut(1), edit dst: d.as_mut_slice())!=2: return false
+  if cl_a11y_merge_mark_merged_view(data:, tree:, attrs:, edit frames: f.as_mut_slice(), edit dst: d.as_mut_slice().tail_mut(7))!=2: return false
   if cl_lower_a11y_merge(data:, tree:, attrs:, edit frames: f.as_mut_slice().tail_mut(1), edit dst: d.as_mut_slice())!=2: return false
   if cl_lower_a11y_merge(data:, tree:, attrs:, edit frames: f.as_mut_slice(), edit dst: d.as_mut_slice())!=0: return false
   if cl_tx_op(edit dst: d.as_mut_slice(), op: 1, node: 1, a: 0, b: 0, c: 0)!=2: return false
@@ -53,9 +58,9 @@ pub fn test_cl_transforms_condition_0() -> bool:
   c[9]=4
   c[10]=12
   c[11]=42
-  if cl_chrome_route_arm(c.as_slice())!=42: return false
+  if cl_chrome_route_arm(data: b"\x04\x00\x00\x00name", cond: c.as_slice())!=42: return false
   c[1]=0
-  return cl_chrome_route_arm(c.as_slice())==CL_NONE
+  return cl_chrome_route_arm(data: b"\x04\x00\x00\x00name", cond: c.as_slice())==CL_NONE
 
 pub fn test_cl_transforms_context_0() -> bool:
   facets no_gc, fuel
@@ -75,5 +80,218 @@ pub fn test_cl_transforms_render_0() -> bool:
   if not buf.as_slice().eq_at(0,b"A, B"): return false
   if cl_tx_render(op: 26, left: b"42", right: b"", edit dst: buf.as_mut_slice())!=9: return false
   if not buf.as_slice().eq_at(0,b"42-delete"): return false
+  if cl_tx_render(op: 32, left: b"", right: b"", edit dst: buf.as_mut_slice())!=4: return false
+  if not buf.as_slice().eq_at(0,b"head"): return false
   if cl_tx_render(op: 30, left: b"", right: b"", edit dst: buf.as_mut_slice().tail_mut(2))!=CL_NONE: return false
   return cl_tx_render(op: 26, left: b"\xff", right: b"", edit dst: buf.as_mut_slice())==CL_NONE
+
+// Equal lengths alone cannot identify a pool entry. Include both map
+// positions, a missing entry and a short payload at the slice boundary.
+pub fn test_cl_transforms_pool_0() -> bool:
+  facets no_gc, fuel
+  let data=b"\x01\x00\x00\x00a\x01\x00\x00\x00b\x01\x00\x00\x00a"
+  if cl_tx_equal(data:, left: 0, right: 5): return false
+  if not cl_tx_equal(data:, left: 0, right: 10): return false
+  if cl_tx_match(data:, id: 5, name: b"a"): return false
+  if cl_tx_match(data: data.take(14), id: 10, name: b"a"): return false
+  if cl_tx_match(data:, id: CL_NONE, name: b""): return false
+  let keys=b"\x0a\x00\x00\x00\x01\x00\x00\x00a\x01\x00\x00\x00b"
+  if cl_tx_list_has(data: keys, list: 0, name: b"c"): return false
+  if not cl_tx_list_has(data: keys, list: 0, name: b"b"): return false
+  if cl_tx_in(name: b"ac", keys: b"ab cd"): return false
+  return cl_tx_in(name: b"cd", keys: b"ab cd")
+
+pub fn test_cl_transforms_schema_capacity() -> bool:
+  facets no_gc, fuel
+  var nodes: FixedArray[u32,5]=fixed_new()
+  nodes[1]=7
+  nodes[2]=3
+  var dst: FixedArray[u8,7]=fixed_new()
+  if cl_native_typed_prop_schema(data: b"", nodes: nodes.as_slice(), depth: 16, edit dst: dst.as_mut_slice())!=0: return false
+  if cl_native_typed_prop_schema(data: b"", nodes: nodes.as_slice(), depth: 15, edit dst: dst.as_mut_slice().tail_mut(1))!=CL_NONE: return false
+  if cl_native_typed_prop_schema(data: b"", nodes: nodes.as_slice(), depth: 15, edit dst: dst.as_mut_slice())!=7: return false
+  return dst.as_slice().eq_at(0,b"{\x22o\x22:0}")
+
+pub fn test_cl_transforms_names_0() -> bool:
+  facets no_gc, fuel
+  let malformed=b"\x05\x00\x00\x00\x02\x00\x00\x00z"
+  if cl_tx_list_has(data: malformed, list: 0, name: b"z"): return false
+  // If a torn length were advanced as CL_NONE, the wrapped offset
+  // would point to a complete but spurious "z" entry three bytes in.
+  let nested=b"\x08\x00\x00\x00\xff\xff\xff\x01\x00\x00\x00z"
+  if cl_tx_list_has(data: nested, list: 0, name: b"z"): return false
+  if cl_tx_local(data: b"\x06\x00\x00\x00remote", id: 0): return false
+  if cl_tx_local(data: b"\x05\x00\x00\x00local", id: 0): return false
+  return cl_tx_local(data: b"\x06\x00\x00\x00local/", id: 0)
+
+pub fn test_cl_transforms_invalid_0() -> bool:
+  facets no_gc, fuel
+  if cl_native_typed_names_case(decl: b"enum<x>", value: b"\xff"): return false
+  if cl_native_typed_names_case(decl: b"\xfe", value: b"x"): return false
+  var nodes: FixedArray[u32,3]=fixed_new()
+  var dst: FixedArray[u8,22]=fixed_new()
+  if cl_native_typed_prop_schema(data: b"", nodes: nodes.as_slice().take(1), depth: 0, edit dst: dst.as_mut_slice())!=0: return false
+  return cl_native_typed_view_event(data: b"", args: nodes.as_slice().take(0), params: nodes.as_slice().take(2), tag: b"t", event: b"e", name: b"n", action: 2, edit dst: dst.as_mut_slice())==0xffffffffffffffff
+
+// No builder write can precede its request. Completion 2 asks for
+// schema lookup. A failed compile must not issue a publish operation.
+pub fn test_cl_transforms_program_0() -> bool:
+  facets no_gc, fuel
+  var order: FixedArray[u32,6]=fixed_new()
+  var attrs: FixedArray[u32,4]=fixed_new()
+  var cursor: FixedArray[u32,4]=fixed_new()
+  order[0]=1
+  order[1]=1
+  order[2]=1
+  order[5]=1
+  attrs[3]=3
+  let ops=b"\x01\x02\x10\x03\x04\x05\x06\x07\x08\x09\x0d"
+  let results=b"\x00\x00\x00\x00\x02\x01\x00\x00\x00\x00\x00"
+  for i in 0..<ops.len:
+    let r=cl_native_program(order: order.as_slice(), attrs: attrs.as_slice(), supplied: 1, status: 0, result: as_u32(results[i]), edit cursor: cursor.as_mut_slice())
+    if as_u32(r>>32)!=as_u32(ops[i]): return false
+    if i==7 and as_u32(r)!=2: return false
+  cursor[0]=8
+  let error=cl_native_program(order: order.as_slice(), attrs: attrs.as_slice(), supplied: 1, status: 0, result: 3, edit cursor: cursor.as_mut_slice())
+  return as_u32(error>>32)==18 and as_u32(error)==1
+
+pub fn test_cl_transforms_inputs_0() -> bool:
+  facets no_gc, fuel
+  let data=b"\x01\x00\x00\x00b\x01\x00\x00\x00a"
+  var keys: FixedArray[u32,3]=fixed_new()
+  var ids: FixedArray[u32,3]=fixed_new()
+  keys[1]=5
+  let r=cl_a11y_merge_inputs(data:, templates: keys.as_slice(), keys: keys.as_slice(), target: 5, edit selected: ids.as_mut_slice())
+  if r!=0x200000002 or ids[0]!=1 or ids[1]!=2: return false
+  let missing=cl_a11y_merge_inputs(data:, templates: keys.as_slice().take(1), keys: keys.as_slice(), target: 5, edit selected: ids.as_mut_slice())
+  if missing!=0: return false
+  return cl_a11y_merge_inputs(data:, templates: keys.as_slice(), keys: keys.as_slice(), target: CL_NONE, edit selected: ids.as_mut_slice().tail_mut(1))==0xffffffffffffffff
+
+pub fn test_cl_transforms_command_space_0() -> bool:
+  facets no_gc, fuel
+  var w: FixedArray[u32,1]=fixed_new()
+  let empty=w.as_slice().take(0)
+  var scratch: FixedArray[u8,2]=fixed_new()
+  var tag: FixedArray[u8,2]=fixed_new()
+  var dst: FixedArray[u8,80]=fixed_new()
+  if cl_native_check_command(data: b"", json: b"{}", fields: empty, nodes: empty, attrs: empty, declared: true, call: true, edit scratch: scratch.as_mut_slice().tail_mut(1), edit tag: tag.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_native_check_command(data: b"", json: b"{}", fields: empty, nodes: empty, attrs: empty, declared: true, call: true, edit scratch: scratch.as_mut_slice(), edit tag: tag.as_mut_slice().tail_mut(1), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_native_check_command(data: b"", json: b"{}", fields: w.as_slice(), nodes: empty, attrs: empty, declared: true, call: true, edit scratch: scratch.as_mut_slice(), edit tag: tag.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_native_check_command(data: b"", json: b"{}", fields: empty, nodes: w.as_slice(), attrs: empty, declared: true, call: true, edit scratch: scratch.as_mut_slice(), edit tag: tag.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_native_check_command(data: b"", json: b"{}", fields: empty, nodes: empty, attrs: w.as_slice(), declared: true, call: true, edit scratch: scratch.as_mut_slice(), edit tag: tag.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  return cl_native_check_command(data: b"", json: b"{}", fields: empty, nodes: empty, attrs: empty, declared: true, call: true, edit scratch: scratch.as_mut_slice(), edit tag: tag.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_NONE
+
+pub fn test_cl_transforms_visit_0() -> bool:
+  facets no_gc, fuel
+  var f: FixedArray[u32,7]=fixed_new()
+  if cl_swipe_rows_visit(first: 0, end: 2, context: 0, edit frames: f.as_mut_slice())!=0: return false
+  if cl_swipe_rows_visit(first: 2, end: 3, context: 4, edit frames: f.as_mut_slice().take_mut(4))!=0xfffffffffffffffe: return false
+  if cl_swipe_rows_visit(first: 2, end: 3, context: 4, edit frames: f.as_mut_slice())!=0x400000002: return false
+  if cl_swipe_rows_visit(first: 3, end: 4, context: 128, edit frames: f.as_mut_slice())!=1: return false
+  return cl_swipe_rows_visit(first: 4, end: 4, context: 0, edit frames: f.as_mut_slice())==0xffffffffffffffff
+
+pub fn test_cl_transforms_identity_0() -> bool:
+  facets no_gc, fuel
+  var a: FixedArray[u32,6]=fixed_new()
+  var b: FixedArray[u32,3]=fixed_new()
+  a[0]=23
+  b[2]=0x80000000
+  if not cl_tx_expr_equal(data: b"", left: a.as_slice(), right: b.as_slice()): return false
+  a[5]=0x7ff80000
+  b[2]=0x7ff80000
+  return not cl_tx_expr_equal(data: b"", left: a.as_slice(), right: b.as_slice())
+
+pub fn test_cl_transforms_rowbounds_0() -> bool:
+  facets no_gc, fuel
+  var a: FixedArray[u32,4]=fixed_new()
+  var d: FixedArray[u32,1]=fixed_new()
+  let empty=a.as_slice().take(0)
+  for kind in 3..<6:
+    if cl_expand_row_deletes(data: b"", attrs: empty, tag: b"", context: 0, kind:, warning: false)!=0: return false
+  if cl_expand_row_deletes(data: b"", attrs: empty, tag: b"", context: 0, kind: 6, warning: false)!=128: return false
+  if cl_expand_row_deletes(data: b"", attrs: empty, tag: b"button", context: 0, kind: 0, warning: true)!=0: return false
+  if cl_expand_row_deletes(data: b"", attrs: empty, tag: b"button", context: 8, kind: 0, warning: true)!=264: return false
+  let data=b"\x01\x00\x00\x00x"
+  if cl_swipe_rows_order(data:, attrs: a.as_slice(), own: 1, outer: true, edit dst: d.as_mut_slice().tail_mut(1))!=CL_NONE: return false
+  return cl_swipe_rows_order(data:, attrs: a.as_slice(), own: 1, outer: true, edit dst: d.as_mut_slice())==1 and d[0]==0
+
+pub fn test_cl_transforms_ranges_0() -> bool:
+  facets no_gc, fuel
+  var t: FixedArray[u32,12]=fixed_new()
+  var a: FixedArray[u32,4]=fixed_new()
+  let data=b"\x00\x00\x00\x00"
+  t[0]=13
+  t[1]=1
+  t[2]=CL_NONE
+  t[6]=4
+  if not cl_tx_check_tree(data:, tree: t.as_slice(), attrs: a.as_slice()): return false
+  t[7]=1
+  if cl_tx_check_tree(data:, tree: t.as_slice(), attrs: a.as_slice()): return false
+  t[7]=0
+  t[6]=1
+  if cl_tx_check_tree(data:, tree: t.as_slice(), attrs: a.as_slice()): return false
+  t[6]=8
+  return not cl_tx_check_tree(data:, tree: t.as_slice(), attrs: a.as_slice())
+
+pub fn test_cl_transforms_source_0() -> bool:
+  facets no_gc, fuel
+  let data=b"\x01\x00\x00\x00x\x06\x00\x00\x00delete"
+  var a: FixedArray[u32,12]=fixed_new()
+  a[4]=5
+  a[8]=5
+  let rows=a.as_slice()
+  if cl_swipe_rows_inputs(data:, rows:, name: b"list", mode: 0)!=1: return false
+  if cl_swipe_rows_inputs(data:, rows:, name: b"List", mode: 0)!=0: return false
+  if cl_swipe_rows_inputs(data:, rows:, name: b"", mode: 1)!=1: return false
+  if cl_swipe_rows_inputs(data:, rows: rows.take(4), name: b"", mode: 1)!=CL_NONE: return false
+  if cl_swipe_rows_inputs(data:, rows: rows.take(5), name: b"", mode: 1)!=CL_NONE: return false
+  if cl_swipe_rows_inputs(data:, rows:, name: b"delete", mode: 2)!=4: return false
+  if cl_swipe_rows_inputs(data:, rows:, name: b"deleted", mode: 2)!=CL_NONE: return false
+  return cl_swipe_rows_inputs(data:, rows:, name: b"x", mode: 3)==CL_NONE
+
+pub fn test_cl_transforms_placement_0() -> bool:
+  facets no_gc, fuel
+  var t: FixedArray[u32,24]=fixed_new()
+  var a: FixedArray[u32,4]=fixed_new()
+  var d: FixedArray[u32,1]=fixed_new()
+  var o: FixedArray[u32,2]=fixed_new()
+  let data=b"\x06\x00\x00\x00delete"
+  if cl_swipe_rows_stray(data:, attrs: a.as_slice(), edit dst: d.as_mut_slice())!=1: return false
+  if cl_swipe_rows_stray(data:, attrs: a.as_slice().take(3), edit dst: d.as_mut_slice())!=CL_NONE: return false
+  if cl_swipe_rows_stray(data:, attrs: a.as_slice(), edit dst: d.as_mut_slice().take_mut(0))!=CL_NONE: return false
+  let attrs=d.as_slice().take(0)
+  if cl_expand_row_deletes(data:, attrs:, tag: b"div", context: 1, kind: 0, warning: false)!=0: return false
+  if cl_expand_row_deletes(data:, attrs:, tag: b"div", context: 3, kind: 0, warning: false)!=32: return false
+  if cl_expand_row_deletes(data:, attrs:, tag: b"header", context: 3, kind: 0, warning: false)!=0: return false
+  t[0]=13
+  t[1]=2
+  t[2]=CL_NONE
+  t[13]=2
+  t[19]=1
+  let tree=t.as_slice()
+  let terms=t.as_slice().take(3)
+  o[1]=3
+  if cl_swipe_rows_identity(data:, tree:, terms:, offsets: o.as_slice(), edit attrs: a.as_mut_slice())!=0: return false
+  if cl_swipe_rows_identity(data:, tree:, terms:, offsets: o.as_slice().take(1), edit attrs: a.as_mut_slice())!=5: return false
+  o[1]=2
+  return cl_swipe_rows_identity(data:, tree:, terms:, offsets: o.as_slice(), edit attrs: a.as_mut_slice())==5
+
+pub fn test_cl_transforms_shortframe_0() -> bool:
+  facets no_gc, fuel
+  var t: FixedArray[u32,24]=fixed_new()
+  var f: FixedArray[u32,12]=fixed_new()
+  var d: FixedArray[u32,8]=fixed_new()
+  t[0]=13
+  t[1]=2
+  t[2]=CL_NONE
+  t[12]=4
+  t[13]=2
+  let data=b"\x00\x00\x00\x00"
+  let tree=t.as_slice()
+  let attrs=tree.take(0)
+  if cl_a11y_merge_mark_merged_view(data:, tree:, attrs:, edit frames: f.as_mut_slice().tail_mut(1), edit dst: d.as_mut_slice())!=2: return false
+  return cl_a11y_merge_mark_merged_view(data:, tree:, attrs:, edit frames: f.as_mut_slice(), edit dst: d.as_mut_slice())==0 and d[2]==21
+
+pub fn test_cl_transforms_optical_0() -> bool:
+  facets no_gc, fuel
+  return cl_tx_what(name: b"font-optical-sizing")==2

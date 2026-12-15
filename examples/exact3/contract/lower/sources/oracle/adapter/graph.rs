@@ -17,14 +17,14 @@ struct Context<'a> {
 }
 impl Graph {
     fn push(&mut self, tag: u32, name: &str, kids: &[u32], link: u32) -> u32 {
-        let start = self.edges.len() as u32;
+        let start = crate::pack::count(self.edges.len());
         self.edges.extend(kids);
         let id = self.p.rows.len() / 6;
         let [a, b] = self.p.text(name);
         self.p
             .rows
-            .extend([tag, a, b, start, kids.len() as u32, link]);
-        id as u32
+            .extend([tag, a, b, start, crate::pack::count(kids.len()), link]);
+        crate::pack::count(id)
     }
     fn scoped(&mut self, c: &Context, names: &[String], body: &Expr) -> u32 {
         let mut id = self.node(c, body);
@@ -40,9 +40,9 @@ impl Graph {
             Str(s, _) => return self.push(1, s, &[], u32::MAX),
             Ident(n, _) => {
                 let (tag, link) = match c.scope.lookup(n).map(|p| p.0) {
-                    std::option::Option::Some(Ref::Derive(i)) => (5, i as u32),
+                    std::option::Option::Some(Ref::Derive(i)) => (5, i),
                     std::option::Option::Some(Ref::Slot(i)) => (6, c.slots[i as usize].0),
-                    std::option::Option::Some(Ref::Resource(i)) => (7, i as u32),
+                    std::option::Option::Some(Ref::Resource(i)) => (7, i),
                     std::option::Option::Some(Ref::Mutation(_)) => (8, u32::MAX),
                     _ => (9, u32::MAX),
                 };
@@ -129,7 +129,7 @@ impl Graph {
                     kids.push(self.scoped(c, arm.pattern.bindings(), &arm.body));
                 }
             }
-            Arrow { params, body, .. } => return self.scoped(c, params, body),
+            Arrow { params, body, .. } => kids.push(self.scoped(c, params, body)),
             Let {
                 name, value, body, ..
             } => kids.extend([

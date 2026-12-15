@@ -23,19 +23,12 @@ impl Kind {
         from_value(call(root, 8, json!(rel))).unwrap()
     }
     pub fn word(self) -> &'static str {
-        match self {
-            Self::File => "file",
-            Self::Directory => "directory",
-            Self::Absent => "absent",
-        }
+        crate::host::word(self as u32 + 3)
     }
 }
 impl Source {
     pub fn word(self) -> &'static str {
-        match self {
-            Self::Git => "git",
-            Self::Walk => "walk",
-        }
+        crate::host::word(self as u32 + 6)
     }
 }
 pub fn files(root: &Path, rel: &str) -> Listing {

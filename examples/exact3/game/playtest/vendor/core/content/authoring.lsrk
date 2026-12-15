@@ -393,3 +393,36 @@ fn gc_authoring_description_digest_without_names(header: GcAuthoringDescription,
 	let n=gc_authoring_description_unchecked(header:, lists:, columns:, tools:, nodes:, members:, names:, assets:, text:, keep_names: false, edit dst:)
 	if n==0: return 0
 	return gc_authoring_description_digest(dst.take(n))
+
+// The last projected node is the candidate. Keep the comparison bytes
+// and prior record boundaries in caller scratch for this insertion only.
+@export_abi
+pub fn gc_content_node_index(nodes, names, members: Slice[u64], text: Slice[u8], edit ends: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let count=nodes.len/9
+	if count==0 or nodes.len%9!=0 or ends.len<count-1: return GC_CONTENT_NONE
+	var w=GcContentWriter(pos: 0, code: 0, names: true)
+	for i in 0..<count:
+		let start=w.pos
+		if not gc_content_node(edit w:, edit dst:, text:, names:, members:, node: nodes.tail(i*9).take(9)): return GC_CONTENT_NONE
+		if i==count-1:
+			return gc_content_intern(nodes: dst.take(start), candidate: dst.tail(start).take(w.pos-start), ends: ends.take(i))
+		ends[i]=w.pos
+	return GC_CONTENT_NONE
+
+// Dispatch the five forms a Listing can emit. Key handles share the
+// parent node even when different row types declare the same spelling.
+@export_abi
+pub fn gc_content_tool_rows(edit tools: Slice[u64], role, node: u32, path: u64, keys: Slice[u64]) -> u32:
+	if role==4:
+		if not gc_authoring_listing_looks(edit tools:, node:, path:, keys:): return 0
+		return 1+keys.len
+	if role>3 or keys.len!=0: return 0
+	if role==2:
+		if not gc_authoring_listing_params(edit tools:, node:, path:): return 0
+		return 1
+	if role==3:
+		if not gc_authoring_listing_rows(edit tools:, node:, path:): return 0
+	else:
+		if not gc_authoring_authored_list(edit tools:, role: as_u64(role), node:, path:): return 0
+	return 1

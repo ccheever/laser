@@ -36,17 +36,11 @@ fn main() {
     }
 }
 type Apply=[u32;6];''')
-    s=replace(s,"fn background(out:", "enum Op {",adapter("scalar"))
-    s=replace(s,"struct Scalar {","enum Source {","struct Scalar(Apply);")
-    s=replace(s,"            Declaration::Paint(op) => {","            Declaration::Palette(p)", """            Declaration::Paint(op) => {
-                let [f, t, x, y, mask, code] = op.apply;
-                crate::paint_ffi::cp_paint_valid_op(&[8,f,t,x,y,mask,code],0)
-                    .unwrap().then_some(Self::Scalar(Scalar(op.apply)))
-            }""")
-    s=replace(s,"            Declaration::PlaceholderColour(pair) => Some(Self::Scalar", "            _ => None,", "            Declaration::PlaceholderColour([a,b])=>Some(Self::Scalar(Scalar([45,2,a,b,0,32]))),")
-    call="(op.apply)(&mut out, op.value, op.index, Basis { size, row })"
-    assert s.count(call)==2
-    path.write_text(s.replace(call,"apply_scalar(&mut out,op,size,row)",1).replace(call,"apply_scalar(&mut out,*op,size,row)"))
+    # Keep only public records and const function-pointer constructors.
+    units=s[s.index("pub type MetricLink"):s.index("fn declaration_bit(")]
+    reader=s[s.index("pub struct Reader<"):s.index("impl<'a> Reader<'a>")]
+    s=s[:s.index("impl PartialEq for PaintOp")].replace("use alloc::collections::{BTreeMap, BTreeMap as HashMap};","").replace("use exact_core::table_work::TableWork;","")
+    path.write_text(s+adapter("scalar")+units+reader+adapter("rows"))
     path=src/"baked.rs"
     path.write_text(path.read_text().split("/// A plan without")[0].replace("{BTreeMap, BTreeSet}", "BTreeSet")+adapter("baked"))
     # Share the Rust field marshalling between the harness and the adapter.

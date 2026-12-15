@@ -1,0 +1,164 @@
+// The expression owner lends the name, value and type as byte ranges.
+// Argument ordinals include the route literal at zero. A reply tagged
+// six asks for inference of one expression, including the named value.
+fn ct_routes_valid_range(p: Slice[u32], i,n: u32) -> bool:
+	return p[i]<=n and p[i+1]<=n-p[i]
+
+fn ct_routes_kind(kind,ty: u32) -> bool:
+	if kind==1: return ty<=5
+	if kind==2 or kind==3: return ty==3 or ty==4
+	if kind==4: return ty==6
+	return ty==1 or ty==2
+
+fn ct_routes_arg(i: u32, query: bool, name,key: Slice[u8], p: Slice[u32], b,c: Slice[u8], edit dst: Slice[u8]) -> u64:
+	let at=5+(i-1)*9
+	let ty=p[at+6]
+	if ty==0: return as_u64(8*i+6)<<32
+	let given=b.tail(p[at+7]).take(p[at+8])
+	if query and ct_ag_eq(a: key,b: b"_context"):
+		if p[2]<2: return ct_ag_msg(code: 8*i+5,fmt: b"`path(\"$a\", ...)` cannot set `_context` without multiple declared tabs",a: name,b:,c:,d: b"",edit dst:)
+		if ty!=1 and ty!=2: return ct_ag_msg(code: 8*i+4,fmt: b"`path(\"$a\", ...)` `_context` expects `string`, given `$b`",a: name,b: given,c:,d: b"",edit dst:)
+		return 0
+	let kinds=5+9*p[3]
+	var found=false
+	for j in 0..<p[4]:
+		let r=kinds+8*j
+		if p[r]!=as_u32(query): continue
+		if not ct_ag_eq(a: name,b: c.tail(p[r+1]).take(p[r+2])): continue
+		if not ct_ag_eq(a: key,b: c.tail(p[r+3]).take(p[r+4])): continue
+		found=true
+		if ct_routes_kind(kind: p[r+5],ty:): break
+		let expect=c.tail(p[r+6]).take(p[r+7])
+		if query: return ct_ag_msg(code: 8*i+4,fmt: b"`path(\"$a\", ...)` query parameter `$b` expects `$c`, given `$d`",a: name,b: key,c: expect,d: given,edit dst:)
+		return ct_ag_msg(code: 8*i+4,fmt: b"`path(\"$a\", ...)` parameter `:$b` expects `$c`, given `$d`",a: name,b: key,c: expect,d: given,edit dst:)
+	if query and not found: return ct_ag_msg(code: 8*i+5,fmt: b"route `$a` has no declared query parameter `$b`",a: name,b: key,c:,d: b"",edit dst:)
+	if ty>6: return ct_ag_msg(code: 8*i+4,fmt: b"`path()` expects a string, number, bool, enum, or `Id<T>`, given `$a`",a: given,b:,c:,d: b"",edit dst:)
+	return 0
+
+fn ct_routes_part(kind,n,pos: u32,edit dst: Slice[u8]) -> u32:
+	if pos>=dst.len: return 0xffffffff
+	dst[pos]=as_u8(kind)
+	return ct_routes_word(n:,pos: pos+1,edit dst:)
+
+fn ct_routes_text(text: Slice[u8],pos: u32,edit dst: Slice[u8]) -> u32:
+	let at=ct_routes_part(kind: 0,n: text.len,pos:,edit dst:)
+	return ct_ag_put(edit dst:,pos: at,s: text)
+
+// The ordered named suffix uses a private index vector. Each insert
+// checks equality before a later positional argument can fail.
+@export_abi
+pub fn ct_routes_expand_path(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p.len<8: return 0xfffffffe00000000
+	if p[0]==0: return ct_ag_msg(code: 1,fmt: b"declare `routes` to use `path()`",a:,b:,c:,d:,edit dst:)
+	if p[1]==0: return ct_ag_msg(code: 1,fmt: b"`path()` needs a string-literal route name as its first argument",a:,b:,c:,d:,edit dst:)
+	let n=p[3]
+	if n>(p.len-8)/9: return 0xfffffffe00000000
+	let start=5+n*9
+	if p[4]>(p.len-start-3)/8: return 0xfffffffe00000000
+	if not ct_routes_decl_ranges(start:,p:,c:): return 0xfffffffe00000000
+	if not rtInit(edit h:): return 0xffffffffffffffff
+	let order=rtAlloc(n:,edit h:)
+	let args=rtNew(kind: RT_LIST,edit h:)
+	if h[5]!=0: return 0xffffffffffffffff
+	var named: u32=0
+	for j in 0..<n:
+		let k=5+9*j
+		if not ct_routes_valid_range(p:,i: k+1,n: b.len) or not ct_routes_valid_range(p:,i: k+4,n: b.len) or not ct_routes_valid_range(p:,i: k+7,n: b.len): return 0xfffffffe00000000
+		if p[k]==0:
+			if named!=0: return ct_ag_msg(code: 8*(j+1)+3,fmt: b"`path()` positional path arguments must come before named query arguments",a:,b:,c:,d:,edit dst:)
+			var item: u32=0
+			if p[k+3]==0:
+				item=rtStr(s: b"parameter",edit h:)
+			else:
+				item=rtStr(s: b.tail(p[k+4]).take(p[k+5]),edit h:)
+			let appended=rtAdd(a: args,v: item,edit h:)
+		else:
+			let key=b.tail(p[k+1]).take(p[k+2])
+			let duplicate=ct_routes_insert(order:,named:,j:,key:,a:,b:,p:,edit h:,edit dst:)
+			if duplicate!=0: return duplicate
+			named+=1
+	if h[5]!=0: return 0xffffffffffffffff
+	return ct_routes_authority(start:,named:,order:,args:,p:,a:,b:,c:,d:,edit h:,edit dst:)
+
+fn ct_routes_authority(start,named,order,args: u32,p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let raw=p.tail(start+p[4]*8)
+	let table=ct_routes_build(p: raw,a: d,edit h:)
+	if table>0xffffffff: return table
+	let t=as_u32(table)
+	let name=rtStr(s: a,edit h:)
+	let path=rtPath(t:,name:,args:,edit h:)
+	if h[5]!=0: return 0xffffffffffffffff
+	if h[path]==RT_MAP:
+		let msg=rtGet(a: path,key: b"message",h:)
+		let size=rtLen(a: msg,h:)
+		if size>dst.len: return 0xffffffffffffffff
+		for i in 0..<size:
+			dst[i]=as_u8(rtAt(a: msg,i:,h:))
+		return ct_ag_result(code: 1,n: size)
+	let idx=rtInt(a: rtParam(a: rtAt(a: t,i: 11,h:),key: name,h:),h:)
+	return ct_routes_finish(idx:,order:,named:,raw:,p:,a:,b:,c:,d:,h:,edit dst:)
+
+fn ct_routes_finish(idx,order,named: u32,raw,p: Slice[u32],a,b,c,d: Slice[u8],h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let n=p[3]
+	var offset: u32=0
+	var cursor: u32=3
+	for j in 0..<idx:
+		offset+=raw[cursor]+raw[cursor+1]
+		let m=raw[cursor+7]
+		cursor+=8
+		for k in 1..<m:
+			offset+=raw[cursor]
+			cursor+=1
+	let pattern=d.tail(offset+raw[cursor]).take(raw[cursor+1])
+	if n==0: return ct_ag_result(code: 0,n: ct_routes_text(text: pattern,pos: 0,edit dst:))
+	var pos: u32=0
+	var lo: u32=0
+	var arg: u32=1
+	let stop=pattern.len+1
+	for hi in 0..<stop:
+		if hi<pattern.len and pattern[hi]!=47: continue
+		if lo>0: pos=ct_routes_text(text: b"/",pos:,edit dst:)
+		if lo<hi:
+			let part=pattern.tail(lo).take(hi-lo)
+			if part[0]==58:
+				if arg>n-named: return 0xfffffffe00000000
+				let answer=ct_routes_arg(i: arg,query: false,name: a,key: part.tail(1),p:,b:,c:,edit dst:)
+				if answer!=0: return answer
+				pos=ct_routes_part(kind: 1,n: arg,pos:,edit dst:)
+				arg+=1
+			else:
+				pos=ct_routes_text(text: part,pos:,edit dst:)
+		lo=hi+1
+	for j in 0..<named:
+		let index=h[order+j]
+		let k=5+9*index
+		let key=b.tail(p[k+1]).take(p[k+2])
+		let answer=ct_routes_arg(i: index+1,query: true,name: a,key:,p:,b:,c:,edit dst:)
+		if answer!=0: return answer
+		pos=ct_routes_part(kind: 0,n: key.len+2,pos:,edit dst:)
+		if pos>=dst.len: return 0xffffffffffffffff
+		dst[pos]=38
+		if j==0: dst[pos]=63
+		pos=ct_ag_put(edit dst:,pos: pos+1,s: key)
+		pos=ct_ag_put(edit dst:,pos:,s: b"=")
+		pos=ct_routes_part(kind: 2,n: index+1,pos:,edit dst:)
+	return ct_ag_result(code: 0,n: pos)
+
+fn ct_routes_insert(order,named,j: u32,key,a,b: Slice[u8],p: Slice[u32],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	var slot=named
+	for turn in 0..<named:
+		let prior=h[order+slot-1]
+		let r=5+prior*9
+		let cmp=base_compare(a: key,b: b.tail(p[r+1]).take(p[r+2]))
+		if cmp==0: return ct_ag_msg(code: 8*(j+1)+2,fmt: b"`path(\"$a\", ...)` sets query parameter `$b` twice",a:,b: key,c: b"",d: b"",edit dst:)
+		if cmp>0: break
+		h[order+slot]=prior
+		slot-=1
+	h[order+slot]=j
+	return 0
+
+fn ct_routes_decl_ranges(start: u32,p: Slice[u32],c: Slice[u8]) -> bool:
+	for j in 0..<p[4]:
+		let k=start+8*j
+		if not ct_routes_valid_range(p:,i: k+1,n: c.len) or not ct_routes_valid_range(p:,i: k+3,n: c.len) or not ct_routes_valid_range(p:,i: k+6,n: c.len): return false
+	return true

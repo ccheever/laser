@@ -1,0 +1,47 @@
+// Retain binding state between batches, including the last real geometry
+// across a procedural draw. Actions are groups 1, pipeline 2, geometry 4.
+@export_abi
+pub fn rc_emit_bind(edit state: Slice[u32], pipeline,geometry: u32) -> u32:
+	facets no_gc, fuel
+	if state.len<4: return 8
+	var mask: u32=0
+	if state[0]==0: mask=1
+	if state[0]==0 or state[1]!=pipeline:
+		mask+=2
+		state[1]=pipeline
+	if geometry!=0xffffffff and (state[0]==0 or state[2]!=geometry):
+		mask+=4
+		state[2]=geometry
+	if state[0]==0 and geometry==0xffffffff: state[2]=geometry
+	state[0]=1
+	return mask
+
+// Commands return in draw order. Index draws preserve the signed base.
+// The last state word tracks whether a temporary binding is in use.
+@export_abi
+pub fn rc_emit_draw(edit state: Slice[u32], indexed: bool, first,count,base,start,end: u32, scratch: bool, edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if state.len<4 or dst.len<4 or end<start or count>0xffffffff-first: return 3
+	var delta: u64=0
+	if not indexed: delta=as_u64(base)
+	dst[0]=as_u32((as_u64(first)+delta)&0xffffffff)
+	dst[1]=as_u32((as_u64(first+count)+delta)&0xffffffff)
+	dst[2]=start
+	dst[3]=end
+	if start!=0 and scratch:
+		state[3]=1
+		dst[2]=0
+		dst[3]=end-start
+		return 1
+	if start==0 and state[3]!=0:
+		state[3]=0
+		return 2
+	return 0
+
+@export_abi
+pub fn rc_emit_clip(current,clip: u32, ignore,visible: bool) -> u32:
+	if ignore: return 1
+	if clip!=0 and not visible: return 0
+	if current==clip: return 1
+	if clip==0: return 2
+	return 3

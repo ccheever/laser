@@ -4,6 +4,9 @@ cp -R "$dir/tests/spatial" spatial/tests/graph_abi
 trap 'mv spatial/tests/graph_abi "$dir/graph-driver-$$"' EXIT
 cargo test --offline --locked -p exact-game-spatial --test graph_abi capture::graph -- --exact --test-threads=1 2>&1 | tee "$dir/graph-integration.log"
 cmp spatial/capture-graph "$dir/vectors/capture-graph"
+if PORT_SKIP_K=1 cargo test --offline --locked -p exact-game-spatial --test graph_abi capture::graph -- --exact --test-threads=1 >"$dir/skip.log" 2>&1; then exit 1; fi
+grep -q 'skipped game_space_graph_init' "$dir/skip.log"
+grep -q 'test result: FAILED' "$dir/skip.log"
 cp "$here/oracle/adapter/meter.rs" spatial/tests/graph_abi/meter.rs
 cargo test --offline --locked -p exact-game-spatial --test graph_abi work::a_refresh_reads_what_moved_and_a_query_what_it_reaches -- --exact 2>&1 | tee "$dir/meter-work.log"
 mkdir -p spatial/examples/meter_abi

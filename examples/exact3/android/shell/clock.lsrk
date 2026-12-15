@@ -1,0 +1,25 @@
+// The low word suffices for wall_at. The sign distinguishes offsets
+// separated by 2^64 when the Rust carrier compares two clocks.
+@export_abi
+pub fn ash_clock(real, boot: u64) -> u64:
+	return real-%boot
+
+@export_abi
+pub fn ash_negative(real, boot: u64) -> bool:
+	return real<boot
+
+@export_abi
+pub fn ash_wall(offset, boot: u64) -> u64:
+	return offset+%boot
+
+@export_abi
+pub fn ash_nanos(seconds, nanos: u64) -> u64:
+	return (seconds*1000000000)+nanos
+
+// 0 done, 1 realtime, 2 boottime, 3 monotonic.
+// Launch requests realtime then boottime. A stamp pair reads boot then monotonic.
+@export_abi
+pub fn ash_clock_request(launch: bool, step: u32) -> u32:
+	if step>=2: return 0
+	if launch: return step+1
+	return step+2

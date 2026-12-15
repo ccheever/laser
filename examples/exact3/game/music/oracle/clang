@@ -1,5 +1,8 @@
 #!/bin/bash
 args=()
+# LLVM may lower an overlapping copy to memmove even in freestanding mode.
+# Wasm bulk memory gives that operation a native, overlap-safe instruction.
+if [[ " $* " == *" --target=wasm32 "* ]]; then args+=(-mbulk-memory); fi
 for arg in "$@"; do
   if [[ $OSTYPE != darwin* || $arg != -fuse-ld=lld ]]; then args+=("$arg"); fi
 done

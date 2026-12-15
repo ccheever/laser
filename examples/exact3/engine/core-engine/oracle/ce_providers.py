@@ -29,3 +29,24 @@ def panel_tabs():
     # The other panel queries require the full binding and node tables.
     panels = join('vendor/engine/core-plan/sites/panels')
     return panels[panels.index('pub fn cp_tabs('):panels.index('fn cp_sites_deferred(')]
+
+
+def canonical(shared=''):
+    # Use the declaration prefix of core-route's order. The windows/fields
+    # subset may already contain the location crate's URI byte predicates.
+    root = Path('vendor/engine/core-route')
+    order = (root / 'order').read_text().split()
+    names = set(re.findall(r"^(?:pub )?fn (loc_\w+)\(", shared, re.M))
+    parts = []
+    for stem in order[:order.index('declarations')+1]:
+        body = (root / (stem + '.lsrk')).read_text()
+        if stem.startswith('vendor/'):
+            body = re.sub('^(from .*|@export_abi)$', '', body, flags=re.M)
+        body = re.sub(r'^(  )+', lambda m: '\t' * (len(m[0]) // 2), body, flags=re.M)
+        for block in re.split(r'(?=^(?:pub )?fn loc_)', body, flags=re.M):
+            name = re.match(r'(?:pub )?fn (loc_\w+)\(', block)
+            if name and name[1] in names:
+                assert block.strip() in shared, name[1]
+            else:
+                parts.append(block)
+    return '\n'.join(parts)

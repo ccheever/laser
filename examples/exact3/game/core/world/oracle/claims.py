@@ -8,10 +8,11 @@ proof = json.loads((root/'evidence.json').read_text())['rungs']
 with (root/'coverage.csv').open() as stream:
     rows = list(csv.DictReader(stream))
 assert len(rows) == 14 and {r['rust_path'] for r in rows} == set(proof['2']['files'])
-assert proof['3']['public_replays'] == dict(resources=6, capabilities=4)
+replays = proof['3']['public_replays']
+assert replays['resources'] == 6 and replays['capabilities'] == 4
 changes = {
     'src/world.rs': ('capabilities.lsrk liveness.lsrk',
-        'Clock, hook dispatch and ordered capability searches use K at runtime. Empty and Transform bundles, leaf removal, breaks and Value lending have narrower replays. Rust keeps generic storage and callbacks.'),
+        'Four roll methods, clock, hook dispatch and ordered capability searches use K at runtime. Empty and Transform bundles, leaf removal, breaks and Value lending have narrower replays. Rust keeps generic storage and callbacks.'),
     'src/resources.rs': ('access.lsrk hash_plan.lsrk directory.lsrk restore.lsrk writes.lsrk',
         'K owns listed lookup, bindings, guard admission, write stamps, digest dispatch, capture seals and restore decisions. Rust retains typed cells, encoding, page callbacks and allocation.'),
     'src/staged.rs': ('columns.lsrk',
@@ -27,6 +28,48 @@ changes = {
     'tests/cow_paging_020.rs': ('liveness.lsrk oracle/entities/replay.lsrk oracle/ergonomics/wide.lsrk oracle/ergonomics/callbacks.lsrk',
         'Hot copy attribution, reset and restoration. Map forks, updates, retain, poison, set membership and EntityMap generation pruning. The full copy audit and Sim hash remain in Rust.'),
 }
+if proof['2'].get('transform_operations') == 360:
+    paths, notes = changes['src/world.rs']
+    changes['src/world.rs'] = (paths + ' transform.lsrk',
+        notes.replace('Transform bundles', 'Transform bundles, reads, replacements, removals and queries'))
+if proof['2'].get('guarded_transforms') == 293:
+    paths, notes = changes['src/world.rs']
+    changes['src/world.rs'] = (paths + ' transform_guard.lsrk guards.lsrk holds.lsrk',
+        notes.replace('reads, replacements', 'reads, write guards, first-write marks, replacements'))
+if proof['2'].get('fallback_rows') == 16380:
+    changes['tests/dense.rs'] = ('oracle/fallback/replay.lsrk oracle/fallback/cost.lsrk',
+        'Summing order and first divergence, four ticks of WorldPose reads and three copy and propagation cost cases. Readers, watch, checkpoint and poison remain Rust.')
+if 'dense_interrupt' in proof['2']:
+    paths, notes = changes['tests/dense.rs']
+    changes['tests/dense.rs'] = (paths + ' oracle/interrupt/replay.lsrk',
+        notes.replace('Readers, watch, checkpoint and poison remain Rust.',
+                      'Count watches, refusal after panic and opening the prior checkpoint. Readers and repeated save and restore remain Rust.'))
+    changes['tests/dense/twins.rs'] = ('oracle/interrupt/replay.lsrk',
+        'Dense setup, ticks, replaced slots, uncached hash fold and panic after a write. Rust owns ordinary traversal, present and unwinding.')
+if 'dense_readers' in proof['2']:
+    paths, notes = changes['tests/dense.rs']
+    changes['tests/dense.rs'] = (paths + ' dense/readers.lsrk oracle/readers/replay.lsrk',
+        notes.replace('Readers and repeated save and restore remain Rust.',
+                      'Changed sets, page ranges and presentation counters. Repeated save and restore remain Rust.'))
+    paths, notes = changes['tests/dense/twins.rs']
+    changes['tests/dense/twins.rs'] = (paths + ' dense/readers.lsrk',
+        notes.replace('Rust owns ordinary traversal, present and unwinding.',
+                      'K projects change sets and Shown counters. Rust owns ordinary traversal, rendering and unwinding.'))
+if 'dense_checkpoints' in proof['2']:
+    paths, notes = changes['tests/dense.rs']
+    changes['tests/dense.rs'] = (paths + ' dense/checkpoints.lsrk oracle/checkpoints/replay.lsrk',
+        notes.replace('Repeated save and restore remain Rust.',
+                      'Retained checkpoints, restore and repeated hashes. Save round trips remain Rust.'))
+if proof['2'].get('drift_bodies') == 1800:
+    paths, notes = changes['tests/miri.rs']
+    changes['tests/miri.rs'] = (paths + ' body_pages.lsrk oracle/drift/move.lsrk oracle/drift/replay.lsrk',
+        notes.replace('Checkpoint paths remain in Rust.', 'K replays 12 checkpoint and fork snapshots of Body. Sim hashes and save codecs remain in Rust.'))
+if 'map_snapshots' not in proof['2']:
+    changes['tests/cow_paging_020.rs'] = ('liveness.lsrk oracle/entities/replay.lsrk',
+        'Hot copy attribution, reset and restoration. EntityMap round trip and generation pruning. The full copy audit and Sim hash remain in Rust.')
+if replays.get('differences') == 1:
+    paths, notes = changes['src/resources.rs']
+    changes['src/resources.rs'] = (paths + ' difference.lsrk', notes + ' K compares retained identities and emits presence labels.')
 for name in ('scratch', 'scratch_boundaries'):
     changes[f'tests/{name}.rs'] = ('oracle/proof/replay.lsrk',
         'Epochs, callback loans, unwind retry and proof history operations. Rust runs the histories and typed game. The upstream scratch ignore remains.')

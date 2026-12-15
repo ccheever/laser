@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-paint_field.lsrk	9	1	name.len==4	true	refused	2	if name.len==4:
-paint_field.lsrk	12	1	name.eq_at(0,b"scale")	false	refused	3	if name.eq_at(0,b"scale"): return 16
-paint_field.lsrk	14	1	name.eq_at(0,b"filter")	true	refused	4	if name.eq_at(0,b"filter"): return 10
-paint_field.lsrk	17	1	name.eq_at(0,b"z_index")	true	refused	4	if name.eq_at(0,b"z_index"): return 7
-paint_field.lsrk	21	1	name.eq_at(0,b"animation")	true	refused	3	if name.eq_at(0,b"animation"): return 28
-paint_field.lsrk	22	1	==	!=	refused	3	if name.len==10:
-paint_field.lsrk	22	1	name.len==10	true	refused	3	if name.len==10:
-paint_field.lsrk	22	1	name.len==10	false	refused	4	if name.len==10:
-paint_field.lsrk	23	1	name.eq_at(0,b"object_fit")	false	refused	3	if name.eq_at(0,b"object_fit"): return 1
-paint_field.lsrk	25	1	name.eq_at(0,b"box_shadow")	false	refused	2	if name.eq_at(0,b"box_shadow"): return 5
-paint_field.lsrk	28	1	==	!=	refused	2	if name.len==11:
-paint_field.lsrk	28	1	name.len==11	false	refused	3	if name.len==11:
-paint_field.lsrk	29	1	name.eq_at(0,b"translate_z")	true	refused	2	if name.eq_at(0,b"translate_z"): return 15
-paint_field.lsrk	30	1	name.eq_at(0,b"caret_color")	false	refused	2	if name.eq_at(0,b"caret_color"): return 21
-paint_field.lsrk	31	1	name.eq_at(0,b"press_scale")	true	refused	3	if name.eq_at(0,b"press_scale"): return 26
-paint_field.lsrk	32	1	name.len==12	true	refused	3	if name.len==12:
-paint_field.lsrk	34	1	name.eq_at(0,b"color_scheme")	false	refused	3	if name.eq_at(0,b"color_scheme"): return 19
-paint_field.lsrk	36	1	==	!=	refused	3	if name.len==13:
-paint_field.lsrk	37	1	name.eq_at(0,b"press_opacity")	true	refused	2	if name.eq_at(0,b"press_opacity"): return 24
-paint_field.lsrk	37	1	name.eq_at(0,b"press_opacity")	false	refused	3	if name.eq_at(0,b"press_opacity"): return 24
-paint_field.lsrk	38	1	==	!=	refused	3	if name.len==14:
-paint_field.lsrk	39	1	name.eq_at(0,b"symbol_palette")	true	refused	3	if name.eq_at(0,b"symbol_palette"): return 3
-paint_field.lsrk	40	1	name.eq_at(0,b"exit_animation")	false	refused	3	if name.eq_at(0,b"exit_animation"): return 29
-paint_field.lsrk	43	1	name.eq_at(0,b"symbol_rendering")	true	refused	2	if name.eq_at(0,b"symbol_rendering"): return 2
-paint_field.lsrk	43	1	name.eq_at(0,b"symbol_rendering")	false	refused	2	if name.eq_at(0,b"symbol_rendering"): return 2
-paint_field.lsrk	44	1	name.eq_at(0,b"background_image")	true	refused	2	if name.eq_at(0,b"background_image"): return 6
-paint_field.lsrk	45	1	name.eq_at(0,b"transform_origin")	false	refused	3	if name.eq_at(0,b"transform_origin"): return 18
-paint_field.lsrk	45	1	name.eq_at(0,b"transform_origin")	true	refused	2	if name.eq_at(0,b"transform_origin"): return 18
-paint_field.lsrk	49	1	name.eq_at(0,b"translate_percent")	true	refused	4	if name.eq_at(0,b"translate_percent"): return 14
-paint_field.lsrk	51	1	name.eq_at(0,b"border_color_left")	true	refused	3	if name.eq_at(0,b"border_color_left"): return 31|(3<<8)
-paint_field.lsrk	54	1	name.eq_at(0,b"border_color_right")	true	refused	3	if name.eq_at(0,b"border_color_right"): return 31|(1<<8)
-paint_field.lsrk	56	1	name.eq_at(0,b"border_color_bottom")	true	refused	2	if name.eq_at(0,b"border_color_bottom"): return 31|(2<<8)
-paint_field.lsrk	57	1	name.len==22	true	refused	3	if name.len==22:
-paint_field.lsrk	58	1	name.eq_at(0,b"press_background_color")	false	refused	3	if name.eq_at(0,b"press_background_color"): return 27
-paint_field.lsrk	58	1	name.eq_at(0,b"press_background_color")	true	refused	3	if name.eq_at(0,b"press_background_color"): return 27
-paint_field.lsrk	61	1	name.eq_at(0,b"border_radius_top_right")	true	refused	3	if name.eq_at(0,b"border_radius_top_right"): return 32|(1<<8)
-paint_field.lsrk	65	1	name.len==26	false	refused	3	if name.len==26:
-paint_field.lsrk	65	1	==	!=	refused	3	if name.len==26:
-paint_field.lsrk	72	1	==	!=	refused	2	return tag==0 or tag==8 or (tag>=13 and tag<=16) or (tag>=23 and tag<=27) or (tag>=30 and tag<=32)
-paint_field.lsrk	72	1	<=	<	refused	2	return tag==0 or tag==8 or (tag>=13 and tag<=16) or (tag>=23 and tag<=27) or (tag>=30 and tag<=32)
+paint_field.lsrk	9	1	name.len==4	true	refused	19	if name.len==4:
+paint_field.lsrk	12	1	name.eq_at(0,b"scale")	false	refused	13	if name.eq_at(0,b"scale"): return 16
+paint_field.lsrk	14	1	name.eq_at(0,b"filter")	true	refused	18	if name.eq_at(0,b"filter"): return 10
+paint_field.lsrk	17	1	name.eq_at(0,b"z_index")	true	refused	20	if name.eq_at(0,b"z_index"): return 7
+paint_field.lsrk	21	1	name.eq_at(0,b"animation")	true	refused	11	if name.eq_at(0,b"animation"): return 28
+paint_field.lsrk	22	1	==	!=	refused	22	if name.len==10:
+paint_field.lsrk	22	1	name.len==10	true	refused	19	if name.len==10:
+paint_field.lsrk	22	1	name.len==10	false	refused	12	if name.len==10:
+paint_field.lsrk	23	1	name.eq_at(0,b"object_fit")	false	refused	9	if name.eq_at(0,b"object_fit"): return 1
+paint_field.lsrk	25	1	name.eq_at(0,b"box_shadow")	false	refused	19	if name.eq_at(0,b"box_shadow"): return 5
+paint_field.lsrk	28	1	==	!=	refused	19	if name.len==11:
+paint_field.lsrk	28	1	name.len==11	false	refused	15	if name.len==11:
+paint_field.lsrk	29	1	name.eq_at(0,b"translate_z")	true	refused	23	if name.eq_at(0,b"translate_z"): return 15
+paint_field.lsrk	30	1	name.eq_at(0,b"caret_color")	false	refused	20	if name.eq_at(0,b"caret_color"): return 21
+paint_field.lsrk	31	1	name.eq_at(0,b"press_scale")	true	refused	10	if name.eq_at(0,b"press_scale"): return 26
+paint_field.lsrk	32	1	name.len==12	true	refused	15	if name.len==12:
+paint_field.lsrk	34	1	name.eq_at(0,b"color_scheme")	false	refused	24	if name.eq_at(0,b"color_scheme"): return 19
+paint_field.lsrk	36	1	==	!=	refused	20	if name.len==13:
+paint_field.lsrk	37	1	name.eq_at(0,b"press_opacity")	true	refused	18	if name.eq_at(0,b"press_opacity"): return 24
+paint_field.lsrk	37	1	name.eq_at(0,b"press_opacity")	false	refused	19	if name.eq_at(0,b"press_opacity"): return 24
+paint_field.lsrk	38	1	==	!=	refused	18	if name.len==14:
+paint_field.lsrk	39	1	name.eq_at(0,b"symbol_palette")	true	refused	9	if name.eq_at(0,b"symbol_palette"): return 3
+paint_field.lsrk	40	1	name.eq_at(0,b"exit_animation")	false	refused	12	if name.eq_at(0,b"exit_animation"): return 29
+paint_field.lsrk	43	1	name.eq_at(0,b"symbol_rendering")	true	refused	11	if name.eq_at(0,b"symbol_rendering"): return 2
+paint_field.lsrk	43	1	name.eq_at(0,b"symbol_rendering")	false	refused	16	if name.eq_at(0,b"symbol_rendering"): return 2
+paint_field.lsrk	44	1	name.eq_at(0,b"background_image")	true	refused	14	if name.eq_at(0,b"background_image"): return 6
+paint_field.lsrk	45	1	name.eq_at(0,b"transform_origin")	false	refused	13	if name.eq_at(0,b"transform_origin"): return 18
+paint_field.lsrk	45	1	name.eq_at(0,b"transform_origin")	true	refused	10	if name.eq_at(0,b"transform_origin"): return 18
+paint_field.lsrk	49	1	name.eq_at(0,b"translate_percent")	true	refused	13	if name.eq_at(0,b"translate_percent"): return 14
+paint_field.lsrk	51	1	name.eq_at(0,b"border_color_left")	true	refused	11	if name.eq_at(0,b"border_color_left"): return 31|(3<<8)
+paint_field.lsrk	54	1	name.eq_at(0,b"border_color_right")	true	refused	15	if name.eq_at(0,b"border_color_right"): return 31|(1<<8)
+paint_field.lsrk	56	1	name.eq_at(0,b"border_color_bottom")	true	refused	18	if name.eq_at(0,b"border_color_bottom"): return 31|(2<<8)
+paint_field.lsrk	57	1	name.len==22	true	refused	12	if name.len==22:
+paint_field.lsrk	58	1	name.eq_at(0,b"press_background_color")	false	refused	11	if name.eq_at(0,b"press_background_color"): return 27
+paint_field.lsrk	58	1	name.eq_at(0,b"press_background_color")	true	refused	12	if name.eq_at(0,b"press_background_color"): return 27
+paint_field.lsrk	61	1	name.eq_at(0,b"border_radius_top_right")	true	refused	14	if name.eq_at(0,b"border_radius_top_right"): return 32|(1<<8)
+paint_field.lsrk	65	1	name.len==26	false	refused	15	if name.len==26:
+paint_field.lsrk	65	1	==	!=	refused	16	if name.len==26:
+paint_field.lsrk	72	1	==	!=	refused	18	return tag==0 or tag==8 or (tag>=13 and tag<=16) or (tag>=23 and tag<=27) or (tag>=30 and tag<=32)
+paint_field.lsrk	72	1	<=	<	refused	16	return tag==0 or tag==8 or (tag>=13 and tag<=16) or (tag>=23 and tag<=27) or (tag>=30 and tag<=32)

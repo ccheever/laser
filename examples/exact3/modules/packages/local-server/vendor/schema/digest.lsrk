@@ -1,0 +1,86 @@
+@export_abi
+pub fn ms_sha256_hex(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var hash: FixedArray[u8,32]=fixed_new()
+	let size=base_sha256(s:, edit dst: hash.as_mut_slice())
+	return base_hex(s: hash.as_slice(), edit dst:)
+
+// Feed the canonical stream directly into the base compressor. No copy
+// proportional to the byte size of a library is needed inside K.
+fn ms_feed(edit h: FixedArray[u32,8], edit block: FixedArray[u8,64], edit total: u64, v: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	for i in 0..<v.len:
+		let j=as_u32(total&63)
+		block[j]=v[i]
+		total+=1
+		if j==63:
+			let used=base_sha256_compress(edit h:, block:)
+	return
+
+fn ms_count(edit h: FixedArray[u32,8], edit block: FixedArray[u8,64], edit total: u64, x: u32) -> unit:
+	facets no_gc, fuel
+	var b: FixedArray[u8,8]=fixed_new()
+	for i in 0..<4:
+		b[i]=as_u8(x>>(i*8))
+	let used=ms_feed(edit h:, edit block:, edit total:, v: b.as_slice())
+	return
+
+fn ms_final(edit h: FixedArray[u32,8], edit block: FixedArray[u8,64], total: u64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let pos=as_u32(total&63)
+	block[pos]=128
+	for i in pos+1..<64:
+		block[i]=0
+	if pos>=56:
+		let used=base_sha256_compress(edit h:, block:)
+		for i in 0..<56:
+			block[i]=0
+	for i in 0..<8:
+		block[63-i]=as_u8((total<<3)>>(i*8))
+	let used=base_sha256_compress(edit h:, block:)
+	var hash: FixedArray[u8,32]=fixed_new()
+	for i in 0..<32:
+		hash[i]=as_u8(h[i>>2]>>((as_u32(3)-(i&3))*8))
+	return base_hex(s: hash.as_slice(), edit dst:)
+
+// Four ordered map loans, each with u32 count and paired path/data
+// frames. Require strictly increasing keys, as guaranteed by BTreeMap.
+@export_abi
+pub fn ms_target_impl_digest(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var h=base_sha256_init_state()
+	var block: FixedArray[u8,64]=fixed_new()
+	var total: u64=0
+	let head=ms_feed(edit h:, edit block:, edit total:, v: b"exact-module-target-impl-v1\x00")
+	var p: u32=0
+	for section in 0..<4:
+		if section==0:
+			let a=ms_feed(edit h:, edit block:, edit total:, v: b"impl\x00")
+		else if section==1:
+			let b=ms_feed(edit h:, edit block:, edit total:, v: b"rust-core\x00")
+		else if section==2:
+			let c=ms_feed(edit h:, edit block:, edit total:, v: b"generated-bindings\x00")
+		else:
+			let d=ms_feed(edit h:, edit block:, edit total:, v: b"vendor-locks\x00")
+		if s.len-p<4: return -2
+		let count=s.read_u32_le(p)
+		let n=ms_count(edit h:, edit block:, edit total:, x: count)
+		p+=4
+		var last: u32=0
+		for i in 0..<count:
+			let q=ms_text(s:, p:)
+			if q==0: return -2
+			if i>0 and ms_cmp(s:, a: last, b: p)>=0: return -2
+			last=p
+			let r=ms_end(s:, p: q)
+			if r==0: return -2
+			let pl=ms_count(edit h:, edit block:, edit total:, x: q-p-4)
+			let path=ms_feed(edit h:, edit block:, edit total:, v: s.tail(p+4).take(q-p-4))
+			let bl=ms_count(edit h:, edit block:, edit total:, x: r-q-4)
+			let data=ms_feed(edit h:, edit block:, edit total:, v: s.tail(q+4).take(r-q-4))
+			p=r
+	if ms_text(s:, p:)!=s.len: return -2
+	let label=ms_feed(edit h:, edit block:, edit total:, v: b"tuple\x00")
+	let len=ms_count(edit h:, edit block:, edit total:, x: s.len-p-4)
+	let tuple=ms_feed(edit h:, edit block:, edit total:, v: s.tail(p+4))
+	return ms_final(edit h:, edit block:, total:, edit dst:)

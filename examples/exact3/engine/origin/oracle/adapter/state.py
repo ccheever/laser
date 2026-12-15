@@ -51,8 +51,6 @@ def source(body):
             0=>Ok(()),code=>Err(Door::verdict(code as u32)),
         }
 ''')
-    replace('served','served.asked = Some((capability.ticket, Asked::Answered));','k::eo_source(&mut served.flight,6,0,false).unwrap();')
-    replace('served','served.rows = Some(rows);','k::eo_source(&mut served.flight,7,0,false).unwrap();\n                    served.rows = Some(rows);')
     replace('served','        self.counts.replaces += 1;\n        self.counts.replaced_rows += rows.len();','''        assert_eq!(k::eo_source(&mut self.flight,8,rows.len() as u64,false).unwrap(),1);
         self.counts.replaces=self.flight[7] as usize;
         self.counts.replaced_rows=self.flight[8] as usize;''')
@@ -62,6 +60,49 @@ def source(body):
 
     replace('served','            self.rows = Some(Vec::new());','''            k::eo_source(&mut self.flight,7,0,false).unwrap();
             self.rows = Some(Vec::new());''')
+
+    body('served','pub(crate) fn deliver_served(',Path('oracle/adapter/response.rs').read_text())
+    replace('served','pub(super) type DecodeMapped =','''impl ServedCounts {
+    pub(crate) fn account(&mut self,bytes:u64,numbers:u64,reread:u64,converted:usize){
+        let mut totals=[self.bytes,self.numbers,self.reread,self.converted as u64];
+        assert!(k::eo_account(&mut totals,bytes,numbers,reread,converted as u64).unwrap());
+        [self.bytes,self.numbers,self.reread]=[totals[0],totals[1],totals[2]];
+        self.converted=totals[3] as usize;
+    }
+}
+pub(super) type DecodeMapped =''')
+    replace('served','let is_key = slot.is_some_and(|slot| slot == self.key || Some(slot) == self.second_key);',
+            'let is_key=k::eo_key_error(why.field.unwrap_or(0),self.key.try_into().unwrap(),self.second_key.map_or(u32::MAX,|n|n.try_into().unwrap())).unwrap();')
+    replace('served','let value = match self.decode_mapped {\n            Some(decode) => {','''let route=k::eo_decode(0,self.decode_mapped.is_some(),false,false,false,false).unwrap();
+        let value = match route {
+            1 => {
+                let decode=self.decode_mapped.unwrap();''')
+    replace('served','            None => {\n                let (value, why, counts)', '            _ => {\n                let (value, why, counts)')
+    p=src/'served.rs'
+    s=p.read_text()
+    cost='self.counts.bytes += counts.bytes;\n                self.counts.numbers += counts.numbers;'
+    assert s.count(cost)==2
+    p.write_text(s.replace(cost,'self.counts.account(counts.bytes,counts.numbers,0,0);'))
+    span('served','        let Some(value) = value else {','        #[cfg(all(test, debug_assertions))]','''        let conversion=k::eo_decode(route,false,value.is_some(),false,false,self.convert_ranked.is_some()).unwrap();
+        if conversion==3 {
+            self.counts.account(0,0,response.body.len() as u64,0);
+            let fallback=ordinary(Outcome::Response(response));
+            let action=k::eo_decode(3,false,false,field_failure.is_some(),fallback.code=="shape",false).unwrap();
+            return Err(match action {
+                4=>self.field_refusal(field_failure.unwrap(),""),
+                5=>fallback,
+                _=>unreachable!(),
+            });
+        }
+        let value=value.unwrap();
+''')
+    span('served','        let rows = match self.convert_ranked {','        let rows = rows.map_err','''        let rows=match conversion {
+            6=>(self.convert_ranked.unwrap())(&self.convert,decoded),
+            7=>self.convert.convert_flat(decoded),
+            _=>unreachable!(),
+        };
+''')
+    replace('served','self.counts.converted += rows.len();','self.counts.account(0,0,0,rows.len());')
 
 def page():
     span('paged','    /// The load the last answer', '    /// The next page, staged', '    ledger: std::cell::Cell<[u64;13]>,\n')
@@ -108,37 +149,111 @@ def page():
     let url=next.unwrap().url;
     let state=page.ledger.get();
     page.load_id=Some(state[8]);
-    page.page=state[0] as u32;
+    page.page=state[0].try_into().expect("page number");
 ''')
 
     replace('paged','    page.counts.requests += 1;\n    page.counts.minted();','')
+
+    span('paged','        if paging.body_cursor().is_none() {','        let mut ledger=', '''        let body=paging.body_cursor().is_some();
+        let mut resolved=None;
+        let mut attempted=false;
+        loop {
+            match k::eo_first(body,attempted,resolved.is_some()).unwrap() {
+                0=>break,
+                1=>{resolved=exact_core_fetch::normalized_request_url(&first.url);attempted=true;},
+                2=>{seen.insert(resolved.unwrap());break;},
+                3=>{seen.insert(first.url.clone());break;},
+                _=>unreachable!(),
+            }
+        }
+''')
+    span('paged','    served.counts.bytes += counts.bytes;', '        Ok(decoded) => decoded,','''    served.counts.account(counts.bytes,counts.numbers,0,0);
+    let failure_tag=match &decoded {
+        Ok(_)=>0,Err(PageFailure::Rows(_))=>1,Err(PageFailure::CursorShape(..))=>2,
+        Err(PageFailure::Link(..))=>3,Err(PageFailure::CrossOriginNext(..))=>4,
+        Err(PageFailure::InvalidRequestUrl)=>5,
+    };
+    let action=k::eo_page_result(failure_tag,matches!(&decoded,Err(PageFailure::Rows(Some(_)))),served.convert_ranked.is_some()).unwrap();
+    let (value,next)=match (action,decoded) {
+''')
+    for tag,pattern in [(3,'Rows(Some(why))'),(4,'Rows(None)'),(5,'CursorShape(pointer, actual)'),(6,'Link(reason, fix)'),(7,'CrossOriginNext(first, target, fix)'),(8,'InvalidRequestUrl')]:
+        token=f'Err(PageFailure::{pattern})'
+        replace('paged',token+' =>',f'({tag},{token}) =>')
+    replace('paged','        Ok(decoded) => decoded,','        (1|2,Ok(decoded)) => decoded,')
+    replace('paged','    };\n    let (number, max)', '        _=>unreachable!(),\n    };\n    let (number, max)')
+    replace('paged','served.counts.reread += response.body.len() as u64;', 'served.counts.account(0,0,response.body.len() as u64,0);')
+    replace('paged','served.counts.converted += rows.len();', 'served.counts.account(0,0,0,rows.len());')
+    span('paged','    let rows = match served.convert_ranked','    let rows = rows.map_err', '''    let rows=match action {
+        1=>served.convert.convert_flat(decoded),
+        2=>(served.convert_ranked.unwrap())(&served.convert,decoded),
+        _=>unreachable!(),
+    };
+''')
+    replace('paged','fn failure(served:', '''pub(super) fn recover(why:&OriginRefusal)->bool {
+    let kind=match why {
+        OriginRefusal::RecoveryRequired=>1,
+        OriginRefusal::Store(records::origin::StoreWhy::OpenAsCurrentWriter)=>2,
+        OriginRefusal::Store(records::origin::StoreWhy::ReopenStore)=>3,
+        _=>0,
+    };
+    k::eo_recover(true,kind).unwrap()
+}
+
+fn failure(served:''')
+    span('paged','        Err(PageRefused::Replace(ReplaceRefusal::Port(', 'OriginAnswer::Served(Err(port_refusal(RECOVERY, why)))',
+        '        Err(PageRefused::Replace(ReplaceRefusal::Port(why))) if recover(&why) => ')
+    span('lib','            CollectionReply::Replaced(Err(ReplaceRefusal::Port(', 'OriginAnswer::Served(Err(port_refusal(RECOVERY, why)))',
+        '            CollectionReply::Replaced(Err(ReplaceRefusal::Port(why))) if paged::recover(&why) => ')
 
 def callbacks(body):
     replace('hook','use exact_core_engine::ActionHook;', 'use super::k;\nuse exact_core_engine::ActionHook;')
     replace('hook','if let Some((_, val)) = self.overrides.iter().find(|(id, _)| *id == slot) {','''let ids:Vec<_>=self.overrides.iter().map(|(id,_)|id.0).collect();
         let index=k::eo_override(&ids,slot.0).unwrap();
         if let Some((_,val))=self.overrides.get(index as usize) {''')
-    p=src/'hook.rs'
-    s=p.read_text().replace('BTreeMap<(u32, u32), Vec<Step>>','Arguments')
-    s=s.replace('use std::collections::{BTreeMap, BTreeSet};',"""use std::collections::BTreeSet;
-#[derive(Default)]
+    span('hook','pub(crate) type CaptureFn = fn(', 'pub(crate) fn capture<','pub(crate) type CaptureFn = bool;\n\n')
+    replace('links','hook::capture::<true>', 'true')
+    p=src/'links.rs'
+    p.write_text(p.read_text().replace('hook::capture::<false>','false'))
+    span('hook','use std::collections::{BTreeMap, BTreeSet};','use std::rc::Rc;', '''use std::collections::BTreeSet;
 pub(crate) struct Arguments { pairs:Vec<u32>, steps:Vec<Vec<Step>> }
-impl Arguments {
-    fn get(&self,key:&(u32,u32))->Option<&Vec<Step>> {
-        let i=k::eo_argument(&self.pairs,key.0,key.1).unwrap();
-        self.steps.get(i as usize)
-    }
-}""")
-    s=s.replace('let mut args = BTreeMap::new();','let mut args=Arguments::default();')
-    s=s.replace('!args.contains_key(&key)','args.get(&key).is_none()')
-    s=s.replace('args.insert(key, lowered);','args.pairs.extend([key.0,key.1]); args.steps.push(lowered);')
-    p.write_text(s)
+''')
+    p=src/'hook.rs'
+    p.write_text(p.read_text().replace('BTreeMap<(u32, u32), Vec<Step>>','Arguments'))
+    span('hook','                    let arg_steps =','                    let mut snap', '''                    let index=k::eo_executable(&args.pairs,arg_code.offset,arg_code.len).unwrap();
+                    if index>>63!=0 {return Err(Trap::Malformed{pc:index as u32 as usize})}
+                    let arg_steps=&args.steps[index as usize-1];
+''')
+    span('hook','        let mut args = BTreeMap::new();','        Ok(Self {','''        let sites=&state.declaration().sites;
+        let mut args=Arguments{pairs:vec![0;2*sites.len()],steps:Vec::new()};
+        for site in sites {
+            let code=site.argument;
+            match k::eo_prepare(&mut args.pairs,args.steps.len().try_into().expect("argument count"),code.offset,code.len).unwrap(){
+                1=>continue,
+                2=>args.steps.push(exact_core_eval::lower(plan.code(code))?),
+                _=>unreachable!("one loan per site"),
+            }
+        }
+        args.pairs.truncate(2*args.steps.len());
+''')
+    body('hook','fn eval_marked(','''        let mut previous=0;
+        let mut result=None;
+        loop {
+            previous=k::eo_capture(self.capture,previous,!matches!(result,Some(Err(_)))).unwrap();
+            match previous {
+                1=>result=Some(capture::<false>(&mut self.state,plan,action,steps,scope,slot_values,&self.args)),
+                2=>result=Some(capture::<true>(&mut self.state,plan,action,steps,scope,slot_values,&self.args)),
+                3=>writes.extend(result.take().unwrap().unwrap()),
+                4=>return Err(result.take().unwrap().unwrap_err()),
+                0=>return Ok(()),
+                _=>unreachable!(),
+            }
+        }''')
     body('development','pub fn type_from_host(','''        let mut prev=0;
         let mut input=Some(text);
         let mut before=0;
         let mut result=None;
         loop {
-            prev=k::eo_development(1,prev,self.engine.posted_len() as u32,true).unwrap();
+            prev=k::eo_development(1,prev,u32::from(self.engine.posted_len()!=0),true).unwrap();
             match prev {
                 1=>{let _=self.run();},
                 2=>{before=self.engine.next_turn_index(); result=Some(self.engine.type_from_host(test_id,input.take().unwrap()));},
@@ -148,24 +263,103 @@ impl Arguments {
                 _=>unreachable!(),
             }
         }''')
-    span('development','        if matches!(capability, Capability::Engine(_)) {','        delivered\n', '''        let op=match capability {Capability::Engine(_)=>2,Capability::Source(_)=>3};
-        let mut prev=2;
+    body('development','pub fn deliver_recorded(','''        let mut phase=0;
+        let mut result=None;
+        let mut before=0;
+        let mut notify=Some(admitted);
+        let mut payload=Some(reply);
         loop {
-            prev=k::eo_development(op,prev,0,true).unwrap();
-            match prev {
-                3=>self.after_turns(before),
-                4=>self.publish_owed(),
-                5=>break,
+            phase=k::eo_record(matches!(capability,Capability::Source(_)),phase,
+                !matches!(result,Some(Err(_)))).unwrap();
+            match phase {
+                1=>result=self.admit(capability).err().map(Err),
+                2=>before=self.engine.next_turn_index(),
+                3=>{
+                    let Capability::Engine(cap)=capability else {unreachable!()};
+                    result=Some(self.engine.deliver_recorded(cap,payload.take().unwrap(),notify.take().unwrap()));
+                }
+                4=>{
+                    let Capability::Source(cap)=capability else {unreachable!()};
+                    result=self.admit_served(cap).err().map(Err);
+                }
+                5=>notify.take().unwrap()(payload.as_ref().unwrap()),
+                6=>{
+                    let Capability::Source(cap)=capability else {unreachable!()};
+                    result=Some(Ok(self.deliver_served(cap,payload.take().unwrap())));
+                }
+                7=>self.after_turns(before),
+                8=>self.publish_owed(),
+                9=>return result.unwrap(),
                 _=>unreachable!(),
             }
-        }
-''')
+        }''')
+    body('development','pub fn running_plan(','''        let mut source=None;
+        let mut bytes=None;
+        let mut plan=None;
+        let mut error=None;
+        let mut phase=0;
+        loop {
+            phase=k::eo_running(phase,error.is_none()).unwrap();
+            match phase {
+                1=>match CollectionPlan::decode_with_account(envelope,Admission::Open,CollectionPlan::decode_extended) {
+                    Ok(p)=>source=Some(p),Err(e)=>error=Some(e.to_string()),
+                },
+                2=>bytes=Some(source.as_ref().unwrap().plan().encode()),
+                3=>match Plan::decode(&bytes.take().unwrap()) {
+                    Ok(p)=>plan=Some(p),Err(e)=>error=Some(e.to_string()),
+                },
+                4=>error=feed_window(plan.as_mut().unwrap(),source.as_ref().unwrap().declaration()).err(),
+                5=>return Err(error.unwrap()),
+                0=>return Ok(plan.unwrap()),
+                _=>unreachable!(),
+            }
+        }''')
+    for signature,invocation,op in [
+            ('pub fn acknowledge_dialogs(', 'self.engine.acknowledge_dialogs(shown)',5),
+            ('pub fn style_traced(', 'trace(&mut self.engine,node,property,table)',5),
+            ('pub fn located(', 'self.engine.located(kind,id)',5),
+            ('pub fn image_sizes(', 'self.engine.image_sizes(sizes)',4)]:
+        # FnOnce is a scoped host operation. K controls both invocation
+        # and completion, including publication when the effect failed.
+        invoke=invocation.replace('(shown)','(shown.take().unwrap())')
+        setup='let mut shown=Some(shown);' if 'shown' in invocation else ''
+        accepted='matches!(result,Some(Verdict::Accepted))' if op==4 else 'true'
+        body('development',signature,f'''        {setup}
+        let mut phase=0;
+        let mut result=None;
+        loop {{
+            phase=k::eo_development({op},phase,0,{accepted}).unwrap();
+            match phase {{
+                2=>result=Some({invoke}),
+                6=>{{let _=self.run();}},
+                4=>self.publish_owed(),
+                5=>return result.unwrap(),
+                _=>unreachable!(),
+            }}
+        }}''')
+
+    for signature,effect in [
+        ('pub fn engine(', '&self.engine'), ('pub fn take_haptics(', 'self.engine.take_haptics(emit.take().unwrap())'),
+        ('pub fn set_presented_dialogs(', 'self.engine.set_presented_dialogs(open)'),
+        ('pub fn native_decision(', 'self.engine.native_decision()')]:
+        setup='let mut emit=Some(emit);' if 'haptics' in signature else ''
+        body('development',signature,f'''        {setup}
+        let mut phase=0;
+        let mut result=None;
+        loop {{
+            phase=k::eo_development(6,phase,0,true).unwrap();
+            match phase {{
+                2=>result=Some({effect}),
+                5=>return result.unwrap(),
+                _=>unreachable!(),
+            }}
+        }}''')
 
 def rows(body):
     body('lib','pub(crate) fn row_value(',Path('oracle/adapter/rows.rs').read_text())
     body('lib','fn measure(&self, request:',Path('oracle/adapter/measure.rs').read_text())
     span('lib','    let list = match plan','            let name = plan.types', '''    let mut bytes=[0;6];
-    let list=TypesId(k::eo_window(&wire::elems(plan),declaration.shape.0,plan.slots.len() as u32,&mut bytes).unwrap());
+    let list=TypesId(k::eo_window(&wire::elems(plan),declaration.shape.0,plan.slots.len().try_into().expect("slot count"),&mut bytes).unwrap());
     if list.0 as usize==plan.types.len() {
 ''')
     span('lib','            TypesId(plan.types.len() as u32 - 1)','    let region = declaration.region','    }\n')
@@ -192,8 +386,3 @@ def session(body):
     replace('lib','let due = std::mem::take(&mut hook.due);','let due=hook.debt(2,0,false);')
     replace('lib','hook.owed_by = ticket;\n            hook.due = false;','hook.debt(3,ticket,false);')
     body('lib','fn publish_owed_core(',Path('oracle/adapter/publish.rs').read_text())
-    replace('development','if verdict == Verdict::Accepted {','if k::eo_development(4,2,0,verdict==Verdict::Accepted).unwrap()==6 {')
-    for operation in ('acknowledge_dialogs(shown)','located(kind, id)'):
-        replace('development',operation+';\n        self.publish_owed();',operation+';\n        if k::eo_development(5,2,0,true).unwrap()==4 {self.publish_owed();}')
-    replace('development','trace(&mut self.engine, node, property, table);\n        self.publish_owed();',
-            'trace(&mut self.engine, node, property, table);\n        if k::eo_development(5,2,0,true).unwrap()==4 {self.publish_owed();}')

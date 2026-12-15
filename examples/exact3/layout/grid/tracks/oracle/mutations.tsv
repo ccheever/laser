@@ -6,8 +6,8 @@ share.high	w.hi*%t	w.hi*%0
 expand.frozen	if raw<as_i64(base): return base	if raw<=as_i64(base): return base
 expand.epsilon	f32_from_bits(0x34000000)	f32_from_bits(0)
 select.offset	if index>=0: offset=index-as_i64(count)	if index>=0: offset=index
-select.negative	if r<0: return as_u32(r+n)	if r<0: return 0
-select.explicit	if present: return GD_TRACK_EXPLICIT	if present: return GD_TRACK_ABSENT
+select.negative	if r<0: return as_u64(r+n)	if r<0: return 0
+select.explicit	if present: return GD_NATIVE_EXPLICIT	if present: return GD_NATIVE_ABSENT
 track.nan	if bits>0x7f800000: r.diagnostic=LU_NAN_INPUT	if bits>=0x7f800000: r.diagnostic=LU_NAN_INPUT
 track.minimum	if f<0.00000095367431640625: f=0.00000095367431640625	if f<0.00000095367431640625: f=0.0
 track.maximum	if f>1048576.0: f=1048576.0	if f>1048576.0: f=1.0
@@ -39,24 +39,24 @@ plan.or	maximum: false, edit cells:	maximum: true, edit cells:
 plan.order	let dirty=cells.at(pos)	let dirty=cells.at(0)
 plan.generation	plan.generation=plan.generation+%1	plan.generation=plan.generation+%2
 plan.wrap	cells[i].stamp=0	cells[i].stamp=1
-plan.limit	if len>4096: return false	if len>4097: return false
+plan.limit	let old=cells.len	if len>4096: return false\n\tlet old=cells.len
 plan.refuse	if index>=cells.len or plan.generation==0: return false	if index>=cells.len or plan.generation==0: return true
 spread.refuse	if pos>=capacity or not entries.push(e):	if pos>capacity or not entries.push(e):
 spread.zero	s.space<=0 and (grows or s.phase!=GD_SPREAD_SCAN)	s.space<=0
 spread.gap	space=space-as_i64(gap)	space=space+as_i64(gap)
 spread.limit	action.visits=1	action.visits=0
 spread.seed	action.kind=1	action.kind=0
-spread.group	t.growing_limit_group!=info.group	t.growing_limit_group==info.group
+spread.group	track_group!=s.group	track_group==s.group
 spread.other	s.targets==GD_TARGET_OTHER and not e.affected	s.targets==GD_TARGET_OTHER and e.affected
 spread.preferred	and e.affected and e.preferred	and e.affected and not e.preferred
 spread.beyond	if s.targets==GD_TARGET_BEYOND and e.affected: cap=e.beyond	if s.targets==GD_TARGET_BEYOND and e.affected: cap=0
-spread.weight	GD_ONE_FR-factors.lo	GD_ONE_FR-0
+spread.weight	b: gd_track_bits(factors)	b: lu_wide(0)
 spread.room	e.room=e.room-increase	e.room=0
 spread.prefix	weight: s.prefix, denominator: s.weight	weight: w, denominator: s.weight
 spread.applied	s.space=s.space-s.applied	s.space=s.space-s.applied-1
 spread.finish	if s.targets==GD_TARGET_BEYOND: return true	if s.targets==GD_TARGET_PREFERRED: return true
 spread.valid	s.end>tracks.len	s.end>=tracks.len
-plan.last	if len>4096: return false	if len>=4096: return false
+plan.last	for i in old..<len:	for i in old..<len-1:
 track.implicit	if at!=GD_TRACK_ABSENT: track=sizes.at(implicit.start+at)	if at!=GD_TRACK_ABSENT: track=gd_track_auto()
 track.first	if a.diagnostic!=0: return result	if a.diagnostic==0: return result
 track.clamp	gd_track_max(a: raw, b: 0)	gd_track_min(a: raw, b: 0)
@@ -68,3 +68,7 @@ track.slot	if explicit.index>=sizes.len: return gd_track_bad_slot()	if explicit.
 share.overflow	if high.hi!=0 or hi<low.hi: return 1	if hi<low.hi: return 1
 share.divisor	if denominator.hi==0 and denominator.lo==0: return 2	if denominator.hi==0 and denominator.lo==0: return 1
 share.minimum	if minimum and denominator.hi== -1	if not minimum and denominator.hi== -1
+spread.drop_high	factors.hi==0 and factors.lo<GD_ONE_FR	factors.lo<GD_ONE_FR
+spread.negative	factors.hi<0 or (factors.hi==0	false or (factors.hi==0
+spread.capacity	capacity: tracks.len	capacity: 4096
+stage.wide	return selected	return as_u64(as_u32(selected))

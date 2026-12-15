@@ -6,8 +6,8 @@ only on tokens longer than two made test_jv_array_index fail (0/1).
 Lean approved 12 of 15 sites on each width. The host lends a slice. K
 requires no heap for this operation. The oracle must use the pinned
 Rust toolchain 1.100.1 (the default compiler rejected the rlib with E0514).
-Clang 21 searches for wasm-ld-21. The recipe gives the existing rustup
-linker this name in scratch.
+Clang 21 searches for wasm-ld-21. The recipe exposes a system or rustup
+linker under the name requested by the active Clang version in scratch.
 
 The revised trial calls for a single paired workload. Results are below.
 
@@ -27,8 +27,8 @@ key arrival order needed by Rows.
 The first base substitution produced `pending {} failures 30060`.
 For example, `1e-300` requires the full fixed-point expansion. The
 snapshot's JSON mode uses exponents and a different halfway rule. The
-fixed form plus a trailing .0 on integers passed all 60,009 formatting
-fixtures. The adapter carries raw float bits through clone and equality.
+fixed form plus a trailing .0 on integers passed the original 60,009
+formatting fixtures. The audit expanded this set to 60,022. The adapter carries raw float bits through clone and equality.
 Only conversion to native JSON maps a nonfinite value to null.
 
 ## Parser
@@ -53,7 +53,7 @@ byte for byte. The evidence script also compares integration test files
 and the suffix containing each original unit-test module.
 
 ## IBSL
-The native corpus includes 203 layout, encode, decode and view traces.
+The native corpus includes 249 layout, encode, decode and view traces.
 The width tests cover 0, 1, 63, 64 and 65 fields, with a nullable bit at
 position 63. Other probes cover directory mismatch, every column kind,
 signed and unsigned number limits, alignment, pool offsets, UTF-16 spans
@@ -133,7 +133,9 @@ At dc92ac9b the public integer-only record import worked for a subset
 of the declarations. Shared functions here also exchange records, arena
 loans, a target-sized value and booleans. An attempted import with
 `--target` gave `--target requires a standalone K or Beam source file`.
-Joining the declarations once is still required. A pop before child
+With 2f0700f0 the
+compiler supports multi-file targets and more record arguments. The
+existing join keeps private declarations and their probes together. A pop before child
 iteration failed Lean's cutpoint check in both equality helpers. Using
 an append-only queue and cursor increased peak live entries and passed.
 Binding the quotient in the row image loop to a local also fixed a
@@ -147,15 +149,15 @@ coordinator's silent findings report has no entry for js/value. The
 new checker rejects unresolved calls. The local preflight still checks
 the entire joined unit, including the ABI probes, before compilation.
 The module also built in a fresh output directory with an absent Rust
-tree. The native build approved 1,072 of 1,734 sites with 662 residual sites.
+tree. The native build approved 1,109 of 1,786 sites with 677 residual sites.
 These figures are compiler reports under entry assumptions. The full
 Wasm build still needs an arena runtime. The index-only driver in Node
 uses the address of the slice descriptor as its first argument.
 
 ## Evidence boundaries
 
-The full native workload has 185,340 operations. The three-arm workload
-uses 184,538 intact operations plus bounded probes. Pilot's per-test
+The full native workload has 185,960 operations. The three-arm workload
+uses 185,158 intact operations plus bounded probes. Pilot's per-test
 budget is five million steps and slice arguments are copied. Splitting
 two 50,000-member inputs into 400 objects preserves all keys, values
 and order within each chunk. A correct concatenation of chunk results
@@ -165,11 +167,51 @@ window also runs twice with a required hit for every retained row.
 These checks leave long-range replacement and ordering to both complete
 native runs and the unchanged Rust suite over the adapter. The private
 handle test checks shape address changes, metadata preservation and
-failure reset. Mutation tests require a successful Lean build followed
+failure reset. The 32 named mutations require a successful Lean build followed
 by an ordinary false result. Traps and compiler errors fail the harness.
 An earlier run reported `graphql False 0` because adding a missing-type
 case made the substring [ {} ] ambiguous. Selecting the expected
 GraphQL fallback message instead made that mutation observable again.
+
+## Independent audit preparation
+
+The original inventory counted an extra terminal line in each file.
+`wc -l` counts 3,027 source lines and 1,723 replayed test lines.
+The full check verifies these counts against Rust.
+Its adapter keeps public data layouts and lifetime glue. Scalar equality,
+object promotion and the refusal for indexing a scalar now call K. A
+manually constructed positive `NegInt` exposed an unwanted minus sign
+that ordinary parsing could never generate.
+
+In a plan, `Some(TypesId(u32::MAX))` and a missing element need distinct
+encodings. A child at depth 65 takes the depth error even if that child
+is absent. Eager validation also changed observable results when syntax
+or GraphQL errors preceded an invalid index, or a matching field or enum
+made a later bad entry irrelevant. The adapter now carries invalid IDs
+and table lengths as data. K selects the first result and formats the
+panic payload. Subprocess probes compare stdout, stderr and whether the
+process failed. Slab probes cover metadata count priority, section limits,
+short writes and retries. Other private probes bound arena capacity to
+exercise allocation refusals on the updated compiler.
+
+The independent `kmutate` runs used a 4,898-call sample from Rust and the
+private probes. Across 28 files, two declaration files had no mutation
+sites. The sweeps rejected 878 of 1,039 faults. Reapplying survivors
+after adding probes rejected 93 more. The remaining 68 have individual
+explanations, including 23 changes after the cut in vendored text.lsrk.
+The mutation tool counts any command failure as a rejection, including
+a trap or build error. Only the 32 named mutations above require
+an ordinary false result. The full run checks the decompressed fixture
+against a fresh Rust sample. The two ledgers record the earlier sweeps.
+
+An additional reachability check used Clang coverage on the archive.
+I joined the same K and ABI probes as oracle/fault.py, emitted C with
+`--dev --lean --force-all-checks`, compiled it with oracle/fault.c using
+`-O0 -ffp-contract=off -fprofile-instr-generate -fcoverage-mapping` and
+fed it the decompressed sample. After `llvm-profdata merge`, the counts
+from `llvm-cov export` were positive for all 151 functions whose names
+start with jv_ in the top-level K files. This measures function entry
+only. The regular check does not require LLVM coverage tools.
 
 ## Single timing observation
 One invocation of ./check.sh bench on the shared host parsed a fixed
@@ -190,15 +232,28 @@ GNU time reported 138,332 KiB maximum RSS across the whole command,
 including compilation. This observation cannot separate runtime memory
 by implementation.
 
-## Integrated result at 378c10b8
+## Integrated result at 2f0700f0
 
-The clean check finished with 1,479 passing three-arm tests. Both native
-runs and the adapter matched all 185,340 vectors. All 32 mutations were
-refused. Lean reported 590 emitted checks on the optimized module and
-948 when checks were forced. The same module backs all six files in the
+The first audit archive at 32ed29428 ran across a compiler rollout.
+The final provenance guard stopped it with `Compiler, toolchain or
+reference changed during check`. The independent sweeps above used
+378c10b8. After merging the update I copied the new compiler into
+scratch and matched its SHA-256 to the distributed executable. The
+rerun used the coordinated pin and a fresh git archive of 9a723f226
+on Linux x86-64. Checksums of every file in the archived crate matched
+before and after the run. The standalone build used an output path
+containing a space with RUST_TREE unset.
+The joined K was byte-identical to the full build and to the adapter
+module. The Darwin sanitizer and linker branches have no macOS arm64
+run here.
+
+All 1,518 three-arm tests passed. Both native runs and the adapter
+matched all 185,960 vectors. All 12 panic and priority probes matched.
+The tests refused all 32 named mutations. Lean reported 600 emitted checks on the optimized module and
+958 when checks were forced. The same module backs all six files in the
 scratch build. The 32 unchanged crate tests, all 11 exact-core-fetch
 tests and the exact-js-ibex slab parity test passed. The latter covers
 both UTF-8 byte and UTF-16 code-unit offsets. Rung 3 records this native
 integration result. The bounded Pilot coverage above still applies.
 Four index checks passed in Node. The full Wasm build reported
-`<stdin>:1548:29: error: unknown type name 'LaserArena'`.
+`<stdin>:1561:29: error: unknown type name 'LaserArena'`.

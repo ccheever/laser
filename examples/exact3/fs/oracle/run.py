@@ -168,7 +168,7 @@ def integrate():
     phase["functional"] = len(phase["tests"]) - phase["rust_source_checks"]
     phase["dependent"] = None
     compile_rs("oracle/vectors.rs","adapter_vectors","--cfg","adapter","--extern","exact_fs="+str(bridge),
-               "-Lnative="+str(s),"-lstatic=efs",deps=("exact_grants","tempfile"))
+               "-Lnative="+str(s),"-lstatic=efs",deps=("exact_grants","tempfile","serde_json"))
     with tempfile.TemporaryDirectory(dir=s) as folder:
         root=Path(folder)
         (root/"src").mkdir()
@@ -287,7 +287,7 @@ def check():
     win_module=s/"reference.rs"
     win_module.write_text(f'#[path="{rust}/fs/src/windows_path.rs"] mod reference;\n')
     os.environ["FS_WINDOWS_MODULE"]=str(win_module)
-    compile_rs("oracle/vectors.rs", "vectors")
+    compile_rs("oracle/vectors.rs", "vectors",deps=("exact_fs","exact_grants","tempfile","serde_json"))
     vectors = run(s/"vectors")+harvest()
     helpers = helper_source()
     body += "\n"+helpers

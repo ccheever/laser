@@ -1,0 +1,173 @@
+// Resolve the first covering load only after checking the entire table.
+// This second pass avoids a Vec and preserves the reference's error order.
+fn xtc_strtab(headers: Slice[u8], address, size: u64) -> u64:
+	facets no_gc, fuel
+	let count=headers.len/56
+	for i in 0..<count:
+		let h=headers.tail(i*56)
+		if h.read_u32_le(0)!=1: continue
+		let load=XtcLoad(offset: xtc_wide(b: h, at: 8, le: true), vaddr: xtc_wide(b: h, at: 16, le: true), filesz: xtc_wide(b: h, at: 32, le: true))
+		if address<load.vaddr: continue
+		let rel=address-load.vaddr
+		if rel>=load.filesz: continue
+		if size>load.filesz-rel: return 0xfffffffffffffffe
+		return load.offset+rel
+	return 0xffffffffffffffff
+
+fn xtc_ndk(s: Slice[u8]) -> bool:
+	if xtc_same(s:, t: b"libc.so"): return true
+	if xtc_same(s:, t: b"libm.so"): return true
+	if xtc_same(s:, t: b"libdl.so"): return true
+	if xtc_same(s:, t: b"liblog.so"): return true
+	if xtc_same(s:, t: b"libandroid.so"): return true
+	if xtc_same(s:, t: b"libvulkan.so"): return true
+	if xtc_same(s:, t: b"libGLESv2.so"): return true
+	if xtc_same(s:, t: b"libGLESv3.so"): return true
+	if xtc_same(s:, t: b"libEGL.so"): return true
+	if xtc_same(s:, t: b"libOpenSLES.so"): return true
+	if xtc_same(s:, t: b"libaaudio.so"): return true
+	if xtc_same(s:, t: b"libmediandk.so"): return true
+	if xtc_same(s:, t: b"libjnigraphics.so"): return true
+	if xtc_same(s:, t: b"libz.so"): return true
+	if xtc_same(s:, t: b"libcamera2ndk.so"): return true
+	if xtc_same(s:, t: b"libnativewindow.so"): return true
+	return false
+
+fn xtc_linux_path(s: Slice[u8]) -> bool:
+	if xtc_same(s:, t: b"$ORIGIN") or xtc_prefix(s:, t: b"$ORIGIN/"): return true
+	if xtc_same(s:, t: b"/lib") or xtc_same(s:, t: b"/lib64"): return true
+	return xtc_same(s:, t: b"/usr/lib") or xtc_same(s:, t: b"/usr/lib64")
+
+fn xtc_runpath(s: Slice[u8], base: u32, edit detail: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var j: u32=0
+	while j<s.len:
+		var k=j
+		while k<s.len and s[k]!=58:
+			k+=1
+		if k>j and not xtc_linux_path(s.tail(j).take(k-j)):
+			return xtc_note(edit detail:, start: base+j, length: k-j, tag: 64)
+		if k==s.len: break
+		j=k+1
+	return 0
+
+// Validate every string in needed-then-runpath order before returning
+// any deferred policy failure. A later bad string outranks a bad path.
+fn xtc_string_pass(dyn, table: Slice[u8], base: u32, android: bool, want: u64, prior: u32, edit detail: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var deferred=prior
+	let count=dyn.len/16
+	for i in 0..<count:
+		let tag=xtc_wide(b: dyn, at: i*16, le: true)
+		if tag==0: break
+		if tag!=want: continue
+		let off=xtc_wide(b: dyn, at: i*16+8, le: true)
+		if off>as_u64(table.len): return 57
+		let start=as_u32(off)
+		let rest=table.tail(start)
+		var n: u32=0
+		while n<rest.len and rest[n]!=0:
+			n+=1
+		if n==rest.len: return 58
+		let s=rest.take(n)
+		if base_validate(s)!=as_u64(n): return 59
+		if deferred!=0: continue
+		if android and want==1 and not xtc_ndk(s):
+			deferred=xtc_note(edit detail:, start: base+start, length: n, tag: 62)
+		if not android and want==29:
+			deferred=xtc_runpath(s:, base: base+start, edit detail:)
+	return deferred
+
+fn xtc_dynamic(b, headers, dyn: Slice[u8], android: bool, edit detail: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var addr: u64=0
+	var size: u64=0
+	var have_addr=false
+	var have_size=false
+	var rpath=false
+	var runpath=false
+	var needed=false
+	var terminated=false
+	let count=dyn.len/16
+	for i in 0..<count:
+		let tag=xtc_wide(b: dyn, at: i*16, le: true)
+		if tag==0:
+			terminated=true
+			break
+		if tag==1: needed=true
+		if tag==5:
+			addr=xtc_wide(b: dyn, at: i*16+8, le: true)
+			have_addr=true
+		if tag==10:
+			size=xtc_wide(b: dyn, at: i*16+8, le: true)
+			have_size=true
+		if tag==15: rpath=true
+		if tag==29: runpath=true
+	if not terminated: return 51
+	if not needed and not runpath:
+		if not rpath: return 0
+		if android: return 61
+		return 63
+	if not have_addr: return 52
+	if not have_size: return 53
+	let off=xtc_strtab(headers:, address: addr, size:)
+	if off==0xffffffffffffffff: return 54
+	if off==0xfffffffffffffffe: return 55
+	let table=b.tail(as_u32(off)).take(as_u32(size))
+	var prior: u32=0
+	if rpath: prior=63
+	if android and (rpath or runpath): prior=61
+	let first=xtc_string_pass(dyn:, table:, base: as_u32(off), android:, want: 1, prior:, edit detail:)
+	if first>=57 and first<=59: return first
+	return xtc_string_pass(dyn:, table:, base: as_u32(off), android:, want: 29, prior: first, edit detail:)
+
+fn xtc_elf(b: Slice[u8], kind: u32, edit detail: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if b.len<64 or not b.eq_at(0,b"\x7fELF\x02\x01\x01"): return 40
+	let android=kind==5
+	let typ=b.read_u16_le(16)
+	let cpu=b.read_u16_le(18)
+	let count=b.read_u16_le(56)
+	var want: u32=183
+	if kind==0: want=62
+	let bad_type=typ!=3 and (android or typ!=2)
+	if b.read_u32_le(20)!=1 or bad_type or cpu!=want or b.read_u16_le(54)!=56 or count==0 or count==65535:
+		detail[0]=as_u64(typ)
+		detail[1]=as_u64(cpu)
+		detail[2]=as_u64(count)
+		return 41
+	let off=xtc_wide(b:, at: 32, le: true)
+	let length=count*56
+	if not xtc_range(offset: off, size: as_u64(length), limit: as_u64(b.len)): return 42
+	let headers=b.tail(as_u32(off)).take(length)
+	var loads=false
+	var dynamic: u32=0
+	var size: u32=0
+	for i in 0..<count:
+		let h=headers.tail(i*56)
+		let tag=h.read_u32_le(0)
+		let start=xtc_wide(b: h, at: 8, le: true)
+		let filesz=xtc_wide(b: h, at: 32, le: true)
+		detail[0]=as_u64(i)
+		if not xtc_range(offset: start, size: filesz, limit: as_u64(b.len)): return 43
+		if tag==1:
+			let vaddr=xtc_wide(b: h, at: 16, le: true)
+			let memsz=xtc_wide(b: h, at: 40, le: true)
+			if filesz>memsz or memsz>0xffffffffffffffff-vaddr: return 44
+			let align=xtc_wide(b: h, at: 48, le: true)
+			detail[1]=align
+			if android and align<16384: return 45
+			if align>1 and ((align&(align-1))!=0 or start%align!=vaddr%align):
+				if android: return 45
+				return 46
+			loads=true
+		if tag==2:
+			if size!=0: return 47
+			if filesz<16 or filesz%16!=0: return 48
+			dynamic=as_u32(start)
+			size=as_u32(filesz)
+	if not loads: return 49
+	if size==0:
+		if android: return 60
+		return 0
+	return xtc_dynamic(b:, headers:, dyn: b.tail(dynamic).take(size), android:, edit detail:)

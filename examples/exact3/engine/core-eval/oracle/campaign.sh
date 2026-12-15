@@ -16,6 +16,6 @@ for file do
   report="$directory/${file//\//_}.tsv"
   cmd="${KMUTATE_SETUP:-}python3 oracle/km.py $suite"
   status=0
-  kmutate "$file" --root . --run "$cmd" --jobs "${KMUTATE_JOBS:-3}" --max "${KMUTATE_MAX:-8}" --out "$report" || status=$?
+  kmutate "$file" --root . --seed 1 --run "$cmd" --jobs "${KMUTATE_JOBS:-3}" --max "${KMUTATE_MAX:-12}" --out "$report" || status=$?
   test "$status" -le 1 && test -s "$report" || exit 2
 done

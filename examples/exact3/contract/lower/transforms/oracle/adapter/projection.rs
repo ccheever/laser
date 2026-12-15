@@ -1,9 +1,18 @@
 use crate::cx::LowerCx;
 use contract_syntax::Node;
 
+// Reserve room for the counted string before publishing either word.
+// Sizes at the ABI are u32, including the header and earlier entries.
+pub(crate) fn entry_size(at: usize, n: usize) -> Option<(u32, u32)> {
+    let at = u32::try_from(at).ok()?;
+    let n = u32::try_from(n).ok()?;
+    at.checked_add(4)?.checked_add(n)?;
+    Some((at, n))
+}
+
 pub fn add(pool: &mut Vec<u8>, bytes: &[u8]) -> u32 {
-    let at = u32::try_from(pool.len()).unwrap();
-    pool.extend(u32::try_from(bytes.len()).unwrap().to_le_bytes());
+    let (at, n) = entry_size(pool.len(), bytes.len()).expect("transform byte pool exceeds u32");
+    pool.extend(n.to_le_bytes());
     pool.extend(bytes);
     at
 }

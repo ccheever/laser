@@ -311,3 +311,37 @@ prefix as well as the native diagnostic and still requires every label
 in order. The initial outer zsh command also tried to assign its
 read-only `status` parameter. The in-tree rerun captures the exit
 code in a writable variable. Neither issue affected Rust or K answers.
+
+## Round 3 verification
+
+The four fresh mutations each returned `363 Wasm32 tests passed` before
+the vectors changed. The isolated mutation driver therefore exited 1
+with all four labels unconfirmed. On the new replay, the failures were
+`test_svg_vector_351` through `test_svg_vector_354` in seed order.
+The last edit swaps both complete formatting branches. See the
+[audit response](AUDIT-RESPONSE.md#round-3) for the inputs.
+
+The profile reader identified `vendor/color/platform_x86_64.lsrk` in
+the x86_64-linux-gnu join and `vendor/color/platform.lsrk` in the
+arm64-apple-darwin join. The local comparison host was macOS arm64.
+The independent Linux comparison used the prior compiler.
+
+In a scratch copy, returning `Default::default()` immediately from all
+30 public functions in the handwritten adapter made `oracle/integrate.sh`
+exit 134. The first rotation gave six zero words. I applied the same
+edit to all five generated ID methods in the integration overlay and
+ran the original SVG tests there. Cargo exited 101 with both unit tests
+and all three integration cases failing. The adapter has no serde codec.
+Rust supplies file transport, ABI storage and conversions.
+
+Seed 0x53564733 exercises seven grammars for a million iterations in
+the native check, in addition to the existing arc sweep. The comparisons
+include prefix rows and ends, whole-path and authored acceptance, dropped
+odd points, 32 and 33 transforms, nonfinite numbers, malformed tokens
+and control characters. The byte-only tests include short output loans
+and invalid UTF-8. The large adapter limits described above still apply.
+
+Compiler 2f0700f0 diagnosed the optional embedded-schema development
+Wasm probe. Its 65,712-byte frame exceeded the 65,536-byte default.
+Using `--wasm-ld-arg=-zstack-size=131072` passed the probe (1/1).
+The exported generator uses caller storage and needs no larger stack.

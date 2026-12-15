@@ -177,7 +177,7 @@ fn lc_reject_case(k: u32) -> u32:
 		var top: i32=0
 		if k==119: top=100
 		if k==120: top=101
-		return lc_check_sides(boxes:,cut:,f:,p: root,top:,bottom: 128,index: 0,later: k==120 or k==123,holds: k==121 or k==122)
+		return lc_check_sides(boxes:,cut:,f:,p: root,top:,bottom: 128,index: 0,earlier: false,later: k==120 or k==123,holds: k==121 or k==122)
 	if k>=126 and k<=128:
 		if k==126:
 			resume.start=1

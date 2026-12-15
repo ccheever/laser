@@ -143,7 +143,7 @@ incomplete transform fields, a transform-only region, a misplaced script
 and a five-letter variant. Reapplying the nine individual changes from
 the two reports against the expanded fixtures refused all nine.
 
-## Current build
+## Earlier build
 
 The pin in evidence.json is the authoritative build identity. The
 2f0700f0 [repeat benchmark](oracle/bench-current.csv) again accepted
@@ -183,9 +183,9 @@ misuse tests for strings and formats were independently replayed
 while the integration suites were running. No production code,
 adapter or committed vector changed during that check.
 
-## Integrated result
+## Pre-audit integrated result
 
-The final check on compiler 2f0700f0 and Rust 1.100.1 passed with 739
+The pre-audit check on compiler 2f0700f0 and Rust 1.100.1 passed with 739
 approved and 497 residual sites in the production join. All 787 vectors
 matched through the native adapter. The three-arm and Node Wasm runs
 each passed 142 batches. All 20 targeted faults were refused. Of the 320
@@ -200,3 +200,95 @@ strings. The default dependent observed frames, intersect, live_time,
 media and strings. All six modules were reached in the private fixture.
 The traces are evidence of calls, not branch coverage. No end-to-end K
 replacement of the other lowering groups is implied.
+
+## Audit follow-up
+
+The new seed produced a real disagreement at locale input 50.
+For `de-Adlm-A-💬-Arab-h0-ABCDE-IL` Rust returned true and K false.
+ICU4X Other::try_from_iter consumes each 2–8 byte subtag even when it
+cannot retain it, requiring at least one valid ASCII alphanumeric
+subtag. The old K parser rejected the first invalid subtag anywhere.
+The correction is confined to other extensions. Transform, Unicode
+and private use retain their own validation, and the entry validates
+the whole UTF-8 loan. A separate two-million-tag diagnostic run with
+the same subtag grammar found no further differences. The replay now
+includes the original miss and fifteen adjacent cases.
+
+Two more limits needed direct K tests. A mutation that unconditionally
+advanced the locale cursor survived on short inputs. The cursor now
+has a helper tested at the final two u32 positions. Replacing the guard
+with true failed laser_test_cl_locales_direction_limits on Wasm. Review
+of the table order loop also exposed a missing base with an odd number
+of output words. For base ar, only table en and three output words,
+the old implementation tried to write word three. Wasm reported
+`AssertionError [ERR_ASSERTION]: laser_test_cl_locales_strings_edges`
+and a nonzero call status instead of CL_NONE. K now checks the pair
+ordinal against the number of tables. The corrected test also covers
+a valid base, a base ordered last, duplicate bases and descending ends.
+All ten strings batches passed the isolated Wasm replay. I stopped
+the earlier archive check during format generation to retest the new
+source. That interruption produced `Broken pipe` and
+`Rust -6, adapter -15` in the old log.
+
+## Archive and benchmark
+
+After the integration merge at a8d1f0efe the archive was extracted from
+the repository root with `git archive HEAD` piped to tar. All group
+files were hashed first. The Linux x86-64 runs had LANE and LANE_ROOT
+unset. With RUST_TREE unset too, the native static library and a 717,329
+byte freestanding Wasm module built, and 145 tests passed on optimized
+native, ASan/UBSan and Pilot. The foundation join uses the lead's
+standalone library helper. The aggregate can apply import_records to
+that body without a second copy of the types. The group has no shared
+record imports of its own. I did not run on macOS arm64.
+
+The [audit samples](oracle/bench-audit.csv) each accepted 120,000 of
+240,000 calls. The eight paired runs gave medians of 2.760 ms for K
+and 2.716 ms for Rust. The ranges overlap and scheduling noise is
+large. The portable child resource measurement reported 10,752 KiB
+peak RSS. It can include process startup before exec, so it is not
+directly comparable with the earlier time utility measurement.
+
+Repacking the pinned CLDR to stdout matched the committed K bytes.
+The 1,110 keys have at most 11 bytes and three components. All 1,132
+patches contain entries. None of the 60 language-region keys in the
+ICU data uses a zero region or zz. These facts delimit the equivalence
+arguments for edits to formats.lsrk and direction.lsrk. The other
+survivors and the exact changed conditions are in mutation-survivors.tsv.
+
+## Audit observations
+
+The million-case grammar runs use seed 11400714819323198485 and compare
+one result per entry and iteration. All five locale entries, twelve
+policy entries and both formatting entries matched, including refusals.
+One million additional row projections matched. The Debug escape table
+matched across 1,112,064 Unicode scalars. Each of the 19 single-call
+omission runs differed from the Rust answers or failed in the private
+fixture. Its fault switch writes a marker before returning a default
+so an unexecuted omission cannot count as detected. The 803 vectors
+ran in 145 batches including boundary tests on native, ASan/UBSan,
+Pilot and Wasm. All 21 deliberate changes produced a failing K test.
+
+For kmutate I retained the latest 40 edits per implementation file.
+After the changes I repeated the direction and strings sweeps. The
+direction rerun caught 38, formats 38, intersect 39, projection 39,
+and frames, media, live_time and strings 40 each. No timeout occurred.
+The tool exits 1 on any survivor, including the six equivalent edits
+listed in mutation-survivors.tsv. Each source line in the final logs
+was checked against the corresponding file. The 314 detections are a
+sample, and the 21 deliberate edits are a separate check.
+
+A byte comparison of the scratch installation found all 16 lower
+and 34 origin Rust test sources unchanged. The test at the end of
+formats.rs was also copied intact. Only the six assigned bodies and
+the module declaration in lib.rs changed among the original lowering
+sources. The adapter adds its projection module only in scratch.
+
+The full check passed with the same production certificate counts.
+The default lower run passed 205 tests. The dependent passed 177.
+Together the traces cover all six modules. The ignored runs passed
+all three operand limits and both origin-model tests with seed 1245
+and the 200-session generation. Checksums of all 54 archived group
+files matched after the runs. I compared the new evidence against the
+joined production bytes, compiler binary, pins, rustc --version and
+committed vectors before copying it out of scratch.

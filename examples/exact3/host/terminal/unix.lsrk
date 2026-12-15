@@ -62,3 +62,43 @@ pub fn term_unix_ready(input,wake,extra,rd,wr,hup,err: u32) -> u32:
 	if (extra&readable)!=0: result=result|8
 	if (extra&wr)!=0: result=result|16
 	return result
+
+@export_abi
+pub fn term_unix_size(ok: bool,cols,rows,x,y: u32,edit dims: Slice[u32]) -> bool:
+	if dims.len<4: return false
+	dims[0]=80
+	dims[1]=24
+	dims[2]=8
+	dims[3]=16
+	if not ok: return true
+	dims[0]=cols
+	dims[1]=rows
+	if x>0 and y>0 and cols>0 and rows>0:
+		dims[2]=x/cols
+		dims[3]=y/rows
+	for i in 0..<4:
+		if dims[i]==0: dims[i]=1
+	return true
+
+// Sequence state is one word. 0 starts entry, 4 starts best-effort
+// restoration. Request 1..64 bytes, 65 flush, 66 restore, 0 done.
+// Failures on entry propagate. Cleanup attempts all remaining actions.
+@export_abi
+pub fn term_unix_guard(edit step: Slice[u32],alt,ok: bool,edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if step.len==0 or dst.len<64: return 0xffffffff
+	var p=step[0]
+	if p<4 and not ok: return 0xffffffff
+	if p==0 and not alt: p=1
+	if p==5 and not alt: p=6
+	if p>7: return 0
+	step[0]=p+1
+	if p==0: return term_copy(edit dst:,p: 0,s: b"\x1b[?1049h\x1b[2J\x1b[H")
+	if p==1:
+		if alt: return term_copy(edit dst:,p: 0,s: b"\x1b[?2004h\x1b[?1000h\x1b[?1006h\x1b[>1u")
+		return term_copy(edit dst:,p: 0,s: b"\x1b[?2004h\x1b[>1u")
+	if p==2 or p==6: return 65
+	if p==3: return 0
+	if p==4: return term_copy(edit dst:,p: 0,s: b"\x1b[<u\x1b[?1006l\x1b[?1000l\x1b[?2004l\x1b[0 q\x1b[?25h\x1b[0m")
+	if p==5: return term_copy(edit dst:,p: 0,s: b"\x1b[?1049l")
+	return 66

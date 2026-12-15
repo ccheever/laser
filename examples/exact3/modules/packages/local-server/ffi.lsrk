@@ -1,0 +1,29 @@
+// op 0 create, 1 bind, 2 port, 3 close, 4 destroy.
+// Positive results are ABI statuses. Negative numbers request effects.
+@export_abi
+pub fn ls_ffi(op: u32, live, record_ok: bool, host, port: i32, id_ok: bool) -> i32:
+	if op==0: return -1
+	if op==4:
+		if live: return -5
+		return 0
+	if not live: return 1
+	if op==1:
+		if not record_ok: return 5
+		if host<0 or host>255 or port<0 or port>65535: return 3
+		if ls_family(as_u32(host))==0: return 2
+		return -2
+	if not id_ok: return 4
+	if op==2: return -3
+	return -4
+
+@export_abi
+pub fn ls_status(bind, ok, refused: bool) -> i32:
+	if ok: return 0
+	if not bind: return 4
+	if refused: return 2
+	return 3
+
+@export_abi
+pub fn ls_jni(status: i32, value: i64) -> i64:
+	if status!=0: return -as_i64(status)
+	return value

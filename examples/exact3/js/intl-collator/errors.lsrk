@@ -12,12 +12,27 @@ fn jc_label(k: u32, edit dst: Slice[u8], edit w: IntlCursor) -> bool:
 @export_abi
 pub fn jc_missing(tag: Slice[u8], status: u32, edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if base_validate(tag)!=as_u64(tag.len) or status<8 or status>16: return 0
-	let k=status-8
+	if base_validate(tag)!=as_u64(tag.len): return 0
+	let malformed=status>=900 and status<=908
+	let identifier=status>=910 and status<=918
+	let invalid=status==920 or status==924
+	if not malformed and not identifier and not invalid and (status<8 or status>16): return 0
 	var w=IntlCursor(at: 0, err: 0)
 	if not intl_copy(edit dst:, edit w:, data: b"Collator("): return 0
 	if not intl_copy(edit dst:, edit w:, data: tag): return 0
-	if not intl_copy(edit dst:, edit w:, data: b"): ICU4X data error: Missing data for marker (marker: DataMarkerId { debug: \""): return 0
+	var k: u32=0
+	if malformed:
+		k=status-900
+		if not intl_copy(edit dst:, edit w:, data: b"): ICU4X data error: Deserialize (marker: DataMarkerId { debug: \""): return 0
+	if identifier:
+		k=status-910
+		if not intl_copy(edit dst:, edit w:, data: b"): ICU4X data error: Missing data for identifier (marker: DataMarkerId { debug: \""): return 0
+	if invalid:
+		k=status-920
+		if not intl_copy(edit dst:, edit w:, data: b"): ICU4X data error (marker: DataMarkerId { debug: \""): return 0
+	if status>=8 and status<=16:
+		k=status-8
+		if not intl_copy(edit dst:, edit w:, data: b"): ICU4X data error: Missing data for marker (marker: DataMarkerId { debug: \""): return 0
 	if not jc_label(k:, edit dst:, edit w:): return 0
 	if not intl_copy(edit dst:, edit w:, data: b"\", hash: [116, 100, 109, 104"): return 0
 	let hash=jc_hash(k)
@@ -28,6 +43,10 @@ pub fn jc_missing(tag: Slice[u8], status: u32, edit dst: Slice[u8]) -> u32:
 		let n=base_digits(bits: as_u64(octet), is_signed: false, edit dst: buf.as_mut_slice())
 		if not intl_copy(edit dst:, edit w:, data: buf.as_slice().take(as_u32(n))): return 0
 	if not intl_copy(edit dst:, edit w:, data: b"] })"): return 0
+	if malformed:
+		if not intl_copy(edit dst:, edit w:, data: b": postcard"): return 0
+	if invalid:
+		if not intl_copy(edit dst:, edit w:, data: b": invalid"): return 0
 	return w.at
 
 @export_abi

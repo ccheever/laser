@@ -16,6 +16,39 @@ mod k {
 }
 use exact_core_plan::paint::*;
 use exact_plan::builder::PlanBuilder;
+// Raw bit fields use exact equality. Arithmetic uses NaN classification.
+fn float(actual: u32, expected: f32, i: u32) {
+    if expected.is_nan() {
+        assert!(f32::from_bits(actual).is_nan(), "{i} {actual:x}");
+    } else {
+        assert_eq!(actual, expected.to_bits(), "{i} {expected:?}");
+    }
+}
+fn geometry(i: u32, bits: u32) {
+    let v = f32::from_bits(bits);
+    let extent = bits.rotate_left(11);
+    let size = f32::from_bits(extent);
+    let mut op = [0; 6];
+    let mut out = [0; 4];
+    for code in [12, 13, 17] {
+        assert_eq!(k::cp_paint_op(code, bits, bits, 1, &mut op).unwrap(), 0);
+        assert_eq!(
+            k::cp_paint_apply(&op, extent, extent, extent, &mut out).unwrap(),
+            0
+        );
+        let expected = match code {
+            12 => size * v,
+            13 => (f64::from(size) * f64::from(v) / 100.).min(f64::from(f32::MAX)) as f32,
+            _ => v * 0.01 * size - 0.5 * size,
+        };
+        float(out[2], expected, i);
+        float(
+            out[3],
+            if code == 17 { v - 0.5 * size } else { expected },
+            i,
+        );
+    }
+}
 fn main() {
     let names = pinned::fields();
     let clears = ["", "unset", "initial", "inherit", "NONE", "UNSET", "none"];
@@ -25,6 +58,17 @@ fn main() {
     let mut word = Vec::new();
     let mut n = 0;
     let mut invalid = 0;
+    let mut scalars = 0;
+    for ch in (0..=0x10ffff).filter_map(char::from_u32) {
+        let mut bytes = [0; 4];
+        let s = ch.encode_utf8(&mut bytes);
+        assert_eq!(
+            k::cp_baked_scalar_clear(s.as_bytes(), false).unwrap(),
+            exact_core_plan::baked::scalar_clear(plan.plan(), Some(s)),
+            "{ch:?}"
+        );
+        scalars += 1;
+    }
     for i in 0..1_000_000 {
         random = random.wrapping_mul(1664525).wrapping_add(1013904223);
         let x = random as usize;
@@ -70,6 +114,45 @@ fn main() {
             press_opacity_active(f32::from_bits(random)),
             "{i} {random}"
         );
+        let id = k::cp_paint_text_find(&pool, &word).unwrap();
+        assert_eq!(
+            id,
+            if text.is_some() { 4 } else { u32::MAX },
+            "{i} {word:?}"
+        );
+        let mut changed = word.clone();
+        if let Some(first) = changed.first_mut() {
+            *first ^= 1;
+        } else {
+            changed.push(0);
+        }
+        assert_eq!(
+            k::cp_paint_text_find(&pool, &changed).unwrap(),
+            u32::MAX,
+            "{i} {word:?}"
+        );
+        let mut write = [0; 6];
+        let stage =
+            k::cp_paint_publish_inline_translate(60, 2, &word, 0, &[], true, &mut write).unwrap();
+        let cleared = text.is_some_and(|s| {
+            s.trim_matches(['\t', '\n', '\u{c}', '\r', ' '])
+                .eq_ignore_ascii_case("none")
+        });
+        assert_eq!(
+            stage,
+            if text.is_none() {
+                1
+            } else if cleared {
+                0
+            } else {
+                3
+            },
+            "{i} {word:?}"
+        );
+        if cleared {
+            assert_eq!(write, [60, 2, 1, 0, 0, 0]);
+        }
+        geometry(i, random);
         let ease = match (x >> 8) % 6 {
             0 => AnimEasing::Linear,
             1 => AnimEasing::Ease,
@@ -111,6 +194,20 @@ fn main() {
         };
         let s = ShadowList::new(vec![layer; (x >> 16) % 5].into());
         let (anim, shadow) = pinned::pack(&a, &s);
+        let other_a = AnimList::new(a.entries().into(), a.is_exit() ^ (x & 1 == 0));
+        let other_s =
+            ShadowList::new(s.layers()[..if x & 1 == 0 { 0 } else { s.layers().len() }].into());
+        let (anim2, shadow2) = pinned::pack(&other_a, &other_s);
+        assert_eq!(
+            k::cp_anim_list_equal(&anim, &anim2).unwrap(),
+            a == other_a,
+            "{i} {anim:?}"
+        );
+        assert_eq!(
+            k::cp_shadow_list_equal(&shadow, &shadow2).unwrap(),
+            s == other_s,
+            "{i} {shadow:?}"
+        );
         let mut dst = [0; 1024];
         assert_eq!(
             k::cp_anim_list_new(&anim, &mut dst, 0).unwrap(),
@@ -151,5 +248,5 @@ fn main() {
         );
         n += 1;
     }
-    println!("{n} {invalid}");
+    println!("{n} {invalid} {scalars}");
 }

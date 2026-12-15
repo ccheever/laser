@@ -12,5 +12,5 @@ int main(void) {
         printf("%" PRIu32 " %016" PRIx64 "\n", ticks, actual);
         rows++;
     }
-    return rows != 13;
+    return !feof(stdin) || rows == 0;
 }

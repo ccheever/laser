@@ -4,8 +4,8 @@
     "faults": {
       "rung1": {
         "commands": [
-          "$LASER verify $CARGO_TARGET_DIR/delivery-verified/faults.lsrk --lean --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-verified/faults.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-verified/abi_faults --static-lib $CARGO_TARGET_DIR/delivery-verified/libfaults.a"
+          "$LASER verify $CARGO_TARGET_DIR/delivery-audit/faults.lsrk --lean --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/faults.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-audit/abi_faults --static-lib $CARGO_TARGET_DIR/delivery-audit/libfaults.a"
         ],
         "approved": 123,
         "residual": 78,
@@ -13,18 +13,18 @@
       },
       "rung2": {
         "commands": [
-          "$CARGO_TARGET_DIR/delivery-verified/vectors faults",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/faults_suite.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/faults_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/faults_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/faults_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/faults_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/faults_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/faults_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/faults_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/faults_mutant.lsrk --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-verified/faults_suite.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-verified/faults.wasm",
-          "node oracle/wasm.js $CARGO_TARGET_DIR/delivery-verified/faults.wasm"
+          "$CARGO_TARGET_DIR/delivery-audit/vectors faults",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/faults_suite.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/faults_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/faults_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/faults_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/faults_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/faults_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/faults_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/faults_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/faults_mutant.lsrk --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/faults_suite.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-audit/faults.wasm",
+          "node oracle/wasm.js $CARGO_TARGET_DIR/delivery-audit/faults.wasm"
         ],
         "rejected": [
           [
@@ -69,21 +69,21 @@
           ]
         ],
         "vectors": 77,
-        "tests": 78,
+        "tests": 80,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
         "vectors_sha256": "6ba02acdae13dac9464e4ccdd86a200804611efdde5efd256e75c419169303d7",
-        "wasm32": 78
+        "wasm32": 80
       }
     },
     "evolution": {
       "rung1": {
         "commands": [
-          "$LASER verify $CARGO_TARGET_DIR/delivery-verified/evolution.lsrk --lean --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-verified/evolution.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-verified/abi_evolution --static-lib $CARGO_TARGET_DIR/delivery-verified/libevolution.a"
+          "$LASER verify $CARGO_TARGET_DIR/delivery-audit/evolution.lsrk --lean --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/evolution.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-audit/abi_evolution --static-lib $CARGO_TARGET_DIR/delivery-audit/libevolution.a"
         ],
         "approved": 107,
         "residual": 83,
@@ -91,16 +91,16 @@
       },
       "rung2": {
         "commands": [
-          "$CARGO_TARGET_DIR/delivery-verified/vectors evolution",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/evolution_suite.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/evolution_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/evolution_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/evolution_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/evolution_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/evolution_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/evolution_mutant.lsrk --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-verified/evolution_suite.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-verified/evolution.wasm",
-          "node oracle/wasm.js $CARGO_TARGET_DIR/delivery-verified/evolution.wasm"
+          "$CARGO_TARGET_DIR/delivery-audit/vectors evolution",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/evolution_suite.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/evolution_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/evolution_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/evolution_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/evolution_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/evolution_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/evolution_mutant.lsrk --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/evolution_suite.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-audit/evolution.wasm",
+          "node oracle/wasm.js $CARGO_TARGET_DIR/delivery-audit/evolution.wasm"
         ],
         "rejected": [
           [
@@ -135,22 +135,22 @@
           ]
         ],
         "vectors": 44,
-        "tests": 45,
+        "tests": 46,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
         "vectors_sha256": "cca948e1ddd8f65e69c3992ae6d24397933d367fb118c9184c9034a3caee966d",
-        "wasm32": 45
+        "wasm32": 46
       }
     },
     "transfer": {
       "rung1": {
         "commands": [
-          "$LASER lower-k $CARGO_TARGET_DIR/delivery-verified/transfer.lsrk",
-          "$LASER verify $CARGO_TARGET_DIR/delivery-verified/transfer.lsr --lean --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-verified/transfer.lsr --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-verified/abi_transfer --static-lib $CARGO_TARGET_DIR/delivery-verified/libtransfer.a"
+          "$LASER lower-k $CARGO_TARGET_DIR/delivery-audit/transfer.lsrk",
+          "$LASER verify $CARGO_TARGET_DIR/delivery-audit/transfer.lsr --lean --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/transfer.lsr --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-audit/abi_transfer --static-lib $CARGO_TARGET_DIR/delivery-audit/libtransfer.a"
         ],
         "approved": 184,
         "residual": 40,
@@ -158,29 +158,29 @@
       },
       "rung2": {
         "commands": [
-          "$CARGO_TARGET_DIR/delivery-verified/vectors transfer",
-          "$LASER lower-k $CARGO_TARGET_DIR/delivery-verified/transfer_suite.lsrk",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/transfer_suite.lsr --json",
-          "$LASER lower-k $CARGO_TARGET_DIR/delivery-verified/transfer_mutant.lsrk",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/transfer_mutant.lsr --json",
-          "$LASER lower-k $CARGO_TARGET_DIR/delivery-verified/transfer_mutant.lsrk",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/transfer_mutant.lsr --json",
-          "$LASER lower-k $CARGO_TARGET_DIR/delivery-verified/transfer_mutant.lsrk",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/transfer_mutant.lsr --json",
-          "$LASER lower-k $CARGO_TARGET_DIR/delivery-verified/transfer_mutant.lsrk",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/transfer_mutant.lsr --json",
-          "$LASER lower-k $CARGO_TARGET_DIR/delivery-verified/transfer_mutant.lsrk",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/transfer_mutant.lsr --json",
-          "$LASER lower-k $CARGO_TARGET_DIR/delivery-verified/transfer_mutant.lsrk",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/transfer_mutant.lsr --json",
-          "$LASER lower-k $CARGO_TARGET_DIR/delivery-verified/transfer_mutant.lsrk",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/transfer_mutant.lsr --json",
-          "$LASER lower-k $CARGO_TARGET_DIR/delivery-verified/transfer_mutant.lsrk",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/transfer_mutant.lsr --json",
-          "$LASER lower-k $CARGO_TARGET_DIR/delivery-verified/transfer_mutant.lsrk",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/transfer_mutant.lsr --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-verified/transfer_suite.lsr --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-verified/transfer.wasm",
-          "node oracle/wasm.js $CARGO_TARGET_DIR/delivery-verified/transfer.wasm"
+          "$CARGO_TARGET_DIR/delivery-audit/vectors transfer",
+          "$LASER lower-k $CARGO_TARGET_DIR/delivery-audit/transfer_suite.lsrk",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/transfer_suite.lsr --json",
+          "$LASER lower-k $CARGO_TARGET_DIR/delivery-audit/transfer_mutant.lsrk",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/transfer_mutant.lsr --json",
+          "$LASER lower-k $CARGO_TARGET_DIR/delivery-audit/transfer_mutant.lsrk",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/transfer_mutant.lsr --json",
+          "$LASER lower-k $CARGO_TARGET_DIR/delivery-audit/transfer_mutant.lsrk",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/transfer_mutant.lsr --json",
+          "$LASER lower-k $CARGO_TARGET_DIR/delivery-audit/transfer_mutant.lsrk",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/transfer_mutant.lsr --json",
+          "$LASER lower-k $CARGO_TARGET_DIR/delivery-audit/transfer_mutant.lsrk",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/transfer_mutant.lsr --json",
+          "$LASER lower-k $CARGO_TARGET_DIR/delivery-audit/transfer_mutant.lsrk",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/transfer_mutant.lsr --json",
+          "$LASER lower-k $CARGO_TARGET_DIR/delivery-audit/transfer_mutant.lsrk",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/transfer_mutant.lsr --json",
+          "$LASER lower-k $CARGO_TARGET_DIR/delivery-audit/transfer_mutant.lsrk",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/transfer_mutant.lsr --json",
+          "$LASER lower-k $CARGO_TARGET_DIR/delivery-audit/transfer_mutant.lsrk",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/transfer_mutant.lsr --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/transfer_suite.lsr --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-audit/transfer.wasm",
+          "node oracle/wasm.js $CARGO_TARGET_DIR/delivery-audit/transfer.wasm"
         ],
         "rejected": [
           [
@@ -243,8 +243,8 @@
     "record": {
       "rung1": {
         "commands": [
-          "$LASER verify $CARGO_TARGET_DIR/delivery-verified/record.lsrk --lean --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-verified/record.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-verified/abi_record --static-lib $CARGO_TARGET_DIR/delivery-verified/librecord.a"
+          "$LASER verify $CARGO_TARGET_DIR/delivery-audit/record.lsrk --lean --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/record.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-audit/abi_record --static-lib $CARGO_TARGET_DIR/delivery-audit/librecord.a"
         ],
         "approved": 36,
         "residual": 3,
@@ -252,24 +252,24 @@
       },
       "rung2": {
         "commands": [
-          "$CARGO_TARGET_DIR/delivery-verified/vectors record",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/record_suite.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/record_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/record_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/record_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/record_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/record_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/record_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/record_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/record_mutant.lsrk --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-verified/record_suite.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-verified/record.wasm",
-          "node oracle/wasm.js $CARGO_TARGET_DIR/delivery-verified/record.wasm"
+          "$CARGO_TARGET_DIR/delivery-audit/vectors record",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/record_suite.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/record_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/record_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/record_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/record_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/record_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/record_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/record_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/record_mutant.lsrk --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/record_suite.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-audit/record.wasm",
+          "node oracle/wasm.js $CARGO_TARGET_DIR/delivery-audit/record.wasm"
         ],
         "rejected": [
           [
             "dst[383]=44",
             "dst[383]=45",
-            2
+            3
           ],
           [
             "if op==DEL_RENAME: j[4]=1",
@@ -308,21 +308,21 @@
           ]
         ],
         "vectors": 5,
-        "tests": 7,
+        "tests": 9,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
         "vectors_sha256": "c8838d6baa6061985a0b20ad5a91999f43213e5bd1375feafaf024ebd6165296",
-        "wasm32": 7
+        "wasm32": 9
       }
     },
     "store": {
       "rung1": {
         "commands": [
-          "$LASER verify $CARGO_TARGET_DIR/delivery-verified/store.lsrk --lean --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-verified/store.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-verified/abi_store --static-lib $CARGO_TARGET_DIR/delivery-verified/libstore.a"
+          "$LASER verify $CARGO_TARGET_DIR/delivery-audit/store.lsrk --lean --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/store.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-audit/abi_store --static-lib $CARGO_TARGET_DIR/delivery-audit/libstore.a"
         ],
         "approved": 40,
         "residual": 8,
@@ -330,29 +330,29 @@
       },
       "rung2": {
         "commands": [
-          "$CARGO_TARGET_DIR/delivery-verified/vectors store",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/store_suite.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/store_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/store_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/store_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/store_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/store_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/store_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/store_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/store_mutant.lsrk --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-verified/store_suite.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-verified/store.wasm",
-          "node oracle/wasm.js $CARGO_TARGET_DIR/delivery-verified/store.wasm"
+          "$CARGO_TARGET_DIR/delivery-audit/vectors store",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/store_suite.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/store_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/store_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/store_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/store_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/store_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/store_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/store_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/store_mutant.lsrk --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/store_suite.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-audit/store.wasm",
+          "node oracle/wasm.js $CARGO_TARGET_DIR/delivery-audit/store.wasm"
         ],
         "rejected": [
           [
             "if done==6 and a==1",
             "if done==6 and a==0",
-            1
+            2
           ],
           [
             "if b>epoch",
             "if b<epoch",
-            2
+            3
           ],
           [
             "if a!=0: next=DEL_MISSING",
@@ -386,21 +386,21 @@
           ]
         ],
         "vectors": 8,
-        "tests": 10,
+        "tests": 13,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
         "vectors_sha256": "adb4085591089e8a632f78884d8569ce7b524bffc3a32ba38849e572d986a0bf",
-        "wasm32": 10
+        "wasm32": 13
       }
     },
     "boot": {
       "rung1": {
         "commands": [
-          "$LASER verify $CARGO_TARGET_DIR/delivery-verified/boot.lsrk --lean --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-verified/boot.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-verified/abi_boot --static-lib $CARGO_TARGET_DIR/delivery-verified/libboot.a"
+          "$LASER verify $CARGO_TARGET_DIR/delivery-audit/boot.lsrk --lean --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/boot.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-audit/abi_boot --static-lib $CARGO_TARGET_DIR/delivery-audit/libboot.a"
         ],
         "approved": 64,
         "residual": 5,
@@ -408,22 +408,22 @@
       },
       "rung2": {
         "commands": [
-          "$CARGO_TARGET_DIR/delivery-verified/vectors boot",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/boot_suite.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/boot_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/boot_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/boot_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/boot_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/boot_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/boot_mutant.lsrk --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-verified/boot_suite.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-verified/boot.wasm",
-          "node oracle/wasm.js $CARGO_TARGET_DIR/delivery-verified/boot.wasm"
+          "$CARGO_TARGET_DIR/delivery-audit/vectors boot",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/boot_suite.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/boot_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/boot_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/boot_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/boot_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/boot_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/boot_mutant.lsrk --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/boot_suite.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-audit/boot.wasm",
+          "node oracle/wasm.js $CARGO_TARGET_DIR/delivery-audit/boot.wasm"
         ],
         "rejected": [
           [
             "now-first<DEL_STABILITY",
             "now-first<=DEL_STABILITY",
-            3
+            4
           ],
           [
             "armed and not os",
@@ -443,30 +443,30 @@
           [
             "if bytes[8]!=1",
             "if bytes[8]!=0",
-            1
+            2
           ],
           [
             "if not verified and not embedded",
             "if not verified and embedded",
-            1
+            2
           ]
         ],
         "vectors": 32,
-        "tests": 33,
+        "tests": 37,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
         "vectors_sha256": "a6b8273600f6dcd556bbe543bed49f9b3674cc799f54d66041df972ed3e6efae",
-        "wasm32": 33
+        "wasm32": 37
       }
     },
     "collection": {
       "rung1": {
         "commands": [
-          "$LASER verify $CARGO_TARGET_DIR/delivery-verified/collection.lsrk --lean --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-verified/collection.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-verified/abi_collection --static-lib $CARGO_TARGET_DIR/delivery-verified/libcollection.a"
+          "$LASER verify $CARGO_TARGET_DIR/delivery-audit/collection.lsrk --lean --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/collection.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-audit/abi_collection --static-lib $CARGO_TARGET_DIR/delivery-audit/libcollection.a"
         ],
         "approved": 91,
         "residual": 36,
@@ -474,22 +474,22 @@
       },
       "rung2": {
         "commands": [
-          "$CARGO_TARGET_DIR/delivery-verified/vectors collection",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/collection_suite.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/collection_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/collection_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/collection_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/collection_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/collection_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/collection_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/collection_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/collection_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/collection_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/collection_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/collection_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/collection_mutant.lsrk --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-verified/collection_suite.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-verified/collection.wasm",
-          "node oracle/wasm.js $CARGO_TARGET_DIR/delivery-verified/collection.wasm"
+          "$CARGO_TARGET_DIR/delivery-audit/vectors collection",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/collection_suite.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/collection_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/collection_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/collection_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/collection_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/collection_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/collection_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/collection_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/collection_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/collection_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/collection_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/collection_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/collection_mutant.lsrk --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/collection_suite.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-audit/collection.wasm",
+          "node oracle/wasm.js $CARGO_TARGET_DIR/delivery-audit/collection.wasm"
         ],
         "rejected": [
           [
@@ -567,8 +567,8 @@
     "handoff": {
       "rung1": {
         "commands": [
-          "$LASER verify $CARGO_TARGET_DIR/delivery-verified/handoff.lsrk --lean --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-verified/handoff.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-verified/abi_handoff --static-lib $CARGO_TARGET_DIR/delivery-verified/libhandoff.a"
+          "$LASER verify $CARGO_TARGET_DIR/delivery-audit/handoff.lsrk --lean --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/handoff.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-audit/abi_handoff --static-lib $CARGO_TARGET_DIR/delivery-audit/libhandoff.a"
         ],
         "approved": 37,
         "residual": 39,
@@ -576,18 +576,18 @@
       },
       "rung2": {
         "commands": [
-          "$CARGO_TARGET_DIR/delivery-verified/vectors handoff",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/handoff_suite.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/handoff_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/handoff_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/handoff_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/handoff_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/handoff_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/handoff_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/handoff_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/handoff_mutant.lsrk --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-verified/handoff_suite.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-verified/handoff.wasm",
-          "node oracle/wasm.js $CARGO_TARGET_DIR/delivery-verified/handoff.wasm"
+          "$CARGO_TARGET_DIR/delivery-audit/vectors handoff",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/handoff_suite.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/handoff_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/handoff_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/handoff_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/handoff_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/handoff_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/handoff_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/handoff_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/handoff_mutant.lsrk --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/handoff_suite.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-audit/handoff.wasm",
+          "node oracle/wasm.js $CARGO_TARGET_DIR/delivery-audit/handoff.wasm"
         ],
         "rejected": [
           [
@@ -608,7 +608,7 @@
           [
             "done==3 and present: return 5",
             "done==3 and not present: return 5",
-            1
+            2
           ],
           [
             "done==2 and status==1",
@@ -618,7 +618,7 @@
           [
             "installed==stage",
             "installed!=stage",
-            1
+            2
           ],
           [
             "targets<active",
@@ -628,25 +628,25 @@
           [
             "done==2 and not attempt",
             "done==2 and attempt",
-            1
+            2
           ]
         ],
         "vectors": 6,
-        "tests": 7,
+        "tests": 9,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
         "vectors_sha256": "5a0ed5cdda0cf3978d276d2bd9c851e07415ea02d5273384294320929082aebe",
-        "wasm32": 7
+        "wasm32": 9
       }
     },
     "lifecycle": {
       "rung1": {
         "commands": [
-          "$LASER verify $CARGO_TARGET_DIR/delivery-verified/lifecycle.lsrk --lean --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-verified/lifecycle.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-verified/abi_lifecycle --static-lib $CARGO_TARGET_DIR/delivery-verified/liblifecycle.a"
+          "$LASER verify $CARGO_TARGET_DIR/delivery-audit/lifecycle.lsrk --lean --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/lifecycle.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-audit/abi_lifecycle --static-lib $CARGO_TARGET_DIR/delivery-audit/liblifecycle.a"
         ],
         "approved": 10,
         "residual": 5,
@@ -654,17 +654,17 @@
       },
       "rung2": {
         "commands": [
-          "$CARGO_TARGET_DIR/delivery-verified/vectors lifecycle",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/lifecycle_suite.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/lifecycle_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/lifecycle_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/lifecycle_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/lifecycle_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/lifecycle_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/lifecycle_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/lifecycle_mutant.lsrk --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-verified/lifecycle_suite.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-verified/lifecycle.wasm",
-          "node oracle/wasm.js $CARGO_TARGET_DIR/delivery-verified/lifecycle.wasm"
+          "$CARGO_TARGET_DIR/delivery-audit/vectors lifecycle",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/lifecycle_suite.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/lifecycle_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/lifecycle_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/lifecycle_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/lifecycle_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/lifecycle_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/lifecycle_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/lifecycle_mutant.lsrk --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/lifecycle_suite.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-audit/lifecycle.wasm",
+          "node oracle/wasm.js $CARGO_TARGET_DIR/delivery-audit/lifecycle.wasm"
         ],
         "rejected": [
           [
@@ -685,7 +685,7 @@
           [
             "not readable",
             "readable",
-            4
+            5
           ],
           [
             "now-first>=30000",
@@ -704,21 +704,21 @@
           ]
         ],
         "vectors": 16,
-        "tests": 17,
+        "tests": 19,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
         "vectors_sha256": "d2463200d31ee0486fc2438dac9e6bcaadbc3ddc287bb2b3932db23f7f0122d0",
-        "wasm32": 17
+        "wasm32": 19
       }
     },
     "startup": {
       "rung1": {
         "commands": [
-          "$LASER verify $CARGO_TARGET_DIR/delivery-verified/startup.lsrk --lean --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-verified/startup.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-verified/abi_startup --static-lib $CARGO_TARGET_DIR/delivery-verified/libstartup.a"
+          "$LASER verify $CARGO_TARGET_DIR/delivery-audit/startup.lsrk --lean --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/startup.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-audit/abi_startup --static-lib $CARGO_TARGET_DIR/delivery-audit/libstartup.a"
         ],
         "approved": 47,
         "residual": 23,
@@ -726,18 +726,18 @@
       },
       "rung2": {
         "commands": [
-          "$CARGO_TARGET_DIR/delivery-verified/vectors startup",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/startup_suite.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/startup_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/startup_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/startup_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/startup_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/startup_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/startup_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/startup_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/startup_mutant.lsrk --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-verified/startup_suite.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-verified/startup.wasm",
-          "node oracle/wasm.js $CARGO_TARGET_DIR/delivery-verified/startup.wasm"
+          "$CARGO_TARGET_DIR/delivery-audit/vectors startup",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/startup_suite.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/startup_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/startup_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/startup_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/startup_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/startup_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/startup_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/startup_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/startup_mutant.lsrk --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/startup_suite.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-audit/startup.wasm",
+          "node oracle/wasm.js $CARGO_TARGET_DIR/delivery-audit/startup.wasm"
         ],
         "rejected": [
           [
@@ -782,21 +782,21 @@
           ]
         ],
         "vectors": 27,
-        "tests": 29,
+        "tests": 31,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
         "vectors_sha256": "d2a4ed2efe4fd01acacb2327f1d5a82071236309face742c5e2d9c4bfbfc031d",
-        "wasm32": 29
+        "wasm32": 31
       }
     },
     "files": {
       "rung1": {
         "commands": [
-          "$LASER verify $CARGO_TARGET_DIR/delivery-verified/files.lsrk --lean --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-verified/files.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-verified/abi_files --static-lib $CARGO_TARGET_DIR/delivery-verified/libfiles.a"
+          "$LASER verify $CARGO_TARGET_DIR/delivery-audit/files.lsrk --lean --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/files.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-audit/abi_files --static-lib $CARGO_TARGET_DIR/delivery-audit/libfiles.a"
         ],
         "approved": 29,
         "residual": 8,
@@ -804,18 +804,18 @@
       },
       "rung2": {
         "commands": [
-          "$CARGO_TARGET_DIR/delivery-verified/vectors files",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/files_suite.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/files_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/files_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/files_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/files_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/files_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/files_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/files_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/files_mutant.lsrk --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-verified/files_suite.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-verified/files.wasm",
-          "node oracle/wasm.js $CARGO_TARGET_DIR/delivery-verified/files.wasm"
+          "$CARGO_TARGET_DIR/delivery-audit/vectors files",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/files_suite.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/files_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/files_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/files_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/files_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/files_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/files_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/files_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/files_mutant.lsrk --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/files_suite.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-audit/files.wasm",
+          "node oracle/wasm.js $CARGO_TARGET_DIR/delivery-audit/files.wasm"
         ],
         "rejected": [
           [
@@ -873,8 +873,8 @@
     "boot_bytes": {
       "rung1": {
         "commands": [
-          "$LASER verify $CARGO_TARGET_DIR/delivery-verified/boot_bytes.lsrk --lean --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-verified/boot_bytes.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-verified/abi_boot_bytes --static-lib $CARGO_TARGET_DIR/delivery-verified/libboot_bytes.a"
+          "$LASER verify $CARGO_TARGET_DIR/delivery-audit/boot_bytes.lsrk --lean --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/boot_bytes.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-audit/abi_boot_bytes --static-lib $CARGO_TARGET_DIR/delivery-audit/libboot_bytes.a"
         ],
         "approved": 88,
         "residual": 45,
@@ -882,14 +882,14 @@
       },
       "rung2": {
         "commands": [
-          "$CARGO_TARGET_DIR/delivery-verified/vectors boot_bytes",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/boot_bytes_suite.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/boot_bytes_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/boot_bytes_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/boot_bytes_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/boot_bytes_mutant.lsrk --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-verified/boot_bytes_suite.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-verified/boot_bytes.wasm",
-          "node oracle/wasm.js $CARGO_TARGET_DIR/delivery-verified/boot_bytes.wasm"
+          "$CARGO_TARGET_DIR/delivery-audit/vectors boot_bytes",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/boot_bytes_suite.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/boot_bytes_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/boot_bytes_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/boot_bytes_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/boot_bytes_mutant.lsrk --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/boot_bytes_suite.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-audit/boot_bytes.wasm",
+          "node oracle/wasm.js $CARGO_TARGET_DIR/delivery-audit/boot_bytes.wasm"
         ],
         "rejected": [
           [
@@ -914,21 +914,21 @@
           ]
         ],
         "vectors": 6,
-        "tests": 6,
+        "tests": 7,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
         "vectors_sha256": "ef4af79cb1cf6c89fab2343e5827ca7ed32f298e8cb9999b5612742363267145",
-        "wasm32": 6
+        "wasm32": 7
       }
     },
     "manifest": {
       "rung1": {
         "commands": [
-          "$LASER verify $CARGO_TARGET_DIR/delivery-verified/manifest.lsrk --lean --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-verified/manifest.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-verified/abi_manifest --static-lib $CARGO_TARGET_DIR/delivery-verified/libmanifest.a"
+          "$LASER verify $CARGO_TARGET_DIR/delivery-audit/manifest.lsrk --lean --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/manifest.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-audit/abi_manifest --static-lib $CARGO_TARGET_DIR/delivery-audit/libmanifest.a"
         ],
         "approved": 46,
         "residual": 60,
@@ -936,26 +936,26 @@
       },
       "rung2": {
         "commands": [
-          "$CARGO_TARGET_DIR/delivery-verified/vectors manifest",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/manifest_suite.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/manifest_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/manifest_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/manifest_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/manifest_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/manifest_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/manifest_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/manifest_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/manifest_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/manifest_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/manifest_mutant.lsrk --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-verified/manifest_suite.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-verified/manifest.wasm",
-          "node oracle/wasm.js $CARGO_TARGET_DIR/delivery-verified/manifest.wasm"
+          "$CARGO_TARGET_DIR/delivery-audit/vectors manifest",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/manifest_suite.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/manifest_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/manifest_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/manifest_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/manifest_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/manifest_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/manifest_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/manifest_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/manifest_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/manifest_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/manifest_mutant.lsrk --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/manifest_suite.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-audit/manifest.wasm",
+          "node oracle/wasm.js $CARGO_TARGET_DIR/delivery-audit/manifest.wasm"
         ],
         "rejected": [
           [
             "abi!=host_abi",
             "abi==host_abi",
-            9
+            10
           ],
           [
             "pair+4",
@@ -965,7 +965,7 @@
           [
             "low<=version",
             "low<version",
-            5
+            7
           ],
           [
             "if sizes[other]!=sizes[current]",
@@ -980,12 +980,12 @@
           [
             "done==0 and changed",
             "done==1 and changed",
-            1
+            2
           ],
           [
             "activation==before",
             "activation!=before",
-            1
+            2
           ],
           [
             "done==5 and missing",
@@ -1004,21 +1004,21 @@
           ]
         ],
         "vectors": 21,
-        "tests": 23,
+        "tests": 25,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
         "vectors_sha256": "13a1b8fad4caf8aa215ccb0a7e2423d109a42c6a6665ba74ef029d6224ae0f85",
-        "wasm32": 23
+        "wasm32": 25
       }
     },
     "assets": {
       "rung1": {
         "commands": [
-          "$LASER verify $CARGO_TARGET_DIR/delivery-verified/assets.lsrk --lean --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-verified/assets.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-verified/abi_assets --static-lib $CARGO_TARGET_DIR/delivery-verified/libassets.a"
+          "$LASER verify $CARGO_TARGET_DIR/delivery-audit/assets.lsrk --lean --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/assets.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-audit/abi_assets --static-lib $CARGO_TARGET_DIR/delivery-audit/libassets.a"
         ],
         "approved": 49,
         "residual": 30,
@@ -1026,23 +1026,23 @@
       },
       "rung2": {
         "commands": [
-          "$CARGO_TARGET_DIR/delivery-verified/vectors assets",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/assets_suite.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/assets_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/assets_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/assets_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/assets_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/assets_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/assets_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/assets_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/assets_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/assets_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/assets_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/assets_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/assets_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/assets_mutant.lsrk --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-verified/assets_suite.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-verified/assets.wasm",
-          "node oracle/wasm.js $CARGO_TARGET_DIR/delivery-verified/assets.wasm"
+          "$CARGO_TARGET_DIR/delivery-audit/vectors assets",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/assets_suite.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/assets_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/assets_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/assets_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/assets_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/assets_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/assets_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/assets_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/assets_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/assets_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/assets_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/assets_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/assets_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/assets_mutant.lsrk --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/assets_suite.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-audit/assets.wasm",
+          "node oracle/wasm.js $CARGO_TARGET_DIR/delivery-audit/assets.wasm"
         ],
         "rejected": [
           [
@@ -1125,8 +1125,8 @@
     "host": {
       "rung1": {
         "commands": [
-          "$LASER verify $CARGO_TARGET_DIR/delivery-verified/host.lsrk --lean --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-verified/host.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-verified/abi_host --static-lib $CARGO_TARGET_DIR/delivery-verified/libhost.a"
+          "$LASER verify $CARGO_TARGET_DIR/delivery-audit/host.lsrk --lean --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/host.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-audit/abi_host --static-lib $CARGO_TARGET_DIR/delivery-audit/libhost.a"
         ],
         "approved": 31,
         "residual": 30,
@@ -1134,24 +1134,24 @@
       },
       "rung2": {
         "commands": [
-          "$CARGO_TARGET_DIR/delivery-verified/vectors host",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/host_suite.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/host_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/host_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/host_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/host_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/host_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/host_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/host_mutant.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/host_mutant.lsrk --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-verified/host_suite.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-verified/host.wasm",
-          "node oracle/wasm.js $CARGO_TARGET_DIR/delivery-verified/host.wasm"
+          "$CARGO_TARGET_DIR/delivery-audit/vectors host",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/host_suite.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/host_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/host_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/host_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/host_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/host_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/host_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/host_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/host_mutant.lsrk --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/host_suite.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-audit/host.wasm",
+          "node oracle/wasm.js $CARGO_TARGET_DIR/delivery-audit/host.wasm"
         ],
         "rejected": [
           [
             "if now==0: return 1",
             "if now==0: return 0",
-            2
+            3
           ],
           [
             "if bytes>DEL_METADATA_LIMIT",
@@ -1190,22 +1190,22 @@
           ]
         ],
         "vectors": 13,
-        "tests": 15,
+        "tests": 17,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
         "vectors_sha256": "850ee0fe2c1dffa3292ca34da665ee4f67015ce996cdcbc490cac90b880acb52",
-        "wasm32": 15
+        "wasm32": 17
       }
     },
     "trust": {
       "rung1": {
         "commands": [
-          "$LASER lower-k $CARGO_TARGET_DIR/delivery-verified/trust.lsrk",
-          "$LASER verify $CARGO_TARGET_DIR/delivery-verified/trust.lsr --lean --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-verified/trust.lsr --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-verified/abi_trust --symbol-prefix dtrust --static-lib $CARGO_TARGET_DIR/delivery-verified/libtrust.a"
+          "$LASER lower-k $CARGO_TARGET_DIR/delivery-audit/trust.lsrk",
+          "$LASER verify $CARGO_TARGET_DIR/delivery-audit/trust.lsr --lean --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/trust.lsr --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-audit/abi_trust --symbol-prefix dtrust --static-lib $CARGO_TARGET_DIR/delivery-audit/libtrust.a"
         ],
         "approved": 967,
         "residual": 404,
@@ -1213,25 +1213,25 @@
       },
       "rung2": {
         "commands": [
-          "$CARGO_TARGET_DIR/delivery-verified/vectors trust",
-          "$LASER lower-k $CARGO_TARGET_DIR/delivery-verified/trust_suite.lsrk",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/trust_suite.lsr --json",
-          "$LASER lower-k $CARGO_TARGET_DIR/delivery-verified/trust_mutant.lsrk",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/trust_mutant.lsr --json",
-          "$LASER lower-k $CARGO_TARGET_DIR/delivery-verified/trust_mutant.lsrk",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/trust_mutant.lsr --json",
-          "$LASER lower-k $CARGO_TARGET_DIR/delivery-verified/trust_mutant.lsrk",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/trust_mutant.lsr --json",
-          "$LASER lower-k $CARGO_TARGET_DIR/delivery-verified/trust_mutant.lsrk",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/trust_mutant.lsr --json",
-          "$LASER lower-k $CARGO_TARGET_DIR/delivery-verified/trust_mutant.lsrk",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/trust_mutant.lsr --json",
-          "$LASER lower-k $CARGO_TARGET_DIR/delivery-verified/trust_mutant.lsrk",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/trust_mutant.lsr --json",
-          "$LASER lower-k $CARGO_TARGET_DIR/delivery-verified/trust_mutant.lsrk",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/trust_mutant.lsr --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-verified/trust_suite.lsr --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-verified/trust.wasm",
-          "node oracle/wasm.js $CARGO_TARGET_DIR/delivery-verified/trust.wasm"
+          "$CARGO_TARGET_DIR/delivery-audit/vectors trust",
+          "$LASER lower-k $CARGO_TARGET_DIR/delivery-audit/trust_suite.lsrk",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/trust_suite.lsr --json",
+          "$LASER lower-k $CARGO_TARGET_DIR/delivery-audit/trust_mutant.lsrk",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/trust_mutant.lsr --json",
+          "$LASER lower-k $CARGO_TARGET_DIR/delivery-audit/trust_mutant.lsrk",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/trust_mutant.lsr --json",
+          "$LASER lower-k $CARGO_TARGET_DIR/delivery-audit/trust_mutant.lsrk",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/trust_mutant.lsr --json",
+          "$LASER lower-k $CARGO_TARGET_DIR/delivery-audit/trust_mutant.lsrk",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/trust_mutant.lsr --json",
+          "$LASER lower-k $CARGO_TARGET_DIR/delivery-audit/trust_mutant.lsrk",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/trust_mutant.lsr --json",
+          "$LASER lower-k $CARGO_TARGET_DIR/delivery-audit/trust_mutant.lsrk",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/trust_mutant.lsr --json",
+          "$LASER lower-k $CARGO_TARGET_DIR/delivery-audit/trust_mutant.lsrk",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/trust_mutant.lsr --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/trust_suite.lsr --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-audit/trust.wasm",
+          "node oracle/wasm.js $CARGO_TARGET_DIR/delivery-audit/trust.wasm"
         ],
         "rejected": [
           [
@@ -1284,8 +1284,8 @@
     "signature": {
       "rung1": {
         "commands": [
-          "$LASER verify $CARGO_TARGET_DIR/delivery-verified/signature.lsrk --lean --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-verified/signature.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-verified/abi_signature --static-lib $CARGO_TARGET_DIR/delivery-verified/libsignature.a"
+          "$LASER verify $CARGO_TARGET_DIR/delivery-audit/signature.lsrk --lean --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/signature.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-audit/abi_signature --static-lib $CARGO_TARGET_DIR/delivery-audit/libsignature.a"
         ],
         "approved": 164,
         "residual": 68,
@@ -1293,11 +1293,11 @@
       },
       "rung2": {
         "commands": [
-          "$CARGO_TARGET_DIR/delivery-verified/vectors signature",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/signature_suite.lsrk --json",
-          "$LASER test $CARGO_TARGET_DIR/delivery-verified/signature_mutant.lsrk --json",
-          "$LASER build $CARGO_TARGET_DIR/delivery-verified/signature_suite.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-verified/signature.wasm",
-          "node oracle/wasm.js $CARGO_TARGET_DIR/delivery-verified/signature.wasm"
+          "$CARGO_TARGET_DIR/delivery-audit/vectors signature",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/signature_suite.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/signature_mutant.lsrk --json",
+          "$LASER build $CARGO_TARGET_DIR/delivery-audit/signature_suite.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/delivery-audit/signature.wasm",
+          "node oracle/wasm.js $CARGO_TARGET_DIR/delivery-audit/signature.wasm"
         ],
         "rejected": [
           [
@@ -1321,19 +1321,19 @@
   "setup": [
     "rustc --version",
     "cargo build --release --offline --locked --message-format=json -p exact-delivery",
-    "rustc --edition=2021 -Cpanic=abort -Copt-level=3 -Ldependency=$CARGO_TARGET_DIR/delivery-verified/deps --extern exact_delivery=$CARGO_TARGET_DIR/release/libexact_delivery.rlib --extern exact_trust=$CARGO_TARGET_DIR/delivery-verified/deps/libexact_trust-d4fa8f01bfcaf6e9.rlib --extern ring=$CARGO_TARGET_DIR/delivery-verified/deps/libring-23b0dfd43e0e7912.rlib --extern tempfile=$CARGO_TARGET_DIR/delivery-verified/deps/libtempfile-01e471e4089baae3.rlib --extern rustix=$CARGO_TARGET_DIR/delivery-verified/deps/librustix-b4762b519184e0f8.rlib --extern serde=$CARGO_TARGET_DIR/delivery-verified/deps/libserde-e82be0fb247206e4.rlib --extern serde_json=$CARGO_TARGET_DIR/delivery-verified/deps/libserde_json-7dd3a4d95bb21f56.rlib ./oracle/vectors.rs -o $CARGO_TARGET_DIR/delivery-verified/vectors"
+    "rustc --edition=2021 -Cpanic=abort -Copt-level=3 -Ldependency=$CARGO_TARGET_DIR/delivery-audit/deps --extern exact_delivery=$CARGO_TARGET_DIR/release/libexact_delivery.rlib --extern exact_trust=$CARGO_TARGET_DIR/delivery-audit/deps/libexact_trust-d4fa8f01bfcaf6e9.rlib --extern ring=$CARGO_TARGET_DIR/delivery-audit/deps/libring-23b0dfd43e0e7912.rlib --extern tempfile=$CARGO_TARGET_DIR/delivery-audit/deps/libtempfile-01e471e4089baae3.rlib --extern rustix=$CARGO_TARGET_DIR/delivery-audit/deps/librustix-b4762b519184e0f8.rlib --extern serde=$CARGO_TARGET_DIR/delivery-audit/deps/libserde-e82be0fb247206e4.rlib --extern serde_json=$CARGO_TARGET_DIR/delivery-audit/deps/libserde_json-7dd3a4d95bb21f56.rlib ./oracle/vectors.rs -o $CARGO_TARGET_DIR/delivery-audit/vectors"
   ],
   "rung3": {
     "commands": [
       "cargo test --offline --locked -p exact-delivery -p exact-apple-delivery -- --nocapture",
-      "rustc --edition=2021 --crate-type=rlib -Lnative=$CARGO_TARGET_DIR/delivery-verified $CARGO_TARGET_DIR/delivery-verified/delivery_k.rs -o $CARGO_TARGET_DIR/delivery-verified/libdelivery_k.rlib",
-      "rustc --edition=2021 -Cpanic=abort -Copt-level=3 -Ldependency=$CARGO_TARGET_DIR/delivery-verified/deps -Lnative=$CARGO_TARGET_DIR/delivery-verified --extern exact_delivery=$CARGO_TARGET_DIR/release/libexact_delivery.rlib --extern delivery_k=$CARGO_TARGET_DIR/delivery-verified/libdelivery_k.rlib ./oracle/adapter/generated.rs -o $CARGO_TARGET_DIR/delivery-verified/generated",
-      "$CARGO_TARGET_DIR/delivery-verified/generated",
+      "rustc --edition=2021 --crate-type=rlib -Lnative=$CARGO_TARGET_DIR/delivery-audit $CARGO_TARGET_DIR/delivery-audit/delivery_k.rs -o $CARGO_TARGET_DIR/delivery-audit/libdelivery_k.rlib",
+      "rustc --edition=2021 -Cpanic=abort -Copt-level=3 -Ldependency=$CARGO_TARGET_DIR/delivery-audit/deps -Lnative=$CARGO_TARGET_DIR/delivery-audit --extern exact_delivery=$CARGO_TARGET_DIR/release/libexact_delivery.rlib --extern delivery_k=$CARGO_TARGET_DIR/delivery-audit/libdelivery_k.rlib ./oracle/adapter/generated.rs -o $CARGO_TARGET_DIR/delivery-audit/generated",
+      "$CARGO_TARGET_DIR/delivery-audit/generated",
       "cargo test --offline --locked -p exact-delivery -p exact-apple-delivery -- --nocapture",
       "cargo build --offline --locked -p exact-delivery --example journey --message-format=json",
-      "nm $CARGO_TARGET_DIR/delivery-verified/hybrid",
+      "nm $CARGO_TARGET_DIR/delivery-audit/hybrid",
       "cargo build --offline --locked -p exact-delivery --example journey --message-format=json",
-      "nm $CARGO_TARGET_DIR/delivery-verified/reference",
+      "nm $CARGO_TARGET_DIR/delivery-audit/reference",
       "python3 -B oracle/traces.py"
     ],
     "tests_by_file": {
@@ -1408,6 +1408,331 @@
         "observed": 0
       }
     },
+    "dependent_calls": {
+      "apple_c_abi_handles_null_and_empty_inputs_without_ub": [
+        "del_asset_open",
+        "del_begin",
+        "del_binary",
+        "del_boot_frame",
+        "del_document",
+        "del_encode_boot",
+        "del_frame",
+        "del_generation",
+        "del_hex",
+        "del_host_input",
+        "del_launch_host",
+        "del_lease",
+        "del_open",
+        "del_prior",
+        "del_reads",
+        "del_release_json",
+        "del_replace",
+        "del_reserved",
+        "del_session",
+        "del_source_handle",
+        "del_store_trust",
+        "trust_sha256_bytes"
+      ],
+      "apple_delivery_c_abi_lifecycle_crash_marker_rollback_and_seeded_refusals": [
+        "del_abnormal",
+        "del_accept",
+        "del_activate",
+        "del_arm",
+        "del_asset_chunk",
+        "del_asset_lookup",
+        "del_asset_open",
+        "del_asset_window",
+        "del_begin",
+        "del_binary",
+        "del_boot_change",
+        "del_boot_frame",
+        "del_bootstrap",
+        "del_bundle",
+        "del_checkpoint",
+        "del_checkpoints",
+        "del_clear",
+        "del_commit_trust",
+        "del_demote",
+        "del_dir_flags",
+        "del_dir_request",
+        "del_document",
+        "del_effect",
+        "del_encode_boot",
+        "del_ensure",
+        "del_envelope",
+        "del_frame",
+        "del_generation",
+        "del_hash_ok",
+        "del_head",
+        "del_hex",
+        "del_host_input",
+        "del_insert",
+        "del_inspect",
+        "del_launch_host",
+        "del_leaf",
+        "del_lease",
+        "del_length",
+        "del_locate",
+        "del_lookup",
+        "del_mark_write",
+        "del_marker",
+        "del_marker_access",
+        "del_migrate",
+        "del_missing",
+        "del_missing_json",
+        "del_names",
+        "del_next_attempt",
+        "del_open",
+        "del_owner",
+        "del_path",
+        "del_prepare",
+        "del_presence",
+        "del_prior",
+        "del_quarantine",
+        "del_read_attempt",
+        "del_read_marker",
+        "del_reads",
+        "del_receipt",
+        "del_record_floor",
+        "del_record_selection",
+        "del_recovery",
+        "del_regular",
+        "del_release_json",
+        "del_replace",
+        "del_report",
+        "del_reserve",
+        "del_reserved",
+        "del_resume",
+        "del_reuse",
+        "del_session",
+        "del_slot",
+        "del_snapshot",
+        "del_source_handle",
+        "del_stage",
+        "del_stage_blob",
+        "del_stage_trust",
+        "del_stage_visible",
+        "del_stamp",
+        "del_store_trust",
+        "del_suspend",
+        "del_temp_name",
+        "del_transfer",
+        "del_unhex",
+        "del_upgrade",
+        "del_verify_recovery",
+        "trust_dispatch",
+        "trust_ed25519",
+        "trust_encode",
+        "trust_parse",
+        "trust_sha256_bytes",
+        "trust_valid_origin_url"
+      ],
+      "metadata_expiring_during_recovery_verification_is_refused_at_activation": [
+        "del_abnormal",
+        "del_accept",
+        "del_activate",
+        "del_arm",
+        "del_begin",
+        "del_binary",
+        "del_boot_change",
+        "del_boot_frame",
+        "del_bundle",
+        "del_checkpoint",
+        "del_checkpoints",
+        "del_clear",
+        "del_commit_trust",
+        "del_dir_flags",
+        "del_dir_request",
+        "del_document",
+        "del_effect",
+        "del_encode_boot",
+        "del_ensure",
+        "del_envelope",
+        "del_frame",
+        "del_generation",
+        "del_hash_ok",
+        "del_head",
+        "del_hex",
+        "del_host_input",
+        "del_insert",
+        "del_inspect",
+        "del_launch_host",
+        "del_leaf",
+        "del_lease",
+        "del_length",
+        "del_locate",
+        "del_lookup",
+        "del_marker",
+        "del_marker_access",
+        "del_migrate",
+        "del_missing",
+        "del_missing_json",
+        "del_names",
+        "del_next_attempt",
+        "del_open",
+        "del_owner",
+        "del_path",
+        "del_prepare",
+        "del_presence",
+        "del_prior",
+        "del_quarantine",
+        "del_read_attempt",
+        "del_read_marker",
+        "del_reads",
+        "del_receipt",
+        "del_record_floor",
+        "del_record_selection",
+        "del_recovery",
+        "del_regular",
+        "del_release_json",
+        "del_replace",
+        "del_reserve",
+        "del_reserved",
+        "del_reuse",
+        "del_session",
+        "del_slot",
+        "del_snapshot",
+        "del_source_handle",
+        "del_stage",
+        "del_stage_blob",
+        "del_stage_trust",
+        "del_stage_visible",
+        "del_store_trust",
+        "del_suspend",
+        "del_temp_name",
+        "del_transfer",
+        "del_unhex",
+        "del_upgrade",
+        "del_verify_recovery",
+        "trust_dispatch",
+        "trust_ed25519",
+        "trust_encode",
+        "trust_parse",
+        "trust_sha256_bytes"
+      ]
+    },
+    "missing_entry_controls": [
+      "del_abnormal",
+      "del_accept",
+      "del_activate",
+      "del_arm",
+      "del_asset_chunk",
+      "del_asset_lookup",
+      "del_asset_open",
+      "del_asset_window",
+      "del_begin",
+      "del_binary",
+      "del_boot_change",
+      "del_boot_frame",
+      "del_bootstrap",
+      "del_checkpoint",
+      "del_checkpoint_equal",
+      "del_checkpoint_step",
+      "del_checkpoints",
+      "del_clear",
+      "del_collect",
+      "del_commit_trust",
+      "del_demote",
+      "del_dir_flags",
+      "del_dir_request",
+      "del_document",
+      "del_effect",
+      "del_encode_boot",
+      "del_ensure",
+      "del_envelope",
+      "del_evolution",
+      "del_fault_request",
+      "del_frame",
+      "del_generation",
+      "del_hash_ok",
+      "del_head",
+      "del_hex",
+      "del_host_input",
+      "del_ibex",
+      "del_identity",
+      "del_import",
+      "del_insert",
+      "del_inspect",
+      "del_invalid",
+      "del_launch_host",
+      "del_leaf",
+      "del_lease",
+      "del_length",
+      "del_locate",
+      "del_mark_write",
+      "del_marker",
+      "del_marker_access",
+      "del_migrate",
+      "del_missing",
+      "del_names",
+      "del_next_attempt",
+      "del_open",
+      "del_owner",
+      "del_path",
+      "del_plan",
+      "del_prepare",
+      "del_presence",
+      "del_prune",
+      "del_quarantine",
+      "del_queue",
+      "del_read_attempt",
+      "del_read_marker",
+      "del_reads",
+      "del_receipt",
+      "del_receipt_error",
+      "del_record_floor",
+      "del_record_selection",
+      "del_recovery",
+      "del_regular",
+      "del_replace",
+      "del_report",
+      "del_reserve",
+      "del_reserved",
+      "del_resume",
+      "del_retain",
+      "del_retire",
+      "del_reuse",
+      "del_roots",
+      "del_safe_mode",
+      "del_seek",
+      "del_session",
+      "del_sites",
+      "del_slot",
+      "del_snapshot",
+      "del_source_handle",
+      "del_stage",
+      "del_stage_blob",
+      "del_stage_trust",
+      "del_stage_visible",
+      "del_stamp",
+      "del_store_trust",
+      "del_summary",
+      "del_surface",
+      "del_suspend",
+      "del_tag",
+      "del_temp_action",
+      "del_temp_name",
+      "del_temps",
+      "del_transfer",
+      "del_unhex",
+      "del_union",
+      "del_unreferenced",
+      "del_upgrade",
+      "del_upgrade_keys",
+      "del_verify_recovery",
+      "trust_dispatch",
+      "trust_ed25519",
+      "trust_encode",
+      "trust_encode_rows",
+      "trust_key_id",
+      "trust_parse",
+      "trust_serialize_root",
+      "trust_serialize_targets",
+      "trust_serialize_timestamp",
+      "trust_sha256_bytes",
+      "trust_sha256_hex",
+      "trust_valid_origin_url"
+    ],
     "passed": 126,
     "ignored": 1,
     "fixture_skips": 3,

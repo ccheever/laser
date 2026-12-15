@@ -197,9 +197,9 @@ mapping on Linux. A raw decode with slice lengths 4,294,967,295 and
 4,294,967,296 returned `manifest input exceeds portable slice limit`
 without touching the pages. This tests refusal only.
 
-## Post-audit results on Linux x86-64
+## Historical first audit results on Linux x86-64
 
-[observed] The final check at compiler dc92ac9b passed rungs 1 through
+[observed] The first audit rerun at compiler dc92ac9b passed rungs 1 through
 3. Lean approved 761 of 1,281 sites on each target and left 520 runtime
 checks. Wasm occupied 98,349 bytes here. Native, forced ASan/UBSan and
 Wasm matched all 1,780 vectors. The 332 three-arm tests cover 1,779
@@ -209,3 +209,72 @@ All 105 mutations were refused. The integrated overlay passed 23 manifest
 tests including the 691 corruptions, 11 bake unit tests and 5 bake
 integration tests. These are Linux measurements. macOS arm64 remains
 unverified locally. See AUDIT-RESPONSE.md for ownership and test details.
+
+## Pinned toolchain follow-up
+
+[observed] The earlier results above belong to the previous toolchain.
+The reviewer's 1.100.1 check failed the escape-literal assertion and
+then failed with E0463 when the old Cargo directory was used.
+The new U+0558 and U+3164 cases plus range edges produced 19 mismatches
+before replacing the literal. rustc 1.100.1 produces 917 ranges.
+The native sweep compares both complete messages for 1,112,064 scalars
+in 4,344 batches per message. Seven generated streams also check DXIL
+containers, F16 scanning, local sizes, Metal function listings and all
+three bundle decoders against Rust. See evidence.json for every
+acceptance and refusal count. No floating-point result was involved.
+
+[observed] Earlier attempts at the mutation sample were interrupted
+during values.lsrk. The completed samples across 22 files seeded 800
+changes, of which 629 were refused, 15 timed out and 156 survived.
+Two declaration files had zero candidates. The first 19 samples used
+the earlier runner and 1,820 vectors. The remaining three used 1,915
+vectors and additional private tests. These are discovery runs. The
+separate fixed mutation set runs against every current build. The
+ledger names regressions and equivalent cases. Timeout is inconclusive.
+A scratch-only attempt to rebuild the static runner simultaneously
+with the check failed with a zero-length object mapping. The check's
+own build succeeded. The same unmodified archive and driver passed a
+separate positive control. A trial K test used the reserved name
+`out` and failed LSR0002. It now uses `dst`.
+
+[observed] Current Linux benchmark, 944 bytes per round trip, 1,000
+round trips per sample, with alternating run order and process peak
+RSS from getrusage.
+
+| Pair | First | Rust ns | K ns | Rust KiB | K KiB |
+|---|---|---:|---:|---:|---:|
+| 1 | Rust | 77447662 | 130874070 | 2524 | 2328 |
+| 2 | K | 142805198 | 84450003 | 2516 | 2328 |
+| 3 | Rust | 35829009 | 89167492 | 2528 | 2324 |
+
+Median elapsed time was 77.45 ms in Rust and 89.17 ms in K. The
+wide range and changing host load make the ratio a poor predictor.
+The 32,000-name unique case took 5.87 ms in Rust and 16.51 ms in K
+during the full check. With a late duplicate the times were 5.61 ms
+and 13.57 ms. The exact and short loan paths were both exercised.
+
+[observed] A focused second pass on sampled survivors found three
+missing distinctions. An empty vertex interface must avoid indexing
+its last element. A stage lookup must reject an equal-length name
+whose bytes differ. An invalid option tag needs to be the final byte
+so a trailing-data error cannot mask it. oracle/refusals.lsrk now
+tests each directly. The earlier failed runs and the sample timeouts
+are separate from the fixed gate in evidence.json.
+
+[observed] Under compiler update 3 the first whole check reached
+integration after all 110 mutation refusals, then stopped when a scratch
+K filename with a hyphen generated an invalid C identifier
+(`laser_rom_bridge-tests_BASE_PAIRS`). The file now uses an underscore.
+I verified byte equality of both the joined K and the corpus and
+continued at integration with the same outputs and compiler. The
+private test batch passed all five tests. The repository gate also hit
+`spawnSync python3 ETIMEDOUT` once at the 60-second limit. The unchanged
+gate passed on retry in 33.44 seconds including 22 caps tests and the
+reference check.
+
+[observed] The resumed integration and Wasm stages completed. All
+23 manifest tests failed when the adapter skipped K. All passed after
+restoration along with 11 bake unit and five integration tests. Wasm
+was 98,902 bytes on this host. Both targets approved 810 of 1,342
+sites and kept 532 runtime checks. The new corpus, pin and measured
+counts are in evidence.json.

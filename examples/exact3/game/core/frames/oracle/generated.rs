@@ -30,9 +30,9 @@ fn main() {
             encoded.str(s);
             let stop=at+encoded.as_bytes().len();
             expected[at..stop].copy_from_slice(encoded.as_bytes());
-            end=stop as u32;
+            end=u32::try_from(stop).unwrap();
         } else { refused+=1; }
-        let actual=k::gc_frames_name(&mut dst,at as u32,name).unwrap();
+        let actual=k::gc_frames_name(&mut dst,u32::try_from(at).unwrap(),name).unwrap();
         assert_eq!((actual,dst),(end,expected),"name {i} {name:?}");
         dst.fill(0x55);
         let size=match i%5 {0=>at+n+7,1=>at+n+8,_=>80};
@@ -41,7 +41,7 @@ fn main() {
             end+=4;
             expected[at..end as usize].copy_from_slice(encoded.as_bytes());
         } else {expected.fill(0x55); end=u32::MAX;}
-        let actual=k::gc_frames_ordered(&mut dst[..size],at as u32,name,ordinal).unwrap();
+        let actual=k::gc_frames_ordered(&mut dst[..size],u32::try_from(at).unwrap(),name,ordinal).unwrap();
         assert_eq!((actual,dst),(end,expected),"ordered {i} {name:?}");
         let mut key=if end==u32::MAX {name.to_vec()} else {dst[at..end as usize].to_vec()};
         match i%7 {

@@ -49,13 +49,17 @@ pub fn got_inspect(s: Slice[u64], field: u32) -> u64:
 		return 0
 	return 4+5*as_u64(GOT_MAX_MEMO)
 
+fn got_shape_words(count: u32) -> u32:
+	if count>429496729: return 0
+	return 5+10*count
+
 @export_abi
 pub fn got_shape_space(text, raw: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let words=got_line_words(raw)
 	var count=text.len
 	if words!=0: count=(words-5)/5
-	return 5+10*count
+	return got_shape_words(count)
 
 // Header is line cursor, end of source, baseline cursor, pending start,
 // and the storage extent requested for this line. Never retain a text loan.
@@ -63,7 +67,10 @@ pub fn got_shape_space(text, raw: Slice[u8]) -> u32:
 pub fn got_doc_next(edit doc: Slice[u32], count, bytes: u32) -> bool:
 	if doc[0]>=count: return false
 	var start=doc[1]
-	if doc[0]!=0: start+=1
+	if doc[0]!=0:
+		if start==0xffffffff: return false
+		start+=1
+	if bytes>0xffffffff-start: return false
 	doc[3]=start
 	doc[4]=start+bytes
 	return true

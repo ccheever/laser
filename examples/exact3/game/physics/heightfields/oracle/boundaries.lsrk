@@ -106,3 +106,44 @@ pub fn test_hf_next_float() -> bool:
 	if hf_axis(n: 1, start: 1.0, step: f32_from_bits(0x33800001))!=0: return false
 	if hf_axis(n: 1, start: 1048575.0, step: 1.0)!=0: return false
 	return hf_axis(n: 1, start: 1048575.0, step: f32_from_bits(0x3f800001))==7
+
+pub fn test_hf_saved_capacity() -> bool:
+	var xyz: FixedArray[f32, 393228]=fixed_new()
+	var tri: FixedArray[u32, 393222]=fixed_new()
+	for extra in 0..<2:
+		let nx=65536+extra
+		let stride=nx+1
+		for i in 0..<stride:
+			let x=f64_to_f32(u32_to_f64(i))
+			xyz[3*i]=x
+			xyz[3*(stride+i)]=x
+			xyz[3*(stride+i)+2]=1.0
+		for j in 0..<nx:
+			tri[6*j]=j
+			tri[6*j+1]=j+stride
+			tri[6*j+2]=j+stride+1
+			tri[6*j+3]=j
+			tri[6*j+4]=j+stride+1
+			tri[6*j+5]=j+1
+		xyz[3*stride-1]=0.0
+		let got=hf_read(xyz: xyz.as_slice().take(6*stride), tri: tri.as_slice().take(6*nx))
+		if extra==0 and got!=stride: return false
+		if extra==1 and got!=0: return false
+	return true
+
+pub fn test_hf_window_capacity() -> bool:
+	var x: FixedArray[f32, 65538]=fixed_new()
+	var z: FixedArray[f32, 2]=fixed_new()
+	var ids: FixedArray[u32, 131074]=fixed_new()
+	var dst: FixedArray[u32, 8]=fixed_new()
+	for j in 0..<65538: x[j]=f64_to_f32(u32_to_f64(j))
+	z[1]=1.0
+	for i in 0..<6: ids[i]=i+1
+	if hf_window(x: x.as_slice().take(65537), z: z.as_slice(), ids: ids.as_slice().take(131072), flat: false, left: 0.0, right: 2.0, near_z: 0.0, far_z: 1.0, edit dst: dst.as_mut_slice())!=6: return false
+	for k in 0..<6:
+		if dst[k]!=k+1: return false
+	for j in 0..<8: dst[j]=77
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 0.0, right: 2.0, near_z: 0.0, far_z: 1.0, edit dst: dst.as_mut_slice())!=4294967295: return false
+	for i in 0..<8:
+		if dst[i]!=77: return false
+	return true

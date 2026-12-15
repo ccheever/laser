@@ -1,0 +1,23 @@
+fn cl_styles_test_fold(mode: u32, graph: Slice[u8], status: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var q: FixedArray[u64,512]=fixed_new()
+  var dst: FixedArray[u8,512]=fixed_new()
+  let got=cl_styles_fold(graph:, mode:, edit q: q.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if mode!=3 and got>=2 and got<=4: return status==1
+  if got!=status: return false
+  if got!=0: return expected.len==0
+  if mode==3: return q[6]==2 and q[7]==as_u64(expected[0])
+  if q[6]!=3 or as_u32(q[7])!=expected.len: return false
+  return cl_same(a: dst.as_slice().tail(as_u32(q[7]>>32)).take(expected.len), b: expected)
+
+pub fn test_cl_styles_fold_capacity() -> bool:
+  facets no_gc, fuel
+  var q: FixedArray[u64,24]=fixed_new()
+  var dst: FixedArray[u8,1]=fixed_new()
+  let literal=b"\x03\x11\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00a"
+  if cl_styles_fold(graph: literal, mode: 0, edit q: q.as_mut_slice().take_mut(23), edit dst: dst.as_mut_slice())!=6: return false
+  if cl_styles_fold(graph: literal, mode: 0, edit q: q.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(0))!=7: return false
+  if cl_styles_fold(graph: literal.take(17), mode: 0, edit q: q.as_mut_slice(), edit dst: dst.as_mut_slice())!=5: return false
+  if cl_styles_fold(graph: literal, mode: 7, edit q: q.as_mut_slice(), edit dst: dst.as_mut_slice())!=5: return false
+  if cl_styles_fold(graph: literal, mode: 0, edit q: q.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+  return dst[0]==97 and q[0]==4095 and q[6]==3 and q[7]==1

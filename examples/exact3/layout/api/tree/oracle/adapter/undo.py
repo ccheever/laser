@@ -42,9 +42,9 @@ def install(src, folder, method):
         self.bump_natural_gen();
         tag!=3""")
     s=s.replace("let children = &removed.node.children[from..];\n        let children = &children[..children.len().min(64)];",
-                """let end=tree_k::la_tree_orphan_end(from as u32,removed.node.children.len() as u32).unwrap();
+                """let end=tree_k::la_tree_orphan_end(tree_count(from),tree_count(removed.node.children.len())).unwrap();
         let children=&removed.node.children[from..end as usize];""")
-    s=s.replace("for _ in 0..64 {","""let start=tree_k::la_tree_rewind_start(removed.child_epochs.len() as u32).unwrap();
+    s=s.replace("for _ in 0..64 {","""let start=tree_k::la_tree_rewind_start(tree_count(removed.child_epochs.len())).unwrap();
         while removed.child_epochs.len()>start as usize {""")
     s=method(s,"restore_fields",body=(folder/"restore.rs").read_text())
     p.write_text(s)

@@ -16,7 +16,7 @@ compiler_dir=Path(shutil.which(laser)).resolve().parent
 def head(tree):
     return subprocess.check_output(["git","-C",tree,"rev-parse","HEAD"],text=True).strip()
 pin=head(r.parents[1]) if (r.parents[1]/".git").exists() else os.environ["EXACT3_PIN"]
-e=dict(host=platform.platform(),rust=pin,compiler=head(compiler_dir),runs=[])
+e=dict(host=platform.platform(),rust=pin,compiler=os.environ["K_PIN"],runs=[])
 
 def check_join(body):
     names=re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) (\w+)",body,re.M)
@@ -42,7 +42,7 @@ def run(*args, reject=False):
 e["rustc"]=run("rustc","--version").strip()
 if e["rustc"].split()[1]!="1.100.1":
     sys.exit("Use the toolchain pinned in rust-toolchain.toml")
-e["compiler_command"]="git -C $(dirname $(realpath $LASER)) rev-parse HEAD"
+e["compiler_command"]="K_PIN"
 
 def test(body, name, reject=False):
     file = s/(name+".lsrk")
@@ -58,7 +58,7 @@ def test(body, name, reject=False):
     print(result[-400:])
 
 portable = "\n".join(Path(x+".lsrk").read_text() for x in ("lib","destination"))
-src = portable+"\n"+"\n".join(Path(x+".lsrk").read_text() for x in ("types","turn","path","builders","stroke","raster","clip","blur","gpu_blur","positions"))
+src = mutations.read(*mutations.GEOM)
 replay.fixture(s,r)
 (s/"private.rs").write_text(f'''#[path="{r}/src/glyph.rs"] mod private_glyph;
 #[path="{r}/src/path.rs"] mod private_path;

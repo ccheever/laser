@@ -1,4 +1,4 @@
 file	line	class	was	became	result	seconds	source
-sites.lsrk	4	1	dst.len-top<2	false	refused	28	if dst.len-top<2: return CP_SITES_NONE
-sites.lsrk	61	1	arm==CP_SITES_NONE or dst[marks+nn+arm]!=0	false	refused	13	if arm==CP_SITES_NONE or dst[marks+nn+arm]!=0: continue
-sites.lsrk	148	1	and	or	refused	30	let site=CpSite(declaration:id,node_type:as_u8(p[n+2]),control:cp_sites_literal_prop(p:,n:,key:CP_SITES_TYPE),root:as_u8(cp_sites_bit(p[n]==CP_SITES_NONE and p[n+1]==CP_SITES_NONE)),clips:as_u8(cp_sites_bit(axes==3)),placeholder_colour:colour,press:as_u8(cp_sites_bit(cp_sites_event(p:,n:,kind:0))),content_sizing:as_u8(cp_sites_bit(content)))
+sites.lsrk	4	1	dst.len-top<2	false	refused	6	if dst.len-top<2: return CP_SITES_NONE
+sites.lsrk	61	1	arm==CP_SITES_NONE or dst[marks+nn+arm]!=0	false	refused	6	if arm==CP_SITES_NONE or dst[marks+nn+arm]!=0: continue
+sites.lsrk	148	1	and	or	refused	7	let site=CpSite(declaration:id,node_type:as_u8(p[n+2]),control:cp_sites_literal_prop(p:,n:,key:CP_SITES_TYPE),root:as_u8(cp_sites_bit(p[n]==CP_SITES_NONE and p[n+1]==CP_SITES_NONE)),clips:as_u8(cp_sites_bit(axes==3)),placeholder_colour:colour,press:as_u8(cp_sites_bit(cp_sites_event(p:,n:,kind:0))),content_sizing:as_u8(cp_sites_bit(content)))

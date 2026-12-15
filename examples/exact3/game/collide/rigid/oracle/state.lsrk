@@ -107,9 +107,8 @@ fn rg_test_tile(a: Slice[u64],edit b: Slice[u64]) -> u64:
 fn rg_test_order(a: Slice[u64],edit b: Slice[u64]) -> u64:
 	facets fuel
 	var cursor: FixedArray[u64,16]=fixed_new()
-	let n=a.len/2
-	for i in 0..<n: cursor[2*i]=a[2*i]
-	return as_u64(rg_merged(r: a,flags: 0,edit cursor: cursor.as_mut_slice(),edit dst: b))
+	var sweep: FixedArray[u64,8]=fixed_new()
+	return as_u64(rg_merged(r: a,flags: 0,edit cursor: cursor.as_mut_slice(),edit s: sweep.as_mut_slice(),edit dst: b))
 
 fn rg_test_cold(a: Slice[u64],edit b: Slice[u64]) -> u64:
 	facets fuel
@@ -122,3 +121,27 @@ fn rg_test_cold(a: Slice[u64],edit b: Slice[u64]) -> u64:
 	b[0]=trial[0]
 	b[1]=trial[1]
 	return 3
+
+// Only raw binary32 result slots in these two operations are normalized.
+fn rg_level_word(value: u64) -> u64:
+	if (value&0x7fffffff)>0x7f800000: return 0x7fc00000
+	return value
+
+fn rg_test_levels(op: u64,a: Slice[u64],edit b: Slice[u64]) -> u64:
+	facets fuel
+	var g: FixedArray[u64,44]=fixed_new()
+	var bounds: FixedArray[u64,6]=fixed_new()
+	if op==21:
+		g[0]=2
+		for i in 0..<4: g[9+3*i]=a[i]
+		if rg_part(g: g.as_slice(),op: 8,piece: 0,n: 0,edit dst: bounds.as_mut_slice())!=6: return 0
+		b[0]=rg_level_word(bounds[1])
+		b[1]=rg_level_word(bounds[4])
+	else:
+		g[5]=1
+		g[8]=a[0]
+		g[9]=a[1]
+		if rg_accept(grid: bounds.as_slice(),flags: rg_seed(bits: 0,index: 31),p: rg_pair(x: 0,y: 0),old: 0,now: a[2],edit b: g.as_mut_slice())!=0: return 0
+		b[0]=rg_level_word(g[8])
+		b[1]=rg_level_word(g[9])
+	return 2
