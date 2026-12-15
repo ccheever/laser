@@ -1,0 +1,2 @@
+file	line	was	became	equivalence
+hitstop.lsrk	22	>	>=	At equality gain already has the unique binary32 encoding of +1.0, exactly the bits written by the additional assignment. NaNs compare false both ways.

@@ -164,3 +164,19 @@ pub fn test_fs_input_failure() -> bool:
 	if fs_resume(edit state: state.as_mut_slice(),offsets: zero,order: zero,now: 0,ok: true)!=1: return false
 	if fs_resume(edit state: state.as_mut_slice(),offsets: zero,order: zero,now: 0,ok: false)!=6: return false
 	return state[2]==0 and fs_resume(edit state: state.as_mut_slice(),offsets: zero,order: zero,now: 0,ok: true)==6
+
+// Malformed loans must return before touching state. A zero-length trigger
+// leaves an active capture intact, including the sign bits of zero inputs.
+pub fn test_fs_hitstop_loans() -> bool:
+	var short: FixedArray[u32,9]=fixed_new()
+	var pose: FixedArray[u32,10]=fixed_new()
+	var state: FixedArray[u32,14]=fixed_new()
+	if fs_hitstop_new(edit state: short.as_mut_slice())!=1: return false
+	if fs_hitstop_new(edit state: state.as_mut_slice())!=0: return false
+	if fs_trigger(edit state: state.as_mut_slice(),pose: short.as_slice(),frames: 2,shake: 0,gain: 0)!=1: return false
+	if fs_trigger(edit state: short.as_mut_slice(),pose: pose.as_slice(),frames: 2,shake: 0,gain: 0)!=1: return false
+	if fs_trigger(edit state: state.as_mut_slice(),pose: pose.as_slice(),frames: 2,shake: 0x80000000,gain: 0x80000000)!=0: return false
+	if fs_trigger(edit state: state.as_mut_slice(),pose: pose.as_slice(),frames: 0,shake: 1,gain: 1)!=0: return false
+	if fs_sample_frame(edit state: state.as_mut_slice(),edit live: short.as_mut_slice())!=0xffffffff: return false
+	if fs_sample_frame(edit state: short.as_mut_slice(),edit live: pose.as_mut_slice())!=0xffffffff: return false
+	return state[0]==2 and state[2]==0x80000000 and state[3]==0x80000000
