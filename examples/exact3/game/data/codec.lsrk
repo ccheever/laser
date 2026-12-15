@@ -1,18 +1,9 @@
 // Leaf codes agree with Shape's canonical kind byte.
 // Error 1 End, 2 Invalid, 3 UnknownField, 4 MissingField, 5 UnknownVariant,
 // 6 TooLong, 7 Reshaped, 8 destination full. Reason disambiguates Invalid.
-record GDReader:
-	pos: u32
-	code: u32
-	at: u32
-	why: u32
-	ty: u64
-	tag: u32
-	steps: u64
-	fault: u32
 
 fn gd_reader() -> GDReader:
-	return GDReader(pos: 0, code: 0, at: 0, why: 0, ty: 0, tag: 0, steps: 0, fault: 0)
+	return GDReader(pos: 0, code: 0, at: 0, why: 0, ty: 0, tag: 0, steps: 0, fault: 0, reads: 0, written: 0)
 
 fn gd_error(edit r: GDReader, code, at, why: u32) -> bool:
 	r.code=code

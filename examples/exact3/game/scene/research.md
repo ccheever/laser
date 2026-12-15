@@ -1,0 +1,13 @@
+# scene experiment
+
+The initial differential uses unmodified release Rust, fixed fixture values and an LCG seeded in oracle/vectors.rs. Each test reads a length-delimited or fixed-width byte stream. A mutation counts only when a parity test fails. The build uses the installed 26.5 SDK to avoid an lld parser failure on the 27.2 SDK. The local archive is generated with llvm-ar because Apple ar rejects rcsD.
+
+## Measurement rule
+
+Run six alternating pairs of one million calls to the name-to-id function over four fixed UTF-8 names. Compare checksums and retain raw nanoseconds and process maximum resident bytes. Timer excludes startup, RSS includes it. Both loops use the same optimized harness. This includes K ABI cost. No parity claim.
+
+## Bundle and resolve
+
+K walks all canonical fields with checked byte offsets, including all 2,502 lengths of the pinned fixture and both malicious counts from tests/bundle.rs. This checks exact consumption and header counts. It does not establish an independent decoded representation of every field or exercise the mutated decoded value, so the test file remains unclaimed. Private path and distance probes copy the unmodified leaf definitions from the pinned source. Search uses the actual Scenes.part answers for the fixture. Only the header and rate are directly compared for resolve. K also validates node ownership, table ordering and the permutation in the partial adapter. Eleven mutations were rejected. The adapter retains Rust for supplied resources, evolving schemas, typed decoding, key maps and staging. It allocates temporary columns for node validation.
+
+The generated unsafe ABI must live in a separate package because scene forbids unsafe code. The scratch package is recorded in the scratch lockfile before the locked build. The registration failure occurs in stock as well. No test was disabled. All data helpers and shared core declarations are unchanged copies. Record arguments and private fields require an ordered join. Lean accepted the row mapping after separating validation from publication.

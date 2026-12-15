@@ -31,3 +31,76 @@ and test sizes on Wasm stay within 4,096 rows. This is a portability limit.
 The floating defect fixture keeps the inferred local, square root and
 wide intermediate for the diagonal in K. The actual audit still requires
 the original Rust source and its typed dump as input.
+
+## Measurement rule
+
+Use one native flex workload, 20,000 cumulative-floor resolutions of a
+32-item line with mixed grow, shrink and maximum constraints. Inputs are
+prepared before the timer in the layout each implementation accepts.
+Allocate a fresh result each time, compare every size and diagnostic,
+and include cleanup. Alternate process order across five pairs. Print
+elapsed nanoseconds, checksum and peak process RSS in bytes. Compare
+medians descriptively. This is a baseline only. It omits integration
+packing and does not establish replacement parity.
+
+## Revised proof order
+
+On receipt of the lane revision, the arithmetic translation and the audit
+readers already existed. The recording proxy now links the unchanged Rust
+library and compiles the original arithmetic tests against a logging facade.
+Only identical pure input and answer tuples coalesce. No rows within a
+distribution are reordered or dropped. Rust generated all conversion text
+and the seed's expected results. The three-arm checks compare the emitted
+bytes, scalar results and diagnostics. A checked conversion returning an
+error has no Rust raw value. The harness compares its diagnostic alone.
+
+The instrumented scratch audit keeps Rust's test bodies and logs helper
+calls. The first replay failed on outside entries. All three arms produced
+insertion order where the BTreeMap iterated in key order. Sorted insertion
+and replacement corrected this. The stock workspace job and the separate
+native K replay consume all seven solver crates. Their 1,789 output lines
+match, including every class subtotal and all five refusals. The roughly
+212 MiB of raw compiler dumps travel through the native ABI. The three-arm
+suite uses the captured verdict maps, inventory, package sources, synthetic
+sources, the saved typed tree and the example's full dump. This is weaker
+evidence than replaying every raw dump on Pilot. The audit reads the pinned
+Rust boundary, with no claim about detecting floats in K syntax.
+
+The compact mutation inputs first missed fit tolerance, clamping, the
+conflicting minimum and scaled shrink. An isolated negative factor removes
+masking by other clamped factors. Two unequal shrink bases without active
+bounds expose the weight difference. A shrinking line with a conflicting
+maximum still converged to the right size after mutation. A growing line
+exposes the wrong initial freeze. The final checks keep these extra cases
+and the original faults.
+
+The compiler moved to dc92ac9b during validation. A two-module probe
+accepted a flat integer record and refused an f32 field. This removes no
+join here. Division contains a wide quotient, available space contains a
+tag, flex rows include floats, and helpers exchange records. Definitions
+are centralized in types.lsrk. The audit uses local UTF-8 validation, arena
+grouping, sorted table entries and unsigned decimal output. No numbered
+base snapshot was available in the merged tree. No Exact3 dependency was
+copied. The native artifact contains no Rust implementation or libm call.
+
+## Results
+
+The recorder collected 274,157 calls, with 141,807 distinct tuples in
+70 blocks. Optimized native, forced-check ASan/UBSan and Pilot each passed
+72 replay groups including the example, 43 audit vectors and 17 local
+groups including the same example. Direct native comparison also covered
+32,012 distribution calls plus refusal and retry. All 39 seeded changes
+were detected. The first integration build needed a dependency search
+path for the generated bindings and a copy of tools/browser/cargo.rs for
+the dependent's paid_by_use test. Both are confined to scratch.
+
+The [raw paired samples](oracle/baseline.csv) come from one invocation
+on Apple arm64. Median elapsed time was 23,728,375 ns for Rust and
+11,180,833 ns for K. Median peak process RSS from `/usr/bin/time -l`
+was 2,293,760 and 2,097,152 bytes respectively. Every checksum was
+5709410028309215504. The driver uses rustc -O and the reduced workspace
+Cargo release profile. Generated C uses Clang -O3 -ffp-contract=off.
+The machine was shared. The benchmark bypasses adapter marshalling and
+omits the shipping workspace's profile overrides. Peak RSS includes
+startup and reference preparation. These samples cannot establish
+end-to-end performance or memory savings.

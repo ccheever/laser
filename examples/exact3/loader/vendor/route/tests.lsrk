@@ -1,0 +1,23 @@
+fn rtProtocolTest(edit h: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if not rtInit(edit h: h): return false
+  let a=rtStr(s: b"exactreprox05://auth/x?request=1#frag", edit h: h)
+  let p=rtStr(s: b"exactreprox05", edit h: h)
+  let t=rtStr(s: b"/open?u=%s", edit h: h)
+  let v=rtProtocol(a: a, protocol: p, tmpl: t, edit h: h)
+  if not rtIs(a: v, s: b"/open?u=exactreprox05%3A%2F%2Fauth%2Fx%3Frequest%3D1%23frag", h: h): return false
+  if not rtEq(a: v, b: rtProtocol(a: a, protocol: rtStr(s: b"EXACTREPROX05", edit h: h), tmpl: t, edit h: h), h: h): return false
+  if rtProtocol(a: a, protocol: rtStr(s: b"other", edit h: h), tmpl: t, edit h: h)!=0: return false
+  if rtProtocol(a: a, protocol: p, tmpl: rtStr(s: b"/open", edit h: h), edit h: h)!=0: return false
+  let long=rtStr(s: b"exactreprox05://auth/x?request=", edit h: h)
+  for i in 0..<16384:
+    let ignored12=rtAdd(a: long, v: 120, edit h: h)
+  let ignored13=rtWrite(dst: long, s: b"#frag", edit h: h)
+  let loc=rtProtocol(a: long, protocol: p, tmpl: t, edit h: h)
+  let got=rtSearch(a: loc, key: rtStr(s: b"u", edit h: h), edit h: h)
+  return h[5]==0 and rtEq(a: got, b: long, h: h)
+
+pub fn test_route_protocol() -> bool:
+  facets no_gc, fuel
+  var cells: FixedArray[u32, 524288]=fixed_new()
+  return rtProtocolTest(edit h: cells.as_mut_slice())

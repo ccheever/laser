@@ -1,0 +1,89 @@
+import sys,os,json,re,platform,subprocess
+from pathlib import Path
+s,r,k=[Path(os.environ[x]) for x in ("S","R","KPORT")]
+laser=os.environ["LASER"]
+e=dict(host=platform.platform(),rust=(k/"exact3-pin").read_text().strip(),
+       compiler=(k/"compiler-pin").read_text().strip(),runs=[])
+def run(*args,reject=False,cwd=None):
+    cmd=list(map(str,args))
+    p=subprocess.run(cmd,text=True,capture_output=True,cwd=cwd)
+    name=" ".join(cmd).replace(laser,"$LASER").replace(os.environ["LANE_ROOT"],"$LANE_ROOT")
+    e["runs"].append(dict(command=name,exit=p.returncode,cwd=str(cwd or Path.cwd()).replace(os.environ["LANE_ROOT"],"$LANE_ROOT")))
+    if (p.returncode!=0)!=reject or (reject and 'FAIL' not in p.stdout+p.stderr):
+        sys.exit(name+'\n'+p.stdout[-1500:]+p.stderr[-2500:])
+    return p.stdout+p.stderr if cmd[0]==laser else p.stdout
+
+def join(names):
+    return '\n'.join(Path(f+'.lsrk').read_text() for f in names.split())
+def build(name,src):
+    path=s/(name+'.lsrk')
+    path.write_text(src)
+    v=run(laser,'verify',path,'--lean')
+    a,n=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',v).groups())
+    e.setdefault('rung1',{})[name]=dict(approved=a,residual=n-a)
+    run(laser,'build',path,'--lean','--release','--emit-abi',s/'abi','--static-lib',s/('lib'+name+'.a'))
+def test(name,src,reject=False):
+    path=s/(name+'.lsrk')
+    path.write_text(src)
+    print(run(laser,'test',path,reject=reject)[-250:])
+solid=join('vendor/gpu/painter/destination solid')
+build('solid',solid)
+artifacts=run('cargo','build','--offline','--locked','--release','-p','exact-canvas-painter','-p','exact-canvas-painter-dash','--message-format=json',cwd=r)
+libs={}
+for row in map(json.loads,artifacts.splitlines()):
+    for f in row.get('filenames',[]):
+        if f.endswith('.rlib'): libs[row['target']['name']]=Path(f)
+flags=['--edition=2024','-O','-Cpanic=abort','-L',s,'-lstatic=solid']
+for name,f in libs.items(): flags+=['-L','dependency='+str(f.parent),'--extern',name+'='+str(f)]
+if sys.argv[1:]==['bench']:
+    body=(r/'canvas-painter/src/translate.rs').read_text()
+    (s/'reference.rs').write_text(body[body.index("pub(crate) fn solid("):body.index("/// Clears ignore")])
+    run("rustc","oracle/bench.rs",*flags,"-o",s/"bench")
+    data=run(s/"bench")
+    Path("oracle/bench.csv").write_text(data)
+    print(data)
+    sys.exit()
+run('rustc','oracle/main.rs' ,*flags,'-o',s/'vectors')
+data=run(s/'vectors')
+Path('oracle/solid.txt').write_text(data)
+tests=''
+for i,line in enumerate(data.splitlines()):
+    *vals,op,mode,x,y,z,a=line.split()
+    args=','.join(k+': f32_from_bits('+v+')' for k,v in zip('rgba',vals)) + ',global: f32_from_bits('+vals[4]+')'
+    tests+=f"""
+pub fn test_cp_ink{i}() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u32,4]=fixed_new()
+	let kind=cp_solid({args},op: {op},edit dst: dst.as_mut_slice())
+	return kind=={mode} and dst[0]=={x} and dst[1]=={y} and dst[2]=={z} and dst[3]=={a}
+"""
+test('solid_cases',solid+tests)
+seeds=[('byte<255','byte<254'),('c*a+128','c*a+1'),('op!=16','op!=15'),('op<22','op<23')]
+for i,(src,dst) in enumerate(seeds):
+    assert solid.count(src)==1
+    test('seed'+str(i),solid.replace(src,dst)+tests,True)
+e['rung2']=dict(solid=len(data.splitlines()),mutations=len(seeds),arms=3)
+files='vendor/base/002/text vendor/canvas/types vendor/canvas/codes vendor/canvas/list vendor/canvas/geom vendor/gpu/painter/types vendor/gpu/painter/lib vendor/gpu/painter/destination vendor/gpu/painter/path vendor/turn solid types store records image gradient shapes strokes dashes paint translate collect'
+engine=join(files)
+build('engine',engine)
+import integrate
+integrate.integration(s,r,run,e)
+link=s/'link'
+link.mkdir(exist_ok=True)
+tool=Path(run('rustc','--print','sysroot').strip())/'lib/rustlib/x86_64-unknown-linux-gnu/bin/rust-lld'
+ld=link/'wasm-ld-21'
+ld.unlink(missing_ok=True)
+ld.symlink_to(tool)
+os.environ['PATH']=str(link)+':'+os.environ['PATH']
+for name in ['solid','engine']:
+    cmd=[laser,'build',str(s/(name+'.lsrk')),'--lean','--release','--target=wasm32','-o',str(s/(name+'.wasm'))]
+    p=subprocess.run(cmd,capture_output=True,text=True)
+    result=dict(command=' '.join(cmd).replace(laser,'$LASER').replace(os.environ['LANE_ROOT'],'$LANE_ROOT'),exit=p.returncode)
+    e['wasm_'+name]=result
+    if p.returncode:
+        result['output']=p.stderr[:600]
+        assert name=='engine' and 'LaserArena' in p.stderr,p.stderr
+    if name=='solid':
+        run('node','oracle/wasm.js')
+        result['vectors']=len(data.splitlines())
+Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')

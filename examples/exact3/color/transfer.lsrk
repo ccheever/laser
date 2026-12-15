@@ -163,8 +163,8 @@ fn color_to_oklab(t: ColorTriple) -> ColorTriple:
 	let z=0.0259040371*t.x+0.7827717662*t.y-0.8086757660*t.z
 	return ColorTriple(x:,y:,z:)
 
-// K applies one operation to the indicated lanes with
-// Exact3's pinned libm. Zero op is terminal. A transfer takes at most
+// K applies one local math kernel to the indicated lanes.
+// Zero op is terminal. A transfer takes at most
 // two replies (COLOR_PQ, and conversion from linear light to polar Lab).
 const COLOR_POWER: u32=1
 const COLOR_CBRT: u32=2
@@ -173,16 +173,6 @@ const COLOR_LOG: u32=4
 const COLOR_ANGLE: u32=5
 const COLOR_SINCOS: u32=6
 
-record ColorStep:
-	x: f64
-	y: f64
-	z: f64
-	param: f64
-	op: u32
-	mask: u32
-	signs: u32
-	phase: u32
-
 fn color_stage(t: ColorTriple,param: f64,op,mask,signs,phase: u32) -> ColorStep:
 	facets no_gc
 	return ColorStep(x: t.x,y: t.y,z: t.z,param:,op:,mask:,signs:,phase:)
@@ -190,10 +180,6 @@ fn color_stage(t: ColorTriple,param: f64,op,mask,signs,phase: u32) -> ColorStep:
 fn color_done(t: ColorTriple) -> ColorStep:
 	facets no_gc
 	return color_stage(t:,param: 0.0,op: 0,mask: 0,signs: 0,phase: 0)
-
-record ColorLane:
-	v: f64
-	pending: u32
 
 fn color_ready(v: f64) -> ColorLane:
 	facets no_gc
@@ -380,4 +366,3 @@ fn color_from_p3(t: ColorTriple) -> ColorTriple:
 	facets no_gc
 	certify no_alloc, no_trap
 	return color_linear_p3_to_srgb(t:)
-

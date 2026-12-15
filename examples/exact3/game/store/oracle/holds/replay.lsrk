@@ -1,0 +1,108 @@
+fn gs_test_acquire(edit stack: Arena[GsHold], edit terms: Arena[u32], kind: u32) -> u64:
+	var cols: FixedArray[u32, 2]=fixed_new()
+	cols[1]=1
+	var row: u32=GS_NONE
+	if kind<4: row=kind%2
+	let mutating=kind==2 or kind==3 or (kind>=7 and kind<=9) or kind==11
+	var n: u32=0
+	if kind>=4 and kind<=9:
+		n=1
+		if kind!=4 and kind!=7: n=2
+	var excluded: u32=0
+	if kind==6 or kind==9: excluded=2
+	let list=cols.as_slice().take(n)
+	var reply=gs_holds_acquire(edit stack:, edit terms:, row:, mutable: mutating, check: true, columns: list, excluded:, fell: 0)
+	while (reply>>32)>1:
+		let request=as_u32(reply>>32)
+		if request!=2 and request!=3: return GS_HOLD_ERROR
+		let slot=as_u32(reply)
+		let prior=stack.at(slot)
+		var source=prior
+		var index=row
+		if request==2:
+			source=stack.at(stack.len-1)
+			index=prior.row
+		let shape=source.shape
+		var ask=gs_shape_next(n: shape.terms.count, excluded: shape.excluded, fell: shape.fell, request: 0, answer: 0)
+		while ask>1:
+			let col=terms.at(shape.terms.first+(ask>>2))
+			var bit: u32=1
+			if col==1 and index%3!=0: bit=0
+			ask=gs_shape_next(n: shape.terms.count, excluded: shape.excluded, fell: shape.fell, request: ask, answer: bit)
+		reply=gs_scan(edit stack:, edit terms:, start: slot, phase: 0, answer: ask+1)
+	return reply
+
+fn gs_test_pairs(data: Slice[u8]) -> bool:
+	var stack: Arena[GsHold]=arena_new(0)
+	var terms: Arena[u32]=arena_new(0)
+	let count=data.len/20
+	for i in 0..<count:
+		let at=i*20
+		let outer=data.read_u32_le(at+4)
+		let inner=data.read_u32_le(at+8)
+		if gs_test_acquire(edit stack:, edit terms:, kind: outer)!=0: return false
+		let prior=terms.len
+		let result=gs_test_acquire(edit stack:, edit terms:, kind: inner)
+		if result==1:
+			if data.read_u32_le(at+12)!=1: return false
+			if gs_holds_release(edit stack:, edit terms:, slot: 1)!=1: return false
+		else:
+			if result!=4294967296 or data.read_u32_le(at+12)!=0: return false
+		if terms.len!=prior: return false
+		if gs_holds_release(edit stack:, edit terms:, slot: 0)!=0: return false
+		if gs_test_acquire(edit stack:, edit terms:, kind: inner)!=0: return false
+		if data.read_u32_le(at+16)!=1: return false
+		if gs_holds_release(edit stack:, edit terms:, slot: 0)!=0: return false
+	return terms.len==0
+
+pub fn test_gs_hold_holes() -> bool:
+	var stack: Arena[GsHold]=arena_new(0)
+	var terms: Arena[u32]=arena_new(0)
+	if gs_test_acquire(edit stack:, edit terms:, kind: 2)!=0: return false
+	if gs_test_acquire(edit stack:, edit terms:, kind: 3)!=1: return false
+	if gs_holds_writer(stack:, row: 0, before: GS_NONE)!=0: return false
+	if gs_holds_writer(stack:, row: 1, before: GS_NONE)!=1: return false
+	if gs_holds_release(edit stack:, edit terms:, slot: 0)!=2: return false
+	if gs_holds_writer(stack:, row: 0, before: GS_NONE)!=GS_NO_WRITER: return false
+	if gs_test_acquire(edit stack:, edit terms:, kind: 2)!=2: return false
+	if gs_holds_release(edit stack:, edit terms:, slot: 0)!=GS_NONE: return false
+	if gs_holds_release(edit stack:, edit terms:, slot: 1)!=3: return false
+	if gs_holds_release(edit stack:, edit terms:, slot: 2)!=0: return false
+	return gs_holds_release(edit stack:, edit terms:, slot: 2)==GS_NONE
+
+pub fn test_gs_hold_fault() -> bool:
+	var stack: Arena[GsHold]=arena_new(0)
+	var terms: Arena[u32]=arena_new(0)
+	var empty: FixedArray[u32, 1]=fixed_new()
+	let none=empty.as_slice().take(0)
+	if gs_test_acquire(edit stack:, edit terms:, kind: 2)!=0: return false
+	let skipped=gs_holds_acquire(edit stack:, edit terms:, row: 0, mutable: false, check: false, columns: none, excluded: 0, fell: 0)
+	if skipped!=1: return false
+	let ask=gs_holds_acquire(edit stack:, edit terms:, row: GS_NONE, mutable: true, check: false, columns: none, excluded: 0, fell: 0)
+	if ask!=(as_u64(10)<<32): return false
+	let again=gs_scan(edit stack:, edit terms:, start: 0, phase: 1, answer: 2)
+	if again!=(as_u64(18)<<32): return false
+	let refused=gs_scan(edit stack:, edit terms:, start: 0, phase: 2, answer: 2)
+	return refused==4294967296 and stack.len==2
+
+pub fn test_gs_hold_fallback() -> bool:
+	if gs_shape_next(n: 1, excluded: 0, fell: 1, request: 2, answer: 1)!=1: return false
+	if gs_shape_next(n: 1, excluded: 0, fell: 1, request: 2, answer: 0)!=3: return false
+	if gs_shape_next(n: 1, excluded: 0, fell: 1, request: 3, answer: 1)!=1: return false
+	if gs_shape_next(n: 1, excluded: 1, fell: 1, request: 3, answer: 1)!=0: return false
+	return gs_shape_next(n: 1, excluded: 1, fell: 1, request: 3, answer: 0)==1
+
+// A component probe can unwind after the owner has reserved its terms.
+// The adapter cancels the unpublished slot and can immediately retry.
+pub fn test_gs_hold_cancel() -> bool:
+	var stack: Arena[GsHold]=arena_new(0)
+	var terms: Arena[u32]=arena_new(0)
+	var cols: FixedArray[u32, 2]=fixed_new()
+	cols[1]=1
+	if gs_test_acquire(edit stack:, edit terms:, kind: 2)!=0: return false
+	let pending=gs_holds_acquire(edit stack:, edit terms:, row: GS_NONE, mutable: false, check: true, columns: cols.as_slice(), excluded: 2, fell: 0)
+	if pending!=(as_u64(2)<<32): return false
+	if gs_test_acquire(edit stack:, edit terms:, kind: 0)!=GS_HOLD_ERROR: return false
+	if gs_holds_release(edit stack:, edit terms:, slot: 1)!=1: return false
+	if terms.len!=0: return false
+	return gs_test_acquire(edit stack:, edit terms:, kind: 6)==1

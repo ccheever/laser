@@ -1,0 +1,59 @@
+import os, platform, subprocess, json, shlex, hashlib, sys, re
+from pathlib import Path
+root=Path.cwd()
+work=Path(os.environ['TMPDIR'])
+target=Path(os.environ['CARGO_TARGET_DIR'])
+game=Path(os.environ['RUST_TREE'])/'game'
+laser=os.environ['LASER']
+pin=Path(os.environ.get('KPORT','.' ))/'compiler-pin'
+report=dict(rust_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    compiler_pin=pin.read_text().strip() if pin.exists() else 'dc92ac9bdf9c69cb80b57c2959c232341494323a',
+    compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),host=platform.platform())
+def run(*args,cwd=work,reject=False,binary=False):
+    cmd=shlex.join(list(map(str,args)))
+    for x,y in [(laser,'$LASER'),(root,'$FX'),(work,'$TMPDIR'),(target,'$CARGO_TARGET_DIR'),(game,'$RUST_TREE/game')]:
+        cmd=cmd.replace(str(x),y)
+    print(cmd[:140],flush=True,file=sys.stderr)
+    section.setdefault('commands',[]).append(cmd)
+    p=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+    if bool(p.returncode)!=reject:
+        print(p.stderr.decode()[-4000:],p.stdout[:2000].decode(errors='replace'))
+        raise RuntimeError(cmd)
+    return p.stdout if binary else p.stdout.decode()
+def literal(data):
+    return 'b"'+''.join('\\x%02x'%i for i in data)+'"'
+def compile_rs(name,*extra):
+    run('rustc','--edition=2021','-O','-C','overflow-checks=yes','-L',f'dependency={target}/release/deps',
+        *[a for p in sorted(target.glob('release/build/*/*/out')) for a in ('-L',f'dependency={p}')],
+        *[a for n in ('fx','math','core') for a in ('--extern',f'exact_game_{n}={target}/release/libexact_game_{n}.rlib')],
+        root/f'oracle/{name}.rs',*extra,'-o',work/name,cwd=game)
+section=report['rung1']={}
+src=Path('definition.lsrk').read_text()
+(work/'fx.lsrk').write_text(src)
+proof=json.loads(run(laser,'verify','fx.lsrk','--lean','--json'))
+assert proof['ok'] and proof['lean_certify_ok']
+section.update(approved=proof['lean_approved_sites'],residual=proof['lean_total_sites']-proof['lean_approved_sites'])
+run(laser,'build','fx.lsrk','--lean','--release','--emit-abi','native')
+run(laser,'build','fx.lsrk','--lean','--release','--target=wasm32','-o','fx.wasm')
+section=report['rung2']={}
+run('cargo','build','--offline','--locked','--release','-p','exact-game-fx','-p','exact-game-core','-p','exact-game-math',cwd=game)
+if sys.argv[1:]==['bench']:
+    run('clang','-std=c11','-ffp-contract=off','-O3','-c','native/fx.c','-o','fx.o')
+    compile_rs('bench','-C',f'link-arg={work}/fx.o')
+    print(run('./bench'),end='')
+    sys.exit()
+compile_rs('vectors')
+data=run('./vectors',binary=True)
+section.update(division=len(data)//24,sha256=hashlib.sha256(data).hexdigest())
+tests='\nconst FX_DIV: Slice[u8]='+literal(data)+'\n'+Path('oracle/replay.lsrk').read_text()
+def replay(source,bad=False):
+    (work/'test.lsrk').write_text(source+tests)
+    verdict=json.loads(run(laser,'test','test.lsrk','--json',reject=bad))
+    if bad: assert verdict['failed']>0
+    else:
+        assert verdict['ok'] and verdict['passed'] and len(verdict['arms'])==3
+        section.update(tests=verdict['passed'],arms=verdict['arms'])
+replay(src)
+replay(src.replace('hi%period','lo%period'),True)
+section.update(mutations=1)
+Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')

@@ -1,0 +1,121 @@
+fn lu_put(edit buf: Arena[u8],text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let limit_i_text=text.len
+	for i in 0..<limit_i_text:
+		if not buf.push(text[i]): return false
+	return true
+
+fn lu_copy(edit buf: Arena[u8],s: Slice[u8],t: LuText) -> bool:
+	facets no_gc, fuel
+	let limit_i_t=t.hi-%t.lo
+	for i in 0..<limit_i_t:
+		if not buf.push(s[t.lo+%i]): return false
+	return true
+
+fn lu_decimal(edit buf: Arena[u8],n: u64) -> bool:
+	facets no_gc, fuel
+	var d: u64=1
+	while n/d>=10:
+		d=d*%10
+	while d>0:
+		if not buf.push(as_u8(48+%((n/d)%10))): return false
+		d=d/10
+	return true
+
+fn lu_kind_name(edit buf: Arena[u8],k: u32) -> bool:
+	facets no_gc, fuel
+	if k==0: return lu_put(edit buf:,text: b"stored")
+	if k==1: return lu_put(edit buf:,text: b"named")
+	if k==2: return lu_put(edit buf:,text: b"local")
+	if k==3: return lu_put(edit buf:,text: b"arithmetic")
+	if k==4: return lu_put(edit buf:,text: b"comparison")
+	if k==5: return lu_put(edit buf:,text: b"cast")
+	if k==6: return lu_put(edit buf:,text: b"call")
+	if k==7: return lu_put(edit buf:,text: b"constant")
+	return lu_put(edit buf:,text: b"field")
+
+fn lu_class_name(edit buf: Arena[u8],k: u32) -> bool:
+	facets no_gc, fuel
+	if k==0: return lu_put(edit buf:,text: b"advance")
+	if k==1: return lu_put(edit buf:,text: b"conversion")
+	if k==2: return lu_put(edit buf:,text: b"distribution")
+	if k==3: return lu_put(edit buf:,text: b"host")
+	if k==4: return lu_put(edit buf:,text: b"shape")
+	if k==5: return lu_put(edit buf:,text: b"style")
+	return lu_put(edit buf:,text: b"unlisted")
+
+fn lu_spelled(edit buf: Arena[u8],counts: Arena[u64],at: u32,compiled: bool) -> bool:
+	facets no_gc, fuel
+	var seen=false
+	for k in 0..<9:
+		if not compiled and k>=2: break
+		let n=counts[at+%k]
+		if n==0: continue
+		if seen and not lu_put(edit buf:,text: b", "): return false
+		if not lu_kind_name(edit buf:,k:): return false
+		if not buf.push(32): return false
+		if not lu_decimal(edit buf:,n:): return false
+		seen=true
+	return true
+
+fn lu_report_sites(s: Slice[u8],entries: Arena[LuEntry],sites: Arena[LuAuditSite],edit buf: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	var totals: Arena[u64]=arena_new(0)
+	if not totals.fill(63,0): return false
+	var files: FixedArray[u32,7]=fixed_new()
+	var previous=lu_empty()
+	var id: u32=6
+	let limit_i_sites=sites.len
+	for i in 0..<limit_i_sites:
+		let site=sites[i]
+		if lu_compare(s:,a: site.file,b: previous)!=0:
+			previous=site.file
+			id=lu_entry(s:,entries:,file: previous)
+			files[id]=files[id]+1
+		let k=id*%9+%site.kind
+		totals[k]=totals[k]+1
+		if not lu_put(edit buf:,text: b"SITE "): return false
+		if not lu_copy(edit buf:,s:,t: site.file): return false
+		if not buf.push(58): return false
+		if not lu_decimal(edit buf:,n: as_u64(site.line)): return false
+		if not buf.push(32): return false
+		if not lu_kind_name(edit buf:,k: site.kind): return false
+		if not lu_put(edit buf:,text: b" in "): return false
+		if not lu_copy(edit buf:,s:,t: site.item): return false
+		if not lu_put(edit buf:,text: b", "): return false
+		if not lu_class_name(edit buf:,k: id): return false
+		if not buf.push(10): return false
+	for j in 0..<7:
+		if files[j]==0: continue
+		if not lu_put(edit buf:,text: b"CLASS "): return false
+		if not lu_class_name(edit buf:,k: j): return false
+		if not lu_put(edit buf:,text: b": "): return false
+		if not lu_decimal(edit buf:,n: as_u64(files[j])): return false
+		if not lu_put(edit buf:,text: b" files, "): return false
+		if not lu_spelled(edit buf:,counts: totals,at: j*%9,compiled: true): return false
+		if not buf.push(10): return false
+	return true
+
+fn lu_report_errors(s: Slice[u8],errors: Arena[LuRefusal],counts: Arena[u64],compiled: bool,edit buf: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	let limit_i_errors=errors.len
+	for i in 0..<limit_i_errors:
+		let e=errors[i]
+		if not lu_copy(edit buf:,s:,t: e.file): return false
+		if e.reason==4:
+			if not lu_put(edit buf:,text: b": a crate is scanned or named in [outside], and each name is a crate\n"): return false
+			continue
+		if not lu_put(edit buf:,text: b": \x22"): return false
+		if not lu_copy(edit buf:,s:,t: e.item): return false
+		if e.reason==3:
+			if not lu_put(edit buf:,text: b"\x22 is listed and no float is read there; delete it\n"): return false
+			continue
+		if not lu_put(edit buf:,text: b"\x22 = \x22"): return false
+		if not lu_spelled(edit buf:,counts:,at: e.observed,compiled:): return false
+		if e.reason==1:
+			if not lu_put(edit buf:,text: b"\x22 is read and the file is not listed; hold the length as a LayoutUnit and convert by a named conversion, or add the file with its class and reason\n"): return false
+		else:
+			if not lu_put(edit buf:,text: b"\x22 is read and \x22"): return false
+			if not lu_spelled(edit buf:,counts:,at: e.listed,compiled:): return false
+			if not lu_put(edit buf:,text: b"\x22 is listed; remove the float or restate the item\n"): return false
+	return true

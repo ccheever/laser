@@ -1,0 +1,246 @@
+// Local painter blur_samples for outlines containing only lines.
+fn cp_max(a,b: f64) -> f64:
+	if a>b: return a
+	return b
+
+fn cp_min(a,b: f64) -> f64:
+	if a<b: return a
+	return b
+
+fn cp_blur(h: Slice[u64],path: u32,sigma: f32) -> u64:
+	facets no_gc, fuel
+	if sigma>gp_limit: return cp_BLUR+1
+	let pi: f32=3.141592653589793
+	let d=gp_uint(sigma*gp_float(3)*f32_sqrt(gp_two*pi)/gp_float(4)+gp_half)
+	let r=u32_to_f64(3*(d/2+1))
+	var area: u64=1
+	let n=as_u32(h[path])
+	for k in 0..<2:
+		var lo=1.0e40
+		var hi=-1.0e40
+		for i in 0..<n:
+			let at=path+1+2*i
+			if h[at]==5: continue
+			let point=cp_point(h[at+1])
+			var v=f32_to_f64(point.x)
+			if k==1: v=f32_to_f64(point.y)
+			lo=cp_min(a: lo,b: v)
+			hi=cp_max(a: hi,b: v)
+		if lo>hi: return 0
+		let cap=u32_to_f64(as_u32(h[k+1]))+r
+		let a=cp_max(a: cp_max(a: cp_floor(lo),b: -r)-r,b: -r)
+		let b=cp_min(a: cp_min(a: -cp_floor(-hi),b: cap)+r,b: cap)
+		let span=as_u64(f64_to_i64_sat(cp_max(a: b-a,b: 0.0)))
+		if span!=0 and area>cp_BLUR/span: area=cp_BLUR+1
+		else: area=area*span
+	return area
+
+fn cp_shadow(h: Slice[u64]) -> bool:
+	return cp_f(h:,i: 60)!=gp_zero and (cp_d(h:,i: 61)!=0.0 or cp_d(h:,i: 62)!=0.0 or cp_d(h:,i: 63)!=0.0)
+
+fn cp_shadow_check(edit h: Slice[u64]) -> u32:
+	if cp_shadow(h) and (not gp_finite(f64_to_f32(cp_d(h:,i: 62))) or not gp_finite(f64_to_f32(cp_d(h:,i: 63)))):
+		h[13]=24
+		return 11
+	return 0
+
+fn cp_shift(h: Slice[u64],m: canvas_Matrix) -> canvas_Matrix:
+	var t=m
+	t.e=m.e+cp_d(h:,i: 62)
+	t.f=m.f+cp_d(h:,i: 63)
+	return t
+
+fn cp_erase(edit h: Slice[u64],path: u32) -> u32:
+	facets no_gc, fuel
+	let p=cp_command(edit h:,tag: 4,path:,rule: 0,op: 1)
+	if p==0: return cp_GROW
+	for i in 0..<4:
+		h[p+8+i]=cp_bits(gp_one)
+	return 0
+
+fn cp_ink(edit h: Slice[u64],p,slot,op: u32,alpha: f32) -> unit:
+	facets no_gc, fuel
+	var dst: FixedArray[u32,4]=fixed_new()
+	let mode=cp_solid(r: cp_f(h:,i: slot),g: cp_f(h:,i: slot+1),b: cp_f(h:,i: slot+2),a: alpha,global: cp_f(h:,i: 52),op:,edit dst: dst.as_mut_slice())
+	h[p+5]=as_u64(mode)
+	for i in 0..<4:
+		h[p+8+i]=as_u64(dst[i])
+	return
+
+fn cp_sample_plan(edit h: Slice[u64],p,source,rep: u32,m: canvas_Matrix) -> u32:
+	if h[64]!=0:
+		let det=canvas_matrix_det(m)
+		if h[65]==1 and not (det>= -1.0 and det<=1.0): return 45
+		if h[65]==2: return 46
+	h[p+5]=3
+	h[p+7]=h[source+4]
+	h[p+8]=h[source+2]
+	h[p+9]=h[source+3]
+	h[p+10]=as_u64(rep)
+	h[p+11]=h[64]
+	h[p+12]=h[52]
+	let _=cp_set_matrix(edit h:,i: p+13,m:)
+	return 0
+
+fn cp_draw(edit h: Slice[u64],rule: u32,stroke: bool) -> u32:
+	facets no_gc, fuel
+	let path=as_u32(h[86])
+	let other=as_u32(h[87])
+	let op=as_u32(cp_ops[as_u32(h[53])])
+	if h[path]==0 and (other==0 or h[other]==0) and not gp_unbounded(op): return 0
+	var slot=38
+	if stroke: slot=43
+	let paint=h[slot]
+	let p=cp_command(edit h:,tag: 4,path:,rule:,op:)
+	if p==0: return cp_GROW
+	let alpha=cp_f(h:,i: slot+4)
+	if paint==0:
+		let _=cp_ink(edit h:,p:,slot: slot+1,op:,alpha:)
+	else:
+		let inv=cp_inverse(cp_matrix(h:,i: 32))
+		let id=as_u32(h[slot+1])
+		if paint==1:
+			let g=cp_find(h:,root: 5,id:)
+			let err=cp_snapshot(edit h:,p: g)
+			if err!=0: return err
+			let fresh=cp_find(h:,root: 5,id:)
+			h[p+5]=2
+			h[p+7]=h[fresh+11]
+			let _=cp_copy(edit h:,dst: p+8,src: fresh+2,n: 7)
+			let _=cp_set_matrix(edit h:,i: p+15,m: inv)
+			h[p+21]=h[52]
+			if gp_unbounded(op): h[p+22]=1
+		else:
+			let pat=cp_find(h:,root: 6,id:)
+			let matrix=cp_matrix(h:,i: pat+4)
+			if not canvas_matrix_invertible(matrix): return 47
+			let m=canvas_matrix_then(t: cp_inverse(matrix),m: inv)
+			let err=cp_sample_plan(edit h:,p:,source: as_u32(h[pat+2]),rep: as_u32(h[pat+3]),m:)
+			if err!=0: return err
+	if other!=0:
+		if paint!=0: return 48
+		if op!=0: return 49
+		let sigma=f64_to_f32(cp_d(h:,i: 61)/2.0)
+		if not gp_finite(sigma):
+			h[13]=23
+			return 11
+		var tag=4
+		if sigma>gp_zero:
+			let samples=cp_blur(h:,path: other,sigma:)
+			if samples>h[12]: return 62
+			h[12]=h[12]-samples
+			tag=5
+		let shadow=cp_command(edit h:,tag:,path: other,rule:,op:)
+		if shadow==0: return cp_GROW
+		h[shadow+6]=cp_bits(sigma)
+		let _=cp_ink(edit h:,p: shadow,slot: 57,op:,alpha: alpha*cp_f(h:,i: 60))
+		// The painter must see the shadow before its source.
+		h[shadow]=h[p]
+		h[p]=as_u64(shadow)
+		h[22]=as_u64(p)
+	return 0
+
+fn cp_image_draw(edit h: Slice[u64],s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let err=cp_named(edit h:,x: cp_x(s:,i: 0))
+	if err!=0: return err
+	let src=as_u32(h[84])
+	let matrix=cp_matrix(h:,i: 32)
+	if not canvas_matrix_invertible(matrix): return 0
+	var values: FixedArray[f64,8]=fixed_new()
+	for i in 0..<8:
+		values[i]=cp_x(s:,i: i+1)
+	for i in 0..<4:
+		let j=(i/2)*4+i%2
+		let d=values[j+2]
+		if d==0.0: return 0
+		if d<0.0:
+			values[j]=values[j]+d
+			values[j+2]=-d
+	let sx=values[0]
+	let sy=values[1]
+	let kx=values[6]/values[2]
+	let ky=values[7]/values[3]
+	let ux=values[2]/values[6]
+	let uy=values[3]/values[7]
+	let x0=cp_max(a: sx,b: 0.0)
+	let y0=cp_max(a: sy,b: 0.0)
+	let x1=cp_min(a: sx+values[2],b: u32_to_f64(as_u32(h[src+2])))
+	let y1=cp_min(a: sy+values[3],b: u32_to_f64(as_u32(h[src+3])))
+	if x1<=x0 or y1<=y0: return 0
+	let dx=values[4]+(x0-sx)*kx
+	let dy=values[5]+(y0-sy)*ky
+	let box=cp_Box(x: f64_to_f32(dx),y: f64_to_f32(dy),w: f64_to_f32((x1-x0)*kx),h: f64_to_f32((y1-y0)*ky))
+	if not gp_finite(box.x+box.w) or not gp_finite(box.y+box.h): return 27
+	var verbs: Arena[gp_Verb]=arena_new(0)
+	if not cp_rect(edit verbs:,box:): return 90
+	let t=cp_transform(matrix)
+	if not cp_valid(t): return 26
+	let status=cp_flat(edit h:,verbs:,t:,clear: false,err: 63)
+	if status!=0: return status
+	let m=canvas_Matrix(a: ux,b: 0.0,c: 0.0,d: uy,e: x0-dx*ux,f: y0-dy*uy)
+	let map=canvas_matrix_then(t: m,m: cp_inverse(matrix))
+	let p=cp_command(edit h:,tag: 4,path: as_u32(h[85]),rule: 0,op: as_u32(cp_ops[as_u32(h[53])]))
+	if p==0: return cp_GROW
+	let quality=cp_sample_plan(edit h:,p:,source: src,rep: 4,m: map)
+	if quality!=0: return quality
+	h[p+19]=f64_to_bits(x0)
+	h[p+20]=f64_to_bits(y0)
+	h[p+21]=f64_to_bits(x1)
+	h[p+22]=f64_to_bits(y1)
+	if cp_shadow_check(edit h:)!=0: return 11
+	if cp_shadow(h): return 48
+	return 0
+
+fn cp_put(edit h: Slice[u64],s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=s.len/8
+	if n<4: return 29
+	for i in 0..<4:
+		let v=cp_x(s:,i:)
+		if v!=cp_floor(v) or (i>=2 and v<0.0): return 29
+	let x=cp_x(s:,i: 0)
+	let y=cp_x(s:,i: 1)
+	let w=cp_x(s:,i: 2)
+	let height=cp_x(s:,i: 3)
+	if w*height!=u32_to_f64(n-4): return 29
+	for i in 4..<n:
+		if not cp_id(cp_x(s:,i:)): return 30
+	let x0=cp_max(a: x,b: 0.0)
+	let y0=cp_max(a: y,b: 0.0)
+	let x1=cp_min(a: x+w,b: u32_to_f64(as_u32(h[1])))
+	let y1=cp_min(a: y+height,b: u32_to_f64(as_u32(h[2])))
+	if x0>=x1 or y0>=y1: return 0
+	let count=canvas_id((x1-x0)*(y1-y0))
+	if not cp_charge(edit h:,n: as_u64(count)): return 64
+	let data=cp_alloc(edit h:,n: count+1,refs: 0)
+	if data==0: return cp_GROW
+	h[data]=as_u64(count)
+	let width=canvas_id(x1-x0)
+	for i in 0..<count:
+		let at=(y0+u32_to_f64(i/width)-y)*w+(x0+u32_to_f64(i%width)-x)
+		let v=canvas_id(cp_x(s:,i: 4+canvas_id(at)))
+		let a=v&255
+		let r=cp_pre(c: v>>24,a:)
+		let g=cp_pre(c: (v>>16)&255,a:)
+		let b=cp_pre(c: (v>>8)&255,a:)
+		h[data+1+i]=as_u64(r|(g<<8)|(b<<16)|(a<<24))
+	let outer=cp_outer(edit h:)
+	if outer!=0: return outer
+	let u=f64_to_f32(x0)
+	let v=f64_to_f32(y0)
+	let dx=f64_to_f32(x1)-u
+	let dy=f64_to_f32(y1)-v
+	let path=cp_box_path(edit h:,x: u,y: v,w: dx,height: dy)
+	if path==0: return cp_GROW
+	let erase=cp_erase(edit h:,path:)
+	if erase!=0: return erase
+	let p=cp_command(edit h:,tag: 4,path:,rule: 0,op: 5)
+	if p==0: return cp_GROW
+	h[p+5]=4
+	h[p+7]=as_u64(data)
+	h[p+8]=as_u64(gp_uint(dx))
+	h[p+10]=5
+	h[p+19]=as_u64(gp_uint(u))
+	h[p+20]=as_u64(gp_uint(v))
+	return cp_restore_clips(edit h:)

@@ -1,0 +1,73 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "source_sha256": "78798c404343c28e40b2326b576cf06b4bf7b96d8846ced9be3014198175fadb",
+  "rung1": {
+    "commands": [
+      "$LASER verify $LANE_ROOT/scratch/data.lsrk --lean --json",
+      "$LASER build $LANE_ROOT/scratch/data.lsrk --release --lean --static-lib $LANE_ROOT/scratch/libcd.a --emit-abi $LANE_ROOT/scratch/bindings",
+      "$LASER build $LANE_ROOT/scratch/owner.lsrk --owner CdBook --release --lean --emit-abi $LANE_ROOT/scratch/ownerabi --static-lib $LANE_ROOT/scratch/libowner.a"
+    ],
+    "approved": 37,
+    "residual": 32
+  },
+  "rung2": {
+    "commands": [
+      "cd $LANE_ROOT/scratch/work && cargo run --quiet --offline --locked -p exact-core-data --example core_vectors",
+      "cd $LANE_ROOT/scratch/work && cargo test --offline --locked --quiet -p exact-core-data --lib -- --nocapture --test-threads=1",
+      "$LASER test $LANE_ROOT/scratch/replay.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json"
+    ],
+    "vectors_sha256": "8937b4c386e4cc250908c24c747d0e35ac41fb2b1215a74b75dfec2ea64bc0f9",
+    "passed": 48,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "mutations": [
+      [
+        "next<=limit",
+        "next<limit",
+        1
+      ],
+      [
+        "a.tag<b.tag",
+        "a.tag>b.tag",
+        1
+      ],
+      [
+        "ended and (landed or n==0)",
+        "ended and landed",
+        4
+      ],
+      [
+        "nd=repeats-1",
+        "nd=repeats",
+        1
+      ],
+      [
+        "state.touched+=1",
+        "state.touched+=2",
+        8
+      ]
+    ]
+  },
+  "wasm32": {
+    "commands": [
+      "$LASER build $LANE_ROOT/scratch/portable.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/cd.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/cd.wasm"
+    ],
+    "passed": 33
+  },
+  "rung3": {
+    "commands": [],
+    "passed": 0,
+    "complete": false
+  }
+}

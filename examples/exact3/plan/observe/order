@@ -1,0 +1,14 @@
+vendor/base/002/text
+vendor/base/002/number
+vendor/base/002/json
+quote
+vendor/base/002/digest
+vendor/num/records
+vendor/num/decimal
+vendor/num/writer
+vendor/num/lib
+vendor/num/digits
+vendor/num/text
+vendor/num/utf8
+codec
+schema

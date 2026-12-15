@@ -1,0 +1,50 @@
+const GR_HASH_INTERVAL_CEILING: u64=64
+
+@export_abi
+pub fn gr_digest(data: Slice[u8]) -> u64:
+	let v=gd_hash_bytes(v: gd_hasher(), data:, rounds: 1)
+	return gd_finish(v: v, rounds: 1, final_rounds: 3)
+
+// Frame wire bytes here are pairs of u16 tag and length-prefixed payload.
+// Hash the little-endian tick and frame span as one length-prefixed stream.
+@export_abi
+pub fn gr_chain(previous, tick: u64, frames: Slice[u8], hashed: bool, hash: u64, has_emitted: bool, emitted: u64) -> u64:
+	let size=as_u64(frames.len)+8
+	let prefix=gd_word(v: gd_hasher(), word: size, rounds: 1)
+	let stamped=gd_word(v: prefix, word: tick, rounds: 1)
+	let packet=gd_hash_raw(v: stamped, data: frames, rounds: 1)
+	let frame_hash=gd_finish(v: packet, rounds: 1, final_rounds: 3)
+	let a=gd_word(v: gd_hasher(), word: previous, rounds: 1)
+	let b=gd_word(v: a, word: frame_hash, rounds: 1)
+	var facts: FixedArray[u8, 18]=fixed_new()
+	var n: u32=1
+	if hashed:
+		facts[0]=1
+		n=gd_put(edit dst: facts.as_mut_slice(), at: 1, kind: 4, bits: hash)
+	if has_emitted:
+		facts[n]=1
+		n=gd_put(edit dst: facts.as_mut_slice(), at: n+1, kind: 4, bits: emitted)
+	else:
+		n=n+1
+	let bytes=facts.as_slice()
+	let v=gd_hash_bytes(v: b, data: bytes.take(n), rounds: 1)
+	return gd_finish(v:, rounds: 1, final_rounds: 3)
+
+@export_abi
+pub fn gr_tick_range(start, end, every: u64) -> u32:
+	if every==0 or end<start: return 915
+	if every>GR_HASH_INTERVAL_CEILING: return 916
+	return 0
+
+@export_abi
+pub fn gr_interval_facts(start, tick, every: u64, frames, hash, emitted: bool, chain: u64) -> u32:
+	if tick<start or every==0: return 918
+	let due=(tick-start)%every==every-1
+	if hash!=due or emitted!=due: return 920
+	if not due and (not frames or chain!=0): return 920
+	return 0
+
+@export_abi
+pub fn gr_frame_validate(tick: u64, tag: u32, at: u64, category: u32) -> u32:
+	if at<tick or tag!=category: return 914
+	return 0

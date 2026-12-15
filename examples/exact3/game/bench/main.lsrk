@@ -1,0 +1,18 @@
+@export_abi
+pub fn gb_bar(rows, one_in: u32, writes: bool) -> f64:
+	if rows==512 and not writes:
+		if one_in==1: return 1.5
+		if one_in==4: return 2.5
+	return 0.0
+
+@export_abi
+pub fn gb_met(reading, bar: f64) -> bool:
+	return reading<=bar
+
+@export_abi
+pub fn gb_added(tick, base: f64) -> f64:
+	return (tick-base)/1000000.0
+
+@export_abi
+pub fn gb_dearer(narrow, wide: f64) -> f64:
+	return (narrow/wide-1.0)*100.0

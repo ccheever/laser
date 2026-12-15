@@ -35,4 +35,76 @@ Use round-to-nearest even with gradual underflow. Pass NaNs as integer
 bits. Writers use an exclusive destination slice. Only consume a new
 prefix on success. Discard unpublished output on an unexpected trap.
 
-The Rust files under oracle are test and measurement drivers only.
+## Buffer contract
+
+The signatures are in the K sources and the generated `scratch/num.h`.
+Writers return a `NumWrite`. Status 0 publishes through the exclusive
+end index. Status 1 requests a larger destination. In both cases
+`needed` is the total u64 byte count including the old prefix. Status 2
+rejects an invalid argument and reports zero bytes needed. On refusal
+`end` stays at the previous cursor and `left` counts all unused capacity.
+An out-of-bounds initial cursor resets the reported end to zero.
+Bytes beyond the published prefix can change. Retry from the old
+cursor with the same inputs. Appends validate the old prefix too.
+
+Each argument to `num_fill` or `num_fill_into` consumes two u64 words,
+tag then payload. For tag 0 pack `(offset << 32) | length` into the
+payload, with both fields indexing the same UTF-8 blob. Tag 1 takes a
+Unicode scalar, tag 2 takes 0 or 1. Integer and floating tags use
+the bits in the table. An odd argument word count is invalid.
+Missing and excess pieces follow release Rust. Missing pieces emit
+nothing and excess pieces are ignored. Error text styles 0, 1 and 2
+select Display, Debug and pretty Debug. Alignments 0, 1 and 2 select
+left, right and center. Pass a Unicode fill scalar and use u32::MAX
+to omit the precision limit.
+
+## Reproduction
+
+Run in Bash on the pinned lane host with its Rust toolchain, clang,
+llvm-ar, wasm-ld, Python 3 and Node. The two Cargo workspaces created
+under scratch isolate num and color from the unrelated ibex Git
+dependency. Cargo uses the original manifests and release settings,
+generates isolated locks offline and runs locked. The color dependency
+libm 0.2.16 must be cached.
+
+```bash
+source /Users/ccheever/k-port/lanes/num/lane-env.sh
+cd "$LANE_ROOT/laser/examples/exact3/num"
+./check.sh
+./check.sh bench
+cd "$LANE_ROOT/laser"
+TMPDIR="$LANE_ROOT/scratch" PYTHONDONTWRITEBYTECODE=1 npm_config_cache="$LANE_ROOT/scratch/npm" npm_config_update_notifier=false npm --offline run check
+```
+
+The default check runs fresh and writes [evidence.json](evidence.json).
+To continue an interrupted run only, `NUM_RESUME=1 ./check.sh` reuses
+successful three-arm batches if the compiler executable, K source and
+generated test input hash match. The optional benchmark runs one
+parse-and-append workload independently.
+
+## Scaffolding outside coverage
+
+The harness under `oracle/` excluding adapter/ is 1,120 lines, including
+the benchmark, runner helpers, mutations and K vector decoder.
+The Rust adapter is 258 lines. The top-level check.sh adds 25 lines.
+Generated bindings, temporary workspaces and vectors live under scratch.
+
+* `stock.sh`, `fixtures.py` and `harvest.rs` collect Rust answers without
+  linking K. The pin's generators, seeds and iterations stay in Rust.
+  The script serializes the reference sweeps for deterministic order.
+* `batch.lsrk` and `batches.py` replay every binary record under
+  `laser test`. Each little-endian record stores kind and mode as u32,
+  two u64 payloads, a u32 byte length and its bytes. Small heterogeneous
+  cases become literal K vectors. The three previously ported test
+  files retain complete status under the revised lane rules.
+* `build.sh` checks both targets and replays the same stream natively
+  and via Node. `mutate.py` runs each seeded source change separately.
+* `integrate.sh` substitutes the Rust adapter in a disposable workspace.
+  The three unmodified test modules are linked directly. The inline
+  JavaScript tests are copied byte for byte. K supplies the two name
+  tables at build time. The adapter owns Rust String allocation, tag
+  marshalling and borrowing. It materializes external Piece values
+  as UTF-8 before the call. The tests cover all crate-provided pieces.
+  Side effects of arbitrary caller-defined Piece implementations
+  that inspect the destination or depend on lazy evaluation are outside
+  this adapter's evidence. Portable lengths are limited to u32.

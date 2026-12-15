@@ -1,0 +1,245 @@
+{
+  "crate": "exact-operation",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": {
+    "system": "macOS-27.2.1-arm64-arm-64bit",
+    "machine": "arm64"
+  },
+  "command": "./check.sh",
+  "rungs": {
+    "1": {
+      "commands": [
+        "bash join.sh",
+        "laser build $S/{table,op,operation}.lsrk --release --lean --target=native64 --emit-abi <output> (each)"
+      ],
+      "table": {
+        "approved": 232,
+        "residual": 97,
+        "no_alloc": 2
+      },
+      "op": {
+        "approved": 602,
+        "residual": 619,
+        "no_alloc": 17
+      },
+      "operation_with_bridge": {
+        "approved": 633,
+        "residual": 664,
+        "no_alloc": 22
+      }
+    },
+    "2": {
+      "commands": [
+        "cargo test --offline --locked --release -p exact-operation",
+        "compare oracle/hex.rs",
+        "bash oracle/replay.sh",
+        "laser test $S/all.lsrk --target=native64 --json",
+        "python3 oracle/batches.py (laser test $S/batchN.lsrk --json)",
+        "python3 oracle/mutate.py",
+        "python3 oracle/table.py",
+        "laser build $S/all.lsrk --target=wasm32 --release --lean -o $S/all.wasm",
+        "node oracle/wasm.js $S/all.wasm"
+      ],
+      "reference_tests": 33,
+      "instrumented_tests": 32,
+      "host_only": [
+        "form_runtime_manifest_has_no_dependencies",
+        "form_seeded_manifest_guard_checks_target_dependencies",
+        "seeded_counting_allocator_detects_an_allocation"
+      ],
+      "native_hex_comparisons": 1280,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "schema_tests": 9,
+      "rust_table_constants": 32,
+      "focused_tests": 36,
+      "wasm32_focused": {
+        "passed": 36,
+        "bytes": 215255,
+        "approved": 1052,
+        "residual": 664
+      },
+      "batches": 115,
+      "chunk_tests": 28135,
+      "frames": 980494,
+      "corpus_sha256": "a8d62e7e8d7d13ab3f89bb0ae280c7d40eeff4a9fa1b6c0e9e5463a7623cdd9b",
+      "decode_and_execution_counts": {
+        "agent_seeded_affordance_probe_separates_ready_and_refused": [
+          3,
+          0
+        ],
+        "agent_seeded_delegation_policy_refuses_unauthorized_writes": [
+          3,
+          10
+        ],
+        "agent_seeded_footprint_classifies_reads_writes_and_digest": [
+          4,
+          0
+        ],
+        "agent_seeded_nonce_receipt_fails_closed_with_zero_alloc": [
+          1,
+          7
+        ],
+        "agent_seeded_receipt_detects_toctou_drift_without_allocating": [
+          2,
+          6
+        ],
+        "extra_boundaries": [
+          1351,
+          0
+        ],
+        "form_seeded_excess_key_terms_report_count_and_bound": [
+          1,
+          0
+        ],
+        "form_seeded_header_instruction_limit_has_no_index": [
+          1,
+          0
+        ],
+        "form_seeded_key_and_field_cannot_follow_a_set": [
+          2,
+          0
+        ],
+        "form_seeded_key_arity_and_set_fields_are_well_formed": [
+          3,
+          0
+        ],
+        "form_seeded_key_slots_are_bound_once_in_order": [
+          3,
+          0
+        ],
+        "form_seeded_noncanonical_encoding_is_refused": [
+          4,
+          0
+        ],
+        "form_seeded_operands_respect_type_and_stack_order": [
+          29,
+          0
+        ],
+        "form_seeded_other_digest_is_refused": [
+          2,
+          0
+        ],
+        "form_seeded_param_and_codes_respect_header": [
+          3,
+          0
+        ],
+        "form_seeded_set_fields_must_ascend": [
+          1,
+          0
+        ],
+        "form_seeded_slots_must_be_bound_and_sets_match_collection": [
+          3,
+          0
+        ],
+        "form_seeded_stack_must_end_at_each_statement": [
+          4,
+          0
+        ],
+        "form_seeded_table_limits_report_the_found_count_and_bound": [
+          9,
+          0
+        ],
+        "generated_seeded_generated_bytes_round_trip_and_decode_safely_without_allocating": [
+          590523,
+          280354
+        ],
+        "model_seeded_checked_refuses_the_same_packets": [
+          1,
+          0
+        ],
+        "model_seeded_each_key_error_clears_the_evaluation_and_allows_reuse": [
+          1,
+          17
+        ],
+        "model_seeded_generated_trees_agree_with_the_map_evaluator": [
+          20000,
+          86041
+        ],
+        "model_seeded_set_sources_run_before_destination_fields": [
+          1,
+          1
+        ],
+        "model_seeded_stored_refusal_identifies_slot": [
+          1,
+          2
+        ],
+        "notes_seeded_arguments_are_checked_before_reads_and_reset_old_effects": [
+          1,
+          8
+        ],
+        "notes_seeded_notes_fields_are_encoded_once_at_every_alignment": [
+          6,
+          0
+        ],
+        "notes_seeded_notes_replace_matches_the_utf8_rule": [
+          1,
+          2048
+        ],
+        "signed_boundaries": [
+          18,
+          18
+        ]
+      },
+      "decode": 611982,
+      "execution": 368512,
+      "rejected_mutants": 39,
+      "failed_tests_by_source_edit": {
+        "magic": 33,
+        "digest": 33,
+        "parameter_limit": 1,
+        "type_error": 2,
+        "read_order": 1,
+        "slot_order": 26,
+        "field_order": 1,
+        "utf8": 3,
+        "encoding": 1,
+        "fields": 14,
+        "checked": 17,
+        "literal": 7,
+        "stack": 1,
+        "values": 12,
+        "signed": 1,
+        "bytes": 1,
+        "key_error": 3,
+        "field_error": 3,
+        "proposal": 10,
+        "work": 1,
+        "fault": 1,
+        "footprint": 1,
+        "receipt": 4,
+        "nonce": 1,
+        "collection": 2,
+        "ceiling": 1,
+        "approval": 3,
+        "field_budget": 1,
+        "row_budget": 1,
+        "catalog": 2,
+        "hex": 1,
+        "sha256": 6,
+        "before_value": 1,
+        "capacity": 1,
+        "key_request": 1,
+        "field_request": 1,
+        "view": 1
+      },
+      "other_mutants": [
+        "retired tag collision",
+        "allocation in certified decoder"
+      ]
+    },
+    "3": {
+      "commands": [
+        "bash oracle/adapter/run.sh",
+        "cargo test --target-dir $S/integrated-target --release --offline --locked -p exact-operation -- --test-threads=1",
+        "cargo test --target-dir $S/integrated-target --offline --locked -p exact-agent-mcp -- --test-threads=1"
+      ],
+      "exact-operation": 33,
+      "exact-agent-mcp": 19
+    }
+  }
+}

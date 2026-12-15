@@ -1,0 +1,165 @@
+// An entry holds one typed field. Integer widths come from the schema.
+// Spans reference src, so decoding never lends a mutable byte pointer.
+fn sw_field(src: Slice[u8], edit t: Slice[u64], edit dst: Slice[u8], edit w: SwWire, n: u32) -> u64:
+	if w.err!=0: return 0
+	if w.i>=t.len:
+		w.err=5
+		return 0
+	var c=SwIO(p: w.p, err: 0)
+	let i=w.i
+	w.i+=1
+	if w.mode>=3: return t[i]
+	if w.mode==0:
+		t[i]=sw_read(b: src, edit c:, n:)
+	else:
+		let _=sw_put(edit b: dst, edit c:, x: t[i], n:)
+	w.p=c.p
+	w.err=c.err
+	return t[i]
+
+fn sw_num(src: Slice[u8], edit t: Slice[u64], edit dst: Slice[u8], edit w: SwWire, n: u32) -> u32:
+	return as_u32(sw_field(src:, edit t:, edit dst:, edit w:, n:))
+
+fn sw_bytes(src: Slice[u8], edit t: Slice[u64], edit dst: Slice[u8], edit w: SwWire, cap: u32, text: bool) -> u64:
+	if w.err!=0: return 0
+	if w.i>=t.len:
+		w.err=5
+		return 0
+	let i=w.i
+	w.i+=1
+	var c=SwIO(p: w.p, err: 0)
+	var width: u32=4
+	if text: width=2
+	if w.mode==0:
+		let n=sw_get(b: src, edit c:, n: width)
+		w.p=c.p
+		w.err=c.err
+		if w.err!=0: return 0
+		if n>cap:
+			w.err=5
+			return 0
+		if sw_charge(edit w:, size: n, text:)!=0: return 0
+		if n>w.end-w.p:
+			w.err=3
+			return 0
+		t[i]=sw_span(p: w.p, n:)
+		w.p+=n
+	else:
+		let n=sw_len(t[i])
+		if w.mode==1 and n>cap:
+			w.err=5
+			return 0
+		let _=sw_put(edit b: dst, edit c:, x: as_u64(n), n: width)
+		let _=sw_copy(edit b: dst, edit c:, src:, s: t[i])
+		w.p=c.p
+		w.err=c.err
+	if text and w.err==0 and not sw_utf8(b: src, s: t[i]): w.err=13
+	return t[i]
+fn sw_string(src: Slice[u8], edit t: Slice[u64], edit dst: Slice[u8], edit w: SwWire, n: u32) -> u64:
+	return sw_bytes(src:, edit t:, edit dst:, edit w:, cap: n, text: true)
+
+fn sw_blob(src: Slice[u8], edit t: Slice[u64], edit dst: Slice[u8], edit w: SwWire, n: u32) -> u64:
+	return sw_bytes(src:, edit t:, edit dst:, edit w:, cap: n, text: false)
+
+fn sw_scalar(src: Slice[u8], edit t: Slice[u64], edit dst: Slice[u8], edit w: SwWire) -> u32:
+	let k=sw_num(src:, edit t:, edit dst:, edit w:, n: 1)
+	if w.err!=0: return w.err
+	if k==0:
+		if w.mode!=0 and w.i<t.len:
+			let x=sw_canonical(t[w.i])
+			var c=SwIO(p: w.p, err: 0)
+			let _=sw_put(edit b: dst, edit c:, x:, n: 8)
+			w.i+=1
+			w.p=c.p
+			w.err=c.err
+		else:
+			let x=sw_field(src:, edit t:, edit dst:, edit w:, n: 8)
+			if w.err==0: t[w.i-1]=sw_canonical(x)
+	if k==1:
+		let v=sw_num(src:, edit t:, edit dst:, edit w:, n: 1)
+		if w.mode==0 and w.err==0 and v!=0: t[w.i-1]=1
+	if k==2:
+		let _=sw_string(src:, edit t:, edit dst:, edit w:, n: 1024)
+	if k>2: return sw_reject(edit w:, e: 4)
+	return w.err
+
+fn sw_arity(op: u32) -> u32:
+	if op==3: return 3
+	if op==1 or op==2 or op==7 or op==11: return 2
+	return 1
+
+fn sw_ref(edit w: SwWire, tag, a, b, count: u32, series: bool) -> u32:
+	if w.bad!=0: return w.bad
+	if tag==1 and a>=w.cells: return sw_bad(edit w:, e: 4)
+	if tag==2 and a>=w.calcs: return sw_bad(edit w:, e: 8)
+	if tag==3 and not series: return sw_bad(edit w:, e: 4)
+	if tag==7 and sw_arity(a)!=count: return sw_bad(edit w:, e: 4)
+	if tag==11:
+		if series: return sw_bad(edit w:, e: 11)
+		w.scans+=1
+		if w.scans>8: return sw_bad(edit w:, e: 5)
+	if tag>=10:
+		if a>=w.tables or b>=((w.columns>>(8*a))&255): return sw_bad(edit w:, e: 4)
+	return 0
+
+// Each open expression stores remaining children and the interpolation flag.
+// Unchecked encoding may exceed depth 16. Use a word of private scratch
+// per open level on that path.
+fn sw_expr(src: Slice[u8], edit t: Slice[u64], edit dst: Slice[u8], edit w: SwWire, series: bool, edit stack: Slice[u32]) -> u32:
+	var depth: u32=0
+	stack[0]=1
+	let limit=t.len
+	for step in 0..<limit:
+		if w.err!=0: return w.err
+		let levels=depth
+		for j in 0..<levels:
+			if stack[depth]!=0: break
+			depth-=1
+		if stack[depth]==0: return 0
+		let interp=(stack[depth]&0x80000000)!=0
+		stack[depth]-=1
+		if interp:
+			let part=sw_num(src:, edit t:, edit dst:, edit w:, n: 1)
+			if part==0:
+				let _=sw_string(src:, edit t:, edit dst:, edit w:, n: 256)
+				if (stack[depth]&0x7fffffff)==0: stack[depth]=0
+				continue
+			if part!=1: return sw_reject(edit w:, e: 4)
+			if (stack[depth]&0x7fffffff)==0: stack[depth]=0
+		if depth>16 and w.mode!=2: return sw_reject(edit w:, e: 7)
+		let k=sw_num(src:, edit t:, edit dst:, edit w:, n: 1)
+		if w.err!=0: return w.err
+		var a: u32=0
+		var b: u32=0
+		var n: u32=0
+		if k==0:
+			let _=sw_scalar(src:, edit t:, edit dst:, edit w:)
+		if k==1 or k==2: a=sw_num(src:, edit t:, edit dst:, edit w:, n: 2)
+		if k==4 or k==5 or k==7 or k==8:
+			a=sw_num(src:, edit t:, edit dst:, edit w:, n: 1)
+			if (k==4 and a>1) or (k==8 and a>9) or a>11: return sw_reject(edit w:, e: 4)
+			n=1
+			if k==5: n=2
+			if k==7:
+				n=sw_num(src:, edit t:, edit dst:, edit w:, n: 1)
+				if n>3 and w.mode!=2: return sw_reject(edit w:, e: 4)
+		if k==6: n=3
+		if k==9:
+			n=sw_num(src:, edit t:, edit dst:, edit w:, n: 1)
+			if n>32 and w.mode!=2: return sw_reject(edit w:, e: 5)
+		if k==10 or k==11:
+			a=sw_num(src:, edit t:, edit dst:, edit w:, n: 2)
+			b=sw_num(src:, edit t:, edit dst:, edit w:, n: 2)
+			if k==11:
+				if sw_num(src:, edit t:, edit dst:, edit w:, n: 1)>11: return sw_reject(edit w:, e: 4)
+			n=1
+		if k>11: return sw_reject(edit w:, e: 4)
+		if w.mode==0:
+			let _=sw_ref(edit w:, tag: k, a:, b:, count: n, series:)
+		if n>0:
+			depth+=1
+			if depth>=stack.len: return sw_reject(edit w:, e: 5)
+			stack[depth]=n
+			if k==9: stack[depth]=n|0x80000000
+	return sw_reject(edit w:, e: 4)
+

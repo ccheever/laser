@@ -469,3 +469,419 @@ record CoreTableCounters:
 	whole_projections: u64
 	orders_recomposed: u64
 
+// A realized map is dense in the Cartesian product of the two active
+// axes. The sticky prefix occurs exactly once and precedes any gap.
+record CoreCellCoord:
+	row: u32
+	col: u32
+
+record CoreViewportCellId:
+	value: u64
+
+record CoreWindow2DDelta:
+	woke_engine: bool
+	entered: u32
+	left: u32
+
+record CoreViewport:
+	ready: bool
+	total_rows: u32
+	total_cols: u32
+	sticky_rows: u32
+	sticky_cols: u32
+	r0: u32
+	r1: u32
+	c0: u32
+	c1: u32
+	height: u32
+	width: u32
+	count: u32
+	version: u64
+	next_id: u64
+	entered: u32
+	left: u32
+
+// Slot-local sentinel 65536 cannot designate an allocated row.
+const CORE_NO_SLOT: u32=65536
+
+record CoreHeads:
+	next: u32
+	issued: u32
+	released_mounts: u32
+	free: u32
+	first: u32
+	last: u32
+
+sum CoreMembership:
+	Retired
+	Live
+	Free
+	Waiting
+
+record CoreMeta:
+	generation: u32
+	mount: u32
+	number: u32
+	released_mount: u32
+	membership: CoreMembership
+	epoch: u64
+	next: u32
+	mark: CoreTouchStamp
+
+record CoreSlotAllocator:
+	heads: CoreHeads
+	acknowledged: u64
+	mark: CoreTouchStamp
+
+record CoreSlotResult:
+	status: u32
+	id: CoreSlotId
+
+sum CoreSlotUndoKind:
+	Heads
+	MetaPage
+	Meta
+
+record CoreSlotUndo:
+	kind: CoreSlotUndoKind
+	index: u32
+	old: CoreMeta
+	heads: CoreHeads
+	mark: CoreTouchStamp
+
+record CoreColumnCell:
+	generation: u32
+	value: u64
+	present: bool
+
+record CoreColumnRead:
+	value: u64
+	present: bool
+
+record CoreTableWork:
+	counts: CoreTableCounters
+
+// Spans refer to UTF-8 bytes held alongside the action result. The
+// evaluator keeps its own typed action, event and trap payloads.
+sum CoreValueError:
+	Type
+	NonFinite
+	StringTooLong
+
+sum CoreActionKind:
+	UnknownAction
+	Event
+	Trap
+	Core
+	Arity
+	ArgumentType
+	NonFiniteValue
+	NonFiniteDerive
+	SlotType
+	StringTooLong
+	NonFiniteClock
+	ClockOutOfRange
+	MissingRouter
+	RouterRefused
+
+record CoreActionFault:
+	kind: CoreActionKind
+	payload: u32
+	verdict: CoreVerdict
+	action: CoreSpan
+	name: CoreSpan
+	expected: u32
+	actual: u32
+
+// Descriptors are supplied with an immutable field arena. Check narrow
+// wire ordinals before encoding. A scalar uses bits or a span, never both.
+sum CoreWireKind:
+	Bool
+	U32
+	I64
+	Bytes
+	Utf8
+	Null
+
+record CoreTableDesc:
+	tag: u32
+	key_size: u32
+	row_size: u32
+	row_align: u32
+
+record CoreFieldDesc:
+	id: u32
+	wire_kind: CoreWireKind
+	offset: u32
+	max_len: u32
+
+record CoreTypeDesc:
+	tag: u32
+	version: u32
+	fields: CoreSpan
+
+record CoreFieldValue:
+	kind: CoreWireKind
+	bits: u64
+	bytes: CoreSpan
+
+record CoreScalar:
+	kind: CoreWireKind
+	bits: u64
+	bytes: CoreSpan
+
+record CoreRowSchema:
+	desc: CoreTypeDesc
+	key_field: u32
+
+sum CoreKeyedEditKind:
+	Insert
+	Update
+	Delete
+	Move
+	MoveBefore
+
+record CoreKeyedEdit:
+	kind: CoreKeyedEditKind
+	at: u32
+	id: CoreSlotId
+	anchor: CoreOptionalSlot
+	fields: CoreSpan
+	dest_after_removal: u32
+
+record CoreKeyedReceipt:
+	base: CoreReceiptBase
+	edits: CoreSpan
+
+sum CoreSpliceKind:
+	Require
+	Replace
+	Move
+
+record CoreSpliceEdit:
+	kind: CoreSpliceKind
+	index: u32
+	handle: CoreSlotId
+	remove: u32
+	insert: CoreSpan
+	count: u32
+	dest_after_removal: u32
+
+record CoreTurnSplices:
+	base: CoreSceneBase
+	parent: CoreSlotId
+	anchors: CoreSpan
+	edits: CoreSpan
+	head: u64
+
+record CoreDemandChange:
+	cell: CoreCellId
+	kind: CoreRootKind
+	count: u32
+	sample: CoreSample
+
+record CoreSubArenaId:
+	value: u32
+
+sum CoreWindowRequest:
+	Seek
+	HeldEdge
+	DeferredEdge
+
+// Geometry and presentation values crossing the driver/scene boundary.
+sum CoreDisplay:
+	Block
+	Flex
+	None
+	Grid
+
+sum CoreDirection:
+	Ltr
+	Rtl
+
+sum CoreAlign:
+	Start
+	Center
+	End
+	Stretch
+	FlexStart
+	FlexEnd
+	Baseline
+
+sum CoreFlexDirection:
+	Row
+	Column
+
+sum CoreLeadingKind:
+	Fallback
+	Shorthand
+	Number
+	Points
+	Normal
+
+record CoreFontStart:
+	weight: u32
+	leading: u32
+	weight_said: bool
+	leading_kind: CoreLeadingKind
+
+record CoreTextFace:
+	family: u32
+	slant: u8
+	numeric: u8
+
+record CoreTextPresentation:
+	face: CoreTextFace
+	presence: u8
+	start: CoreFontStart
+	precise_size: u32
+	alignment: u8
+	weight: u32
+
+record CoreBodyFont:
+	units: i32
+	precise: u32
+
+record CoreStylePropId:
+	value: u32
+
+record CorePointFrame:
+	x: u32
+	y: u32
+	width: u32
+	height: u32
+	baseline: u32
+
+record CoreLayoutOutput:
+	has_precise: bool
+	precise: CorePointFrame
+	content_baseline: u32
+	text: CoreTextPresentation
+	appearance: u8
+	relative: bool
+	parent: CoreOptionalSlot
+	rect: CoreRect
+	baseline: i32
+	color: u32
+	dark: u32
+	font_size: i32
+	direction: CoreDirection
+	display: CoreDisplay
+
+record CorePaintSide:
+	width: u32
+	light: u32
+	dark: u32
+
+record CoreBorderPaint:
+	top: CorePaintSide
+	right: CorePaintSide
+	bottom: CorePaintSide
+	left: CorePaintSide
+	roles: u8
+
+record CoreTypographyRows:
+	spacing: u32
+	clamp: u32
+	whitespace: u8
+	overflow: u8
+	decoration: u8
+	overflow_wrap: u8
+	hyphens: u8
+	text_wrap_style: u8
+	text_box: u8
+	text_transform: u8
+
+record CoreDriverStats:
+	solver_work: u64
+	nodes_revalidated: u64
+	full_roots: u64
+	short_circuits: u64
+	child_questions: u64
+	measured_leaf_questions: u64
+	host_measurements: u64
+
+record CoreLayoutCounters:
+	solver_work: u64
+	nodes_measured: u64
+	containers_laid_out: u64
+	boundary_short_circuits: u64
+	rollback_records_replayed: u64
+	child_visits: u64
+	line_item_reads: u64
+	restyle_visits: u64
+	named_reads: u64
+	named_root_checks: u64
+	custom_property_steps: u64
+	host_measurements: u64
+	solver_questions: u64
+	measured_leaf_questions: u64
+
+record CoreCounters:
+	window_row_visits: u64
+	arena_row_visits: u64
+	settlement_row_visits: u64
+	journal_replays: u64
+	directory_visits: u64
+	pages_prepared: u64
+	reader_row_reads: u64
+	delta_row_reads: u64
+	published_bytes: u64
+	wakes: u64
+
+record CoreExtended:
+	border: CoreBorderPaint
+	has_scroll: bool
+	scroll: CoreScrollBounds
+	field_insets: CoreEdges
+	typography: CoreTypographyRows
+	has_interactive: bool
+	interactive: bool
+	decoration: u8
+	snap: u8
+	scrollbar_width: u8
+
+// A retained root, property set or style is a generation-checked index,
+// resolved by its own pool and never by the client holding this value.
+record CoreRoot:
+	index: u32
+	generation: u32
+	present: bool
+
+record CoreLayoutDescriptor:
+	kind: CoreLayoutKind
+	has_parent: bool
+	parent: u32
+	space: CoreConstraints
+	style: CoreRoot
+
+record CoreTextNode:
+	mount_generation: u32
+	number: u32
+	id: CoreSlotId
+	text: CoreText
+	properties: CoreRoot
+	has_layout: bool
+	layout: CoreLayoutOutput
+
+record CorePublishedRevision:
+	base: u64
+	epoch: u64
+	delta: CoreRoot
+
+record CoreSplitSites:
+	keyed: CoreSpan
+	placeholders: CoreSpan
+	outlets: CoreSpan
+
+sum CoreTimeWriteKind:
+	Tag
+	Datetime
+	Format
+	Removed
+
+record CoreTimeWrite:
+	kind: CoreTimeWriteKind
+	present: bool
+	text: CoreSpan
+	bits: u64

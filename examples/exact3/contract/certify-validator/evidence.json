@@ -1,0 +1,160 @@
+{
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rungs": {
+    "1": {
+      "commands": [
+        {
+          "command": "/home/ccheever/k-port/tools/laser/target/release/laser verify cv.lsrk --lean --target=native64",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/cv",
+          "status": 0,
+          "output": "verify-native64.log"
+        },
+        {
+          "command": "/home/ccheever/k-port/tools/laser/target/release/laser verify cv.lsrk --lean --target=wasm32",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/cv",
+          "status": 0,
+          "output": "verify-wasm32.log"
+        },
+        {
+          "command": "/home/ccheever/k-port/tools/laser/target/release/laser build cv.lsrk --release --lean --target=native64 --emit-abi . --static-lib libcv.a",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/cv",
+          "status": 0,
+          "output": "build.log"
+        },
+        {
+          "command": "/home/ccheever/k-port/tools/laser/target/release/laser build cv.lsrk --release --lean --target=wasm32 -o cv.wasm",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/cv",
+          "status": 0
+        }
+      ],
+      "native64": {
+        "approved": 639,
+        "residual": 549
+      },
+      "wasm32": {
+        "approved": 639,
+        "residual": 549
+      }
+    },
+    "2": {
+      "commands": [
+        {
+          "command": "cargo test --offline --locked --release -p contract-certify-validator",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/rust",
+          "status": 0,
+          "output": "rust.log"
+        },
+        {
+          "command": "python3 cases.py",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/cv",
+          "status": 0,
+          "output": "cases.jsonl"
+        },
+        {
+          "command": "cargo rustc --release --offline --locked -- --cfg harvest",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/cv",
+          "status": 0
+        },
+        {
+          "command": "/home/ccheever/k-port/lanes/api-small/scratch/target/release/cv-oracle",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/cv",
+          "status": 0,
+          "input": "cases.jsonl",
+          "output": "answers.jsonl"
+        },
+        {
+          "command": "cargo rustc --release --offline --locked -- -L /home/ccheever/k-port/lanes/api-small/scratch/cv -l static=cv",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/cv",
+          "status": 0
+        },
+        {
+          "command": "/home/ccheever/k-port/lanes/api-small/scratch/target/release/cv-oracle",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/cv",
+          "status": 0,
+          "input": "cases.jsonl",
+          "output": "native.jsonl"
+        },
+        {
+          "command": "node wasm.js",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/cv",
+          "status": 0
+        },
+        {
+          "command": "python3 replays.py cv 155",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/cv",
+          "status": 0
+        },
+        {
+          "command": "/home/ccheever/k-port/tools/laser/target/release/laser test vectors.lsrk --target=native64",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/cv",
+          "status": 0,
+          "output": "test.log"
+        },
+        {
+          "command": "python3 mutations.py",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/cv",
+          "status": 0,
+          "output": "mutation-results.log"
+        }
+      ],
+      "original_tests": 0,
+      "snapshot_vectors": 155,
+      "native64": 155,
+      "wasm32": 155,
+      "three_arm_vectors": 155,
+      "private_tests": 1,
+      "mutations_refused": 24
+    },
+    "3": {
+      "commands": [
+        {
+          "command": "python3 /home/ccheever/k-port/lanes/api-small/laser/examples/exact3/contract/certify-validator/oracle/adapter/run.py",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/cv",
+          "status": 0,
+          "output": "integration.log",
+          "suites": [
+            {
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 3,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0
+            }
+          ],
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "cargo_commands": [
+            "cargo test --no-fail-fast --offline --locked -p contract-certify-validator",
+            "cargo test --no-fail-fast --offline --locked -p contract-certify"
+          ],
+          "failures": []
+        }
+      ],
+      "passed": 3
+    }
+  },
+  "source_sha256": "ce98e626e1c32b6a6a6f5a753ad781ae37be9f15bbae80c7c472a5e8f711af04",
+  "cases.jsonl": "ae39a0af16a219752d1493db663aeec61e355fd7daeacf6e0ea3d422f0676f0b",
+  "answers.jsonl": "476e43adbb6c1e38b53481318f545b4de8e2263f1029e7f565c0b95376fe6e5b"
+}
