@@ -1,0 +1,9 @@
+pub fn test_web_history_bad_text() -> bool:
+	var a: FixedArray[u32,1]=fixed_new()
+	var d: FixedArray[u8,8]=fixed_new()
+	if web_persist_init(m: a.as_slice(), data: b"\xff", edit dst: d.as_mut_slice())!=-2: return false
+	if web_persist_commit(m: a.as_slice(), data: b"\xc2", edit dst: d.as_mut_slice())!=-2: return false
+	a[0]=2
+	if web_persist_commit(m: a.as_slice(), data: b"", edit dst: d.as_mut_slice())!=-3: return false
+	let v=a.as_slice()
+	return web_persist_init(m: v.take(0), data: b"", edit dst: d.as_mut_slice())==-3

@@ -1,0 +1,29 @@
+// Commit after the first acceptance only, including in multi-turn scripts.
+@export_abi
+pub fn web_persist_commit(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if m.len!=1 or m[0]>1: return -3
+	if base_validate(data)!=as_u64(data.len): return -2
+	let marker=b"verdict='Accepted';"
+	if m[0]==1:
+		let index=base_find(s: data, needle: marker, start: 0)
+		if index>=0:
+			let end=as_u32(index)+marker.len
+			let n=web_history_add(edit dst:, pos: 0, s: data.take(end))
+			let p=web_history_add(edit dst:, pos: n, s: b"persistSave();")
+			return web_history_add(edit dst:, pos: p, s: data.tail(end))
+	return web_history_add(edit dst:, pos: 0, s: data)
+
+@export_abi
+pub fn web_persist_init(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if m.len==0: return -3
+	if base_validate(data)!=as_u64(data.len): return -2
+	for i in 1..<m.len:
+		if m[i]==m[0]:
+			var n=web_history_add(edit dst:, pos: 0, s: b"persistHydrate(")
+			n=web_history_number(edit dst:, pos: n, x: m[0])
+			n=web_history_add(edit dst:, pos: n, s: b",")
+			n=web_history_add(edit dst:, pos: n, s: data)
+			return web_history_add(edit dst:, pos: n, s: b")")
+	return web_history_add(edit dst:, pos: 0, s: data)

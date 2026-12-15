@@ -1,0 +1,44 @@
+{
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rung1": {
+    "commands": [
+      "$LASER build $TMPDIR/history.lsrk --release --lean --static-lib $TMPDIR/libhistory.a --emit-abi $TMPDIR --json",
+      "$LASER build $TMPDIR/history.lsrk --release --lean --target=wasm32 -o $TMPDIR/history.wasm --json"
+    ],
+    "snapshot": "006",
+    "source": "514209b053d725e9cf23b641a153c7768403b3c2f73b7324ade29ab73cba329f",
+    "native": {
+      "approved": 85,
+      "residual": 54
+    },
+    "wasm": {
+      "approved": 85,
+      "residual": 54
+    }
+  },
+  "rung2": {
+    "commands": [
+      "rustc --version",
+      "rustc --edition=2021 -O oracle/harvest.rs -o $TMPDIR/harvest",
+      "$TMPDIR/harvest",
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "$LASER test $TMPDIR/replay.lsrk --json"
+    ],
+    "vectors": 51,
+    "digest": "3f0f493e9466140a3d9d0615d5895aba977321cfeae22fc5d3e5a3cf9a103d95",
+    "passed": 52,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "refused": [
+      "persistSave();",
+      "m[i]==m[0]"
+    ]
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

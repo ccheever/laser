@@ -1,0 +1,119 @@
+import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
+from pathlib import Path
+
+env = os.environ
+work = Path(env['TMPDIR'])
+laser = env['LASER']
+mode = sys.argv[1] if len(sys.argv)>1 else 'check'
+evidence = dict(host=platform.platform(),compiler_pin=env['K_PIN'],rust_pin=env['EXACT3_PIN'])
+phase = evidence['rung1'] = dict(commands=[])
+def clean(s):
+    for k in ['TMPDIR','LASER','RUST_TREE','CARGO_TARGET_DIR','HOME']:
+        if env.get(k):
+            s = s.replace(env[k], '$'+k)
+    return s
+
+def run(*cmd, reject=False, **kw):
+    label = clean(shlex.join([str(c) for c in cmd]))
+    phase['commands'].append(label)
+    p = subprocess.run(cmd, text=True, capture_output=True, **kw)
+    if bool(p.returncode)!=reject:
+        raise RuntimeError(label+'\n'+p.stdout[-1800:]+'\n'+p.stderr[-2000:])
+    return p.stdout
+
+def stage():
+    base = Path('../../base/snapshot')
+    version = max(p.name for p in base.iterdir() if p.is_dir() and p.name.isdigit())
+    for p in sorted(Path('vendor/base').glob('*/*.lsrk')):
+        assert p.read_bytes()==(base/version/p.name).read_bytes(),p
+        print(p.name,'matches',version)
+        shutil.copy(p,work/p.name)
+    phase['snapshot']=version
+    shutil.copy('../types.lsrk',work)
+    body='\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk')))
+    src = work/'history.lsrk'
+    src.write_text(body)
+    phase['source']=hashlib.sha256(body.encode()).hexdigest()
+    for target,opts in [('native',['--static-lib',work/'libhistory.a','--emit-abi',work]),
+                        ('wasm',['--target=wasm32','-o',work/'history.wasm'])]:
+        r=json.loads(run(laser,'build',src,'--release','--lean',*opts,'--json'))
+        assert r['ok']
+        phase[target]=dict(approved=r['lean_approved'],residual=r['lean_total']-r['lean_approved'])
+    return body
+
+def rust():
+    root = Path(env['RUST_TREE'])
+    evidence['rustc']=run('rustc','--version').strip()
+    assert evidence['rustc'].split()[1] in (root/'rust-toolchain.toml').read_text()
+    src=(root/'web/src/web_persist.rs').read_text()
+    ref=work/'reference.rs'
+    ref.write_text(src[src.index('pub(crate) fn wrap_init'):src.index('/// Compact')])
+    env.update(REFERENCE=str(ref),BINDINGS=str(work/'history.rs'))
+    if mode=='bench':
+        run('rustc','--edition=2021','-O','oracle/bench.rs','-L',work,'-lstatic=history','-o',work/'bench')
+        rows=[]
+        for i in range(7):
+            pair={}
+            for arm in (['rust','k'] if i%2==0 else ['k','rust']):
+                cmd=['/usr/bin/time','-l' if sys.platform=='darwin' else '-v',work/'bench',arm]
+                p=subprocess.run(cmd,capture_output=True,text=True,check=True)
+                rss=re.search(r'(\d+)\s+maximum resident set size',p.stderr) if sys.platform=='darwin' else re.search(r'Maximum resident set size .*: (\d+)',p.stderr)
+                pair[arm]=[int(p.stdout),int(rss[1])*(1 if sys.platform=='darwin' else 1024)]
+            rows.append(pair)
+        print(json.dumps(dict(workload='first acceptance x 10000',units=['ns','peak RSS bytes'],pairs=rows),indent=2))
+        return
+    run('rustc','--edition=2021','-O','oracle/harvest.rs','-o',work/'harvest')
+    result=run(work/'harvest')
+    path=Path('oracle/vectors.tsv')
+    if mode=='harvest': path.write_text(result)
+    assert result==path.read_text(),'Rust drift'
+
+def literal(s):
+    return 'b"'+''.join(chr(x) if 32<=x<127 and x not in (34,92) else f'\\x{x:02x}' for x in bytes.fromhex(s))+'"'
+
+def tests():
+    code=Path('oracle/extra.lsrk').read_text()
+    lines=Path('oracle/vectors.tsv').read_text().splitlines()
+    for i,line in enumerate(lines):
+        name,m,data,want=line.split('\t')
+        words=m.split(',') if m else []
+        count=len(want)//2
+        code+=f'\npub fn test_web_{name}_{i}() -> bool:\n'
+        code+=f'\tvar a: FixedArray[u32,{max(len(words),1)}]=fixed_new()\n'
+        for j,x in enumerate(words): code+=f'\ta[{j}]={x}\n'
+        code+=f'\tvar d: FixedArray[u8,{max(count,1)}]=fixed_new()\n\tlet v=a.as_slice()\n'
+        call=f'web_{name}(m: v.take({len(words)}), data: {literal(data)}, edit dst: '
+        if count:
+            code+=f'\tif true:\n\t\tlet buf=d.as_mut_slice()\n\t\tif {call}buf.take_mut({count-1}))!=-1: return false\n'
+        code+=f'\tif {call}d.as_mut_slice())!={count}: return false\n'
+        code+=f'\tlet got=d.as_slice()\n\treturn got.eq_at(0,{literal(want)})\n'
+    phase.update(vectors=len(lines),digest=hashlib.sha256('\n'.join(lines).encode()).hexdigest())
+    return code
+
+def replay(body):
+    code=tests()
+    path=work/'replay.lsrk'
+    path.write_text(body+'\n'+code)
+    r=json.loads(run(laser,'test',path,'--json'))
+    assert r['ok'] and r['passed']==code.count('pub fn test_') and r['arms']==['native-o3','native-asan-ubsan','pilot']
+    phase.update(passed=r['passed'],arms=r['arms'])
+    print(r,flush=True)
+    if mode=='replay': return
+    phase['refused']=[]
+    for old,new in [('persistSave();','persistSkip();'),('m[i]==m[0]','m[i]!=m[0]')]:
+        assert body.count(old)==1
+        path.write_text(body.replace(old,new)+'\n'+code)
+        result=json.loads(run(laser,'test',path,'--json',reject=True))
+        assert result['failed']>0
+        phase['refused'].append(old)
+
+try:
+    source=stage()
+    phase=evidence['rung2']=dict(commands=[])
+    if mode!='replay': rust()
+    if mode!='bench': replay(source)
+except Exception as e:
+    evidence['failure']=clean(str(e))
+    raise
+finally:
+    if mode in ('check','harvest'): Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

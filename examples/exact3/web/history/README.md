@@ -43,3 +43,6 @@ Run ./check.sh with the lane environment and RUST_TREE pointing to Exact3.
 The benchmark workload is first accepted commit insertion over a repeated
 runtime with two markers. Compare paired optimized samples including output
 storage, check the result and record peak RSS. No parity claim.
+
+First slice scaffolding under oracle has 34 Rust harvest lines and 21 Rust
+benchmark lines. No adapter yet. Run ./check.sh replay without Rust.

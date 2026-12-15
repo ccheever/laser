@@ -1,0 +1,23 @@
+from "text.lsrk" import base_validate, base_find
+
+// The first refusal sticks until the caller discards the draft.
+fn web_history_add(edit dst: Slice[u8], pos: i64, s: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if pos<0: return pos
+	if pos+as_i64(s.len)>as_i64(dst.len): return -1
+	let at=as_u32(pos)
+	for i in 0..<s.len: dst[at+i]=s[i]
+	return pos+as_i64(s.len)
+
+fn web_history_number(edit dst: Slice[u8], pos: i64, x: u32) -> i64:
+	facets no_gc, fuel
+	var digits: FixedArray[u8,10]=fixed_new()
+	var n=x
+	var i: u32=10
+	while true:
+		i-=1
+		digits[i]=as_u8(n%10)+48
+		n=n/10
+		if n==0: break
+	let view=digits.as_slice()
+	return web_history_add(edit dst:, pos:, s: view.tail(i))

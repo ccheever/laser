@@ -7,7 +7,7 @@ web/src/route_scroll.rs,431,src,untouched,0,,interface only
 web/src/route_split.rs,567,src,untouched,0,,interface only
 web/src/route_window.rs,119,src,untouched,0,,interface only
 web/src/web_keep.rs,305,src,untouched,0,,interface only
-web/src/web_persist.rs,136,src,untouched,0,,interface only
+web/src/web_persist.rs,136,src,partial,1,web_persist.lsrk bytes.lsrk,initializer and first commit only
 web/src/web_settings.rs,127,src,untouched,0,,interface only
 web/src/tab_keys.rs,156,src,untouched,0,,interface only
 web/tests/back_hint.rs,200,test,untouched,0,,interface only
