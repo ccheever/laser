@@ -1490,3 +1490,24 @@ limits are covered by the foundation check. On compiler 335a4d45,
 46 batches covering the 662 comparisons and 20 direct tests passed
 on both targets. Wasm approved 2,396 of 3,537 sites. No additional
 Rust rows are counted.
+
+## 448-file verification on 335a4d45
+
+The native and portable release builds agree on 26,123 Lean approvals
+and 14,688 residual checks. The joined portable probe passed three
+calls. The 143-record probe exercised all 647 fields on both targets.
+The generator changes affected sibling imports and helper visibility.
+I compared the final aggregate source and path inventory byte for
+byte with the verified build and reran all 12 sibling suites on the
+generated modules. They passed 43 cases on each target, 39 contract
+refusals and 12 capacity tests. The combined CLI check also passed
+all 66 tests per target. Twenty of these are the individual CLI
+tests. The 46 differential batches are additional.
+
+The Rust adapter evidence in join_549c1a covers the 443-file build.
+It passed 534 stock cases and 25 supplemental probes, including the
+normally ignored operand and origin runs in the stock count. The new
+entry services are exercised separately in join_cli_app. These runs
+do not establish a passing whole-crate check. The earlier parent
+run was interrupted in params, and the 117 failures of the prior
+broad params CLI run remain recorded separately.
