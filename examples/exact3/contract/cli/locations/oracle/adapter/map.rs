@@ -305,3 +305,153 @@ impl SourceMap {
             .unwrap()
     }
 }
+
+fn quote(out: &mut Vec<u8>, value: &str) {
+    let p = out.len();
+    out.resize(p + 6 * value.len() + 2, 0);
+    let n = cli_k::cli_loc_quote(value.as_bytes(), &mut out[p..]).unwrap();
+    out.truncate(p + usize::try_from(n).unwrap());
+}
+impl SourceMap {
+    fn at_file(out: &mut Vec<u8>, span: Span, file: &str) {
+        let p = out.len();
+        out.resize(p + 6 * file.len() + 90, 0);
+        let n = cli_k::cli_loc_at_file(
+            file.as_bytes(),
+            span.line,
+            span.col,
+            span.end_col,
+            &mut out[p..],
+        )
+        .unwrap();
+        out.truncate(p + usize::try_from(n).unwrap());
+    }
+    fn write_declarations(&self, out: &mut Vec<u8>, public: bool) -> Result<(), String> {
+        let mut data = vec![];
+        let mut rows = vec![];
+        let mut counts = vec![];
+        for section in [
+            &self.sites.slots,
+            &self.sites.derives,
+            &self.sites.resources,
+            &self.sites.actions,
+        ] {
+            counts.push(section.len() as u32);
+            for d in section {
+                let s = d.span;
+                let file = if public {
+                    std::borrow::Cow::Borrowed(self.public_name(s)?)
+                } else {
+                    self.sources.path(s).to_string_lossy()
+                };
+                let component = d
+                    .component
+                    .as_deref()
+                    .unwrap_or(&self.sites.instances[d.instance as usize].component);
+                for part in [d.name.as_str(), file.as_ref(), component] {
+                    rows.extend([data.len() as u32, part.len() as u32]);
+                    data.extend_from_slice(part.as_bytes());
+                }
+                rows.extend([s.line, s.col, s.end_col]);
+            }
+        }
+        let p = out.len();
+        out.resize(p + 6 * data.len() + rows.len() * 16 + 100, 0);
+        let n =
+            cli_k::cli_source_map_declarations_json(&data, &rows, &counts, public, &mut out[p..])
+                .unwrap();
+        out.truncate(p + usize::try_from(n).unwrap());
+        Ok(())
+    }
+    /// Declaration locations for the journal.
+    pub fn declarations_json(&self) -> Result<String, String> {
+        let mut dst = vec![];
+        self.write_declarations(&mut dst, true)?;
+        Ok(String::from_utf8(dst).unwrap())
+    }
+}
+
+impl SourceMap {
+    /// Resolve each use and its uniquely identified outer calls.
+    pub fn component_locations(&self) -> Result<ComponentLocations, String> {
+        let mut table = ComponentLocations::default();
+        if self.sites.component_uses.is_empty() {
+            return Ok(table);
+        }
+        let mut lines = Default::default();
+        let mut paths = std::collections::HashMap::new();
+        let mut location = |s: Span, end: Span| -> Result<FileRange, String> {
+            let file = match paths.entry(s.source_id) {
+                std::collections::hash_map::Entry::Occupied(e) => *e.get(),
+                std::collections::hash_map::Entry::Vacant(e) => {
+                    let name = self.public_name(s)?;
+                    let id = table.paths.len() as u32;
+                    table.paths.push(name.into());
+                    *e.insert(id)
+                }
+            };
+            Ok((file, self.source_range(s, end, &mut lines)?))
+        };
+        let mut spans = std::collections::BTreeMap::new();
+        let mut locations = vec![];
+        let mut intern = |s: Span| {
+            let next = spans.len() as u32;
+            *spans.entry(s).or_insert_with(|| {
+                let end = self.sites.extents.get(&s).copied().unwrap_or(s);
+                let (file, [a, b]) = location(s, end).unwrap_or((u32::MAX, [0, 0]));
+                locations.extend([file, a, b]);
+                next
+            })
+        };
+        let mut inst = vec![];
+        for i in &self.sites.instances {
+            inst.extend([
+                i.parent.unwrap_or(u32::MAX),
+                i.span.map_or(u32::MAX, &mut intern),
+            ]);
+        }
+        let calls = self
+            .sites
+            .component_uses
+            .iter()
+            .map(|&(s, _)| intern(s))
+            .collect::<Vec<_>>();
+        drop(intern);
+        let mut actual = vec![];
+        for (&id, &(s, end)) in calls.iter().zip(&self.sites.component_uses) {
+            let range = location(s, end)?;
+            actual.push(range);
+            // An explicit end can differ from the span's default extent.
+            // Index calls by first token, and retain their own ranges.
+            if locations[3 * id as usize] == u32::MAX {
+                return Err(loc_error(-7));
+            }
+        }
+        let mut index = vec![0; 3 * calls.len()];
+        let mut chain = vec![0; calls.len()];
+        loop {
+            match cli_k::cli_source_map_component_locations(
+                &calls, &inst, &locations, &mut index, &mut chain,
+            )
+            .unwrap()
+            {
+                -1 => chain.resize(chain.len() * 2, 0),
+                n if n >= 0 => break,
+                _ => return Err(loc_error(-2)),
+            }
+        }
+        for (call, r) in actual.into_iter().zip(index.chunks_exact(3)) {
+            let enclosing = (r[2] != u32::MAX).then(|| {
+                chain[r[1] as usize..][..r[2] as usize]
+                    .iter()
+                    .map(|&id| {
+                        let i = 3 * id as usize;
+                        (locations[i], [locations[i + 1], locations[i + 2]])
+                    })
+                    .collect::<Box<[_]>>()
+            });
+            table.ranges.push(UseLocation { call, enclosing });
+        }
+        Ok(table)
+    }
+}

@@ -85,12 +85,11 @@ impl SourceMap {
                         .unwrap();
                 for (link, &id) in links[..usize::try_from(n).unwrap()].iter().enumerate() {
                     let (line, col) = positions[id as usize];
-                    let end = text
-                        .lines()
-                        .nth(line.saturating_sub(1) as usize)
-                        .ok_or("a token's source line is absent")?
-                        .len() as u32
-                        + 1;
+                    let n = cli_k::cli_loc_declaration_end(text.as_bytes(), line.max(1)).unwrap();
+                    if n < 0 {
+                        return Err("a token's source line is absent".into());
+                    }
+                    let end = n as u32;
                     let span = Span::at(line, col, end, source as u32);
                     rows.push((6, ((index as u64) << 32) | link as u64, span, span));
                 }

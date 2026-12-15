@@ -64,8 +64,10 @@ def replay(row):
 
 def join():
     parts = [Path('vendor/base/digest.lsrk'),*sorted(here.glob('*.lsrk')),*sorted(Path('map').glob('*.lsrk')),*sorted(Path('queries').glob('*.lsrk'))]
-    shutil.copyfile('vendor/base/text.lsrk',work/'text.lsrk')
+    for f in Path('vendor/base').glob('*.lsrk'):
+        if f.name!='digest.lsrk': shutil.copyfile(f,work/f.name)
     imports='from "text.lsrk" import base_validate, base_compare, base_scalar, base_whitespace, base_alphanumeric\n'
+    imports+='from "json.lsrk" import base_quote\nfrom "number.lsrk" import base_digits\n'
     return imports+'\n'.join(re.sub('^(  )+',lambda m:'\t'*(len(m[0])//2),f.read_text(),flags=re.M) for f in parts)+'\n'
 
 def test(source, fault=False):
@@ -75,7 +77,7 @@ def test(source, fault=False):
 vectors=Path('oracle/vectors.tsv')
 if mode not in (['replay'],['build']):
     for f in Path('vendor/base').glob('*.lsrk'):
-        snap=sorted(Path('../../../base/snapshot').iterdir())[-1]
+        snap=Path('../../../base/snapshot/006')
         assert (snap/f.name).read_bytes()==f.read_bytes()
         print(f,snap.name)
     output=run(['cargo','build','--release','--offline','--locked','-p','contract','--lib','--message-format=json'],rust)
@@ -127,8 +129,13 @@ faults += [('if cmp==0: return -2','if cmp==0: return -1'), ('keys[mid]=start','
            ('pos>=stop','pos>stop'), ('text[p]==32','text[p]==9')]
 faults += [('if tag==1: kind=4','if tag==1: kind=3'),('if tokens[t]==app:', 'if tokens[t]!=app:'),
            ('if seen.at(i)==code: return true','if seen.at(i)==code: return false')]
+faults += [('if parent>=i: return -2','if parent>i: return -2'),
+           ('if span==CLI_LOC_NONE or dst.len<2: return false','if dst.len<2: return false'),
+           ('if not base_whitespace(as_u32(ch)): return 0','if base_whitespace(as_u32(ch)): return 0'),
+           ('if section==1: return','if section==0: return')]
 for a,b in faults:
-    assert source.count(a)==1
+    assert source.count(a)==1, a
     test(cases.replace(a,b,1),True)
-info.update(vectors=len(rows),mutations=len(faults))
-Path('evidence.json').write_text(json.dumps(info,indent=2)+'\n')
+    info['rungs']['2'][-1].update(original=a,replacement=b)
+info.update(vectors=len(rows)+1, wasm_vectors=count, mutations=len(faults), snapshot='006')
+Path(env.get('LOC_EVIDENCE','evidence.json')).write_text(json.dumps(info,indent=2)+'\n')

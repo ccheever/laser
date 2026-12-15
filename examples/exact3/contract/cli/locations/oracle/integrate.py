@@ -59,7 +59,14 @@ def suite(stage):
     return summarize(log,stage,status.returncode)
 
 def run():
-    if len(sys.argv)==4 and sys.argv[1]=='resume':
+    if len(sys.argv)==3 and sys.argv[1]=='repeat':
+        # Resume the comparison using the completed baseline from this tree.
+        saved=json.loads(Path(sys.argv[2]).read_text())
+        assert saved['exact3_pin']==env['EXACT3_PIN']
+        assert saved['rustc_version']==subprocess.check_output(['rustc','--version'],text=True).strip()
+        original=saved['rungs']['3'][0]
+        assert original['stage']=='stock' and original['command']==' '.join(command)
+    elif len(sys.argv)==4 and sys.argv[1]=='resume':
         original=summarize(Path(sys.argv[2]),'stock',int(sys.argv[3]))
         assert 'exact-agent-mcp' in original
     else:
@@ -73,8 +80,14 @@ def run():
     return [original,suite('adapted')]
 
 results=run()
-evidence=Path('evidence.json')
+evidence=Path(env.get('LOC_EVIDENCE','evidence.json'))
 info=json.loads(evidence.read_text())
+assert info['compiler_pin']==env['K_PIN']
+assert info['exact3_pin']==env['EXACT3_PIN']
+assert len(expected)==48
+for result in results:
+    result['assignment']={key:sum(n.startswith(key+'::') and n not in result['missing'] for n in expected)
+                          for key in ('map::portable_tests','source_map','source_locations')}
 info['rungs']['3']=results
 info['required_cases']=sorted(expected)
 before,after=[set(r['errors']+r['aborted']) for r in results]
@@ -82,7 +95,11 @@ info['delta']={'only_stock':sorted(before-after),'only_adapted':sorted(after-bef
 info['integration']={'setup':'python3 ../oracle/adapter/integrate.py stock locations',
                      'adapter':'python3 oracle/adapter/install.py',
                      'harness':'python3 oracle/integrate.py'}
-evidence.write_text(json.dumps(info,indent=2)+'\n')
+output=json.dumps(info,indent=2)
+for real,label in [(str(tree),'$TREE'),(str(fixtures),'$FIXTURES'),(str(work),'$WORK'),
+                   (str(rust),'$RUST_TREE'),(str(Path.home()),'$HOME')]:
+    output=output.replace(real,label)
+evidence.write_text(output+'\n')
 for r in results:
     if r['exit'] or r['missing'] or not r.get('exact-agent-mcp',{}).get('passed') or r['errors']:
         raise SystemExit(1)
