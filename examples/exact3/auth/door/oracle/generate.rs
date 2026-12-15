@@ -56,7 +56,52 @@ fn wide_header() {
     println!("{len}");
 }
 
+// Full packets on either side of the first nonzero fourth length byte.
+// Portable tests also use truncated twins to avoid a huge wasm fixture.
+fn wide_packets() {
+    let mut compared = 0;
+    for len in [(1usize << 24) - 1, 1 << 24] {
+        let name = "n".repeat(len);
+        let mut packet = u32::try_from(len).unwrap().to_le_bytes().to_vec();
+        packet.extend_from_slice(name.as_bytes());
+        assert_eq!(ad_reader(&packet, name.as_bytes(), b"other").unwrap(), 2);
+        assert_eq!(
+            ad_lookup(&packet, name.as_bytes(), &mut [0; 64]).unwrap(),
+            1
+        );
+        let mut builder = PlanBuilder::new(0, 0);
+        let ty = builder.primitive(TypeKind::String);
+        let rec = builder.record("fixture", &[(name.as_str(), ty)]);
+        let plan = builder.plan();
+        let o = AuthOutcome {
+            ok: true,
+            code: "ok",
+            message: String::new(),
+            retryable: false,
+        };
+        let rust = exact_auth_door::outcome_value(plan, rec, &o);
+        assert!(rust.is_err());
+        assert!(
+            rust == account::outcome_value(plan, rec, &o),
+            "field length {len}"
+        );
+        compared += 3;
+    }
+    for offset in [(1usize << 20) - 1, 1 << 20, (1 << 20) + 1] {
+        let input = vec![("A".to_owned(), "v".repeat(offset) + "\x01Sx\x01")];
+        let read = |_: &str| Ok(Some("filled".to_owned()));
+        let rust = exact_auth_door::fill(input.clone(), "S", |n| n == "x", read);
+        let linked = headers::fill(input, "S", |n| n == "x", read);
+        assert!(rust.is_ok() && rust == linked, "delimiter offset {offset}");
+        compared += 1;
+    }
+    println!("{compared}");
+}
+
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("wide-packets") {
+        return wide_packets();
+    }
     if std::env::args().nth(1).as_deref() == Some("wide-header") {
         return wide_header();
     }
