@@ -506,3 +506,11 @@ The 188-input library with the named token check approved 10,218
 of 17,319 sites on 2f0700f0. It vendors Forma's core and measure
 helpers and deduplicates Plan sources by resolved path. The earlier
 9,748/16,486 build excludes these additions. See join_named.
+
+The 189-input stack build approved 10,275 of 17,442 sites. The next
+190-input build approved 10,291 of 17,464. The lower suite passed
+205 cases and the origin suite passed 177. Both reached type_bindings
+and tokens_named in the new K library. The three separate lower operand
+workloads passed too. The full style suite passed 981 three-arm and
+981 Wasm tests on 14,998 answers. These results used the 005 shared
+prefix. See join_stacks, join_bindings and styles/evidence.json.

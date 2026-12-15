@@ -352,3 +352,15 @@ cl_styles_type_bindings stages Plan rows with a single typed-code
 request. The implied fontShorthand property takes a second request
 for the true constant. See styles/README.md for the replies. This
 does not add a record or change the shared layout.
+
+## Base 006 adoption
+
+### sources
+
+R13 flags sources/vendor/base/json.lsrk, number.lsrk and pull.lsrk.
+Refresh those from base/snapshot/006 with the matching table, and
+rerun the full harvest and checks. The group prefix takes radix from
+the lead. The base adoption notes require 006 JSON with 006 radix.
+The root join will supply the 006 versions once. Keep the same manifest
+and record layout. The audit prints the snapshot for all copies and
+fails on any unpublished edit.
