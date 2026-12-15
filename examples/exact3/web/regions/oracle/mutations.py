@@ -5,6 +5,9 @@ from pathlib import Path
 # Use small witnesses for turnaround. The normal replay checks every
 # witness before any mutant runs, including on wasm32.
 faults=[
+    ("if end<0: return -3\n\t\t\t\tlet width", "if false: return -3\n\t\t\t\tlet width", "literal_marker"),
+    ("if end<0: return -3\n\t\t\t\tdepth-=", "if false: return -3\n\t\t\t\tdepth-=", "literal_marker"),
+    ("if not web_regions_valid(kernel) or not web_regions_valid(capture):","if not web_regions_valid(kernel) and not web_regions_valid(capture):","boot_failures"),
     ("if hints.len==0: count=0","if hints.len<=1: count=0","loader_1"),
     ("if redirects or not press:","if redirects and not press:","boot161"),
     ("start: as_u32(first)+needle.len","start: as_u32(first)+1","empty_matches"),

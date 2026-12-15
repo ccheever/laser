@@ -675,3 +675,30 @@ pub fn test_web_regions_tint_binding() -> bool:
 	ops[21]=40
 	if web_regions_literal_binding(router: 0, kind: 1, prop: 75, ops: ops.as_slice(), literal: false, text_allowed: false, tint: false): return false
 	return web_regions_literal_binding(router: 0, kind: 1, prop: 75, ops: ops.as_slice(), literal: false, text_allowed: false, tint: true)
+
+pub fn test_web_regions_literal_marker() -> bool:
+	var dst: FixedArray[u8,32]=fixed_new()
+	let raw=b"/*literal{*/x/*}literal*/"
+	if web_regions_select(src: raw, flags: 0, compact: false, edit dst: dst.as_mut_slice())!=as_i64(raw.len): return false
+	if not dst.as_slice().eq_at(0,raw): return false
+	if web_regions_select(src: raw, flags: 0, compact: false, edit dst: dst.as_mut_slice().take_mut(raw.len-1))!=-1: return false
+	if web_regions_select(src: b"/*literal{*/x", flags: 0, compact: false, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_regions_select(src: b"/*tabs{*/x/*}", flags: 64, compact: true, edit dst: dst.as_mut_slice())!=-3: return false
+	return web_regions_select(src: b"/*tabs{*/x", flags: 64, compact: true, edit dst: dst.as_mut_slice())==-3
+
+pub fn test_web_regions_boot_failures() -> bool:
+	var dst: FixedArray[u8,6000]=fixed_new()
+	var info: FixedArray[u32,1]=fixed_new()
+	if web_regions_declaration(kernel: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	if web_regions_loader(kernel: b"\xff", manifest: b"", hints: b"", capture: b"", press: true, flags: 0, edit dst: dst.as_mut_slice(), edit detail: info.as_mut_slice())!=-2: return false
+	if web_regions_loader(kernel: b"", manifest: b"", hints: b"", capture: b"\xff", press: false, flags: 0, edit dst: dst.as_mut_slice(), edit detail: info.as_mut_slice())!=-2: return false
+	if web_regions_loader(kernel: b"", manifest: b"", hints: b"", capture: b"", press: true, flags: 64, edit dst: dst.as_mut_slice(), edit detail: info.as_mut_slice())!=-3: return false
+	for i in 0..<2:
+		let n=web_regions_loader(kernel: b"", manifest: b"", hints: b"", capture: b"", press: i==1, flags: 0, edit dst: dst.as_mut_slice(), edit detail: info.as_mut_slice())
+		if n<2: return false
+		for j in 0..<3:
+			let size=as_u32(n)-j
+			let rc=web_regions_loader(kernel: b"", manifest: b"", hints: b"", capture: b"", press: i==1, flags: 0, edit dst: dst.as_mut_slice().take_mut(size), edit detail: info.as_mut_slice())
+			if j==0 and rc!=n: return false
+			if j>0 and rc!=-1: return false
+	return true

@@ -1,13 +1,13 @@
 file	line	class	was	became	result	seconds	source
-loader.lsrk	22	1	redirects and present	false	refused	23	if redirects and present:
-loader.lsrk	43	1	not web_regions_put(edit dst:, edit pos:, s: src.tail(at))	false	refused	17	if not web_regions_put(edit dst:, edit pos:, s: src.tail(at)): return -1
-loader.lsrk	56	1	web_regions_begins(s:, prefix: b"/*fallback{*/")	true	refused	23	if web_regions_begins(s:, prefix: b"/*fallback{*/"): return (as_u64(13)<<32)|1
-loader.lsrk	58	1	web_regions_begins(s:, prefix: b"/*single{*/")	false	refused	19	if web_regions_begins(s:, prefix: b"/*single{*/"): return (as_u64(11)<<32)|4
-loader.lsrk	94	1	(flags&mask)!=0	false	refused	24	if (flags&mask)!=0: enabled=enabled|1
-loader.lsrk	94	1	(flags&mask)!=0	true	refused	22	if (flags&mask)!=0: enabled=enabled|1
-loader.lsrk	101	1	depth>0 and web_regions_begins(s: rest, prefix: b"/*}")	true	refused	17	if depth>0 and web_regions_begins(s: rest, prefix: b"/*}"):
-loader.lsrk	120	1	and	or	refused	24	if c!=32 and c!=9 and c!=13: last=pos
-loader.lsrk	138	1	not web_regions_quote(edit dst:, edit pos:, text: kernel)	false	refused	22	if not web_regions_quote(edit dst:, edit pos:, text: kernel): return -1
-loader.lsrk	147	1	!=	==	refused	25	let integrity=(flags&16)!=0
-loader.lsrk	184	1	not web_regions_put(edit dst:, edit pos:, s: b"}")	false	refused	22	if not web_regions_put(edit dst:, edit pos:, s: b"}"): return -1
-loader.lsrk	185	1	not web_regions_put(edit dst:, edit pos:, s: b"\n")	false	refused	23	if not web_regions_put(edit dst:, edit pos:, s: b"\n"): return -1
+loader.lsrk	38	1	redirects	false	refused	42	if redirects:
+loader.lsrk	47	1	rc<0	false	refused	42	if rc<0: return rc
+loader.lsrk	88	1	not	(removed)	refused	53	if mask==32 and not compact:
+loader.lsrk	90	1	<	<=	SURVIVED	38	if end<0: return -3
+loader.lsrk	120	1	start and (c==32 or c==9 or c==13)	false	refused	47	if start and (c==32 or c==9 or c==13): continue
+loader.lsrk	120	1	or	and	refused	39	if start and (c==32 or c==9 or c==13): continue
+loader.lsrk	125	1	and	or	refused	47	if c!=32 and c!=9 and c!=13: last=pos
+loader.lsrk	125	1	and	or	refused	39	if c!=32 and c!=9 and c!=13: last=pos
+loader.lsrk	126	1	depth!=0	true	refused	38	if depth!=0: return -3
+loader.lsrk	144	1	not	(removed)	refused	48	if not web_regions_put(edit dst:, edit pos:, s: b";"): return -1
+loader.lsrk	152	1	!=	==	refused	52	let integrity=(flags&16)!=0
+loader.lsrk	190	1	not web_regions_put(edit dst:, edit pos:, s: b"\n")	false	refused	48	if not web_regions_put(edit dst:, edit pos:, s: b"\n"): return -1
