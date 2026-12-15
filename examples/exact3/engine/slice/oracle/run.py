@@ -1,14 +1,15 @@
 """Build standalone K first. Run Cargo only in an isolated reference copy."""
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
-import fcntl
+import fcntl, tempfile
 import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 
 root = Path.cwd()
 crate = "engine/slice"
 package = "exact-" + crate.replace("/", "-")
 module = Path(crate).name
-target_dir = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+target_dir = Path(os.environ.get("CARGO_TARGET_DIR") or tempfile.mkdtemp(prefix="exact3-")).resolve()
+os.environ.setdefault("LASER_CACHE_DIR", str(target_dir / "laser-cache"))
 tmp = target_dir / "exact3-proofs"
 dest = tmp / module
 dest.mkdir(parents=True, exist_ok=True)
@@ -25,22 +26,14 @@ if archiver:
         ar.unlink()
     ar.symlink_to(archiver)
     os.environ["PATH"] = str(dest) + os.pathsep + os.environ["PATH"]
-pins = Path(os.environ.get("KPORT", "."))
-
-
-def pin(name, expected):
-    path = pins / name
-    return path.read_text().strip() if path.is_file() else expected
-
-
-report = dict(rust_pin=pin("exact3-pin","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
-              compiler_pin=os.environ["K_PIN"],
-              rustc=subprocess.check_output(["rustc","--version"],text=True).strip(),
-              host=platform.platform(), crate=package)
+report = dict(compiler_pin=os.environ["K_PIN"], host=platform.platform(), crate=package)
+if sys.argv[1:] != ["k-only"]:
+    report.update(rust_pin=os.environ["EXACT3_PIN"],
+                  rustc=subprocess.check_output(["rustc", "--version"], text=True).strip())
 os.environ.pop("EXACT_WEB_EDIT_TIMING", None)
 os.environ.pop("LANE_SKIP_K", None)
 bench = sys.argv[1:] == ["bench"]
-evidence = root / ("bench.json" if bench else "evidence.json")
+evidence = dest / ("bench.json" if bench else "evidence.json")
 phase = "setup"
 
 
@@ -163,7 +156,7 @@ def main():
               "-Lnative="+str(dest), "-lstatic="+module)
         exe = Path(os.environ["CARGO_TARGET_DIR"])/"release/examples/lane_bench"
         for side in ["rust","k","paired"]:
-            p = run("time", ("-l" if sys.platform=="darwin" else "-v"),exe,side)
+            p = run("time", ("-l" if sys.platform=="darwin" else "-v"),exe,side,env=dict(os.environ, LC_ALL="C"))
             if sys.platform=="darwin":
                 rss = int(re.search(r"(\d+)\s+maximum resident",p.stderr)[1])
             else:
@@ -226,3 +219,4 @@ try:
 finally:
     if sys.argv[1:] != ["k-only"]:
         evidence.write_text(json.dumps(report, indent=2)+"\n")
+        print("Report", evidence)

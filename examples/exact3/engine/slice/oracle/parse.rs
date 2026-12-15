@@ -1,7 +1,7 @@
 use crate::bytes;
 use toml::Value;
 fn size(b: &mut Vec<u8>, text: &str) {
-    b.extend((text.len() as u32).to_le_bytes());
+    b.extend((u32::try_from(text.len()).expect("K length exceeds u32")).to_le_bytes());
     b.extend(text.as_bytes());
 }
 fn write(b: &mut Vec<u8>, value: &Value) {

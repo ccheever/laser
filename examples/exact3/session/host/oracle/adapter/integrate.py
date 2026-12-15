@@ -111,7 +111,7 @@ def selection(s):
     s+="""
     fn keys(items:&[String])->Vec<u8>{
         let mut b=vec![];
-        for k in items{b.extend((k.len() as u32).to_le_bytes());b.extend(k.as_bytes());}
+        for k in items{b.extend((u32::try_from(k.len()).expect("K length exceeds u32")).to_le_bytes());b.extend(k.as_bytes());}
         b
     }
     fn mounted_error(node:&Mounted,reading:bool)->Result<(),String>{

@@ -895,7 +895,7 @@ pub fn displays() {
         };
         let mut bytes = vec![];
         for key in &mount.keys {
-            bytes.extend((key.len() as u32).to_le_bytes());
+            bytes.extend((u32::try_from(key.len()).expect("K length exceeds u32")).to_le_bytes());
             bytes.extend(key.as_bytes());
         }
         output(

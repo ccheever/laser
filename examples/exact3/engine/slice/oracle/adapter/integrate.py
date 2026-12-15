@@ -45,9 +45,9 @@ def overlay(src):
         assert old in src,old
         src=src.replace(old,new)
     cut("        let all = verdicts.len()", "            fail(\"verdict\"", """
-        let n=k::slice_count(step.events.len() as u32,step.open.is_some(),step.reply.is_some(),
+        let n=k::slice_count(u32::try_from(step.events.len()).expect("K length exceeds u32"),step.open.is_some(),step.reply.is_some(),
             step.resize.is_some(),step.acknowledge,step.refuse).unwrap();
-        if !k::slice_verdict(n,verdicts.len() as u32,verdicts.iter().all(|v|v==want)).unwrap(){""")
+        if !k::slice_verdict(n,u32::try_from(verdicts.len()).expect("K length exceeds u32"),verdicts.iter().all(|v|v==want)).unwrap(){""")
     cut("            match take(engine, &mut snapshot, !step.withhold).map", "            presented = None;", """
             match take(engine, &mut snapshot, !step.withhold){
                 Ok(seen)=>match k::slice_revision(tri(seen),tri(presented),tri(Some(want)),tri(step.whole)).unwrap(){
