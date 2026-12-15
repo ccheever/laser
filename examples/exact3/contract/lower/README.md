@@ -469,7 +469,7 @@ Data, generated bindings and constant projections are excluded.
 
 | Directory | Rust | Python | K | JavaScript | Shell including check.sh |
 |---|---:|---:|---:|---:|---:|
-| oracle | 824 | 884 | 220 | 36 | 26 |
+| oracle | 824 | 887 | 220 | 36 | 26 |
 | oracle/adapter | 230 | 502 | 0 | 0 | 0 |
 | tags/oracle | 1,384 | 356 | 267 | 13 | 28 |
 | tags/oracle/adapter | 584 | 80 | 0 | 0 | 0 |

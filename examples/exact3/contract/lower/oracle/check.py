@@ -15,6 +15,9 @@ inventory["base"] = audit_base(src)
 target = Path(env['CARGO_TARGET_DIR']).resolve()
 target.mkdir(parents=True, exist_ok=True)
 work = Path(tempfile.mkdtemp(prefix='lower.', dir=target))
+# The CLI gallery explicitly checks a fixture outside Cargo's target.
+# Preserve the standalone params driver's fixture root before nesting builds.
+env.setdefault('CL_FIXTURE_ROOT', env.get('TMPDIR') or str(target.parent))
 env['TMPDIR'] = str(work)
 env['K_ABI'] = str(work / 'abi')
 laser = env['LASER']
