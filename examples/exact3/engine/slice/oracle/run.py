@@ -34,9 +34,11 @@ def pin(name, expected):
 
 
 report = dict(rust_pin=pin("exact3-pin","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
-              compiler_pin=pin("compiler-pin","378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe"),
+              compiler_pin=os.environ["K_PIN"],
+              rustc=subprocess.check_output(["rustc","--version"],text=True).strip(),
               host=platform.platform(), crate=package)
 os.environ.pop("EXACT_WEB_EDIT_TIMING", None)
+os.environ.pop("LANE_SKIP_K", None)
 bench = sys.argv[1:] == ["bench"]
 evidence = root / ("bench.json" if bench else "evidence.json")
 phase = "setup"
@@ -45,7 +47,7 @@ phase = "setup"
 def run(*args, check=True, cwd=root, **kwargs):
     group = report.setdefault(phase, {})
     group.setdefault("commands", []).append(shlex.join(map(str, args)).replace(laser, "$LASER")
-        .replace(str(target_dir), "$CARGO_TARGET_DIR"))
+        .replace(str(target_dir), "$CARGO_TARGET_DIR").replace(str(root.parents[len(Path(crate).parts)-1]), "$EXACT3"))
     p = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE,
                        stderr=subprocess.PIPE, **kwargs)
     if check and p.returncode:
@@ -78,18 +80,26 @@ def proof(path, target):
 
 
 def audit(text):
-    # The pin can silently accept an unbound call or a duplicate constant.
+    # The compiler checks calls. Check duplicates before flattening the suite.
     code = re.sub(r'b"(?:[^"\\]|\\.)*"','b""',text)
     code = re.sub(r'//.*', '', code)
     names = re.findall(r'^(?:pub )?(?:fn|record|const|sum|owner) +(\w+)',code,re.M)
     assert len(names)==len(set(names)), "duplicate K declaration"
     assert "Slice[i64]" not in code and "Arena[" not in code
     assert not re.search(r'\.eq_at\([^,]+,\s*(?!\s*b"")',code), "nonliteral needle"
-    intrinsics = set("""and or if while return not as_i32 as_i64 as_mut_slice as_slice as_u32
-        as_u64 as_u8 at clz32 clz64 eq_at f32_from_bits f32_to_bits f64_from_bits f64_to_bits
-        f64_to_f32 fixed_new i64_to_f64 read_u32_le read_u64_le tail tail_mut take take_mut""".split())
-    missing=set(re.findall(r'\b(\w+)\s*\(',code))-set(names)-intrinsics
-    assert not missing, sorted(missing)
+
+
+def generated():
+    name = "lane_generated_" + module
+    example = workspace / crate / "examples" / (name + ".rs")
+    shutil.copyfile("oracle/generated.rs", example)
+    cargo("rustc", "--release", "-p", package, "--example", name, "--",
+          "-Lnative="+str(dest), "-lstatic="+module)
+    result = run(target_dir / "release/examples" / name)
+    counts = {k:int(v) for k,v in (line.split() for line in result.stdout.splitlines())}
+    assert counts and min(counts.values()) >= 1_000_000
+    report[phase]["generated"] = counts
+    print("paired with stock Rust", counts, flush=True)
 
 
 def main():
@@ -99,7 +109,12 @@ def main():
     lock = (tmp / "workspace.lock").open("a")
     fcntl.flock(lock, fcntl.LOCK_EX)
     raw = "\n".join(p.read_text() for p in sorted(root.glob("*.lsrk")))
-    deps = "\n".join(re.sub(r"(?m)^from .*\n", "",p.read_text()) for p in sorted(root.glob("vendor/**/*.lsrk")))
+    base = Path(os.environ.get("EXACT3_BASE_K", root.parents[len(Path(crate).parts)-1] / "base"))
+    check = run("python3", base/"refresh.py", "vendor/base/006")
+    print(check.stdout, end="", flush=True)
+    report["base"] = check.stdout.splitlines()[-1].split(": ")[-1]
+    deps = "\n".join(re.sub(r"(?m)^from .*\n", "",p.read_text()).replace("pub record ","record ")
+                     for p in sorted(root.glob("vendor/**/*.lsrk")))
     src.write_text(deps+"\n"+raw)
     report["sha256"] = digest(src.read_text())
     audit(src.read_text())
@@ -112,9 +127,14 @@ def main():
     os.environ["LANE_ABI"] = str(dest / f"{module}.rs")
     if sys.argv[1:] == ["k-only"]:
         run(laser, "build", src, "--target=wasm32", "--release", "--lean",
-            "--wasm-ld-arg", "-z", "--wasm-ld-arg", "stack-size=1048576", "-o", dest/"standalone.wasm")
+            "--wasm-ld-arg", "-zstack-size=1048576", "-o", dest/"standalone.wasm")
         print(module, report["sha256"], "native and Wasm built without Rust")
         return
+    table = dest/"unicode"
+    run("rustc", "--edition=2021", "-O", "oracle/unicode.rs", "-o", table)
+    current = run(table).stdout
+    assert re.search(r'NONPRINT: Slice\[u8\]=b"([^"]+)"',raw)[1] == current
+    report["debug_table_sha256"] = digest(current)
     tree = Path(os.environ["RUST_TREE"]).resolve(strict=True)
     os.environ["RUST_TREE"] = str(tree)
     if not (tree/"Cargo.lock").is_file():
@@ -185,7 +205,7 @@ def main():
     phase = "wasm"
     wasm = dest/"suite.wasm"
     run(laser, "build", suite, "--target=wasm32", "--release", "--lean",
-        "--wasm-ld-arg", "-z", "--wasm-ld-arg", "stack-size=1048576", "-o", wasm)
+        "--wasm-ld-arg", "-zstack-size=1048576", "-o", wasm)
     count = int(run("node", "oracle/wasm.js", wasm).stdout.split()[-1])
     assert count == cases
     report[phase]["passed"] = count

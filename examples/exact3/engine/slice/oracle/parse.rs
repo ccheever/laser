@@ -10,6 +10,10 @@ fn write(b: &mut Vec<u8>, value: &Value) {
             b.push(6);
             size(b, s)
         }
+        Value::Float(x) => {
+            b.push(9);
+            b.extend((*x as f32).to_bits().to_le_bytes());
+        }
         Value::Integer(x) => {
             b.push(8);
             size(b, &x.to_string())
