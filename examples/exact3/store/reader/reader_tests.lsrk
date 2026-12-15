@@ -11,3 +11,24 @@ pub fn test_sr_empty() -> bool:
 	if sr_read(input: b"x",directory: d.as_slice(),edit dst: dst.as_mut_slice())!=10: return false
 	d[0]=0
 	return sr_read(input: b"x",directory: d.as_slice(),edit dst: dst.as_mut_slice())==2 and dst[0]==99
+
+// Validate the entire transport before interpreting file zero. An empty
+// destination cannot supersede an invalid map or a recovery verdict.
+pub fn test_sr_wire_order() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	dst[0]=97
+	d[0]=1
+	d[1]=1
+	d[2]=1
+	d[3]=0
+	if sr_read(input: b"x",directory: d.as_slice(),edit dst: dst.as_mut_slice())!=SR_INVALID: return false
+	d[2]=0
+	if sr_read(input: b"x",directory: d.as_slice(),edit dst: dst.as_mut_slice())!=SR_INVALID: return false
+	d[2]=2
+	d[3]=4294967295
+	if sr_read(input: b"x",directory: d.as_slice(),edit dst: dst.as_mut_slice())!=SR_INVALID: return false
+	if sr_read(input: b"x",directory: d.as_slice().take(3),edit dst: dst.as_mut_slice())!=SR_INVALID: return false
+	if sr_read(input: b"xy",directory: d.as_slice().take(2),edit dst: dst.as_mut_slice())!=SR_INVALID: return false
+	return sr_read(input: b"x",directory: d.as_slice().take(2),edit dst: dst.as_mut_slice())==2 and dst[0]==97

@@ -8,10 +8,10 @@ use crate::{
 
 impl Curve<'_> {
     pub fn len(self) -> usize {
-        k::ga_count(self.0.len() as _, 12).unwrap() as usize
+        k::ga_count(u32::try_from(self.0.len()).unwrap(), 12).unwrap() as usize
     }
     pub fn is_empty(self) -> bool {
-        self.0.is_empty()
+        k::ga_curve_empty(self.0).unwrap()
     }
     pub fn key(self, i: usize) -> Option<CurveKey> {
         let a = row::<14>(self.0, i, false)?;
@@ -27,13 +27,19 @@ impl Curve<'_> {
 }
 impl<'a> AnimationClip<'a> {
     pub fn node_count(self) -> u32 {
-        k::ga_count(self.curves.len() as _, 11).unwrap()
+        k::ga_count(u32::try_from(self.curves.len()).unwrap(), 11).unwrap()
     }
     pub fn curve(self, node: u32, track: u32) -> Option<Curve<'a>> {
         let mut span = [0; 2];
-        k::ga_curve(self.curves, node, track, self.keys.len() as _, &mut span)
-            .unwrap()
-            .then(|| Curve(&self.keys[span[0] as usize..span[1] as usize]))
+        k::ga_curve(
+            self.curves,
+            node,
+            track,
+            u32::try_from(self.keys.len()).unwrap(),
+            &mut span,
+        )
+        .unwrap()
+        .then(|| Curve(&self.keys[span[0] as usize..span[1] as usize]))
     }
 }
 fn pose(a: [u32; 14]) -> Pose {
@@ -50,10 +56,11 @@ fn pose(a: [u32; 14]) -> Pose {
     }
 }
 fn ranges(b: &[u8]) -> Result<[u32; 28], Refused> {
+    crate::count(b.len())?;
     let mut spans = [0; 15];
     result(k::ga_animation(b, &mut spans).unwrap())?;
     let mut pairs = [0; 28];
-    result(k::ga_view(&spans, b.len() as _, &mut pairs).unwrap())?;
+    result(k::ga_view(&spans, u32::try_from(b.len()).unwrap(), &mut pairs).unwrap())?;
     Ok(pairs)
 }
 impl<'a> AnimatedModel<'a> {
@@ -68,13 +75,13 @@ impl<'a> AnimatedModel<'a> {
         })
     }
     pub fn node_count(self) -> u32 {
-        k::ga_count(self.sections[0].len() as _, 6).unwrap()
+        k::ga_count(u32::try_from(self.sections[0].len()).unwrap(), 6).unwrap()
     }
     pub fn joint_count(self) -> u32 {
-        k::ga_count(self.sections[1].len() as _, 7).unwrap()
+        k::ga_count(u32::try_from(self.sections[1].len()).unwrap(), 7).unwrap()
     }
     pub fn clip_count(self) -> u32 {
-        k::ga_count(self.sections[2].len() as _, 8).unwrap()
+        k::ga_count(u32::try_from(self.sections[2].len()).unwrap(), 8).unwrap()
     }
     fn text(self, at: u32, len: u32) -> &'a str {
         std::str::from_utf8(&self.sections[7][at as usize..][..len as usize]).unwrap()
@@ -117,7 +124,7 @@ impl<'a> AnimatedModel<'a> {
     }
     pub fn clip(self, i: u32) -> Option<AnimationClip<'a>> {
         let a = row::<6>(self.sections[2], i as _, false)?;
-        let size = self.node_count() * 24;
+        let size = k::ga_clip_stride(self.node_count()).unwrap();
         let p = k::ga_section(self.sections[5], i, size).unwrap() as usize;
         Some(AnimationClip {
             name: self.text(a[0], a[1]),

@@ -78,3 +78,74 @@ pub fn test_plan_schema_interleaving() -> bool:
 	if plan_schema_rows_unpack(data:, layout:, edit dst: row.as_mut_slice())!=PLAN_NONE: return false
 	if plan_schema_rows_unpack(data: data.tail(1), layout:, edit dst: row.as_mut_slice())!=1: return false
 	return row[0]==513 and row[1]==1027
+
+pub fn test_plan_schema_wire_edges() -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[u64,2]=fixed_new()
+	let data=b"\x55\x99"
+	row[0]=99
+	let empty=plan_rows_new(b"11")
+	if empty.lent or empty.rows!=0 or empty.first!=0: return false
+	if plan_schema_wire_size(layout: b"18", initial: PLAN_NONE-9)!=PLAN_NONE: return false
+	if plan_schema_wire_size(layout: b"18", initial: PLAN_NONE-8)!=0: return false
+	if plan_schema_wire_size(layout: b"13", initial: 1)!=0: return false
+	if plan_schema_rows_length(layout: b"3", size: 0)!=PLAN_NONE: return false
+	if plan_schema_rows_length(layout: b"11", size: 3)!=1: return false
+	if plan_schema_wire_row(data:, layout: b"", index: 0, edit row: row.as_mut_slice()): return false
+	if plan_schema_wire_row(data:, layout: b"11", index: 1, edit row: row.as_mut_slice()): return false
+	if plan_schema_wire_row(data:, layout: b"11", index: 0, edit row: row.as_mut_slice().take_mut(1)): return false
+	if row[0]!=99: return false
+	if not plan_schema_wire_row(data:, layout: b"11", index: 0, edit row: row.as_mut_slice()): return false
+	if row[0]!=85 or row[1]!=153: return false
+	var c: FixedArray[u32,3]=fixed_new()
+	c[1]=2
+	if plan_schema_rows_step(edit cursor: c.as_mut_slice(), reverse: false)!=PLAN_NONE: return false
+	if plan_schema_rows_step(edit cursor: c.as_mut_slice().take_mut(2), reverse: true)!=1: return false
+	if plan_schema_rows_step(edit cursor: c.as_mut_slice().take_mut(2), reverse: false)!=0: return false
+	if plan_schema_remaining(front: c[0], back: c[1])!=0: return false
+	if plan_schema_remaining(front: 3, back: 2)!=0: return false
+	return plan_schema_remaining(front: 1, back: 3)==2
+
+pub fn test_plan_schema_capacity_edges() -> bool:
+	facets no_gc, fuel
+	var cells: Arena[u64]=arena_new(8)
+	var row: FixedArray[u64,2]=fixed_new()
+	let data=b"\x02\x03"
+	let layout=b"11"
+	var t=plan_rows_new(layout)
+	if not plan_rows_lent(edit t:, data:, span: PlanBytes(offset: 0, len: 2), layout:): return false
+	let saved=t
+	if plan_rows_replace(edit t:, edit cells:, data:, layout:, id: 0, row: row.as_slice(), limit: 1): return false
+	if plan_rows_copy(edit t:, edit cells:, data:, layout:, limit: 2): return false
+	if cells.len!=0 or not t.lent: return false
+	if not plan_rows_get(t:, cells:, data:, layout:, id: 0, edit row: row.as_mut_slice()): return false
+	if row[0]!=2 or row[1]!=3: return false
+	if plan_rows_get(t:, cells:, data:, layout:, id: 1, edit row: row.as_mut_slice()): return false
+	var owned: Arena[u64]=arena_new(0)
+	if not plan_rows_copy(edit t:, edit cells: owned, data:, layout:, limit: 2): return false
+	if not plan_rows_equal(a: t, b: saved, cells: owned, data:, layout:): return false
+	row[0]=8
+	if not plan_rows_get(t:, cells: owned, data:, layout:, id: 0, edit row: row.as_mut_slice()): return false
+	if row[0]!=2 or row[1]!=3: return false
+	if plan_rows_append(edit t:, edit cells: owned, data:, layout:, row: row.as_slice(), limit: 1): return false
+	if plan_rows_replace(edit t:, edit cells: owned, data:, layout:, id: 0, row: row.as_slice().take(1), limit: 5): return false
+	if plan_rows_append(edit t:, edit cells: owned, data:, layout:, row: row.as_slice().take(1), limit: 7): return false
+	if plan_rows_append(edit t:, edit cells: owned, data:, layout: b"12", row: row.as_slice(), limit: 7): return false
+	if not plan_rows_append(edit t:, edit cells: owned, data:, layout:, row: row.as_slice(), limit: 4): return false
+	if t.first!=0 or owned.len!=4 or t.rows!=2: return false
+	if not owned.push(77) or not owned.push(88): return false
+	if plan_rows_get(t:, cells: owned, data:, layout:, id: t.rows, edit row: row.as_mut_slice()): return false
+	owned.pop()
+	owned.pop()
+	if plan_rows_fits(t:, cells: owned, data:, layout: b"2"): return false
+	if plan_rows_fits(t:, cells: owned, data:, layout: b"12"): return false
+	if plan_rows_fits(t: saved, cells: owned, data: b"", layout:): return false
+	t.first=1
+	if plan_rows_fits(t:, cells: owned, data:, layout:): return false
+	t.first=3
+	return not plan_rows_fits(t:, cells: owned, data:, layout:)
+
+pub fn test_plan_schema_reader_boundary() -> bool:
+	facets no_gc, fuel
+	let data=b"a\xc3\xa9"
+	return plan_utf8(data:, offset: 1, len: 2) and not plan_utf8(data:, offset: 1, len: 1)

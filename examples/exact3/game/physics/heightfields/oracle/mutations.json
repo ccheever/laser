@@ -1,1 +1,122 @@
-[["nx==0","nx==1"],[">65536",">=65536"],["!=samples","==samples"],["return 4","return 5"],["return 5","return 4"],["return 6","return 5"],["return 7","return 8"],["return 8","return 7"],["return zero","return v"],["a+nx+1","a+nx+2"],["!=hf_corner","==hf_corner"],["ids[k]!=0","ids[k]==0"],["upper and a==q","a==q"],["ids[at+1]","ids[at]"],["if flat:","if not flat:"],["if rolling:","if not rolling:"]]
+[
+  [
+    "nx==0",
+    "nx==1"
+  ],
+  [
+    ">65536",
+    ">=65536"
+  ],
+  [
+    "!=samples",
+    "==samples"
+  ],
+  [
+    "return 4",
+    "return 5"
+  ],
+  [
+    "return 5",
+    "return 4"
+  ],
+  [
+    "return 6",
+    "return 5"
+  ],
+  [
+    "return 7",
+    "return 8"
+  ],
+  [
+    "return 8",
+    "return 7"
+  ],
+  [
+    "return zero",
+    "return v"
+  ],
+  [
+    "a+nx+1",
+    "a+nx+2"
+  ],
+  [
+    "!=hf_corner",
+    "==hf_corner"
+  ],
+  [
+    "ids[k]!=0",
+    "ids[k]==0"
+  ],
+  [
+    "upper and a==q",
+    "a==q"
+  ],
+  [
+    "ids[at+1]",
+    "ids[at]"
+  ],
+  [
+    "if flat:",
+    "if not flat:"
+  ],
+  [
+    "if rolling:",
+    "if not rolling:"
+  ],
+  [
+    "0x80000000|required",
+    "required"
+  ],
+  [
+    "0x80000001",
+    "0x80000002"
+  ],
+  [
+    "return 9",
+    "return 8"
+  ],
+  [
+    "tri.len!=cells*6",
+    "tri.len>cells*6"
+  ],
+  [
+    "x!=xyz[col*3]",
+    "x!=xyz[j*3]"
+  ],
+  [
+    "z!=xyz[row*3+2]",
+    "z!=xyz[j*3+2]"
+  ],
+  [
+    "xyz[j*3-3]<x",
+    "xyz[j*3-3]<=x"
+  ],
+  [
+    "xyz[(j-stride)*3+2]<z",
+    "xyz[(j-stride)*3+2]!=z"
+  ],
+  [
+    "x.len<2",
+    "x.len<1"
+  ],
+  [
+    "z.len<2",
+    "z.len<1"
+  ],
+  [
+    "z.len)!=as_u64",
+    "z.len)==as_u64"
+  ],
+  [
+    "nz==0",
+    "nz==1"
+  ],
+  [
+    "p<=prev",
+    "p<prev"
+  ],
+  [
+    "return 4294967295",
+    "return 0"
+  ]
+]

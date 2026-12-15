@@ -18,19 +18,32 @@ fn plan_schema_byte(edit dst: Slice[u8], edit w: PlanSchemaCursor, c: u8) -> boo
 
 @export_abi
 pub fn plan_schema_pascal(text: Slice[u8], edit dst: Slice[u8]) -> i64:
-	facets no_gc
+	facets no_gc, fuel
 	var up=true
 	var n: u32=0
-	for i in 0..<text.len:
-		var c=text[i]
+	var i: u32=0
+	while i<text.len:
+		let c=text[i]
 		if c==95 or c==45:
 			up=true
+			i+=1
+			continue
+		let scalar=base_scalar(s: text, at: i)
+		if as_u32(scalar)==4294967295: return -2
+		let end=as_u32(scalar>>32)
+		if up and c>=128:
+			let size=base_case(s: text.tail(i).take(end-i), upper: true, edit dst: dst.tail_mut(n))
+			if size<0: return size
+			n+=as_u32(size)
 		else:
-			if n>=dst.len: return -1
-			if up and c>=97 and c<=122: c=as_u8(as_u32(c)-32)
-			dst[n]=c
-			n+=1
-			up=false
+			if end-i>dst.len-n: return -1
+			for j in i..<end:
+				var byte=text[j]
+				if up and byte>=97 and byte<=122: byte=as_u8(as_u32(byte)-32)
+				dst[n]=byte
+				n+=1
+		up=false
+		i=end
 	return as_i64(n)
 
 fn plan_schema_emit(s: Slice[u8], ends: Slice[u32], edit dst: Slice[u8], edit w: PlanSchemaCursor, v: PlanSchemaSlot, pattern: Slice[u8]) -> bool:
@@ -46,6 +59,12 @@ fn plan_schema_emit(s: Slice[u8], ends: Slice[u32], edit dst: Slice[u8], edit w:
 		i+=1
 		if key==105:
 			if not plan_schema_decimal(edit dst:, edit w:, n: as_u64(v.i)): return false
+			continue
+		if key==110 and v.name>=s.len:
+			if v.name==s.len:
+				if not plan_schema_put(edit dst:, edit w:, text: b"Stdlib"): return false
+			else:
+				if not plan_schema_put(edit dst:, edit w:, text: b"Opcode"): return false
 			continue
 		var p=v.name
 		if key==102 or key==70: p=v.field

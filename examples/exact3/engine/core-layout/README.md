@@ -1,10 +1,10 @@
 # Core layout driver
 
-Experimental interface for exact-core-layout. The table names the intended K
+Experimental partial port of exact-core-layout. The table names the intended K
 entry points. Only implementations identified in coverage.csv have landed.
 The Rust session owns the persistent job today. No shipping crate changes.
 
-## Ownership contract
+## Target ownership contract
 
 A driver belongs to one session. Slot and generation identify each mounted node.
 The driver owns the two key maps, roots in order, absolute and covered sets, styles,
@@ -131,15 +131,69 @@ LocalInset, LocalRegion, KeyboardBottom, Region, RegionPlus, Segment,
 SegmentPlus, Sum, Product, Negate, Invert, Min, Max and Clamp. Reexports
 with_math, MathResolver and driver_terminal retain their module owner.
 
-## Reproduction
+## Implemented boundaries
 
-Source the lane environment and set RUST_TREE to the pinned Rust root.
-Run ./check.sh for evidence and ./check.sh bench for raw pairs.
-Oracle and adapter code are scaffolding and excluded from port totals.
+The library has 25 exported K functions. A call borrows its slices for that
+call only. The Rust adapter holds the job, heap allocations and the right to
+publish results. No K entry point calls back into a Rust implementation.
+
+| Rust module | K entry points | What K decides or writes |
+|---|---|---|
+| templates | cl_resolve_tracks | Validate, partition and resolve track sizes and repeats |
+| table | cl_form_group, cl_place | Sparse downward spans, coverage, capped lines |
+| terminal | cl_snap_cell, cl_quantize_terminal_style, cl_terminal_kind | Cell rounding, border and kind conversion |
+| inline | cl_face_font_id | Generic and plan font indices |
+| leaf | cl_measured, cl_natural_final | Measurement and cache policy |
+| leaf/reservation | cl_reserve_action | Eligibility, stale key, retain, refresh or dirty |
+| leaf/select | cl_select_width | Padded width with saturation |
+| modal | cl_scroll_bounds | Bounds including saturated bottom |
+| observations | cl_keyboard_depth, cl_shift | Occlusion gap and expansion shift |
+| math | cl_eval_font_ops | Scalar font math, read flags and explicit stack |
+| text_edit | cl_compare_edit, cl_hist_words, cl_copy_edit | Comparison, validated chunk, histogram and progress |
+| lib | cl_drain_undo | Poll charge, spent saturation and number of pops |
+| undo | cl_undo_cursor | Chunk transitions and resulting logical length |
+| unmount | cl_orphans | Number of children promoted this poll |
+| state | cl_root_meta | Optional root fields and tags |
+| convert | cl_leaf_sizing, cl_overflow | Initial leaf policy and validated overflow axes |
+| flush | cl_delta_frame | Withdrawal and baseline clamp |
 
 Grid templates use five input words and seven output words per track.
 The header stores the fixed count, first repeat position and repeat mode.
 cl_resolve_tracks returns 1 for a malformed recipe and 2 for insufficient
-capacity. It borrows both slices and publishes only on success.
-The initial oracle has 291 lines of Rust, K, Python and JS plus a 72-line
-adapter. Vendor holds the eight production K snapshots at a4758abd.
+capacity. It publishes only on success. The text copy cursor has six
+words and the undo cursor has three. They belong to one open operation.
+Release both the cursor and its storage on cancellation. Only the Rust
+session can retire holds, restore typed payloads or commit a driver turn.
+See coverage.csv for each boundary and BLOCKERS.md for the missing owners.
+
+## Reproduction
+
+Source the lane environment. In another checkout provide LASER,
+LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, K_PIN, EXACT3_PIN
+and RUST_TREE, the root of the pinned Rust workspace. Use the matching
+Rust toolchain, Python 3, Node, kmutate and the platform linker.
+All temporary working trees and compiler products go under the parent of
+CARGO_TARGET_DIR. Use a separate target for each checkout and pin.
+
+Run `./check.sh` from this directory. It verifies the standalone K join
+on both targets, emits native bindings, records Rust vectors, compares
+them byte for byte, tests native and Wasm, and requires each hand edit
+to fail at least one test. It then sweeps the implementation files with
+kmutate, checks the equivalence ledger and runs unchanged Cargo tests
+in the adapter copy. A nonzero exit is expected at the integrated step
+on this pin. The receipt records failures. Full Cargo output stays in
+`study/exact-core-*.log` beside the target directory. Run `./check.sh bench`
+for the paired grid-template measurements.
+
+The reference copy exposes private calls with appended probes. Its Rust
+algorithms are unchanged. The separate adapter copy replaces only the
+listed bodies. Its successes exercise a mixed driver. The select control
+is conditional in the original build. The oracle also includes the
+original select module directly so width has differential evidence.
+
+The implementation has 639 lines of local K including declarations.
+The remaining K under vendor is copied from eight dependencies at
+e1c90be60 and base snapshot 003. Base 004 contains byte-identical text
+code. The oracle has 1,724 lines of executable scaffolding outside
+oracle/adapter, which has 467 more. These counts exclude vectors,
+mutation lists, sample data, the top-level script and generated files.

@@ -1,0 +1,58 @@
+@export_abi
+pub fn test_fetch_request_scratch() -> bool:
+	var w: FixedArray[u32, 32]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var tmp: FixedArray[u8, 8]=fixed_new()
+	var t: FixedArray[u32, 22]=fixed_new()
+	if fetch_uint(x: 42, at: 6, edit dst: dst.as_mut_slice())!=8: return false
+	if fetch_quote(text: b"x", edit dst: dst.as_mut_slice(), at: 7)!=FETCH_NONE: return false
+	w[21]=FETCH_STR
+	if fetch_print(b: b"", w: w.as_slice(), v: 21, json: false, edit dst: dst.as_mut_slice(), at: 8)!=FETCH_NONE: return false
+	if fetch_json(b: b"", w: w.as_slice(), edit dst: dst.as_mut_slice(), at: 8, edit t: t.as_mut_slice())!=FETCH_NONE: return false
+	if fetch_build_request(w: w.as_slice(), b: b"\xff", edit dst: dst.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit t: t.as_mut_slice())!=1 or t[0]!=0: return false
+	if fetch_build_request(w: w.as_slice().take(20), b: b"", edit dst: dst.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit t: t.as_mut_slice())!=1 or t[5]!=0: return false
+	w[17]=2
+	return fetch_build_request(w: w.as_slice(), b: b"", edit dst: dst.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit t: t.as_mut_slice())==1 and t[5]==0
+
+@export_abi
+pub fn test_fetch_request_order() -> bool:
+	var w: FixedArray[u32, 96]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	var small: FixedArray[u8, 34]=fixed_new()
+	var tmp: FixedArray[u8, 32]=fixed_new()
+	var t: FixedArray[u32, 22]=fixed_new()
+	let b=b"Content-Typeab"
+	w[11]=1
+	w[17]=1
+	w[18]=21
+	w[22]=12
+	w[19]=25
+	w[20]=30
+	w[25]=FETCH_REC
+	w[27]=2
+	w[28]=35
+	w[30]=FETCH_REC
+	w[31]=47
+	w[32]=2
+	for i in 0..<2:
+		w[35+6*i]=12+i
+		w[36+6*i]=1
+		w[37+6*i]=51
+		w[47+2*i]=56+5*i
+		w[56+5*i]=FETCH_NUM
+	w[51]=FETCH_NUM
+	w[58]=0x3ff00000
+	if fetch_build_request(w: w.as_slice(), b:, edit dst: dst.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit t: t.as_mut_slice())!=0: return false
+	if t[5]!=2 or t[6]!=1 or not dst.as_slice().eq_at(t[1],b"{\"a\":1,\"b\":0}"): return false
+	w[35]=13
+	w[41]=12
+	if fetch_json(b:, w: w.as_slice(), edit dst: dst.as_mut_slice(), at: 0, edit t: t.as_mut_slice())!=13 or not dst.as_slice().eq_at(0,b"{\"a\":0,\"b\":1}"): return false
+	w[63]=0x7ff00000
+	if fetch_build_request(w: w.as_slice(), b:, edit dst: dst.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit t: t.as_mut_slice())!=7 or t[6]!=1: return false
+	if fetch_build_request(w: w.as_slice(), b:, edit dst: small.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit t: t.as_mut_slice())!=1: return false
+	w[25]=FETCH_LIST
+	w[26]=25
+	w[30]=FETCH_LIST
+	w[32]=1
+	w[47]=30
+	return fetch_json(b:, w: w.as_slice(), edit dst: dst.as_mut_slice(), at: 0, edit t: t.as_mut_slice())==FETCH_NONE-1

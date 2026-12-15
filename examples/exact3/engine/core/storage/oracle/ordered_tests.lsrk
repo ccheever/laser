@@ -114,3 +114,15 @@ pub fn core_replay_cost(data: Slice[u8]) -> bool:
 		let new=core_ordered_drop(edit tree: after, edit store:, edit nodes:)
 		if store.available!=nodes.len: return false
 	return data.len==96
+
+pub fn test_core_ordered_budget() -> bool:
+	facets no_gc, fuel
+	var tree=core_ordered_default()
+	var store=CoreOrderedStore(free: 0, available: 0)
+	var nodes: Arena[CoreOrderedNode]=arena_new(1)
+	let result=core_ordered_insert(edit tree:, edit store:, edit nodes:, key: 11, value: 8)
+	if result.ok or result.changed or tree.root!=0 or tree.len!=0: return false
+	let miss=core_ordered_get(tree:, nodes:, key: 11)
+	if miss.present or miss.value!=0: return false
+	let absent=core_ordered_remove(edit tree:, edit store:, edit nodes:, key: 11)
+	return absent.ok and not absent.changed and nodes.len==0 and store.available==0

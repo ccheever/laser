@@ -24,5 +24,5 @@ def traces(root):
 if __name__=='__main__':
     s=Path(os.environ["S"])
     root=s/"stock"
-    workspace(root,Path(os.environ["LANE_ROOT"])/"rust")
+    workspace(root,Path(os.environ["RUST_TREE"]))
     (s/'stock.json').write_text(json.dumps(traces(root)))

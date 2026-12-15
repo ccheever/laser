@@ -1,0 +1,120 @@
+fn dg_failure(edit w: DgWriter, edit dst: Slice[u8], b: Slice[u8], name: u64, reason: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if w.pos>0:
+		let ok139=dg_put(edit w:, edit dst:, v: b"\n\n")
+	let ok180=dg_write(edit w:, edit dst:, b:, a: name)
+	let ok223=dg_put(edit w:, edit dst:, v: b": ")
+	return dg_put(edit w:, edit dst:, v: reason)
+
+fn dg_collect(edit t: Slice[u64], b: Slice[u8], root: u32, edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var found=false
+	var n=root
+	while true:
+		var fix=dg_list(t:, b:, n:, key: b"fixes")
+		while fix!=0:
+			if dg_level(b:, a: dg_val(t:, b:, n: fix, key: b"applicability"))==1:
+				found=true
+				let action=dg_get(t:, b:, n: fix, key: b"action")
+				let args=dg_get(t:, b:, n: action, key: b"argv")
+				if args!=0:
+					let ok749=dg_argv(t:, b:, n: args, edit w:, edit dst:)
+					let ok799=dg_put(edit w:, edit dst:, v: b"\n")
+				else:
+					let files=dg_get(t:, b:, n: action, key: b"files")
+					let ok907=dg_group(edit t:, b:, head: root, files:)
+			fix=dg_next(t:, n: fix)
+		let child=dg_list(t:, b:, n:, key: b"consequences")
+		if child!=0:
+			n=child
+			continue
+		while n!=root and t[n+5]==0:
+			let parent=as_u32(t[n+6])
+			n=as_u32(t[parent+6])
+		if n==root: break
+		n=dg_next(t:, n:)
+	return found
+
+fn dg_equal(x, y: Slice[u8], a, z: u64) -> bool:
+	facets no_gc, fuel
+	let size=dg_len(a)
+	if size!=dg_len(z): return false
+	for i in 0..<size:
+		if x[as_u32(a)+i]!=y[as_u32(z)+i]: return false
+	return true
+
+fn dg_repair(edit t: Slice[u64], b: Slice[u8], root: u32, input, repaired, commands: Slice[u8], edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var a=dg_reader()
+	var z=dg_reader()
+	var next=as_u32(t[root+8])
+	var seen=false
+	while a.i<input.len:
+		let path=dg_part(s: input, edit r: a)
+		let data=dg_part(s: input, edit r: a)
+		let target=dg_part(s: repaired, edit r: z)
+		let result=dg_part(s: repaired, edit r: z)
+		if a.bad or z.bad or not dg_equal(x: input, y: repaired, a: path, z: target): return false
+		let tail=input.tail(as_u32(path))
+		let file=tail.take(dg_len(path))
+		if next!=0 and dg_eq(b:, a: t[next+10], v: file):
+			let first=next
+			let rest=input.tail(as_u32(data))
+			let bytes=rest.take(dg_len(data))
+			if not dg_plan_file(edit t:, b:, first:, bytes:, edit w:, edit dst:): return false
+			let start=w.pos
+			if not dg_publish(t:, b:, first:, bytes:, edit w:, edit dst:): return false
+			let off=start+1+4+file.len+75+75+4
+			if not dg_equal(x: dst, y: repaired, a: dg_span(lo: off, hi: w.pos), z: result): return false
+			w.pos=start
+			while dg_same_file(t:, b:, first:, n: next):
+				next=as_u32(t[next+8])
+		else if commands.len>0 and dg_eq(b: input, a: path, v: b"command"):
+			seen=true
+			if not dg_equal(x: commands, y: repaired, a: dg_span(lo: 0, hi: commands.len), z: result):
+				let ok2752=dg_put(edit w:, edit dst:, v: b"--- command\n")
+				let ok2804=dg_put(edit w:, edit dst:, v: commands)
+				let ok2848=dg_put(edit w:, edit dst:, v: b"\nbut repaired/ holds\n--- command\n")
+				let ok2923=dg_write(edit w:, edit dst:, b: repaired, a: result)
+				return false
+		else if not dg_equal(x: input, y: repaired, a: data, z: result): return false
+	return next==0 and z.i==repaired.len and (seen or commands.len==0)
+
+fn dg_fixture(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], entry, root: u32, input, repaired: Slice[u8], empty_record: bool, edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let name=t[entry+7]
+	if input.len==0:
+		let ok3369=dg_failure(edit w:, edit dst:, b:, name:, reason: b"no input fixture; add input/")
+	if root==0:
+		if not empty_record: return dg_failure(edit w:, edit dst:, b:, name:, reason: b"record.json is not a record")
+		return dg_failure(edit w:, edit dst:, b:, name:, reason: b"record.json is not a record: EOF while parsing a value at line 1 column 0")
+	let doc=dg_doc(edit p:, edit b:, id: name)
+	if p.err!=0: return false
+	let id=dg_val(t:, b:, n: root, key: b"id")
+	let cls=dg_val(t:, b:, n: root, key: b"class")
+	let sev=dg_val(t:, b:, n: root, key: b"severity")
+	let anchor=dg_val(t:, b:, n: root, key: b"doc")
+	if dg_cmp(b:, a: name, z: id)!=1 or dg_cmp(b:, a: cls, z: t[entry+8])!=1 or dg_cmp(b:, a: sev, z: t[entry+9])!=1 or dg_cmp(b:, a: doc, z: anchor)!=1:
+		let ok4018=dg_failure(edit w:, edit dst:, b:, name:, reason: b"the record's id, class, severity or doc disagrees with the table")
+	let empty=dg_list(t:, b:, n: root, key: b"fixes")==0
+	if dg_eq(b:, a: name, v: b"session.nothing-to-undo"):
+		if not empty:
+			let ok4264=dg_failure(edit w:, edit dst:, b:, name:, reason: b"an exhausted undo has no fix")
+	else if empty:
+		let ok4366=dg_failure(edit w:, edit dst:, b:, name:, reason: b"the record carries no fix (P13)")
+	var cmd: FixedArray[u8,4096]=fixed_new()
+	var cw=dg_writer()
+	let machine=dg_collect(edit t:, b:, root:, edit w: cw, edit dst: cmd.as_mut_slice())
+	if cw.full: return false
+	if not machine:
+		if repaired.len!=0:
+			let ok4667=dg_failure(edit w:, edit dst:, b:, name:, reason: b"repaired/ exists but no fix is machine-applicable")
+		return true
+	if repaired.len==0: return dg_failure(edit w:, edit dst:, b:, name:, reason: b"a fix is machine-applicable but repaired/ is missing")
+	if input.len==0: return true
+	let all=cmd.as_slice()
+	let commands=all.take(cw.pos)
+	let mark=w.pos
+	let ok5024=dg_failure(edit w:, edit dst:, b:, name:, reason: b"the fix gives\n")
+	if dg_repair(edit t:, b:, root:, input:, repaired:, commands:, edit w:, edit dst:): w.pos=mark
+	return not w.full

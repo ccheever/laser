@@ -1,7 +1,7 @@
 # Core layout port study
 
 **Type:** Research
-**Status:** Draft
+**Status:** Partial, blocked
 **Systems:** Exact3, Language, Verification
 **Author:** Codex
 **Date:** 2026-12-15
@@ -122,3 +122,81 @@ before retry. The scratch test suite also compares every copied byte.
 [inferred] A checked cursor and direct block loan work across yields.
 Keep host strings until a shared K session can retain them. Do not add
 syntax for a borrowed view that could survive the loan.
+
+## Turn progress and publication
+
+[observed] With no credit, a nonempty undo log remains pending. A unit
+releases up to 32 records and spent saturates. The oracle opens a real
+turn and isolates this portion after the job finishes. A separate trace
+pushes 131 records and pops through empty. Three words are sufficient
+for either the drain or cursor. The Rust adapter still allocates the
+payload chunks and owns their drops. Logical sizes beyond u32 are
+refused by the K cursor. The adapter assumes ordinary representable
+job sizes. It cannot serve as a general 64-bit storage replacement.
+
+[observed] Native, sanitizer, Pilot and Wasm agree on promotion through
+150 children. Replay uses the original orphan operation and declarations
+from the vendored tree. A 64-slot window fits on the Wasm stack and
+the trace checks the cleared parent fields. Rust additionally checks
+ordered roots and rollback. Neither the K test nor the quota function
+owns the job journal. Root packing costs four words. Delta normalization
+uses six. Commit and rollback share the drain calculation and differ in
+how the adapter disposes of the returned prefix.
+
+[observed] Style probes cover all 35 kinds before optional button
+configuration, both position cases and invalid overflow. The flush
+probe supplies duplicate leaf notifications, negative and excessive
+baselines, and withdrawal. Only the frame normalization moved to K.
+The keyboard probes vary the owner's gap and expansion policy. The
+reservation probes exercise stale and absent keys, unchanged strings,
+caption handling and ordinary leaves. Conditional select width uses
+the actual measured widest option. The standalone guard covers linked
+popup action. No end-to-end linked select build is claimed.
+
+[inferred] The next meaningful interface is a job that can be resumed,
+retired or rolled back under the same accounting contract. Keep the
+host's typed holds until that boundary exists. Per-field ABI calls
+may cost more than the predicates they replace. A single persistent
+session would let the study measure repeated access without packing
+each field. No syntax change is proposed for these decisions.
+
+## Evidence and limits
+
+[observed] The production join builds without the Rust workspace. Lean
+approved 219 of 395 sites on each target. The remaining 176 keep runtime
+checks. The final replay passed 402 reference vectors and eight guard
+tests on each native arm and Wasm. All 144 targeted edits failed in
+the three-arm run. Adding the exact compaction guard and replacing
+the tree stand-in raised the replay from 409 to 410 checks. The final
+receipt combines that expanded replay with the mutation runs and the
+four package runs against the same library. The expanded harness
+was checked in stages. It has not been rerun from an empty cache as
+one command.
+
+[observed] The separate kmutate pass sampled 12 changes per implementation
+file, or fewer if exhausted, with all 31 for the driver credit calculation.
+It refused 204 of 222. The 18 survivors and their equivalences are in
+mutation-survivors.tsv. Exact-size results, the 65-record drain on two
+credits, non-point style payloads and exactly 128 histogram bins all
+needed stronger checks. The ASCII fast path could be deleted without
+changing results because base_scalar also handles ASCII. The pass measures
+observable correctness and cannot establish that this optimization survives.
+
+[observed] The adapter and stock runs agree on the failing test names in
+core-layout, core-plan and core-http. The entire core-cost package passed
+through the adapter, including measured column edits. The two sparse-grid
+cases pass through the runtime adapter and their span data is replayed
+against the private Rust formation method. The overlap assertions on
+final coordinates and the high-span time bound still involve Rust solvers.
+The other fixture families lack exhaustive K replay. No ownership,
+timing or adoption claim follows from the mixed run.
+
+[observed] The e1c90be60 refresh replaced the test-only local orphan
+step. The join uses frozen layout/api declarations and budget code,
+and base snapshot 003 text validation, unchanged in 004. Remaining local
+encodings include core layout kind tags, font identifiers, style words,
+grid tracks, cursor words and scalar calculation tags. Their owners
+are listed in the README. The other vendored sources are snapshots,
+not proof of linked K implementations. The dependency ledgers still
+lack the job and layout session. The lane disallows reviewers and
+remote commands, so no review or rung 4 is claimed.

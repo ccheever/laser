@@ -95,3 +95,10 @@ Wasm. All 39 seeded mutations were refused. The original tests again
 passed 53 with the one stock pixel failure and one ignored case.
 The source is complete at rung 2. No integration credit is claimed.
 The separate detached check built both targets without the Rust tree.
+
+[observed] Refreshed both evidence files on 378c10b8 after the
+shared compiler update. The new unknown-call diagnostics accepted the
+joined program. The same 174 cases, 39 mutation refusals and original
+pixel and browser results were reproduced on the new pin. The only
+arithmetic-literal candidate in the scanned program was f64 scale
+multiplication in the vendored decimal conversion.

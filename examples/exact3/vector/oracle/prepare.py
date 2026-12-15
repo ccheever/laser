@@ -10,3 +10,4 @@ pathlib.Path(os.environ['LOWER']).write_text(s[s.index('enum Value<'):s.index('f
 shape=s[s.index('    fn geometry('):s.index('/// What of SVG this build')]
 seg=s[s.index('fn seg(s: &KSeg)'):s.index('fn view_box(')]
 pathlib.Path(os.environ['SHAPES']).write_text('impl Probe {\n'+shape+seg)
+pathlib.Path(os.environ['CONSTANT']).write_text(s[s.index("fn value<'a>"):s.index("/// Name the unresolved")])

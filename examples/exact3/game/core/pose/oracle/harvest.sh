@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -euo pipefail
 export POSE_TRACE="$PWD/trace" CARGO_TARGET_DIR="$PWD/reference-target"
 python3 "$POSE/oracle/harvest.py"

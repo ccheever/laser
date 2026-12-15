@@ -19,6 +19,10 @@ impl Default for History {
 }
 impl History {
     pub fn picture(&mut self, source: &str) -> Option<Picture> {
+        // A zero-length loan tests demand without consuming the dirty bit.
+        if k::panel_picture(&mut self.0, source.as_bytes(), &mut []).unwrap() == 0 {
+            return None;
+        }
         let mut pixels = vec![0; 6240];
         match k::panel_picture(&mut self.0, source.as_bytes(), &mut pixels).unwrap() {
             0 => None,

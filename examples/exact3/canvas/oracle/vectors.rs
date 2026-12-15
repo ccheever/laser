@@ -32,8 +32,11 @@ fn main() {
     curves();
     svg_inputs();
     fonts();
+    text_settings();
     image_traces();
     record_cases();
+    detached_paths();
+    objects();
     outlines();
     values();
     pixels();
@@ -228,7 +231,7 @@ fn seam() {
         r#"{"lists":[],"frame":false,"error":null,"notes":["n"]}"#.to_owned(),
     ];
     for error in [
-        "😀",
+        "😀", "界",
         r"\ud83d\ud83d",
         r"\ud83d\u0001 tail",
         r"\ud83dA",
@@ -249,6 +252,7 @@ fn seam() {
         "{ \"frame\":}",
         "{\"f\":1}",
         r#"{"error":"\u0"}"#,
+        r#"{"error":"\u0099"#,
         r#"{"error":"\uXXXX"}"#,
         r#"{"notes":["a" "b"]}"#,
         r#"{"notes":["a"],"notes":["b","😀"]}"#,
@@ -297,7 +301,7 @@ fn seam() {
         emit("reply", s.as_bytes(), &a);
     }
     for s in [
-        "", "YWI", "A", "AA", "==", "A=B=C=D", "AAECAw==", "/+/+", "!", "é",
+        "", "9999", "09", "YWI", "A", "AA", "==", "A=B=C=D", "AAECAw==", "/+/+", "!", "é",
     ] {
         let a = base64_decode(s)
             .map(|b| [vec![0], b].concat())

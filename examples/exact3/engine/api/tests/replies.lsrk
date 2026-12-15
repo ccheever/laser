@@ -87,3 +87,23 @@ pub fn test_ea_lock_and_callbacks() -> bool:
 	if ea_compare_step(session: 1, generation: 2, stamp: 0, asked: 4, candidate: 5, token: 6, done: 1, enabled: false)!=EA_STALE_GENERATION: return false
 	if ea_ticket_request(session: 1, generation: 2, stamp: 3, asked: 1, candidate: 2, token: 3, ticket: 9, owner: 4, kind: 0, durable: true)!=EA_COMMIT_REFUSED: return false
 	return ea_ticket_request(session: 1, generation: 2, stamp: 3, asked: 1, candidate: 2, token: 3, ticket: 9, owner: 4, kind: 2, durable: true)==256
+
+pub fn test_ea_issuer_abi() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64,3]=fixed_new()
+	if ea_fence(edit words: words.as_mut_slice()): return false
+	words[0]=0xffffffffffffffff
+	if ea_mint(session: 1, salt: 9, edit words: words.as_mut_slice()): return false
+	if words[0]!=0xffffffffffffffff or words[1]!=0: return false
+	words[0]=12
+	if ea_mint(session: 1, salt: 9, edit words: words.as_mut_slice().tail_mut(1)): return false
+	if not ea_mint(session: 1, salt: 9, edit words: words.as_mut_slice()): return false
+	if words[0]!=13 or words[1]!=13 or words[2]!=ea_generation(previous: 12, salt: 9): return false
+	if not ea_fence(edit words: words.as_mut_slice().tail_mut(1)) or words[1]!=0 or words[2]!=0: return false
+	if ea_class_allowed(false)!=15 or ea_class_allowed(true)!=0: return false
+	if ea_owner_status(expected: 3, actual: 2, present: false, status: 0)!=11: return false
+	if ea_owner_status(expected: 3, actual: 2, present: true, status: 0)!=8: return false
+	if ea_owner_status(expected: 3, actual: 3, present: true, status: 14)!=14: return false
+	for n in 0..<22:
+		if ea_delivered(n)!=(n==0 or n==15 or n==21): return false
+	return true

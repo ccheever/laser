@@ -1,7 +1,7 @@
 use exact_plan::{Items, Str, Value};
 use std::fs::write;
 fn part(buf: &mut Vec<u8>, bytes: &[u8]) {
-    buf.extend((bytes.len() as u32).to_le_bytes());
+    buf.extend(u32::try_from(bytes.len()).unwrap().to_le_bytes());
     buf.extend(bytes);
 }
 fn main() {
@@ -35,9 +35,9 @@ fn main() {
                     transport.extend(4u32.to_le_bytes());
                 }
                 transport.extend(6u32.to_le_bytes());
-                transport.extend((v.len() as u32).to_le_bytes());
+                transport.extend(u32::try_from(v.len()).unwrap().to_le_bytes());
                 part(&mut d, &transport);
-                d.extend((v.len() as u32).to_le_bytes());
+                d.extend(u32::try_from(v.len()).unwrap().to_le_bytes());
             }
             d.push(Items::ptr_eq(&x, &y) as u8);
             d.push(if x == y { 1 } else { 2 });

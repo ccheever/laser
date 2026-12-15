@@ -280,3 +280,159 @@ uses a breadth-first capture of the fixture. Its cost may exceed a
 bounded request on a live tree. No end-to-end performance claim covers
 this prototype. All 9,901 comparisons passed the three K test arms and
 Wasm, and the checks detected 44 mutations.
+
+### Reconciling the first staffed groups at e1c90be60
+
+The incoming geometry draft used unresolved gd_flag and gd_no_fixed calls.
+I kept the tested implementation and removed the duplicate modules,
+runner and percentage snapshot. The new Rust harvest also checks the 449
+captured style inputs against today's pinned Rust, then passes them through
+the three native arms and Wasm. All 10,350 comparisons agreed and 44
+seeded changes failed. The lead's shared record hash is unchanged.
+
+The stopped placement group contributed line and repeat logic. On Python
+3.9 the original line check stopped with `TypeError: zip() takes no keyword
+arguments`. The replacement validates arity before constructing the call.
+The checks passed 156 edge and 54 repeat vectors and caught 13 mutations.
+The API and grid remain responsible for answering gap, geometry and
+breadth requests. The grid tests now exercise the K repeat plan together
+with K names. The combined overlay also installs the tracks adapter, its
+two read-only calculation accessors and the sizing session. The resulting
+five replacements plus fourteen geometry helpers passed all 65 grid and
+192 enabled block tests, with 21 ignored in block.
+
+Both active groups' standalone builds reported `LSR0101 unknown type
+LuResult` and `LSR0101 unknown type LuWide` after the unit type split.
+Staging the declarations before the library restored their builds. The
+tracks harvest then failed with `ld: multiple errors: could not parse
+bitcode object file ...libexact_layout_grid.rlib`. The lead stages the
+thin LTO flag on macOS. See LEAD-NOTES.md for the requests to each writer.
+The first joint owner build parser assumed an ok field and raised
+`KeyError: 'ok'`. Owner builds now check the owner and Lean mode directly.
+
+### Layout dependencies and compiler update 2
+
+The local non-Calc evaluator, intrinsic keyword arithmetic, scroll area,
+border, gutter and sizing calculations now use the unchanged layout API
+at e1c90be60. As in the live API, lengths supply a Lu diagnostic and
+the grid maps it into the La order. The caller still supplies results
+for its borrowed Calc table and resolved TRBL margins. The stretch
+helper consumes those already resolved margins. The API accepts authored
+sides, so calling its full resolver here would evaluate them twice.
+
+The compiler changed during a combined pass. The previous expected
+tiny-arena failure instead printed `1/1 passed (Native -O3 == ASan/UBSan
+== Pilot)`. The check now requires success for the refusal assertion.
+The main named-lines owner independently enforces its logical limit.
+
+### Integrated 16-item baseline
+
+The five-module overlay also calls K for placement edges and extents.
+The same driver creates a 4 by 4 grid for both implementations and
+checks the final geometry and credit checksum on all 15 pairs. It links
+each grid with the same layout crate. The two extra accessors only read
+the private fields used for the adapter. The pinned shipping grid source
+is the Rust comparison. Both builds use rustc -O, abort and thin LTO.
+K uses Lean release archives and includes the session and call overhead.
+
+The [initial paired samples](oracle/baselines/initial-join/joined-solve.csv) show 22.50% slower median
+elapsed time with the K replacements, with ranks 4 and 12 at 20.97% and
+30.80%. The Rust repeat control ranged from -10.81% to +28.38% at those
+ranks. The shared host was busy. Median peak process RSS was 3,883,008
+bytes in both arms, three launches each. This result supports retaining
+Rust. Recheck the integrated workload after profiling the session calls
+and table serialization. See the [initial summary](oracle/baselines/initial-join/joined-solve.json).
+
+### Mutation checks and placement ownership
+
+The placement session now owns both the hash buckets and the words for
+occupied cells. The native overlay uses this session for the original
+64-cell probe test and for the active mark, probe and clear phases. The
+new overlay passed 65 grid tests and 192 enabled block tests. See
+[the placement study](place/research.md) for the limits of this slice.
+
+The separate kmutate loop uses committed vectors in a copied workspace.
+A full 4,000-name Pilot walk took 224 seconds before the first fault.
+For the fault loop only, the harness runs every names test through the
+optimized native entry. The default check still requires all three
+arms. New direct tests check the exclusive 32-bit area endpoints, invalid
+row lengths, a short metadata snapshot and debug order. The session
+test merges both a longer and a shorter extent into the same owner.
+
+A change to the sideways-lr normalization left ordinary margins unchanged.
+The new stretch vectors use opposite signed margins near saturation. The
+first subtraction saturates and the second changes the result. The
+original layout resolver selects top before bottom independent of RTL.
+The API handles padding insets directly. Removed two uncalled helpers
+for selecting a length and forwarding that inset.
+
+The first complete runner after the compiler update also exposed stale
+Cargo fingerprints in the standalone sizing adapter. It failed with
+`ld: symbol(s) not found for architecture arm64` for the GdSizing
+methods, including method13. A fresh target for the joint overlay passed
+all tests. The staged sizing script now gets a separate Cargo target.
+This does not change any Rust input, assertion or K implementation.
+
+### Integrated rerun with the occupancy owner
+
+The same drivers ran again at 3514415a1, on the compiler identified by
+the update 2 deployment note and resolved with git rev-parse from
+origin/compiler-next. At the time of measurement, the environment still
+printed the preceding pin. The arena regression check confirmed the new
+behavior. The host was shared. Each row gives the paired change in time
+for K, rank 4 through rank 12 of 15, and the median peak RSS of three
+separate process launches in bytes. Lower is better.
+
+| Workload | Change | Ranks 4 to 12 | Rust RSS | K RSS |
+|---|---:|---:|---:|---:|
+| [Repeat template and lookup](oracle/repeat-template.csv) | -26.87% | -30.08 to -12.61% | 3080192 | 2736128 |
+| [Block edit](oracle/block.csv) | +10.07% | -5.73 to +30.30% | 5095424 | 5144576 |
+| [Alignment](geometry/oracle/alignment.csv) | +204.07% | +110.03 to +208.84% | 2605056 | 2605056 |
+| [Geometry substitutions only](geometry/oracle/solve.csv) | +5.68% | +4.15 to +6.24% | 3817472 | 3866624 |
+| [Joined grid solve](oracle/joined-solve.csv) | +26.29% | +15.75 to +33.77% | 3817472 | 3833856 |
+
+The [line call](place/oracle/bench.csv) took 144.32% longer at the median
+of ten pairs. It includes the ABI transition. The integrated solver
+compares the same 16 children, work credit and final geometry. The joined
+run still includes the Rust phase machine. Profiles and a parity result
+are outstanding. Keep Rust in production.
+
+### Supplemental fault sample
+
+[kmutate output](oracle/mutation-sample.tsv) covers all 19 production
+files under names, geometry and place. Four faults per file, seed 1,
+produced 75 refusals and one equivalent change. The [reason](mutation-survivors.tsv)
+is that conversion of the exact clamp value is the same as returning
+the clamp. The sample supplements the deterministic faults checked on
+every run. It is not exhaustive. Two staffed groups maintain separate
+mutation suites.
+
+Run kmutate from the grid directory with --root . --max 4 --jobs 1
+--seed 1 and --run set to the command in this table. Each command uses
+the working copy supplied by kmutate. The documented lane environment
+precedes each invocation. The owner command under names also runs the
+Rust probes, stress checks and lifecycle cases.
+
+| File | Command |
+|---|---|
+| names/owner.lsrk | python3 oracle/recheck.py owner |
+| Other names sources | python3 oracle/recheck.py names |
+| Geometry sources | python3 oracle/recheck.py geometry |
+| place/owner.lsrk | ./place/check.sh owner |
+| Other place sources | python3 oracle/recheck.py place |
+| tracks/owner.lsrk | python3 oracle/provider_check.py tracks owner |
+| tracks/math.lsrk | python3 oracle/provider_check.py tracks owner && python3 oracle/provider_check.py tracks replay |
+| Other tracks sources | python3 oracle/provider_check.py tracks replay |
+| sizing/owner.lsrk | python3 oracle/provider_check.py sizing owner |
+| Other sizing sources | python3 oracle/provider_check.py sizing replay |
+
+The [staffed file sample](oracle/provider-mutation-sample.tsv) rejected
+60 out of 60 changes on 15 files after adding tests. The initial survivors
+exposed missing cases in implicit lookup, indefinite lengths, NaN
+comparison, division preconditions, freeze and contribution progress,
+sticky bits and session contracts. The 12 halfway and adjacent values
+compare K conversion with a direct Rust u128 cast. The tracks owner test
+uses separate plan and span handles for each of 124 recorded transactions,
+compares actions and drains the results. The sizing owner test adds
+malformed lengths and simple-track queries to 96 lifecycle sequences.
+The independent samples cover 34 production files across the five groups.

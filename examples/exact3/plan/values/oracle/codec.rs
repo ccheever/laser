@@ -3,11 +3,15 @@ use std::fs::write;
 
 fn failure(err: PlanError) -> (u32, u32, u32) {
     match err {
-        PlanError::Truncated { needed, available } => (1, needed as u32, available as u32),
+        PlanError::Truncated { needed, available } => (
+            1,
+            u32::try_from(needed).unwrap(),
+            u32::try_from(available).unwrap(),
+        ),
         PlanError::BadCount(n) => (10, n, 0),
         PlanError::BadUtf8 => (11, 0, 0),
-        PlanError::TrailingBytes(n) => (12, n as u32, 0),
-        PlanError::UnknownValueTag(n) => (16, n as u32, 0),
+        PlanError::TrailingBytes(n) => (12, u32::try_from(n).unwrap(), 0),
+        PlanError::UnknownValueTag(n) => (16, u32::try_from(n).unwrap(), 0),
         PlanError::NonFiniteValue => (17, 0, 0),
         PlanError::ValueTooDeep => (18, 0, 0),
         _ => unreachable!(),
@@ -27,7 +31,10 @@ fn shared(v: &V, i: usize, j: usize, nested: bool) -> bool {
 fn case(dst: &mut Vec<u8>, bytes: &[u8], nodes: u32, text: u32, probes: &[(usize, usize, bool)]) {
     let mut r = Reader::new(bytes);
     let (result, pos) = if nodes == u32::MAX {
-        (V::decode(&mut r).map(Some), r.position() as u32)
+        (
+            V::decode(&mut r).map(Some),
+            u32::try_from(r.position()).unwrap(),
+        )
     } else {
         (
             V::from_bytes_bounded(bytes, (nodes as u64, text as usize)),
@@ -49,9 +56,9 @@ fn case(dst: &mut Vec<u8>, bytes: &[u8], nodes: u32, text: u32, probes: &[(usize
         x,
         y,
         pos,
-        bytes.len() as u32,
-        encoded.len() as u32,
-        probes.len() as u32,
+        u32::try_from(bytes.len()).unwrap(),
+        u32::try_from(encoded.len()).unwrap(),
+        u32::try_from(probes.len()).unwrap(),
     ] {
         body.extend(x.to_le_bytes());
     }
@@ -59,15 +66,15 @@ fn case(dst: &mut Vec<u8>, bytes: &[u8], nodes: u32, text: u32, probes: &[(usize
     body.extend(encoded);
     for &(a, b, n) in probes {
         for x in [
-            a as u32,
-            b as u32,
+            u32::try_from(a).unwrap(),
+            u32::try_from(b).unwrap(),
             n as u32,
             shared(value.as_ref().unwrap(), a, b, n) as u32,
         ] {
             body.extend(x.to_le_bytes());
         }
     }
-    dst.extend((body.len() as u32).to_le_bytes());
+    dst.extend(u32::try_from(body.len()).unwrap().to_le_bytes());
     dst.extend(body);
 }
 fn main() {
@@ -192,6 +199,44 @@ fn main() {
         V::list(vec![V::str("mv")]),
     ] {
         case(&mut d, &v.to_bytes(), 4, 5000, &[]);
+    }
+    // Competing failures. Preserve the first error, its payload and the
+    // streaming reader position alongside the bounded result.
+    for bytes in [
+        &[][..],
+        &[255, 4],
+        &[1],
+        &[4, 255],
+        &[0, 0, 0],
+        &[0, 0, 0, 0, 0, 0, 0, 240, 127, 4],
+        &[2, 1, 0, 0, 0, 255, 4],
+        &[2, 2, 0, 0, 0, 255],
+        &[2, 1, 0, 0, 0, 97, 4],
+        &[2, 255, 255, 255, 255],
+        &[6, 0, 0, 0, 4],
+        &[7, 1, 0, 0, 4],
+        &[6, 2, 0, 0, 0, 255],
+        &[7, 1, 0, 0, 0, 0],
+        &[6, 1, 0, 0, 0, 255, 4],
+    ] {
+        for (nodes, text) in [(0, 0), (1, 0), (2, 0), (2, 1), (u32::MAX, 0)] {
+            case(&mut d, bytes, nodes, text, &[]);
+        }
+    }
+    for depth in [63, 64, 65] {
+        for tail in [
+            &[][..],
+            &[255],
+            &[4],
+            &[6, 1, 0, 0, 0, 0],
+            &[2, 1, 0, 0, 0, 255],
+        ] {
+            let mut bytes = vec![5; depth];
+            bytes.extend(tail);
+            for nodes in [0, 64, 65, 66, u32::MAX] {
+                case(&mut d, &bytes, nodes, 0, &[]);
+            }
+        }
     }
     write("codec.bin", d).unwrap();
     let mut d = vec![];
