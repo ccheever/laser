@@ -21,6 +21,7 @@ include!("at_wake.in");
 include!("at_kind_type.in");
 include!("at_kinds.in");
 include!("at_tier.in");
+include!("at_hints.in");
 include!("at_rulings.in");
 include!("at_handles.in");
 include!("at_glyph.in");
@@ -121,6 +122,7 @@ fn main() {
     for (name, plan) in [("bound", &bound), ("submitted", &submitted), ("pad", &pad_without_handler),
                          ("pad-submit", &pad_with_handler), ("no-fields", &no_fields)] {
         record(name, plan);
+        hint_record(plan);
     }
     for app in ["hello", "apple-images", "apple-navigation", "apple-list", "notes", "apple-fields"] {
         let path = exact_apple_tool::root().join(format!("apps/{app}/app.contract"));
@@ -145,6 +147,7 @@ fn main() {
     conflict_cases(&bound);
     handle_cases(&bound);
     ruling_cases(&bound);
+    hint_cases(&bound);
     roster_cases();
     draw_cases();
     worker_cases();

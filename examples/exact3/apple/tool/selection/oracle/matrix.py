@@ -9,6 +9,7 @@ import viewport_tests
 import wake_tests
 import kind_tests
 import tier_tests
+import hint_tests
 import ruling_tests
 import handle_tests
 import glyph_tests
@@ -89,6 +90,9 @@ def checker():
             continue
         if "rulings" in r:
             lines.extend(ruling_tests.comparison(r))
+            continue
+        if "native_hints" in r and "tabs" in r:
+            lines.extend(hint_tests.comparison(r))
             continue
         if "display_rows" in r:
             lines.extend(tier_tests.comparison(r))

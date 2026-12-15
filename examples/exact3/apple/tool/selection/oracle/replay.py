@@ -9,6 +9,7 @@ import viewport_tests
 import wake_tests
 import kind_tests
 import tier_tests
+import hint_tests
 import ruling_tests
 import handle_tests
 import glyph_tests
@@ -162,6 +163,9 @@ fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
             continue
         if "rulings" in row:
             parts.append(ruling_tests.test_lines(i,row,byte_literal))
+            continue
+        if "native_hints" in row and "tabs" in row:
+            parts.append(hint_tests.test_lines(i,row,byte_literal))
             continue
         if "display_rows" in row:
             parts.append(tier_tests.test_lines(i, row, byte_literal))

@@ -389,3 +389,11 @@ ordered site and code pairs. Codes below 65536 are style IDs, 65536
 means pan and the two remaining codes are 65536 plus a handle property
 ID. Both calls return a word count or PLAN_NONE. Publish only the
 successful prefix. The adapter resolves names through the scene table.
+
+## Native catalogue
+
+at_selection_native_hints reads nodes, bindings, code, string spans and
+text. It takes one byte per route in order, the upstream foreground blur
+answer and the K press-haptic answer. The second tab root selects the
+catalogue independently of property hints. The query shares cl_layers
+with box transforms for the background-image decision.

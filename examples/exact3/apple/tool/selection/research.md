@@ -638,3 +638,19 @@ moves the test-only name conversion out of the adapter. It saw 549
 handle calls, 560 request calls and 280 list publications. All 84
 bypasses were detected. The 103-source archive passed 3,219 native
 replays per arm, 3,219 Wasm replays and 125 Apple and 13 macOS tests.
+
+## Native catalogue
+
+The two-tab contract, the field fixtures, Hello, Notes and synthetic
+paint, selection and cue cases produced 86 true and 220 false results.
+An initial generated Boolean had eight operand bytes and failed in the
+Rust instruction reader at byte 2. Separate one-byte Boolean and
+eight-byte number cases correct the fixture. The comparison also
+isolates a non-tab route between two tabs and each provider answer.
+K owns the link decision and press query. The upstream core-link
+foreground blur query still enumerates closed expressions and parses
+CSS filters in Rust.
+
+The 104-source archive passed 3,525 replays per target, all 85 bypass
+checks and the 125 Apple tool and 13 macOS tests. The preceding
+103-source merge check also passed the diagnostics and symbols checks.

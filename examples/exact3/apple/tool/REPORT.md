@@ -38,9 +38,16 @@ libSystem.tbd at 4:20 for arm64e.x1-macos. Propagating the installed
 macOS 26 SDK fixed the link. The original symbols checker passed
 one Rust test and 275 native and Wasm replays each. The first joined
 command returned failure for symbols. The other three groups and both
-joined library filters passed in that run.
+joined library filters passed in that run. The full rerun of
+./check.sh joined passed all four groups on 103 sources. The results
+are in merge-check.json. It passed 3,219 selection replays on each
+target, detected all 84 bypasses and passed the 125 and 13 library cases.
+The later native catalogue check adds 306 inputs, with 86 positive
+and 220 negative results. A synthetic Boolean initially used the numeric
+operand width and caused the oracle to report Malformed at pc 2.
+Separate Boolean and numeric inputs now exercise both widths.
 
-Compiler 9d7587d8 passed the 103-source build, controls, shared imports,
+Compiler 9d7587d8 passed the 104-source build, controls, shared imports,
 targeted selection replays and joined library checks below. The latest complete
 sweep on this compiler covered the 61-source archive. It passed 1,628
 selection replays per arm, rejected all nine directed mutations and
@@ -74,13 +81,13 @@ The corrected probe checks the actual K entry points. The
 worker and drawing sweeps rejected all 106 and 172 changes respectively.
 
 * All 97 shared declarations and their 646 fields passed across modules
-  on three native arms and Wasm. The 103-file joined archive had 3,167
-  approved and 1,797 residual Lean sites. In that overlay, 125
+  on three native arms and Wasm. The 104-file joined archive had 3,175
+  approved and 1,806 residual Lean sites. In that overlay, 125
   Apple tool tests passed with 6 ignored and 13 macOS library tests
   passed with 1 ignored. The filters cover selection and Swift hooks.
-* Selection passed 3,214 differential vectors and five private checks
-  on each native arm and Wasm. Lean approved 1408 with 1364 residual in the
-  library and 60,210 with 5,548 residual in the Wasm tests. All 84 adapter
+* Selection passed 3,520 differential vectors and five private checks
+  on each native arm and Wasm. Lean approved 1416 with 1373 residual in the
+  library and 60,524 with 5,557 residual in the Wasm tests. All 85 adapter
   bypasses were rejected. Four role queries agreed on a million generated
   expressions. The 378 style cases each exercise eleven queries. The standalone
   style sweep rejected all 271 changes. The grid sweep rejected 45 of 48

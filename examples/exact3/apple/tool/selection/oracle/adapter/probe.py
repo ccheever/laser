@@ -33,6 +33,8 @@ def verify():
         (scratch / "at_glyph.in").write_bytes((parent / "glyph.rs").read_bytes())
         (scratch / "at_handles.in").write_bytes((parent / "handles.rs").read_bytes())
         (scratch / "at_rulings.in").write_bytes((parent / "rulings.rs").read_bytes())
+        (scratch / "at_hints.in").write_bytes((parent / "hints.rs").read_bytes())
+        (scratch / "at_tabs.contract").write_bytes((overlay.tool / "tests/navigation/tab_roots.contract").read_bytes())
         (scratch / "at_tier.in").write_bytes((parent / "tier.rs").read_bytes())
         (scratch / "at_kinds.in").write_bytes((parent / "kinds.rs").read_bytes())
         generated = (lib / "abi/apple_join.rs").read_text()

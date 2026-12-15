@@ -104,6 +104,8 @@ def harvest(work, root):
         }
         jobs
     }""")
+    shutil.copyfile("oracle/hints.rs", examples / "at_hints.in")
+    shutil.copyfile(app/"tests/navigation/tab_roots.contract",examples/"at_tabs.contract")
     canvas = (app / "src/selection/canvas.rs").read_text()
     for name in ["pub(crate) fn app_drawers_requested(", "fn check_canvas_colour("]:
         start = canvas.index(name)

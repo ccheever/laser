@@ -2,6 +2,7 @@
 // encoded fixtures run the byte-level entry point. Other cases vary the
 // typed projection with valid operand ranges but synthetic kind changes.
 fn wake_record(p:&Plan,encoded:bool) {
+    if !encoded {hint_record(p);}
     let v=views::project(p);
     let t=views::bytecode::Tables::new(p);
     let sources=encoded.then(|| app_sources(&p.encode()).unwrap());
