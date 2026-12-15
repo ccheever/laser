@@ -350,3 +350,67 @@ fn test_sc_axis_capacity() -> bool:
 	var src: FixedArray[u32,4]=fixed_new()
 	var dst: FixedArray[u32,3]=fixed_new()
 	return sc_from_axes(src:src.as_slice(),edit pairs:dst.as_mut_slice())==23 and sc_font_parse(s:b"'wght' 1, 'wdth' 2",axes:true,edit pairs:dst.as_mut_slice())==23
+
+// K-only misuse: the Rust types cannot carry overlong axes or unrelated
+// lengths for one array of paint children.
+@export_abi
+fn test_sc_axis_css_limit() -> bool:
+	facets fuel
+	var words: FixedArray[u32,34]=fixed_new()
+	var buf: FixedArray[u8,512]=fixed_new()
+	for i in 0..<17:
+		words[2*i]=0x61783030+i
+		words[2*i+1]=0x3f800000
+	if sc_font_css(pairs:words.as_slice().take(16),axes:true,edit dst:buf.as_mut_slice())>=SC_SHORT: return false
+	if sc_font_css(pairs:words.as_slice().take(18),axes:true,edit dst:buf.as_mut_slice())!=SC_NONE: return false
+	if sc_font_css(pairs:words.as_slice().take(17),axes:false,edit dst:buf.as_mut_slice())!=SC_NONE: return false
+	if sc_font_css(pairs:words.as_slice().take(32),axes:false,edit dst:buf.as_mut_slice())>=SC_SHORT: return false
+	return sc_font_css(pairs:words.as_slice(),axes:false,edit dst:buf.as_mut_slice())==SC_NONE
+
+@export_abi
+fn test_sc_child_lengths() -> bool:
+	var flags: FixedArray[u32,2]=fixed_new()
+	var z: FixedArray[i32,2]=fixed_new()
+	if sc_potentials(flags:flags.as_slice().take(1),z:z.as_slice())!=SC_NONE: return false
+	if sc_potentials(flags:flags.as_slice(),z:z.as_slice().take(1))!=SC_NONE: return false
+	return sc_potentials(flags:flags.as_slice(),z:z.as_slice())==0
+
+@export_abi
+fn test_sc_short_line() -> bool:
+	var p: FixedArray[f32,3]=fixed_new()
+	return not sc_line(w:1.0,h:2.0,x:1.0,y:1.0,corner:true,edit dst:p.as_mut_slice())
+
+fn sc_check_cell(id,col,info: u32,bits: u64,text: Slice[u8]) -> bool:
+	var num: FixedArray[f64,1]=fixed_new()
+	var buf: FixedArray[u8,1024]=fixed_new()
+	let got=sc_metric(id:,column:col,edit number:num.as_mut_slice(),edit dst:buf.as_mut_slice())
+	if info!=got or not sc_eq(a:buf.as_slice().take(got>>16),b:text): return false
+	let b=f64_to_bits(num[0])
+	return b==bits or ((b&0x7fffffffffffffff)>0x7ff0000000000000 and (bits&0x7fffffffffffffff)>0x7ff0000000000000)
+
+fn sc_check_string(op,id,col,i: u32,key,text: Slice[u8],found: bool) -> bool:
+	facets fuel
+	var buf: FixedArray[u8,2048]=fixed_new()
+	var n=SC_NONE
+	if op==0: n=sc_length_keyword(id:,i:,edit dst:buf.as_mut_slice())
+	if op==1: n=sc_keywords_css(family:key,bits:i,edit dst:buf.as_mut_slice())
+	if op==2: n=sc_role_text(id:,field:col,index:i,edit dst:buf.as_mut_slice())
+	if op==3: n=sc_control_field(id:,col:,edit dst:buf.as_mut_slice())
+	if op==4: n=sc_scale_text(id:,col:,why:i!=0,edit dst:buf.as_mut_slice())
+	if op==5: n=sc_table(table:key,id:,col:,edit dst:buf.as_mut_slice())
+	if op==6: n=sc_hint(id:,i:,edit dst:buf.as_mut_slice())
+	if op==7: n=sc_style_name(id:,mode:col,i:,edit dst:buf.as_mut_slice())
+	if op==8: n=sc_name(family:key,id:,edit dst:buf.as_mut_slice())
+	if op==9: n=sc_pascal(s:key,edit dst:buf.as_mut_slice())
+	if not found: return n==SC_NONE
+	return n==text.len and sc_eq(a:buf.as_slice().take(n),b:text)
+
+fn sc_mask_answer(op,count: u32,expected: Slice[u8]) -> bool:
+	var a: FixedArray[u64,4]=fixed_new()
+	var b: FixedArray[u64,4]=fixed_new()
+	var answer: FixedArray[u64,4]=fixed_new()
+	if not sc_mask(mode:2,id:0,edit words:a.as_mut_slice()) or not sc_mask(mode:3,id:0,edit words:b.as_mut_slice()): return false
+	if sc_algebra(a:a.as_slice(),b:b.as_slice(),op:,edit dst:answer.as_mut_slice())!=count: return false
+	for i in 0..<4:
+		if answer[i]!=(as_u64(expected.read_u32_le(i*8))|(as_u64(expected.read_u32_le(i*8+4))<<32)): return false
+	return true

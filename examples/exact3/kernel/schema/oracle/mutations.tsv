@@ -65,3 +65,10 @@ role_of	return sc_row(key:b"colors",i:id)	return sc_row(key:b"colors",i:id+1)
 node_fields	dst[0]=300.0	dst[0]=301.0
 boxes	if subtitle and sc_has(words:,id:3)	if subtitle and sc_has(words:,id:2)
 weights	if column>3: return 0	if column>3: return 2
+axis_css_limit	(axes and n>8)	(axes and n>9)
+font_variations	if c<32 or c>126: return false	if c<32 or c>127: return false
+asset	if op>=4 and op<=6: return SC_NONE	if op>=4 and op<=5: return SC_NONE
+named	(sc_metric_kind(sc_child(p:rows,i:id))&3)	(sc_metric_kind(sc_child(p:rows,i:id))&1)
+metric_value	return m.tag|(sc_metric_kind(p)<<8)|(size<<16)	return m.tag|(sc_metric_kind(p)<<8)|(size<<15)
+length_keyword	list:b"left center right"	list:b"left center left"
+keyword_css	if pos>0: pos=sc_byte(edit dst:,pos:,c:32)	if pos>0: pos=sc_byte(edit dst:,pos:,c:44)
