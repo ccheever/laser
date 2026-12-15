@@ -478,3 +478,14 @@ seeds += [
     ('decor_bind','takes a `TextDecorations` record','takes a decoration record'),
     ('decor_bind','if reply!=2: return CL_TAGS_BAD\n  if not cl_type_publish', 'if reply==2: return CL_TAGS_BAD\n  if not cl_type_publish'),
 ]
+seeds += [
+    ('decor_json','value: as_u32(rows[p]))\n    n=cl_put','value: as_u32(rows[p])+1)\n    n=cl_put'),
+    ('decor_json','if p!=0: n=cl_put(edit dst:, pos: n, part: b",")','if p==0: n=cl_put(edit dst:, pos: n, part: b",")'),
+    ('decor_json','if pos!=0: n=cl_put(edit dst:, pos: n, part: b",")','if pos==0: n=cl_put(edit dst:, pos: n, part: b",")'),
+    ('decor_json','if kind!=2 or rows.len-p<8:', 'if kind==2 or rows.len-p<8:'),
+    ('decor_json','let size=base_quote(s: rows.tail(p).take(length)', 'let size=base_quote(s: rows.tail(p).take(0)'),
+    ('decor_json','let size=base_quote(s: selected.tail(pos).take(key)', 'let size=base_quote(s: selected.tail(pos).take(0)'),
+    ('decor_json','bits:, single: false, json: true, edit dst: temp','bits:, single: false, json: false, edit dst: temp'),
+    ('decor_json','part: b"null")\n      else:', 'part: b"NaN")\n      else:'),
+    ('decor_json','return as_u64(cl_put(edit dst:, pos: n, part: b"}"))','return as_u64(cl_put(edit dst:, pos: n, part: b"]"))'),
+]

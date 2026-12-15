@@ -601,3 +601,20 @@ high word of the result. The low word counts new bindings, except on
 operation 5 when it counts diagnostic bytes (ID, NUL, message at the
 field span). Supply 160 message bytes and release both buffers on
 return. The all-ones result indicates unavailable space or bad input.
+
+### Decoration JSON
+
+Use cl_styles_decor_json on the result of the scope plan. Each selected
+entry contains a counted UTF-8 name and counted row bytes. Lengths are
+u32 little endian. Each row begins with a style ID byte and a kind
+byte. A string (1) is a counted UTF-8 field. A number (2) is the
+little-endian binary64 bit pattern. Preserve declaration order within
+each entry. Global and alias order both come from cl_styles_decor_table.
+
+K writes the JSON object and nested arrays. Nonfinite numbers become
+null. All other numbers use base_display in JSON mode. Keys and values
+use base_quote. Lend separate formatting and result buffers. The u64
+result is the number of bytes, or the u32 maximum to request more space
+in both buffers. The u64 maximum rejects malformed input. Discard any
+partial bytes on either refusal. Release temporary storage after copying
+the completed payload into the expression generation.

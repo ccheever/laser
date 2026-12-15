@@ -97,6 +97,8 @@ def tests(raw):
         elif tag=='class_check':
             assert int(code)==len(bytes.fromhex(expected))
             test=f'cl_styles_test_declaration(name: {lit(key)}, input: {lit(data)}, expected: {lit(expected)})'
+        elif tag=='decor_json':
+            test=f'cl_styles_test_decor_json(selected: {lit(data)}, expected: {lit(expected)})'
         elif tag=='decor_bind':
             test=f'cl_styles_test_decor_bind(tag: {lit(key)}, input: {lit(data)}, status: {code}, expected: {lit(expected)})'
         elif tag=='decor_table':
@@ -172,7 +174,7 @@ if __name__=='__main__':
     bench=sys.argv[1:]==['bench']
     if sys.argv[1:] and not bench:
         sys.exit('usage: ./check.sh [bench]')
-    cmd=['cargo','build','--offline','--locked','--release','-p','contract-lower','-p','contract-syntax','-p','exact-kernel-style','-p','exact-forma','-p','exact-num','-p','exact-plan']
+    cmd=['cargo','build','--offline','--locked','--release','-p','contract-lower','-p','contract-syntax','-p','exact-kernel-style','-p','exact-forma','-p','exact-num','-p','exact-plan','-p','serde_json']
     subprocess.run(cmd,cwd=tree,check=True)
     raw=prepare(work)
     assert raw==committed,'Rust vectors changed'

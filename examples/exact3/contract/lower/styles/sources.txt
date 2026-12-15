@@ -40,3 +40,4 @@ class_cover.lsrk
 paint.lsrk
 decor_table.lsrk
 decor_bind.lsrk
+decor_json.lsrk

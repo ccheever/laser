@@ -31,6 +31,7 @@ def prepare(work):
     binding=section('decorations','    pub(super) fn bind_decorations(', "/// What CSS's")
     (work/'decor_bind_body.rs').write_text("impl Lowerer<'_> {\n"+binding)
     shutil.copyfile(here/'decor_bind_cases.rs',work/'decor_bind_cases.rs')
+    shutil.copyfile(here/'decor_json_cases.rs',work/'decor_json_cases.rs')
     (work/'words.rs').write_text(section('atoms/style','fn words(', 'fn refuse'))
     (work/'paragraph.rs').write_text(section('tags','pub(crate) fn paragraph','/// What a prop attribute'))
     pieces = [('pub(crate) fn rows(', 'pub(crate) fn component('),
@@ -163,7 +164,7 @@ def prepare(work):
 def compile_driver(work,name,*args):
     paths=[target/'release/deps',*sorted(target.glob('release/build/*/*/out'))]
     deps=[arg for d in paths for arg in ('-L',f'dependency={d}')]
-    for crate in ['contract_lower','contract_syntax','exact_kernel_style','exact_forma','exact_num','exact_plan']:
+    for crate in ['contract_lower','contract_syntax','exact_kernel_style','exact_forma','exact_num','exact_plan','serde_json']:
         deps.extend(['--extern',f'{crate}={target}/release/lib{crate}.rlib'])
     subprocess.run(['rustc','--edition=2024','-O','-C','panic=abort',work/(name+'.rs'),
                     *deps,*args,'-o',work/name],cwd=tree,check=True)

@@ -33,6 +33,10 @@ def install_styles(lower, tag_data):
     shutil.copyfile(here/'computed.rs',lower/'lower_computed_k.rs')
     shutil.copyfile(here/'fold_graph.rs',lower/'lower_fold_graph.rs')
     shutil.copyfile(here/'choices.rs',lower/'lower_choice_k.rs')
+    lib=lower/'lib.rs'
+    old="pub decorations: BTreeMap<String, serde_json::Value>,"
+    assert lib.read_text().count(old)==1
+    lib.write_text(lib.read_text().replace(old,"pub decorations: BTreeMap<String, Vec<u8>>,"))
     with (lower/'lib.rs').open('a') as file:
         file.write('\nmod lower_choice_k;\n')
         file.write('\nmod lower_computed_k;\n')
@@ -61,9 +65,13 @@ def install_styles(lower, tag_data):
             text=text[:start]+"""                {
                     let (id,value,ty)=crate::lower_paint_k::expand(&declaration.name,attr)?;
 """+text[end:]
+            text=text.replace('use serde_json::{json, Map, Value};','').replace('use exact_kernel_style::PropId;','')
+            start=text.index('                    let literal = match value')
+            end=text.index('\n                }',start)
+            text=text[:start]+"""                    crate::lower_decor_k::pack(&mut rows,id,&value);""" +text[end:]
             start=text.index('            if self\n                .decorations')
             end=text.index('\n        }\n        Ok(())',start)
-            text=text[:start]+"""            let replaced=self.decorations.insert(declaration.name.clone(), Value::Array(rows)).is_some();
+            text=text[:start]+"""            let replaced=self.decorations.insert(declaration.name.clone(), rows).is_some();
             crate::lower_paint_k::publish(&declaration.name,replaced,declaration.span)?;"""+text[end:]
             start=text.index('    pub(super) fn bind_decorations(')
             text=text[:start]+(here/'decor_bind.rs').read_text()+"}\n"

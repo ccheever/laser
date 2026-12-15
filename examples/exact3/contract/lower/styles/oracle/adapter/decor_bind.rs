@@ -47,7 +47,7 @@ pub(super) fn bind_decorations(
                     &self.decoration_scopes,
                     attr.span.source_id,
                 );
-                let value = Expr::Str(Value::Object(table).to_string(), attr.span);
+                let value = Expr::Str(table, attr.span);
                 self.typed_code(&value, scope, locals)
             }
             3 => return Ok(()),

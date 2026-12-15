@@ -744,3 +744,14 @@ At 9d7587d8 all 1,484 native three-arm and 1,484 Wasm tests passed
 on 22,813 comparisons. Each of the 28 decoration edits failed a
 named replay. This includes the eleven paint mutations repeated
 after the pin changed, eight scope mutations and nine binding edits.
+
+Decoration rows are now stored as binary literal fields in the adapter
+and the declaration map remains a Rust BTreeMap. K selects the visible
+rows and emits their complete JSON object, including decimal style IDs,
+string escapes, binary64 formatting and nonfinite values. Vendor base
+006 supplies number, pull and json in the standalone prefix. In the
+aggregate those sources already precede the group. Comparing the
+rendered bytes against serde_json gave 198 new answers and 49 passing
+focused three-arm tests. Extra probes cover malformed fields and short
+output. The first compiler attempt required a separate edit annotation
+on each mutable slice.
