@@ -1,0 +1,231 @@
+fn at_devices_complete(edit job: Slice[u64], error, handle, now: u64, reply: Slice[u8]) -> u32:
+	facets fuel
+	var r: FixedArray[u64,8]=fixed_new()
+	for i in 0..<4: r[i]=job[9+i]
+	r[5]=error
+	r[6]=handle
+	return at_simulator_step(edit job:, done: r.as_slice(), answer: reply, now:)
+
+pub fn test_at_devices_retry() -> bool:
+	facets fuel
+	var j: FixedArray[u64,27]=fixed_new()
+	if at_simulator_named(edit job: j.as_mut_slice(), borrowed: 0)!=0 or j[2]!=1: return false
+	if at_devices_complete(edit job: j.as_mut_slice(), error: 0, handle: 81, now: 0, reply: b"")!=0 or j[2]!=2: return false
+	if at_devices_complete(edit job: j.as_mut_slice(), error: 0, handle: 0, now: 0, reply: b"")!=0 or j[2]!=3 or j[15]!=240: return false
+	if at_devices_complete(edit job: j.as_mut_slice(), error: 7, handle: 0, now: 0, reply: b"")!=0 or j[2]!=6: return false
+	if at_devices_complete(edit job: j.as_mut_slice(), error: 8, handle: 0, now: 0, reply: b"")!=0 or j[2]!=7: return false
+	if at_devices_complete(edit job: j.as_mut_slice(), error: 0, handle: 0, now: 0, reply: b"")!=0 or j[2]!=1 or j[18]!=0: return false
+	if at_devices_complete(edit job: j.as_mut_slice(), error: 0, handle: 82, now: 0, reply: b"")!=0 or j[2]!=2: return false
+	if at_devices_complete(edit job: j.as_mut_slice(), error: 0, handle: 0, now: 0, reply: b"")!=0 or j[2]!=3: return false
+	if at_devices_complete(edit job: j.as_mut_slice(), error: 0, handle: 0, now: 0, reply: b"")!=0: return false
+	return j[8]==1 and j[4]==0 and j[17]==1 and j[18]==82 and j[19]==0
+
+pub fn test_at_devices_borrow() -> bool:
+	facets fuel
+	var j: FixedArray[u64,27]=fixed_new()
+	if at_simulator_named(edit job: j.as_mut_slice(), borrowed: 33)!=0 or j[8]!=1 or j[17]!=0: return false
+	j[8]=0
+	if at_simulator_restart(edit job: j.as_mut_slice())!=0 or j[4]!=1 or j[3]!=0: return false
+	j[8]=0
+	j[4]=0
+	j[24]=2
+	if at_simulator_delete(edit job: j.as_mut_slice())!=0 or j[3]!=23 or j[13]!=0: return false
+	if at_devices_complete(edit job: j.as_mut_slice(), error: 3, handle: 0, now: 0, reply: b"")!=0 or j[13]!=1: return false
+	if at_devices_complete(edit job: j.as_mut_slice(), error: 0, handle: 0, now: 0, reply: b"")!=0: return false
+	return j[3]==0 and j[8]==1 and j[18]==33 and j[24]==0
+
+pub fn test_at_devices_automation() -> bool:
+	facets fuel
+	var j: FixedArray[u64,27]=fixed_new()
+	if at_simulator_named_for_automation(edit job: j.as_mut_slice(), borrowed: 0)!=0: return false
+	if at_devices_complete(edit job: j.as_mut_slice(), error: 0, handle: 9, now: 1, reply: b"")!=0: return false
+	if at_devices_complete(edit job: j.as_mut_slice(), error: 0, handle: 0, now: 2, reply: b"")!=0 or j[2]!=4 or j[21]!=300000000002: return false
+	if at_devices_complete(edit job: j.as_mut_slice(), error: 0, handle: 0, now: 3, reply: b"state = stopped")!=0 or j[3]!=25: return false
+	if at_devices_complete(edit job: j.as_mut_slice(), error: 0, handle: 0, now: 4, reply: b"")!=0 or j[2]!=4: return false
+	if at_devices_complete(edit job: j.as_mut_slice(), error: 0, handle: 0, now: 5, reply: b"one\n  state = running \n")!=0: return false
+	return j[8]==1 and j[4]==0 and j[18]==9
+
+pub fn test_at_devices_restart() -> bool:
+	facets fuel
+	var j: FixedArray[u64,27]=fixed_new()
+	j[17]=1
+	j[18]=4
+	j[22]=2
+	if at_simulator_restart(edit job: j.as_mut_slice())!=0 or j[2]!=10: return false
+	let expected=b"\x02\x06\x07\x01\x02\x03\x08\x08"
+	for i in 0..<9:
+		var error: u64=0
+		if i==1: error=17
+		if at_devices_complete(edit job: j.as_mut_slice(), error:, handle: 45, now: 0, reply: b"")!=0: return false
+		if i<8 and j[2]!=as_u64(expected[i]): return false
+	return j[17]==1 and j[18]==45 and j[23]==2 and j[8]==1
+
+pub fn test_at_devices_fresh_refusal() -> bool:
+	facets fuel
+	var j: FixedArray[u64,27]=fixed_new()
+	if at_simulator_fresh_named(edit job: j.as_mut_slice())!=0: return false
+	if at_devices_complete(edit job: j.as_mut_slice(), error: 0, handle: 8, now: 0, reply: b"")!=0: return false
+	if at_devices_complete(edit job: j.as_mut_slice(), error: 3, handle: 0, now: 0, reply: b"")!=0 or j[2]!=6: return false
+	if at_devices_complete(edit job: j.as_mut_slice(), error: 5, handle: 0, now: 0, reply: b"")!=0 or j[2]!=7: return false
+	if at_devices_complete(edit job: j.as_mut_slice(), error: 6, handle: 0, now: 0, reply: b"")!=0: return false
+	return j[4]==3 and j[26]==6 and j[8]==1 and j[18]==8
+
+pub fn test_at_devices_pool_file() -> bool:
+	facets fuel
+	var d: FixedArray[u8,20]=fixed_new()
+	let s=b"[{\"id\":\"b\"},{\"id\":\"a\"},{\"id\":\"b\"},{\"id\":\"\"},{}]"
+	if at_read_pool_udids(name: b"x.txt", s:, edit d: d.as_mut_slice())!=0: return false
+	if at_read_pool_udids(name: b".json", s:, edit d: d.as_mut_slice())!=0: return false
+	if at_read_pool_udids(name: b"x.json", s:, edit d: d.as_mut_slice())!=10: return false
+	if not d.as_slice().eq_at(0,b"\x01\x00\x00\x00a\x01\x00\x00\x00b"): return false
+	if at_read_pool_udids(name: b"a.json", s: b"{\"id\":\"abc\"}", edit d: d.as_mut_slice().take_mut(6))!=0xffffffff: return false
+	return at_read_pool_udids(name: b"a.json", s: b"not json", edit d: d.as_mut_slice())==0
+
+pub fn test_at_devices_raise() -> bool:
+	facets fuel
+	var j: FixedArray[u64,17]=fixed_new()
+	var r: FixedArray[u64,8]=fixed_new()
+	if at_boot_and_raise(edit job: j.as_mut_slice(), done: r.as_slice().take(0), booted: false, reply: b"")!=0: return false
+	for i in 1..<6:
+		if j[2]!=as_u64(i): return false
+		for k in 0..<4: r[k]=j[k+9]
+		r[5]=0
+		if i==1 or i==4: r[5]=1
+		if at_boot_and_raise(edit job: j.as_mut_slice(), done: r.as_slice(), booted: false, reply: b"current state: Booted")!=0: return false
+	return j[8]==1 and j[4]==0
+
+pub fn test_at_devices_argv() -> bool:
+	facets fuel
+	var d: FixedArray[u8,512]=fixed_new()
+	let args=b"simctl\x00launch\x00u\x00id\x00--tree\x00hello.json\x00"
+	let n=at_simulator_launch(id: b"u", identifier: b"id", tree: b"hello.json", request_tree: true, edit d: d.as_mut_slice())
+	if n!=args.len or not d.as_slice().eq_at(0,args): return false
+	if at_simulator_launch(id: b"u", identifier: b"id", tree: b"a\x00b", request_tree: true, edit d: d.as_mut_slice())!=0xffffffff: return false
+	if at_simulator_free_first(name: b"x", edit d: d.as_mut_slice())!=6 or not d.as_slice().eq_at(0,b"x.free"): return false
+	if at_simulator_screenshot(id: b"u", path: b"x", edit d: d.as_mut_slice())==0xffffffff or not d.as_slice().eq_at(0,b"simctl\x00io\x00u\x00screenshot\x00x\x00"): return false
+	if at_simulator_open_url(id: b"u", url: b"a", edit d: d.as_mut_slice())==0xffffffff or not d.as_slice().eq_at(0,b"simctl\x00openurl\x00u\x00a\x00"): return false
+	if at_simulator_install(id: b"u", path: b"dir/a", edit d: d.as_mut_slice())==0xffffffff or not d.as_slice().eq_at(0,b"simctl\x00install\x00u\x00dir/a\x00"): return false
+	if at_simulator_content_size(id: b"u", category: b"large", edit d: d.as_mut_slice())==0xffffffff or not d.as_slice().eq_at(0,b"simctl\x00ui\x00u\x00content_size\x00large\x00"): return false
+	if at_simulator_documents(id: b"u", identifier: b"app", edit d: d.as_mut_slice())==0xffffffff or not d.as_slice().eq_at(0,b"simctl\x00get_app_container\x00u\x00app\x00data\x00"): return false
+	return at_simulator_events(id: b"u", edit d: d.as_mut_slice())>200 and d.as_slice().eq_at(0,b"simctl\x00spawn\x00u\x00log\x00stream\x00--style\x00ndjson\x00")
+
+pub fn test_at_devices_tree() -> bool:
+	facets fuel
+	var j: FixedArray[u64,21]=fixed_new()
+	var r: FixedArray[u64,8]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	if at_simulator_tree(name: b"two.json", which: 1, edit d: d.as_mut_slice())!=14 or not d.as_slice().eq_at(0,b"after-two.json"): return false
+	if at_simulator_tree(name: b"two.json", which: 2, edit d: d.as_mut_slice())!=13 or not d.as_slice().eq_at(0,b"two.json.free"): return false
+	for mode in 0..<3:
+		for k in 0..<21: j[k]=0
+		if at_simulator_tree_in(edit job: j.as_mut_slice(), done: r.as_slice().take(0), bytes: b"", now: 1, edit error: d.as_mut_slice())!=0 or j[2]!=1: return false
+		for k in 0..<4: r[k]=j[k+9]
+		r[5]=2
+		if at_simulator_tree_in(edit job: j.as_mut_slice(), done: r.as_slice(), bytes: b"", now: 3, edit error: d.as_mut_slice())!=0 or j[15]!=20000000: return false
+		for k in 0..<4: r[k]=j[k+9]
+		r[5]=0
+		var now: u64=30000000000
+		if mode==1: now+=1
+		if at_simulator_tree_in(edit job: j.as_mut_slice(), done: r.as_slice(), bytes: b"", now:, edit error: d.as_mut_slice())!=0: return false
+		if mode==1:
+			if j[8]!=1 or j[4]!=1: return false
+			if at_simulator_tree_in(edit job: j.as_mut_slice(), done: r.as_slice(), bytes: b"", now:, edit error: d.as_mut_slice())!=2: return false
+			continue
+		if j[2]!=1: return false
+		for k in 0..<4: r[k]=j[k+9]
+		r[6]=73
+		r[7]=2
+		if mode==2:
+			if at_simulator_tree_in(edit job: j.as_mut_slice(), done: r.as_slice(), bytes: b"[}", now:, edit error: d.as_mut_slice())!=0 or j[4]!=3 or j[20]==0: return false
+			continue
+		if at_simulator_tree_in(edit job: j.as_mut_slice(), done: r.as_slice(), bytes: b"{}", now:, edit error: d.as_mut_slice())!=0 or j[2]!=3: return false
+		for k in 0..<4: r[k]=j[k+9]
+		if at_simulator_tree_in(edit job: j.as_mut_slice(), done: r.as_slice(), bytes: b"{}", now:, edit error: d.as_mut_slice())!=0 or j[2]!=4 or j[13]!=73 or j[15]!=2: return false
+		for k in 0..<4: r[k]=j[k+9]
+		if at_simulator_tree_in(edit job: j.as_mut_slice(), done: r.as_slice(), bytes: b"{}", now:, edit error: d.as_mut_slice())!=0 or j[8]!=1 or j[4]!=0: return false
+	return true
+
+pub fn test_at_devices_boundaries() -> bool:
+	facets fuel
+	var d: FixedArray[u8,128]=fixed_new()
+	var pid: FixedArray[i32,1]=fixed_new()
+	pid[0]=54
+	let line=b"{\"subsystem\":\"org.exact.launch\",\"eventMessage\":\"true\",\"processID\":9}"
+	if at_events_next(s: line, waiting: b"x", received: true, edit pid: pid.as_mut_slice(), edit d: d.as_mut_slice().take_mut(3))!=0xffffffffffffffff or pid[0]!=54: return false
+	if at_write_remembered(udid: b"a", edit d: d.as_mut_slice().take_mut(1))!=0xffffffff: return false
+	if at_record_lease(holder: b"x", device: b"", present: false, pid: 1, now: 18446744073709548016, edit d: d.as_mut_slice())!=0xffffffff: return false
+	if at_record_lease(holder: b"x", device: b"", present: false, pid: 1, now: 18446744073709548015, edit d: d.as_mut_slice())==0xffffffff: return false
+	if at_list_available(mac: true, edit d: d.as_mut_slice())!=26 or not d.as_slice().eq_at(0,b"list\x00devices\x00available\x00-j\x00"): return false
+	if (at_list_available(mac: false, edit d: d.as_mut_slice())>>32)!=1: return false
+	if at_pool_filename(b".json") or at_pool_filename(b"x.txt") or not at_pool_filename(b"x.json"): return false
+	let ids=b"[{\"id\":\"aa\"},{\"id\":\"b\"}]"
+	if at_read_pool_udids(name: b"p.json", s: ids, edit d: d.as_mut_slice().take_mut(5))!=0xffffffff: return false
+	return true
+
+pub fn test_at_devices_dispose() -> bool:
+	facets fuel
+	var j: FixedArray[u64,27]=fixed_new()
+	var r: FixedArray[u64,8]=fixed_new()
+	j[17]=1
+	j[18]=83
+	if at_dispose(edit job: j.as_mut_slice(), done: r.as_slice().take(0))!=0 or j[2]!=6: return false
+	for i in 0..<4: r[i]=j[i+9]
+	r[5]=7
+	if at_dispose(edit job: j.as_mut_slice(), done: r.as_slice())!=0 or j[2]!=7: return false
+	for i in 0..<4: r[i]=j[i+9]
+	r[5]=0
+	if at_dispose(edit job: j.as_mut_slice(), done: r.as_slice())!=0 or j[8]!=1 or j[4]!=0 or j[18]!=0: return false
+	if at_dispose(edit job: j.as_mut_slice(), done: r.as_slice())!=2: return false
+	return at_claim_lease(edit job: j.as_mut_slice(), done: r.as_slice())==2
+
+pub fn test_at_devices_probes() -> bool:
+	facets fuel
+	var j: FixedArray[u64,18]=fixed_new()
+	var r: FixedArray[u64,8]=fixed_new()
+	var hits: FixedArray[u32,2]=fixed_new()
+	if at_installed_on(edit job: j.as_mut_slice(), done: r.as_slice().take(0), mac: true, count: 2, edit hits: hits.as_mut_slice())!=0: return false
+	for i in 0..<2:
+		if j[13]!=as_u64(i): return false
+		for k in 0..<4: r[k]=j[k+9]
+		r[5]=as_u64(1-i)
+		if at_installed_on(edit job: j.as_mut_slice(), done: r.as_slice(), mac: true, count: 2, edit hits: hits.as_mut_slice())!=0: return false
+	if j[8]!=1 or j[17]!=1 or hits[0]!=1: return false
+	for i in 0..<18: j[i]=0
+	if at_boot_and_raise(edit job: j.as_mut_slice(), done: r.as_slice().take(0), booted: false, reply: b"")!=0: return false
+	for k in 0..<4: r[k]=j[k+9]
+	r[5]=77
+	if at_boot_and_raise(edit job: j.as_mut_slice(), done: r.as_slice(), booted: false, reply: b"failed")!=0: return false
+	return j[8]==1 and j[4]==77
+
+pub fn test_at_devices_stream_admission() -> bool:
+	facets fuel
+	if at_events_filter(message: b"Filtering the log data...", received: true)!=0: return false
+	if at_events_filter(message: b"Filtering the log data", received: false)!=2: return false
+	if at_events_filter(message: b"Filtering", received: true)!=1: return false
+	if at_events_filter_wait(14999999999)!=1 or at_events_filter_wait(15000000000)!=0: return false
+	let paths=b"\x01\x00\x00\x00a\x02\x00\x00\x00bc"
+	if at_simulator_bundle(paths:, path: b"a")!=0 or at_simulator_bundle(paths:, path: b"bc")!=1: return false
+	if at_simulator_bundle(paths:, path: b"b")!=2: return false
+	if at_simulator_bundle(paths: paths.take(8), path: b"q")!=0xffffffff: return false
+	return at_simulator_bundle(paths: paths.take(10), path: b"q")==0xffffffff
+
+pub fn test_at_devices_empty_receiver() -> bool:
+	facets fuel
+	var pid: FixedArray[i32,1]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	if at_events_next(s: b"", waiting: b"x", received: false, edit pid: pid.as_mut_slice().take_mut(0), edit d: d.as_mut_slice())!=0xffffffffffffffff: return false
+	if at_events_next(s: b"", waiting: b"\xff", received: false, edit pid: pid.as_mut_slice(), edit d: d.as_mut_slice())!=0xffffffffffffffff: return false
+	return true
+
+pub fn test_at_devices_interactive_arguments() -> bool:
+	facets fuel
+	var d: FixedArray[u8,256]=fixed_new()
+	let install=b"install\x00u\x00a b.app\x00"
+	let start=b"launch\x00--terminate-running-process\x00u\x00bundle\x00--interactive\x00--url\x00schema:///a?q=b\x00"
+	if at_launch_interactive(install: true, id: b"u", bundle: b"a b.app", identifier: b"bundle", url: b"", edit d: d.as_mut_slice())!=install.len or not d.as_slice().eq_at(0,install): return false
+	if at_launch_interactive(install: false, id: b"u", bundle: b"a b.app", identifier: b"bundle", url: b"schema:///a?q=b", edit d: d.as_mut_slice())!=start.len or not d.as_slice().eq_at(0,start): return false
+	if at_launch_interactive(install: false, id: b"u", bundle: b"a", identifier: b"id", url: b"/\x00", edit d: d.as_mut_slice())!=0xffffffff: return false
+	if at_launch_interactive(install: true, id: b"u", bundle: b"a", identifier: b"", url: b"", edit d: d.as_mut_slice().take_mut(3))!=0xffffffff: return false
+	if at_inventory_args(edit d: d.as_mut_slice())!=b"list\x00devicetypes\x00runtimes\x00-j\x00".len: return false
+	let log=b"simctl\x00spawn\x00u\x00log\x00stream\x00--style\x00compact\x00--predicate\x00processID == 41 OR eventMessage BEGINSWITH \"Exact refused\"\x00"
+	return at_spawn_log_stream(id: b"u", present: true, pid: 41, edit d: d.as_mut_slice())==log.len and d.as_slice().eq_at(0,log)
