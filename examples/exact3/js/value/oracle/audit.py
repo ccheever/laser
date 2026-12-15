@@ -4,7 +4,12 @@ import re
 import sys
 from pathlib import Path
 
-text = '\n'.join(Path(f).read_text() for f in sys.argv[1:])
+modules = [Path(f).read_text() for f in sys.argv[1:]]
+# Deliberate capacity faults are confined to the private probes.
+assert not re.search(r'arena_new\((?!0\))', modules[0])
+for probes in modules[1:]:
+    assert not re.search(r'arena_new\((?!(?:0|1|3|5|32|cap)\))', probes)
+text = '\n'.join(modules)
 src = re.sub(r'b"(?:[^"\\]|\\.)*"|//[^\n]*', '', text)
 names = collections.Counter(re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) (\w+)', src, re.M))
 duplicates = [n for n, count in names.items() if count > 1]
@@ -17,7 +22,7 @@ u32_to_f64 fill pop push tail tail_mut take as_slice as_mut_slice'''.split())
 calls = set(re.findall(r'\b(\w+)\(', src))
 unknown = calls - names.keys() - builtins
 assert not unknown, unknown
-for pattern in (r'\.eq_at\(', r'Slice\[i64\]', r'arena_new\((?!0\))',
+for pattern in (r'\.eq_at\(', r'Slice\[i64\]',
                 r'@export_abi\s+(?:pub )?fn [^(]+\([^)]*Arena\[',
                 r'\bconst \w+:\s*f32', r'\b(?:out|default|inout|extern|move):'):
     assert not re.search(pattern, src), pattern
