@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-modules/doubles/src/lib.rs,908,src,untouched,0,,Rust reference
-modules/doubles/src/tests.rs,385,test,untouched,0,,Rust reference
+modules/doubles/src/lib.rs,909,src,partial,2,schedules.lsrk,Bounded schedules only
+modules/doubles/src/tests.rs,386,test,untouched,0,,Rust reference

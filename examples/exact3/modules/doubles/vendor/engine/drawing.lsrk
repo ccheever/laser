@@ -1,0 +1,28 @@
+fn ea_draw_session(session: u64) -> EaDrawSession:
+	facets no_gc
+	return EaDrawSession(session:)
+
+fn ea_advance(factory: EaDrawSession, edit issuer: EaIssuer) -> EaDrawIncarnation:
+	facets no_gc
+	var epoch=ea_epoch()
+	let c=ea_construction(edit issuer:, edit epoch:, session: factory.session)
+	return EaDrawIncarnation(session: c.session, stamp: c.stamp)
+
+fn ea_canvas_ack(incarnation: EaDrawIncarnation, shown: EaAcknowledgement) -> EaCanvasAcknowledgement:
+	facets no_gc
+	return EaCanvasAcknowledgement(stamp: incarnation.stamp, shown:)
+
+fn ea_for_incarnation(ack: EaCanvasAcknowledgement, incarnation: EaDrawIncarnation, edit result: EaAcknowledgement) -> u32:
+	facets no_gc
+	if ack.shown.session!=incarnation.session: return EA_WRONG_SESSION
+	if ack.stamp==0 or ack.stamp!=incarnation.stamp: return EA_STALE_GENERATION
+	result=ack.shown
+	return EA_ACCEPTED
+
+@export_abi
+pub fn ea_canvas_check(session, revision: u64, generation: u32, stamp, current_session, current_stamp: u64) -> u32:
+	facets no_gc
+	var shown=EaAcknowledgement(session:, revision:, generation:)
+	let ack=EaCanvasAcknowledgement(stamp:, shown:)
+	let incarnation=EaDrawIncarnation(session: current_session, stamp: current_stamp)
+	return ea_for_incarnation(ack:, incarnation:, edit result: shown)
