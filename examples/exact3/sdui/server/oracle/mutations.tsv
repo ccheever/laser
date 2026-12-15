@@ -49,7 +49,7 @@ expr_parser	t[a+3]=as_u64(p.tag-10)	t[a+3]=0	formula_5
 expr_parser	5+t[a+1]	5	formula_6
 expr_parser	t[a+2]+=1	t[a+2]+=2	formula_7
 expr_parser	if d>=16: return 3	if d>=17: return 3	formula_13
-expr_parser	if e==6: t[0]=p.word	if e==6: return 5	formula_22
+expr_parser	t[0]=p.word	t[0]=0	formula_22
 expr_parser	t[p.n]=1	t[p.n]=0	formula_30
 expr_parser	if c==110: c=10	if c==110: c=11	formula_27
 jsonl	if start==s.len: return 9	if start==s.len: return 1	line_0

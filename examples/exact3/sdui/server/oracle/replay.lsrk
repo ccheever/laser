@@ -128,13 +128,16 @@ fn ss_check_stream(init,skel,done,delta,expected: Slice[u8]) -> bool:
 	let r=ss_compiled_screen_encode_stream_with_deltas(init:,skeleton: skel,deltas: delta,done:,ends: ends.as_slice(),include_skeleton: true,edit dst: dst.as_mut_slice())
 	return r==(as_u64(expected.len)<<32) and sw_eq(b: dst.as_slice(),p: 0,text: expected)
 
-fn ss_check_formula(input: Slice[u8],interp: bool,code: u64,words,strings,idx: Slice[u8]) -> bool:
+fn ss_check_formula(input: Slice[u8],interp: bool,code: u64,words,strings,idx,message: Slice[u8]) -> bool:
 	var buf: FixedArray[u8,4096]=fixed_new()
 	var t: FixedArray[u64,1024]=fixed_new()
 	var c=sw_io()
 	let _=sw_text(edit b: buf.as_mut_slice(),edit c:,t: input)
 	let result=ss_fixture(edit b: buf.as_mut_slice(),size: input.len,interp:,edit t: t.as_mut_slice())
-	if code!=0: return code==result
+	if code!=0:
+		var dst: FixedArray[u8,4096]=fixed_new()
+		let n=ss_formula_error(code: as_u32(result),b: buf.as_slice(),t: t.as_slice(),edit dst: dst.as_mut_slice())
+		return code==result and n==message.len and sw_eq(b: dst.as_slice(),p: 0,text: message)
 	if result!=(as_u64(words.len/8)<<32): return false
 	var cursor=sw_io()
 	var j=sw_io()

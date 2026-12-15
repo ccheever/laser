@@ -92,6 +92,8 @@ if "bench" in sys.argv:
     sys.exit()
 os.environ["BINDINGS"]=str(abi/"server.rs")
 evidence["whitespace_scalars"]=int(rustc("unicode","-Lnative="+str(abi),"-lstatic=ss"))
+run("rustc","--edition=2021","-O","oracle/debug_ranges.rs","-o",work/"debug_ranges")
+assert run(work/"debug_ranges") in src.read_text()
 assert evidence["whitespace_scalars"]==1112064
 libm=run("cargo","build","--manifest-path",rust/"Cargo.toml","--offline","--locked","--release","-p","libm","--lib","--message-format=json")
 math_lib=next(p for item in map(json.loads,libm.splitlines()) if item.get("package_id","").endswith("libm@0.2.16") for p in item.get("filenames",[]) if p.endswith(".rlib"))
@@ -107,7 +109,7 @@ def reference():
     assert saved.read_text()==data, "reference drift"
     print("reference matched",flush=True)
 if "record" in sys.argv: reference()
-vectors=saved.read_text()+angles
+vectors=saved.read_text()+angles+Path("oracle/guards.txt").read_text()
 tests=vectors.count("pub fn test_ss_")
 core=src.read_text()
 helpers=Path("oracle/replay.lsrk").read_text()
@@ -165,7 +167,7 @@ with ThreadPoolExecutor(max_workers=3) as pool:
     for job in batches: r["mutations"].extend(job.result())
 if "smoke" in sys.argv: sys.exit()
 assert helpers==Path("oracle/replay.lsrk").read_text()
-assert vectors==saved.read_text()+angles
+assert vectors==saved.read_text()+angles+Path("oracle/guards.txt").read_text()
 assert src.read_text()==join(), "implementation changed mid-run"
 logs=run("python3","-B","oracle/adapter/run.py",abi)
 evidence["transport"]=json.loads(Path("oracle/transport.json").read_text())

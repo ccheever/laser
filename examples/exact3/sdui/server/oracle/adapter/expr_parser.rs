@@ -94,17 +94,9 @@ fn parse(s: &str, c: &ParseCtx<'_>, interp: bool) -> Result<FormulaExpr, ParseEr
     match r as u32 {
         0 => Ok(materialize(&mut t[..(r >> 32) as usize].iter(), &b)),
         code => {
-            let word = if code == 6 {
-                let a = t[0] as u32 as usize;
-                &s.as_bytes()[a..a + (t[0] >> 32) as usize]
-            } else {
-                &[]
-            };
-            let mut message = vec![0; word.len() + 96];
-            let n = ss_bindings::routes::ffi::ss_formula_message(code, word, &mut message).unwrap();
-            if n == 0 || n == u32::MAX {
-                return Err(ParseError(format!("expression error {code}")));
-            }
+            let mut message = vec![0; s.len() * 10 + 128];
+            let n = ffi::ss_formula_error(code, &b, &t, &mut message).unwrap();
+            assert_ne!(n, 0);
             message.truncate(n as usize);
             Err(ParseError(String::from_utf8(message).unwrap()))
         }
