@@ -71,7 +71,7 @@ fn gci_short_inputs(d: Slice[u8]) -> bool:
 
 fn replay_gci_samples(d: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	if not gci_short_inputs(): return false
+	if not gci_short_inputs(d): return false
 	var i: u32=0
 	for interp in 0..<3:
 		let group=d.tail(i)
