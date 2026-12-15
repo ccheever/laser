@@ -141,7 +141,7 @@ and generated binding calls succeed, as discussed in the study notes.
 
 ## Sources and scaffolding
 
-The 16 local production files contain 2,563 K lines. The shared records
+The 16 local production files contain 2,569 K lines. The shared records
 are in types.lsrk. The join order is in oracle/check.py. The layout API
 schema, its pinned unit library, API groups and block schema, geometry and bands
 come from their respective producers. The continuation writer uses base
@@ -156,14 +156,14 @@ bindings, build output, evidence and vendored code are excluded.
 
 | Files | Lines |
 |---|---:|
-| oracle/adapter/*.rs | 1,292 |
-| oracle/*.rs including observer and benchmark | 932 |
-| oracle/*.py | 632 |
-| oracle/*.lsrk | 2,059 |
-| oracle/*.c | 55 |
+| oracle/adapter/*.rs | 1,296 |
+| oracle/*.rs including observer and benchmark | 1,130 |
+| oracle/*.py | 745 |
+| oracle/*.lsrk | 2,189 |
+| oracle/*.c | 59 |
 | oracle/wasm.js | 10 |
 | check.sh | 9 |
-| Total scaffold | 4,989 |
+| Total scaffold | 5,438 |
 
 ## Vector format
 
