@@ -24,17 +24,17 @@ session.lsrk	67	m[MODEL_DEAD]==0	true	guards consume_once keeps the original sna
 session.lsrk	75	mode==12	true	harvest law_query restores an extra key without asking to check app laws
 session.lsrk	77	>	>=	guards consume_once looks up a missing ticket in mode 4
 session.lsrk	81	and	or	guards consume_once keeps staged End out of the invalidated live loan
-session.lsrk	85	mode==8	false	guards consume_once requires consumption to clear the seal
+session.lsrk	85	mode==8	false	loans session_rollback rejects queries after consumption
 step.lsrk	110	false	true	vectors audit_durable_wrap_3_1_final preserves nonzero issue turns
 storage.lsrk	16	>	>=	guards allocation_limits fills the remaining eleven words
 text.lsrk	32	c==225 and b==154 and d==128	false	codec U+1680 separates an owner and a command
 text.lsrk	33	==	!=	codec U+2001 and U+2028 plus guard.js checks all equalities and U+200B
 text.lsrk	53	<	<=	guards scan_limits leaves the next newline untouched
-verdict.lsrk	3	==	!=	wasm.js checks all 22 verdicts against the spending set and slice.sh checks Rust
-verdict.lsrk	3	or	and	wasm.js checks all 22 verdicts against the spending set and slice.sh checks Rust
-verdict.lsrk	3	or	and	wasm.js checks all 22 verdicts against the spending set and slice.sh checks Rust
-verdict.lsrk	3	==	!=	wasm.js checks all 22 verdicts against the spending set and slice.sh checks Rust
-verdict.lsrk	3	==	!=	wasm.js checks all 22 verdicts against the spending set and slice.sh checks Rust
+verdict.lsrk	3	==	!=	Operator 1 of this kind. wasm.js checks all 22 verdicts against the spending set and slice.sh checks Rust
+verdict.lsrk	3	or	and	Operator 1 of this kind. wasm.js checks all 22 verdicts against the spending set and slice.sh checks Rust
+verdict.lsrk	3	or	and	Operator 2 of this kind. wasm.js checks all 22 verdicts against the spending set and slice.sh checks Rust
+verdict.lsrk	3	==	!=	Operator 2 of this kind. wasm.js checks all 22 verdicts against the spending set and slice.sh checks Rust
+verdict.lsrk	3	==	!=	Operator 3 of this kind. wasm.js checks all 22 verdicts against the spending set and slice.sh checks Rust
 verdict.lsrk	3	0	1	wasm.js checks all 22 verdicts against the spending set and slice.sh checks Rust
 verdict.lsrk	3	15	14	wasm.js checks all 22 verdicts against the spending set and slice.sh checks Rust
 verdict.lsrk	3	15	16	wasm.js checks all 22 verdicts against the spending set and slice.sh checks Rust

@@ -122,3 +122,11 @@ refused, 39 survived and none timed out. Each survivor has a new
 witness in [mutation-survivors.tsv](mutation-survivors.tsv). None was
 waived as equivalent. This sample is separate from the fixed mutations
 in check.sh and does not establish exhaustive fault coverage.
+
+I rebuilt all 39 survivor edits on the updated sources and replayed
+them against the expanded comparisons and private tests. Each failed
+an assertion. For repeated operators the tool prints the line without
+a column. The replay therefore covered all five equality sites on the
+Unicode whitespace line and each comparison and disjunction on the
+verdict line. Unmodified standalone builds passed with the Rust tree
+unset, as did the unchanged mutation command in a disposable export.
