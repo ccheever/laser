@@ -124,6 +124,7 @@ not free the rest of a source file.
 | CapturedLogs | captured_logs.lsrk | tui_captured_logs | surface_js.rs |
 | SurfaceJsContext | surface_js_context.lsrk | tui_surface_js_context | surface_js.rs |
 | SurfaceListener | surface_listener.lsrk | tui_surface_listener | surface_js.rs |
+| SourceSignature | source_signature.lsrk | tui_source_signature | wire.rs |
 
 ### serve
 
@@ -181,6 +182,7 @@ not free the rest of a source file.
 | SurfaceJsContext | surface_js_context.lsrk | tui_surface_js_context | worker.rs |
 | SurfaceListener | surface_listener.lsrk | tui_surface_listener | worker.rs |
 | WorkerConfig | worker_config.lsrk | tui_worker_config | worker.rs |
+| SourceSignature | source_signature.lsrk | tui_source_signature | worker.rs |
 
 ### driver
 

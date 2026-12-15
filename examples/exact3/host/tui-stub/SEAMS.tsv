@@ -31,7 +31,7 @@ VmRasterKernelOverride	object	host/tui-stub/src/dev_driver.rs,host/tui-stub/src/
 DevSupervisorOpts	payload	host/tui-stub/src/bin/exact_tui_build.rs,host/tui-stub/src/supervisor.rs	1889	published
 ExportNames	map	host/tui-stub/src/bin/exact_tui_build.rs,host/tui-stub/src/supervisor.rs	1889	published
 WorkerConfig	payload	host/tui-stub/src/bin/exact_tui_stub.rs,host/tui-stub/src/worker.rs	1832	published
-SourceSignature	payload	host/tui-stub/src/wire.rs,host/tui-stub/src/worker.rs	1731	open
+SourceSignature	payload	host/tui-stub/src/wire.rs,host/tui-stub/src/worker.rs	1731	published
 AotBootSpec	payload	host/tui-stub/src/worker.rs	1455	open
 CoalescerState	map	host/tui-stub/src/worker.rs	1455	open
 PromiseContext	map	host/tui-stub/src/worker.rs	1455	open
