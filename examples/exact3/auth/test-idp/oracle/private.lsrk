@@ -725,3 +725,27 @@ fn id_test_apply(edit state: Slice[u32], k: u32) -> u32:
 	if k==3: return id_arg(edit state:, arg: b"--http-500-token", done: false)
 	if k==4: return id_arg(edit state:, arg: b"--malformed-token-json", done: false)
 	return id_arg(edit state:, arg: b"--expired-token", done: false)
+
+// A tag needs five bytes plus its value after p. One byte short is refused
+// before anything is written.
+pub fn test_id_register_bounds() -> bool:
+	var cfg: FixedArray[u8, 16]=fixed_new()
+	if id_register(edit cfg: cfg.as_mut_slice().take_mut(8), p: 4, tag: 4, value: b"")!=0: return false
+	if id_register(edit cfg: cfg.as_mut_slice().take_mut(9), p: 4, tag: 4, value: b"")!=9: return false
+	if id_register(edit cfg: cfg.as_mut_slice().take_mut(10), p: 2, tag: 4, value: b"abcd")!=0: return false
+	if cfg[2]!=0 or cfg[3]!=0: return false
+	if id_register(edit cfg: cfg.as_mut_slice().take_mut(11), p: 2, tag: 4, value: b"abcd")!=11: return false
+	if cfg[2]!=4 or cfg[3]!=4 or cfg[7]!=97: return false
+	return id_register(edit cfg: cfg.as_mut_slice().take_mut(8), p: 9, tag: 4, value: b"")==0
+
+// A held access row (kind 5) still sorts as kind 2 by deadline.
+pub fn test_id_held_order() -> bool:
+	var m: FixedArray[u64, 20]=fixed_new()
+	var d: FixedArray[u8, 512]=fixed_new()
+	if not id_insert(edit m: m.as_mut_slice(), edit d: d.as_mut_slice(), kind: 2, until: 7, key: b"x", client: b"", subject: b"", uri: b"", challenge: b""): return false
+	if id_control(edit m: m.as_mut_slice(), edit d: d.as_mut_slice(), event: 1)!=37: return false
+	if d[4]!=5: return false
+	if not id_insert(edit m: m.as_mut_slice(), edit d: d.as_mut_slice(), kind: 2, until: 9, key: b"y", client: b"", subject: b"", uri: b"", challenge: b""): return false
+	if d[20]!=120 or d[57]!=121: return false
+	if not id_insert(edit m: m.as_mut_slice(), edit d: d.as_mut_slice(), kind: 2, until: 3, key: b"z", client: b"", subject: b"", uri: b"", challenge: b""): return false
+	return d[20]==122 and d[57]==120 and d[94]==121

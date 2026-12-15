@@ -35,3 +35,6 @@ bytes.lsrk	4	1431655765	1431655764	As above.
 bytes.lsrk	49	0	1	The mutated zero is the failure return. base_digits fails only when the destination is short and every caller sizes it through id_space first.
 bytes.lsrk	55	<	<=	base_quote writes at least the two quote bytes. Its only other result is a negative capacity error.
 bytes.lsrk	55	0	1	The mutated zero is the failure return. base_quote fails only when the destination is short and every caller sizes it through id_space first.
+store.lsrk	28	<	<=	The line returns only when until!=deadline. Strict and inclusive ordering agree on unequal values.
+store.lsrk	30	<	<=	The two differ only for equal keys of the same kind and deadline. Keys are 32 bytes of host entropy and the provider refuses to mint without them, so equal keys need the host to repeat its entropy.
+store.lsrk	120	>	>=	At p==cfg.len the next comparison cfg.len-p<5 refuses as well.
