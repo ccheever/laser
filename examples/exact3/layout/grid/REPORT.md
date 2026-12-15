@@ -9,6 +9,7 @@ line in each of the 22 files.
 
 | Highest rung | Source files | Test files |
 |---|---|---|
+| 4 | 0 | 0 |
 | 3 | 16 complete, 12,671 lines | 6 replayed, 3,033 lines |
 | 2, 1 or 0 | 0 | 0 |
 
@@ -18,7 +19,7 @@ keeps the typed pending payloads and performs API storage, tree, child
 and fragment calls. K chooses the operation and owns the work cursors,
 queue order, storage plan, publication and release decisions. The
 adapter is substantial. [Scaffolding counts](README.md) exclude it from
-ported K. No independent review or adoption is claimed.
+ported K. No crate-wide independent review or adoption is claimed.
 
 ## Verification
 
@@ -38,6 +39,7 @@ is recorded [before the placement change](oracle/baselines/compiler-91ed8193/REA
 I restarted the full suite when the placement guard changed. The
 compiler and Lean checker hashes matched at the start and end of
 the new run. The audit rejected mixed toolchain revisions.
+
 An earlier attempt at f33ada5af stopped with FileNotFoundError for
 `oracle/arena_replay.py` in the placement scratch copy. The corrected
 runner stages both the arena module and its Node driver.
@@ -49,12 +51,13 @@ rerun. The audit now prints the replay total instead of the last
 dependent suite's result. It passes on the working tree and a clean
 archive containing the updated evidence.
 
-The preceding repository check passed in 23.43 seconds after two runs
-reported `spawnSync python3 ETIMEDOUT` at the 60-second limit. The
-unchanged command passed budgets, all 22 validation tests, issue
-format and reference validation. Both the standalone and combined
-validators checked 299 LLP documents and 1,978 references in 43,422
-files with zero errors or unchecked references.
+The repository check passed in 35.56 seconds on retry. The first
+run reported `spawnSync python3 ETIMEDOUT` at the 60-second limit.
+The standalone reference validator passed, then the unchanged command
+passed budgets, all 22 validation tests, issue format and reference
+validation. Both validators checked 310 LLP documents and 2,089
+references in 47,024 files with zero errors or unchecked references.
+The preceding snapshot also needed a retry after two such timeouts.
 
 Each of the optimized native, sanitizer and Pilot runs passed 4,169
 tests. All 530 fixed mutations were rejected. Wasm counts describe
