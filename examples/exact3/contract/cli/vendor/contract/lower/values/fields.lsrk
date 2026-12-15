@@ -66,4 +66,3 @@ pub fn cl_values_scheme_colour(name, rows, members: Slice[u8], ends: Slice[u32],
   if (op==1 and cl_same(a: rhs, b: b"light")) or (op==2 and cl_same(a: rhs, b: b"dark")):
     return cl_values_fmt(edit dst:, fmt:, a: name, b: yes, c: no)
   return cl_values_fmt(edit dst:, fmt:, a: name, b: no, c: yes)
-

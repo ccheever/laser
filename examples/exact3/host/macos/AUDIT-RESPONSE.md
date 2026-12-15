@@ -1,118 +1,106 @@
 # macOS host audit response
 
-The review verified nine complete implementation rows at rung 2. It found
-no differing answer, missed refusal or trap in its inputs. Two mutations
-escaped the old three-arm replay. The native differential caught both.
-No row claims rung 3.
+The second review covered the nine complete implementation rows on
+7ed7c602a. It found no wrong K answers on its inputs. It exposed three
+problems with reproduction and regression detection.
 
-## F1. Launch scaling
+## F1. The clean checkout refused stale dependencies
 
-[launch.lsrk](launch.lsrk) heap-sorts u32 offsets into the immutable
-name packet. It compares adjacent maxima and never changes emission order.
-The index uses one local arena with no fixed budget. On allocation failure
-K checks unindexed names against earlier bytes. A forced fallback test
-covers distinct names and a late duplicate. This fallback can still take
-quadratic time if storage runs out.
+Copied domains.lsrk, flow.lsrk and queries.lsrk from the integrated
+[core-plan bytecode](../../engine/core-plan/bytecode/) without edits.
+The [dependency check](oracle/vendor.py) still compares every vendored K
+file with its source. [The joiner](oracle/check.py) checks all eight base
+files against the newest snapshot, 006. No host/macos file appeared in
+the stale-base list. The release library builds with RUST_TREE unset.
+I checked all 32 vendored K files byte for byte. Restoring each stale
+file individually in scratch made the build fail on that file by name.
 
-Launch and development-cache paths now use the same K bottom-up merge.
-K chooses each comparison, transfer, run boundary and buffer exchange.
-[The driver](oracle/adapter/order.rs) lends two paths at a time and moves
-PathBuf handles between buffers. The old insertion and retain APIs are
-gone, along with the packed module's aggregate four-GiB limit. Individual
-byte slices and the packed manifest still have the ABI's u32 limit.
+The Darwin runner selects the system clang driver when PATH resolves
+clang to another installation. It retains the other LLVM tools and the
+macOS 26 SDK selection. This addresses the reviewer's native link failure
+without a manual change to the checkout or the port.
 
-`./check.sh host` compares each sorted vector with Rust PathBuf::sort and
-the validation answer with the original BTreeSet implementation. It also
-rejects late duplicates at every size. [Host evidence](host-evidence.json)
-records paired nanoseconds for 1,000, 10,000 and 50,000 inputs on this
-machine. The final clean run validated 50,000 names in 12.85 ms
-and ordered 10,000 paths in 3.54 ms. Rust took 11.80 ms and 9.04 ms
-respectively. These are single observations under shared load. Directory cases also
-exercise multiple modules, extensions, symlinks, UTF-8 and errors.
+## F2. Duplicate names separated by a broken heap
 
-## F2. Coverage across builds
+[Two replay cases](oracle/protocol.lsrk) exercise the shortest failures
+and distinct controls at the same sizes.
 
-[Protocol tests](oracle/protocol.lsrk) reject app:/.htm and accept
-app:/a.htm at offset five. They include empty and nonempty stems for
-both extensions, nested paths and prefix stripping. The M1 mutation
-accepting an empty .htm stem must fail this exact case.
+| Refuse | Accept | Defect |
+| --- | --- | --- |
+| b, b, a | b, c, a | A drops the single child of an even-size heap |
+| a, b, b, c | a, b, d, c | H skips parents when constructing the heap |
 
-[Replay](oracle/replay.py) now checks 257 plan pairs on each arm and
-wasm32. The native Rust harvest compares all header and Swift bytes,
-then checks the committed lengths and FNV-1a digests. Replay recomputes
-each length and digest over K output. Two plans retain full-byte replay
-as well. A digest can collide, so the native byte comparison remains
-required. The M9 mutation dropping dialogs must fail the Swift result
-for plan 21. The check requires actual failed tests for these isolated
-mutations and disallows Pilot fuel exhaustion.
+On optimized native, sanitized native and Pilot, A failed both tests
+and H failed the second. The unmodified implementation passed both.
+The normal command reseeds A and H and requires failing test results.
+[The generated comparison](oracle/generated.rs) enumerates every list
+of length zero through seven over a, b, c, d and e. Each answer is
+compared directly with the original Rust validator. The seeded million
+longer-string inputs still run separately.
 
-The remaining reviewed mutations were already caught in replay. M2
-and M5 exercise dot segments and prefix offsets. M3 targeted the old
-insertion routine, which is gone. The replacement merge test selects
-both left and right handles and resolves ties. M4 is covered by the
-emitted launch names, M6 and M7 by escaped plist bytes, M8 by failed
-restore and rollback cases, and M10 by the link fixtures. The current
-check explicitly reseeds M1 and M9. It does not count the other eight
-as fresh seeded runs.
+The other audit edits were already caught. B and C change duplicate
+validation, D and E break the ordering protocol, F changes emitted update
+bytes and G loses a one-character Swift stem. The existing replay cases
+remain in the suite. No implementation change was needed for A through H.
 
-## F3. Bypasses
+## F3. Sorting paths in Rust escaped the standalone checks
 
-[The fault harness](oracle/faults.py) still reruns unmodified tests with
-one ABI wrapper returning Default at a time. A missing marker by itself
-now fails the check. [A separate test binary](oracle/probe.rs) links
-unmodified Rust reference functions and the instrumented K bindings. It
-must pass normally and fail an assertion under each of the 21 individual
-[probe bypasses](oracle/probe-returns.txt). The path-order probe replaces
-the removed insertion entry. It checks the selected first handle against
-Rust order before testing a full merge.
+The [host runner](oracle/host_cases.py) and [supplemental probe](oracle/probe.rs)
+use the same [assertion](oracle/order_check.rs). It resets a counter,
+calls the real adapter, compares its result with Rust's sort and requires
+a successful mac_launch_order return during that call. The counter runs
+after the generated binding checks its FFI status. A separate direct K
+call cannot supply credit. The host runner also recompiles a scratch copy
+with the audit's Rust-only sort and requires precisely the missing-call
+assertion to fail. The timed executable has no instrumentation.
 
-The ledger reports the original passing test separately when only a
-supplemental assertion detects the fault. The extra binary contributes
-no case or rung credit. The probes cover the observed ABI surface and
-do not establish that every upstream branch runs in K.
+I repeated Z in a separate checkout with the adapter replaced by a
+Rust sort. The full command exited 2 at the host comparison with
+`ordered bypassed mac_launch_order`, before the CLI suite. The integration check also exits 2 for a missing required return
+or missing fault assertion. An ordinary suite failure still exits 1.
+A successful supplemental comparison gives no unmodified-test credit.
+
+## Earlier review
+
+K maintains the heap of name offsets and falls back to an exact prefix
+scan on failed arena growth. That fallback can be quadratic. The path
+merge lends two paths at a time and leaves PathBuf handles in the host.
+The host comparison measures both operations at 1,000, 10,000 and 50,000
+items. Individual byte loans and the packed manifest have u32 lengths.
+The .htm stem boundary and the dialogs condition in plan 21 remain seeded
+faults. Native harvest checks all 257 pairs byte for byte. Replay uses
+length and FNV-1a for every pair, with two additional full-byte cases.
 
 ## Reproduction
 
-Run `./check.sh` with the toolchain, build directories and Exact3 tree
-from the environment. The K-only commands `build`, `replay` and `wasm`
-clear RUST_TREE and use committed sources and vectors. The build checks
-the newest published base snapshot and all other vendored files. No
-host/macos entry appeared in the stale-base list. All eight direct base
-copies match snapshot 006. The lane now supplies update 5, 91ed8193.
+Run `./check.sh` with the pinned tools, build directories and RUST_TREE.
+Use `./check.sh sweeps` separately to resample local implementations.
+The [survivor table](mutation-survivors.tsv) explains each equivalent
+change. Run `python3 -B oracle/ledger.py` to check those samples, required
+calls, coverage and measurement identities.
+## Results on update 6
 
-`./check.sh sweeps` samples every local implementation in a separate
-copy. Tests join the K from that copy. The [survivor table](mutation-survivors.tsv)
-explains equivalent changes. `python3 -B oracle/ledger.py` checks sample
-lines, coverage, test observations, required operations and recorded pins.
+The clean checkout at c90363876 used K 335a4d45 and
+rustc 1.100.1 (20ddd0171 2026-11-25). All 1,230 cases passed on optimized native,
+ASan/UBSan, Pilot and wasm32 with no fuel exhaustion. The native library has
+3,371 Lean approvals and 2,051 residual checks. The sift fault failed both heap cases and the parent fault failed one.
+The two name faults failed nine and six cases.
+The document and link faults failed one each. All 28 implementation
+screens ran separately, refusing 653 changes with 21 explained
+equivalents and zero timeouts.
 
-## Audit repair run
+The [host check](host-evidence.json) saw 13 checked order returns and
+exit 101 from the Rust-only replacement. The exhaustive check matched
+Rust on 97,656 lists, including 97,330 refusals. The generated checks
+ran one million inputs per entry, including the new form decoder.
 
-Before extending prebuilt, the full check on 91ed8193 passed 1,187 cases
-on native optimized, ASan/UBSan, Pilot and wasm32. M1 and M9 each failed
-the isolated case. The four deliberate faults failed 9, 6, 1 and 1 cases.
-The 27 sweeps refused 612 of 632 changes. Twenty equivalent changes are
-documented, with zero timeouts. The former manifest timeout now fails a
-small test that places an unrelated key beyond the object terminator.
+The [integrated suite](integration.json) passed 127 macOS tests, failed
+the Swift scroll test and left 77 upstream ignores in place. The first
+stock navigation check passed. [Paired reruns](oracle/navigation-retries.json)
+then reproduced the failure twice per binary on identical Swift inputs.
 
-All 128 enabled macOS tests passed. Of the 61 observed entry bypasses,
-41 failed original tests and 20 needed supplemental assertions. All 21
-supplemental fault probes failed as required, including the new path
-order operation. The CLI had 166 passes and the same one failure seen in
-the unmodified push.evolution-refused fixture. Its expected diagnostic
-includes persisted-state. No stock code or fixture was changed.
-
-## Follow-up on the partial prebuilt row
-
-The final run used a clean local checkout of 6d79bc081. The pack changes
-add strict Record decoding, comparison and transfer sequencing. K matched
-one million generated packets, including 706,149 refusals. The native
-harness also matched 23 stock operations, including the resulting staging
-files and public errors. Rust still supplies the archive recipe, I/O and
-serde error details. The row remains partial.
-
-The final [evidence](evidence.json) records 1,191 passes per K target,
-64 observed ABI entries with no completion-only successes, and the same
-single stock CLI failure. Of 666 sampled changes, 645 were refused and
-21 have equivalence notes. The separate sweeps and guard reruns were
-recorded after the main check. The clean clone ran on macOS arm64.
-The earlier Linux audit does not verify these newer changes.
+The integrated suite required 61 distinct checked ABI returns. Original tests caught 43 bypasses. Supplemental comparisons
+caught the other 18. The separate probe rejected all 19 targeted bypasses. No credit came from a missing
+trace alone. The CLI passed 166 tests and failed the same fixture
+as stock Rust. Both omit the expected word persisted-state in
+push.evolution-refused. The full command exited 1. No row claims rung 3.

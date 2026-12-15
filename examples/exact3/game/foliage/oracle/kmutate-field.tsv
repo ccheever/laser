@@ -1,41 +1,283 @@
 file	line	class	was	became	result	seconds	source
-field.lsrk	4	1	and	or	refused	1	return blades!=0 and blades<=FL_MAX
-field.lsrk	9	1	>	>=	SURVIVED	1	if i>src.len or i>dst.len: return false
-field.lsrk	9	1	i>src.len or i>dst.len	true	refused	1	if i>src.len or i>dst.len: return false
-field.lsrk	9	1	i>src.len or i>dst.len	false	refused	1	if i>src.len or i>dst.len: return false
-field.lsrk	9	1	>	>=	SURVIVED	1	if i>src.len or i>dst.len: return false
-field.lsrk	10	1	or	and	refused	1	if src.len-i<3 or dst.len-i<3: return false
-field.lsrk	10	1	<	<=	refused	1	if src.len-i<3 or dst.len-i<3: return false
-field.lsrk	20	1	<	<=	refused	1	if scene.len<52 or dst.len<80: return false
-field.lsrk	20	1	<	<=	refused	1	if scene.len<52 or dst.len<80: return false
-field.lsrk	57	1	row.len<80	false	refused	1	if row.len<80: return 6
-field.lsrk	60	1	!=	==	refused	1	if status!=0: return status
-field.lsrk	63	1	not	(removed)	refused	1	if not gm_finite(f32_from_bits(row[j])): return 4
-field.lsrk	63	1	not gm_finite(f32_from_bits(row[j]))	false	refused	1	if not gm_finite(f32_from_bits(row[j])): return 4
-field.lsrk	64	1	f32_from_bits(row[54])<=f32_from_bits(row[52]) or f32_from_bits(row[55])<=f32_from_bits(row[53])	false	refused	1	if f32_from_bits(row[54])<=f32_from_bits(row[52]) or f32_from_bits(row[55])<=f32_from_bits(row[53]): return 4
-field.lsrk	64	1	f32_from_bits(row[54])<=f32_from_bits(row[52]) or f32_from_bits(row[55])<=f32_from_bits(row[53])	true	refused	1	if f32_from_bits(row[54])<=f32_from_bits(row[52]) or f32_from_bits(row[55])<=f32_from_bits(row[53]): return 4
-field.lsrk	64	1	or	and	refused	1	if f32_from_bits(row[54])<=f32_from_bits(row[52]) or f32_from_bits(row[55])<=f32_from_bits(row[53]): return 4
-field.lsrk	64	1	<=	<	refused	1	if f32_from_bits(row[54])<=f32_from_bits(row[52]) or f32_from_bits(row[55])<=f32_from_bits(row[53]): return 4
+field.lsrk	1	3	160000	160001	refused	2	const FL_MAX: u32=160000
+field.lsrk	1	3	160000	159999	refused	3	const FL_MAX: u32=160000
+field.lsrk	4	1	and	or	refused	2	return blades!=0 and blades<=FL_MAX
+field.lsrk	4	1	!=	==	refused	3	return blades!=0 and blades<=FL_MAX
+field.lsrk	4	1	<=	<	refused	2	return blades!=0 and blades<=FL_MAX
+field.lsrk	4	3	0	1	refused	2	return blades!=0 and blades<=FL_MAX
+field.lsrk	9	1	>	>=	SURVIVED	2	if i>src.len or i>dst.len: return false
+field.lsrk	9	1	i>src.len or i>dst.len	true	refused	2	if i>src.len or i>dst.len: return false
+field.lsrk	9	1	i>src.len or i>dst.len	false	refused	2	if i>src.len or i>dst.len: return false
+field.lsrk	9	1	>	>=	SURVIVED	3	if i>src.len or i>dst.len: return false
+field.lsrk	9	1	or	and	SURVIVED	3	if i>src.len or i>dst.len: return false
+field.lsrk	9	1	false	true	refused	2	if i>src.len or i>dst.len: return false
+field.lsrk	10	1	or	and	refused	2	if src.len-i<3 or dst.len-i<3: return false
+field.lsrk	10	1	<	<=	refused	2	if src.len-i<3 or dst.len-i<3: return false
+field.lsrk	10	1	false	true	refused	2	if src.len-i<3 or dst.len-i<3: return false
+field.lsrk	10	1	src.len-i<3 or dst.len-i<3	false	refused	2	if src.len-i<3 or dst.len-i<3: return false
+field.lsrk	10	1	<	<=	refused	2	if src.len-i<3 or dst.len-i<3: return false
+field.lsrk	10	1	src.len-i<3 or dst.len-i<3	true	refused	2	if src.len-i<3 or dst.len-i<3: return false
+field.lsrk	10	2	-	+	SURVIVED	3	if src.len-i<3 or dst.len-i<3: return false
+field.lsrk	10	2	-	+	SURVIVED	3	if src.len-i<3 or dst.len-i<3: return false
+field.lsrk	10	3	3	4	refused	2	if src.len-i<3 or dst.len-i<3: return false
+field.lsrk	10	3	3	2	refused	3	if src.len-i<3 or dst.len-i<3: return false
+field.lsrk	10	3	3	4	refused	4	if src.len-i<3 or dst.len-i<3: return false
+field.lsrk	10	3	3	2	refused	3	if src.len-i<3 or dst.len-i<3: return false
+field.lsrk	11	2	+	-	refused	3	let v=gm_v3_unit(GMV3(x: -f32_from_bits(src[i]), y: -f32_from_bits(src[i+1]), z: -f32_from_bits(src[i+2])))
+field.lsrk	11	2	+	-	refused	3	let v=gm_v3_unit(GMV3(x: -f32_from_bits(src[i]), y: -f32_from_bits(src[i+1]), z: -f32_from_bits(src[i+2])))
+field.lsrk	11	3	2	3	refused	2	let v=gm_v3_unit(GMV3(x: -f32_from_bits(src[i]), y: -f32_from_bits(src[i+1]), z: -f32_from_bits(src[i+2])))
+field.lsrk	11	3	2	1	refused	2	let v=gm_v3_unit(GMV3(x: -f32_from_bits(src[i]), y: -f32_from_bits(src[i+1]), z: -f32_from_bits(src[i+2])))
+field.lsrk	11	3	1	0	refused	3	let v=gm_v3_unit(GMV3(x: -f32_from_bits(src[i]), y: -f32_from_bits(src[i+1]), z: -f32_from_bits(src[i+2])))
+field.lsrk	11	3	1	2	refused	3	let v=gm_v3_unit(GMV3(x: -f32_from_bits(src[i]), y: -f32_from_bits(src[i+1]), z: -f32_from_bits(src[i+2])))
+field.lsrk	13	2	+	-	refused	3	dst[i+1]=f32_to_bits(v.y)
+field.lsrk	13	3	1	2	refused	3	dst[i+1]=f32_to_bits(v.y)
+field.lsrk	13	3	1	0	refused	2	dst[i+1]=f32_to_bits(v.y)
+field.lsrk	14	2	+	-	refused	3	dst[i+2]=f32_to_bits(v.z)
+field.lsrk	14	3	2	3	refused	2	dst[i+2]=f32_to_bits(v.z)
+field.lsrk	14	3	2	1	refused	2	dst[i+2]=f32_to_bits(v.z)
+field.lsrk	15	1	true	false	refused	2	return true
+field.lsrk	20	1	<	<=	refused	2	if scene.len<52 or dst.len<80: return false
+field.lsrk	20	1	<	<=	refused	2	if scene.len<52 or dst.len<80: return false
+field.lsrk	20	1	false	true	refused	2	if scene.len<52 or dst.len<80: return false
+field.lsrk	20	1	scene.len<52 or dst.len<80	true	refused	2	if scene.len<52 or dst.len<80: return false
+field.lsrk	20	1	or	and	refused	2	if scene.len<52 or dst.len<80: return false
+field.lsrk	20	1	scene.len<52 or dst.len<80	false	refused	2	if scene.len<52 or dst.len<80: return false
+field.lsrk	20	3	80	81	refused	3	if scene.len<52 or dst.len<80: return false
+field.lsrk	20	3	52	53	refused	3	if scene.len<52 or dst.len<80: return false
+field.lsrk	20	3	52	51	refused	3	if scene.len<52 or dst.len<80: return false
+field.lsrk	20	3	80	79	refused	3	if scene.len<52 or dst.len<80: return false
+field.lsrk	21	1	<	<=	refused	0	for i in 0..<52: dst[i]=scene[i]
+field.lsrk	21	3	52	53	refused	3	for i in 0..<52: dst[i]=scene[i]
+field.lsrk	21	3	52	51	refused	2	for i in 0..<52: dst[i]=scene[i]
+field.lsrk	22	3	0	1	refused	3	let _=fl_direction(src: scene, i: 0, edit dst:)
+field.lsrk	23	3	8	9	refused	2	let _=fl_direction(src: scene, i: 8, edit dst:)
+field.lsrk	23	3	8	7	refused	3	let _=fl_direction(src: scene, i: 8, edit dst:)
+field.lsrk	24	1	<	<=	refused	0	for j in 52..<80: dst[j]=0
+field.lsrk	24	3	80	79	SURVIVED	3	for j in 52..<80: dst[j]=0
+field.lsrk	24	3	0	1	refused	2	for j in 52..<80: dst[j]=0
+field.lsrk	24	3	80	81	refused	2	for j in 52..<80: dst[j]=0
+field.lsrk	25	3	52	53	refused	3	dst[52]=f32_to_bits(-150.0)
+field.lsrk	25	3	52	51	refused	2	dst[52]=f32_to_bits(-150.0)
+field.lsrk	26	3	53	52	refused	2	dst[53]=f32_to_bits(-210.0)
+field.lsrk	26	3	53	54	refused	2	dst[53]=f32_to_bits(-210.0)
+field.lsrk	27	3	54	55	refused	2	dst[54]=f32_to_bits(150.0)
+field.lsrk	27	3	54	53	refused	2	dst[54]=f32_to_bits(150.0)
+field.lsrk	28	3	55	54	refused	3	dst[55]=f32_to_bits(22.0)
+field.lsrk	28	3	55	56	refused	2	dst[55]=f32_to_bits(22.0)
+field.lsrk	29	3	58	59	refused	3	dst[58]=100000
+field.lsrk	29	3	58	57	refused	3	dst[58]=100000
+field.lsrk	29	3	100000	99999	refused	3	dst[58]=100000
+field.lsrk	29	3	100000	100001	refused	3	dst[58]=100000
+field.lsrk	30	3	59	58	refused	3	dst[59]=1228
+field.lsrk	30	3	1228	1227	refused	3	dst[59]=1228
+field.lsrk	30	3	59	60	refused	2	dst[59]=1228
+field.lsrk	30	3	1228	1229	refused	3	dst[59]=1228
+field.lsrk	31	3	60	61	refused	2	dst[60]=f32_to_bits(1.05)
+field.lsrk	31	3	60	59	refused	2	dst[60]=f32_to_bits(1.05)
+field.lsrk	32	3	61	60	refused	3	dst[61]=f32_to_bits(0.06)
+field.lsrk	32	3	61	62	refused	3	dst[61]=f32_to_bits(0.06)
+field.lsrk	33	3	62	61	refused	3	dst[62]=f32_to_bits(1.35)
+field.lsrk	33	3	62	63	refused	3	dst[62]=f32_to_bits(1.35)
+field.lsrk	34	3	63	62	refused	2	dst[63]=f32_to_bits(0.55)
+field.lsrk	34	3	63	64	refused	2	dst[63]=f32_to_bits(0.55)
+field.lsrk	35	3	65	66	refused	2	dst[65]=f32_to_bits(-200.0)
+field.lsrk	35	3	65	64	refused	2	dst[65]=f32_to_bits(-200.0)
+field.lsrk	36	3	66	65	refused	3	dst[66]=f32_to_bits(46.0)
+field.lsrk	36	3	66	67	refused	2	dst[66]=f32_to_bits(46.0)
+field.lsrk	37	3	67	66	refused	4	dst[67]=f32_to_bits(62.0)
+field.lsrk	37	3	67	68	refused	2	dst[67]=f32_to_bits(62.0)
+field.lsrk	38	3	68	69	refused	2	dst[68]=f32_to_bits(1.0)
+field.lsrk	38	3	68	67	refused	3	dst[68]=f32_to_bits(1.0)
+field.lsrk	39	3	69	70	refused	3	dst[69]=f32_to_bits(1.0)
+field.lsrk	39	3	69	68	refused	2	dst[69]=f32_to_bits(1.0)
+field.lsrk	40	3	70	71	refused	3	dst[70]=f32_to_bits(-1.0)
+field.lsrk	40	3	70	69	refused	3	dst[70]=f32_to_bits(-1.0)
+field.lsrk	41	3	71	70	refused	3	dst[71]=f32_to_bits(-1.0)
+field.lsrk	41	3	71	72	refused	2	dst[71]=f32_to_bits(-1.0)
+field.lsrk	42	3	72	71	refused	3	dst[72]=f32_to_bits(0.24)
+field.lsrk	42	3	72	73	refused	3	dst[72]=f32_to_bits(0.24)
+field.lsrk	43	3	73	74	refused	2	dst[73]=f32_to_bits(0.165)
+field.lsrk	43	3	73	72	refused	3	dst[73]=f32_to_bits(0.165)
+field.lsrk	44	3	74	73	refused	3	dst[74]=f32_to_bits(0.048)
+field.lsrk	44	3	74	75	refused	3	dst[74]=f32_to_bits(0.048)
+field.lsrk	45	3	76	75	refused	2	dst[76]=f32_to_bits(0.68)
+field.lsrk	45	3	76	77	refused	3	dst[76]=f32_to_bits(0.68)
+field.lsrk	46	3	77	76	refused	2	dst[77]=f32_to_bits(0.51)
+field.lsrk	46	3	77	78	refused	2	dst[77]=f32_to_bits(0.51)
+field.lsrk	47	3	78	79	refused	3	dst[78]=f32_to_bits(0.16)
+field.lsrk	47	3	78	77	refused	3	dst[78]=f32_to_bits(0.16)
+field.lsrk	48	1	true	false	refused	2	return true
+field.lsrk	52	3	51	50	refused	2	return TrRoad(half: f32_from_bits(row[44]), verge: f32_from_bits(row[45]), offset: f32_from_bits(row[46]), width: f32_from_bits(row[47]), depth: f32_from_bits(row[48]), amp: f32_from_bits(row[49]), freq: f32_from_bits(row[50]), curve: f32_from_bits(row[51]))
+field.lsrk	52	3	45	44	refused	2	return TrRoad(half: f32_from_bits(row[44]), verge: f32_from_bits(row[45]), offset: f32_from_bits(row[46]), width: f32_from_bits(row[47]), depth: f32_from_bits(row[48]), amp: f32_from_bits(row[49]), freq: f32_from_bits(row[50]), curve: f32_from_bits(row[51]))
+field.lsrk	52	3	48	47	refused	3	return TrRoad(half: f32_from_bits(row[44]), verge: f32_from_bits(row[45]), offset: f32_from_bits(row[46]), width: f32_from_bits(row[47]), depth: f32_from_bits(row[48]), amp: f32_from_bits(row[49]), freq: f32_from_bits(row[50]), curve: f32_from_bits(row[51]))
+field.lsrk	52	3	44	43	refused	3	return TrRoad(half: f32_from_bits(row[44]), verge: f32_from_bits(row[45]), offset: f32_from_bits(row[46]), width: f32_from_bits(row[47]), depth: f32_from_bits(row[48]), amp: f32_from_bits(row[49]), freq: f32_from_bits(row[50]), curve: f32_from_bits(row[51]))
+field.lsrk	52	3	47	48	refused	3	return TrRoad(half: f32_from_bits(row[44]), verge: f32_from_bits(row[45]), offset: f32_from_bits(row[46]), width: f32_from_bits(row[47]), depth: f32_from_bits(row[48]), amp: f32_from_bits(row[49]), freq: f32_from_bits(row[50]), curve: f32_from_bits(row[51]))
+field.lsrk	52	3	48	49	refused	3	return TrRoad(half: f32_from_bits(row[44]), verge: f32_from_bits(row[45]), offset: f32_from_bits(row[46]), width: f32_from_bits(row[47]), depth: f32_from_bits(row[48]), amp: f32_from_bits(row[49]), freq: f32_from_bits(row[50]), curve: f32_from_bits(row[51]))
+field.lsrk	52	3	46	47	refused	3	return TrRoad(half: f32_from_bits(row[44]), verge: f32_from_bits(row[45]), offset: f32_from_bits(row[46]), width: f32_from_bits(row[47]), depth: f32_from_bits(row[48]), amp: f32_from_bits(row[49]), freq: f32_from_bits(row[50]), curve: f32_from_bits(row[51]))
+field.lsrk	52	3	49	50	refused	2	return TrRoad(half: f32_from_bits(row[44]), verge: f32_from_bits(row[45]), offset: f32_from_bits(row[46]), width: f32_from_bits(row[47]), depth: f32_from_bits(row[48]), amp: f32_from_bits(row[49]), freq: f32_from_bits(row[50]), curve: f32_from_bits(row[51]))
+field.lsrk	52	3	44	45	refused	3	return TrRoad(half: f32_from_bits(row[44]), verge: f32_from_bits(row[45]), offset: f32_from_bits(row[46]), width: f32_from_bits(row[47]), depth: f32_from_bits(row[48]), amp: f32_from_bits(row[49]), freq: f32_from_bits(row[50]), curve: f32_from_bits(row[51]))
+field.lsrk	52	3	50	51	refused	2	return TrRoad(half: f32_from_bits(row[44]), verge: f32_from_bits(row[45]), offset: f32_from_bits(row[46]), width: f32_from_bits(row[47]), depth: f32_from_bits(row[48]), amp: f32_from_bits(row[49]), freq: f32_from_bits(row[50]), curve: f32_from_bits(row[51]))
+field.lsrk	52	3	46	45	refused	2	return TrRoad(half: f32_from_bits(row[44]), verge: f32_from_bits(row[45]), offset: f32_from_bits(row[46]), width: f32_from_bits(row[47]), depth: f32_from_bits(row[48]), amp: f32_from_bits(row[49]), freq: f32_from_bits(row[50]), curve: f32_from_bits(row[51]))
+field.lsrk	52	3	45	46	refused	2	return TrRoad(half: f32_from_bits(row[44]), verge: f32_from_bits(row[45]), offset: f32_from_bits(row[46]), width: f32_from_bits(row[47]), depth: f32_from_bits(row[48]), amp: f32_from_bits(row[49]), freq: f32_from_bits(row[50]), curve: f32_from_bits(row[51]))
+field.lsrk	52	3	47	46	refused	2	return TrRoad(half: f32_from_bits(row[44]), verge: f32_from_bits(row[45]), offset: f32_from_bits(row[46]), width: f32_from_bits(row[47]), depth: f32_from_bits(row[48]), amp: f32_from_bits(row[49]), freq: f32_from_bits(row[50]), curve: f32_from_bits(row[51]))
+field.lsrk	52	3	49	48	refused	2	return TrRoad(half: f32_from_bits(row[44]), verge: f32_from_bits(row[45]), offset: f32_from_bits(row[46]), width: f32_from_bits(row[47]), depth: f32_from_bits(row[48]), amp: f32_from_bits(row[49]), freq: f32_from_bits(row[50]), curve: f32_from_bits(row[51]))
+field.lsrk	52	3	51	52	refused	2	return TrRoad(half: f32_from_bits(row[44]), verge: f32_from_bits(row[45]), offset: f32_from_bits(row[46]), width: f32_from_bits(row[47]), depth: f32_from_bits(row[48]), amp: f32_from_bits(row[49]), freq: f32_from_bits(row[50]), curve: f32_from_bits(row[51]))
+field.lsrk	52	3	50	49	refused	3	return TrRoad(half: f32_from_bits(row[44]), verge: f32_from_bits(row[45]), offset: f32_from_bits(row[46]), width: f32_from_bits(row[47]), depth: f32_from_bits(row[48]), amp: f32_from_bits(row[49]), freq: f32_from_bits(row[50]), curve: f32_from_bits(row[51]))
+field.lsrk	57	1	row.len<80	false	refused	2	if row.len<80: return 6
+field.lsrk	57	1	<	<=	refused	2	if row.len<80: return 6
+field.lsrk	57	1	row.len<80	true	refused	2	if row.len<80: return 6
+field.lsrk	57	3	6	5	refused	3	if row.len<80: return 6
+field.lsrk	57	3	80	79	refused	3	if row.len<80: return 6
+field.lsrk	57	3	6	7	refused	2	if row.len<80: return 6
+field.lsrk	57	3	80	81	refused	2	if row.len<80: return 6
+field.lsrk	60	1	!=	==	refused	2	if status!=0: return status
+field.lsrk	60	1	status!=0	false	refused	3	if status!=0: return status
+field.lsrk	60	1	status!=0	true	refused	2	if status!=0: return status
+field.lsrk	60	3	0	1	refused	2	if status!=0: return status
+field.lsrk	61	1	not fl_count(row[58])	false	refused	2	if not fl_count(row[58]): return 3
+field.lsrk	61	1	not fl_count(row[58])	true	refused	2	if not fl_count(row[58]): return 3
+field.lsrk	61	1	not	(removed)	refused	2	if not fl_count(row[58]): return 3
+field.lsrk	61	3	3	4	refused	3	if not fl_count(row[58]): return 3
+field.lsrk	61	3	58	57	refused	3	if not fl_count(row[58]): return 3
+field.lsrk	61	3	3	2	refused	3	if not fl_count(row[58]): return 3
+field.lsrk	61	3	58	59	refused	3	if not fl_count(row[58]): return 3
+field.lsrk	62	1	<	<=	refused	0	for j in 52..<56:
+field.lsrk	62	3	56	55	refused	4	for j in 52..<56:
+field.lsrk	62	3	56	57	SURVIVED	3	for j in 52..<56:
+field.lsrk	63	1	not	(removed)	refused	2	if not gm_finite(f32_from_bits(row[j])): return 4
+field.lsrk	63	1	not gm_finite(f32_from_bits(row[j]))	false	refused	2	if not gm_finite(f32_from_bits(row[j])): return 4
+field.lsrk	63	1	not gm_finite(f32_from_bits(row[j]))	true	refused	2	if not gm_finite(f32_from_bits(row[j])): return 4
+field.lsrk	63	3	4	5	refused	2	if not gm_finite(f32_from_bits(row[j])): return 4
+field.lsrk	63	3	4	3	refused	2	if not gm_finite(f32_from_bits(row[j])): return 4
+field.lsrk	64	1	f32_from_bits(row[54])<=f32_from_bits(row[52]) or f32_from_bits(row[55])<=f32_from_bits(row[53])	false	refused	2	if f32_from_bits(row[54])<=f32_from_bits(row[52]) or f32_from_bits(row[55])<=f32_from_bits(row[53]): return 4
+field.lsrk	64	1	f32_from_bits(row[54])<=f32_from_bits(row[52]) or f32_from_bits(row[55])<=f32_from_bits(row[53])	true	refused	2	if f32_from_bits(row[54])<=f32_from_bits(row[52]) or f32_from_bits(row[55])<=f32_from_bits(row[53]): return 4
+field.lsrk	64	1	or	and	refused	2	if f32_from_bits(row[54])<=f32_from_bits(row[52]) or f32_from_bits(row[55])<=f32_from_bits(row[53]): return 4
+field.lsrk	64	1	<=	<	refused	2	if f32_from_bits(row[54])<=f32_from_bits(row[52]) or f32_from_bits(row[55])<=f32_from_bits(row[53]): return 4
+field.lsrk	64	1	<=	<	refused	3	if f32_from_bits(row[54])<=f32_from_bits(row[52]) or f32_from_bits(row[55])<=f32_from_bits(row[53]): return 4
+field.lsrk	64	3	55	54	refused	2	if f32_from_bits(row[54])<=f32_from_bits(row[52]) or f32_from_bits(row[55])<=f32_from_bits(row[53]): return 4
+field.lsrk	64	3	53	52	refused	2	if f32_from_bits(row[54])<=f32_from_bits(row[52]) or f32_from_bits(row[55])<=f32_from_bits(row[53]): return 4
+field.lsrk	64	3	53	54	refused	3	if f32_from_bits(row[54])<=f32_from_bits(row[52]) or f32_from_bits(row[55])<=f32_from_bits(row[53]): return 4
+field.lsrk	64	3	4	5	refused	2	if f32_from_bits(row[54])<=f32_from_bits(row[52]) or f32_from_bits(row[55])<=f32_from_bits(row[53]): return 4
+field.lsrk	64	3	54	53	refused	3	if f32_from_bits(row[54])<=f32_from_bits(row[52]) or f32_from_bits(row[55])<=f32_from_bits(row[53]): return 4
+field.lsrk	64	3	55	56	refused	3	if f32_from_bits(row[54])<=f32_from_bits(row[52]) or f32_from_bits(row[55])<=f32_from_bits(row[53]): return 4
+field.lsrk	64	3	52	53	refused	3	if f32_from_bits(row[54])<=f32_from_bits(row[52]) or f32_from_bits(row[55])<=f32_from_bits(row[53]): return 4
+field.lsrk	64	3	4	3	refused	2	if f32_from_bits(row[54])<=f32_from_bits(row[52]) or f32_from_bits(row[55])<=f32_from_bits(row[53]): return 4
+field.lsrk	64	3	54	55	SURVIVED	2	if f32_from_bits(row[54])<=f32_from_bits(row[52]) or f32_from_bits(row[55])<=f32_from_bits(row[53]): return 4
+field.lsrk	64	3	52	51	refused	2	if f32_from_bits(row[54])<=f32_from_bits(row[52]) or f32_from_bits(row[55])<=f32_from_bits(row[53]): return 4
 field.lsrk	65	1	<	<=	refused	0	for k in 60..<62:
-field.lsrk	67	1	not gm_finite(x) or x<=zero	false	refused	1	if not gm_finite(x) or x<=zero: return 5
-field.lsrk	67	1	<=	<	refused	1	if not gm_finite(x) or x<=zero: return 5
-field.lsrk	67	1	or	and	refused	1	if not gm_finite(x) or x<=zero: return 5
-field.lsrk	67	1	not	(removed)	refused	1	if not gm_finite(x) or x<=zero: return 5
-field.lsrk	71	1	>	>=	refused	1	if f32_from_bits(bits)>low: return bits
-field.lsrk	71	1	f32_from_bits(bits)>low	true	refused	1	if f32_from_bits(bits)>low: return bits
-field.lsrk	77	1	false	true	refused	1	if row.len<80 or dst.len<320: return false
-field.lsrk	77	1	row.len<80 or dst.len<320	true	refused	1	if row.len<80 or dst.len<320: return false
-field.lsrk	77	1	<	<=	refused	1	if row.len<80 or dst.len<320: return false
+field.lsrk	65	3	62	63	refused	2	for k in 60..<62:
+field.lsrk	65	3	62	61	refused	2	for k in 60..<62:
+field.lsrk	67	1	not gm_finite(x) or x<=zero	false	refused	2	if not gm_finite(x) or x<=zero: return 5
+field.lsrk	67	1	<=	<	refused	2	if not gm_finite(x) or x<=zero: return 5
+field.lsrk	67	1	or	and	refused	2	if not gm_finite(x) or x<=zero: return 5
+field.lsrk	67	1	not	(removed)	refused	2	if not gm_finite(x) or x<=zero: return 5
+field.lsrk	67	1	not gm_finite(x) or x<=zero	true	refused	2	if not gm_finite(x) or x<=zero: return 5
+field.lsrk	67	3	5	4	refused	3	if not gm_finite(x) or x<=zero: return 5
+field.lsrk	67	3	5	6	refused	2	if not gm_finite(x) or x<=zero: return 5
+field.lsrk	68	3	0	1	refused	2	return 0
+field.lsrk	71	1	>	>=	refused	2	if f32_from_bits(bits)>low: return bits
+field.lsrk	71	1	f32_from_bits(bits)>low	true	refused	2	if f32_from_bits(bits)>low: return bits
+field.lsrk	71	1	f32_from_bits(bits)>low	false	refused	2	if f32_from_bits(bits)>low: return bits
+field.lsrk	77	1	false	true	refused	2	if row.len<80 or dst.len<320: return false
+field.lsrk	77	1	row.len<80 or dst.len<320	true	refused	2	if row.len<80 or dst.len<320: return false
+field.lsrk	77	1	<	<=	refused	2	if row.len<80 or dst.len<320: return false
+field.lsrk	77	1	row.len<80 or dst.len<320	false	refused	2	if row.len<80 or dst.len<320: return false
+field.lsrk	77	1	or	and	refused	2	if row.len<80 or dst.len<320: return false
+field.lsrk	77	1	<	<=	refused	2	if row.len<80 or dst.len<320: return false
+field.lsrk	77	3	80	81	refused	3	if row.len<80 or dst.len<320: return false
+field.lsrk	77	3	80	79	refused	3	if row.len<80 or dst.len<320: return false
+field.lsrk	77	3	320	319	refused	2	if row.len<80 or dst.len<320: return false
+field.lsrk	77	3	320	321	refused	2	if row.len<80 or dst.len<320: return false
+field.lsrk	78	3	8	9	SURVIVED	2	var road: FixedArray[u32, 8]=fixed_new()
+field.lsrk	78	3	8	7	refused	2	var road: FixedArray[u32, 8]=fixed_new()
 field.lsrk	80	1	<	<=	refused	0	for i in 0..<80:
-field.lsrk	82	1	==	!=	refused	1	if i==3 or i==11 or i==19 or i==62 or i==63: word=fl_floor(bits: word, low: 0.0)
-field.lsrk	82	1	or	and	refused	1	if i==3 or i==11 or i==19 or i==62 or i==63: word=fl_floor(bits: word, low: 0.0)
-field.lsrk	82	1	or	and	refused	1	if i==3 or i==11 or i==19 or i==62 or i==63: word=fl_floor(bits: word, low: 0.0)
-field.lsrk	83	1	or	and	refused	1	if i==7 or i==15 or i==23 or i==27 or i==75 or i==79: word=0
-field.lsrk	83	1	==	!=	refused	1	if i==7 or i==15 or i==23 or i==27 or i==75 or i==79: word=0
-field.lsrk	83	1	==	!=	refused	1	if i==7 or i==15 or i==23 or i==27 or i==75 or i==79: word=0
-field.lsrk	83	1	==	!=	refused	1	if i==7 or i==15 or i==23 or i==27 or i==75 or i==79: word=0
-field.lsrk	83	1	i==7 or i==15 or i==23 or i==27 or i==75 or i==79	true	refused	1	if i==7 or i==15 or i==23 or i==27 or i==75 or i==79: word=0
+field.lsrk	80	3	80	79	SURVIVED	2	for i in 0..<80:
+field.lsrk	80	3	80	81	refused	2	for i in 0..<80:
+field.lsrk	82	1	==	!=	refused	2	if i==3 or i==11 or i==19 or i==62 or i==63: word=fl_floor(bits: word, low: 0.0)
+field.lsrk	82	1	or	and	refused	2	if i==3 or i==11 or i==19 or i==62 or i==63: word=fl_floor(bits: word, low: 0.0)
+field.lsrk	82	1	or	and	refused	2	if i==3 or i==11 or i==19 or i==62 or i==63: word=fl_floor(bits: word, low: 0.0)
+field.lsrk	82	1	i==3 or i==11 or i==19 or i==62 or i==63	true	refused	2	if i==3 or i==11 or i==19 or i==62 or i==63: word=fl_floor(bits: word, low: 0.0)
+field.lsrk	82	1	i==3 or i==11 or i==19 or i==62 or i==63	false	refused	2	if i==3 or i==11 or i==19 or i==62 or i==63: word=fl_floor(bits: word, low: 0.0)
+field.lsrk	82	1	==	!=	refused	2	if i==3 or i==11 or i==19 or i==62 or i==63: word=fl_floor(bits: word, low: 0.0)
+field.lsrk	82	1	==	!=	refused	2	if i==3 or i==11 or i==19 or i==62 or i==63: word=fl_floor(bits: word, low: 0.0)
+field.lsrk	82	1	==	!=	refused	2	if i==3 or i==11 or i==19 or i==62 or i==63: word=fl_floor(bits: word, low: 0.0)
+field.lsrk	82	1	or	and	refused	2	if i==3 or i==11 or i==19 or i==62 or i==63: word=fl_floor(bits: word, low: 0.0)
+field.lsrk	82	1	==	!=	refused	2	if i==3 or i==11 or i==19 or i==62 or i==63: word=fl_floor(bits: word, low: 0.0)
+field.lsrk	82	1	or	and	refused	2	if i==3 or i==11 or i==19 or i==62 or i==63: word=fl_floor(bits: word, low: 0.0)
+field.lsrk	82	3	3	2	refused	3	if i==3 or i==11 or i==19 or i==62 or i==63: word=fl_floor(bits: word, low: 0.0)
+field.lsrk	82	3	19	20	refused	2	if i==3 or i==11 or i==19 or i==62 or i==63: word=fl_floor(bits: word, low: 0.0)
+field.lsrk	82	3	62	63	refused	2	if i==3 or i==11 or i==19 or i==62 or i==63: word=fl_floor(bits: word, low: 0.0)
+field.lsrk	82	3	19	18	refused	2	if i==3 or i==11 or i==19 or i==62 or i==63: word=fl_floor(bits: word, low: 0.0)
+field.lsrk	82	3	62	61	refused	2	if i==3 or i==11 or i==19 or i==62 or i==63: word=fl_floor(bits: word, low: 0.0)
+field.lsrk	82	3	63	62	refused	2	if i==3 or i==11 or i==19 or i==62 or i==63: word=fl_floor(bits: word, low: 0.0)
+field.lsrk	82	3	63	64	refused	2	if i==3 or i==11 or i==19 or i==62 or i==63: word=fl_floor(bits: word, low: 0.0)
+field.lsrk	82	3	3	4	refused	2	if i==3 or i==11 or i==19 or i==62 or i==63: word=fl_floor(bits: word, low: 0.0)
+field.lsrk	82	3	11	10	refused	2	if i==3 or i==11 or i==19 or i==62 or i==63: word=fl_floor(bits: word, low: 0.0)
+field.lsrk	82	3	11	12	refused	2	if i==3 or i==11 or i==19 or i==62 or i==63: word=fl_floor(bits: word, low: 0.0)
 field.lsrk	83	1	or	and	refused	2	if i==7 or i==15 or i==23 or i==27 or i==75 or i==79: word=0
-field.lsrk	85	1	i==58 or i==59	true	refused	1	if i==58 or i==59: word=f32_to_bits(f64_to_f32(u32_to_f64(word)))
-field.lsrk	86	1	i==66	false	refused	1	if i==66: word=fl_floor(bits: word, low: 8.0)
-field.lsrk	87	1	i==67	false	refused	1	if i==67: word=fl_floor(bits: word, low: 12.0)
+field.lsrk	83	1	==	!=	refused	2	if i==7 or i==15 or i==23 or i==27 or i==75 or i==79: word=0
+field.lsrk	83	1	==	!=	refused	2	if i==7 or i==15 or i==23 or i==27 or i==75 or i==79: word=0
+field.lsrk	83	1	==	!=	refused	2	if i==7 or i==15 or i==23 or i==27 or i==75 or i==79: word=0
+field.lsrk	83	1	i==7 or i==15 or i==23 or i==27 or i==75 or i==79	true	refused	2	if i==7 or i==15 or i==23 or i==27 or i==75 or i==79: word=0
+field.lsrk	83	1	or	and	refused	2	if i==7 or i==15 or i==23 or i==27 or i==75 or i==79: word=0
+field.lsrk	83	1	i==7 or i==15 or i==23 or i==27 or i==75 or i==79	false	refused	2	if i==7 or i==15 or i==23 or i==27 or i==75 or i==79: word=0
+field.lsrk	83	1	==	!=	refused	2	if i==7 or i==15 or i==23 or i==27 or i==75 or i==79: word=0
+field.lsrk	83	1	==	!=	refused	3	if i==7 or i==15 or i==23 or i==27 or i==75 or i==79: word=0
+field.lsrk	83	1	or	and	refused	2	if i==7 or i==15 or i==23 or i==27 or i==75 or i==79: word=0
+field.lsrk	83	1	or	and	refused	2	if i==7 or i==15 or i==23 or i==27 or i==75 or i==79: word=0
+field.lsrk	83	1	or	and	refused	2	if i==7 or i==15 or i==23 or i==27 or i==75 or i==79: word=0
+field.lsrk	83	1	==	!=	refused	3	if i==7 or i==15 or i==23 or i==27 or i==75 or i==79: word=0
+field.lsrk	83	3	23	22	refused	2	if i==7 or i==15 or i==23 or i==27 or i==75 or i==79: word=0
+field.lsrk	83	3	79	78	refused	3	if i==7 or i==15 or i==23 or i==27 or i==75 or i==79: word=0
+field.lsrk	83	3	79	80	refused	2	if i==7 or i==15 or i==23 or i==27 or i==75 or i==79: word=0
+field.lsrk	83	3	27	26	refused	2	if i==7 or i==15 or i==23 or i==27 or i==75 or i==79: word=0
+field.lsrk	83	3	0	1	refused	3	if i==7 or i==15 or i==23 or i==27 or i==75 or i==79: word=0
+field.lsrk	83	3	7	8	refused	2	if i==7 or i==15 or i==23 or i==27 or i==75 or i==79: word=0
+field.lsrk	83	3	75	74	refused	2	if i==7 or i==15 or i==23 or i==27 or i==75 or i==79: word=0
+field.lsrk	83	3	15	14	refused	2	if i==7 or i==15 or i==23 or i==27 or i==75 or i==79: word=0
+field.lsrk	83	3	15	16	refused	2	if i==7 or i==15 or i==23 or i==27 or i==75 or i==79: word=0
+field.lsrk	83	3	27	28	refused	2	if i==7 or i==15 or i==23 or i==27 or i==75 or i==79: word=0
+field.lsrk	83	3	23	24	refused	2	if i==7 or i==15 or i==23 or i==27 or i==75 or i==79: word=0
+field.lsrk	83	3	7	6	refused	2	if i==7 or i==15 or i==23 or i==27 or i==75 or i==79: word=0
+field.lsrk	83	3	75	76	refused	2	if i==7 or i==15 or i==23 or i==27 or i==75 or i==79: word=0
+field.lsrk	84	1	>=	>	SURVIVED	2	if i>=44 and i<52: word=road[i-44]
+field.lsrk	84	1	i>=44 and i<52	false	refused	2	if i>=44 and i<52: word=road[i-44]
+field.lsrk	84	1	and	or	refused	3	if i>=44 and i<52: word=road[i-44]
+field.lsrk	84	1	<	<=	refused	2	if i>=44 and i<52: word=road[i-44]
+field.lsrk	84	1	i>=44 and i<52	true	refused	2	if i>=44 and i<52: word=road[i-44]
+field.lsrk	84	2	-	+	refused	2	if i>=44 and i<52: word=road[i-44]
+field.lsrk	84	3	44	45	SURVIVED	3	if i>=44 and i<52: word=road[i-44]
+field.lsrk	84	3	52	53	refused	2	if i>=44 and i<52: word=road[i-44]
+field.lsrk	84	3	44	45	refused	3	if i>=44 and i<52: word=road[i-44]
+field.lsrk	84	3	44	43	refused	3	if i>=44 and i<52: word=road[i-44]
+field.lsrk	84	3	44	43	refused	3	if i>=44 and i<52: word=road[i-44]
+field.lsrk	84	3	52	51	SURVIVED	2	if i>=44 and i<52: word=road[i-44]
+field.lsrk	85	1	i==58 or i==59	true	refused	2	if i==58 or i==59: word=f32_to_bits(f64_to_f32(u32_to_f64(word)))
+field.lsrk	85	1	i==58 or i==59	false	refused	2	if i==58 or i==59: word=f32_to_bits(f64_to_f32(u32_to_f64(word)))
+field.lsrk	85	1	==	!=	refused	3	if i==58 or i==59: word=f32_to_bits(f64_to_f32(u32_to_f64(word)))
+field.lsrk	85	1	or	and	refused	2	if i==58 or i==59: word=f32_to_bits(f64_to_f32(u32_to_f64(word)))
+field.lsrk	85	1	==	!=	refused	2	if i==58 or i==59: word=f32_to_bits(f64_to_f32(u32_to_f64(word)))
+field.lsrk	85	3	58	57	refused	3	if i==58 or i==59: word=f32_to_bits(f64_to_f32(u32_to_f64(word)))
+field.lsrk	85	3	59	60	refused	2	if i==58 or i==59: word=f32_to_bits(f64_to_f32(u32_to_f64(word)))
+field.lsrk	85	3	58	59	refused	2	if i==58 or i==59: word=f32_to_bits(f64_to_f32(u32_to_f64(word)))
+field.lsrk	85	3	59	58	refused	2	if i==58 or i==59: word=f32_to_bits(f64_to_f32(u32_to_f64(word)))
+field.lsrk	86	1	i==66	false	refused	2	if i==66: word=fl_floor(bits: word, low: 8.0)
+field.lsrk	86	1	==	!=	refused	2	if i==66: word=fl_floor(bits: word, low: 8.0)
+field.lsrk	86	1	i==66	true	refused	3	if i==66: word=fl_floor(bits: word, low: 8.0)
+field.lsrk	86	3	66	65	refused	2	if i==66: word=fl_floor(bits: word, low: 8.0)
+field.lsrk	86	3	66	67	refused	2	if i==66: word=fl_floor(bits: word, low: 8.0)
+field.lsrk	87	1	i==67	false	refused	2	if i==67: word=fl_floor(bits: word, low: 12.0)
+field.lsrk	87	1	i==67	true	refused	2	if i==67: word=fl_floor(bits: word, low: 12.0)
+field.lsrk	87	1	==	!=	refused	2	if i==67: word=fl_floor(bits: word, low: 12.0)
+field.lsrk	87	3	67	66	refused	3	if i==67: word=fl_floor(bits: word, low: 12.0)
+field.lsrk	87	3	67	68	refused	3	if i==67: word=fl_floor(bits: word, low: 12.0)
+field.lsrk	88	1	<	<=	refused	0	for j in 0..<4: dst[4*i+j]=as_u8(word>>(8*j))
+field.lsrk	88	2	>>	<<	refused	3	for j in 0..<4: dst[4*i+j]=as_u8(word>>(8*j))
+field.lsrk	88	2	+	-	refused	3	for j in 0..<4: dst[4*i+j]=as_u8(word>>(8*j))
+field.lsrk	88	3	4	5	refused	3	for j in 0..<4: dst[4*i+j]=as_u8(word>>(8*j))
+field.lsrk	88	3	4	3	refused	3	for j in 0..<4: dst[4*i+j]=as_u8(word>>(8*j))
+field.lsrk	88	3	8	7	refused	2	for j in 0..<4: dst[4*i+j]=as_u8(word>>(8*j))
+field.lsrk	88	3	8	9	refused	3	for j in 0..<4: dst[4*i+j]=as_u8(word>>(8*j))
+field.lsrk	88	3	4	5	refused	2	for j in 0..<4: dst[4*i+j]=as_u8(word>>(8*j))
+field.lsrk	88	3	4	3	refused	2	for j in 0..<4: dst[4*i+j]=as_u8(word>>(8*j))
+field.lsrk	89	1	true	false	refused	2	return true

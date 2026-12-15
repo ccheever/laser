@@ -13,8 +13,18 @@ include!(concat!(env!("CD_HARNESS"), "/empty.rs"));
 fn main() {
     empty_scratch();
     let mut scalars = 0u32;
+    let mut mappings = 0u32;
     for c in (0..=0x10ffff).filter_map(char::from_u32) {
         assert_eq!(k::base_whitespace(c.into()).unwrap(), c.is_whitespace(), "{c:?}");
+        let mut bytes = [0; 4];
+        let input = c.encode_utf8(&mut bytes);
+        for upper in [false, true] {
+            let mut dst = [0; 16];
+            let n = k::base_case(input.as_bytes(), upper, &mut dst).unwrap() as usize;
+            let expected = if upper { c.to_uppercase().to_string() } else { c.to_lowercase().to_string() };
+            assert_eq!(&dst[..n], expected.as_bytes(), "{c:?}, upper={upper}");
+            mappings += 1;
+        }
         scalars += 1;
     }
     let mut diffs = 0;
@@ -44,5 +54,5 @@ fn main() {
             diffs += u32::from(ulp != 0);
         }
     }
-    println!("CD_PLATFORM {scalars} {count} {diffs} {max_ulp}");
+    println!("CD_PLATFORM {scalars} {mappings} {count} {diffs} {max_ulp}");
 }

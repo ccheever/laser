@@ -81,7 +81,7 @@ pub(crate) fn apply_breaks(w: &mut World, epochs: &mut Epochs) {
             epochs.serial,
             u32::try_from(s.set.len()).expect("tree count exceeds u32"),
             u32::try_from(s.found.roots.len()).expect("tree count exceeds u32"),
-            bits(current),
+            current.is_some(),
             flags(&w.hier),
         )
         .unwrap();
@@ -140,7 +140,8 @@ pub(crate) fn despawn(w: &mut World, e: Entity) -> bool {
     }
     splice(w, e, None);
     for &id in &order[..n as usize] {
-        w.store.despawn(entity(id).unwrap());
+        // Every word of the order is a present handle, forged ones included.
+        w.store.despawn(unpack(id));
     }
     true
 }

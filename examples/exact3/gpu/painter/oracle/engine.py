@@ -3,7 +3,7 @@ from pathlib import Path
 import re
 from exgl import literal
 
-def source():
+def source(out=None):
     src=Path("vendor/device/schema.lsrk").read_text()+"\n"
     for name in ['painter','destination','glyph','blur']:
         tag='DESTINATION_SUFFIX' if name=='destination' else name.upper()+'_WGSL'
@@ -11,7 +11,23 @@ def source():
         src+=f"const gp_{tag}: Slice[u8]="+literal(data.hex())+"\n"
     for name in ('shaders','resources','encode','gpu','atlas','color','list','bindings','passes'):
         src+=Path(name+".lsrk").read_text()+"\n"
-    return src
+    return shared(src, ['inbox','cache'],out)
+
+def shared(src,modules,out):
+    # The published ABI compiles the record graph. Isolated replay copies
+    # use the same declarations locally for their fixed test arrays.
+    fields=Path('payload.lsrk')
+    types=set()
+    for module in modules:
+        for line in Path(module+'.lsrk').read_text().splitlines():
+            if line.startswith('from "payload.lsrk" import '):
+                types.update(line.split(' import ')[1].split(', '))
+            elif not line.startswith('from '):
+                src+=line+'\n'
+    if out is None:
+        return fields.read_text()+'\n'+src
+    (out/fields.name).write_bytes(fields.read_bytes())
+    return 'from "payload.lsrk" import '+', '.join(sorted(types))+'\n'+src
 
 def cases(s,r,target,run):
     import shutil
@@ -27,7 +43,7 @@ def cases(s,r,target,run):
     with (src/'glyph.rs').open('a') as f:
         f.write('\n'+Path('oracle/atlas.rs').read_text())
     with (src/'gpu.rs').open('a') as f:
-        for path in ["oracle/adapter/state.rs","oracle/session.rs","oracle/lists.rs","oracle/resources.rs"]:
+        for path in ["oracle/state.rs","oracle/session.rs","oracle/lists.rs","oracle/resources.rs"]:
             f.write('\n'+Path(path).read_text())
     # Exercise the unchanged render loop on independently constructed step streams.
     encode=(src/'encode.rs').read_text()
@@ -50,7 +66,7 @@ def cases(s,r,target,run):
 def check(s,r,target,run,test,e,laser):
     src=source()
     k=s/"engine.lsrk"
-    k.write_text(src)
+    k.write_text(source(s))
     v=run(laser,"verify",k,"--lean")
     a,n=map(int,re.search(r"(\d+)/(\d+) sites Lean-certified",v).groups())
     run(laser,"build",k,"--lean","--release","--emit-abi",s/"engine_abi","--static-lib",s/"libengine.a")

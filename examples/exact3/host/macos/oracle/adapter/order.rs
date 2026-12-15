@@ -7,7 +7,9 @@ pub(crate) fn ordered(paths: Vec<std::path::PathBuf>) -> Vec<std::path::PathBuf>
     loop {
         let raw = |i: u64| slots.get(i as usize).and_then(Option::as_ref)
             .map(|path| path.as_os_str().as_encoded_bytes()).unwrap_or_default();
-        match k::mac_launch_order(count, raw(state[2]), raw(state[3]), &mut state).unwrap() {
+        let reply = k::mac_launch_order(count, raw(state[2]), raw(state[3]), &mut state).unwrap();
+        assert!((1..=4).contains(&reply));
+        match reply {
             1 => {}
             2 => next.push(Some(slots[state[4] as usize].take().unwrap())),
             3 => {
@@ -16,7 +18,7 @@ pub(crate) fn ordered(paths: Vec<std::path::PathBuf>) -> Vec<std::path::PathBuf>
                 next.clear();
             }
             4 => return slots.into_iter().map(Option::unwrap).collect(),
-            _ => panic!("invalid path merge"),
+            _ => unreachable!(),
         }
     }
 }

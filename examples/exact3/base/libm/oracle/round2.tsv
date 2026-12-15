@@ -1,0 +1,9 @@
+file	line	was	became	occurrence
+trig.lsrk	160	for j in 1..<size:	for j in 2..<size:	0
+power.lsrk	137	-(w+y0*w)	-(w-y0*w)	0
+trig.lsrk	223	ex>49+	ex>50+	0
+cube.lsrk	63	az==0x4009b78223aa307c	az==0x4009b78223aa307d	0
+trig.lsrk	247	0.0416666666666666+z*(	0.04166666666666661+z*(	0
+fused.lsrk	110	if r.lo<q.lo:	if r.lo<=q.lo:	0
+remainder.lsrk	11	width=63-%p	width=64-%p	0
+roots.lsrk	23	ex>ey+%64	ex>ey+%63	0

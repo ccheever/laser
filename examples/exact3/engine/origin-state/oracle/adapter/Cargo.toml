@@ -85,3 +85,7 @@ debug=0
 name="adapter_notebook"
 path="notebook.rs"
 test=false
+[[bin]]
+name="adapter_grammar"
+path="../ref/grammar.rs"
+test=false

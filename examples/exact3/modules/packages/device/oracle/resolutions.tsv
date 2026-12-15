@@ -1,0 +1,15 @@
+file	line	was	became	resolution
+lib.lsrk	55	<=	<	mutation-survivors.tsv
+native.lsrk	10	>	>=	mutation-survivors.tsv
+native.lsrk	51	base_validate(os)!=as_u64(os.len) or base_validate(arch)!=as_u64(arch.len)	false	test_delivery_path_fault25
+native.lsrk	92	step==1	false	test_command_table_fault30
+native.lsrk	106	op==2	true	test_command_table_fault29
+native.lsrk	135	completion==1	true	test_delivery_path_fault26
+native.lsrk	144	completion!=0	true	test_delivery_path_fault27
+native.lsrk	150	previous==9	true	test_delivery_path_fault28
+reducer.lsrk	27	base_compare(a: name, b: b"getInfo")==0	true	test_unrecognized_fault36
+wire.lsrk	31	and	or	test_fragment_ends_fault31
+wire.lsrk	37	>=	>	test_fragment_ends_fault32
+wire.lsrk	37	or	and	test_fragment_ends_fault33
+wire.lsrk	76	event==0	false	execution deadline
+wire.lsrk	81	false	true	mutation-survivors.tsv

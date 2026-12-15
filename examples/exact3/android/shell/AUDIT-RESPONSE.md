@@ -3,8 +3,43 @@
 The shell remains a partial port. The [coverage table](coverage.csv)
 separates implementation ownership from the highest evidence rung.
 The [gate record](evidence.json) identifies the compiler, Rust toolchain,
-host, replay results and runtime calls. The coordinator owns the next
-independent review.
+host, replay results and runtime calls. The coordinator assigns any
+independent review credit.
+
+## Round 3
+
+### G1. A completed call could be discarded
+
+I reproduced A4 and A5 in scratch. Both passed the earlier public probe.
+The [changed bindings](oracle/public.rs) now alter the low word and
+sign independently, change wall time, change the timestamp output and
+swap the two overflow codes. They also complement registration replies.
+The test uses the actual adapters and checks the effects on their
+outputs. The original unaltered comparisons still run.
+
+With the seeded adapters, `./check.sh integrate` now fails on A5 with
+“wall_at discarded the changed K result” and on A4 with “start discarded
+the changed K offset”. Returning Rust's own timestamp or registration
+code after calling K also fails. The probe is required in public,
+integrate and full checks. The registration probe exercises the step
+function. Live JVM registration is checked separately by Cargo.
+
+### G2. A panic compared equal to any other panic
+
+B4 passed the earlier public check. The probe now compares the caught
+panic payload with pinned Rust text and tests exact fits, adjacent
+overflow, extreme operands and multiply-before-add precedence.
+Reversing the two panic messages fails integration at one second plus
+u64::MAX nanoseconds. The expected message says “attempt to add with
+overflow” and the faulty adapter says “attempt to multiply with overflow”.
+
+### H1. Metal compiler selection
+
+The gate checks for the Metal compiler before the Darwin integration
+build. It respects DEVELOPER_DIR. When the default tools lack Metal,
+it tries installed Xcode developer directories locally and checks the
+result with xcrun. A missing tool still fails the check. No global
+developer selection changes.
 
 ## Round 2
 
@@ -111,7 +146,7 @@ overflow. Replacing the guarded calculation with wrapping arithmetic
 fails `test_ash_requests`. The full gate seeds this version of m15.
 
 The audit’s m14 distance mutation is listed separately from the 11
-sampled survivors in [the equivalence table](mutation-survivors.tsv). At exactly 2147483647.5
+sampled survivors from round 1 in [the equivalence table](mutation-survivors.tsv). At exactly 2147483647.5
 the changed branch rounds to 2147483648, the same out-of-range marker
 that the original branch returns. The signed holder vectors encode
 negative values as hexadecimal words through `ash_signed_token`.
@@ -149,18 +184,35 @@ These are structural and differential checks. No timing threshold is used.
 
 ### F7. Overstated ownership
 
-Seven source rows now say `partial`. Rung 3 applies to the integrated K
-paths in each row. The following work is still in Rust.
+Seven source rows remain partial. Rung 3 applies to integrated K paths.
+After the third review I moved the following work into K and kept the
+host responsibilities explicit.
 
-| File under src | Retained work |
-| --- | --- |
-| post.rs | Mutex and callback lifetime, text and cue storage, payload transfers and wake invocation |
-| input.rs | Typed queues, held-pointer counters, last removal timestamp and physical page storage |
-| crossing.rs | Snapshot cloning, atomic state, completion and ordering, invalidation and lifecycle_with branches |
-| crossing/lifecycle.rs | Variant unpacking, callback state and pinned payloads |
-| crossing/publication.rs | begin_frame_help, ArcSwap state and compare-and-swap loops |
-| crossing/windows.rs | Owner pins, receipt and release lists and owner transfers |
-| boundary/handlers.rs | destroyed, holder removal and clearing the created and window roles |
+| File under src | K now controls | Rust retains |
+| --- | --- | --- |
+| post.rs | Text page size, byte copies and the haptic ring | Backing allocations, string reconstruction, mutexes and captured wakes |
+| input.rs | Held contacts, last removal, both banks of move samples | Settled record pins, anchor coordinates and sparse page backing |
+| crossing.rs | Post routing, density and invalidation decisions | Snapshot cloning, completion, atomic operations and pins |
+| crossing/lifecycle.rs | Applied stamp rows and thermal revision, presence and payload | Variant marshaling, revision mirror and shared pins |
+| crossing/publication.rs | Help flag requests | ArcSwap, captured updates and compare-and-swap loops |
+| crossing/windows.rs | Pin selection for refresh and retirement | Owner pins, receipts, release lists and transfers |
+| boundary/handlers.rs | Holder removal, role clearing and destruction order | Holder identity pins, last facts and callbacks |
+
+The other eight files include the Rust facade. The standard overlay
+asserts that lib.rs is unchanged. It has no implementation to port.
+K combines Android registration replies, sets the haptic transfer limit,
+checks post and event guards, controls event loans and orders diagnostic
+worker requests. These paths have portable tests only. The JVM and
+thermal suites exercise status delivery, inset field order, exact refusal
+messages, failed frame teardown and unregister replies. See
+[coverage](coverage.csv) for the native and callback boundaries.
+
+The gate requires the fifteen new bindings observed in the standard
+packages and ash_failed_frame in the thermal suite. Linux also requires
+ash_sink. The portable replay exercises both outcomes of event acquisition,
+including a second release request, and the failure exits of the worker.
+The post comparison splits a returned UTF-8 scalar across a 65,536-byte
+loan boundary and checks the reconstructed text with both assertion modes.
 
 The coverage check verifies the Rust file set, physical newline counts
 and test classifications. Unmodified Cargo tests and successful binding

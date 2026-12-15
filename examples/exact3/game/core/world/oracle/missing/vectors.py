@@ -4,7 +4,7 @@ from struct import pack
 here = Path(__file__).parent
 rows = Path('observed.txt').read_text().splitlines()
 data = bytearray()
-assert len(rows) == 10
+assert len(rows) == 14
 for i,line in enumerate(rows):
     index, generation, live, write, name, reason = line.split(' ',5)
     assert int(write) == i%2

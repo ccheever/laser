@@ -13,22 +13,30 @@ not yet lower a whole application independently.
 
 ## Audit
 
-1. The full check ran on compiler `91ed8193` with its matching Lean checker, rustc 1.100.1 and Exact3 `fa6a2bcc`. All 99 tests passed on native O3, ASan/UBSan and Pilot and 99 on Wasm. There are no private f32 literals.
-2. A clean Git archive of `6a3b965c4` passed `./check.sh` on macOS arm64. The before and after manifests matched across 49,111 files and links. Scratch held all outputs. Linux x86-64 remains untested here.
-3. The same archive passed `env -u LANE_ROOT -u RUST_TREE ./check.sh k-only`, including release, Lean, all three parity arms and Wasm. The library had 1,971 certified sites and 955 residual checks.
-4. The runtime adapter matched 285 stock records. Bypassing each of 60 entries separately changed output or failed. Cargo passed 205 ordinary contract-lower tests, 3 ignored operand tests run explicitly and 25 exact-core-eval tests.
-5. Physical line counts match wc. The test row is replayed. The general expression visitor stays partial. The evidence records the run's pins, rustc version, hashes, commands and call sets.
-6. K preserves the full count and public error text, including the missing backticks corrected in the sortBy diagnostic. Tests cover target refusal precedence and short buffers. The seeded static decoder matched 399,236 accepted inputs and 600,764 refusals.
-7. All 10 targeted changes failed K tests. Across ten private files, kmutate rejected 433 of 440 trials. The 7 equivalent survivors are documented in mutation-survivors.tsv. The samples do not exhaust the possible edits.
+1. Compiler `335a4d45`, rustc 1.100.1 and Exact3 `fa6a2bcc` passed 104 tests on native O3, ASan/UBSan and Pilot and 104 on Wasm.
+2. A clean Git archive of `fc81f398b` passed `./check.sh` on macOS arm64. The before and after manifests matched across 51,345 files and links. The independent Linux audit used the preceding compiler and stopped during mutation testing.
+3. The archive also passed `./check.sh k-only` without RUST_TREE or LANE_ROOT. The release library had 1,981 Lean-certified sites and 966 residual checks.
+4. The crate-only executable matched 281 public records, including Plan reference fragments, and rejected 60 individual bypasses. The separate mixed example matched 298 records and rejected 61 bypasses. Cargo passed 205 ordinary contract-lower tests, 3 ignored operand tests run explicitly and 25 exact-core-eval tests.
+5. The seven assigned rows match the ownership table and physical counts. The test row is replayed. The open typed visitor stays partial. The evidence records the run's pins, hashes, commands and call sets.
+6. The static decoder matched 399,236 accepted and 600,764 refused inputs. New tests reject duplicate matching keys and a missing cached derive ID and check precedence over a short buffer.
+7. All 12 targeted changes failed K tests. Across 11 private files, kmutate rejected 477 of 484 trials. The 7 equivalent survivors are documented in mutation-survivors.tsv. Sampling does not exhaust the possible edits.
 
-The separate 285-file production join built with 15,572 of 24,931
-sites certified. The lead inventory accepted the group ledger. The
-repository passed 22 regressions, issue formatting and LLP validation.
-See research.md and BLOCKERS.md for earlier failures and corrections.
+The new K callback entry builds the instructions around a typed arrow,
+selects the opcode and controls local reservations, including partial
+reservations on failure. The live plans now include nested maps and a
+filter inside sortBy. See research.md for the separate local-count check.
+
+The repository check passed 22 regressions, issue formatting and LLP
+validation. The separate combined K build had 15,691 of 25,134 sites certified.
+At integration b6a8643bd the shared inventory check failed with
+`AssertionError: contract/lower/src/termination.rs`. The term ledger and
+its done flag disagreed. The seven expression rows passed a separate
+check using the lead's projection. See AUDIT-RESPONSE.md for the seeded
+Rust fallback and research.md for other failures.
 
 Seven alternating optimized pairs of 100,000 playSound calls gave median
-times of 4.03 ms for Rust and 47.28 ms for K including packing and ABI
-overhead. Median peak RSS was 2,228,224 and 2,473,984 bytes respectively.
+times of 3.92 ms for Rust and 49.43 ms for K including packing and ABI
+overhead. Median peak RSS was 2,228,224 and 2,506,752 bytes respectively.
 Raw samples are in oracle/bench-current.csv.
 
 ## Remaining dependency

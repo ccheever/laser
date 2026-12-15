@@ -1,4 +1,4 @@
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 pub mod k {
     include!(concat!(env!("WB_DIR"), "/abi/wb.rs"));
 }
@@ -114,6 +114,8 @@ fn refusal(code: u32, ctx: [u64; 2], mut buf: Vec<u8>) -> Refusal {
 pub struct Module {
     bytes: Vec<u8>,
     index: Vec<u32>,
+    // wasmi's Engine: which functions have been lazily translated.
+    engine: RefCell<Vec<u8>>,
 }
 impl Module {
     pub fn compile(bytes: &[u8], work: &Work) -> Result<Self, Refusal> {
@@ -128,9 +130,11 @@ impl Module {
             return Err(refusal(status, [0; 2], msg));
         }
         work.count(1);
+        let engine = RefCell::new(vec![0; k::wb_engine(&index).unwrap() as usize]);
         Ok(Self {
             bytes: bytes.to_vec(),
             index,
+            engine,
         })
     }
     pub fn batch<'a>(&'a self, work: &'a Work) -> Batch<'a> {
@@ -166,6 +170,7 @@ impl Instance {
         let mut status = k::wb_evaluate(
             &m.bytes,
             &m.index,
+            &mut m.engine.borrow_mut(),
             &mut self.state,
             &mut self.memory,
             expected.is_none(),

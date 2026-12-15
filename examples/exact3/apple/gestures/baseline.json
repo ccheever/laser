@@ -4,85 +4,85 @@
   "raw": [
     {
       "k": {
-        "ns": 844372458,
-        "peak_rss_bytes": 3014656,
-        "checksum": 27000
-      },
-      "rust": {
-        "ns": 533930250,
-        "peak_rss_bytes": 2801664,
-        "checksum": 27000
-      }
-    },
-    {
-      "rust": {
-        "ns": 343779333,
-        "peak_rss_bytes": 2818048,
-        "checksum": 27000
-      },
-      "k": {
-        "ns": 695791334,
-        "peak_rss_bytes": 2981888,
-        "checksum": 27000
-      }
-    },
-    {
-      "k": {
-        "ns": 1440141875,
-        "peak_rss_bytes": 2965504,
-        "checksum": 27000
-      },
-      "rust": {
-        "ns": 553958833,
-        "peak_rss_bytes": 2785280,
-        "checksum": 27000
-      }
-    },
-    {
-      "rust": {
-        "ns": 394758542,
-        "peak_rss_bytes": 2801664,
-        "checksum": 27000
-      },
-      "k": {
-        "ns": 1327567500,
-        "peak_rss_bytes": 2965504,
-        "checksum": 27000
-      }
-    },
-    {
-      "k": {
-        "ns": 1476299459,
+        "ns": 656345542,
         "peak_rss_bytes": 2949120,
         "checksum": 27000
       },
       "rust": {
-        "ns": 215385917,
-        "peak_rss_bytes": 2818048,
+        "ns": 153006250,
+        "peak_rss_bytes": 2768896,
         "checksum": 27000
       }
     },
     {
       "rust": {
-        "ns": 582526459,
+        "ns": 281306625,
         "peak_rss_bytes": 2818048,
         "checksum": 27000
       },
       "k": {
-        "ns": 853101416,
-        "peak_rss_bytes": 2965504,
+        "ns": 407532167,
+        "peak_rss_bytes": 3063808,
         "checksum": 27000
       }
     },
     {
       "k": {
-        "ns": 1320521541,
-        "peak_rss_bytes": 2981888,
+        "ns": 386881250,
+        "peak_rss_bytes": 3031040,
         "checksum": 27000
       },
       "rust": {
-        "ns": 740336167,
-        "peak_rss_bytes": 2818048,
+        "ns": 324577166,
+        "peak_rss_bytes": 2834432,
+        "checksum": 27000
+      }
+    },
+    {
+      "rust": {
+        "ns": 543691375,
+        "peak_rss_bytes": 2785280,
+        "checksum": 27000
+      },
+      "k": {
+        "ns": 646281459,
+        "peak_rss_bytes": 3014656,
+        "checksum": 27000
+      }
+    },
+    {
+      "k": {
+        "ns": 821796167,
+        "peak_rss_bytes": 2998272,
+        "checksum": 27000
+      },
+      "rust": {
+        "ns": 248350875,
+        "peak_rss_bytes": 2801664,
+        "checksum": 27000
+      }
+    },
+    {
+      "rust": {
+        "ns": 382190334,
+        "peak_rss_bytes": 2785280,
+        "checksum": 27000
+      },
+      "k": {
+        "ns": 968783709,
+        "peak_rss_bytes": 3047424,
+        "checksum": 27000
+      }
+    },
+    {
+      "k": {
+        "ns": 622365667,
+        "peak_rss_bytes": 3014656,
+        "checksum": 27000
+      },
+      "rust": {
+        "ns": 238069250,
+        "peak_rss_bytes": 2768896,
         "checksum": 27000
       }
     }
@@ -95,14 +95,14 @@
     "rustc --version"
   ],
   "rust": {
-    "ns": 533930250,
-    "peak_rss_bytes": 2818048
+    "ns": 281306625,
+    "peak_rss_bytes": 2785280
   },
   "k": {
-    "ns": 1320521541,
-    "peak_rss_bytes": 2965504
+    "ns": 646281459,
+    "peak_rss_bytes": 3014656
   },
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

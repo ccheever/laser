@@ -9,9 +9,9 @@
     loop {
         match state {
             0=>break,
-            2=>cancelled=e.take_cancelled().into_iter().collect::<Vec<_>>().into_iter(),
+            2=>cancelled=e.take_cancelled().into_iter(),
             3=>abort(context,cancelled.next().unwrap()),
-            4=>work=e.take_work().into_iter().collect::<Vec<_>>().into_iter(),
+            4=>work=e.take_work().into_iter(),
             5=>start(context,Box::into_raw(Box::new(work.next().unwrap())).cast()),
             _=>unreachable!(),
         }

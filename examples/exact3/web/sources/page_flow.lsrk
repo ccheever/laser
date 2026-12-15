@@ -1,0 +1,34 @@
+// A successful host completion advances the cursor. Errors stop the caller
+// at that request, before any subsequent expression or admission effect.
+// 1 gates, 2 views, 3 query, 4 next, 5 app classification, 6 fetch,
+// 7 HTTP args, 8 HTTP selection, 9 module args, 10 decode, 11 auth,
+// 12 emit. Missing element is an error before even the first gate.
+pub fn web_sources_page_step(done: u8, app: bool) -> i32:
+	if done<5: return as_i32(done)+1
+	if done==5:
+		if app: return 9
+		return 6
+	if done==6: return 7
+	if done==7: return 8
+	if done==8 or done==9: return 10
+	if done==10: return 11
+	if done==11: return 12
+	return -3
+
+pub fn web_sources_view(found: i64, resource, wanted: u32) -> i32:
+	if found==0: return 0
+	if found!=1: return -3
+	if resource==wanted: return 1
+	return 0
+
+pub fn web_sources_order_needed(order: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<order.len:
+		if order[i]!=i: return true
+	return false
+
+pub fn web_sources_reply_input(edit dst: Slice[u8]) -> i64:
+	return web_sources_put(edit dst:, n: 0, s: b"v")
+
+pub fn web_sources_cycle(edit dst: Slice[u8]) -> i64:
+	return web_sources_put(edit dst:, n: 0, s: b"derives.cycle")

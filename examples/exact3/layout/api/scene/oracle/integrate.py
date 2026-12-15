@@ -1,16 +1,17 @@
-import os
 from pathlib import Path
 import shutil
 import subprocess
 import workspace as ws
+from offline import checkout
 
 def overlay(out):
     ws.OUT=out
-    work=ws.mirror("scene_adapter")
+    work=checkout(ws.RUST,out/"scene_adapter")
     src=work/"layout/api/src"
     adapt(src)
-    for test in (ws.RUST/"layout/api/tests").rglob("*.rs"):
-        assert test.read_bytes()==(work/test.relative_to(ws.RUST)).read_bytes()
+    for package in ("api", "flex"):
+        for test in (ws.RUST/"layout"/package/"tests").rglob("*.rs"):
+            assert test.read_bytes()==(work/test.relative_to(ws.RUST)).read_bytes()
     return work
 
 def adapt(src):
@@ -47,5 +48,22 @@ def integrate(out,bindings,partial=False):
     if partial:
         return ws.suite(work,"exact-layout","--lib","--test","receipts","--test","interim","--test","fields",env=env)
     from compile import wasm_flags
-    env["CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS"]=wasm_flags(out)
-    return [ws.suite(work,p,"--","--include-ignored",env=env) for p in ["exact-layout","exact-layout-flex"]]
+    target = "wasm32-unknown-unknown"
+    std = subprocess.check_output(["rustc", "--print", "target-libdir", "--target", target], text=True)
+    missing = []
+    if not any(Path(std.strip()).glob("libstd-*.rlib")):
+        missing.append(f"Rust std for {target}")
+    if not shutil.which("bun"):
+        missing.append("bun")
+    case = "edge_shares_are_the_measured_sizes_on_wasm32"
+    filters = []
+    if missing:
+        print("Not run", case, "missing", missing, flush=True)
+        filters = ["--skip", case]
+    else:
+        env["CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS"] = wasm_flags(out)
+    layout = ws.suite(work, "exact-layout", "--", "--include-ignored", env=env)
+    flex = ws.suite(work, "exact-layout-flex", "--", "--include-ignored", *filters, env=env)
+    if missing:
+        flex["not_run"] = {case: {"missing": missing}}
+    return [layout, flex]

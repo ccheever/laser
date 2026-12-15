@@ -6,14 +6,14 @@ use std::io;
 #[derive(Default)]
 struct Kept(Vec<u8>, [u32; 2]);
 impl Kept {
-    fn extend(&mut self, hashes: impl Iterator<Item = BlobDigest>) {
+    fn extend(&mut self, hashes: impl Iterator<Item = BlobDigest>) -> Result<()> {
         let src: Vec<u8> = hashes.flatten().collect();
-        loop {
-            match k::del_union(&mut self.0, &mut self.1, &src).unwrap() {
-                1 => return,
-                2 => self.0.resize(self.0.len() + src.len(), 0),
-                _ => unreachable!(),
-            }
+        let size=self.1[0] as usize * 32 + src.len();
+        crate::packet::count32(size)?;
+        self.0.resize(size,0);
+        match k::del_union(&mut self.0, &mut self.1, &src).unwrap() {
+            1 => Ok(()),
+            _ => Err(crate::directory::invalid("invalid retention digest storage")),
         }
     }
 }
@@ -152,7 +152,7 @@ impl Delivery {
                         blobs = root.as_ref().unwrap().child("blobs")?;
                         return Ok(blobs.is_some() as u32);
                     }
-                    8 => keep.extend(blob_index(self.embedded_assets.entries())?.into_keys()),
+                    8 => keep.extend(blob_index(self.embedded_assets.entries())?.into_keys())?,
                     9 => {
                         digest.copy_from_slice(&checkpoint.hashes[32 * at..32 * at + 32]);
                         current = releases.as_ref().unwrap().child(hex(digest))?;
@@ -451,7 +451,7 @@ fn retain_manifest(
                         .assets
                         .into_values()
                         .map(|blob| blob.sha256),
-                ),
+                )?,
                 _ => unreachable!(),
             }
             Ok(())

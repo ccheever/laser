@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-paint_edit.lsrk	16	1	==	!=	refused	2	if parts.len==0 and not omitted: return 0
-paint_edit.lsrk	18	1	or	and	refused	2	if state==2 or old.len!=parts.len or not web_edits_eq(a: prior, b: css): return 2
-paint_edit.lsrk	26	1	plan==0	true	refused	2	if plan==0: return WebPaintUpdate(tag: 0, plan: 0, delta: 0, publication: 0)
-paint_edit.lsrk	26	1	plan==0	false	refused	2	if plan==0: return WebPaintUpdate(tag: 0, plan: 0, delta: 0, publication: 0)
-paint_edit.lsrk	28	1	insertions	false	refused	2	if insertions: return WebPaintUpdate(tag: 2, plan: 0, delta: 0, publication: 0)
+paint_edit.lsrk	16	1	==	!=	refused	1	if parts.len==0 and not omitted: return 0
+paint_edit.lsrk	18	1	or	and	refused	1	if state==2 or old.len!=parts.len or not web_edits_eq(a: prior, b: css): return 2
+paint_edit.lsrk	26	1	plan==0	true	refused	1	if plan==0: return WebPaintUpdate(tag: 0, plan: 0, delta: 0, publication: 0)
+paint_edit.lsrk	26	1	plan==0	false	refused	1	if plan==0: return WebPaintUpdate(tag: 0, plan: 0, delta: 0, publication: 0)
+paint_edit.lsrk	28	1	insertions	false	refused	1	if insertions: return WebPaintUpdate(tag: 2, plan: 0, delta: 0, publication: 0)
 paint_edit.lsrk	36	1	delta	false	refused	2	if delta: patch=1
-paint_edit.lsrk	38	1	==	!=	refused	2	if update.tag==0 and update.publication==0: return 3
-paint_edit.lsrk	44	1	replacement	false	refused	2	if replacement: return 1
-paint_edit.lsrk	46	1	==	!=	refused	2	if tag==1:
-paint_edit.lsrk	49	1	and	or	refused	2	if tag==2 and current: return 3
+paint_edit.lsrk	38	1	==	!=	refused	1	if update.tag==0 and update.publication==0: return 3
+paint_edit.lsrk	44	1	replacement	false	refused	1	if replacement: return 1
+paint_edit.lsrk	46	1	==	!=	refused	1	if tag==1:
+paint_edit.lsrk	49	1	and	or	refused	1	if tag==2 and current: return 3
 paint_edit.lsrk	59	1	not last.push(0)	false	refused	2	if not last.push(0): return -1
 paint_edit.lsrk	66	1	not web_paint_eligible(kind: rows[i+2], id: rows[i+3], written: rows[i+4]!=0)	true	refused	2	if not web_paint_eligible(kind: rows[i+2], id: rows[i+3], written: rows[i+4]!=0): continue
-paint_edit.lsrk	69	1	edges.len-n<2	false	refused	3	if edges.len-n<2: return -1
-paint_edit.lsrk	91	1	<	<=	refused	1	for i in 0..<changes.len:
-paint_edit.lsrk	92	1	not seen.push(0)	false	refused	3	if not seen.push(0): return -1
-paint_edit.lsrk	98	1	b>=changes.len	false	refused	3	if b>=changes.len: return -3
-paint_edit.lsrk	101	1	>	>=	refused	3	if n>0 and sites[n-1]==site: continue
-paint_edit.lsrk	102	1	==	!=	refused	3	if n==sites.len: return -1
-paint_edit.lsrk	106	1	and	or	refused	3	if changes[i]!=0 and seen.at(i)==0: return -5
-paint_edit.lsrk	117	1	rows.len%10!=0	false	refused	3	if rows.len%10!=0: return -3
-paint_edit.lsrk	138	1	a>declarations.len or rows[k+5]>declarations.len-a or b>declarations.len or n>declarations.len-b	true	refused	3	if a>declarations.len or rows[k+5]>declarations.len-a or b>declarations.len or n>declarations.len-b: return -3
-paint_edit.lsrk	138	1	a>declarations.len or rows[k+5]>declarations.len-a or b>declarations.len or n>declarations.len-b	false	refused	3	if a>declarations.len or rows[k+5]>declarations.len-a or b>declarations.len or n>declarations.len-b: return -3
-paint_edit.lsrk	151	1	p<0	false	refused	3	if p<0: return p
+paint_edit.lsrk	69	1	edges.len-n<2	false	refused	2	if edges.len-n<2: return -1
+paint_edit.lsrk	91	1	<	<=	refused	0	for i in 0..<changes.len:
+paint_edit.lsrk	92	1	not seen.push(0)	false	refused	2	if not seen.push(0): return -1
+paint_edit.lsrk	98	1	b>=changes.len	false	refused	2	if b>=changes.len: return -3
+paint_edit.lsrk	101	1	>	>=	refused	2	if n>0 and sites[n-1]==site: continue
+paint_edit.lsrk	102	1	==	!=	refused	2	if n==sites.len: return -1
+paint_edit.lsrk	106	1	and	or	refused	2	if changes[i]!=0 and seen.at(i)==0: return -5
+paint_edit.lsrk	117	1	rows.len%10!=0	false	refused	2	if rows.len%10!=0: return -3
+paint_edit.lsrk	138	1	a>declarations.len or rows[k+5]>declarations.len-a or b>declarations.len or n>declarations.len-b	true	refused	2	if a>declarations.len or rows[k+5]>declarations.len-a or b>declarations.len or n>declarations.len-b: return -3
+paint_edit.lsrk	138	1	a>declarations.len or rows[k+5]>declarations.len-a or b>declarations.len or n>declarations.len-b	false	refused	2	if a>declarations.len or rows[k+5]>declarations.len-a or b>declarations.len or n>declarations.len-b: return -3
+paint_edit.lsrk	151	1	p<0	false	refused	2	if p<0: return p
 paint_edit.lsrk	168	1	<	<=	refused	2	while lo<hi:
-paint_edit.lsrk	170	1	rows[mid*2]<site	false	refused	2	if rows[mid*2]<site: lo=mid+1
+paint_edit.lsrk	170	1	rows[mid*2]<site	false	refused	1	if rows[mid*2]<site: lo=mid+1
 paint_edit.lsrk	173	1	k<rows.len and rows[k]==site	true	refused	2	if k<rows.len and rows[k]==site: return as_i64(k)
 paint_edit.lsrk	181	1	!=	==	refused	2	if used>rows.len or used%2!=0: return -3
-paint_edit.lsrk	183	1	at>=0	false	refused	2	if at>=0:
-paint_edit.lsrk	186	1	<	<=	refused	3	if rows.len-used<2: return -1
-paint_edit.lsrk	200	1	<	<=	refused	1	for i in 0..<changes.len:
-paint_edit.lsrk	216	1	>=	>	refused	3	if binding>=changed.len: return -5
-paint_edit.lsrk	217	1	or	and	refused	3	if lo>hi or hi>css.len: return -3
-paint_edit.lsrk	222	1	phase==1	true	refused	3	if phase==1:
-paint_edit.lsrk	223	1	(flags&7)!=expected or leaf.len!=hi-lo	false	refused	3	if (flags&7)!=expected or leaf.len!=hi-lo: return -6
-paint_edit.lsrk	223	1	!=	==	refused	3	if (flags&7)!=expected or leaf.len!=hi-lo: return -6
-paint_edit.lsrk	227	1	phase==2	true	refused	3	if phase==2:
-paint_edit.lsrk	229	1	(flags&8)!=((flags>>4)&8)	true	refused	3	if (flags&8)!=((flags>>4)&8): return -8
-paint_edit.lsrk	243	1	prior!=0	true	refused	2	if prior!=0: return as_i64(prior)
-paint_edit.lsrk	260	1	or	and	refused	3	if start<cursor or start>end or end>css.len: return -3
-paint_edit.lsrk	260	1	>	>=	refused	3	if start<cursor or start>end or end>css.len: return -3
+paint_edit.lsrk	183	1	at>=0	false	refused	1	if at>=0:
+paint_edit.lsrk	186	1	<	<=	refused	1	if rows.len-used<2: return -1
+paint_edit.lsrk	200	1	<	<=	refused	0	for i in 0..<changes.len:
+paint_edit.lsrk	216	1	>=	>	refused	2	if binding>=changed.len: return -5
+paint_edit.lsrk	217	1	or	and	refused	2	if lo>hi or hi>css.len: return -3
+paint_edit.lsrk	222	1	phase==1	true	refused	2	if phase==1:
+paint_edit.lsrk	223	1	(flags&7)!=expected or leaf.len!=hi-lo	false	refused	2	if (flags&7)!=expected or leaf.len!=hi-lo: return -6
+paint_edit.lsrk	223	1	!=	==	refused	2	if (flags&7)!=expected or leaf.len!=hi-lo: return -6
+paint_edit.lsrk	227	1	phase==2	true	refused	2	if phase==2:
+paint_edit.lsrk	229	1	(flags&8)!=((flags>>4)&8)	true	refused	2	if (flags&8)!=((flags>>4)&8): return -8
+paint_edit.lsrk	243	1	prior!=0	true	refused	1	if prior!=0: return as_i64(prior)
+paint_edit.lsrk	260	1	or	and	refused	2	if start<cursor or start>end or end>css.len: return -3
+paint_edit.lsrk	260	1	>	>=	refused	2	if start<cursor or start>end or end>css.len: return -3

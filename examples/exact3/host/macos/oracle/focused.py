@@ -4,8 +4,14 @@ from replay import metadata_cases
 name=sys.argv[1]
 paths=['vendor/base/text','bytes','config','validate']
 cases=[]
-if name=='features':paths.extend(['vendor/base/ascii','vendor/engine/core-plan/native/words','build','vendor/base/digest','vendor/base/radix','vendor/base/fields','vendor/base/number','vendor/base/pull','vendor/base/json','plist','prebuilt'])
-if name=='features':paths.append('manifest')
+if name in ('features','node_features'):paths.extend(['vendor/base/ascii','vendor/engine/core-plan/native/words','build','vendor/base/digest','vendor/base/radix','vendor/base/fields','vendor/base/number','vendor/base/pull','vendor/base/json','plist','prebuilt'])
+if name in ('features','node_features'):paths.append('manifest')
+if name in ('features','node_features'):
+    from node_cases import node_cases
+    paths.extend(['vendor/plan/types','vendor/plan/entry','vendor/plan/reader','vendor/plan/code/layout',
+                  'vendor/plan/code/decode','vendor/plan/code/unsettled','vendor/apple/tool/selection/literals',
+                  'features' if name=='node_features' else 'node_features'])
+    cases.extend(node_cases())
 if name in ["manifest","options"]: paths.extend(["vendor/base/fields","vendor/base/number","vendor/base/radix","vendor/base/pull","vendor/base/json"])
 if name=='providers': paths.extend(['vendor/base/fields','vendor/base/number','vendor/base/radix','vendor/base/pull','vendor/base/json','plist','manifest'])
 if name in ['plist','validate']:

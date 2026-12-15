@@ -1,0 +1,2 @@
+pub fn wake(handler: fn(u32) -> bool, message: u32) -> bool:
+	return handler(message)

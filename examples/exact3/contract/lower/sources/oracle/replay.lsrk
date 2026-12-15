@@ -484,6 +484,42 @@ pub fn test_cl_sources_audit_module_sources() -> bool:
   var tiny: FixedArray[u8,1]=fixed_new()
   var zero: FixedArray[u32,1]=fixed_new()
   let empty=zero.as_slice().take(0)
+  var seeds: FixedArray[u32,3]=fixed_new()
+  var rows: FixedArray[u32,26]=fixed_new()
+  var result: FixedArray[u32,7]=fixed_new()
+  seeds[2]=1
+  if cl_declare_module_sources(data: b"", seeds: seeds.as_slice().take(2), modules: empty, views: empty, edit work: tape.as_mut_slice(), edit dst: result.as_mut_slice())!=5: return false
+  if cl_declare_module_sources(data: b"", seeds: empty, modules: empty, views: seeds.as_slice(), edit work: tape.as_mut_slice(), edit dst: result.as_mut_slice())!=5: return false
+  if cl_declare_module_sources(data: b"", seeds: seeds.as_slice(), modules: empty, views: empty, edit work: tape.as_mut_slice(), edit dst: result.as_mut_slice())!=0: return false
+  if result[0]!=0: return false
+  // Direct data modules with distinct names and packages. Only an
+  // explicit empty scheme collides with another explicit empty scheme.
+  rows[1]=1
+  rows[9]=1
+  rows[13]=1
+  rows[14]=1
+  rows[21]=1
+  rows[22]=1
+  rows[12]=144
+  rows[25]=144
+  if cl_declare_module_sources(data: b"ab", seeds: empty, modules: rows.as_slice(), views: empty, edit work: tape.as_mut_slice(), edit dst: result.as_mut_slice())!=0: return false
+  if result[0]!=2: return false
+  rows[12]=146
+  rows[25]=144
+  if cl_declare_module_sources(data: b"ab", seeds: empty, modules: rows.as_slice(), views: empty, edit work: tape.as_mut_slice(), edit dst: result.as_mut_slice())!=0: return false
+  if result[0]!=2: return false
+  rows[12]=144
+  rows[25]=146
+  if cl_declare_module_sources(data: b"ab", seeds: empty, modules: rows.as_slice(), views: empty, edit work: tape.as_mut_slice(), edit dst: result.as_mut_slice())!=0: return false
+  if result[0]!=2: return false
+  rows[12]=146
+  rows[25]=146
+  if cl_declare_module_sources(data: b"ab", seeds: empty, modules: rows.as_slice(), views: empty, edit work: tape.as_mut_slice(), edit dst: result.as_mut_slice())!=1: return false
+  if result[0]!=0 or result[1]!=1: return false
+  if cl_sources_options(name: b"x", edit dst: tiny.as_mut_slice())!=CL_NONE: return false
+  if cl_sources_options(name: b"\xff", edit dst: buf.as_mut_slice())!=CL_NONE: return false
+  if cl_sources_options(name: b"ping", edit dst: buf.as_mut_slice().take_mut(13))!=13: return false
+  if not buf.as_slice().eq_at(0,b"ping__options"): return false
   if cl_declare_module_sources(data: b"", seeds: empty, modules: empty, views: empty, edit work: tape.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!=0: return false
   let s=b"{\x22effect\x22:true}"
   return cl_mark_compiled_effects(s:, used: true, edit tape: tape.as_mut_slice(), edit scratch: buf.as_mut_slice(), edit dst: tiny.as_mut_slice())==CL_NONE
@@ -576,3 +612,23 @@ pub fn test_cl_sources_audit_launch() -> bool:
       expected=33
     if cl_sources_launch(data: b"", nodes: nodes.as_slice(), edges: edges.as_slice(), roots: roots.as_slice(), argc:, router: CL_NONE, partition: false, edit seen: seen.as_mut_slice(), edit frames: frames.as_mut_slice().take_mut(cap), edit bad: bad.as_mut_slice())!=expected: return false
   return true
+
+// On stack exhaustion the caller reuses seen. A derive with a body at
+// node zero must still visit its forbidden child on the second attempt.
+pub fn test_cl_sources_retry_seen() -> bool:
+  facets no_gc, fuel
+  var nodes: FixedArray[u32,18]=fixed_new()
+  var roots: FixedArray[u32,1]=fixed_new()
+  var edges: FixedArray[u32,1]=fixed_new()
+  var seen: FixedArray[u32,3]=fixed_new()
+  var frames: FixedArray[u32,6]=fixed_new()
+  var bad: FixedArray[u32,1]=fixed_new()
+  nodes[4]=1
+  nodes[6]=8
+  nodes[12]=5
+  edges[0]=1
+  roots[0]=2
+  if cl_sources_launch(data: b"", nodes: nodes.as_slice(), edges: edges.as_slice(), roots: roots.as_slice(), argc: 1, router: CL_NONE, partition: false, edit seen: seen.as_mut_slice(), edit frames: frames.as_mut_slice().take_mut(3), edit bad: bad.as_mut_slice())!=2: return false
+  if seen[0]!=1: return false
+  if cl_sources_launch(data: b"", nodes: nodes.as_slice(), edges: edges.as_slice(), roots: roots.as_slice(), argc: 1, router: CL_NONE, partition: false, edit seen: seen.as_mut_slice(), edit frames: frames.as_mut_slice(), edit bad: bad.as_mut_slice())!=33: return false
+  return bad[0]==1

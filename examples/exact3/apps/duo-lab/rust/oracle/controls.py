@@ -29,3 +29,30 @@ def reject(entry,exe,*args,cwd=work,artifact=None,expected=None,extra=None):
     assert refused, (entry,'bypass accepted',out[-500:])
     data['bypass'][entry]=[exe,p.returncode]
     print('rejected early return',entry,flush=True)
+# Count only successful returns from the actual foreign symbol. The Rust
+# projection and the correctness oracle run outside this observation.
+def traced_rust(entry, *args, **kwargs):
+    original=env['K_ABI']
+    source=Path(original).read_text()
+    symbol='let st = unsafe { laser_'+entry+'('
+    assert source.count(symbol)==1,entry
+    at=source.index('LaserError::from_status(st)?;',source.index(symbol))
+    at=source.index('\n',at)
+    traced=work/'traced.rs'
+    traced.write_text(source[:at]+'''
+    crate::K_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);'''+source[at:])
+    env['K_ABI']=str(traced)
+    try:
+        rust(*args,**kwargs)
+    finally:
+        env['K_ABI']=original
+
+def reject_substitution(exe,case):
+    # The equality comparison must succeed before the call-count assertion
+    # fails. A panic for any other reason is not evidence of delegation.
+    p=subprocess.run([work/exe,'--substitute-rust'],cwd=work,env=env,
+                     text=True,capture_output=True,timeout=120)
+    assert p.returncode!=0 and 'missing K call: '+case in p.stderr, (case,p.stderr[-1200:])
+    data['commands'].append(['./'+exe+' --substitute-rust',p.returncode,'expected missing K call'])
+    data['rust_substitution_rejected']=case
+    print('rejected Rust substitution',case,flush=True)

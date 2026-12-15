@@ -17,6 +17,16 @@ fn supplemental_wire_cases() {
         let reply = handle_json_line(&mut s, line);
         assert!(reply.contains("\"ok\""));
     }
+    for id in ["g".repeat(127), "g".repeat(128), "g".repeat(129),
+               "é".repeat(64), "é".repeat(65), String::new()] {
+        let line = format!(r#"{{"op":"input","kind":"press","player":0,"action":"right","gesture_id":"{id}"}}"#);
+        let reply = handle_json_line(&mut new_session(), &line);
+        if (1..=128).contains(&id.len()) {
+            assert_eq!(reply, r#"{"ok":true,"tick":"0","data":{"accepted":true}}"#);
+        } else {
+            assert!(reply.contains("invalid_gesture_id"), "{reply}");
+        }
+    }
     let mask = ObserveMask::FACTS.union(ObserveMask::EVENTS);
     assert!(mask.contains(ObserveMask::FACTS) && mask.is_destructive());
     let _ = s.set_args(&TestArgs::default());
