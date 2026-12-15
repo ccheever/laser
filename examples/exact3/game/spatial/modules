@@ -9,3 +9,4 @@ front.lsrk
 meter.lsrk
 exact.lsrk
 vendor/data/digest.lsrk digest.lsrk vendor/math/types.lsrk vendor/math/turn.lsrk swarm.lsrk
+policy.lsrk
