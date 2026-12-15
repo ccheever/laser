@@ -1228,3 +1228,16 @@ Wasm. The provider appends the value into the caller's typed K arena
 through a sibling edit parameter. Both targets approved all 74 sites.
 The result is in oracle/record-loans.json. This expands the import
 probe after de92c86e5a and leaves the production graph unchanged.
+
+## Saved-value audit on 335a4d45
+
+The 40-change sample on engine/image.lsrk rejected 39 with no
+timeouts. It exited 1 on line 89 for
+`plan_value_tag(v)==255` changed to `false`. This is an equivalent
+change, now recorded in mutation-survivors.tsv. The plan importer
+returns tag 255 on refusal. The writer treats this as a scalar
+and rejects it before any byte write. Both paths return CD_NONE.
+Keep the early return so that refused imports never enter the writer.
+The direct audit first needed oracle/env.sh for RUST_TREE.
+Rechecking the unchanged sample with the documented equivalence
+exited zero. See oracle/audit-image-335a4d45.json.
