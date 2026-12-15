@@ -174,16 +174,16 @@ The mapped K functions decide how to service the calls.
 | flight | `FlightState` | `AhFlightState` | Single publication loan |
 | flight | `FlightState::is_in_flight` | `ah_flight_is_in_flight` | Single publication loan |
 | flight | `FlightState::seq` | `ah_flight_seq` | Single publication loan |
-| flight | `Session::flight_state` | `ah_flight_flight_state` | Single publication loan |
-| flight | `Session::in_flight_seq` | `ah_flight_in_flight_seq` | Single publication loan |
+| flight | `Session::flight_state` | `AhFlightState` | Single publication loan |
+| flight | `Session::in_flight_seq` | `ah_flight_step` operation 10 | Single publication loan |
 | flight | `Session::has_pending_revision` | `ah_flight_has_pending_revision` | Single publication loan |
 | flight | `Session::acknowledge_delta` | `ah_flight_acknowledge_delta` | Single publication loan |
 | flight | `Session::refuse_delta` | `ah_flight_refuse_delta` | Single publication loan |
-| flight | `Session::acknowledge_in_flight` | `ah_flight_acknowledge_in_flight` | Single publication loan |
+| flight | `Session::acknowledge_in_flight` | `ah_flight_step` operations 5 and 2 | Single publication loan |
 | flight | `Session::take_delta` | `ah_flight_take_delta` | Single publication loan |
-| flight | `Session::take_and_acknowledge_delta` | `ah_flight_take_and_acknowledge_delta` | Single publication loan |
-| flight | `Session::set_seed_eager_ack_for_test` | `ah_flight_set_seed_eager_ack_for_test` | Single publication loan |
-| flight | `Session::set_seed_skip_encoder_reset_on_refuse_for_test` | `ah_flight_set_seed_skip_encoder_reset_on_refuse_for_test` | Single publication loan |
+| flight | `Session::take_and_acknowledge_delta` | `ah_flight_step` operations 1, 5 and 2 | Single publication loan |
+| flight | `Session::set_seed_eager_ack_for_test` | `ah_flight_step` operation 6 | Single publication loan |
+| flight | `Session::set_seed_skip_encoder_reset_on_refuse_for_test` | `ah_flight_step` operation 7 | Single publication loan |
 | core_engine | `check_colour_boot_admission` | `ah_core_engine_check_colour_boot_admission` | Session engine, loader and shown identity |
 | lib | `deadlines` | `ah_deadlines_*` | Session engine, loader and shown identity |
 | lib | `dialogs` | `ah_dialogs_*` | Session engine, loader and shown identity |
