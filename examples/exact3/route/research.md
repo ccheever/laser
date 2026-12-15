@@ -142,3 +142,15 @@ and allocates output on each call. This measures a complete JSON workload,
 including those different allocation choices. The median times are 51.45 ms
 Rust and 51.41 ms K. Paired K minus Rust ranges from -9.43 to +0.99 ms.
 Three noisy pairs in one run support no speed or adoption claim.
+
+## Second steering and base snapshot
+
+The coordinator merged snapshot 002. The unchanged text module now supplies
+base_scalar and base_validate. The source join selects those functions and
+normalizes indentation. Validating the incoming UTF-8 once replaces the
+per-string validator. Escaped scalar and surrogate checks remain in the
+route reader. The base JSON module emits sorted JSON or accepts syntax.
+It does not provide the mutable offset objects used by the route region,
+so the route-specific object builder and declaration-order writer remain.
+The new boundary passed all 5,315 optimized native comparisons before
+starting the Pilot replay work.
