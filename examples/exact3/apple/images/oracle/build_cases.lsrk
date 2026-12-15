@@ -46,3 +46,29 @@ pub fn test_aim_status_boundary() -> bool:
 	if aim_error_size(4294967295)!=8589934591: return false
 	if aim_error_size(4294967296)!=8589934592: return false
 	return aim_error_size(18446744073709551615)==8589934592
+
+pub fn test_aim_name_index() -> bool:
+	var heads: Arena[u32]=arena_new(4)
+	var names: Arena[AimName]=arena_new(0)
+	if not aim_heads(text: b"x\n",edit heads:) or heads.len!=1 or heads.at(0)!=0: return false
+	if aim_heads(text: b"\n",edit heads:): return false
+	let text=b"axabayax"
+	if aim_hash(b"hello")!=1335831723: return false
+	if aim_intern(text:,at: 0,count: 2,edit heads:,edit names:)!=0: return false
+	if aim_intern(text:,at: 2,count: 1,edit heads:,edit names:)!=0: return false
+	if aim_intern(text:,at: 4,count: 2,edit heads:,edit names:)!=0: return false
+	if aim_intern(text:,at: 6,count: 2,edit heads:,edit names:)!=1: return false
+	if names.len!=3 or heads.at(0)!=3: return false
+	var tiny: Arena[AimName]=arena_new(1)
+	var one: Arena[u32]=arena_new(4)
+	if not one.push(0): return false
+	return aim_intern(text:,at: 0,count: 1,edit heads: one,edit names: tiny)==2 and one.at(0)==0
+
+pub fn test_aim_index_capacity() -> bool:
+	var buf: FixedArray[u8,64]=fixed_new()
+	let text=b"pub unsafe extern \"C\" fn x\n"
+	var heads: Arena[u32]=arena_new(1)
+	var names: Arena[AimName]=arena_new(1)
+	if aim_indexed(text:,edit dst: buf.as_mut_slice(),edit heads:,edit names:)!=AIM_LIMIT: return false
+	var ok: Arena[u32]=arena_new(4)
+	return aim_indexed(text:,edit dst: buf.as_mut_slice(),edit heads: ok,edit names:)==AIM_LIMIT

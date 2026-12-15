@@ -6,6 +6,7 @@ def harvest(work,tree):
     code=Path('oracle/harvest.rs').read_text().replace('mod view;', '#[path="emit_view/view.rs"] mod view;')
     (tests/'emit_view').mkdir(exist_ok=True)
     shutil.copyfile('oracle/adapter/view.rs',tests/'emit_view/view.rs')
+    shutil.copyfile('oracle/adapter/errors.rs',tests/'emit_view/errors.rs')
     for n in ('typescript','rust_shapes'):
         source=(tests/f'it/{n}.rs').read_text()
         capture=re.sub(r'(?m)^(?!//!)(?=\S)', 'use crate as contract;\n',source,count=1)

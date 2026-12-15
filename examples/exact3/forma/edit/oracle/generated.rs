@@ -390,6 +390,24 @@ fn main() {
             edit::batch::mixed(s, &mix, &v),
             candidate::batch::mixed(s, &mix, &v)
         );
+        // The same batch entries with the generated operation inside, so
+        // refusals and new `when` lines with no condition reach them.
+        let wide = [add("new"), write("#aaa"), add("fresh"), write(&val), op.clone()];
+        same!(
+            "batch_stepped",
+            edit::batch::stepped(s, &wide[3..], &v),
+            candidate::batch::stepped(s, &wide[3..], &v)
+        );
+        same!(
+            "batch_added",
+            edit::batch::added(s, &[add("new"), add("fresh"), op.clone()], &v),
+            candidate::batch::added(s, &[add("new"), add("fresh"), op.clone()], &v)
+        );
+        same!(
+            "batch_mixed",
+            edit::batch::mixed(s, &wide, &v),
+            candidate::batch::mixed(s, &wide, &v)
+        );
         // Every tag byte, plus an arbitrary four-byte field checked
         // against Rust UTF-8 acceptance before constructing an Op.
         wire[4] = r.to_le_bytes()[0];

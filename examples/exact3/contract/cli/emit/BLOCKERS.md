@@ -18,10 +18,11 @@ the larger loop shape. The failure disappeared in the smaller example.
 
 For src/typescript.rs language_model_tools, base_json needs a mutable
 slice of u32, one slot per input byte. I wanted to lend the initialized
-portion of a local word arena as with bytes. This probe under
-laser build probe.lsrk --release --lean --static-lib libprobe.a prints the following diagnostic.
+portion of a local word arena as with bytes. The [probe](repro/word_tape.lsrk) under
+`$LASER check repro/word_tape.lsrk` gives the diagnostic below.
+This holds back 0 of 752 lines.
 
-    [LSR0107] unknown Arena method `as_mut_slice`
+    [LSR0107] Error line 10:2 (203..250): unknown Arena method `as_mut_slice`
 
 The caller lends tape storage. K owns traversal, bounds and all JSON decisions.
 
@@ -53,31 +54,56 @@ both checks. This scope also explains the identity mutant at reach.lsrk
 line 14. Shared record imports work for the options. Slice and arena
 operations on the writable writer and its private rows still share a join.
 
-## Integration blockers
+## Test coverage
 
-* Stock Cargo aborted the it target with "fatal runtime error: stack
-  overflow, aborting". With opt-level 1 for contract, contract-syntax,
-  contract-analyze and contract-lower on both arms, the stock run finishes
-  with 116 failures across compile_cost, it, llp1248_wave1, pages, ported
-  and vnext. One stock failure reports "49547970 instructions exceed
-  33762858". Others include "regions.container" and "unrepresented style
-  alternative for style.border_radius_top_left". See evidence.json for
-  the full named comparison. These tests are outside the six paths.
-* The driver, graph, command, analysis and symbols groups have no joined
-  production path here. The module adapter can supply record query 4,
-  but the standalone build calls the stock module provider. The driver
-  and graph must supply their own completions to replace source reads,
-  loading and compilation. The design operation needs a path and a
-  parsed Forma document. The editor's generic type table still consumes
-  the private Rust inline, record, string union and key helpers.
-* The Exact Plan projection has no full-plan validation or action-code
-  alias resolver. The adapter supplies Plan::redecode, the Debug text
-  on refusal and Plan::read_code. Replacing these requires a joined plan
-  lease. A malformed-plan vector covers the resulting message only.
-* The three typescript_refusals.rs cases call the compiler or runner
-  without a writer. Two typescript.rs cases test static documentation
-  and diagnostic traversal. Two others launch the command. Only the
-  eight direct TypeScript cases have isolated writer replays.
-* The integrated timings regress on all three measured workloads. Rust
-  stays in place. The directive excluding reviewers leaves all three
-  panel seats open. This lane claims no independent review.
+Both blocked files need the Contract driver in the joined K program.
+These probes isolate the first missing operation in each case. The
+signatures illustrate the request and do not define a new driver ABI.
+They diagnose an absent producer in this join. The compiler is correct
+to reject each undeclared call.
+
+* **tests/it/typescript.rs** needs ordered source diagnostics from
+  compile_path_source_all. The unknown-handler case takes 21 of 415
+  lines (277–297, 5.1%). The static documentation case takes another
+  28 lines (70–97, 6.7%). It reads two include_str! files without
+  calling the emitter. The runtime check separately requires the complete
+  storage declaration in the emitted text. No claim of executing the
+  reference documentation through K. The eight direct cases have vectors.
+  The two CLI cases use the same CONTRACT input and run inside the
+  unmodified suite. The separate live check compares that input's
+  declaration with Rust. Argument errors, file publication and the build
+  command still belong to the command group.
+* **tests/it/typescript_refusals.rs** needs the compiler entry for
+  all three cases, including the fixture helpers, 190 of 190 lines
+  (100%). One success case also runs the resulting plan. These tests
+  exercise no emitter, so the row stays at rung 0 even if Cargo passes.
+
+From this directory after `./check.sh build`, in the lane environment,
+run the following for the two [driver](repro/typescript.lsrk)
+[probes](repro/typescript_refusals.lsrk).
+
+```sh
+work="$(dirname "$CARGO_TARGET_DIR")/emit"
+for f in typescript typescript_refusals
+do
+    cat "$work/emit.lsrk" "repro/$f.lsrk" > "$work/missing_$f.lsrk"
+    "$LASER" check "$work/missing_$f.lsrk"
+done
+```
+
+    missing_typescript.lsrk:   [LSR0102] Error line 2338:2 (161320..161408): unknown K function `cli_compile_path_source_all`
+    missing_typescript_refusals.lsrk:   [LSR0102] Error line 2338:2 (161325..161354): unknown K function `cli_compile`
+
+## Integration
+
+The isolated build implements each assigned writer and issues dependency
+requests. The file, graph, module, compilation, Plan revalidation, Forma
+parse and checked symbol node operations come from their Rust owners.
+Joining another group's K providers requires matching leases and request
+handlers at the crate level. These are external calls from the assigned
+files. See [NOTES.md](NOTES.md) for the interface.
+
+An earlier stock it binary aborted with `fatal runtime error: stack
+overflow, aborting`. Both current arms set test opt-level 1 for contract,
+contract-syntax, contract-analyze and contract-lower with two test threads.
+The original test sources, checks and thresholds stay in force.

@@ -1,0 +1,126 @@
+// Paired indexes map normalized names to the first checked token on
+// each side. A parallel bit per bucket records the motion and change
+// flags, so the patch list can follow declaration order.
+fn forma_delta_index(s: Slice[u8],start,count: u32,edit tab: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<count:
+		tab[start+3*i+2]=0
+		tab[start+3*count+i]=0
+	let n=forma_count(s:,field: 64)
+	for i in 0..<n:
+		let t=forma_entry(s:,field: 64,i:)
+		let at=forma_bucket(data: s,key: s.tail(s.read_u32_le(t)+4).take(forma_count(s:,field: t)),table: tab,start:,count:)
+		if tab[at+2]==0:
+			let row=forma_bucket_set(edit table: tab,p: at,off: s.read_u32_le(t)+4,size: forma_count(s:,field: t),value: i+1)
+		let kind=s.read_u32_le(t+4)
+		if kind==5 or kind==6: tab[start+3*count+(at-start)/3]=1
+	return n
+
+fn forma_delta_equal(s,b: Slice[u8],t,u: u32) -> bool:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: t+16)
+	if n!=forma_count(s: b,field: u+16): return false
+	for j in 0..<n:
+		let a=forma_entry(s:,field: t+16,i: j)
+		let other=forma_entry(s: b,field: u+16,i: j)
+		let shape=b.tail(b.read_u32_le(other+20)+4).take(forma_count(s: b,field: other+20))
+		if not forma_equal(a: s.tail(s.read_u32_le(a+20)+4).take(forma_count(s:,field: a+20)),b: shape): return false
+		let numbers=b.tail(b.read_u32_le(other+24)+4).take(forma_count(s: b,field: other+24))
+		if not forma_numeric_equal(a: s.tail(s.read_u32_le(a+24)+4).take(forma_count(s:,field: a+24)),b: numbers): return false
+	return true
+
+fn forma_delta_expr(s,name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if name.len<2 or name[0]!=126: return 0
+	var i: u32=1
+	if name[i]==43: i+=1
+	if i==name.len: return 0
+	var n: u64=0
+	while i<name.len:
+		if not forma_vdigit(name[i]): return 0
+		n=n*10+as_u64(name[i])-48
+		if n>=as_u64(forma_count(s:,field: 72)): return 0
+		i+=1
+	return forma_entry(s:,field: 72,i: as_u32(n))
+
+fn forma_delta_event(s,name: Slice[u8],token: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	let expr=forma_delta_expr(s:,name:)
+	if expr==0:
+		let p=forma_write(edit dst:,pos:,v: 1)
+		return forma_string(edit dst:,pos: p,s: name)
+	var p=forma_write(edit dst:,pos:,v: 2)
+	p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(expr)+4).take(forma_count(s:,field: expr)))
+	var n: u32=0
+	p=forma_write(edit dst:,pos: p,v: token)
+	var row: u32=0
+	if token!=0:
+		row=forma_entry(s:,field: 64,i: token-1)
+		n=forma_count(s:,field: row+16)
+	let size=p
+	p=forma_write(edit dst:,pos: p,v: 0)
+	var total: u32=0
+	for i in 0..<n:
+		let v=forma_entry(s:,field: row+16,i:)
+		if s.read_u32_le(v+4)==0:
+			p=forma_write(edit dst:,pos: p,v: i)
+			total+=1
+	let written=forma_write(edit dst:,pos: size,v: total)
+	return p
+
+fn forma_delta_patch(s: Slice[u8],tab: Slice[u32],start,count: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	let n=forma_count(s:,field: 64)
+	for i in 0..<n:
+		if i>=forma_count(s:,field: 12): break
+		let t=forma_entry(s:,field: 64,i:)
+		let name=s.tail(s.read_u32_le(t)+4).take(forma_count(s:,field: t))
+		let slot=forma_bucket(data: s,key: name,table: tab,start:,count:)
+		if tab[start+3*count+(slot-start)/3]<2: continue
+		var label=forma_delta_expr(s:,name:)
+		if label==0: label=forma_entry(s:,field: 12,i:)
+		p=forma_write(edit dst:,pos: p,v: 3)
+		p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(label)+4).take(forma_count(s:,field: label)))
+		let m=forma_count(s:,field: t+16)
+		p=forma_write(edit dst:,pos: p,v: m)
+		for j in 0..<m:
+			let v=forma_entry(s:,field: t+16,i: j)
+			p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(v)+4).take(forma_count(s:,field: v)))
+	return p
+
+@export_abi
+pub fn forma_session_delta(s,b: Slice[u8],app: bool,edit tab: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let left=2*forma_count(s:,field: 64)+1
+	let right=2*forma_count(s: b,field: 64)+1
+	let start=4*left
+	if tab.len<start+4*right: return FORMA_SHORT
+	let n=forma_delta_index(s:,start: 0,count: left,edit tab:)
+	let m=forma_delta_index(s: b,start:,count: right,edit tab:)
+	var motion: u32=0
+	var p=forma_write(edit dst:,pos: 0,v: 0)
+	for i in 0..<n:
+		let t=forma_entry(s:,field: 64,i:)
+		let name=s.tail(s.read_u32_le(t)+4).take(forma_count(s:,field: t))
+		let y=forma_bucket(data: b,key: name,table: tab,start:,count: right)
+		let u=tab[y+2]
+		if u!=0 and forma_delta_equal(s:,b:,t:,u: forma_entry(s: b,field: 64,i: u-1)): continue
+		let x=forma_bucket(data: s,key: name,table: tab,start: 0,count: left)
+		let flag=start+3*right+(y-start)/3
+		if tab[3*left+x/3]!=0 or (tab[flag]&1)!=0: motion=1
+		if u!=0: tab[flag]=tab[flag]|2
+		p=forma_delta_event(s: b,name:,token: u,edit dst:,pos: p)
+	for i in 0..<m:
+		let t=forma_entry(s: b,field: 64,i:)
+		let name=b.tail(b.read_u32_le(t)+4).take(forma_count(s: b,field: t))
+		let x=forma_bucket(data: s,key: name,table: tab,start: 0,count: left)
+		if tab[x+2]!=0: continue
+		let y=forma_bucket(data: b,key: name,table: tab,start:,count: right)
+		let flag=start+3*right+(y-start)/3
+		if (tab[flag]&1)!=0: motion=1
+		tab[flag]=tab[flag]|2
+		p=forma_delta_event(s: b,name:,token: tab[y+2],edit dst:,pos: p)
+	let header=forma_write(edit dst:,pos: 0,v: motion)
+	if app: return forma_delta_patch(s: b,tab:,start:,count: right,edit dst:,pos: p)
+	return p

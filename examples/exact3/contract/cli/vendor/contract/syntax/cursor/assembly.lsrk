@@ -434,3 +434,66 @@ fn cs_p_decl_loan(src: Slice[u8], raw, tokens: Slice[u32], text: Slice[u8], edit
     if size==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)
     rows[at+7]=size
   return CsResult(status: CS_OK, value: size)
+
+// Resolve one document generation of expression calls. The expression
+// log interleaves methods and free calls. The resolver consumes two
+// stable sections and keeps the original pending indices for errors.
+// Loan initialized lexer rows and the matching expression range table.
+fn cs_p_collect_calls(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], ranges: Slice[u32], kinds: Slice[u8], pending: Slice[u32], edit calls, edit links, edit edits: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  facets no_gc, fuel
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  let full=CsResult(status: CS_TOKEN_FULL, value: 0)
+  if p.free!=0 or p.methods!=0 or pending.len%5!=0 or p.tokens>tokens.len/11: return invalid
+  let count=pending.len/5
+  if count>links.len or pending.len>calls.len: return full
+  var free: u32=0
+  for i in 0..<count:
+    let kind=pending[i*5]
+    if kind==4: free+=1
+    else if kind!=2: return invalid
+  var next_free: u32=0
+  var next_method=free
+  var written: u32=0
+  var used: u32=0
+  for i in 0..<count:
+    let at=i*5
+    let token=pending[at+1]
+    if token>=p.tokens or pending[at+4]>1: return invalid
+    let t=cs_token_at(tokens:, idx: token)
+    if t.text.start>t.text.end or t.text.end>text.len: return invalid
+    var slot=next_method
+    var lo: u32=0
+    var hi: u32=0
+    if pending[at]==4:
+      let list=pending[at+2]
+      if list>=kinds.len or list>=ranges.len/2 or kinds[list]!=1: return invalid
+      let args=cs_tree_range(id: list, ranges:)
+      if args.start>=args.end: return invalid
+      slot=next_free
+      next_free+=1
+      var q=p
+      q.pos=pending[at+3]
+      let rest=text.tail(t.text.start)
+      let name=rest.take(t.text.end-t.text.start)
+      let changed=cs_p_method_edits(p: q, tokens:, text:, start: token, name:, count: args.end-args.start, edit edits: edits.tail_mut(written*3), edit dst: dst.tail_mut(used))
+      if changed.status!=0: return changed
+      lo=written
+      written+=changed.value
+      hi=written
+      for j in lo..<hi:
+        let k=j*3
+        edits[k+1]+=used
+        edits[k+2]+=used
+      if hi>lo: used=edits[hi*3-1]
+    else:
+      next_method+=1
+    links[slot]=i
+    let index=slot*5
+    calls[index]=t.text.start
+    calls[index+1]=t.text.end
+    calls[index+2]=pending[at+4]
+    calls[index+3]=lo
+    calls[index+4]=hi
+  p.free=free
+  p.methods=count-free
+  return CsResult(status: CS_OK, value: used)

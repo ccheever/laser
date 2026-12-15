@@ -3,7 +3,7 @@
 //! @ref LLP 0014#11-explicit-typedir-droplocal-compositional-linearity--self-contained-cancellation-consumers — keep each container a normal affine local.
 use super::{
     Line, Result,
-    expressions::{close, find, name, named_type, parameters, parts},
+    expressions::{close, find, fixed_field_bytes, name, named_type, parameters, parts},
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -92,6 +92,7 @@ impl<'s> Owner<'s> {
             methods: BTreeMap::new(),
             records: BTreeSet::new(),
         };
+        let mut array_bytes = 0u32;
         let mut record = false;
         for row in &rows[1..] {
             let t = row.tokens.as_slice();
@@ -138,6 +139,9 @@ impl<'s> Owner<'s> {
                         ));
                     }
                 }
+                ["fn", _, "(", .., ")", "->", "Slice", "[", _, "]", ":"] => {
+                    return Err(error(row, "a borrowed slice cannot escape an owner method"));
+                }
                 _ if def.methods.is_empty() => {
                     let (session, t) = match t {
                         ["session", rest @ ..] => (true, rest),
@@ -149,8 +153,24 @@ impl<'s> Owner<'s> {
                     let i = find(tail, &["="])
                         .ok_or_else(|| error(row, "missing field initializer"))?;
                     let (ty, init) = (&tail[..i], &tail[i + 1..]);
+                    if ty.first() == Some(&"FixedArray") {
+                        let size = fixed_field_bytes(ty).ok_or_else(|| {
+                            error(row, "owner arrays require numeric elements and a positive decimal length")
+                        })?;
+                        if session || init != ["fixed_new", "(", ")"] {
+                            return Err(error(
+                                row,
+                                "owner arrays require per-instance fixed_new()",
+                            ));
+                        }
+                        array_bytes = array_bytes
+                            .checked_add(size)
+                            .filter(|n| *n <= 4096)
+                            .ok_or_else(|| error(row, "owner arrays exceed 4096 bytes in total"))?;
+                    } else if !named_type(ty) {
+                        return Err(error(row, "invalid or duplicate owner field"));
+                    }
                     if !name(id)
-                        || !named_type(ty)
                         || init.is_empty()
                         || def.fields.iter().any(|f| f.name == *id)
                     {
@@ -502,12 +522,25 @@ fn expand(
         .collect::<Vec<_>>();
     let mut defs = BTreeMap::new();
     let mut out = vec![];
+    let shadows_fixed_new = rows.iter().any(|row| {
+        row.depth == 0
+            && matches!(
+                row.tokens.as_slice(),
+                ["pub", "fn" | "record", "fixed_new", ..] | ["fn" | "record", "fixed_new", ..]
+            )
+    });
     // @ref LLP 0043.012#scope — expansion would otherwise hide owner state
     // among ordinary private locals before elaboration. Include later sums.
     let mut payloads = BTreeSet::new();
+    let mut fixed_records = BTreeSet::new();
+    let mut record = None;
     let mut sum = None;
     for row in &rows {
         if row.depth == 0 {
+            record = match row.tokens.as_slice() {
+                ["record", id, ":"] => Some(*id),
+                _ => None,
+            };
             sum = match row.tokens.as_slice() {
                 ["sum", id, ":"] => Some(*id),
                 _ => None,
@@ -516,6 +549,10 @@ fn expand(
             && row.tokens.len() > 1
         {
             payloads.insert(id);
+        } else if let Some(id) = record
+            && matches!(row.tokens.as_slice(), [_, ":", "FixedArray", ..])
+        {
+            fixed_records.insert(id);
         }
     }
     let mut rest = rows.as_slice();
@@ -544,6 +581,23 @@ fn expand(
             }
             let def = Owner::parse(block)?;
             for field in &def.fields {
+                if let ["FixedArray", "[", elem, ..] = field.ty
+                    && (shadows_fixed_new
+                        || def.records.contains("fixed_new")
+                        || def.records.contains("FixedArray")
+                        || def.records.contains(elem))
+                {
+                    return Err(error(row, "owner array type or fixed_new is shadowed"));
+                }
+                if matches!(field.ty,
+                    [ty] | ["Arena" | "Pool" | "Handle", "[", ty, "]"]
+                        if fixed_records.contains(ty)
+                ) {
+                    return Err(error(
+                        row,
+                        "a record with fixed arrays cannot be owner state",
+                    ));
+                }
                 if matches!(field.ty, [ty] if payloads.contains(ty)) {
                     return Err(format!(
                         "K line {}: private payloads cannot be owner state",

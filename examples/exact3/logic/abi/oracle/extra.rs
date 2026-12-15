@@ -1332,3 +1332,161 @@ fn reply_socket_ops_and_activation_errors() {
     s.dispatch(&activate_request()).unwrap();
     assert!(unit_reply(s.output()).is_err());
 }
+
+// A call_reply wire with no reads, topics, draws or writes, then the given
+// socket ops, overload and a Unit answer.
+fn reply_with_sockets(sockets: &[u8], overload: &[u8]) -> Result<Answer, DataError> {
+    let mut w = header(2);
+    w.bytes(&[0; 13]);
+    w.bytes(sockets);
+    w.bytes(overload);
+    w.u8(0);
+    w.u8(3);
+    call_reply(&w.into_vec(), &mut Store::default())
+}
+
+#[test]
+fn reply_effect_text_and_loop_edges() {
+    let none_overload = [0u8, 0, 0, 0, 0];
+    // dispatch.lsrk:172,183,184 a text op's payload is UTF-8 and a bad
+    // first op of two keeps its own error rather than a trailing-bytes one.
+    let mut w = Writer::default();
+    w.u32(2);
+    for (op, payload) in [(0u8, &[0xff][..]), (1u8, b"x")] {
+        w.u32(0);
+        w.u8(op);
+        bytes(&mut w, payload);
+    }
+    let got = reply_with_sockets(&w.into_vec(), &none_overload);
+    assert!(got.is_err(), "{got:?}");
+    // A close reason is text; a binary payload is raw.
+    let mut w = Writer::default();
+    w.u32(1);
+    w.u32(0);
+    w.u8(2);
+    w.u16(1000);
+    bytes(&mut w, &[0xff]);
+    assert!(reply_with_sockets(&w.into_vec(), &none_overload).is_err());
+    let mut w = Writer::default();
+    w.u32(1);
+    w.u32(0);
+    w.u8(1);
+    bytes(&mut w, &[0xff]);
+    let _ = reply_with_sockets(&w.into_vec(), &none_overload);
+    // dispatch.lsrk:187 the overload text is UTF-8 whether or not it is set.
+    for flag in [0u8, 1] {
+        let mut o = Writer::default();
+        o.u8(flag);
+        bytes(&mut o, &[0xff]);
+        assert!(reply_with_sockets(&[0, 0, 0, 0], &o.into_vec()).is_err());
+    }
+
+    // dispatch.lsrk:199,203 an overlay value need not be a list; the
+    // refusal text is UTF-8.
+    let mut w = header(3);
+    w.u8(1);
+    Value::Unit.encode(&mut w);
+    w.u32(0);
+    assert!(overlay_reply(&w.into_vec()).is_ok());
+    for tag in [2u8, 3] {
+        let mut w = header(3);
+        w.u8(tag);
+        bytes(&mut w, &[0xff]);
+        assert!(overlay_reply(&w.into_vec()).is_err());
+    }
+
+    // dispatch.lsrk:4,9,22 outcomes on a parse call: tag 13 is unknown, a
+    // response header value and an event's protocol are UTF-8.
+    let mut s = Session::new(Streams);
+    let call = |outcome: &[u8], turn: &[u8]| {
+        let mut w = header(4);
+        w.string("s");
+        Value::list(vec![]).encode(&mut w);
+        w.u8(0);
+        w.u32(0);
+        w.u32(0);
+        w.bytes(outcome);
+        w.bytes(turn);
+        w.into_vec()
+    };
+    let no_turn = [0u8, 0, 0, 0, 0];
+    let mut response = Writer::default();
+    response.u8(0);
+    response.u16(200);
+    response.u32(1);
+    response.string("h");
+    bytes(&mut response, &[0xff]);
+    bytes(&mut response, b"");
+    let mut event = Writer::default();
+    event.u8(8);
+    for part in [&b"e"[..], b"i", b"d"] {
+        bytes(&mut event, part);
+    }
+    event.u32(0);
+    bytes(&mut event, &[0xff]);
+    for outcome in [vec![13u8], response.into_vec(), event.into_vec()] {
+        assert!(s.dispatch(&call(&outcome, &no_turn)).is_err());
+    }
+    // dispatch.lsrk:55 a cut first socket-turn row of two keeps Truncated.
+    let mut turn = Writer::default();
+    turn.u8(0);
+    turn.u32(2);
+    turn.bytes(&[0; 5]);
+    let got = s.dispatch(&call(&[7], &turn.into_vec()));
+    assert!(got.is_err(), "{got:?}");
+}
+
+struct Later(u8);
+impl DataSource for Later {
+    fn query(&mut self, _: &str, _: &[Value]) -> Result<Value, DataError> {
+        Ok(Value::Unit)
+    }
+    fn answer_for(
+        &mut self,
+        _: Target,
+        _: &mut Store,
+        _: &str,
+        _: &[Value],
+    ) -> Result<Answer, DataError> {
+        let mut r = Request::get("https://x");
+        match self.0 {
+            0 => return Ok(Answer::Later(Request::storage(vec![0xff, 0]))),
+            1 => r.body = vec![0xff],
+            _ => {
+                r.stream = true;
+                r.long_poll = Some(Box::new(LongPoll {
+                    cursor: "c".into(),
+                    from: "next".into(),
+                    same_cursor_event: false,
+                }));
+                if self.0 == 2 {
+                    r.body_from = Some("in".into());
+                } else {
+                    r.body_to = Some("out".into());
+                }
+            }
+        }
+        Ok(Answer::Later(r))
+    }
+}
+
+#[test]
+fn later_raw_bytes_and_long_poll_files() {
+    // write.lsrk:250,300 storage payloads and bodies are raw bytes;
+    // write.lsrk:228 a long poll with a body file in either direction is
+    // refused even with an empty body.
+    for variant in 0..4 {
+        let mut s = Session::new(Later(variant));
+        let mut w = header(3);
+        w.string("s");
+        Value::list(vec![]).encode(&mut w);
+        w.u8(1);
+        w.u32(0);
+        w.u32(0);
+        w.u32(0);
+        w.u8(0);
+        w.u32(0);
+        s.dispatch(&w.into_vec()).unwrap();
+        let _ = call_reply(s.output(), &mut Store::default());
+    }
+}

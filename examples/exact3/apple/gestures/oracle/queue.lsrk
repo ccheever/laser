@@ -1,0 +1,51 @@
+fn apple_gesture_queue_case(input: Slice[u8], state: i32, node: u64, cap: u32, codes,remain,pending: Slice[u8]) -> bool:
+	var h: FixedArray[u64,5]=fixed_new()
+	var a: FixedArray[u64,8]=fixed_new()
+	var b: FixedArray[u64,8]=fixed_new()
+	var src: FixedArray[u64,8]=fixed_new()
+	var x: FixedArray[u64,8]=fixed_new()
+	var y: FixedArray[u64,8]=fixed_new()
+	var t: FixedArray[u32,8]=fixed_new()
+	let n=input.len/2
+	for i in 0..<8:
+		if i>=n: break
+		t[i]=5
+		if input[i*2+1]>=9: t[i]=6
+		src[i]=as_u64(input[i*2])
+	if not apple_gesture_session_create(edit h: h.as_mut_slice(), engine: 1, runtime: 2): return false
+	if apple_gesture_record(edit h: h.as_mut_slice(), edit cues: a.as_mut_slice(), edit commits: b.as_mut_slice(), edit cue_ops: x.as_mut_slice(), edit commit_ops: y.as_mut_slice(), tags: t.as_slice().take(n), batch: src.as_slice().take(n), detach: false, node: 0)!=state: return false
+	var values: FixedArray[u32,8]=fixed_new()
+	var kinds: FixedArray[u32,8]=fixed_new()
+	let initial_cues=as_u32(h[3])
+	for i in 0..<8:
+		if i>=initial_cues: break
+		values[i]=as_u32(input[as_u32(x[i])*2+1])
+	let initial_drops=as_u32(h[4])
+	for i in 0..<8:
+		if i>=initial_drops: break
+		kinds[i]=as_u32(input[as_u32(y[i])*2+1])
+	if node!=5:
+		if apple_gesture_record(edit h: h.as_mut_slice(), edit cues: a.as_mut_slice(), edit commits: b.as_mut_slice(), edit cue_ops: x.as_mut_slice(), edit commit_ops: y.as_mut_slice(), tags: t.as_slice().take(0), batch: src.as_slice().take(0), detach: true, node:)!=0: return false
+		let new_cues=as_u32(h[3])
+		for i in 0..<8:
+			if i>=new_cues: break
+			values[i]=values[as_u32(x[i])]
+		let new_drops=as_u32(h[4])
+		for i in 0..<8:
+			if i>=new_drops: break
+			kinds[i]=kinds[as_u32(y[i])]
+	let got=apple_gesture_take_haptics(edit h: h.as_mut_slice(), edit cues: a.as_mut_slice(), cap:)
+	if got!=codes.len or h[3]!=as_u64(remain.len/2): return false
+	for i in 0..<8:
+		if i>=got: break
+		if apple_gesture_haptic_kind(values[i])!=as_u32(codes[i]): return false
+	let left_cues=as_u32(h[3])
+	for i in 0..<8:
+		if i>=left_cues: break
+		if a[i]!=as_u64(remain[i*2]) or values[i+got]!=as_u32(remain[i*2+1]): return false
+	if apple_gesture_take_commits(edit h: h.as_mut_slice())!=pending.len/2: return false
+	let drops=pending.len/2
+	for i in 0..<8:
+		if i>=drops: break
+		if b[i]!=as_u64(pending[i*2]) or kinds[i]!=as_u32(pending[i*2+1]): return false
+	return true

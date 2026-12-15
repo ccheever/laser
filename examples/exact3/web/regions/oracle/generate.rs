@@ -11,6 +11,12 @@ fn main() {
         (seed>>8) as usize
     };
     let mut dst=[0u8;1024];
+    let choices=["fallback","aliases","single","redirect","integrity"];
+    let quiet=std::panic::take_hook();
+    std::panic::set_hook(Box::new(|p|{
+        if !p.to_string().contains("route alternative"){eprintln!("{p}");}
+    }));
+    let mut generated=0;
     for i in 0..1_000_000u32 {
         let mut path=String::new();
         let mut file=String::new();
@@ -26,6 +32,27 @@ fn main() {
         let expected=if template.len()==1 {template[0].0 as i64} else {-3};
         assert_eq!(web_regions_template(path.as_bytes(),file.as_bytes()).unwrap(),expected,"{path:?} {file:?}");
 
+        let flags=i%32;
+        let mut text=path.clone();
+        let choice=choices[next()%5];
+        if i%2==0 {
+            text.push_str(&format!("/*{choice}{{*/{file}/*}}else{{*/{path}/*}}{choice}*/"));
+        } else {
+            for j in (0..5).rev() {
+                if next()%3==0 {continue;}
+                let choice=choices[j];
+                text=format!("/*{choice}{{*/{text}/*}}else{{*/{file}/*}}{choice}*/");
+            }
+        }
+        if i%257==0 {text.push_str("/*single{*/");}
+        if i%263==0 {text.push_str("/*aliases{*/yes/*}else{*/");}
+        let expected=std::panic::catch_unwind(||loader_template(&text,flags&1!=0,flags&2!=0,flags&4!=0,flags&8!=0,flags&16!=0));
+        let rc=web_regions_alternatives(text.as_bytes(),flags,&mut dst).unwrap();
+        match expected {
+            Err(_)=>assert_eq!(rc,-3,"unreported malformed template {i} {text:?}"),
+            Ok(want)=>assert_eq!(dst.get(..rc as usize),Some(want.as_bytes()),"alternative {i} {text:?}")
+        }
+        generated+=1;
         let redirects=i&1!=0;
         let row=(i&2!=0).then_some("0");
         let hints=if i&4!=0 {"hints"} else {""};
@@ -58,5 +85,6 @@ fn main() {
         let raw=[byte];
         assert_eq!(web_regions_sri(&raw,&mut dst).unwrap()==-2,std::str::from_utf8(&raw).is_err());
     }
-    println!("1000000");
+    std::panic::set_hook(quiet);
+    println!("{generated}");
 }
