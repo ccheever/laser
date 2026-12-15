@@ -32,6 +32,9 @@ fn main() {
     delivered();
     components();
     events();
+    keys();
+    gates();
+    topology();
     println!("pub fn test_cr_template() -> bool:");
     for (path,key) in [("", ""), ("/0","n:1"), ("/0:3:n:7/1","s:a key of more than nine bytes"),("/1:0:/99","s:海/🌲:")] {
         path_case(path, key);
@@ -198,6 +201,154 @@ fn events(){
             let (_,params)=sites.invocation(&p,id,None,kind,Some(Value::Bool(true)),&mut Scope,Some(|_,_,_|unreachable!())).unwrap();
             println!("\tif cr_invocation(kind: {}, cursor: 0, args: 0, takes: {takes}, payload: true, control: false, named: false, evaluator: true)!={}: return false",kind as u32,params.len());
         }
+    }
+    println!("\treturn true");
+}
+
+struct Subject(exact_plan::Value);
+impl exact_core_eval::Scope for Subject {
+    fn slot(&mut self,_:exact_plan::SlotsId,_:usize)->Result<exact_plan::Value,exact_core_eval::Trap>{Ok(self.0.clone())}
+    fn executable(&self,_:u32)->Option<std::rc::Rc<[exact_core_eval::Step]>>{None}
+    fn cut(&self,_:Option<u32>)->Option<u16>{None}
+}
+
+fn simple_plan() -> exact_plan::Plan {
+    use exact_plan::*;
+    let mut p=Plan::default();
+    p.slots.push(SlotsRow{name:StrId(0),ty:TypesId(0),init:Code::default(),owner:None,late:false,persist:false});
+    p.code=vec![Opcode::LoadSlot as u8,0,0,0,0,Opcode::Return as u8,Opcode::LoadItem as u8,0,0,Opcode::Return as u8].into();
+    p.nodes.to_mut().push(NodesRow{node_type:0,arm:None,parent:None,order:0,bindings:Default::default(),handlers:Default::default(),surface:None});
+    p.regions.push(RegionsRow{parent:Some(NodesId(0)),arm:None,order:1,kind:RegionKind::Each,subject:Code{offset:0,len:6},key:Code{offset:6,len:4},arms:ArmsRange{start:0,len:1}});
+    p.arms.push(ArmsRow{region:RegionsId(0)});
+    p
+}
+
+fn forest(p:&exact_plan::Plan)->exact_core_regions::template::Forest{
+    use exact_core_regions::template::*;
+    Template::declared(p,component_scopes(p),|_|Some(exact_core::layout_seam::LayoutKind::Container),|_|Ok(None)).unwrap()
+        .lower_forest(p,exact_core_eval::lower).unwrap()
+}
+
+fn keys(){
+    use exact_core_regions::template::Fresh;
+    use exact_plan::Value::*;
+    use exact_plan::Value;
+    let p=simple_plan();
+    let forest=forest(&p);
+    let mut items=vec![Bool(false),Bool(true),Number(-0.),Number(0.),Value::str("0"),Value::str("海"),Bool(true),Number(1.25),Number(-1.25),Number(1.25),Value::str("海"),Bool(true),Value::str(""),Value::str("d2:s:x"),Number(f64::MIN_POSITIVE),Number(f64::MAX)];
+    items.extend((0..12).map(|_|Value::str("dup")));
+    let result=forest.occurrences(0,&p,&mut Subject(Value::list(items)),&Fresh).unwrap();
+    println!("pub fn test_cr_keys() -> bool:\n\tvar slots: FixedArray[u64, 112]=fixed_new()");
+    let mut pool=String::new();
+    for (_,k) in result.keyed {
+        let (tag,bits)=match &k.key {Number(x)=>(0,x.to_bits()),Bool(b)=>(1,*b as u64),_=>(2,0)};
+        let text=lit(k.key.text().as_bytes());
+        let plain=k.identity.strip_prefix('d').map(|s|s.split_once(':').unwrap().1).unwrap_or(&k.identity);
+        let at=pool.len();
+        pool.push_str(plain);
+        println!("\tif not cr_key_case(tag: {tag}, bits: {bits}, text: {text}, plain: {}, pool: {}, at: {at}, want: {}, edit slots: slots.as_mut_slice()): return false",
+            lit(plain.as_bytes()),lit(pool.as_bytes()),lit(k.identity.as_bytes()));
+    }
+    for (v,tag,bits) in [(Unit,3,0),(Number(f64::INFINITY),0,f64::INFINITY.to_bits()),(Number(f64::NAN),0,f64::NAN.to_bits())] {
+        let err=forest.occurrences(0,&p,&mut Subject(Value::list(vec![v])),&Fresh).err().unwrap();
+        let printed=format!("{err:?}");
+        let expected=if printed.contains("NonFiniteKey") {-2} else {assert!(printed.contains("TypeMismatch"));-1};
+        println!("\tif not cr_bad_key(tag: {tag}, bits: {bits}, expected: {expected}): return false");
+    }
+    for spent in [0,1,exact_plan::strings::MAX_STRING-24,exact_plan::strings::MAX_STRING-23] {
+        let v=forest.appended(0,&p,&mut Scope,&Fresh,0,spent,&[Bool(true)]);
+        println!("\tif cr_refused(cr_charge(spent: {spent}, bytes: 24))!={}: return false",v.is_err());
+    }
+    println!("\treturn true");
+}
+
+struct Gate { stands:[u8;5], seen: Vec<u8> }
+impl exact_core_regions::template::gated::Gate for Gate {
+    fn holds(&mut self,id:u32,_:&str,_:&exact_core::keyed::instances::Instances<exact_plan::Value>,
+        _:&exact_core::keyed::instances::LocalWrites<exact_plan::Value>,_:&mut exact_core::keyed::instances::Instances<exact_plan::Value>)
+        ->exact_core_regions::template::gated::Stand {
+        use exact_core_regions::template::gated::Stand::*;
+        self.seen.push((id-1) as u8);
+        match self.stands[(id-1) as usize] {0=>Free,1=>Open,_=>Held}
+    }
+}
+
+fn gates(){
+    use exact_plan::*;
+    use exact_core_regions::template::gated;
+    let mut p=simple_plan();
+    for (i,parent) in [None,Some(1),Some(2),Some(1),None].into_iter().enumerate(){
+        p.nodes.to_mut().push(NodesRow{node_type:0,arm:Some(ArmsId(0)),parent:parent.map(NodesId),order:i as u32,bindings:Default::default(),handlers:Default::default(),surface:None});
+    }
+    let f=forest(&p);
+    println!("pub fn test_cr_gates() -> bool:");
+    for n in 0..27 {
+        let stands=[n%3,n/3%3,n/9,1,0];
+        let mut gate=Gate{stands,seen:vec![]};
+        let (nodes,_)=gated::render(&f,&p,&mut Subject(Value::list(vec![Value::Bool(true)])),&Default::default(),&Default::default(),&mut gate,&mut None).unwrap();
+        assert_eq!(nodes.len(),2);
+        println!("\tif not cr_check_walk(stands: {}, want: {}): return false",lit(&stands),lit(&gate.seen));
+    }
+    for matching in [false,true] {
+        p.regions[0].kind=if matching {RegionKind::Match}else{RegionKind::When};
+        p.regions[0].arms.len=2;
+        if p.arms.len()==1 {p.arms.push(ArmsRow{region:RegionsId(0)});}
+        let f=forest(&p);
+        for (tag,present,value) in [(0,true,Value::Bool(true)),(0,false,Value::Bool(false)),(1,false,Value::Option(None)),(1,true,Value::Option(Some(std::rc::Rc::new(Value::Unit)))),(2,false,Value::Unit)] {
+            let mut gate=Gate{stands:[0;5],seen:vec![]};
+            let outcome=gated::render(&f,&p,&mut Subject(value),&Default::default(),&Default::default(),&mut gate,&mut None);
+            let answer=match outcome {Ok((v,_))=>usize::from(v.is_empty()),Err(e)=>{assert!(format!("{e:?}").contains("TypeMismatch"));2}};
+            println!("\tif cr_branch(matching: {matching}, tag: {tag}, present: {present})!={answer}: return false");
+        }
+    }
+    println!("\treturn true");
+}
+
+include!("harvest/plan.rs");
+include!("harvest/predicates.rs");
+fn topology(){
+    use exact_core_regions::template::{interval,layout_parent};
+    use exact_plan::*;
+    let mut p=simple_plan();
+    for (parent,arm,order) in [(Some(0),None,4),(Some(0),None,9),(None,Some(0),0)] {
+        p.nodes.to_mut().push(NodesRow{node_type:0,arm:arm.map(ArmsId),parent:parent.map(NodesId),order,bindings:Default::default(),handlers:Default::default(),surface:None});
+    }
+    for case in 0..5 {
+        if case==1 {p.regions[0].parent=Some(NodesId(1));}
+        if case==2 {
+            let mut row=p.region(RegionsId(0)).clone();
+            row.parent=Some(NodesId(2));
+            row.arms.start=1;
+            p.regions.push(row);
+            p.arms.push(ArmsRow{region:RegionsId(1)});
+        }
+        if case==3 {
+            p.component_defs.push(ComponentDefsRow{name:StrId(0),arm:ArmsId(0),props:Default::default()});
+            p.component_uses.push(ComponentUsesRow{def:ComponentDefsId(0),parent:Some(NodesId(0)),arm:None,order:6,args:Default::default()});
+        }
+        if case==4 {p.component_uses.clear();p.regions[1].parent=None;}
+        println!("pub fn test_cr_topo_{case}() -> bool:");
+        for (j,t) in cr_places(&p).iter().enumerate(){array(&format!("q{j}"),t);}
+        println!("\tvar work: FixedArray[u32, 12]=fixed_new()\n\tvar span: FixedArray[u32, 3]=fixed_new()");
+        let span=interval(&p);
+        println!("\tif cr_interval(nodes: q0_view, arms: q1_view, carriers: q2_view, regions: q3_view, uses: q4_view, edit work: work.as_mut_slice(), edit span: span.as_mut_slice())!={}: return false",span.is_some());
+        if let Some(s)=span{
+            let last=(0..=10).filter(|&i|s.contains(Some(s.parent),i)).max().unwrap();
+            println!("\tif span[0]!={} or span[1]!={} or span[2]!={last}: return false",s.parent.0,s.first);
+        }
+        for row in p.nodes.iter(){
+            let want=layout_parent(&p,&row).map_or(u32::MAX,|id|id.0);
+            println!("\tif cr_layout_parent(parent: {}, arm: {}, defs: {}, arms: q1_view, carriers: q2_view, regions: q3_view, uses: q4_view)!={want}: return false",row.parent.map_or(u32::MAX,|n|n.0),row.arm.map_or(u32::MAX,|n|n.0),p.component_defs.len());
+        }
+        println!("\treturn true");
+    }
+    println!("pub fn test_cr_leaf() -> bool:");
+    for op in Opcode::ALL {
+        let mut code=body(op,0);
+        code.push(Opcode::LoadSlot as u8);
+        code.extend([0;4]);
+        println!("\tif cr_literal_argument({})!={}: return false",lit(&code),is_literal_code(&code));
+        println!("\tif cr_external({})!={}: return false",lit(&code),code_reads_external(&code));
     }
     println!("\treturn true");
 }

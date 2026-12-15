@@ -35,3 +35,45 @@ pub fn test_cr_site_refusal() -> bool:
 	if cr_sites_mount(edit rows: rows.as_mut_slice(), count: 0, slot: 9, gen: 1, node: 3, control: 0, text: b"file")!=2: return false
 	if cr_sites_mount(edit rows: rows.as_mut_slice(), count: 2, slot: 7, gen: 1, node: 0, control: 0, text: b"date")!=4294967295: return false
 	return cr_node(rows: rows.as_slice(), slot: 9, gen: 1)==3
+
+fn cr_key_case(tag: u32, bits: u64, text, plain, pool: Slice[u8], at: u32, want: Slice[u8], edit slots: Slice[u64]) -> bool:
+	var buf: FixedArray[u8, 350]=fixed_new()
+	if cr_typed(tag:, bits:, text:, edit dst: buf.as_mut_slice())!=as_i64(plain.len): return false
+	if not cr_equal(a: buf.as_slice(), b: plain): return false
+	if cr_numbered(data: pool, offset: at, kept: false, edit slots:, edit dst: buf.as_mut_slice())!=as_i64(want.len): return false
+	return cr_equal(a: buf.as_slice(), b: want)
+
+fn cr_bad_key(tag: u32, bits: u64, expected: i64) -> bool:
+	var dst: FixedArray[u8, 4]=fixed_new()
+	return cr_typed(tag:, bits:, text: b"", edit dst: dst.as_mut_slice())==expected
+
+pub fn test_cr_counted() -> bool:
+	var slots: FixedArray[u64, 2]=fixed_new()
+	var dst: FixedArray[u8, 14]=fixed_new()
+	if cr_numbered(data: b"d7:s:x", offset: 0, kept: true, edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if cr_numbered(data: b"d7:s:xs:x", offset: 6, kept: true, edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	var short: FixedArray[u8, 3]=fixed_new()
+	if cr_numbered(data: b"d7:s:xs:xs:x", offset: 9, kept: false, edit slots: slots.as_mut_slice(), edit dst: short.as_mut_slice())!=-3: return false
+	if cr_numbered(data: b"d7:s:xs:xs:x", offset: 9, kept: false, edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())!=6: return false
+	return cr_equal(a: dst.as_slice(), b: b"d8:s:x")
+
+fn cr_check_walk(stands, want: Slice[u8]) -> bool:
+	var ends: FixedArray[u32, 5]=fixed_new()
+	ends[0]=4
+	ends[1]=3
+	ends[2]=3
+	ends[3]=4
+	ends[4]=5
+	var visits: FixedArray[u32, 5]=fixed_new()
+	let count=cr_gated_render(ends: ends.as_slice(), stands:, edit visits: visits.as_mut_slice())
+	if count!=want.len: return false
+	for i in 0..<count:
+		if visits[i]!=as_u32(want[i]): return false
+	return true
+
+pub fn test_cr_gate_requests() -> bool:
+	if cr_gate(stand: 2, inside: 1, call: true, sole: true, reply: 0)!=0: return false
+	if cr_gate(stand: 0, inside: 0, call: false, sole: true, reply: 0)!=4: return false
+	if cr_gate(stand: 0, inside: 1, call: false, sole: true, reply: 0)!=5: return false
+	if cr_gate(stand: 1, inside: 0, call: false, sole: true, reply: 1)!=2: return false
+	return cr_gate(stand: 1, inside: 0, call: false, sole: true, reply: 2)==3

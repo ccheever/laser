@@ -84,3 +84,42 @@ interchangeable with its arena representation.
 the reversed reachability condition through on case 3. The blocked
 outlet in case 1 detects this mutation. The full positive replay still
 covers all eight combinations. Keep the open and closed cases.
+
+## Key identity
+
+[observed] Rust Forest::occurrences generated mixed number, UTF-8,
+boolean, signed zero, repeated and extreme inputs. Rust appended
+decided the exact byte limit. K owns finite checks and formatting
+via exact-num, occurrence counts via snapshot 002 base_map_bytes
+and the dN prefix. Refusing output space leaves the count untouched.
+The adapter allocates four u64 words per possible row and an append-only
+UTF-8 pool for the walk. This can exceed the original tree's storage
+on a repeated key. Rust still owns evaluated items and the choice of
+which prefix to replay. For real numbered identities ordinal fits u32.
+The K counter refuses a malformed external ordinal at or above u32::MAX.
+Retain Rust until these ownership and performance gaps close.
+
+[observed] The first integrated run with K keys failed two allocation
+tests. At 10,000 rows reverse allocated 12,707,740 bytes against
+11,288,576 allowed. Replace allocated 12,823,420 against 10,764,288.
+At a million rows replace allocated 1,152,006,547 against 1,024,524,288.
+The adapter had reserved 340 heap bytes for every numeric key. Using
+a 340-byte stack buffer, copying only the written text and allowing
+long string keys their own storage passed all 195 core-plan unit tests
+including both limits. No changes to the test budgets. This fixes an
+adapter regression and does not establish allocation parity.
+
+## Gated walk and topology
+
+[observed] The gate oracle records the visits made by Rust gated::render
+across 27 stand patterns. It uses When and Match for branch and mismatch
+checks. K controls held suppression, keep requests and parent context.
+A flattened node walk borrows u32 end offsets and writes four bytes per
+visit. The adapter calls the same decision function as each real gate
+answers. Rust still owns recursion and callback objects. The common
+interval query uses 12 temporary bytes per node. The adapter currently
+projects plan tables anew, so repeated layout-parent calls may be
+expensive. The first nested interval scan failed Lean cutpoint checking.
+A per-ancestor count, minimum and maximum passed.
+The two private code predicates are extracted verbatim from the Rust
+source for the oracle. Test their early Return separately from own.

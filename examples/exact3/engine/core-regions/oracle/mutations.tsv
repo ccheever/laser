@@ -9,3 +9,14 @@ scopes_3	if rows[i]>1: return	if rows[i]>5: return
 events	b"checkbox"	b"checkbop"
 events	if args>=takes:	if args>takes:
 events	if row>=nodes:	if row==nodes:
+keys	b"n:"	b"k:"
+keys	if mag==0: value=0	if mag==1: value=0
+keys	spent>as_u64(PLAN_MAX_STRING)	spent>=as_u64(PLAN_MAX_STRING)
+counted	next=ordinal+1	next=ordinal+2
+gates	if stand==2: return 0	if stand==2: return 1
+gates	if present: return 0	if present: return 1
+gate_requests	if reply==2: return 3	if reply==2: return 1
+topo_2	span[1]=work[pos+1]	span[1]=work[pos+2]
+topo_3	if uses[4*i+3]==def:	if uses[4*i+3]!=def:
+leaf	args[0]>4	args[0]>3
+leaf	op==33 or (op>=43	op==32 or (op>=43

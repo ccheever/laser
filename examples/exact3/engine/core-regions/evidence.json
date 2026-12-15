@@ -18,11 +18,22 @@
       "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json"
     ],
-    "vectors_sha256": "6bc55e81353bfbcbcd104379fe0fe2eeff4bbad6c6db0a16bfab605e86aef7ad",
-    "comparisons": 615,
-    "tests": 16,
+    "vectors_sha256": "95377b8778b665754268ab7546bccdd0affcd03748c1c03ed4e5a1534976f206",
+    "comparisons": 838,
+    "tests": 26,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -94,24 +105,90 @@
         "if row>=nodes:",
         "if row==nodes:",
         1
+      ],
+      [
+        "keys",
+        "b\"n:\"",
+        "b\"k:\"",
+        1
+      ],
+      [
+        "keys",
+        "if mag==0: value=0",
+        "if mag==1: value=0",
+        1
+      ],
+      [
+        "keys",
+        "spent>as_u64(PLAN_MAX_STRING)",
+        "spent>=as_u64(PLAN_MAX_STRING)",
+        1
+      ],
+      [
+        "counted",
+        "next=ordinal+1",
+        "next=ordinal+2",
+        1
+      ],
+      [
+        "gates",
+        "if stand==2: return 0",
+        "if stand==2: return 1",
+        1
+      ],
+      [
+        "gates",
+        "if present: return 0",
+        "if present: return 1",
+        1
+      ],
+      [
+        "gate_requests",
+        "if reply==2: return 3",
+        "if reply==2: return 1",
+        1
+      ],
+      [
+        "topo_2",
+        "span[1]=work[pos+1]",
+        "span[1]=work[pos+2]",
+        1
+      ],
+      [
+        "topo_3",
+        "if uses[4*i+3]==def:",
+        "if uses[4*i+3]!=def:",
+        1
+      ],
+      [
+        "leaf",
+        "args[0]>4",
+        "args[0]>3",
+        1
+      ],
+      [
+        "leaf",
+        "op==33 or (op>=43",
+        "op==32 or (op>=43",
+        1
       ]
     ]
   },
-  "source_sha256": "6d629b28b5163c16d67c358a38781b3a4244632c8c30e8c6f3a5110a7911d78d",
+  "source_sha256": "e08faf0a096a80271d33e841823f7d8bb2d6ecfef207446f2ee98adedee7dd5e",
   "rung1": {
     "commands": [
       "$LASER verify $LANE_ROOT/scratch/regions/regions.lsrk --lean --json",
       "$LASER build $LANE_ROOT/scratch/regions/regions.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/regions/abi --static-lib $LANE_ROOT/scratch/regions/abi/libregions.a"
     ],
-    "approved": 112,
-    "residual": 117
+    "approved": 318,
+    "residual": 310
   },
   "wasm32": {
     "commands": [
       "$LASER build $LANE_ROOT/scratch/regions/test.lsrk --target=wasm32 --lean --release -o $LANE_ROOT/scratch/regions/regions.wasm",
       "node oracle/wasm.js $LANE_ROOT/scratch/regions/regions.wasm"
     ],
-    "passed": 16
+    "passed": 26
   },
   "integration": {
     "scope": "partial adapter",
