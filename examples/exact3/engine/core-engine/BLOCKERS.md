@@ -68,11 +68,37 @@ test subjects need their assigned writers before crate-wide replay.
 
 ## Friction
 
-The compiler's sibling import lets a native consumer import CeStackInput.
-An imported function still needs fields or slices in place of a row.
-The declaration file is copied once into the scratch sibling directory.
-The alternative wanted is a checked function taking the same CeStackInput
-that both callers have imported.
+### Resolved at 2f0700f0
+
+Every frozen record now passes into and returns from a sibling function.
+Two consumers check all 323 fields in 68 records on all three arms and
+Wasm. The two explicit target builds both pass. The former errors
+below are historical. The compiler also fixes f32 literal intermediates.
+Keep the existing typed locals and require the exhaustive colour check.
+
+### Private dependency helpers
+
+A joined owner still calls private functions from unchanged dependencies.
+For example, native/vendor/schema/rows.lsrk defines sc_locate without
+pub. A sibling test for this boundary is below. Making the provider public
+would require changing a vendored file. The lead joins the provider once
+and keeps sc_locate private. A package-private import would remove this
+part of the join.
+
+```text
+// provider.lsrk
+fn lookup(key: u32) -> u32:
+	return key
+
+// caller.lsrk
+from "provider.lsrk" import lookup
+
+@export_abi
+fn test_ce_lookup() -> bool:
+	return lookup(3)==3
+```
+
+### Rust bindings
 
 The engine forbids unsafe code. Generated Rust bindings necessarily contain
 unsafe calls. A scratch path dependency holds the compiler output and static

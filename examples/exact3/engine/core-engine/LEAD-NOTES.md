@@ -1,10 +1,11 @@
 # Engine group integration
 
-The frozen types.lsrk has 68 declarations. Both native consumers can
-import every one. Use the published layouts directly. For a test with
-sibling imports, copy the declarations unchanged to scratch beside the
-consumers. The compiler rejects whole record parameters and results
-between files. Use the fields or a slot handle for native imports.
+The frozen types.lsrk has 68 declarations. The 2f0700f0 compiler
+accepts every layout as a parameter and result in a sibling module,
+including builds with explicit native64 and wasm32 targets. Import the
+records directly from a single unchanged copy beside the consumers.
+Keep all names and layouts. Keep private helpers and internal vendor
+calls in the scratch join. See PLAN.md and oracle/records.py.
 
 Each group's check.sh runs from its directory with RUST_TREE, LASER,
 LASER_LEAN_CHECK, CARGO_TARGET_DIR and LASER_CACHE_DIR. Keep the test

@@ -570,3 +570,14 @@ word list also removes the old empty-key mutation. The ordered index
 now lives in paint/index.lsrk and the lifecycle check uses it directly.
 The engine group no longer brings in the plan decoder and paint tests
 to exercise wake ownership. The stacking suite still checks both.
+
+## Whole record calls at 2f0700f0
+
+[observed] The one-field probes for parameter only, result only and
+both together passed laser test and a wasm32 build. In the full graph
+read.lsrk now inspects a record supplied by app.lsrk and returns one
+by value through a second function. Both modules import the same
+types.lsrk. All 68 tests passed on three arms and as Wasm exports,
+including every one of the 323 fields. Native builds with and without
+an explicit target also passed. All builds used Lean. The check now
+requires both explicit target builds to succeed.
