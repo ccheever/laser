@@ -626,3 +626,12 @@ fn seam_test_grant_scan(spec: Slice[u8],link: u32,edit dst: Slice[u8]) -> u32:
 			else: n=seam_grants_link(spec: line,edit rows: rows.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: reply.as_mut_slice())
 		else: return SEAM_NONE
 	return SEAM_NONE
+
+fn seam_test_declared_row(names,ends,source: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if ends.len!=12: return SEAM_NONE
+	var ids: FixedArray[u32,3]=fixed_new()
+	for i in 0..<3:
+		let k=i*4
+		ids[i]=as_u32(ends[k])|(as_u32(ends[k+1])<<8)|(as_u32(ends[k+2])<<16)|(as_u32(ends[k+3])<<24)
+	return seam_fetches_declared(names:,ends: ids.as_slice(),source:)

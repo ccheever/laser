@@ -106,7 +106,7 @@ def install(replace):
         Err(DataError::Unavailable(message))''')
     replace('store','is_granted','''let mut names=Vec::new();
         let mut ends=Vec::new();
-        for g in &self.granted{names.extend(g.as_bytes());ends.push(names.len() as u32)}
+        for g in &self.granted{names.extend(g.as_bytes());ends.push(crate::wire::table_size(names.len()))}
         seam_k::seam_store_membership(name.as_bytes(),&names,&ends).unwrap()''')
     replace('store','read','''let v=self.values.get(name);
         let action=seam_k::seam_store_read(name.as_bytes(),v.map_or(&[],Vec::as_slice),self.is_granted(name),v.is_some(),self.occupancy(name).map_or(0,|o|o as u32+1)).unwrap();
@@ -144,7 +144,7 @@ def install(replace):
     replace('store/presence','entry_name','crate::wire::text(name.len()+Store::PRESENCE.len(),|dst|seam_k::seam_store_presence_key(name.as_bytes(),dst))')
     index='''let mut names=vec![];
         let mut ends=vec![];
-        for (k,_) in presence{names.extend_from_slice(k.as_bytes());ends.push(names.len() as u32);}
+        for (k,_) in presence{names.extend_from_slice(k.as_bytes());ends.push(crate::wire::table_size(names.len()));}
         '''
     for fn,mode in [('presence_entry',1),('admits_entry',2)]:
         replace('store/presence',fn,index+f'seam_k::seam_store_presence_select({mode},name.as_bytes(),&names,&ends).unwrap()==1')
@@ -152,7 +152,7 @@ def install(replace):
         presence.get(id as usize).map(|p|&p.1)''')
     replace('store/presence','call_snapshot','''let mut names=vec![];
         let mut ends=vec![];
-        for k in granted{names.extend_from_slice(k.as_bytes());ends.push(names.len() as u32);}
+        for k in granted{names.extend_from_slice(k.as_bytes());ends.push(crate::wire::table_size(names.len()));}
         self.snapshot().into_iter().filter(|(k,_)|seam_k::seam_store_presence_select(3,k.as_bytes(),&names,&ends).unwrap()==1).collect()''')
     replace('store/presence','occupancy','''self.presence_of(name)?;
         let said=self.values.get(&entry_name(name)).and_then(|w|Occupancy::from_word(w)).map_or(0,|o|1+o as u32);

@@ -1,4 +1,6 @@
 def install(replace):
+    replace("fetches","declared_request","request_of(plan,crate::wire::declared(plan,source),source,args,read_secret)")
+    replace("fetches","decode_source_reply","decode_reply_of(plan,crate::wire::declared(plan,source),ty,source,outcome)")
     replace("fetch_template","encode","crate::wire::text(3*text.len(),|dst|seam_k::seam_fetch_template_encode(text.as_bytes(),dst))")
     replace("fetch_template","expand",'''let mut cursor=[0;4];
         let mut dst=vec![0;template.len()];
@@ -12,7 +14,7 @@ def install(replace):
         }''')
     replace("fetch_template","argument",'''let mut bytes=Vec::new();
         let mut ends=Vec::new();
-        for n in names{bytes.extend(n.as_bytes());ends.push(bytes.len() as u32)}
+        for n in names{bytes.extend(n.as_bytes());ends.push(crate::wire::table_size(bytes.len()))}
         text(args.get(seam_k::seam_fetch_template_argument(&bytes,&ends,name.as_bytes()).unwrap() as usize)?)''')
     replace("fetch_template","text",'''let mut tape=vec![];
         match value {Value::Option(_)=>tape.push(9),_=>crate::wire::wire_value(&mut tape,value,false)}
@@ -133,7 +135,7 @@ def install(replace):
         let mut state=[0;2];
         let mut ok=true;
         loop{
-            match seam_k::seam_request_preload_step(&mut state,self.secrets.len() as u32,first!=0,ok).unwrap(){
+            match seam_k::seam_request_preload_step(&mut state,crate::wire::table_size(self.secrets.len()),first!=0,ok).unwrap(){
                 0=>break,
                 1=>ok=parse_url(&safe).is_some(),
                 2=>ok=!secret_in_origin(&safe,&safe[..first as usize-1],&parse_url),
@@ -144,7 +146,7 @@ def install(replace):
                     if let Some(v)=reply{
                         names.extend_from_slice(key.as_bytes());
                         values.extend_from_slice(v.as_bytes());
-                        ends.extend([names.len() as u32,values.len() as u32]);
+                        ends.extend([crate::wire::table_size(names.len()),crate::wire::table_size(values.len())]);
                     }
                 }
                 4=>return Err(PreloadFillError::InvalidUrl),
@@ -155,7 +157,7 @@ def install(replace):
         let fill=|parts:&[PreloadPart]|render(parts,false,&names,&values,&ends).map(|p|p.0);
         let mut q=None::<Request>;
         for i in 0u32..{
-            match seam_k::seam_request_preload_field(i,self.headers.len() as u32,self.body.is_some()).unwrap(){
+            match seam_k::seam_request_preload_field(i,crate::wire::table_size(self.headers.len()),self.body.is_some()).unwrap(){
                 0=>return Ok(q.unwrap()),
                 1=>q=Some(Request{method:self.method.into(),timeout_ms:self.timeout_ms,..Request::get(&fill(self.url)?)}),
                 2=>{let (k,v)=self.headers[i as usize-1];q.as_mut().unwrap().headers.push((k.into(),fill(v)?));}

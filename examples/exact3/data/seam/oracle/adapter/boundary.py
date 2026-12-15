@@ -100,7 +100,7 @@ def install(replace):
     for name,items,mode,spec in [('refusal','errors.iter().map(String::as_str)',0,'""'),('declared','plan.fetches.iter().map(|row|plan.str(row.origin))',1,'""'),('with_declared','plan.fetches.iter().map(|row|plan.str(row.origin))',2,'grants')]:
         replace('grants',name,f'''let mut tape=vec![];
         let mut ends=vec![];
-        for s in {items}{{tape.extend_from_slice(s.as_bytes());ends.push(tape.len() as u32);}}
+        for s in {items}{{tape.extend_from_slice(s.as_bytes());ends.push(crate::wire::table_size(tape.len()));}}
         let spec={spec};
         let n=256+tape.len()+16*ends.len()+spec.len();
         crate::wire::text(n,|b|seam_k::seam_grants_list(spec.as_bytes(),&tape,&ends,{mode},&mut vec![0;n],b))'''+('.lines().map(str::to_owned).collect()' if mode==1 else ''))

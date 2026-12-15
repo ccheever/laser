@@ -179,6 +179,16 @@ pub fn harvest() {
         check(q)
     }
     let x = "https://example.test/x";
+    let limit = "é".repeat(256);
+    let over = "é".repeat(257);
+    for (cursor,field) in [("c","f"), ("",""), ("c",""), (&limit[..],&limit[..]),
+        (&over[..],""), ("c",&over[..]), ("x",".id"), ("x","a."), ("x","a.b"), ("x","a.b.c")] {
+        check(stream(Request::get(x)).long_poll(cursor,field));
+    }
+    check(Request::native(vec![]).long_poll("",""));
+    check(stream(Request::get("ws://a")).long_poll("",""));
+    check(stream(Request::get(x).body_from("app:/tmp/z")).long_poll("",""));
+    check(stream(Request::get(x).body_to("app:/tmp/z")).long_poll("",""));
     let post = || Request::post_json(x, "{}");
     check(post());
     check(Request {
