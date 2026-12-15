@@ -19,7 +19,7 @@ u32, byte and credit totals u64. No borrowed view survives a call.
 | STRIP_HEIGHT, RasterStats, RowSpan, at, SparseStripMask, coverage, rasterize | STRIP_HEIGHT, stats, span, row_at, lookup_step, lookup_byte, raster | Rasterizer owns active edges, events and coalesced spans |
 | ClipState (Unclipped, ScissorRect, Mask), ClipStack, new, current, save, restore, clip, apply | clip tag, saved words, save, restore, push_clip, clip | Stack retains saved masks until popped, new result owns spans |
 | BLUR_SAMPLES, blur_samples | BLUR_SAMPLES, blur_samples, box_pass | A status bit separates refusal from any u64 charge. Replay charges before rasterizing, blur owns temporary image |
-| SCRATCH, COPY_BUDGET, Budget, CompositeOp::reads_destination | SCRATCH, copy limits, budget, reads_destination | Copy planner charges regions and breaks, closes groups before conflicting draws |
+| SCRATCH, COPY_BUDGET, Budget, CompositeOp::reads_destination | SCRATCH, copy limits, budget, reads_destination, refusal | Copy planner charges regions and breaks, closes groups before conflicting draws |
 | EXGL_MAGIC, EXGL_MIN_VERSION, EXGL_MAX_VERSION, EXGL_FLAG_RTL, EXGL_DECO_UNDERLINE, EXGL_DECO_LINE_THROUGH | same constants | Immutable |
 | ExglDoc, ExglLine, ExglRun, ExglGlyph, decode_exgl, encode_exgl_v3 | flat text, line, run, glyph ranges, decode_exgl, encode_exgl_v3 | Decoder validates before publication, document owns UTF-8 and ordered rows |
 | GLYPH_ATLAS_DIM, GlyphFormat, GlyphBitmap, GlyphRasterizer::rasterize, GlyphKey, CachedGlyph, GlyphUpload | GLYPH_ATLAS_DIM, format tag, bitmap, raster request, key, location, upload | Host supplies requested bitmap, job retains shared pixels |
@@ -98,7 +98,7 @@ base snapshots, builds the Rust oracles, refreshes the vectors and runs
 native, sanitizer, Pilot and portable Wasm cases. It creates a disposable
 Rust copy under `CARGO_TARGET_DIR/gp-oracle`, runs the painter and
 exact-canvas-painter suites, checks runtime calls and compares encoded frames.
-It compares 512 generated atlas operations and 256 generated submissions
+It compares 20 formatted refusals, 512 atlas operations and 256 submissions
 against unmodified Rust in addition to the fixed cases. The latter include
 whole encoded frames, errors and reply state. Nine extra record and color
 boundary tests run on Wasm.
@@ -112,7 +112,7 @@ the modified units. Each command tests a temporary copy. Keep the
 
 ```bash
 mkdir -p "$CARGO_TARGET_DIR/painter-mutations"
-for file in atlas.lsrk cache.lsrk color.lsrk gpu.lsrk inbox.lsrk journal.lsrk payload.lsrk; do
+for file in atlas.lsrk cache.lsrk color.lsrk gpu.lsrk inbox.lsrk journal.lsrk payload.lsrk refusal.lsrk; do
     kmutate "$file" --root . --run "python3 oracle/mutations.py ${file%.lsrk}" \
         --out "$CARGO_TARGET_DIR/painter-mutations/${file%.lsrk}.tsv"
 done
@@ -127,7 +127,7 @@ math comparison checks NaNs by class and distinguishes signed zeros.
 The harness disables Cargo release LTO so rustc can link the archives.
 [Research notes](research.md) give the measurement limits.
 
-The adapter has 2,473 physical Rust and Python lines. The rest of the
-harness has 6,438 source lines in oracle and check.sh including the K
+The adapter has 2,470 physical Rust and Python lines. The rest of the
+harness has 6,576 source lines in oracle and check.sh including the K
 boundary cases, benchmark launcher and math reference. The harness,
 generated bindings, shared snapshots and vector data earn no port credit.
