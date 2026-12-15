@@ -83,6 +83,16 @@ The portable two-loan entry points remain available for callers that
 hold their own storage. oracle/stock_reorder.rs records inputs for
 the unmodified publication oracle only. It never enters the bridge.
 
+## Source accounting
+
+The nine production K files total 1,566 lines. The unchanged vendor
+copies add 1,083 lines. Scaffolding consists of 963 lines in
+oracle/adapter, 2,162 lines of harness and tests including both shell
+scripts, and 24 lines of reduced examples under repro. Counts exclude
+vectors, generated artifacts and documentation. Recompute with
+`wc -l *.lsrk`, `wc -l oracle/adapter/*.{py,rs}`,
+`wc -l check.sh oracle/*.{lsrk,sh,py,rs}` and `wc -l repro/*.lsrk`.
+
 ## Reproduction
 
 Run `./check.sh` with the environment in the parent plan. It compares
