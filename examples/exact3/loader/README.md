@@ -4,8 +4,8 @@ This experimental port targets Exact3 fa6a2bcc. The Rust checkout stays
 unchanged. K owns the session transitions, cache content, history,
 fault scheduling, wire codec and launch evaluation. The standalone
 library still needs the host for live Engine and Transport values.
-Native integration decodes the plan bytes, derives the launch rows
-and reads route metadata in K.
+K decodes the plan bytes, derives the launch rows and reads route
+metadata on native64 and wasm32.
 
 ## Reproduce
 
@@ -40,9 +40,11 @@ sources and scratch workspaces under CARGO_TARGET_DIR/loader-check.
 The version in this directory is a snapshot of a successful run.
 All instrumentation and adapter overlays stay in the build directory.
 
-Run `./check.sh build` without a Rust checkout. This builds loader and
-launch on native64 and wasm32 and the shared plan reader on native64.
-The reader uses Arena, unavailable on wasm32 with this compiler.
+Run `./check.sh build` without a Rust checkout. This builds the loader,
+launch and the shared plan reader on native64 and wasm32. Node runs
+the wasm plan reader on a committed EXPL fixture and passes its output
+to the loader for launch derivation. It also checks the guard and page
+lookups. The full check compares the fixture with Rust's encoded plan.
 `./check.sh bench` prints raw prefix1024 pairs
 with a separate peak RSS probe per implementation. See research.md for
 the measurements, negative controls and limits of the checks.
@@ -151,8 +153,8 @@ byte charges and times use u64. An unexpected trap discards the session.
 ## Size
 
 The 2,874 lines of local production K exclude vendored files and the two-line Unicode table. Scaffolding
-consists of 1,775 lines of Rust oracle and benchmark code, 1,985 lines
+consists of 1,779 lines of Rust oracle and benchmark code, 1,985 lines
 of Rust adapter including typed projections, 3,660 lines of K replay
-helpers and 839 lines of Python, C, shell and JavaScript. These counts
+helpers and 920 lines of Python, C, shell and JavaScript. These counts
 exclude generated bindings, the unchanged Rust tests and scratch-generated vectors.
 No scaffolding counts as ported code.

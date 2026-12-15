@@ -1,0 +1,106 @@
+@export_abi
+pub fn xtc_transport_timeout(present: bool, value: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not present: return 60000
+	var ms: u64=0
+	for i in 0..<value.len:
+		if i==0 and value[i]==43: continue
+		if not xtc_wire_digit(value[i]): return 0
+		ms=ms*10+as_u64(value[i]-48)
+		if ms>60000: return 0
+	return ms
+
+fn xtc_http_request(edit job: Slice[u64], op: u32) -> u32:
+	job[0]=as_u64(op)
+	job[1]+=1
+	return op
+
+fn xtc_http_done(edit job: Slice[u64], tag: u64) -> u32:
+	job[0]=0
+	job[2]=tag
+	return 0
+
+fn xtc_http_length(header: Slice[u8], limit: u64, edit job: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var n: u64=0
+	var digits=false
+	var ended=false
+	for i in 0..<header.len:
+		let c=header[i]
+		if c==32 or c==9:
+			if digits: ended=true
+			continue
+		if ended or not xtc_wire_digit(c): return xtc_http_done(edit job:,tag: 4)
+		digits=true
+		if n>1844674407370955161 or (n==1844674407370955161 and c>53): return xtc_http_done(edit job:,tag: 4)
+		n=n*10+as_u64(c-48)
+	if not digits: return xtc_http_done(edit job:,tag: 4)
+	if job[3]!=0 and n!=job[4]: return xtc_http_done(edit job:,tag: 5)
+	job[3]=1
+	job[4]=n
+	if n>limit: return xtc_http_done(edit job:,tag: 6)
+	return xtc_http_request(edit job:,op: 1)
+
+// Op 1 advances the Content-Length iterator. Completion 0 lends the
+// next value, 1 means end of headers. Op 2 asks for at most job[6]
+// bytes at job[5]. Pass counts and error classes, never parsed lengths.
+@export_abi
+pub fn xtc_http_step(action, status: u32, limit: u64, header: Slice[u8], edit job: Slice[u64], reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if job.len<8: return 255
+	if action==0:
+		if job[1]!=0: return 255
+		if status>=300 and status<400: return xtc_http_done(edit job:,tag: 2)
+		if status==404: return xtc_http_done(edit job:,tag: 1)
+		if status!=200: return xtc_http_done(edit job:,tag: 3)
+		job[7]=limit
+		return xtc_http_request(edit job:,op: 1)
+	if job[0]==0 or limit!=job[7]: return 255
+	if action==2: return xtc_http_done(edit job:,tag: 99)
+	if action!=1 or reply.len!=3 or reply[0]!=job[1]: return 255
+	if job[0]==1:
+		if reply[1]==0: return xtc_http_length(header:,limit:,edit job:)
+		if reply[1]!=1: return 255
+	else if job[0]==2:
+		if reply[1]==1: return xtc_http_request(edit job:,op: 2)
+		if reply[1]==2: return xtc_http_done(edit job:,tag: 8)
+		if reply[1]==3: return xtc_http_done(edit job:,tag: 9)
+		if reply[1]==4: return xtc_http_done(edit job:,tag: 7)
+		if reply[1]==5: return xtc_http_done(edit job:,tag: 10)
+		if reply[1]!=0 or reply[2]>job[6]: return 255
+		job[5]+=reply[2]
+		if job[5]>limit: return xtc_http_done(edit job:,tag: 6)
+		if reply[2]==0 or job[5]==0xffffffffffffffff:
+			if job[3]!=0 and job[4]!=job[5]: return xtc_http_done(edit job:,tag: 7)
+			return xtc_http_done(edit job:,tag: 0)
+	else: return 255
+	var room=limit-job[5]
+	if limit!=0xffffffffffffffff: room+=1
+	if room>8192: room=8192
+	job[6]=room
+	return xtc_http_request(edit job:,op: 2)
+
+@export_abi
+pub fn xtc_http_reason(tag, limit: u64, label: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if tag==11: return xtc_wire_add(edit dst:,p: 0,s: b"configure an HTTPS origin URL without credentials, query or fragment")
+	if tag==12: return xtc_wire_add(edit dst:,p: 0,s: b"set EXACT_TOOLCHAIN_FETCH_TIMEOUT_MS to 1 through 60000, or unset it")
+	if tag==13: return xtc_wire_add(edit dst:,p: 0,s: b"use a 40-digit commit hash")
+	if tag==14: return xtc_wire_add(edit dst:,p: 0,s: b"catalog page digest must be 64 lowercase hex digits")
+	if tag==15: return xtc_wire_add(edit dst:,p: 0,s: b"expected a lowercase SHA-256 hash")
+	var p=xtc_wire_add(edit dst:,p: 0,s: label)
+	p=xtc_wire_add(edit dst:,p:,s: b": ")
+	if tag==16: return xtc_wire_add(edit dst:,p:,s: b"no reader (")
+	if tag==17: return xtc_wire_add(edit dst:,p:,s: b"the reader stopped without a result; retry")
+	if tag==2: return xtc_wire_add(edit dst:,p:,s: b"configure the final origin URL directly")
+	if tag==3: return xtc_wire_add(edit dst:,p:,s: b"serve this object from the configured origin and retry")
+	if tag==4: return xtc_wire_add(edit dst:,p:,s: b"serve a valid decimal Content-Length header")
+	if tag==5: return xtc_wire_add(edit dst:,p:,s: b"serve a single consistent Content-Length header")
+	if tag==6:
+		p=xtc_wire_add(edit dst:,p:,s: b"serve at most ")
+		p=xtc_wire_nat(edit dst:,p:,value: limit)
+		return xtc_wire_add(edit dst:,p:,s: b" bytes")
+	if tag==7: return xtc_wire_add(edit dst:,p:,s: b"retry with an origin serving the complete object")
+	if tag==8: return xtc_wire_add(edit dst:,p:,s: b"retry with an origin that can serve the requested object within the fetch deadline")
+	if tag==9: return xtc_wire_add(edit dst:,p:,s: b"use an origin with a TLS certificate trusted by this machine")
+	return 0

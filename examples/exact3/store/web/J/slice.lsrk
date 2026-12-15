@@ -12,3 +12,55 @@ pub fn sw_slice_resume(frozen, prior: bool, start, end, a, b: u32) -> bool:
 pub fn sw_slice_crosses(last, boundary: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	return sa_compare(a: last, b: boundary)>0
+
+// A slice pins its output once. Only the oldest input also
+// needs a set of places that moved without being rewritten.
+// A slot has four words just like the temporary job page map.
+@export_abi
+pub fn sw_slice_map(edit state: Slice[u32], edit pins: Slice[u64], places: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let n=places.len/2
+	if n>pins.len/4 or places.len%2!=0: return false
+	if not sw_job_reset(edit state:, start: true): return false
+	for i in 0..<n:
+		let file=as_u32(places[i*2])
+		if sw_job_pin(edit state:, edit pins:, file:, offset: places[i*2+1])==SW_NONE: return false
+	return true
+
+// 0 keep the table entry, 1 remove while preserving its reader,
+// 2 remove and release the reader. A narrowed tail still names
+// its original place, even if its key bounds have changed.
+@export_abi
+pub fn sw_slice_remove(state: Slice[u32], pins: Slice[u64], file: u32, offset: u64, whole, oldest: bool, tail, within: u64) -> u32:
+	facets no_gc, fuel
+	if whole: return 0
+	let moved=sw_job_lookup(state:, pins:, file:, offset:)!=SW_NONE
+	if oldest and moved: return 0
+	if moved or (tail==as_u64(file)+1 and within==offset): return 1
+	return 2
+
+// 0 absent, 1 present already, 2 insert in the oldest table.
+@export_abi
+pub fn sw_slice_output(state: Slice[u32], pins: Slice[u64], file: u32, offset: u64, oldest: bool) -> u32:
+	facets no_gc, fuel
+	if not oldest: return 0
+	if sw_job_lookup(state:, pins:, file:, offset:)!=SW_NONE: return 1
+	return 2
+
+@export_abi
+pub fn sw_slice_more(stopped: bool, start, kept: u32) -> u32:
+	if not stopped or kept==0: return SW_NONE
+	return start+kept
+
+// The tail reader survives an incomplete read. Only completed
+// inputs advance the cursor into the next input's interval.
+@export_abi
+pub fn sw_slice_pending(stopped, whole: bool, lists, starts, finished: u32) -> u32:
+	if not stopped or whole or finished>=lists or finished>=starts: return SW_NONE
+	return finished
+
+@export_abi
+pub fn sw_slice_read(crosses, ready: bool) -> u32:
+	if not crosses: return 0
+	if not ready: return 1
+	return 2

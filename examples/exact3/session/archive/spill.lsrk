@@ -1,0 +1,279 @@
+from "types.lsrk" import SesRequest, SesCompletion, SesResult
+
+// One outstanding operation. Resource 0 or 1 names a segment under
+// the retained directory, payload identifies the pending RAM loan.
+const SES_AR_INDEX: u32=16921
+const SES_AR_LIMIT: u32=16922
+const SES_AR_LINE: u32=16923
+const SES_AR_TRIES: u32=16924
+const SES_AR_ERROR: u32=16925
+const SES_AR_TAG: u32=16926
+const SES_AR_ARG: u32=16927
+const SES_AR_BEST: u32=16928
+const SES_AR_MATCH: u32=16929
+const SES_AR_OFF: u32=16930
+const SES_AR_WIDTH: u32=16931
+const SES_AR_CANCEL: u32=16932
+
+const SES_AR_MKDIR: u32=1
+const SES_AR_OPEN_DIR: u32=2
+const SES_AR_RMDIR: u32=3
+const SES_AR_UNLINK: u32=4
+const SES_AR_APPEND: u32=5
+const SES_AR_FILE: u32=6
+const SES_AR_WRITE: u32=7
+const SES_AR_TRUNCATE: u32=8
+const SES_AR_DROP_WRITE: u32=9
+const SES_AR_READ_OPEN: u32=10
+const SES_AR_STAT: u32=11
+const SES_AR_READ: u32=12
+const SES_AR_DROP_READ: u32=13
+const SES_AR_CLEAN: u32=14
+const SES_AR_DROP_DIR: u32=15
+const SES_AR_END: u32=16
+const SES_AR_BAD: u32=99
+
+fn ses_archive_note(edit s: Slice[u64], base: u32, ticket, generation: u64) -> unit:
+	let pair=ses_archive_key(ticket:, generation:, exact: true)
+	let single=ses_archive_key(ticket:, generation:, exact: false)
+	ses_archive_mark(edit bits: s, base:, words: 2048, h: pair)
+	ses_archive_mark(edit bits: s, base: base+2048, words: 2048, h: single)
+
+fn ses_archive_seen(s: Slice[u64], base: u32) -> bool:
+	let exact=s[SES_AR_EXACT]!=0
+	var offset=base
+	if not exact: offset+=2048
+	let h=ses_archive_key(ticket: s[SES_AR_TICKET], generation: s[SES_AR_GEN], exact:)
+	return ses_archive_contains(bits: s, base: offset, words: 2048, h:)
+
+fn ses_archive_issue(edit s: Slice[u64], op: u32, limit: u64) -> u32:
+	s[SES_AR_OP]=as_u64(op)
+	s[SES_AR_LIMIT]=limit
+	if op!=0: s[SES_AR_SERIAL]=s[SES_AR_SERIAL]+%1
+	return op
+
+pub fn ses_archive_request(s: Slice[u64]) -> SesRequest:
+	return SesRequest(session: s[SES_AR_SESSION], epoch: s[SES_AR_EPOCH], serial: s[SES_AR_SERIAL], op: as_u32(s[SES_AR_OP]), resource: as_u32(s[SES_AR_INDEX]), payload: as_u32(s[SES_AR_PENDING]), capacity: s[SES_AR_LIMIT])
+
+@export_abi
+pub fn ses_archive_poll(s: Slice[u64], edit dst: Slice[u64]) -> bool:
+	if not ses_archive_live(s) or dst.len<7: return false
+	let r=ses_archive_request(s)
+	dst[0]=r.session
+	dst[1]=r.epoch
+	dst[2]=r.serial
+	dst[3]=as_u64(r.op)
+	dst[4]=as_u64(r.resource)
+	dst[5]=as_u64(r.payload)
+	dst[6]=r.capacity
+	return true
+
+fn ses_archive_lost(edit s: Slice[u64], disable: bool) -> u32:
+	s[SES_AR_LOST]=ses_archive_inc(s[SES_AR_LOST])
+	s[SES_AR_LAST_LOST]=s[SES_AR_SEQ]
+	ses_archive_note(edit s:, base: SES_ARCHIVE_LOST, ticket: s[SES_AR_TICKET], generation: s[SES_AR_GEN])
+	if disable: s[SES_AR_DISABLED]=1
+	s[SES_AR_PENDING]=0
+	return ses_archive_issue(edit s:, op: 0, limit: 0)
+
+fn ses_archive_rotate(edit s: Slice[u64]) -> u32:
+	let index=as_u32(s[SES_AR_ACTIVE])
+	s[SES_AR_INDEX]=as_u64(index)
+	if s[SES_AR_BYTES+index]<=s[SES_AR_DISK]/2-s[SES_AR_LINE]:
+		return ses_archive_issue(edit s:, op: SES_AR_APPEND, limit: 0)
+	let next=1-index
+	s[SES_AR_INDEX]=as_u64(next)
+	if s[SES_AR_COUNT+next]==0: return ses_archive_issue(edit s:, op: SES_AR_UNLINK, limit: 0)
+	return ses_archive_issue(edit s:, op: SES_AR_READ_OPEN, limit: 0)
+
+@export_abi
+pub fn ses_archive_spill(edit s: Slice[u64], length: u64) -> u32:
+	if not ses_archive_live(s) or s[SES_AR_OP]!=0 or s[SES_AR_PENDING]==0: return SES_AR_BAD
+	if length==0 or length>s[SES_AR_DISK]/2 or s[SES_AR_DISABLED]!=0: return ses_archive_lost(edit s:, disable: false)
+	s[SES_AR_LINE]=length
+	s[SES_AR_ERROR]=0
+	s[SES_AR_TRIES]=0
+	if s[SES_AR_DIR]==0: return ses_archive_issue(edit s:, op: SES_AR_MKDIR, limit: 0)
+	return ses_archive_rotate(edit s:)
+
+fn ses_archive_publish(edit s: Slice[u64], index: u32) -> unit:
+	s[SES_AR_BYTES+index]+=s[SES_AR_LINE]
+	s[SES_AR_COUNT+index]+=1
+	let h=ses_archive_key(ticket: s[SES_AR_TICKET], generation: s[SES_AR_GEN], exact: true)
+	ses_archive_mark(edit bits: s, base: SES_ARCHIVE_SEGMENTS+index*256, words: 256, h:)
+	s[SES_AR_PENDING]=0
+
+fn ses_archive_decide(edit s: Slice[u64]) -> u32:
+	let missing=s[SES_AR_TAG]==3
+	let lost=s[SES_AR_LOST]!=0 and ses_archive_seen(s:, base: SES_ARCHIVE_LOST)
+	if (missing and s[SES_AR_ERROR]!=0) or (lost and (missing or s[SES_AR_BEST]<=s[SES_AR_LAST_LOST])):
+		s[SES_AR_TAG]=2
+		s[SES_AR_ARG]=0
+	else if missing and s[SES_AR_EXPIRED]!=0 and ses_archive_seen(s:, base: SES_ARCHIVE_EXPIRED):
+		s[SES_AR_TAG]=1
+		s[SES_AR_ARG]=1
+	return ses_archive_issue(edit s:, op: 0, limit: 0)
+
+fn ses_archive_scan(edit s: Slice[u64], index: u32) -> u32:
+	s[SES_AR_INDEX]=as_u64(index)
+	if s[SES_AR_COUNT+index]!=0: return ses_archive_issue(edit s:, op: SES_AR_READ_OPEN, limit: 0)
+	if as_u64(index)!=s[SES_AR_ACTIVE]:
+		s[SES_AR_INDEX]=s[SES_AR_ACTIVE]
+		if s[SES_AR_COUNT+1-index]!=0: return ses_archive_issue(edit s:, op: SES_AR_READ_OPEN, limit: 0)
+	return ses_archive_decide(edit s:)
+
+pub fn ses_archive_find(edit s: Slice[u64], ticket, generation: u64, exact: bool) -> u32:
+	if not ses_archive_live(s) or s[SES_AR_OP]!=0 or s[SES_AR_PENDING]!=0: return SES_AR_BAD
+	s[SES_AR_TICKET]=ticket
+	s[SES_AR_GEN]=generation
+	s[SES_AR_EXACT]=as_u64(exact)
+	s[SES_AR_ERROR]=0
+	s[SES_AR_ARG]=0
+	s[SES_AR_TAG]=3
+	s[SES_AR_BEST]=0
+	s[SES_AR_WIDTH]=0
+	let id=ses_archive_ram(s:, ticket:, generation:, exact:)
+	if id!=0:
+		s[SES_AR_TAG]=0
+		s[SES_AR_ARG]=as_u64(id)
+		return 0
+	return ses_archive_scan(edit s:, index: 1-as_u32(s[SES_AR_ACTIVE]))
+
+@export_abi
+pub fn ses_archive_lookup(edit s: Slice[u64], ticket, generation: u64, exact: bool) -> u32:
+	return ses_archive_find(edit s:, ticket:, generation:, exact:)
+
+pub fn ses_archive_result(s: Slice[u64]) -> SesResult:
+	if not ses_archive_live(s) or s[SES_AR_OP]!=0 or s[SES_AR_PENDING]!=0: return SesResult(tag: 2, payload: 0)
+	return SesResult(tag: as_u32(s[SES_AR_TAG]), payload: as_u32(s[SES_AR_ARG]))
+
+@export_abi
+pub fn ses_archive_has_reference(s: Slice[u64]) -> bool:
+	let r=ses_archive_result(s)
+	return r.tag==0 or (r.tag==1 and r.payload==0)
+
+// rows holds a validated whole segment, never a partial decoded prefix.
+// Each record is ticket, generation, sequence, byte offset and length.
+// A zero length identifies the null Requested tombstone.
+fn ses_archive_records(edit s: Slice[u64], index: u32, rows: Slice[u64]) -> unit:
+	facets fuel
+	for i in 0..<rows.len/5:
+		let p=i*5
+		let ticket=rows[p]
+		let generation=rows[p+1]
+		if s[SES_AR_PENDING]!=0:
+			ses_archive_note(edit s:, base: SES_ARCHIVE_EXPIRED, ticket:, generation:)
+			s[SES_AR_EXPIRED]=ses_archive_inc(s[SES_AR_EXPIRED])
+		else if ticket==s[SES_AR_TICKET] and (s[SES_AR_EXACT]==0 or generation==s[SES_AR_GEN]):
+			s[SES_AR_TAG]=0
+			if rows[p+4]==0: s[SES_AR_TAG]=1
+			s[SES_AR_BEST]=rows[p+2]
+			s[SES_AR_MATCH]=as_u64(index)
+			s[SES_AR_OFF]=rows[p+3]
+			s[SES_AR_WIDTH]=rows[p+4]
+
+fn ses_archive_read_done(edit s: Slice[u64], index: u32, failed: bool) -> u32:
+	if s[SES_AR_PENDING]!=0:
+		if failed: return ses_archive_lost(edit s:, disable: true)
+		return ses_archive_issue(edit s:, op: SES_AR_UNLINK, limit: 0)
+	if failed:
+		s[SES_AR_ERROR]=1
+		if as_u64(index)==s[SES_AR_ACTIVE] and s[SES_AR_TAG]!=3:
+			let h=ses_archive_key(ticket: s[SES_AR_TICKET], generation: s[SES_AR_GEN], exact: true)
+			if s[SES_AR_EXACT]==0 or ses_archive_contains(bits: s, base: SES_ARCHIVE_SEGMENTS+index*256, words: 256, h:):
+				s[SES_AR_TAG]=2
+	if as_u64(index)!=s[SES_AR_ACTIVE]: return ses_archive_scan(edit s:, index: 1-index)
+	return ses_archive_decide(edit s:)
+
+fn ses_archive_retire(edit s: Slice[u64]) -> u32:
+	s[SES_AR_CAP]=0
+	s[SES_AR_LEN]=0
+	s[SES_AR_DIR]=0
+	return ses_archive_issue(edit s:, op: 0, limit: 0)
+
+@export_abi
+pub fn ses_archive_close(edit s: Slice[u64]) -> u32:
+	if not ses_archive_live(s): return 0
+	if s[SES_AR_OP]!=0:
+		s[SES_AR_CANCEL]=1
+		return as_u32(s[SES_AR_OP])
+	if s[SES_AR_PENDING]!=0:
+		let lost=ses_archive_lost(edit s:, disable: false)
+	if s[SES_AR_DIR]==0: return ses_archive_retire(edit s:)
+	s[SES_AR_INDEX]=0
+	return ses_archive_issue(edit s:, op: SES_AR_CLEAN, limit: 0)
+
+fn ses_archive_complete(edit s: Slice[u64], r: SesRequest, c: SesCompletion, rows: Slice[u64]) -> u32:
+	facets fuel
+	let op=r.op
+	let index=r.resource
+	let ok=c.status==0
+	if op==SES_AR_MKDIR:
+		if ok: return ses_archive_issue(edit s:, op: SES_AR_OPEN_DIR, limit: 0)
+		s[SES_AR_TRIES]+=1
+		if c.status==2 and s[SES_AR_TRIES]<32: return ses_archive_issue(edit s:, op: SES_AR_MKDIR, limit: 0)
+		return ses_archive_lost(edit s:, disable: true)
+	if op==SES_AR_OPEN_DIR:
+		if not ok: return ses_archive_issue(edit s:, op: SES_AR_RMDIR, limit: 0)
+		s[SES_AR_DIR]=1
+		return ses_archive_rotate(edit s:)
+	if op==SES_AR_RMDIR: return ses_archive_lost(edit s:, disable: true)
+	if op==SES_AR_UNLINK:
+		if not ok and c.status!=2: return ses_archive_lost(edit s:, disable: true)
+		s[SES_AR_BYTES+index]=0
+		s[SES_AR_COUNT+index]=0
+		for i in 0..<256:
+			s[SES_ARCHIVE_SEGMENTS+index*256+i]=0
+		s[SES_AR_ACTIVE]=as_u64(index)
+		return ses_archive_issue(edit s:, op: SES_AR_APPEND, limit: 0)
+	if op==SES_AR_APPEND:
+		if not ok: return ses_archive_lost(edit s:, disable: true)
+		return ses_archive_issue(edit s:, op: SES_AR_FILE, limit: 0)
+	if op==SES_AR_FILE:
+		if ok: return ses_archive_issue(edit s:, op: SES_AR_WRITE, limit: s[SES_AR_LINE])
+		s[SES_AR_ERROR]=1
+		return ses_archive_issue(edit s:, op: SES_AR_DROP_WRITE, limit: 0)
+	if op==SES_AR_WRITE:
+		if not ok or c.count!=r.capacity:
+			s[SES_AR_ERROR]=1
+			return ses_archive_issue(edit s:, op: SES_AR_TRUNCATE, limit: s[SES_AR_BYTES+index])
+		ses_archive_publish(edit s:, index:)
+		return ses_archive_issue(edit s:, op: SES_AR_DROP_WRITE, limit: 0)
+	if op==SES_AR_TRUNCATE: return ses_archive_issue(edit s:, op: SES_AR_DROP_WRITE, limit: 0)
+	if op==SES_AR_DROP_WRITE:
+		if s[SES_AR_ERROR]!=0: return ses_archive_lost(edit s:, disable: true)
+		return ses_archive_issue(edit s:, op: 0, limit: 0)
+	if op==SES_AR_READ_OPEN:
+		if not ok: return ses_archive_read_done(edit s:, index:, failed: true)
+		return ses_archive_issue(edit s:, op: SES_AR_STAT, limit: s[SES_AR_BYTES+index])
+	if op==SES_AR_STAT:
+		if ok and c.count==r.capacity and c.count<=s[SES_AR_DISK]/2:
+			return ses_archive_issue(edit s:, op: SES_AR_READ, limit: c.count+1)
+		return ses_archive_issue(edit s:, op: SES_AR_DROP_READ, limit: 1)
+	if op==SES_AR_READ:
+		if ok and c.count==r.capacity-1 and as_u64(rows.len)==s[SES_AR_COUNT+index]*5:
+			ses_archive_records(edit s:, index:, rows:)
+			return ses_archive_issue(edit s:, op: SES_AR_DROP_READ, limit: 0)
+		return ses_archive_issue(edit s:, op: SES_AR_DROP_READ, limit: 1)
+	if op==SES_AR_DROP_READ: return ses_archive_read_done(edit s:, index:, failed: r.capacity!=0)
+	if op==SES_AR_CLEAN:
+		if index==1: return ses_archive_issue(edit s:, op: SES_AR_END, limit: 0)
+		s[SES_AR_INDEX]=1
+		return ses_archive_issue(edit s:, op: SES_AR_CLEAN, limit: 0)
+	if op==SES_AR_END: return ses_archive_issue(edit s:, op: SES_AR_DROP_DIR, limit: 0)
+	return ses_archive_retire(edit s:)
+
+pub fn ses_archive_resume(edit s: Slice[u64], c: SesCompletion, rows: Slice[u64]) -> u32:
+	if not ses_archive_live(s): return SES_AR_BAD
+	let r=ses_archive_request(s)
+	if r.op==0 or c.session!=r.session or c.epoch!=r.epoch or c.serial!=r.serial: return SES_AR_BAD
+	if c.resource!=r.resource or c.payload!=r.payload: return SES_AR_BAD
+	let next=ses_archive_complete(edit s:, r:, c:, rows:)
+	if next==0 and s[SES_AR_CANCEL]!=0: return ses_archive_close(edit s:)
+	return next
+
+@export_abi
+pub fn ses_archive_ack(edit s: Slice[u64], req: Slice[u64], status: u32, count: u64, rows: Slice[u64]) -> u32:
+	if req.len<7: return SES_AR_BAD
+	let c=SesCompletion(session: req[0], epoch: req[1], serial: req[2], status:, resource: as_u32(req[4]), payload: as_u32(req[5]), count:)
+	return ses_archive_resume(edit s:, c:, rows:)

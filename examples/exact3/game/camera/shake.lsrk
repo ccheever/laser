@@ -65,5 +65,8 @@ fn cam_shake(edit s: CamState, op: u32, a: Slice[u32], t: CamTick, values: Slice
 	var tick=t.tick
 	if op==1 and s.fault==10: tick=s.steps
 	var shot=s.first
-	if not t.reduced and cam_pos(s.trauma): shot=cam_shaken(s:, tick:)
+	if not t.reduced and cam_pos(s.trauma):
+		shot=cam_shaken(s:, tick:)
+		let status=cam_check_lens(edit s:, l: shot.lens)
+		if status!=0: return status
 	return cam_publish(edit s:, op:, a:, shot:, moving: shot.moving, hook: true)

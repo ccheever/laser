@@ -1,0 +1,13 @@
+// Input, scroll and wake share an ordered loan. Extra holds a native
+// request or scroll session. Detail packs the observation kind and phase.
+record AoArrival:
+	at: u64
+	revision: u64
+	extra: u64
+	detail: u64
+	node: u32
+	generation: u32
+	aux: u32
+	tag: u32
+	start: u32
+	size: u32

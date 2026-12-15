@@ -70,3 +70,83 @@ pub fn aw_fifo(edit q: AwFifo, push: bool) -> u32:
 	q.head=(q.head+1)%8
 	q.count=q.count-1
 	return slot+1
+
+// 0 begin, 1 host layer, 2 standalone layer, 3 bind pacing, 4 snapshot,
+// 5 done, 6 invalid window, 7 return the operation's native refusal.
+@export_abi
+pub fn aw_attach(previous, window: u32, snapshot, failed: bool) -> u32:
+	if failed: return 7
+	if previous==0:
+		if window==1 or window==2: return window
+		return 6
+	if previous==1 or previous==2: return 3
+	if previous==3 and snapshot: return 4
+	return 5
+
+// 1 unbind, 2 detach, 3 observe loss, 4 released, 5 lost, 6 closed.
+@export_abi
+pub fn aw_unbind(previous: u32, closing, lost: bool) -> u32:
+	if previous==0: return 1
+	if previous==1: return 2
+	if closing: return 6
+	if previous==2: return 3
+	if lost: return 5
+	return 4
+
+// One atomic exchange claims the terminal callback even if there is no sink.
+// 1 exchange, 2 acquire the slot and clone the sink, 3 invoke, 0 complete.
+@export_abi
+pub fn aw_fault(prior: u32, value: bool) -> u32:
+	if prior==0: return 1
+	if prior==1 and not value: return 2
+	if prior==2 and value: return 3
+	return 0
+
+@export_abi
+pub fn aw_host_message(metal: bool, edit buf: Slice[u8]) -> u32:
+	facets fuel
+	if buf.len<96: return 0
+	if metal: return aw_put(edit dst: buf, pos: 0, data: b"Metal host requires a CAMetalLayer window")
+	return aw_put(edit dst: buf, pos: 0, data: b"the headless host registers no shader bundle; fix: mount on a CAMetalLayer")
+
+@export_abi
+pub fn aw_keep_aside(occupied: bool) -> bool:
+	return not occupied
+
+@export_abi
+pub fn aw_pacing(edit p: AwPace, rate: bool, hz: u32, asking: bool) -> bool:
+	if rate:
+		if hz==0: return false
+		p.minimum=aw_period(hz)
+	else:
+		p.asking=asking
+	return true
+
+@export_abi
+pub fn aw_null(generation: u32) -> AwNull:
+	return AwNull(generation:, pending: 0)
+
+// The reply vector stores only typed payloads. K orders committed
+// then presentation and owns the outstanding count until poll.
+@export_abi
+pub fn aw_enqueue(edit device: AwNull, picture: bool, edit tags: Slice[u8]) -> u32:
+	let n=aw_submit(picture)
+	if tags.len<n: return 0
+	tags[0]=1
+	if n==2: tags[1]=2
+	device.pending=device.pending+as_u64(n)
+	return n
+
+@export_abi
+pub fn aw_poll(edit device: AwNull) -> u64:
+	let count=device.pending
+	device.pending=0
+	return count
+
+// The native executor token may have both a host and a snapshot sink.
+// Configure in that order before handing it to the frame thread.
+@export_abi
+pub fn aw_executor(prior: u32, hosted, snapshot: bool) -> u32:
+	if prior==0 and hosted: return 1
+	if prior!=2 and snapshot: return 2
+	return 0

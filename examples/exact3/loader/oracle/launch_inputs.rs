@@ -141,6 +141,10 @@ fn main() {
     let mut plan = b.finish().unwrap();
     let mask = table_id::ALL_MASK;
     let data = plan.encode();
+    let fixture = include_str!("launch.hex").split_whitespace().collect::<String>();
+    assert_eq!(fixture, data.iter().map(|b| format!("{b:02x}")).collect::<String>());
+    assert_eq!(LaunchSet::<String>::derive(&plan).rows.len(), 1);
+    assert!(exact_plan::Plan::decode(&data[..data.len() - 1]).is_err());
     let (mut scratch, mut p, mut s) = (vec![], vec![], vec![]);
     let mut h = [0; 24 + 3 * table_id::COUNT];
     loop {

@@ -1,0 +1,281 @@
+file	line	class	was	became	result	seconds	source
+place/cells.lsrk	37	1	>	>=	refused	2	if old>536870912: return false
+place/cells.lsrk	39	1	old==0	true	refused	4	if old==0: size=8
+place/cells.lsrk	39	1	old==0	false	refused	2	if old==0: size=8
+place/cells.lsrk	42	1	<	<=	refused	0	for i in old..<size:
+place/cells.lsrk	43	1	not slots.push(0)	true	refused	2	if not slots.push(0): return false
+place/cells.lsrk	43	1	false	true	refused	3	if not slots.push(0): return false
+place/cells.lsrk	43	1	not	(removed)	refused	2	if not slots.push(0): return false
+place/cells.lsrk	44	1	<	<=	refused	0	for j in 0..<words.len:
+place/cells.lsrk	50	1	true	false	refused	2	return true
+place/cells.lsrk	59	1	word.row==row and word.group==group	false	refused	2	if word.row==row and word.group==group: return p
+place/cells.lsrk	66	1	==	!=	refused	2	if p==0: return false
+place/cells.lsrk	66	1	p==0	true	refused	2	if p==0: return false
+place/cells.lsrk	72	1	false	true	refused	2	if store.clearing: return false
+place/cells.lsrk	81	1	true	false	refused	2	return true
+place/cells.lsrk	82	1	slots.len<=words.len	false	refused	2	if slots.len<=words.len:
+place/cells.lsrk	83	1	false	true	refused	2	if not gd_cell_rehash(edit slots:, edit words:): return false
+place/cells.lsrk	83	1	not gd_cell_rehash(edit slots:, edit words:)	true	refused	3	if not gd_cell_rehash(edit slots:, edit words:): return false
+place/cells.lsrk	83	1	not gd_cell_rehash(edit slots:, edit words:)	false	refused	2	if not gd_cell_rehash(edit slots:, edit words:): return false
+place/cells.lsrk	86	1	not	(removed)	refused	2	if not words.push(w): return false
+place/cells.lsrk	89	1	true	false	refused	2	return true
+place/cells.lsrk	94	1	true	false	refused	2	store.clearing=true
+place/cells.lsrk	95	1	==	!=	refused	2	if store.wide==0: return true
+place/cells.lsrk	95	1	store.wide==0	false	refused	2	if store.wide==0: return true
+place/cells.lsrk	97	1	false	true	refused	4	return false
+place/cells.lsrk	116	1	s.auto_group	false	refused	2	if s.auto_group:
+place/cells.lsrk	117	1	s.column_flow and p.row+s.span_b>s.end_b	false	refused	2	if s.column_flow and p.row+s.span_b>s.end_b:
+place/cells.lsrk	117	1	s.column_flow and p.row+s.span_b>s.end_b	true	refused	2	if s.column_flow and p.row+s.span_b>s.end_b:
+place/cells.lsrk	117	1	>	>=	refused	2	if s.column_flow and p.row+s.span_b>s.end_b:
+place/cells.lsrk	121	1	not s.column_flow and p.col+s.span_i>s.end_i	false	refused	2	else if not s.column_flow and p.col+s.span_i>s.end_i:
+place/cells.lsrk	121	1	>	>=	refused	2	else if not s.column_flow and p.col+s.span_i>s.end_i:
+place/cells.lsrk	125	1	==	!=	refused	2	if p.x==p.col and p.y==p.row:
+place/cells.lsrk	125	1	p.x==p.col and p.y==p.row	true	refused	2	if p.x==p.col and p.y==p.row:
+place/cells.lsrk	127	1	==	!=	refused	2	if i.tag==3: return 2
+place/cells.lsrk	127	1	i.tag==3	true	refused	2	if i.tag==3: return 2
+place/cells.lsrk	130	1	gd_cell_contains(slots:, words:, c: as_u32(p.x-s.first_i), r: as_u32(p.y-s.first_b))	true	refused	2	if gd_cell_contains(slots:, words:, c: as_u32(p.x-s.first_i), r: as_u32(p.y-s.first_b)):
+place/cells.lsrk	131	1	!=	==	refused	3	if s.column_flow!=(s.auto_group and s.locked): p.row+=1
+place/cells.lsrk	131	1	and	or	refused	2	if s.column_flow!=(s.auto_group and s.locked): p.row+=1
+place/cells.lsrk	134	1	gd_candidate_advance(edit p:, i: s.span_i, b: s.span_b)	true	refused	2	else if gd_candidate_advance(edit p:, i: s.span_i, b: s.span_b):
+place/cells.lsrk	142	1	not gd_cell_set(edit store:, edit slots:, edit words:, c: as_u32(p.x-s.first_i), r: as_u32(p.y-s.first_b))	false	refused	2	if not gd_cell_set(edit store:, edit slots:, edit words:, c: as_u32(p.x-s.first_i), r: as_u32(p.y-s.first_b)): return 3
+place/cells.lsrk	143	1	gd_candidate_advance(edit p:, i: s.span_i, b: s.span_b)	false	refused	2	if gd_candidate_advance(edit p:, i: s.span_i, b: s.span_b): return 1
+place/cursors.lsrk	26	1	column	true	refused	2	if column: return b
+place/cursors.lsrk	30	1	column	false	refused	2	if column: return (item.definite&2)!=0
+place/cursors.lsrk	31	1	!=	==	refused	2	return (item.definite&1)!=0
+place/cursors.lsrk	36	1	gd_minor_fixed(column:, item:)	true	refused	2	if gd_minor_fixed(column:, item:):
+place/cursors.lsrk	47	1	table.len==0	true	refused	2	if table.len==0: return 0
+place/cursors.lsrk	49	1	!=	==	refused	2	while p!=0:
+place/cursors.lsrk	52	1	k.kind==key.kind and k.line==key.line and k.i==key.i and k.b==key.b	true	refused	2	if k.kind==key.kind and k.line==key.line and k.i==key.i and k.b==key.b: return p
+place/cursors.lsrk	52	1	==	!=	refused	2	if k.kind==key.kind and k.line==key.line and k.i==key.i and k.b==key.b: return p
+place/cursors.lsrk	52	1	==	!=	refused	2	if k.kind==key.kind and k.line==key.line and k.i==key.i and k.b==key.b: return p
+place/cursors.lsrk	52	1	and	or	refused	2	if k.kind==key.kind and k.line==key.line and k.i==key.i and k.b==key.b: return p
+place/cursors.lsrk	52	1	==	!=	refused	2	if k.kind==key.kind and k.line==key.line and k.i==key.i and k.b==key.b: return p
+place/cursors.lsrk	52	1	and	or	refused	2	if k.kind==key.kind and k.line==key.line and k.i==key.i and k.b==key.b: return p
+place/cursors.lsrk	59	1	>	>=	refused	2	if old>536870912: return false
+place/cursors.lsrk	59	1	old>536870912	true	refused	0	if old>536870912: return false
+place/cursors.lsrk	61	1	==	!=	refused	2	if old==0: size=8
+place/cursors.lsrk	61	1	old==0	false	refused	2	if old==0: size=8
+place/cursors.lsrk	64	1	<	<=	refused	0	for j in old..<size:
+place/cursors.lsrk	65	1	not	(removed)	refused	2	if not table.push(0): return false
+place/cursors.lsrk	65	1	not table.push(0)	true	refused	2	if not table.push(0): return false
+place/cursors.lsrk	77	1	p!=0	false	refused	2	if p!=0:
+place/cursors.lsrk	77	1	!=	==	refused	2	if p!=0:
+place/cursors.lsrk	79	1	key.kind<=GD_COVER_B	false	refused	2	if key.kind<=GD_COVER_B:
+place/cursors.lsrk	79	1	key.kind<=GD_COVER_B	true	refused	2	if key.kind<=GD_COVER_B:
+place/cursors.lsrk	81	1	key.kind==GD_CURSOR_LOCK	false	refused	2	else if key.kind==GD_CURSOR_LOCK:
+place/cursors.lsrk	82	1	>	>=	SURVIVED	3	if minor>v.minor: v.minor=minor
+place/cursors.lsrk	82	1	minor>v.minor	true	refused	2	if minor>v.minor: v.minor=minor
+place/cursors.lsrk	88	1	table.len<=values.len	false	refused	2	if table.len<=values.len:
+place/cursors.lsrk	88	1	<=	<	refused	2	if table.len<=values.len:
+place/cursors.lsrk	89	1	not gd_cursor_grow(edit table:, edit values:)	false	refused	2	if not gd_cursor_grow(edit table:, edit values:): return false
+place/cursors.lsrk	89	1	false	true	refused	3	if not gd_cursor_grow(edit table:, edit values:): return false
+place/cursors.lsrk	92	1	not	(removed)	refused	2	if not values.push(v): return false
+place/cursors.lsrk	92	1	not values.push(v)	false	refused	2	if not values.push(v): return false
+place/cursors.lsrk	94	1	key.kind>=GD_CURSOR_LOCK	false	refused	2	if key.kind>=GD_CURSOR_LOCK: s.cursors+=1
+place/cursors.lsrk	95	1	true	false	refused	2	return true
+place/cursors.lsrk	99	1	(s.coverage&(1<<axis))==0	true	refused	2	if (s.coverage&(1<<axis))==0: return true
+place/cursors.lsrk	99	1	(s.coverage&(1<<axis))==0	false	refused	2	if (s.coverage&(1<<axis))==0: return true
+place/cursors.lsrk	99	1	true	false	refused	2	if (s.coverage&(1<<axis))==0: return true
+place/cursors.lsrk	99	1	==	!=	refused	2	if (s.coverage&(1<<axis))==0: return true
+place/cursors.lsrk	102	1	false	true	refused	2	if not gd_cursor_put(edit s:, edit table:, edit values:, key: left, minor: 1, major: 0): return false
+place/cursors.lsrk	102	1	not gd_cursor_put(edit s:, edit table:, edit values:, key: left, minor: 1, major: 0)	true	refused	2	if not gd_cursor_put(edit s:, edit table:, edit values:, key: left, minor: 1, major: 0): return false
+place/lines.lsrk	13	1	line<0	true	refused	2	if line<0: return explicit+1+line
+place/lines.lsrk	17	1	>	>=	refused	2	if tag==2 and n>0: return n
+place/lines.lsrk	17	1	tag==2 and n>0	true	refused	2	if tag==2 and n>0: return n
+place/lines.lsrk	27	1	==	!=	refused	2	if b==1:
+place/lines.lsrk	27	1	b==1	false	refused	2	if b==1:
+place/lines.lsrk	29	1	>	>=	refused	2	if x>y: return GdResolvedAxis(start: y, stop: x, span: x-y, left: true, right: true)
+place/lines.lsrk	29	1	true	false	refused	2	if x>y: return GdResolvedAxis(start: y, stop: x, span: x-y, left: true, right: true)
+place/lines.lsrk	29	1	x>y	false	refused	2	if x>y: return GdResolvedAxis(start: y, stop: x, span: x-y, left: true, right: true)
+place/lines.lsrk	33	1	true	false	refused	2	return GdResolvedAxis(start: x, stop: x+n, span: n, left: true, right: b==2)
+place/lines.lsrk	35	1	==	!=	refused	2	if b==1:
+place/lines.lsrk	35	1	b==1	true	refused	2	if b==1:
+place/lines.lsrk	35	1	b==1	false	refused	2	if b==1:
+place/lines.lsrk	37	1	true	false	refused	2	return GdResolvedAxis(start: y-n, stop: y, span: n, left: a==2, right: true)
+place/lines.lsrk	37	1	==	!=	refused	2	return GdResolvedAxis(start: y-n, stop: y, span: n, left: a==2, right: true)
+place/lines.lsrk	39	1	!=	==	refused	2	if a!=2: width=gd_positive_span(tag: b, n: pair.last)
+place/lines.lsrk	39	1	a!=2	true	refused	2	if a!=2: width=gd_positive_span(tag: b, n: pair.last)
+place/lines.lsrk	39	1	a!=2	false	refused	2	if a!=2: width=gd_positive_span(tag: b, n: pair.last)
+place/lines.lsrk	40	1	false	true	refused	2	return GdResolvedAxis(start: 0, stop: 0, span: width, left: false, right: false)
+place/lines.lsrk	45	1	>=	>	refused	2	if v.left and v.start>=first and v.start<=end:
+place/lines.lsrk	48	1	>=	>	refused	3	if v.right and v.stop>=first and v.stop<=end:
+place/lines.lsrk	48	1	and	or	refused	2	if v.right and v.stop>=first and v.stop<=end:
+place/lines.lsrk	48	1	and	or	refused	2	if v.right and v.stop>=first and v.stop<=end:
+place/lines.lsrk	48	1	v.right and v.stop>=first and v.stop<=end	true	refused	2	if v.right and v.stop>=first and v.stop<=end:
+place/lines.lsrk	48	1	<=	<	refused	3	if v.right and v.stop>=first and v.stop<=end:
+place/lines.lsrk	65	1	v.left or v.right	true	refused	1	if v.left or v.right: definite=1
+place/lines.lsrk	65	1	or	and	refused	3	if v.left or v.right: definite=1
+place/lines.lsrk	76	1	>	>=	refused	2	if span>0 and start>GD_COORD_MAX-span: return refusal
+place/lines.lsrk	76	1	span>0 and start>GD_COORD_MAX-span	false	refused	2	if span>0 and start>GD_COORD_MAX-span: return refusal
+place/lines.lsrk	76	1	and	or	refused	2	if span>0 and start>GD_COORD_MAX-span: return refusal
+place/lines.lsrk	77	1	span<0 and start<GD_COORD_MIN-span	false	refused	2	if span<0 and start<GD_COORD_MIN-span: return refusal
+place/lines.lsrk	79	1	end>high	true	refused	2	if end>high: high=end
+place/lines.lsrk	79	1	>	>=	SURVIVED	2	if end>high: high=end
+place/lines.lsrk	81	1	first<low	false	refused	2	if first<low: low=first
+place/lines.lsrk	82	1	<	<=	SURVIVED	2	if low<0 and high>GD_COORD_MAX+low: return refusal
+place/lines.lsrk	82	1	>	>=	SURVIVED	2	if low<0 and high>GD_COORD_MAX+low: return refusal
+place/lines.lsrk	82	1	and	or	refused	2	if low<0 and high>GD_COORD_MAX+low: return refusal
+place/lines.lsrk	83	1	low>0 and high<GD_COORD_MIN+low	false	SURVIVED	2	if low>0 and high<GD_COORD_MIN+low: return refusal
+place/lines.lsrk	83	1	low>0 and high<GD_COORD_MIN+low	true	refused	2	if low>0 and high<GD_COORD_MIN+low: return refusal
+place/lines.lsrk	84	1	>	>=	refused	2	if high-low>as_i64(maximum): return refusal
+place/lines.lsrk	84	1	high-low>as_i64(maximum)	true	refused	2	if high-low>as_i64(maximum): return refusal
+place/order.lsrk	55	1	and	or	refused	2	return s.exp_i>=0 and s.exp_b>=0 and s.exp_i<=as_i64(s.maximum) and s.exp_b<=as_i64(s.maximum)
+place/order.lsrk	63	1	not heap.push(rank)	true	refused	2	if not heap.push(rank): return false
+place/order.lsrk	84	1	right<end	true	refused	3	if right<end:
+place/order.lsrk	85	1	gd_rank_before(a: heap.at(right), b: heap.at(child))	true	refused	2	if gd_rank_before(a: heap.at(right), b: heap.at(child)): child=right
+place/order.lsrk	87	1	not gd_rank_before(a: next, b: last)	true	refused	2	if not gd_rank_before(a: next, b: last): break
+place/order.lsrk	87	1	not gd_rank_before(a: next, b: last)	false	refused	2	if not gd_rank_before(a: next, b: last): break
+place/order.lsrk	87	1	not	(removed)	refused	2	if not gd_rank_before(a: next, b: last): break
+place/order.lsrk	90	1	heap.len!=0	false	refused	2	if heap.len!=0: heap[n]=last
+place/order.lsrk	90	1	heap.len!=0	true	refused	2	if heap.len!=0: heap[n]=last
+place/order.lsrk	99	1	item.definite==3	false	refused	2	if item.definite==3:
+place/order.lsrk	105	1	prev==0	true	refused	2	if prev==0: s.head1=id
+place/order.lsrk	122	1	data.len<1	true	refused	3	if data.len<1: return 3
+place/order.lsrk	122	1	data.len<1	false	refused	3	if data.len<1: return 3
+place/order.lsrk	124	1	data[0]==1	true	refused	2	if data[0]==1:
+place/order.lsrk	137	1	!=	==	refused	2	if data[0]!=2 or data.len<13: return 3
+place/order.lsrk	138	1	==	!=	refused	2	if data[4]==1 or data[4]==2:
+place/order.lsrk	138	1	==	!=	refused	2	if data[4]==1 or data[4]==2:
+place/order.lsrk	139	1	not oof.push(data[1]|(data[2]<<32))	true	refused	2	if not oof.push(data[1]|(data[2]<<32)): return 3
+place/order.lsrk	143	1	i.last>as_i64(s.maximum)	false	refused	2	if i.last>as_i64(s.maximum): return 2
+place/order.lsrk	143	1	i.last>as_i64(s.maximum)	true	refused	2	if i.last>as_i64(s.maximum): return 2
+place/order.lsrk	144	1	i.first_tag!=0	false	refused	2	if i.first_tag!=0:
+place/order.lsrk	144	1	!=	==	refused	2	if i.first_tag!=0:
+place/order.lsrk	148	1	<	<=	SURVIVED	2	if i.first<s.first_i: s.first_i=i.first
+place/order.lsrk	149	1	not	(removed)	refused	2	else if not s.column and i.last>s.auto_span: s.auto_span=i.last
+place/order.lsrk	149	1	>	>=	SURVIVED	2	else if not s.column and i.last>s.auto_span: s.auto_span=i.last
+place/order.lsrk	150	1	b.last>as_i64(s.maximum)	false	refused	2	if b.last>as_i64(s.maximum): return 2
+place/order.lsrk	150	1	b.last>as_i64(s.maximum)	true	refused	2	if b.last>as_i64(s.maximum): return 2
+place/order.lsrk	153	1	high.tag==3	true	refused	2	if high.tag==3: return 2
+place/order.lsrk	153	1	high.tag==3	false	refused	3	if high.tag==3: return 2
+place/order.lsrk	158	1	bits==3	false	refused	2	if bits==3:
+place/order.lsrk	158	1	bits==3	true	refused	2	if bits==3:
+place/order.lsrk	160	1	s.column	true	refused	2	if s.column: low=b.first
+place/order.lsrk	161	1	low<s.locked_first	true	refused	2	if low<s.locked_first: s.locked_first=low
+place/order.lsrk	166	1	order==0	false	refused	2	if order==0:
+place/order.lsrk	167	1	not	(removed)	refused	2	if not zeros.push(id): return 3
+place/order.lsrk	167	1	not zeros.push(id)	true	refused	2	if not zeros.push(id): return 3
+place/order.lsrk	170	1	not	(removed)	refused	2	if not gd_rank_insert(edit heap:, rank: GdRank(order:, id:)): return 3
+place/order.lsrk	180	1	and	or	refused	2	if not negative and s.zero_cursor<zeros.len:
+place/order.lsrk	183	1	!=	==	refused	2	else if heap.len!=0:
+place/order.lsrk	188	1	not order.push(id)	false	refused	3	if not order.push(id): return 3
+place/owner.lsrk	4	1	false	true	refused	3	store: GdCellStore=GdCellStore(wide: 0, clearing: false)
+place/owner.lsrk	16	1	false	true	refused	4	failed: bool=false
+place/owner.lsrk	17	1	false	true	refused	2	ready: bool=false
+place/owner.lsrk	21	1	!=	==	refused	3	if states.len!=0 or failed: return 3
+place/owner.lsrk	21	1	or	and	refused	2	if states.len!=0 or failed: return 3
+place/owner.lsrk	21	1	states.len!=0 or failed	false	refused	2	if states.len!=0 or failed: return 3
+place/owner.lsrk	23	1	not	(removed)	refused	2	if not gd_place_valid(s): return 2
+place/owner.lsrk	24	1	not states.push(s)	false	refused	3	if not states.push(s): return 3
+place/owner.lsrk	24	1	not	(removed)	refused	2	if not states.push(s): return 3
+place/owner.lsrk	24	1	not states.push(s)	true	refused	2	if not states.push(s): return 3
+place/owner.lsrk	29	1	<	<=	refused	2	if states.len==0 or failed or dst.len<8: return 3
+place/owner.lsrk	29	1	or	and	refused	2	if states.len==0 or failed or dst.len<8: return 3
+place/owner.lsrk	29	1	states.len==0 or failed or dst.len<8	true	refused	3	if states.len==0 or failed or dst.len<8: return 3
+place/owner.lsrk	34	1	code>=2	true	refused	2	if code>=2: failed=true
+place/owner.lsrk	34	1	code>=2	false	refused	2	if code>=2: failed=true
+place/owner.lsrk	35	1	true	false	refused	2	if code==1: ready=true
+place/owner.lsrk	35	1	code==1	true	refused	2	if code==1: ready=true
+place/owner.lsrk	47	1	or	and	refused	2	if not ready or index>=entries.len or dst.len<7: return false
+place/owner.lsrk	47	1	>=	>	refused	4	if not ready or index>=entries.len or dst.len<7: return false
+place/owner.lsrk	47	1	or	and	refused	2	if not ready or index>=entries.len or dst.len<7: return false
+place/owner.lsrk	47	1	not ready or index>=entries.len or dst.len<7	true	refused	2	if not ready or index>=entries.len or dst.len<7: return false
+place/owner.lsrk	47	1	<	<=	refused	3	if not ready or index>=entries.len or dst.len<7: return false
+place/owner.lsrk	47	1	not ready or index>=entries.len or dst.len<7	false	refused	2	if not ready or index>=entries.len or dst.len<7: return false
+place/owner.lsrk	56	1	true	false	refused	2	return true
+place/owner.lsrk	59	1	>=	>	refused	3	if not ready or index>=oof.len or dst.len<2: return false
+place/owner.lsrk	59	1	or	and	refused	2	if not ready or index>=oof.len or dst.len<2: return false
+place/owner.lsrk	59	1	not ready or index>=oof.len or dst.len<2	false	refused	2	if not ready or index>=oof.len or dst.len<2: return false
+place/owner.lsrk	66	1	or	and	refused	2	if not ready or index>=values.len or dst.len<3: return false
+place/owner.lsrk	66	1	>=	>	refused	2	if not ready or index>=values.len or dst.len<3: return false
+place/owner.lsrk	66	1	not	(removed)	refused	3	if not ready or index>=values.len or dst.len<3: return false
+place/owner.lsrk	69	1	>	>=	refused	3	if key.kind>GD_COVER_B: return false
+place/owner.lsrk	69	1	false	true	refused	2	if key.kind>GD_COVER_B: return false
+place/owner.lsrk	84	1	src.len!=14 or dst.len!=4 or store.clearing	false	refused	3	if src.len!=14 or dst.len!=4 or store.clearing: return 3
+place/owner.lsrk	84	1	!=	==	refused	3	if src.len!=14 or dst.len!=4 or store.clearing: return 3
+place/owner.lsrk	84	1	!=	==	refused	3	if src.len!=14 or dst.len!=4 or store.clearing: return 3
+place/owner.lsrk	85	1	!=	==	refused	2	let s=GdScan(first_i: as_i64(src[0]), first_b: as_i64(src[1]), end_i: as_i64(src[2]), end_b: as_i64(src[3]), span_i: as_i64(src[4]), span_b: as_i64(src[5]), maximum: as_u32(src[6]), column_flow: src[7]!=0, auto_group: src[8]!=0, locked: src[9]!=0)
+place/owner.lsrk	85	1	!=	==	refused	3	let s=GdScan(first_i: as_i64(src[0]), first_b: as_i64(src[1]), end_i: as_i64(src[2]), end_b: as_i64(src[3]), span_i: as_i64(src[4]), span_b: as_i64(src[5]), maximum: as_u32(src[6]), column_flow: src[7]!=0, auto_group: src[8]!=0, locked: src[9]!=0)
+place/owner.lsrk	88	1	mark	true	refused	3	if mark:
+place/owner.lsrk	88	1	mark	false	refused	2	if mark:
+place/owner.lsrk	92	1	code>1	true	refused	2	if code>1: return code
+place/phases.lsrk	4	1	s.group==0	true	refused	2	if s.group==0: return s.head0
+place/phases.lsrk	9	1	s.group==0	false	refused	2	if s.group==0: s.head0=next
+place/phases.lsrk	10	1	s.group==1	false	refused	2	else if s.group==1: s.head1=next
+place/phases.lsrk	19	1	s.group!=2	false	refused	2	if s.group!=2: return 0
+place/phases.lsrk	21	1	not	(removed)	refused	3	s.cur_major=gd_minor(column: not s.column, i: s.first_i, b: s.first_b)
+place/phases.lsrk	33	1	s.group==0	false	refused	2	if s.group==0:
+place/phases.lsrk	36	1	s.head1==0 and s.head2==0	false	refused	2	if s.head1==0 and s.head2==0:
+place/phases.lsrk	36	1	==	!=	refused	2	if s.head1==0 and s.head2==0:
+place/phases.lsrk	36	1	s.head1==0 and s.head2==0	true	refused	2	if s.head1==0 and s.head2==0:
+place/phases.lsrk	48	1	==	!=	refused	2	if s.group==1:
+place/phases.lsrk	59	1	s.dense	true	refused	2	if s.dense:
+place/phases.lsrk	62	1	p!=0	false	refused	2	if p!=0:
+place/phases.lsrk	67	1	not saved and gd_minor_fixed(column: s.column, item:)	true	refused	3	if not saved and gd_minor_fixed(column: s.column, item:):
+place/phases.lsrk	83	1	==	!=	refused	2	if s.phase==GD_PROBE:
+place/phases.lsrk	83	1	s.phase==GD_PROBE	false	refused	2	if s.phase==GD_PROBE:
+place/phases.lsrk	88	1	code==1	true	refused	2	if code==1:
+place/phases.lsrk	94	1	code>=2	false	refused	2	if code>=2: return code
+place/phases.lsrk	102	1	==	!=	refused	2	if i.tag==3: return 2
+place/phases.lsrk	104	1	not	(removed)	refused	2	if not gd_place_cover(edit s:, edit table:, edit values:, axis: GD_COVER_I, start: item.start_inline, span: item.span_inline): return 3
+place/phases.lsrk	108	1	not gd_place_cover(edit s:, edit table:, edit values:, axis: GD_COVER_B, start: item.start_block, span: item.span_block)	true	refused	2	if not gd_place_cover(edit s:, edit table:, edit values:, axis: GD_COVER_B, start: item.start_block, span: item.span_block): return 3
+place/phases.lsrk	111	1	s.group==1 and not s.dense	true	refused	2	if s.group==1 and not s.dense:
+place/phases.lsrk	115	1	s.group==2	true	refused	2	if s.group==2:
+place/phases.lsrk	115	1	==	!=	refused	2	if s.group==2:
+place/phases.lsrk	116	1	s.dense	true	refused	2	if s.dense:
+place/phases.lsrk	118	1	==	!=	refused	2	if key.kind==GD_CURSOR_FIXED:
+place/phases.lsrk	122	1	not gd_cursor_put(edit s:, edit table:, edit values:, key:, minor:, major:)	false	refused	2	if not gd_cursor_put(edit s:, edit table:, edit values:, key:, minor:, major:): return 3
+place/phases.lsrk	136	1	not gd_cursor_put(edit s:, edit table:, edit values:, key:, minor: end, major: 0)	false	refused	2	if not gd_cursor_put(edit s:, edit table:, edit values:, key:, minor: end, major: 0): return 3
+place/phases.lsrk	138	1	s.lock_row==gd_minor(column: not s.column, i:, b:)	false	refused	2	if s.lock_row==gd_minor(column: not s.column, i:, b:):
+place/phases.lsrk	138	1	not	(removed)	refused	2	if s.lock_row==gd_minor(column: not s.column, i:, b:):
+place/phases.lsrk	144	1	==	!=	refused	2	if s.phase==GD_GATHER:
+place/phases.lsrk	146	1	==	!=	refused	2	if s.phase==GD_SORT:
+place/phases.lsrk	146	1	s.phase==GD_SORT	true	refused	2	if s.phase==GD_SORT:
+place/phases.lsrk	148	1	s.phase==GD_DONE	true	refused	2	if s.phase==GD_DONE: return 1
+place/phases.lsrk	152	1	s.cursors==0	true	refused	2	if s.cursors==0:
+place/phases.lsrk	159	1	==	!=	refused	2	if id==0: return gd_place_group(edit s:)
+place/phases.lsrk	159	1	id==0	false	refused	2	if id==0: return gd_place_group(edit s:)
+place/phases.lsrk	162	1	s.phase==GD_PROBE or s.phase==GD_MARK	true	refused	2	if s.phase==GD_PROBE or s.phase==GD_MARK:
+place/phases.lsrk	162	1	s.phase==GD_PROBE or s.phase==GD_MARK	false	refused	2	if s.phase==GD_PROBE or s.phase==GD_MARK:
+place/phases.lsrk	165	1	s.phase==GD_PLACED	false	refused	2	if s.phase==GD_PLACED:
+place/phases.lsrk	167	1	s.phase==GD_LOCK_ROWS	true	refused	2	if s.phase==GD_LOCK_ROWS:
+place/repeat.lsrk	36	1	not counting	false	refused	2	if not counting: q.status=GD_REPEAT_DONE
+place/repeat.lsrk	36	1	not counting	true	refused	2	if not counting: q.status=GD_REPEAT_DONE
+place/repeat.lsrk	38	1	axis.at>axis.fixed or axis.tracks==0	false	refused	2	if axis.at>axis.fixed or axis.tracks==0: return q
+place/repeat.lsrk	38	1	axis.at>axis.fixed or axis.tracks==0	true	refused	2	if axis.at>axis.fixed or axis.tracks==0: return q
+place/repeat.lsrk	40	1	>	>=	SURVIVED	2	if axis.fixed>GD_MAX_GRID_TRACKS: return q
+place/repeat.lsrk	41	1	axis.tracks>GD_MAX_GRID_TRACKS-axis.fixed	true	refused	3	if axis.tracks>GD_MAX_GRID_TRACKS-axis.fixed: return q
+place/repeat.lsrk	43	1	axis.has_basis!=0	true	refused	2	if axis.has_basis!=0:
+place/repeat.lsrk	43	1	!=	==	refused	2	if axis.has_basis!=0:
+place/repeat.lsrk	46	1	axis.maximum!=2147483647	false	refused	2	else if axis.maximum!=2147483647:
+place/repeat.lsrk	49	1	!=	==	refused	2	else if axis.minimum!=0:
+place/repeat.lsrk	54	1	plan.index<axis.fixed	false	refused	3	if plan.index<axis.fixed:
+place/repeat.lsrk	57	1	plan.index-axis.fixed<axis.tracks	false	refused	2	else if plan.index-axis.fixed<axis.tracks:
+place/repeat.lsrk	57	1	plan.index-axis.fixed<axis.tracks	true	refused	2	else if plan.index-axis.fixed<axis.tracks:
+place/repeat.lsrk	66	1	!=	==	refused	2	if q.status!=GD_REPEAT_RESOLVE: return q.status
+place/repeat.lsrk	66	1	q.status!=GD_REPEAT_RESOLVE	true	refused	2	if q.status!=GD_REPEAT_RESOLVE: return q.status
+place/repeat.lsrk	68	1	q.has_limit==0	false	refused	2	if q.has_limit==0:
+place/repeat.lsrk	72	1	gap<0	false	refused	2	if gap<0: gap=0
+place/repeat.lsrk	72	1	<	<=	SURVIVED	2	if gap<0: gap=0
+place/repeat.lsrk	75	1	q.source==2	true	refused	2	else if q.source==2:
+place/repeat.lsrk	75	1	==	!=	refused	2	else if q.source==2:
+place/repeat.lsrk	75	1	q.source==2	false	refused	2	else if q.source==2:
+place/repeat.lsrk	83	1	==	!=	refused	2	if q.ceiling==0: copies=(free+size-1)/size
+place/repeat.lsrk	83	1	q.ceiling==0	false	refused	3	if q.ceiling==0: copies=(free+size-1)/size
+place/repeat.lsrk	84	1	copies<1	false	refused	2	if copies<1: copies=1
+place/repeat.lsrk	85	1	>	>=	refused	2	if copies>as_i64((GD_MAX_GRID_TRACKS-axis.fixed)/axis.tracks): return GD_REPEAT_LIMIT
+place/repeat.lsrk	95	1	<	<=	refused	2	return axis<2 and present!=0
+place/repeat.lsrk	95	1	!=	==	refused	3	return axis<2 and present!=0
+place/repeat.lsrk	107	1	not fit	false	refused	2	if not fit: return GdPair(first_tag: 0, first: 0, last_tag: 0, last: 0)
+place/repeat.lsrk	113	1	<	<=	refused	2	if index<0: return absent
+place/repeat.lsrk	113	1	index<0	true	refused	2	if index<0: return absent
+place/repeat.lsrk	115	1	present and i>=as_i64(at)	true	refused	2	if present and i>=as_i64(at):
+place/repeat.lsrk	117	1	offset<as_i64(plan.expanded)	true	refused	2	if offset<as_i64(plan.expanded):
+place/repeat.lsrk	117	1	offset<as_i64(plan.expanded)	false	refused	2	if offset<as_i64(plan.expanded):
+place/repeat.lsrk	117	1	<	<=	refused	2	if offset<as_i64(plan.expanded):
+place/repeat.lsrk	120	1	i>=as_i64(fixed)	false	refused	3	if i>=as_i64(fixed): return absent
+place/repeat.lsrk	120	1	i>=as_i64(fixed)	true	refused	2	if i>=as_i64(fixed): return absent
+place/repeat.lsrk	133	1	at>fixed or tracks==0	false	refused	2	if at>fixed or tracks==0: return GD_REPEAT_UNSUPPORTED
+place/repeat.lsrk	133	1	at>fixed or tracks==0	true	refused	2	if at>fixed or tracks==0: return GD_REPEAT_UNSUPPORTED
+place/repeat.lsrk	133	1	or	and	refused	2	if at>fixed or tracks==0: return GD_REPEAT_UNSUPPORTED
+place/repeat.lsrk	133	1	==	!=	refused	2	if at>fixed or tracks==0: return GD_REPEAT_UNSUPPORTED

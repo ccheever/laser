@@ -37,7 +37,7 @@ def attach(root):
 mod lc_inline_abi { include!(concat!(env!("LC_LIB"),"/inline.rs")); }
 '''
     put(src/'main.rs',(src/'main.rs').read_bytes()+binding.encode())
-    put(dest/'mod.rs',(original/'mod.rs').read_bytes()+b'\n#[cfg(test)] mod lc_batch;\n#[cfg(test)] mod lc_comparison;\n#[cfg(test)] mod lc_jobs;\n#[cfg(all(test,debug_assertions))] mod lc_witness;\n')
+    put(dest/'mod.rs',(dest/'mod.rs').read_bytes()+b'\n#[cfg(test)] mod lc_batch;\n#[cfg(test)] mod lc_comparison;\n#[cfg(test)] mod lc_jobs;\n#[cfg(all(test,debug_assertions))] mod lc_witness;\n')
     put(dest/'lc_batch.rs',(BASE/'oracle/adapter/batch.rs').read_bytes())
     put(dest/'lc_comparison.rs',(BASE/'oracle/adapter/comparison.rs').read_bytes())
     put(dest/'lc_jobs.rs',(BASE/'oracle/adapter/jobs.rs').read_bytes())

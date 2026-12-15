@@ -1,0 +1,2 @@
+fn unpack(packed: i64) -> i64:
+	return packed>>32

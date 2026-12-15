@@ -534,3 +534,23 @@ into a wide multiply. The joined wasm32 link required splitting the
 64-bit accumulator into 32-bit limbs. The checked source and Node
 replay use the same implementation as native. The compound assignment
 for doubling a merge run is written as an explicit multiplication.
+## Compiler update 4
+
+The new name benchmark used the same 1,466,368 operations in nine
+rounds. The medians were 12.327 ms in K, 20.557 ms in Rust and
+20.400 ms in the Rust control. Peak memory had a median of 2,162,688
+bytes in all three arms. The paired median ratios against Rust were
+0.585 and 1.005 for K and the control. These are single-machine
+measurements for the identifier predicate.
+
+The core native join changed from 518 to 517 approved sites, with
+the same total of 939. Comparing runtime checks by function in the
+two generated C archives shows one extra checked u32 addition in
+forma_work_message. Its indices include two literal lengths and
+the length of the decimal representation of a u64, at most 20
+digits. Lean lacks that fact across the base_digits call. The
+runtime check remains enabled. I also compared the prior checker
+preflight to the new combined checker. New runtime checks cover
+offsets and slice widths in token diagnostics, color arithmetic
+and numeric conversion. The two deliberate source changes in the
+axis product and error merge also change their checked operations.

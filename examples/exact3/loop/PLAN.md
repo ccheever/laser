@@ -158,3 +158,12 @@ with Lean. The driver runs the three test arms, invokes the record probe
 on Wasm and compares the scheduler and unit vectors through that same
 combined Wasm. The record checks are test-only. They do not establish that the
 other groups' business operations call one another at run time.
+
+### Update 4 and typed collections
+
+The import result covers individual record values. Compiler 9d7587d8
+accepts local numeric row slices and rejects both Slice[LoJob] and
+SlabView[LoJob] when LoJob comes from the declaration module. Use the
+word projection for shared collections. Keep the declaration separate
+and unchanged. There is no need to join for a single record parameter
+or result.

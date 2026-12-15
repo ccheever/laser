@@ -7,6 +7,7 @@ def libraries(run,tree,package):
                '-p',package,cwd=tree)
     paths=set()
     libs={}
+    debug={}
     for item in map(json.loads,output.splitlines()):
         if item.get('reason')=='build-script-executed' and 'exact-apple-vectors' in item['package_id']:
             os.environ['OUT_DIR']=item['out_dir']
@@ -14,7 +15,13 @@ def libraries(run,tree,package):
         for name in item['filenames']:
             if name.endswith(('.rlib','.dylib','.so')):
                 paths.add(Path(name).parent)
-                libs[item['target']['name']]=name
+                # Build-script dependencies may have a separate serde_core.
+                # Prefer the target test profile over Cargo's host override.
+                key=item['target']['name']
+                level=item['profile'].get('debuginfo') or 0
+                if key not in libs or level>=debug[key]:
+                    libs[key]=name
+                    debug[key]=level
     return [f'-Ldependency={p}' for p in sorted(paths)],libs
 
 def compare(run,tree,root):

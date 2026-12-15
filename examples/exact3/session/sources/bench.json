@@ -1,0 +1,135 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "base": {
+    "fields.lsrk": "006",
+    "json.lsrk": "006",
+    "number.lsrk": "006",
+    "pull.lsrk": "006",
+    "radix.lsrk": "006",
+    "text.lsrk": "006"
+  },
+  "rung1": {
+    "commands": [
+      "$LASER verify $BUILD/sources.lsrk --lean --target=native64 --json",
+      "$LASER verify $BUILD/sources.lsrk --lean --target=wasm32 --json",
+      "$LASER build $BUILD/sources.lsrk --lean --release --emit-abi $BUILD --static-lib $BUILD/libsources.a",
+      "$LASER build $BUILD/sources.lsrk --lean --release --target=wasm32 -o $BUILD/sources.wasm"
+    ],
+    "native64": {
+      "approved": 195,
+      "residual": 157
+    },
+    "wasm32": {
+      "approved": 195,
+      "residual": 157
+    }
+  },
+  "rung2": {
+    "commands": [
+      "cargo run --release --offline --locked --quiet -p exact-session --example ses_sources"
+    ]
+  },
+  "bench": {
+    "commands": [
+      "cargo rustc --offline --locked --release -p exact-session --example ses_bench -- -Lnative=$BUILD -lstatic=sources",
+      "/usr/bin/time -v $CARGO_TARGET_DIR/release/examples/ses_bench rust",
+      "/usr/bin/time -v $CARGO_TARGET_DIR/release/examples/ses_bench k",
+      "$CARGO_TARGET_DIR/release/examples/ses_bench paired"
+    ],
+    "workload": "100000 Shift::range calls across 32 UTF-8 lines",
+    "load": [
+      79.84423828125,
+      74.83203125,
+      77.5185546875
+    ],
+    "rust_max_rss_bytes": 1572864,
+    "k_max_rss_bytes": 1572864,
+    "columns": [
+      "rust_ns",
+      "k_ns",
+      "control_rust_ns",
+      "bytes"
+    ],
+    "samples": [
+      [
+        27707645,
+        76095257,
+        49070987,
+        26400000
+      ],
+      [
+        49249445,
+        83288546,
+        29981209,
+        26400000
+      ],
+      [
+        29321318,
+        75625671,
+        27700665,
+        26400000
+      ],
+      [
+        28642459,
+        77510421,
+        28633766,
+        26400000
+      ],
+      [
+        29241548,
+        87698506,
+        27712373,
+        26400000
+      ],
+      [
+        29458524,
+        82072901,
+        47989764,
+        26400000
+      ],
+      [
+        47394561,
+        101567597,
+        45511693,
+        26400000
+      ],
+      [
+        46110252,
+        104645126,
+        43479223,
+        26400000
+      ],
+      [
+        40034731,
+        98971770,
+        44482269,
+        26400000
+      ],
+      [
+        45511873,
+        90617929,
+        44471983,
+        26400000
+      ],
+      [
+        41671959,
+        92262437,
+        43976890,
+        26400000
+      ]
+    ],
+    "median_ns": [
+      40034731,
+      87698506,
+      43976890
+    ],
+    "paired_percent_quartiles": [
+      117.85197427081192,
+      147.2147745915915,
+      172.6250158591309
+    ]
+  }
+}

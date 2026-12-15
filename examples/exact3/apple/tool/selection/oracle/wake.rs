@@ -22,6 +22,14 @@ fn wake_cases(bound:&Plan) {
     }
     let sources="component App\n  resource x = one() as shape number\n  resource y = two() as shape number\n  view\n    text \"test\"\n";
     wake_record(&contract::compile(sources).unwrap(),true);
+    // Exercise both neighbors of the four-word source table.
+    let mut music=String::from("component App\n  state playing = false\n");
+    for i in 0..4 {
+        music.push_str(&format!("  sequence tune{i} when playing\n    play([], bpm=120)\n"));
+    }
+    music.push_str("  view\n    text \"music\"\n");
+    wake_record(&contract::compile(&music).unwrap(),true);
+    wake_record(&contract::compile("component App\n  resource x = sample(1, 2, 3, 4) as shape number\n  view\n    text \"test\"\n").unwrap(),true);
     let mut p=bound.clone();
     let mut node=bound.nodes.get(0).unwrap();
     node.parent=None;
@@ -82,4 +90,12 @@ fn wake_cases(bound:&Plan) {
             wake_record(&p,false);
         }
     }
+    // Shift the binding table past a field and exercise the last node.
+    let typed=contract::compile(include_str!("at_segments.contract")).unwrap();
+    p.fields.push(typed.fields[0].clone());
+    *p.bindings.to_mut()=vec![pad,pad,BindingsRow{expr:words[2],..b}];
+    wake_record(&p,false);
+    *p.nodes.to_mut()=vec![head;128];
+    p.handlers.clear();
+    wake_record(&p,false);
 }

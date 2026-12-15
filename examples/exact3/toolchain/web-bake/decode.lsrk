@@ -1,0 +1,173 @@
+// Branch targets are indexed by the byte following the block type.
+// Store else and end separately by keying the second arm at its start.
+fn wb_body(s: Slice[u8], edit index: Slice[u32], ends, start, stop: u32) -> bool:
+	facets fuel
+	var labels: Arena[u32]=arena_new(0)
+	var p=start
+	let groups=wb_nat(s:, edit p:)
+	for j in 0..<groups:
+		let n=wb_nat(s:, edit p:)
+		let t=wb_byte(s:, edit p:)
+		if p>stop: return false
+	while p<stop:
+		let op=wb_byte(s:, edit p:)
+		if op>=2 and op<=4:
+			let ty=wb_byte(s:, edit p:)
+			if ty!=64 and (ty<124 or ty>127): return false
+			if not labels.push(p): return false
+			continue
+		if op==11 or op==5:
+			if labels.len==0: return op==11 and p==stop
+			let target=labels.at(labels.len-1)
+			index[ends+target]=p
+			labels.pop()
+			if op==5 and not labels.push(p): return false
+			continue
+		if op==14:
+			let n=wb_nat(s:, edit p:)
+			if n>=stop: return false
+			for j in 0..<n:
+				let label=wb_nat(s:, edit p:)
+				if label>labels.len: return false
+		if op==12 or op==13 or op==14 or op==16 or op==17 or (op>=32 and op<=36) or (op>=40 and op<=64):
+			let a=wb_nat(s:, edit p:)
+			if (op>=12 and op<=14) and a>labels.len: return false
+			if op==16 and a>=index[12]: return false
+			if op==17 or (op>=40 and op<=62):
+				let b=wb_nat(s:, edit p:)
+			continue
+		if op==65 or op==66:
+			let val=wb_leb(s:, edit p:, wide: op==66, signed: true)
+			continue
+		if op==67 or op==68:
+			var width: u32=4
+			if op==68: width=8
+			let skipped=wb_skip(s:, edit p:, size: width)
+			continue
+		if op==252:
+			let kind=wb_nat(s:, edit p:)
+			if kind!=10 and kind!=11: return false
+			let mem=wb_nat(s:, edit p:)
+			if kind==10:
+				let src=wb_nat(s:, edit p:)
+			continue
+		if op==0 or op==1 or op==15 or op==26 or op==27: continue
+		if op<69 or op>196: return false
+	return false
+
+fn wb_sig(s: Slice[u8], edit p: u32) -> u32:
+	facets fuel
+	if wb_byte(s:, edit p:)!=96: return WB_BAD
+	let n=wb_nat(s:, edit p:)
+	if n>65535: return WB_BAD
+	var mask: u32=0
+	for j in 0..<n:
+		let t=wb_byte(s:, edit p:)
+		if t!=127: mask=1
+	let results=wb_nat(s:, edit p:)
+	if results>1 or p==WB_BAD: return WB_BAD
+	var ret: u32=0
+	if results==1:
+		ret=wb_byte(s:, edit p:)
+		if ret<124 or ret>127: return WB_BAD
+	return n|(ret<<16)|(mask<<24)
+
+fn wb_export(s: Slice[u8], edit index: Slice[u32], edit p: u32) -> bool:
+	facets fuel
+	let at=wb_name(s:, edit p:)
+	if at==WB_BAD: return false
+	let tail=s.tail(at)
+	let name=tail.take(p-at)
+	let kind=wb_byte(s:, edit p:)
+	let id=wb_nat(s:, edit p:)
+	if kind==2 and id==0 and name.len==6 and name.eq_at(0,b"memory"): index[2]=1
+	if kind!=0: return kind<=3
+	if id>=index[12]: return false
+	let ty=index[WB_HDR+s.len+id]
+	let sig=index[WB_HDR+ty]
+	if name.len==4 and name.eq_at(0,b"open") and sig==0x7f0000: index[3]=id+1
+	if name.len==5 and name.eq_at(0,b"alloc") and sig==0x7f0001: index[4]=id+1
+	if name.len==4 and name.eq_at(0,b"free") and sig==2: index[5]=id+1
+	if name.len==6 and name.eq_at(0,b"answer") and sig==0x7e0003: index[6]=id+1
+	return true
+
+@export_abi
+pub fn wb_words(len: u32) -> u32:
+	if as_u64(len)>WB_VALUE: return 0
+	return WB_HDR+len*4
+
+// Admission runs first. Private slot offsets are relative to the same
+// immutable binary for the lifetime of this module.
+@export_abi
+pub fn wb_compile(s: Slice[u8], edit index: Slice[u32], edit msg: Slice[u8]) -> u32:
+	facets fuel
+	let error=wb_admit(s:, edit msg:)
+	if error!=0: return error
+	let n=s.len
+	if index.len<wb_words(n): return 99
+	for i in 0..<WB_HDR: index[i]=0
+	var pos: u32=8
+	var seen: u32=0
+	var bodies: u32=0
+	var expected=WB_BAD
+	var segments: u32=0
+	while pos<n:
+		let tag=wb_byte(s:, edit p: pos)
+		let len=wb_nat(s:, edit p: pos)
+		var p=wb_skip(s:, edit p: pos, size: len)
+		if p==WB_BAD: return 1
+		if tag==0: continue
+		if (seen&(1<<tag))!=0: return 1
+		seen=seen|(1<<tag)
+		let count=wb_nat(s:, edit p:)
+		if p>pos or count>n: return 1
+		if tag==6:
+			index[7]=p
+			index[13]=count
+			continue
+		if tag==11:
+			segments=count
+			index[8]=pos-len
+			continue
+		if tag==9:
+			index[9]=pos-len
+			continue
+		if tag==12:
+			if p!=pos: return 1
+			expected=count
+			continue
+		if tag==1: index[11]=count
+		if tag==3: index[12]=count
+		if tag==10: bodies=count
+		for i in 0..<count:
+			if tag==1:
+				let sig=wb_sig(s:, edit p:)
+				if sig==WB_BAD: return 1
+				index[WB_HDR+i]=sig
+			if tag==3:
+				let ty=wb_nat(s:, edit p:)
+				if ty>=index[11]: return 1
+				index[WB_HDR+n+i]=ty
+			if tag==4 or tag==5:
+				if tag==4:
+					let ref=wb_byte(s:, edit p:)
+				let flags=wb_byte(s:, edit p:)
+				let low=wb_nat(s:, edit p:)
+				let high=wb_nat(s:, edit p:)
+				if low>high: return 1
+				if tag==5:
+					index[0]=low
+					index[1]=high
+				else:
+					index[10]+=low
+			if tag==7 and not wb_export(s:, edit index:, edit p:): return 1
+			if tag==10:
+				let size=wb_nat(s:, edit p:)
+				let pc=wb_skip(s:, edit p:, size:)
+				if pc==WB_BAD or p>pos: return 1
+				index[WB_HDR+n*2+i]=pc
+				if not wb_body(s:, edit index:, ends: WB_HDR+n*3, start: pc, stop: p): return 1
+			if p>pos: return 1
+		if p!=pos: return 1
+	if bodies!=index[12] or (expected!=WB_BAD and expected!=segments): return 1
+	return 0

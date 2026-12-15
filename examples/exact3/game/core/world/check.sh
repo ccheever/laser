@@ -1,5 +1,7 @@
 #!/bin/bash
 set -euo pipefail
+# The oracle links Cargo-produced rlibs in separate rustc invocations.
+export CARGO_PROFILE_RELEASE_LTO=false
 # The unmodified game registration test checks its Bun version.
 if [[ -x ${HOME:-}/.bun-1.4.5/bin/bun ]]; then
     export PATH="$HOME/.bun-1.4.5/bin:$PATH"
@@ -24,6 +26,7 @@ pin() {
 }
 pin > compiler-pin
 bash "$here/oracle/record.sh" "$out"
+bash "$here/oracle/stage_frames/check.sh" "$out"
 bash "$here/oracle/generated/check.sh" "$out"
 bash "$here/oracle/transform/check.sh" "$out"
 bash "$here/oracle/dense/check.sh" "$out"
@@ -37,6 +40,7 @@ bash "$here/oracle/checkpoints/check.sh" "$out"
 bash "$here/oracle/fallback/check.sh" "$out"
 bash "$here/oracle/cow/check.sh" "$out"
 bash "$here/oracle/entities/check.sh" "$out"
+bash "$here/oracle/notes/check.sh" "$out"
 bash "$here/oracle/ergonomics/check.sh" "$out"
 bash "$here/oracle/guards/check.sh" "$out"
 bash "$here/oracle/transform_guard/check.sh" "$out"
@@ -65,6 +69,7 @@ bash "$here/oracle/restore/check.sh" "$out"
 bash "$here/oracle/columns/check.sh" "$out"
 bash "$here/oracle/proof/check.sh" "$out"
 bash "$here/oracle/scratch_restore/check.sh" "$out"
+bash "$here/oracle/scratch_edges/check.sh" "$out"
 bash "$here/oracle/writes/check.sh" "$out"
 bash "$here/oracle/directory/check.sh" "$out"
 python3 "$here/oracle/assemble.py"

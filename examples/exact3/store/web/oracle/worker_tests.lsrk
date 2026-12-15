@@ -1,0 +1,15 @@
+fn sw_test_worker(counted, frozen, force, due, pressed, stage: bool, end: u64, present: Slice[u32], remain, want: u32, more: bool) -> bool:
+	facets no_gc, fuel
+	var op: u32=0
+	var yes=counted
+	var n: u32=2
+	for i in 0..<8:
+		op=sw_worker_call(op:, yes:, frozen:, force:, due:, pressed:, held: false, stage:, end:)
+		yes=false
+		if op==2:
+			n=0
+			if sw_worker_present(file: 1, present:): n+=1
+			if sw_worker_present(file: 31, present:): n+=1
+		else if op!=7 and op!=9 and op!=11:
+			return op==want and n==remain and more==(op!=13 or n!=0)
+	return false

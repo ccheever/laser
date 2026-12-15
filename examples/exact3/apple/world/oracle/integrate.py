@@ -1,5 +1,26 @@
 from native import prepare
-import re,os,subprocess
+import re,os,subprocess,sys
+REQUIRED={
+    'chronobounce':{
+        'apple_world_mounts_and_handles_fire_rewind_and_reset':'aw_rendered aw_record aw_notify aw_project aw_viewport'},
+    'exact-apple-world':{
+        'dual_clocks_are_monotonic_and_positive':'aw_launch aw_event aw_wall',
+        'host::headless::tests::the_null_device_keeps_no_frame':'aw_null aw_enqueue aw_poll',
+        'store::tests::a_save_is_replaced_whole_and_each_distinct_set_aside_is_kept':'aw_transaction aw_complete aw_chunk aw_compare aw_equal aw_suffix aw_stem_chunk',
+        'store::tests::failed_set_aside_inhibits_overwriting_the_existing_save':'aw_failure_part',
+        'ffi::tests::hid_usage_maps_letters_digits_arrows_and_rejects_unknown':'aw_hid',
+        'ffi::tests::a_relaunch_reads_the_save_its_directory_holds':'aw_open aw_run aw_inbox',
+        'hosted::tests::a_waiting_post_is_saved_and_replays_on_the_restored_first_tick':'aw_read aw_write aw_post aw_ticks aw_anchors'}}
+def missing(pkg,calls):
+    return {test:sorted(set(required.split())-calls.get(test,set()))
+            for test,required in REQUIRED[pkg].items() if set(required.split())-calls.get(test,set())}
+
+def skipped(src):
+    if sys.platform=='darwin': return []
+    paths=[src/'apple/world/tests'/name for name in ('d33_and_m3_m4.rs','metal_hosted.rs','host_safety.rs')]
+    return [name for path in paths for name in re.findall(r'#\[test\]\s+fn (\w+)',path.read_text())
+        if path.stem!='host_safety' or name.startswith(('greybox_controller','swift_controller'))]
+
 from pathlib import Path
 
 def exercise(tree,work,run):
@@ -37,13 +58,14 @@ def exercise(tree,work,run):
             for line in hits.read_text().splitlines():
                 label,fn=line.rsplit('\t',1)
                 if label in tests+failed: calls.setdefault(label,set()).add(fn)
-        if ok and pkg=='chronobounce': assert {'aw_rendered','aw_record','aw_notify'} <= calls['apple_world_mounts_and_handles_fire_rewind_and_reset']
+        absent=missing(pkg,calls)
+        if absent: print('missing K calls',absent,flush=True)
         print(pkg,len(tests),'passed',failed,flush=True)
         (work/(pkg+'.log')).write_text(log)
-        results[pkg]=dict(ok=ok and bool(tests),passed=len(tests),tests=tests,failed=failed,
+        results[pkg]=dict(ok=ok and bool(tests) and not absent,missing=absent,passed=len(tests),tests=tests,failed=failed,
             named_threads=len(calls),no_direct_call=sorted(set(tests+failed)-calls.keys()),
             calls={key:sorted(calls[key]) for key in sorted(calls)},
-            diagnostics=[line.replace(str(work),'$WORK') for line in log.splitlines() if 'panicked at' in line or line.startswith(('M4:', 'error:','error['))])
+            diagnostics=[line.replace(str(work),'$WORK') for line in log.splitlines() if 'panicked at' in line or line.startswith(('M3:', 'M4:', 'assertion', '  left:', ' right:', 'error:','error['))])
     return results
 
 def baseline(work,run):
@@ -58,5 +80,5 @@ def baseline(work,run):
     passed=re.findall(r'^test (\S+) \.\.\. ok$',log,re.M)
     failed=re.findall(r'^test (\S+) \.\.\. FAILED$',log,re.M)
     print('stock',len(passed),'passed',failed,flush=True)
-    return dict(ok=ok and bool(passed),passed=len(passed),failed=failed,
-        diagnostics=[line.replace(str(src),'$RUST_TREE') for line in log.splitlines() if 'panicked at' in line or line.startswith(('M4:', 'error:','error['))])
+    return dict(skipped=skipped(src),ok=ok and bool(passed),passed=len(passed),failed=failed,
+        diagnostics=[line.replace(str(src),'$RUST_TREE') for line in log.splitlines() if 'panicked at' in line or line.startswith(('M3:', 'M4:', 'assertion', '  left:', ' right:', 'error:','error['))])

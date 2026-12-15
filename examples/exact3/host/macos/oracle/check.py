@@ -11,8 +11,10 @@ import subprocess
 import sys
 import tempfile
 from replay import tests
+from vendor import policy, verify_dependencies, bytecode_dependencies
 from bench import bench
-from integrate import integration
+from portable import audit_source, wasm
+from integrate import integration, baseline
 
 env = os.environ
 scratch = Path(env['TMPDIR']).resolve()
@@ -30,7 +32,7 @@ def run(*args, cwd=work, expected=0):
         options['SDKROOT'] = str(sdk)
     label = ' '.join(args).replace(laser, '$LASER').replace(str(work), '$WORK').replace(str(rust), '$RUST_TREE')
     if args[0] == 'rustc' and '-L' in args:
-        label = 'rustc --edition=2021 oracle/harvest.rs --extern exact_macos=<cargo artifact> -L <cargo dependencies> -o harvest'
+        label = 'rustc -O --edition=2021 oracle/harvest.rs --extern exact_macos=<cargo artifact> -L <cargo dependencies> -o harvest'
     print(label, flush=True)
     proc = subprocess.run(args, cwd=cwd, env=options, text=True, capture_output=True)
     commands.append(dict(command=label, status=proc.returncode))
@@ -51,8 +53,16 @@ def oracle():
                 if name.endswith(('.rlib', '.dylib', '.so')):
                     libs[row['target']['name']] = Path(name)
                     dirs.add(Path(name).parent)
-    for file in ('names.rs', 'emit.rs', 'harvest.rs', 'links.rs', 'vary.rs', 'adapter/flags.rs', 'adapter/meta.rs', 'config_cases.rs','extra.rs'):
+    for file in ('names.rs', 'emit.rs', 'harvest.rs', 'links.rs', 'vary.rs', 'adapter/flags.rs', 'adapter/meta.rs','adapter/queries.rs', 'config_cases.rs','extra.rs','generated.rs','adapter/options.rs','adapter/documents.rs','web_cases.rs','publish_cases.rs'):
         shutil.copyfile(Path('oracle', file), work / Path(file).name)
+    shutil.copyfile('vendor/engine/core-plan/bytecode/oracle/adapter/tables.rs',work/'tables.rs')
+    from metadata import publication
+    from integrate import replace
+    for tag in ['stock','k']:
+        shutil.copyfile(rust/'host/macos/src/publish.rs',work/(tag+'_publish.rs'))
+    publication(work/'k_publish.rs',replace)
+    literal=Path('oracle/adapter/entry.rs').read_text()
+    (work/'literal.rs').write_text(literal[literal.index('pub(crate) fn literal_string'):literal.index('fn workspace_json')].replace('note("at_selection_literal_string");',''))
     build_source=(rust/'host/macos/src/build.rs').read_text()
     resources=(rust/'host/macos/src/resources.rs').read_text()
     helpers='use std::collections::BTreeMap;\n'
@@ -62,21 +72,30 @@ def oracle():
     start=resources.index('fn folded(')
     helpers+=resources[start:resources.index('\n}',resources.index('fn reserve('))+2]
     (work/'stock_helpers.rs').write_text(helpers)
-    private = ['calls','reader','native_views','launch','updates']
+    reader=(rust/'host/macos/src/reader.rs').read_text()
+    body=reader[reader.index('        if let Some((header, _)) = src.split_once'):reader.index('        let file = root')]
+    (work/'document_ref.rs').write_text('fn document(src:&str)->Result<i64,i64>{let refuse=|_:&str|-2i64;\n'+
+        body.replace('continue;', 'return Ok(-1);')+'Ok((src.len()-path.len()) as i64)}')
+    private = ['plist','calls','reader','native_views','launch','updates']
     (work/'private.rs').write_text(''.join(
         f'#[path={json.dumps(str(rust / "host/macos/src" / (m+".rs")))}] mod {m};\n'
         for m in private))
-    args = ['rustc', '--edition=2021', 'harvest.rs', '-o', 'harvest', '-Lnative=.', '-lstatic=mac']
+    args = ['rustc', '-O', '--edition=2021', 'harvest.rs', '-o', 'harvest', '-Lnative=.', '-lstatic=mac']
     for lib in ['contract','exact_apple_tool','exact_core_plan','exact_js_ts_build','exact_plan',
-                'exact_schema','exact_pkg_webview','serde_json','icu_normalizer','icu_casemap','sha2']:
+                'exact_schema','exact_pkg_webview','serde','serde_json','icu_normalizer','icu_casemap','sha2','libc','tempfile']:
         args += ['--extern', f'{lib}={libs[lib]}']
     args += ['--extern', f'exact_macos={libs["exact_macos"]}']
     for path in sorted(dirs):
         args += ['-L', f'dependency={path}']
     run(*args)
     env.pop('EXACT_HOURLY_SWIFT_CACHE',None)
-    output = run('./harvest', rust / 'host/macos')
-    for file in [*work.glob('case*.*'), work/'links.tsv', work/'config.tsv', work/'extra.tsv']:
+    if 'native' not in sys.argv:
+        comparisons=json.loads(run('./harvest', rust / 'host/macos','generated'))
+        print(comparisons,flush=True)
+        (work/'generated.json').write_text(json.dumps(comparisons))
+        if 'generated' in sys.argv:return
+    output = run('./harvest' , rust / 'host/macos')
+    for file in [*work.glob('case*.*'), work/'links.tsv', work/'config.tsv', work/'extra.tsv', work/'permissions.tsv']:
         path = Path('oracle') / file.name
         compressed=path.suffix=='.swift'
         if compressed: path=path.with_suffix('.swift.gz')
@@ -102,7 +121,7 @@ def oracle():
 
 
 def joined(paths):
-    code='\n'.join(Path(p).read_text() for p in paths)
+    code=policy()+bytecode_dependencies()+'\n'.join(Path(p).read_text() for p in paths)
     code=re.sub(r'^from .* import .*$', '', code, flags=re.M)
     return re.sub(r'^(  )+', lambda m: '\t'*(len(m[0])//2), code, flags=re.M)
 
@@ -111,6 +130,7 @@ def source():
     paths = Path('order').read_text().split()
     if 'KMUTATE_ROOT' in env:
         return joined(paths)
+    verify_dependencies()
     latest = max(Path('../../base/snapshot').glob('[0-9]*'))
     for path in Path('vendor/base').glob('*.lsrk'):
         if path.read_bytes() != (latest / path.name).read_bytes():
@@ -155,6 +175,10 @@ def failed(result):
 
 def main():
     code = source()
+    scan=audit_source(code)
+    if 'wasm' in sys.argv:
+        print(wasm(run,laser,work,code))
+        return
     if 'replay' in sys.argv:
         print(replay(code))
         return
@@ -162,17 +186,32 @@ def main():
     if 'build' in sys.argv:
         print(lean)
         return
+    if 'host' in sys.argv or len(sys.argv)==1:
+        from host_cases import host_cases
+        host_cases(work,rust,lean)
+        if 'host' in sys.argv: return
     generated = bench(run, rust, work, 'bench' in sys.argv)
     if 'bench' in sys.argv:
         return
     if 'integrate' in sys.argv:
         result = integrated()
+        # Refresh only the integrated evidence for an unchanged K build.
+        path=Path('evidence.json')
+        if path.exists():
+            previous=json.loads(path.read_text())
+            if (previous['rung1']==lean and previous['rust']==env['EXACT3_PIN']
+                    and previous['compiler']==env['LASER_PIN']
+                    and previous['rustc']==run('rustc','--version').strip()
+                    and previous['host']==platform.platform()):
+                previous.update(rung3=result,rung3_passed=not failed(result))
+                path.write_text(json.dumps(previous,indent=2)+'\n')
         if failed(result):
             raise SystemExit(1)
         return
     count = oracle()
-    if "native" in sys.argv: return
+    if 'native' in sys.argv or 'generated' in sys.argv: return
     result = replay(code)
+    portable=wasm(run,laser,work,code)
     assert result['passed'] >= count
     mutations = {}
     for original, change in [('c==95', 'c==94'), ('b"ExactApp"', 'b"exactApp"')]:
@@ -181,18 +220,20 @@ def main():
         mutant=code.replace(segment,segment.replace(original,change))
         mutations[original] = replay(mutant, True)['failed']
     vectors={key:len(Path('oracle/'+key+'.tsv').read_text().splitlines())
-             for key in ['config','extra','emit','links','names']}
+             for key in ['config','extra','permissions','emit','links','names']}
     evidence=dict(rust=env['EXACT3_PIN'], compiler=env['LASER_PIN'], rustc=run('rustc','--version').strip(),
-                  host=platform.platform(), commands=commands, rung1=lean,
-                  rung2=dict(native_links=int((work/'link_count').read_text()), generated=generated,
-                             vectors=vectors, replay=result, refused=mutations,
+                  host=platform.platform(), commands=commands, rung1=lean, source_scan=scan, wasm=portable,
+                  rung2=dict(publication_cases=int((work/'publish_count').read_text()),web_cases=int((work/'web_count').read_text()),worker_plans=int((work/'worker_count').read_text()),native_links=int((work/'link_count').read_text()), generated=generated,
+                             parsers=json.loads((work/"generated.json").read_text()), vectors=vectors, replay=result, refused=mutations,
                              sweep_commands=['./check.sh sweeps'], recorded_sweeps=sweep_summary()),
                   rung3='unverified')
     print(lean,result,mutations,flush=True)
     if 'differential' in sys.argv or 'record' in sys.argv:
         (scratch/'differential.json').write_text(json.dumps(evidence,indent=2)+'\n')
         return
+    evidence["reference_failures"]=baseline(rust,scratch)
     evidence['rung3']=integrated()
+    evidence['rung2']['recorded_sweeps']=sweep_summary()
     evidence['rung3_passed']=not failed(evidence['rung3'])
     Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
     if not evidence['rung3_passed']: raise SystemExit(1)

@@ -1,0 +1,13 @@
+utf 419 maximum_bytes 6264
+utf16-refill storage_capacity_bytes rust=56960 k=50116
+pair 1 rust_ns=5286708 k_ns=39902750 units=1652288
+pair 2 rust_ns=6414209 k_ns=45444209 units=1652288
+pair 3 rust_ns=4957875 k_ns=34460041 units=1652288
+pair 4 rust_ns=5009917 k_ns=50681375 units=1652288
+pair 5 rust_ns=11650417 k_ns=66807875 units=1652288
+pair 6 rust_ns=8388209 k_ns=88235083 units=1652288
+pair 7 rust_ns=17588125 k_ns=73188708 units=1652288
+pair 8 rust_ns=12230000 k_ns=32682791 units=1652288
+pair 9 rust_ns=4936584 k_ns=34596250 units=1652288
+pair 10 rust_ns=7186959 k_ns=38305000 units=1652288
+pair 11 rust_ns=4625917 k_ns=48871958 units=1652288
