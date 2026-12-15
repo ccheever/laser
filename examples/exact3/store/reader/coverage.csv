@@ -1,0 +1,14 @@
+rust_path,rust_lines,status,k_paths,evidence,notes
+store/reader/src/cases_tests.rs,1369,untouched,,,Rust reference only
+store/reader/src/compare_tests.rs,1119,untouched,,,Rust reference only
+store/reader/src/compare_tests/host_tests.rs,250,untouched,,,Rust reference only
+store/reader/src/compare_tests/pool_tests.rs,371,untouched,,,Rust reference only
+store/reader/src/compare_tests/scenarios_tests.rs,314,untouched,,,Rust reference only
+store/reader/src/compare_tests/upgrade_tests.rs,95,untouched,,,Rust reference only
+store/reader/src/lib.rs,993,untouched,,,Rust reference only
+store/reader/src/list_cases_tests.rs,839,untouched,,,Rust reference only
+store/reader/src/native.rs,1479,untouched,,,Rust reference only
+store/reader/src/native_chain_tests.rs,275,untouched,,,Rust reference only
+store/reader/src/native_part_tests.rs,117,untouched,,,Rust reference only
+store/reader/src/tests.rs,426,untouched,,,Rust reference only
+store/reader/src/writer_tests.rs,423,untouched,,,Rust reference only
