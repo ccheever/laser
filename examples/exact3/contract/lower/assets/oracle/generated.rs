@@ -35,7 +35,11 @@ fn directory(r: &mut Stream, i: usize) {
             row.copy_from_slice(&b[12..28]);
             row[8..12].copy_from_slice(&(size as u32).to_be_bytes());
         } else {
-            let tag = if i == 0 { b"head" } else { r.pick(&[b"name", b"glyf", b"head", b"FVAR", b"fvar"]) };
+            let tag = if i == 0 {
+                b"head"
+            } else {
+                r.pick(&[b"name", b"glyf", b"head", b"FVAR", b"fvar"])
+            };
             row[..4].copy_from_slice(tag);
             if i != 0 && r.next() % 2 == 0 {
                 row[8..16].copy_from_slice(&u64::MAX.to_be_bytes());
@@ -46,13 +50,24 @@ fn directory(r: &mut Stream, i: usize) {
     b.splice(12..28, rows);
     if i != 0 {
         if i % 3 == 0 {
-            let j = r.pick(&[5, 23 + before * 16, 27 + before * 16, size + 5, size + 9, size + 11]);
+            let j = r.pick(&[
+                5,
+                23 + before * 16,
+                27 + before * 16,
+                size + 5,
+                size + 9,
+                size + 11,
+            ]);
             b[j] = (i >> 1) as u8;
         }
         r.perturb(&mut b, i);
     }
     let bits = |a: font_axes::Axes| [a.wght, a.wdth].map(|v| v.map(|p| p.map(f32::to_bits)));
-    assert_eq!(bits(font_axes::read(&b)), bits(k_axes::read(&b)), "directory {i} {b:?}");
+    assert_eq!(
+        bits(font_axes::read(&b)),
+        bits(k_axes::read(&b)),
+        "directory {i} {b:?}"
+    );
 }
 
 fn binary(r: &mut Stream, i: usize) {
@@ -416,6 +431,35 @@ fn syntax(r: &mut Stream, i: usize) {
         diagnostic(k_images::check_tag(tag, &attrs)),
         "tag {i} {tag:?} {attrs:?}"
     );
+    if i % 10000 == 0 {
+        let long = "🤝".repeat(48);
+        let mut attrs = vec![
+            Attr {
+                name: long.clone(),
+                value: Expr::None(span),
+                span,
+                written: true,
+            };
+            256
+        ];
+        attrs[255].name = "loading".into();
+        for tag in ["image", &long] {
+            assert_eq!(
+                diagnostic(images::check_tag(tag, &attrs)),
+                diagnostic(k_images::check_tag(tag, &attrs))
+            );
+        }
+        for tail in [allowed[0], &long] {
+            let mut many = atom(tail);
+            for _ in 0..130 {
+                many = Box::new(Expr::Ternary(atom("x"), atom(allowed[0]), many, span));
+            }
+            assert_eq!(
+                diagnostic(images::check_value(p, allowed, &many, span)),
+                diagnostic(k_images::check_value(p, allowed, &many, span))
+            );
+        }
+    }
     let mut file = File::default();
     let attrs = (0..r.next() % 6)
         .map(|j| {
@@ -446,6 +490,26 @@ fn syntax(r: &mut Stream, i: usize) {
         attrs,
         span,
     });
+    if i % 10000 == 0 {
+        // Carry a selected source through a full page, replace it and
+        // publish errors at either end. Include NULs in both insertions.
+        let profile = &mut file.color_profiles[0];
+        profile.name = format!("--p\0{}", "猫".repeat(60));
+        for j in 0..259 {
+            let (name, value) = match j {
+                0 | 258 => ("extra\0descriptor", "invalid"),
+                1 | 256 => ("src", profile.name.as_str()),
+                129 => ("rendering-intent", "absolute-colorimetric🚲🚲🚲"),
+                _ => ("rendering-intent", "perceptual"),
+            };
+            profile.attrs.push(Attr {
+                name: name.into(),
+                value: Expr::Str(value.into(), span),
+                span,
+                written: true,
+            });
+        }
+    }
     let (mut a, mut b) = (Lowerer::default(), Lowerer::default());
     let _ = a.declare_color_profiles(&file);
     let _ = b.adapted_profiles(&file);

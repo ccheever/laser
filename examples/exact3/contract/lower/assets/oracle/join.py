@@ -7,7 +7,8 @@ vendors = ['plan/types','plan/semantics/paths','num/records','num/decimal',
            'num/writer','num/lib','num/digits','num/text']
 shared = ['../vendor/base/'+x+'.lsrk' for x in base]
 shared += ['../vendor/'+x+'.lsrk' for x in vendors]
-shared += ['../types.lsrk','../foundation/bytes.lsrk']
+shared += ['../types.lsrk','../foundation/bytes.lsrk','../shared/occurrences.lsrk',
+           '../vendor/forma/types.lsrk','../shared/theme.lsrk']
 
 def read(p):
     return ''.join(line.expandtabs(2) for line in (src/p).read_text().splitlines(True)
