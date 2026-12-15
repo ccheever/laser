@@ -4,8 +4,8 @@ Experimental port of exact-game-scenario at fa6a2bcc0b306238fad4d17cdbe4ac981bf4
 Eleven implementation files are complete, including the example.
 Four source files are partial. The Rust facade in lib.rs remains untouched.
 The table below is the interface plan. [Coverage](coverage.csv) distinguishes delivered
-operations from planned ones. K uses u32 for indices and lengths, u64 for
-ticks, byte totals, hashes and cursors. Text crosses as validated UTF-8 bytes.
+operations from planned ones. K uses u32 for individual slice lengths and wire counts. Absolute wire
+offsets, sweep indices, tick counts, hashes and drive plan cursors use u64. Text crosses as validated UTF-8 bytes.
 A record reference in this table denotes the same named fields and alternatives
 as the Rust item, with spans for variable data and indices for opaque payloads.
 The public modules feedback, shrink, sweep and why and the lib.rs reexports
@@ -17,7 +17,7 @@ share this interface. No independent copy of game types is permitted.
 | ScenarioFault | ScFault | Debug caller selects one injected fault, never saved. |
 | Condition new, name and ConditionValue new | sc_payload, sc_condition | Builder stores name and callback index. Host supplies each read-only observation. |
 | JournalRange, BudgetKind (Display), Budget | sc_range, sc_budget_name, sc_budget | Observer borrows tick samples and journal, never advances. |
-| LookTarget instance, instance_parts, Display and Look entity, inside_view, inside_safe_area, at_least | ScTarget, sc_target, sc_target_matches, sc_look_edit, sc_look | Builder owns key bytes, query reads renderer results. |
+| LookTarget instance, instance_parts, Display and Look entity, inside_view, inside_safe_area, at_least | ScTarget, sc_target, sc_target_matches, sc_look_edit, sc_look, sc_observe_value, sc_observe_text | Builder owns key bytes, query reads renderer results. |
 | Pin, RollbackInput new | sc_payload, sc_pin, sc_rollback | Builder owns expected save and dated event. Runner owns speculative captures until restore, publishes confirmed output once. |
 | Step press, release, hold, pointer, message, axis, advance, wait, checkpoint_restore, rollback, rollback_with, save_load, record_replay | sc_shape, sc_payload, sc_step | Each step owns input payloads. Runner charges only ticks advanced, collects even after a failed advance. |
 | Expect world, cue, message, look, budget, pin and Line | sc_payload, ScLine, sc_caption, sc_look, sc_matches, sc_pin | Scenario stores expectations. Observer publishes one verdict and optional pin per line. |
@@ -29,14 +29,14 @@ share this interface. No independent copy of game types is permitted.
 | PinEvidence new, PinReport new | sc_profile, sc_triple | K chooses profile and target from host facts. Report retains hashes and evidence. |
 | RunOutcome opened, refused, refusal and JournalEntry message, cue, tick | sc_header, sc_entry_tick | Report retains refusal and delivered values in delivery order. |
 | Report opened, refused, name, lines, outcome, journal, bytes, passed, assert, Display | sc_begin_report, sc_publish, sc_passed, sc_format | Report owner publishes bytes, caller asserts and drops. First failure precedes header unless opening was refused. |
-| DriveInput, DrivePin, DriveHash and Drive encode, Scenario drive | ScInput, ScDrivePin, ScHash, ScDrive, sc_plan, sc_encode, sc_decode, sc_decode_error, sc_read_pin | Plan accumulates enqueue ticks and per-pin input prefixes. Codec owns output bytes. |
+| DriveInput, DrivePin, DriveHash and Drive encode, Scenario drive | ScInput, ScDrivePin, ScHash, ScDrive, sc_plan, sc_emit, sc_encode, sc_decode, sc_decode_window, sc_decode_error, sc_read_pin | Plan accumulates enqueue ticks and per-pin input prefixes. Codec owns output bytes. |
 | History ALL, name, named | sc_history, sc_history_name | Static tags in order 0 uninterrupted, 1 loaded, 2 restarted. Unknown is a value. |
-| drive, drive_history, drive_history_with, drive_from_save | sc_open_drive, sc_drive | One continuation owns next input and pin indices, requests start, load, simulation and hash, discards first restarted run. |
+| drive, drive_history, drive_history_with, drive_from_save | sc_open_drive, sc_drive_rows, sc_drive | One continuation owns next input and pin indices, requests start, load, simulation and hash, discards first restarted run. |
 | drive_command, drive_program | sc_cli, sc_command, sc_print_pin, sc_cli_message, sc_exit | Command chooses operation and formats pins. Host owns OS strings, file operations and streams. K supplies the exit code. |
 | DriveBuffer new, history, input, run and drive_exports! | sc_session, sc_buffer, sc_pack | Buffer retains input, pins and last refusal until release. Host exports exact_scenario_drive_{buffer,release,history,input,run,pins,refusal,refusal_len} and owns pointer loans. |
 | FeedbackChannel, EventCoverage, UnansweredEvent, FeedbackCoverage default, new, record_event, record_event_for, record_response, record_response_for, report, check | sc_cause, sc_record, sc_feedback, sc_channels, sc_policy, sc_missing | Log retains causes, event strings and responses. Ordered report deduplicates channels. Policy gaps preserve required order. |
 | ScheduledInput, ShrinkReport, shrink_schedule | sc_minimize, sc_shrink, sc_shrink_error | Shrinker owns stable permutation, proposals and evaluation budget. Each probe borrows a fresh fork, only failures replace the best schedule. |
-| FeelTrace capture, FeelTarget error, satisfied, SweepOutcome, sweep_forks, sweep_forks_parallel | sc_worker, sc_sample, sc_trace, sc_error, sc_satisfied, sc_rank | Worker owns child and samples. Parent merges by total error then candidate order. Host supplies threads and game callbacks. |
+| FeelTrace capture, FeelTarget error, satisfied, SweepOutcome, sweep_forks, sweep_forks_parallel | sc_worker, sc_sample, sc_capture, sc_fold, sc_trace, sc_error, sc_satisfied, sc_merge_rank, sc_rank | Worker owns child and samples. Parent merges by total error then candidate order. Host supplies threads and game callbacks. |
 | ClipEdges, VisibilityVerdict, why_invisible | ScVisibility, sc_why | Borrow renderer rows, return selected and covering indices, clipping flags, area or depth delta. |
 | Example Count, Counter Game implementation, scenario_drive_len, scenario_drive_byte | sc_count_init, sc_counter, sc_example, sc_example_byte | Fixture owns one counter, requests encoded drive and lends bytes to host. |
 
@@ -101,8 +101,10 @@ env -u RUST_TREE ./check.sh build
 The build command verifies and builds native64 and wasm32 from the
 committed K modules alone. The default command builds stock Rust,
 harvests fresh vectors, tests both targets, builds private workspaces,
-checks the JS host including its two seeds and runs manual mutation
-controls. Cargo's JSON messages supply artifact paths. Builds use
+runs the JS example and its fault controls, and requires each manual
+mutation to fail a named test. It compares a million generated inputs
+per parser against Rust and seeds bypasses of the K bindings. See the
+[audit response](AUDIT-RESPONSE.md) for inputs and result checks. Cargo's JSON messages supply artifact paths. Builds use
 `--offline --locked`. The benchmark runs optimized paired samples.
 
 Outputs go to `$CARGO_TARGET_DIR/scenario-port` and the compiler cache.
@@ -126,10 +128,10 @@ describe equivalent changes. The all command runs the default and sweep
 checks in order.
 
 The source counts below exclude checked-in vectors, raw timings, mutation
-data and generated artifacts. Count each file once, including comments and
-blank lines. The 2,013 lines of scenario K exclude every vendor and oracle
-file. The harness in oracle/ is 2,791 lines, the adapter in oracle/adapter/
-is 1,993 lines. The reference frame encoder lives with the harness.
+data, the binding list and generated artifacts. Count each file once, including comments and
+blank lines. The 2,198 lines of scenario K exclude every vendor and oracle
+file. The harness in oracle/ is 3,199 lines, the adapter in oracle/adapter/
+is 2,155 lines. The reference frame encoder lives with the harness.
 All scaffolding is excluded from port credit.
 
 ## Reading the evidence
@@ -150,9 +152,10 @@ single-mutant refusals. An unmatched failure aborts the check.
 
 The separate native control inserts a flag at each scenario
 function entry in the generated C for the same K suite. It fails on
-any missing body. See `function_coverage` for public and private names
+any missing body and on any individual early return that leaves replay passing. See `function_coverage` for public and private names
 by file. This covers the differential join. The adapter records actual
 returns separately for Rust tests and CLI processes. Wasm runs the
 original counter example and the K counter version with the same JS
-assertions. The four mixed source rows still have Rust owners listed
+assertions. A second comparison requires different pins when the K increment
+is omitted. The four mixed source rows still have Rust owners listed
 above.
