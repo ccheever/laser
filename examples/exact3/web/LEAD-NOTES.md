@@ -293,9 +293,11 @@ unless its other seams (SEAMS.tsv) are closed too.
 ### facts
 
 Adopted. payloads.lsrk reads only the shared view, and
-address_payloads.rs moves to complete when its linked check passes:
-the adapter fills the view, passes event dispositions, list windows,
-baked arms and component flags, and applies K's requests to the graph.
+address_payloads.rs is complete at rung 3 (cc64e6f6f7): the adapter fills
+the view, passes event dispositions, list windows, baked arms and
+component flags, and applies K's requests to the graph. The linked web
+and routes-check suites fail only where stock fails, and skipping K at
+any of its four entries fails routes-check (facts/research.md).
 plan.rs (7 children and 7 baked-arm queries) and list_hint.rs (bindings
 and literals) are next.
 
@@ -349,3 +351,15 @@ edits/vendor/motion/linked.lsrk: 9 conflicts at this merge). Css stays
 out of the joined build until styles is lifted. Fix in styles: import
 the motion declarations from the vendored motion module instead of
 redeclaring them in printer.lsrk.
+
+## Joined build at a83fc42a5e (compiler 335a4d45), 2026-12-16
+
+Five groups are held (oracle/held.tsv): styles, windows, modules and
+history as before, and css, which now imports styles/escape.lsrk. The
+other 37 landed groups join with shared/ (a peer through facts' import)
+into one unit. It verifies and builds with Lean on native64 and wasm32:
+25,219 approved sites and 15,578 residual run-time checks on each.
+1,088 `pub fn web_*` are exported, and the 189 embed calls pass on the
+3,030,278-byte Wasm module. `./check.sh joined` exits 1 only for the
+five holds.
+
