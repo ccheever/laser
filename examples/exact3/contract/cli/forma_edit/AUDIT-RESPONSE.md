@@ -105,3 +105,16 @@ The four equivalent changes are identified by file, line, original
 operator and replacement in mutation-survivors.tsv. No unexplained
 survivor remains. oracle/mutations.tsv records each tested source line.
 The sample cannot establish exhaustive branch coverage.
+
+The directed tests run just the relevant section of the replay.
+The following counts come from evidence.json.
+
+| Fault | Passed after mutation | Failed after mutation |
+|---|---:|---:|
+| plan | 1 | 1 |
+| m2 | 34 | 1 |
+| m4 | 59 | 3 |
+| m11 | 38 | 1 |
+| m12 | 37 | 2 |
+| m13 | 38 | 1 |
+| clamp | 61 | 1 |
