@@ -41,3 +41,13 @@ pub fn test_cp_bytecode_derive_ownership() -> bool:
 	if cp_bytecode_alternative(p: p.as_slice(), id: 0)!=CP_BC_NONE: return false
 	if cp_bytecode_alternative(p: p.as_slice(), id: 1)!=33: return false
 	return cp_bytecode_alternative(p: p.as_slice(), id: 2)==CP_BC_NONE
+
+// A guard cannot be empty. A terminal Map can end at the decision
+// itself, but a continuation one byte beyond it is outside the guard.
+@export_abi
+pub fn test_cp_bytecode_terminal_guard_end() -> bool:
+	var p: FixedArray[u32, 64]=fixed_new()
+	p[38]=8
+	if cp_bytecode_guard(p: p.as_slice(), text: b"terminal", body: b"", b: 40, flags: 0, start: 0, decision: 0, other: 8): return false
+	if not cp_bytecode_guard(p: p.as_slice(), text: b"terminal", body: b"\x30\x05\x00\x00\x00", b: 40, flags: 0, start: 0, decision: 5, other: 8): return false
+	return not cp_bytecode_guard(p: p.as_slice(), text: b"terminal", body: b"\x30\x06\x00\x00\x00", b: 40, flags: 0, start: 0, decision: 5, other: 8)
