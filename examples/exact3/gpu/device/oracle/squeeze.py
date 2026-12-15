@@ -39,6 +39,6 @@ v = 37208
 lit = ''.join(f'\\x{c:02x}' for c in found[v])
 ans = ''.join(f'\\x{c:02x}' for c in answers[v])
 lines.append(f'pub fn test_gd_submit_runs_{v}() -> bool:\n\tfacets no_gc, fuel\n'
-             '\tvar w: FixedArray[u32, 16384]=fixed_new()\n'
+             '\tvar w: FixedArray[u32, 8192]=fixed_new()\n'
              f'\treturn gd_submit_runs(edit w: w.as_mut_slice(), src: b"{lit}", want: b"{ans}")\n\n')
 Path('tests/squeeze.lsrk').write_text(''.join(lines).rstrip('\n')+'\n')

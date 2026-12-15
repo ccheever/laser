@@ -3,7 +3,10 @@
 The independent review covered 29 Rust files and identified seven issues.
 [Coverage](coverage.csv) lists 11 complete implementations, 16 replayed
 test files and two partial implementations. [Evidence](evidence.json)
-records the comparison made by [check.sh](check.sh).
+records the comparison made by [check.sh](check.sh). Its final run
+(compiler 91ed8193, rustc 1.100.1) exited 0 with "63947/63947 whole
+three-arm vectors, 41 mutations refused" and "16 full-size large Pilot
+jobs passed".
 
 ## F1. Ownership of the Rust interfaces
 
@@ -71,19 +74,34 @@ the copy's K, builds it with forced checks, runs every direct test and
 compares every committed vector, session, schema, corpus file and
 native example set (`oracle/check.c`). Each run seeds 40 faults.
 
-| Sample | Files | Survivors when found | Same sample rerun on the final sources |
-|---|---|---|---|
-| seed 1 | 19 K files (shader.lsrk has no faults to seed) | 20 | RERUN1 |
-| seed 2 | the same 19 | 30 | RERUN2 |
-| seed 3 | 9 core files | 34 | RERUN3 |
-| seed 4 | 11 core files | SEED4 | RERUN4 |
+| Sample | Files | Sources | Survivors | Already covered by a row | Resolved by a new witness | Resolved by a new row |
+|---|---|---|---:|---:|---:|---:|
+| seed 1 | 19 K files (shader.lsrk has no faults to seed) | as of the first sweep | 20 | 0 | not split | not split |
+| seed 2 | the same 19 | after seed-1 fixes | 30 | not split | not split | not split |
+| seed 3 | 9 core files | after seed-2 fixes | 34 | not split | not split | not split |
+| seed 4 | 11 core files | after seed-3 fixes | 27 | 7 | 12 | 8 |
+| seed 5 | the same 11 | final sources | 20 | 10 | 7 | 3 |
 
-Every survivor now has a vector or test that refuses it, checked by
-rerunning the single mutant (`trial.py` on a copy with that one edit),
-or a row in [mutation-survivors.tsv](mutation-survivors.tsv) that says
-why the changed program is the same program. Each sample of 40 found new
-survivors in the larger files (commands, bindings, render, wire), so
-unsampled faults without a witness certainly remain.
+I did not record the split for seeds 1 to 3; each of their survivors
+was resolved the same way. Every survivor now has a vector or test that
+refuses it, or a row in [mutation-survivors.tsv](mutation-survivors.tsv)
+(53 rows) that says why the changed program is the same program. Each
+witness was checked by rerunning that single mutant through `trial.py`
+on a copy of the crate with the one edit (a small lane script, not part
+of check.sh). Where kmutate's report was ambiguous (two `false` or `or`
+tokens on one line) every occurrence was rerun.
+
+Seed 5 was drawn on the final sources to measure what remains. Of its
+440 faults, 10 survived with no existing witness or row, spread over 8
+files. Seed 3 had found 34 survivors in 9 files. Unsampled faults
+without a witness therefore certainly remain.
+
+Seed 5 also found a real gap: with `if w[load]!=0` forced true the
+render check reads the word after a `ColorLoad::Load` cell as a clear
+colour. The new load-then-clear vectors (a cleared attachment whose
+view index has a non-finite bit pattern) refuse it. And
+`test_gd_submit_runs_37208` now pins the recorder's visited and kept
+counts to Rust's after each accepted frame.
 
 New witnesses added in this round:
 
@@ -98,8 +116,9 @@ New witnesses added in this round:
   bindings visible to the fragment stage in a compute pass, copies and
   presents naming missing textures or the wrong format, compute groups
   and layouts that are missing or destroyed, empty and reversed draw
-  spans, and lifecycle attach and resize with one invalid field at a
-  time.
+  spans, lifecycle attach and resize with one invalid field at a time,
+  texture writes to missing or destroyed textures, pipeline entry names
+  that are not UTF-8, and a loaded then a cleared colour attachment.
 - `oracle/committed/native-examples`: Rust's crate-private native example
   sets (851 commands, 86 replies) and the 82 browser replies, written by
   one added capture test and compared byte for byte with `gd_example`.
@@ -119,7 +138,9 @@ New witnesses added in this round:
   that move when a loan grows (`test_gd_queue_growth` polls the same
   bytes as a session that never grew), and an empty frame that commits
   by rewinding standalone but stays in recorder history
-  (`test_gd_empty_commit`).
+  (`test_gd_empty_commit`), loans too short for the validation delta
+  map (`test_gd_prepare_floor`), and refusal codes with no text
+  (`test_gd_reason_unknown`).
 
 One K change came from this: `gd_encode` now refuses an image of exactly
 `gd_start` words (`<=`), which cannot hold a tree. Before, it read header
@@ -131,7 +152,9 @@ Each of the 16 validation vectors over 10,000 bytes now runs whole, with
 no reduction, as its own three-arm `laser test` job (native -O3, forced
 ASan/UBSan, Pilot). `oracle/arms.py large` gives each job a word loan
 sized from native replay. With compiler 9d7587d8 and the current
-harness each job took 12 to 16 seconds. In the audited run (compiler
+harness each job took 12 to 16 seconds; in the final run (compiler
+91ed8193, machine load average about 220) each took 20 to 51 seconds.
+In the audited run (compiler
 dc92ac9b, one batch) 37209 hit the 600-second limit. I did not isolate
 whether the compiler update or the harness change removed the cost.
 A timeout or failure is recorded against that vector, the later jobs
