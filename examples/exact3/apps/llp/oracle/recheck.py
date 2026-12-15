@@ -39,7 +39,7 @@ for file in sys.argv[1:]:
         group = [v for v in pool if v[0] == kind]
         rng.shuffle(group)
         chosen.extend(group)
-    chosen = sorted(chosen[:len(rows)], key=lambda v:v[1])
+    chosen = sorted(chosen[:len(rows)], key=lambda v:source.count(chr(10),0,v[1]))
     for row, (_, start, end, rep) in zip(rows, chosen):
         line = source.count('\n',0,start)+1
         assert line == int(row['line']) and source[start:end].strip() == row['was']
