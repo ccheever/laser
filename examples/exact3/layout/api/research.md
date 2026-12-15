@@ -402,3 +402,11 @@ original K operation, checks the tagged payload and verifies the table
 length. Inserts and removals retain their original positions. The
 first focused run completed all 43,795 operations on eight more owners
 in all three arms. It did not raise the test fuel limit.
+
+## Full fixture collection
+
+Running the observed release suite with ignored tests included adds
+three map owners and 15 operations to the manual capture. The fixture
+now has 27,386 observed requests from 646 owners plus 16,928 synthetic
+requests from 69 owners. Recompiling oracle/storage/maps.rs against the
+stock crate reproduced the 44,314 operations byte for byte.
