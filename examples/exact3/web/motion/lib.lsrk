@@ -28,7 +28,7 @@ fn wm_call(edit s: Slice[u64], a: Slice[u64], text: Slice[u8], edit b: Slice[u64
 		for i in 0..<n:
 			for p in 0..<5:
 				let q=wm_slot(node: WM_HEADER+i*WM_ROW,p:)
-				if s[q+11]!=0 and not wm_cached(s:,q:): space+=15375
+				if s[q+11]==1 and not wm_cached(s:,q:): space+=15375
 				else if s[q+25]!=0: space+=3
 	if s.len<memory or b.len<space:
 		b[0]=as_u64(memory)
@@ -65,7 +65,7 @@ fn wm_call(edit s: Slice[u64], a: Slice[u64], text: Slice[u8], edit b: Slice[u64
 			let q=wm_slot(node:,p: 4)
 			b[0]=s[q]
 			for i in 0..<WM_SLOT:
-				if i<31 or i>35: s[q+i]=0
+				if (i<31 or i>35) and (i<112 or i>=253): s[q+i]=0
 	else if op==5:
 		if node!=0:
 			let detached=wm_gesture(edit s:,node:,a:,text:,edit b:)
@@ -85,7 +85,7 @@ fn wm_call(edit s: Slice[u64], a: Slice[u64], text: Slice[u8], edit b: Slice[u64
 			for i in 0..<4:
 				b[1+i]=s[q+5+i]
 			return 5
-		if s[q+11]==0: return 1
+		if s[q+11]!=1: return 1
 		b[0]=1
 		b[1]=s[q+12]
 		for i in 0..<4:

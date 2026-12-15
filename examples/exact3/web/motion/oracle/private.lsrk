@@ -2,7 +2,7 @@
 @export_abi
 pub fn test_wm_capacity() -> u32:
 	facets no_gc, fuel
-	var s: FixedArray[u64,1024]=fixed_new()
+	var s: FixedArray[u64,3072]=fixed_new()
 	var b: FixedArray[u64,256]=fixed_new()
 	var a: FixedArray[u64,17]=fixed_new()
 	let made=wm_call(edit s: s.as_mut_slice(),a: a.as_slice(),text: b"",edit b: b.as_mut_slice())
@@ -11,7 +11,7 @@ pub fn test_wm_capacity() -> u32:
 	a[1]=7
 	a[4]=f64_to_bits(52.0)
 	let short=wm_call(edit s: s.as_mut_slice().take_mut(128),a: a.as_slice(),text: b"",edit b: b.as_mut_slice())
-	if short!=0 or b[0]!=704 or b[1]!=256 or s[0]!=0: return 2
+	if short!=0 or b[0]!=2144 or b[1]!=256 or s[0]!=0: return 2
 	let retry=wm_call(edit s: s.as_mut_slice(),a: a.as_slice(),text: b"",edit b: b.as_mut_slice())
 	if retry!=1 or s[0]!=1 or s[1]!=1: return 3
 	s[1]=WM_INVALID

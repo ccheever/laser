@@ -6,11 +6,11 @@ lib.lsrk	visibility	s[node+1]=wm_flag(a[3]==0)	s[node+1]=wm_flag(a[3]!=0)
 lib.lsrk	retire height	b[0]=s[q]	b[0]=0
 transitions.lsrk	newly enabled	not was and s[at]==2	was and s[at]==2
 engine.lsrk	environment snap	a[16]==1	a[16]==0
-engine.lsrk	inherited velocity	s[q+21+c]=s[q+87+c]	s[q+21+c]=0
+engine.lsrk	inherited velocity	if s[q+11]!=0: flags=flags|16	if s[q+11]!=0: flags=flags|0
 engine.lsrk	descriptor cache	if wm_cached(s:,q:): continue	if false: continue
-engine.lsrk	frame time	let t=u32_to_f64(j)/240.0	let t=u32_to_f64(j)/241.0
+engine.lsrk	frame time	frames[3+j*5+c]	frames[3+c]
 engine.lsrk	cancellation	b[pos]=wm_number(2)	b[pos]=wm_number(1)
-spring.lsrk	settle duration	if t>end: end=t	if t>end: end=t+0.001
+spring.lsrk	settle duration	s[q+13]=f64_to_bits(dst[26])	s[q+13]=f64_to_bits(dst[26]+0.001)
 holds.lsrk	paired serial	s[q+10]=b[2]	s[q+10]=0
 holds.lsrk	stale token	if serial==0: return 0	if serial!=0: return 0
 gesture.lsrk	detent projection	velocity: speed,tau:,d:	velocity: 0.0,tau:,d:

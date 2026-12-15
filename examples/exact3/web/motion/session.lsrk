@@ -2,9 +2,9 @@
 // pan identity and tracker, last program ID and recognizer time.
 // Node rows are sorted by ID. Keep declarations even before adoption.
 const WM_HEADER: u32=128
-const WM_ROW: u32=576
+const WM_ROW: u32=2016
 const WM_PROGRAM: u32=288
-const WM_SLOT: u32=112
+const WM_SLOT: u32=400
 const WM_FIRST: u32=16
 
 fn wm_flag(x: bool) -> u64:

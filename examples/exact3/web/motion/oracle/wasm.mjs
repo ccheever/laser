@@ -255,12 +255,12 @@ console.log(JSON.stringify({exports:names.length,calls,words}))
 // Use a fresh instance so growing the trace scratch cannot overlap any
 // host buffer from the preceding JS calls. Wasm passes slice pairs by address.
 const w=await open(process.argv[3])
-const base=w.memory.grow(6)*65536
+const base=w.memory.grow(8)*65536
 const U=new Uint32Array(w.memory.buffer,base)
-const S=new BigUint64Array(w.memory.buffer,base+64,4096)
-const A=new BigUint64Array(w.memory.buffer,base+33000,192)
-const B=new BigUint64Array(w.memory.buffer,base+40000,32768)
-const T=new Uint8Array(w.memory.buffer,base+35000,4096)
+const S=new BigUint64Array(w.memory.buffer,base+64,16384)
+const A=new BigUint64Array(w.memory.buffer,base+132000,192)
+const B=new BigUint64Array(w.memory.buffer,base+140000,32768)
+const T=new Uint8Array(w.memory.buffer,base+134000,4096)
 let serialCursor=1n
 for(const [i,line] of readFileSync("oracle/trace.txt","utf8").trimEnd().split("\n").entries()){
   const [meta,words]=line.split("|")

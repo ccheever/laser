@@ -68,3 +68,32 @@ fn zz_programs() {
     step(&mut m, Cancel, 20., 0.12);
     m.remove_gesture_program(id);
 }
+
+#[test]
+fn zz_transition_interruption() {
+    let mut m = Motion::new();
+    let node = 15;
+    assert!(m.transitions(node, "translate 1s linear"));
+    let update = |m: &mut Motion, x, now| {
+        m.observe(node, [x, 0., 0., 0., 1., 0., 1.], None, now)
+            .unwrap()
+    };
+    update(&mut m, 0., 0.);
+    update(&mut m, 80., 0.125);
+    let mut ops = Vec::new();
+    m.lower(0.375, &mut ops).unwrap();
+    assert!(ops.is_empty());
+    assert_eq!(m.engine.value(node, Property::Translate).unwrap().x, 20.);
+    assert_eq!(m.settle_time(), Some(1.125));
+    update(&mut m, 0., 0.375);
+    m.lower(0.5, &mut ops).unwrap();
+    assert_eq!(m.engine.value(node, Property::Translate).unwrap().x, 10.);
+    assert!(m.transitions(node, "translate -exact-spring(180, 12, 1)"));
+    update(&mut m, 45., 0.525);
+    assert!(m
+        .engine
+        .spring_descriptor(node, Property::Translate)
+        .is_some());
+    m.lower(0.55, &mut ops).unwrap();
+    assert!(!ops.is_empty());
+}
