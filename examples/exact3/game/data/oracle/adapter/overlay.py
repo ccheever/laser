@@ -159,3 +159,31 @@ p.write_text(s)
 p=source/'refusal.rs'
 s=p.read_text()
 p.write_text(s[:s.index('impl Refusal {')]+Path('oracle/adapter/refusal.rs').read_text()+s[s.index('/// Raises a typed refusal'):])
+
+p=source/'index.rs'
+s=p.read_text().replace('pairs: Vec<(u64, u32)>, destination:', 'order:Vec<u32>, pairs: Vec<(u64, u32)>, destination:')
+s=body(s,'fn finish_sort(','''let rev = scratch.fault() == SortFault::ReverseEqual;
+scratch.order.resize(len,0);
+scratch.destination.resize(len,0);
+let mut state=gd_ffi::GDOrder::default();
+let mut answer=0;
+loop {
+    state=gd_ffi::gd_sort_step(&state,&mut scratch.order,&mut scratch.destination,len as u32,answer,rev).unwrap();
+    if state.request==2 { break; }
+    assert_eq!(state.request,1);
+    let (i,j)=(state.left,state.right);
+    let value=match &mut cmp {
+        Some(f)=>f(i,j),
+        None=>scratch.pairs[i as usize].0.cmp(&scratch.pairs[j as usize].0)
+    };
+    answer=match value{Ordering::Less=>0,Ordering::Equal=>1,Ordering::Greater=>2};
+}''')
+s=body(s,'fn apply_permutation(','''let mut at=0;
+let n=dest.len() as u32;
+loop {
+    let action=gd_ffi::gd_swap_next(dest,n,at).unwrap();
+    if action==u64::MAX { break; }
+    at=(action>>32) as u32;
+    swap(at as usize,action as u32 as usize);
+}''')
+p.write_text(s)
