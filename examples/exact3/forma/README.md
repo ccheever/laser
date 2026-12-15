@@ -377,7 +377,7 @@ exchange only.
 | Rust boundary and callback adapter | 530 |
 | Input packets, Rust examples and stress tests | 1069 |
 | K replay | 526 |
-| Python setup, case transcripts and binding checks | 419 |
+| Python setup, case transcripts and binding checks | 421 |
 | Shell launcher | 14 |
 
 Themes uses the exchange packets and checker design loan. The table
@@ -385,11 +385,17 @@ counts the additional source under themes only.
 
 | Shared interface tests | Handwritten lines |
 |---|---:|
-| K sibling probes | 71 |
-| Verification and shell launcher | 48 |
+| K sibling probes | 282 |
+| Rust input and callback oracle | 82 |
+| Python verification, vendoring, callback replay and shell launcher | 190 |
 
 See [EXPORTS.md](EXPORTS.md) for stable shared K imports and
 [SEAMS.tsv](SEAMS.tsv) for the consumers of each interface.
+Run `./shared/check.sh` for the imported APIs and the recorded three-probe
+case. The themes integration check regenerates the same replies in stock
+Rust and in the K-backed checker. Use `python3 oracle/vendor.py "$dst"`
+to stage the parser and public modules. The combined build includes the
+shared modules on both native64 and wasm32.
 
 Counts exclude generated bindings, vector data, the Cargo lockfile and
 vendored dependencies. Scaffolding contributes zero ported rows.

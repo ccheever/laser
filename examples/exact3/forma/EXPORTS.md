@@ -95,3 +95,77 @@ for checking. To stage the checker and all its dependencies as one
 K source, run `python3 oracle/production.py folding` from Forma
 and redirect its output into the consumer's build directory. The
 arena does not implement lower's range policy or AST walk.
+
+## Design
+
+Vendor [shared/design.lsrk](shared/design.lsrk) and its parser sibling.
+From Forma run `python3 oracle/vendor.py "$destination"`. This stages
+the unchanged shared sources and builds `forma_parser.lsrk` from the
+same grammar, schema and base dependencies as the production library.
+Only the sibling modules are needed at runtime. A consumer joining
+everything into one source can use the parser already present in
+`python3 oracle/production.py folding` and omit the import line.
+The [consumer tests](shared/test_design.lsrk) use the sibling form.
+
+`FormaDesignRows` stores four u32 fields in order, `end`, `app_end`,
+`sources` and `probes`. Call `forma_design_create()` and lend a byte
+slice with at least four bytes. Ingest the optional application first
+and packages in source order. The first row is at 4 and each row's
+first word links to the next or `end`. Keys are offsets, zero is absent.
+Keep the source bytes in the loan until all users finish.
+
+* `forma_design_parse(edit book, src, home, source, band, edit lines,
+  edit words, edit tmp, edit parsed, edit dst)` runs Forma's UTF-8
+  parser. Supply six u32 per physical line, at least `src.len+1`
+  words, scratch of at least `max(48,src.len)` bytes and independent
+  writable grammar and result buffers. The high word returns 0 on
+  success, 1 for grammar diagnostics in `parsed`, 2 for a short
+  loan, 3 for unsupported size or source order. The low word gives
+  the occupied prefix in `parsed`. A failed merge leaves the book
+  and all previous rows unchanged. Grow the loan, copy the prior
+  prefix and retry. `source` is the original source ID and `home`
+  is the identity prefix before `#`. Use band zero for the app and
+  lower's nonzero line band for each package.
+* For package admission, use the parser's `forma_parse` directly,
+  apply lower's namespace, permitted-block and package-count rules
+  and call `forma_design_merge(edit book, s, home, source, band,
+  edit dst)` with the successful grammar stream. Its result is the
+  unshifted status. This entry takes only a trusted parser result.
+  The app shadows whole package tokens and icons including `when`
+  rows. Other package declarations remain ordered, with components
+  available for resolution. The source headers retain their names.
+* Each row contains next, source, band, parent, header and then the
+  unmodified grammar row at +20. Its size, tag, original line and
+  original column occupy +20, +24, +28 and +32. A header has one
+  additional length-prefixed home after the grammar row. Add the
+  band to the original line only at the diagnostic boundary.
+  `forma_design_find(book, data, tag, name)` finds the first named
+  declaration. Tags 1 through 11 denote header, axis, dial, token,
+  icon, params entry, exports marker, component, component parameter,
+  export and when. The marker and when are unnamed. A component
+  parameter points to its component and a when points to its token.
+* `forma_design_resolve(book, data, name)` resolves a component
+  parameter by `home#Component.param` or unique `Component.param`.
+  A shared short name returns 0xfffffffe when the requested parameter
+  exists. A missing declaration returns zero. Lower retains its own
+  additional contract declarations and package validation.
+* `forma_design_probe(book, data, i)` returns the zero-based override
+  in declaration order, including the base and every when.
+  `forma_design_select(data, row, chosen)` applies a slice of such
+  handles without modifying the merged design. For an overridden
+  entry read the original name at `row` and the value at the returned
+  row. Skip a when if the result is zero. Other entries retain their
+  whens. The first choice per entry wins. `forma_design_value(data,
+  row)` returns the offset of the value column followed by a counted
+  string, or zero if the row carries no value. Read the value line
+  and source ID from this same row. Use the selected handle as the
+  key to `forma_folds_begin` for an individual probe.
+
+The shared check runs a [two-module consumer](oracle/handoff.py).
+It merges app and package text, resolves the full and short component
+names, selects the base and both conditional overrides, and retains
+the checker replies by probe. The [public Rust example](shared/oracle/handoff.rs)
+supplies the callback inputs and independent value reads. The themes
+check regenerates the example on stock and on K-backed Forma and
+rejects any difference from [the recorded replies](shared/oracle/handoff.json).
+This does not port the contract AST visitor or replace lower's caller.

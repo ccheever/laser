@@ -861,3 +861,24 @@ and null-handle gaps, including an empty last string. The capacity
 mutation at 24 bytes cannot fit either required length word.
 This gives lower a result store. It does not establish that lower
 has removed its Rust calls. No foreign rows are counted here.
+
+### Design publication
+
+The K parser can be imported as a sibling when staged from the same
+production sources. Its original grammar records need no second
+parser. `shared/design.lsrk` indexes them by source and parent.
+A package override hides the token and its children as one unit.
+A selected when has its own value position. Keeping it distinct
+from the declaration avoids losing the original diagnostic offset.
+Tests exercise two packages with the same short component name and
+different parameter lists. The ambiguity is on component identity.
+An exact home still finds the original declaration.
+
+The shared handoff checked three probes with the original library and
+again with an integrated K build at 335a4d45. The downstream caller
+reproduced all 24 tuple values, both icon records and the diagnostic at
+line 11, column 20 on the three test arms and on wasm32. The first
+fixture had a conditional duration and therefore gave only errors.
+The revised fixture retains that explicit rejection and varies a length
+on the successful path. The replay asserts nonempty values, icons and
+errors to keep an all-error case from passing as coverage.

@@ -1,4 +1,8 @@
 {
+  "shared/design.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
   "shared/folding.lsrk": {
     "refused": 39,
     "SURVIVED": 1

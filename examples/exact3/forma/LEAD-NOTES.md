@@ -181,3 +181,13 @@ unrounded scalar, icon membership and ordered diagnostics for each
 probe. Source locations stay with the original rows. Finish every probe
 before reading it. A short loan is retryable. Consumer adoption and
 the policy for independent and grouped range probes belong to lower.
+
+Stage `shared/design.lsrk` with `python3 oracle/vendor.py "$destination"`.
+This also stages the grammar as a sibling and the published Folding
+module. See the two tests for direct K consumers. Keep package
+admission in lower, including its line-band and namespace checks.
+Give Forma accepted application and package inputs in that order.
+The K arena retains source ID, band, original grammar bytes, parent,
+home, eligible aliases and every override handle. Read the name from
+the params row and the value from the selected base or when row.
+Pass the handle to Folding to retain independent outcomes.
