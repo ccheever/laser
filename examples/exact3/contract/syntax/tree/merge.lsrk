@@ -92,3 +92,18 @@ fn cs_tree_rebase_payload(kind, tag, base_rows, base_ranges: u32, payload: Slice
     if v==4294967295 and payload[i]!=v: return false
     dst[i]=v
   return true
+
+// Use the owning field's schema for each list. Strings address the range
+// pool, child rows the row pool. Only stage output after source preflight.
+fn cs_tree_rebase_edges(kind, tag, field, base_rows, base_ranges: u32, items: Slice[u32], edit dst: Slice[u32]) -> bool:
+  let s=cs_tree_shape(kind:, tag:)
+  if s.start==CS_NONE or field>=s.end-s.start or items.len>dst.len: return false
+  let schema=CS_TREE_FIELDS
+  let pos=(s.start+field)*2
+  if schema[pos+1]<2: return false
+  let child=as_u32(schema[pos])
+  for i in 0..<items.len:
+    let v=cs_tree_rebase(kind: child, flags: 0, base_rows:, base_ranges:, value: as_u64(items[i]))
+    if v>=4294967295: return false
+    dst[i]=as_u32(v)
+  return true

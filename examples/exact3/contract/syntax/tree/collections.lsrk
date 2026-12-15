@@ -67,3 +67,10 @@ pub fn cs_file_collections(id: u32, rows: Slice[u32], cells: Slice[u64]) -> u32:
   let names=cs_tree_cell(id:, field: 0, rows:, cells:)
   let c=cs_tree_cell(id: names, field: 5, rows:, cells:)
   return cs_tree_cell(id: c, field: 0, rows:, cells:)
+
+// The three spellings contain text only. The visitor receives no sites.
+@export_abi
+pub fn cs_source_word_visit_spans(tag: u32) -> u32:
+  let shape=cs_tree_shape(kind: 63, tag:)
+  if shape.start==CS_NONE: return CS_NONE
+  return 0

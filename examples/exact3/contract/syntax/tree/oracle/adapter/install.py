@@ -75,3 +75,8 @@ for name,ret in [("unsupported_input_type","v.strings.get(i as usize).copied()")
     let i=tree_ffi::cs_{name}(root,&v.rows,&v.cells,&v.ranges,&v.edges,&v.bytes,&mut vec![0;root as usize+1]).unwrap();
     {ret}""")
 exec((adapter/"metadata.py").read_text())
+exec((adapter/"project.py").read_text())
+shutil.copyfile(adapter/"transfer.rs",src/"tree_transfer.rs")
+shutil.copyfile("tree_codec.rs",src/"tree_codec.rs")
+lib.write_text(lib.read_text()+"\nmod tree_transfer;\n")
+replace("parser","file.names = std::mem::take(&mut self.names);","file.names = std::mem::take(&mut self.names);\ncrate::tree_transfer::publish(&mut file);")
