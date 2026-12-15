@@ -116,7 +116,7 @@ else:
 assert all(not x['exit'] and x['passed'] for x in log['oracle'].values())
 if mode in ('check','generate'):
     n,errors=map(int,(work/'generated.tsv').read_text().split())
-    log['generated']=dict(seed="5eeda171",per_entry=n,invalid_utf8=errors,entries=['Markdown','HTML','keyed HTML','links','rows','data','hooks','UTF-8','row projection'])
+    log['generated']=dict(seed="5eeda171",per_entry=n,invalid_utf8=errors,entries=['Markdown','HTML','keyed HTML','links','rows','data','hooks','UTF-8','row projection','href scheme'])
     assert n>=1000000 and 0<errors<n
     print(log['generated'],flush=True)
     if mode=='generate': sys.exit()

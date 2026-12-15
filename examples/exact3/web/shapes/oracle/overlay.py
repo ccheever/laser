@@ -43,7 +43,7 @@ def prepare(work, capture, run, generated=False):
     else:
         joined=work/'together'
         bridge=joined/'adapter.rs'
-        bridge.write_text(Path('oracle/adapter/bridge.rs').read_text()+Path('oracle/adapter/style.rs').read_text())
+        bridge.write_text(Path('oracle/adapter/bridge.rs').read_text()+Path('oracle/adapter/style.rs').read_text()+Path('oracle/adapter/url.rs').read_text())
         run('rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','shapes_bridge',
             '-L','native='+str(joined),'-l','static=together',bridge,'-o',
             work/'libshapes_bridge.rlib',env=dict(os.environ,BINDINGS=str(joined/'webjoined.rs')))
@@ -51,15 +51,17 @@ def prepare(work, capture, run, generated=False):
         library(work,run)
         lib.write_text(lib.read_text()+'\nextern crate shapes_bridge; extern crate shapes_markdown;\n')
     if generated:
-        code=Path('oracle/adapter/bridge.rs').read_text()+"""
+        from combined import library_unit
+        unit,_=library_unit(work,run)
+        code=Path('oracle/adapter/bridge.rs').read_text()+Path('oracle/adapter/url.rs').read_text()+"""
 pub fn validate_test(b:&[u8],out:&mut [u8])->i64{
     k::web_shapes_emit(1,&[0],&[0,0,b.len() as u32],b,out).unwrap()
 }
 """
         (work/'probe.rs').write_text(code)
         run('rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','shapes_bridge',
-            '-L','native='+str(work),'-l','static=shapes',work/'probe.rs','-o',
-            work/'libshapes_bridge.rlib',env=dict(os.environ,BINDINGS=str(work/'shapes.rs')))
+            '-L','native='+str(unit),'-l','static=together',work/'probe.rs','-o',
+            work/'libshapes_bridge.rlib',env=dict(os.environ,BINDINGS=str(unit/'webjoined.rs')))
         from markdown import library
         library(work,run)
         lib.write_text(lib.read_text()+'\n#[cfg(test)] extern crate shapes_bridge; #[cfg(test)] extern crate shapes_markdown;\n')
