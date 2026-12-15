@@ -38,4 +38,33 @@ fn main() {
             receiver.records()
         );
     }
+    for command in ["retire 3", "life 3 Inactive", "life 3 HiddenPaused"] {
+        let sender = setup(RetiredReply, 100);
+        let mut receiver = setup(Counter, 100);
+        receiver.step(Command::from_text(command).unwrap());
+        let v = receiver.deliver(
+            sender.capability(1).unwrap(),
+            Completion { sequence: 0, answer: Answer::Value(5) },
+        );
+        println!("{v:?} {command} {:?} {:?}", receiver.observe(), receiver.records());
+    }
+    let top = Model::new(Counter, u64::MAX, PressMode::Posted);
+    println!("top {:?}", top.into_durable().to_text());
+    for f in Fixture::ALL {
+        let image = setup(f, 100).into_durable().to_text();
+        let (header, rest) = image.split_once('\n').unwrap();
+        for i in [3, 4] {
+            for value in [u64::MAX - 1, u64::MAX] {
+                let mut fields = header.split_whitespace().map(str::to_owned).collect::<Vec<_>>();
+                fields[i] = value.to_string();
+                let text = format!("{}\n{rest}", fields.join(" "));
+                let d = DurableState::from_text(&text).unwrap();
+                let mut m = Model::from_durable(f, d, PressMode::Posted);
+                for command in f.setup().into_iter().chain(vec![Command::Drain; 3]) {
+                    m.step(command);
+                }
+                println!("{f:?} {i} {value} {:?} {:?}", m.observe(), m.into_durable().to_text());
+            }
+        }
+    }
 }

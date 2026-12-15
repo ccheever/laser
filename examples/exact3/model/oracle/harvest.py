@@ -56,13 +56,13 @@ print('harvested',len(sorted_rows),'prefixes')
 
 # Boundary schedules from the independent audit. The reference alone
 # evaluates the inputs, including the hand-encoded restore images.
-def restore(state='', orders=(), ticket=1):
+def restore(state='', orders=(), ticket=1, operation=None):
     requests='exact-requests 2\n'
     held=[]
     for j,order in enumerate(orders,1):
         held.append(f'{j} 0 1 0 recover 0 {order} 1 0 1')
         requests+=f'{j} 0 1 0 1 0  0 pending\n'
-    image=f'exact-durable 2 100 {ticket} {1+len(held)}\n{state}\n\n{requests.encode().hex()}\n'+ '\n'.join(held).encode().hex()
+    image=f'exact-durable 2 100 {ticket} {operation or 1+len(held)}\n{state}\n\n{requests.encode().hex()}\n'+ '\n'.join(held).encode().hex()
     return 'restore-from '+image.encode().hex()
 create=['create 0 Visit 1','create 1 Component 2','create 2 Argument 3']
 with open(s/'inputs.tsv','a') as f:
@@ -77,3 +77,6 @@ with open(s/'inputs.tsv','a') as f:
     audit('ticket',6,[restore(orders=['independent 0'],ticket=2**64-1)])
     audit('session_one',6,['end','restore'],2**64-1)
     audit('session_two',6,['end','restore']*2,2**64-2)
+    for app in (3,6):
+        for ticket,op in [(1,2**64-1),(2**64-1,1)]:
+            audit(f'durable_wrap_{app}_{ticket}',app,[restore(ticket=ticket,operation=op)]+create+['call post 3 0','drain','drain','drain'])
