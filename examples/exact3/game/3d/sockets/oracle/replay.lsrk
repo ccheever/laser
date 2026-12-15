@@ -383,3 +383,19 @@ pub fn test_g3_socket_max_stream() -> bool:
 	let need=g3_socket_frame_size(a: 0xffffffe0, b: 10, c: 5, space: 0xfffffffe)
 	if need.status!=10 or need.remaining!=0xffffffff: return false
 	return g3_socket_frame_size(a: 0xffffffe0, b: 10, c: 6, space: 0xffffffff).status==5
+
+@export_abi
+pub fn test_g3_socket_replacement_space() -> bool:
+	facets fuel
+	var a: FixedArray[u8,2304]=fixed_new()
+	var c: FixedArray[u8,2304]=fixed_new()
+	var src: FixedArray[u8,2070]=fixed_new()
+	let start=b"out.normal = "
+	for i in 0..<start.len: src[i]=start[i]
+	for i in start.len..<2069: src[i]=97
+	src[2069]=59
+	if g3_socket_entry(src: src.as_slice(), name: b"z", replace: b"y", kind: 0, edit a: a.as_mut_slice(), edit c: c.as_mut_slice())!=GD_NONE: return false
+	let rigid=b"out.normal = x;exact_world(pose, at)"
+	if g3_socket_entry(src: rigid, name: b"z", replace: b"y", kind: 0, edit a: a.as_mut_slice().take_mut(rigid.len), edit c: c.as_mut_slice())!=GD_NONE: return false
+	let deform=b"out.normal = x;exact_world(pose, deformation.position)"
+	return g3_socket_entry(src: deform, name: b"z", replace: b"y", kind: 0, edit a: a.as_mut_slice(), edit c: c.as_mut_slice().take_mut(deform.len))==GD_NONE

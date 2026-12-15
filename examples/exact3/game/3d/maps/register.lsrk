@@ -109,3 +109,9 @@ pub fn g3_model_draw_register(shadows, sockets: bool, step: u32) -> G3Request:
 		if sun==1: flags=1
 		if kind>=4: flags+=28
 	return G3Request(serial: as_u64(step), generation: sun, op:, target: kind, offset: 0, first: entry, count: flags)
+
+// Payload row one is uploaded before any part reservations.
+@export_abi
+pub fn g3_map_placeholder(edit dst: Slice[u8]) -> bool:
+	let magenta=g3_material_new(r: 0x3f800000, g: 0, b: 0x3f800000)
+	return g3_encode(m: magenta, edit dst:)

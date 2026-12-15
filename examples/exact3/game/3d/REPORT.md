@@ -8,9 +8,9 @@ Animation was reserved at 09:01, sockets at 09:59, maps at 10:31 and sky at 11:0
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 31 | 8,928 | 9 sources (3,322), 19 test files (5,526), 3 examples (80) |
+| Awaiting evidence | 29 | 8,883 | 9 sources (3,322), 19 test files (5,526), 1 examples (35) |
 | 1 only | 0 | 0 | No rows only at this rung |
-| 2 only | 12 | 3,222 | 1 sources (747), 10 test files (2,467), 1 examples (8) |
+| 2 only | 14 | 3,267 | 1 sources (747), 10 test files (2,467), 3 examples (53) |
 | 3, integrated | 99 | 25,223 | 31 sources (9,331), 64 test files (15,795), 4 examples (97). Includes the partial animation_states test file. |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
@@ -1139,3 +1139,22 @@ This receipt covers the animation and socket lists, the full socket
 path and the first material shader slice. Later map registration and
 drawing work is in the next joined run. The stock debug animation
 failure remains separate.
+
+## Browser materials and sample acceptance
+
+At 11:03 the isolated maps check passed 12 batches and detected all
+131 directed changes. Both builds recorded 608 approvals and 409
+residual checks. The native check refused all 348 early returns. The
+18 selected cases passed, followed by five browser clients at 11:08.
+The client suite imports the original four sampling tests unchanged,
+checks each frame against its example, then submits K's output to the
+GPU. The baked material client compares every encoded byte with both
+the browser example and the first frame written by the material test.
+These are native example comparisons and Wasm wire replays. No
+browser execution is claimed. The placeholder material is now set
+and encoded by K.
+
+Following extraction of the maximum-size check, a fresh vertex
+mutation sample detected 36 changes out of 40. It hit three more
+workspace checks and the redundant used-offset check. The expanded
+socket gate passed 20 batches and all 110 directed changes at 11:06.

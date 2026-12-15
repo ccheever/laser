@@ -3,7 +3,7 @@
     assert_ne!(select,u32::MAX,"M-owner: give a catalogue to one lit producer");
     s.registered=true;
     match select {1=>r.shader_part(3,&[]),2=>r.shader_part(3,&[1]),_=>{}}
-    let placeholder=encode(&Material::new([1.0,0.0,1.0]));
+    let mut placeholder=[0;128]; assert!(g3_native::g3_map_placeholder(&mut placeholder).unwrap());
     assert_eq!(r.payload_record(&placeholder).index(),1);
     SHAPES
     for m in &mut s.models {

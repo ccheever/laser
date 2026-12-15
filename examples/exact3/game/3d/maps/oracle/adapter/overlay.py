@@ -51,17 +51,49 @@ def scenes(run,work,game):
     os.environ['G3_MAPS_ENTRIES']=str(trace)
     trace.unlink(missing_ok=True)
     names=['material_maps::','model_cast_shadows::','sampling::','metal::','pipeline_counts::']
+    os.environ['MODEL_MAPS_RECORD']=str(work)
     def cargo(*args):
         return run('cargo','test','--offline','--locked','-p','exact-game-3d','--test','suite',
-                   '--',*args,*names,'--test-threads=2',cwd=game,merged=True)
+                   '--',*args,*names,'--skip','compressed_models::','--test-threads=2',cwd=game,merged=True)
     try:
         out=cargo()+cargo('--ignored')
     finally:
-        del os.environ['G3_MAPS_ENTRIES']
+        del os.environ['G3_MAPS_ENTRIES'],os.environ['MODEL_MAPS_RECORD']
     entries={name:set() for name in re.findall(r'(?m)^test ([\w:]+)(?: - should panic)? \.\.\. ok$',out)}
     for line in trace.read_text().splitlines():
         test,entry=line.split('\t')
         entries[test].add(entry)
     assert all(any(t.startswith(prefix) for t in entries) for prefix in names)
     assert {'g3_model_draw_text'}<=set().union(*entries.values())
+    return dict(passed=len(entries),entries={t:sorted(entries[t]) for t in sorted(entries)})
+
+def extras(run,work,game):
+    root=game/'3d'
+    raw=(root/'examples/material_maps_wasm.rs').read_text()
+    body=raw[raw.index('    let baked'):raw.index('    Box::leak')]
+    bundle=(root/'tests/model_scene/bundle.rs').read_text().replace('#[cfg(target_arch = "wasm32")]','')
+    reference='mod bundle {\n'+bundle+'\n}\nfn reference_material(data:&[u8])->Vec<u8>{\n'
+    reference+=body.replace('include_bytes!(env!("MODEL_MAPS_ASSETS"))','data')+'out\n}\n'
+    raw=(root/'examples/sampling_wasm.rs').read_text()
+    body=raw[raw.index('    let frame'):raw.index('    Box::leak')]
+    reference+='fn reference_sampling(seed:u8)->Vec<u8>{\n'+body.replace('sampling::','inputs::')+'out\n}\n'
+    (root/'browser_reference.rs').write_text(reference)
+    shutil.copyfile(here/'extra.rs',root/'g3_maps.rs')
+    with (root/'Cargo.toml').open('a') as f:
+        f.write('\n[[test]]\nname="g3_maps"\npath="g3_maps.rs"\n')
+    trace=work/'map-clients.tsv'
+    trace.unlink(missing_ok=True)
+    os.environ['G3_MAPS_ENTRIES']=str(trace)
+    os.environ['G3_BAKED']=str(work)
+    try:
+        out=run('cargo','test','--offline','--locked','-p','exact-game-3d','--test','g3_maps',
+                '--','--test-threads=1',cwd=game,merged=True)
+    finally:
+        del os.environ['G3_MAPS_ENTRIES'],os.environ['G3_BAKED']
+    entries={name:set() for name in re.findall(r'(?m)^test ([\w:]+) \.\.\. ok$',out)}
+    for line in trace.read_text().splitlines():
+        test,entry=line.split('\t')
+        entries[test].add(entry)
+    assert len(entries)==5 and 'g3_map_record' in entries['baked_frame']
+    assert all({'g3_map_frame','g3_map_scene'}<=v for v in entries.values())
     return dict(passed=len(entries),entries={t:sorted(entries[t]) for t in sorted(entries)})

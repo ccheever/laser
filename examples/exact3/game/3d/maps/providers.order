@@ -27,3 +27,4 @@
 ../vendor/game/render-core/values/view.lsrk
 ../vendor/game/render-core/values/project.lsrk
 ../sockets/resolve.lsrk
+../models/bundle.lsrk

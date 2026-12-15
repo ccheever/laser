@@ -11,4 +11,8 @@ fn check_maps() {
     assert_eq!(owner.detail,7);
     assert_eq!(k::g3_model_draw_report(&owner,0,true,true,false,false).unwrap().status,44);
     assert_eq!(k::g3_model_draw_box(false,false,&[],&[],&[],&mut []).unwrap(),2);
+    assert!(k::g3_map_placeholder(&mut [0;128]).unwrap());
+    assert_eq!(k::g3_map_scene(false,3).unwrap().status,2);
+    assert_eq!(k::g3_map_record(&[],false,42).unwrap().status,1);
+    assert_eq!(k::g3_map_frame(true,&[],&mut [],&mut [],&mut []).unwrap().status,10);
 }

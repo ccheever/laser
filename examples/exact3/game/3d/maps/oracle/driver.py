@@ -2,7 +2,7 @@
 from pathlib import Path
 import shutil
 base=Path('maps/oracle').resolve()
-vectors={'material':(1,0),'register':(4,796),'cube':(1,1152),'pools':(8,208),'draw':(96,1548),'boxes':(48,176)}
+vectors={'material':(1,0),'register':(4,796),'cube':(1,1152),'pools':(8,208),'draw':(96,1548),'boxes':(48,176),'page':(2,0)}
 
 def harvest(run,work,src,flags,update):
     model=(src/'model_draw.rs').read_text()
@@ -182,4 +182,20 @@ mutations += [
  ('if x<rect[j]: rect[j]=x','if x>rect[j]: rect[j]=x'),
  ('if x>rect[2+j]: rect[2+j]=x','if x<rect[2+j]: rect[2+j]=x'),
  ('rect[4]=f32_from_bits(pixel[2])','rect[4]=f32_from_bits(pixel[1])'),
+]
+mutations += [
+ ('let magenta=g3_material_new(r: 0x3f800000, g: 0, b: 0x3f800000)','let magenta=g3_material_new(r: 0x3f800000, g: 0, b: 0)'),
+ ('if material: return g3_model_refuse(3)','if material: return g3_model_refuse(2)'),
+ ('if seed>255: return g3_model_refuse(0)','if seed>=255: return g3_model_refuse(0)'),
+ ('if seed<3: return G3Progress','if seed<=3: return G3Progress'),
+ ('status: 2, detail: seed-3','status: 2, detail: seed-2'),
+ ('catalogue or (at!=0 and row.completed==digest)','catalogue or (row.completed==digest)'),
+ ('catalogue or (at!=0 and row.completed==digest)','catalogue or (at!=0 and row.completed!=digest)'),
+ ('detail: row.detail-as_u32(row.remaining)','detail: row.detail'),
+ ('if arena[commands]==0: return g3_model_refuse(9)','if arena[commands]<=1: return g3_model_refuse(9)'),
+ ('arena[commands]-=1','arena[commands]-=0'),
+ ('let size=as_u64(n)+4','let size=as_u64(n)+5'),
+ ('let start=ga_put(edit b: dst, p: 0, v: n)','let start=ga_put(edit b: dst, p: 0, v: n+1)'),
+ ('src: buf.take(n))','src: buf.take(n-1))'),
+ ('completed: as_u64(arena[commands])','completed: as_u64(arena[commands])+1'),
 ]

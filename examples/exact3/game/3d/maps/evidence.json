@@ -68,7 +68,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_draw_shader laser_test_g3_map_bounds laser_test_g3_draw_registration laser_test_g3_draw_placeholders laser_test_g3_draw_pools laser_test_g3_draw_begin laser_test_g3_map_draws laser_test_g3_map_draw_refusals laser_test_g3_map_views laser_test_g3_map_reports",
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_draw_shader laser_test_g3_map_bounds laser_test_g3_draw_registration laser_test_g3_draw_placeholders laser_test_g3_draw_pools laser_test_g3_draw_begin laser_test_g3_map_draws laser_test_g3_map_draw_refusals laser_test_g3_map_views laser_test_g3_map_reports laser_test_g3_map_baked laser_test_g3_map_page",
       "exit": 0
     },
     {
@@ -196,7 +196,7 @@
           ]
         }
       ],
-      "passed": 20,
+      "passed": 22,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -325,7 +325,7 @@
           ]
         }
       ],
-      "passed": 20,
+      "passed": 22,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -454,7 +454,7 @@
           ]
         }
       ],
-      "passed": 20,
+      "passed": 22,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -584,7 +584,7 @@
           ]
         }
       ],
-      "passed": 20,
+      "passed": 22,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -706,7 +706,7 @@
           ]
         }
       ],
-      "passed": 20,
+      "passed": 22,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -835,7 +835,7 @@
           ]
         }
       ],
-      "passed": 20,
+      "passed": 22,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -967,7 +967,7 @@
           ]
         }
       ],
-      "passed": 20,
+      "passed": 22,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1099,7 +1099,7 @@
           ]
         }
       ],
-      "passed": 20,
+      "passed": 22,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1231,7 +1231,7 @@
           ]
         }
       ],
-      "passed": 20,
+      "passed": 22,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1355,7 +1355,7 @@
           ]
         }
       ],
-      "passed": 20,
+      "passed": 22,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1477,7 +1477,7 @@
           ]
         }
       ],
-      "passed": 20,
+      "passed": 22,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1564,9 +1564,187 @@
           "cases": [
             "test_g3_map_views"
           ]
+        },
+        {
+          "check": "test_g3_refuse_117",
+          "target": "g3_map_placeholder",
+          "mutation": [
+            "let magenta=g3_material_new(r: 0x3f800000, g: 0, b: 0x3f800000)",
+            "let magenta=g3_material_new(r: 0x3f800000, g: 0, b: 0)"
+          ],
+          "cases": [
+            "test_g3_map_baked"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_118",
+          "target": "g3_map_scene",
+          "mutation": [
+            "if material: return g3_model_refuse(3)",
+            "if material: return g3_model_refuse(2)"
+          ],
+          "cases": [
+            "test_g3_map_baked"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_119",
+          "target": "g3_map_scene",
+          "mutation": [
+            "if seed>255: return g3_model_refuse(0)",
+            "if seed>=255: return g3_model_refuse(0)"
+          ],
+          "cases": [
+            "test_g3_map_baked"
+          ]
         }
       ],
-      "passed": 17,
+      "passed": 22,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_120.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_120",
+          "target": "g3_map_scene",
+          "mutation": [
+            "if seed<3: return G3Progress",
+            "if seed<=3: return G3Progress"
+          ],
+          "cases": [
+            "test_g3_map_baked"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_121",
+          "target": "g3_map_scene",
+          "mutation": [
+            "status: 2, detail: seed-3",
+            "status: 2, detail: seed-2"
+          ],
+          "cases": [
+            "test_g3_map_baked"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_122",
+          "target": "g3_map_record",
+          "mutation": [
+            "catalogue or (at!=0 and row.completed==digest)",
+            "catalogue or (row.completed==digest)"
+          ],
+          "cases": [
+            "test_g3_map_baked"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_123",
+          "target": "g3_map_record",
+          "mutation": [
+            "catalogue or (at!=0 and row.completed==digest)",
+            "catalogue or (at!=0 and row.completed!=digest)"
+          ],
+          "cases": [
+            "test_g3_map_baked"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_124",
+          "target": "g3_map_record",
+          "mutation": [
+            "detail: row.detail-as_u32(row.remaining)",
+            "detail: row.detail"
+          ],
+          "cases": [
+            "test_g3_map_baked"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_125",
+          "target": "g3_map_frame",
+          "mutation": [
+            "if arena[commands]==0: return g3_model_refuse(9)",
+            "if arena[commands]<=1: return g3_model_refuse(9)"
+          ],
+          "cases": [
+            "test_g3_map_page"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_126",
+          "target": "g3_map_frame",
+          "mutation": [
+            "arena[commands]-=1",
+            "arena[commands]-=0"
+          ],
+          "cases": [
+            "test_g3_map_page"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_127",
+          "target": "g3_map_frame",
+          "mutation": [
+            "let size=as_u64(n)+4",
+            "let size=as_u64(n)+5"
+          ],
+          "cases": [
+            "test_g3_map_page"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_128",
+          "target": "g3_map_frame",
+          "mutation": [
+            "let start=ga_put(edit b: dst, p: 0, v: n)",
+            "let start=ga_put(edit b: dst, p: 0, v: n+1)"
+          ],
+          "cases": [
+            "test_g3_map_page"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_129",
+          "target": "g3_map_frame",
+          "mutation": [
+            "src: buf.take(n))",
+            "src: buf.take(n-1))"
+          ],
+          "cases": [
+            "test_g3_map_page"
+          ]
+        }
+      ],
+      "passed": 22,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_130.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_130",
+          "target": "g3_map_frame",
+          "mutation": [
+            "completed: as_u64(arena[commands])",
+            "completed: as_u64(arena[commands])+1"
+          ],
+          "cases": [
+            "test_g3_map_page"
+          ]
+        }
+      ],
+      "passed": 13,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1577,18 +1755,18 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 475,
-        "residual": 244
+        "approved": 608,
+        "residual": 409
       },
       "wasm32": {
-        "approved": 475,
-        "residual": 244
+        "approved": 608,
+        "residual": 409
       }
     },
     "2": {
       "test": {
         "ok": true,
-        "passed": 10,
+        "passed": 12,
         "failed": 0,
         "pilot_fuel": 5000000,
         "fuel_exhausted": 0,
@@ -1598,9 +1776,9 @@
           "pilot"
         ],
         "failures": [],
-        "wasm": 10
+        "wasm": 12
       },
-      "mutations_refused": 117
+      "mutations_refused": 131
     }
   },
   "base_snapshots": {
@@ -1628,7 +1806,8 @@
       "maps/material.lsrk",
       "maps/register.lsrk",
       "maps/draws.lsrk",
-      "maps/report.lsrk"
+      "maps/report.lsrk",
+      "maps/browser.lsrk"
     ]
   },
   "vectors": {
@@ -1637,6 +1816,7 @@
     "cube": 1,
     "pools": 8,
     "draw": 96,
-    "boxes": 48
+    "boxes": 48,
+    "page": 2
   }
 }

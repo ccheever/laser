@@ -193,3 +193,47 @@ pub fn test_g3_map_reports() -> bool:
 	if g3_model_draw_report(owner: stood, first: 10, ready: true, moving: false, kept: false, unreported: true).status!=32: return false
 	let q=g3_model_draw_report(owner: model, first: 8, ready: true, moving: true, kept: false, unreported: false)
 	return q.status==44 and q.detail==2
+
+@export_abi
+pub fn test_g3_map_baked() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	if not g3_map_placeholder(edit dst: dst.as_mut_slice()): return false
+	if dst.as_slice().read_u32_le(0)!=0x3f800000 or dst.as_slice().read_u32_le(4)!=0 or dst.as_slice().read_u32_le(8)!=0x3f800000: return false
+	if g3_map_placeholder(edit dst: dst.as_mut_slice().take_mut(127)): return false
+	for i in 0..<256:
+		let q=g3_map_scene(material: false, seed: i)
+		if i<3:
+			if q.status!=1 or q.detail!=i: return false
+		else if q.status!=2 or q.detail!=i-3: return false
+	if g3_map_scene(material: false, seed: 256).status!=0 or g3_map_scene(material: true, seed: 5).status!=3: return false
+	let b=b"\x02\x00\x00\x00az\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00x\x0c\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00yz"
+	let cat=g3_map_record(b:, catalogue: true, digest: 0)
+	if cat.status!=0 or cat.detail!=4 or cat.completed!=2: return false
+	let zero=g3_map_record(b:, catalogue: false, digest: 0)
+	if zero.status!=0 or zero.detail!=18 or zero.completed!=1: return false
+	let q=g3_map_record(b:, catalogue: false, digest: 12)
+	if q.status!=0 or q.detail!=31 or q.completed!=2: return false
+	if g3_map_record(b: b.take(32), catalogue: false, digest: 12).status!=1: return false
+	return g3_map_record(b:, catalogue: false, digest: 14).status==2
+
+@export_abi
+pub fn test_g3_map_page() -> bool:
+	facets fuel
+	let page=G3_MAP_PAGE
+	let n=page.read_u32_le(0)+4
+	let src=page.tail(4).take(n-4)
+	let small=page.tail(n)
+	var arena: FixedArray[u32,512]=fixed_new()
+	var buf: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	let full=g3_map_frame(material: false, src:, edit arena: arena.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if full.status!=0 or full.detail!=n or full.completed!=1 or not dst.as_slice().eq_at(0,page.take(n)): return false
+	let q=g3_map_frame(material: true, src:, edit arena: arena.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if q.status!=0 or q.detail!=small.len or q.completed!=0 or not dst.as_slice().eq_at(0,small): return false
+	if g3_map_frame(material: true, src: small.tail(4), edit arena: arena.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice()).status!=9: return false
+	if g3_map_frame(material: true, src: b"", edit arena: arena.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice()).status!=1: return false
+	if g3_map_frame(material: false, src:, edit arena: arena.as_mut_slice().take_mut(127), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice()).status!=10: return false
+	if g3_map_frame(material: false, src:, edit arena: arena.as_mut_slice(), edit buf: buf.as_mut_slice().take_mut(10), edit dst: dst.as_mut_slice()).status!=10: return false
+	let retry=g3_map_frame(material: false, src:, edit arena: arena.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(n-1))
+	return retry.status==10 and retry.remaining==as_u64(n)
