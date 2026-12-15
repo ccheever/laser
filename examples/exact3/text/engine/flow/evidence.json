@@ -1,0 +1,146 @@
+{
+  "ok": true,
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rungs": {
+    "1": {
+      "commands": [
+        "$LASER verify flow.lsrk --target=native64 --lean --json",
+        "$LASER build flow.lsrk --target=native64 --lean --release --emit-abi abi",
+        "$LASER verify flow.lsrk --target=wasm32 --lean --json",
+        "$LASER build flow.lsrk --target=wasm32 --lean --release -o flow.wasm",
+        "$LASER build whitespace.lsrk --lean --release --emit-abi siblings",
+        "$LASER build paragraph.lsrk --owner TeFlowOwner --lean --release --emit-abi paragraph --static-lib libparagraph.a --json",
+        "rustc --edition=2021 -O -L native=. -l static=paragraph $ENGINE/flow/oracle/owner.rs -o flow_owner",
+        "./flow_owner",
+        "$LASER build flow_tests.lsrk --target=wasm32 --lean --release -o replay.wasm",
+        "node $ENGINE/oracle/wasm.mjs"
+      ],
+      "lean": {
+        "native64": {
+          "approved": 85,
+          "residual": 45
+        },
+        "wasm32": {
+          "approved": 85,
+          "residual": 45
+        },
+        "sibling": {
+          "approved": 62,
+          "residual": 35
+        },
+        "owner": {
+          "approved": 144,
+          "residual": 74
+        },
+        "cancellations": 11
+      },
+      "wasm": 25
+    },
+    "2": {
+      "commands": [
+        "rustc --version",
+        "(cd $TMPDIR/stock && cargo build --release --offline --locked -p exact-text -p exact-layout -p exact-text-tables --message-format=json)",
+        "rustc --edition=2021 -O -C panic=abort -C lto=thin -C codegen-units=1 -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-text/c959bc5f2a5b9ded/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-text-tables/0e2e626bbb585e59/out -L dependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -L dependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern exact_text=$CARGO_TARGET_DIR/release/libexact_text.rlib --extern exact_layout=$CARGO_TARGET_DIR/release/libexact_layout.rlib record.rs -o record",
+        "./record",
+        "$LASER test flow_tests.lsrk --target=native64 --json",
+        "$LASER test paragraph_tests.lsrk --target=native64 --json",
+        "$LASER test normal_lead.lsrk --target=native64 --json",
+        "$LASER test normal_tail.lsrk --target=native64 --json",
+        "$LASER test normal_adj.lsrk --target=native64 --json",
+        "$LASER test normal_zwsp.lsrk --target=native64 --json",
+        "$LASER test normal_next.lsrk --target=native64 --json",
+        "$LASER test normal_cr.lsrk --target=native64 --json",
+        "$LASER test normal_ctrl.lsrk --target=native64 --json",
+        "$LASER test normal_edge.lsrk --target=native64 --json",
+        "$LASER test normal_end.lsrk --target=native64 --json",
+        "$LASER test normal_room.lsrk --target=native64 --json",
+        "$LASER test modes_pre.lsrk --target=native64 --json",
+        "$LASER test modes_wrap.lsrk --target=native64 --json",
+        "$LASER test modes_hang.lsrk --target=native64 --json",
+        "$LASER test item_break.lsrk --target=native64 --json",
+        "$LASER test item_tab.lsrk --target=native64 --json",
+        "$LASER test item_payload.lsrk --target=native64 --json",
+        "$LASER test item_source.lsrk --target=native64 --json",
+        "$LASER test item_utf16.lsrk --target=native64 --json",
+        "$LASER test item_map.lsrk --target=native64 --json",
+        "$LASER test item_end.lsrk --target=native64 --json",
+        "$LASER test item_virtual.lsrk --target=native64 --json",
+        "$LASER test item_control.lsrk --target=native64 --json",
+        "$LASER test cell_tag.lsrk --target=native64 --json",
+        "$LASER test cell_char.lsrk --target=native64 --json",
+        "$LASER test cell_mark.lsrk --target=native64 --json",
+        "$LASER test flow_yield.lsrk --target=native64 --json",
+        "$LASER test flow_look.lsrk --target=native64 --json",
+        "$LASER test flow_crlf.lsrk --target=native64 --json",
+        "$LASER test flow_leaf.lsrk --target=native64 --json",
+        "$LASER test flow_edge.lsrk --target=native64 --json",
+        "$LASER test flow_place.lsrk --target=native64 --json",
+        "$LASER test flow_pre.lsrk --target=native64 --json",
+        "$LASER test flow_spans.lsrk --target=native64 --json",
+        "$LASER test flow_style.lsrk --target=native64 --json",
+        "$LASER test flow_supplementary.lsrk --target=native64 --json",
+        "$LASER test flow_capacity.lsrk --target=native64 --json",
+        "$LASER test flow_publish.lsrk --target=native64 --json"
+      ],
+      "vectors": {
+        "normal": 185,
+        "modes": 6,
+        "items": 69,
+        "cells": 52,
+        "pushes": 6,
+        "paragraph": 406
+      },
+      "passed_per_arm": 182,
+      "mutations_refused": {
+        "normal_lead": 2,
+        "normal_tail": 3,
+        "normal_adj": 2,
+        "normal_zwsp": 5,
+        "normal_next": 5,
+        "normal_cr": 6,
+        "normal_ctrl": 6,
+        "normal_edge": 7,
+        "normal_end": 1,
+        "normal_room": 1,
+        "modes_pre": 1,
+        "modes_wrap": 1,
+        "modes_hang": 1,
+        "item_break": 14,
+        "item_tab": 14,
+        "item_payload": 14,
+        "item_source": 14,
+        "item_utf16": 13,
+        "item_map": 14,
+        "item_end": 1,
+        "item_virtual": 1,
+        "item_control": 1,
+        "cell_tag": 1,
+        "cell_char": 1,
+        "cell_mark": 14,
+        "flow_yield": 17,
+        "flow_look": 17,
+        "flow_crlf": 17,
+        "flow_leaf": 4,
+        "flow_edge": 14,
+        "flow_place": 13,
+        "flow_pre": 17,
+        "flow_spans": 7,
+        "flow_style": 17,
+        "flow_supplementary": 6,
+        "flow_capacity": 1,
+        "flow_publish": 17
+      },
+      "sha256": {
+        "normal": "4193949a28aec3f1f1593b2e5c5609ca2d396c22501f8db78445f1a7e2d1a978",
+        "modes": "628a42bbecd6f9529a5601b5590e5da4110fc77a6b6ed38037b13566adad50ce",
+        "items": "22d53e532667e6b6e638f0dfd40e1d496d879b1a3b912eab10b5551924cbc5e6",
+        "cells": "3f3c1260d19e94708b01c4831c672096b453aa7a75ac47c0c6e96a818ad33a11",
+        "pushes": "37eb582d3ace051d1f8ccef9cf11e4ca22331644f212cade6d12aeb679d62379",
+        "paragraph": "a301e68724b81d365b0502afffc2afe0eba458e78a637cccae3ccb1ef6bbca45"
+      }
+    }
+  }
+}
