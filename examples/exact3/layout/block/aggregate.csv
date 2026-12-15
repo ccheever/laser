@@ -13,15 +13,15 @@ layout/block/src/clamp.rs,517,src,untouched,0,,controls group. Rust owns the fil
 layout/block/src/content_alignment.rs,184,src,untouched,0,,alignment group. Rust owns the file.
 layout/block/src/flow.rs,965,src,complete,3,flow/align.lsrk flow/turn.lsrk flow/child.lsrk flow/answer.lsrk flow/relative.lsrk,"K owns alignment, scheduling, retries and export. Frame and layout arena lend state, accept requests and store publications."
 layout/block/src/geometry.rs,687,src,complete,3,geometry/geometry.lsrk geometry/resolution.lsrk geometry/metrics.lsrk geometry/style_input.lsrk geometry/intrinsics.lsrk geometry/empty.lsrk,"K owns metrics, dimensions, intrinsic runs and empty answers. The bridge lends the caller’s tree and publishes into its arena. K graph publication privately tested."
-layout/block/src/inline.rs,1204,src,untouched,0,,inline group. Rust owns the file.
+layout/block/src/inline.rs,1204,src,complete,3,inline/lookahead.lsrk inline/paragraph.lsrk inline/pass.lsrk inline/wire.lsrk,"Paragraph collection and poll state, item and style choices, float replay, provisional cache and two intrinsic passes are K decisions. Typed engines and tree data cross as loans."
 layout/block/src/inline_cache.rs,308,src,complete,3,shaping/cache.lsrk shaping/shaper.lsrk shaping/glyphs.lsrk shaping/index.lsrk,"K owns dense slots, bucket chains, budget, digest, move-to-back and ordered releases. The native adapter retains Rc payloads."
 layout/block/src/lib.rs,1469,src,untouched,0,,frame group. Rust owns the file.
 layout/block/src/line_output.rs,890,src,complete,3,lines/placement.lsrk lines/columns.lsrk lines/pending.lsrk lines/output.lsrk lines/wire.lsrk,"K owns step and shift cursors, chunked hashing, budgets, publication, cell and item placement, overflow, cuts and baselines. The adapter lends typed text and arena payloads."
 layout/block/src/logical.rs,310,src,complete,3,geometry/logical.lsrk geometry/vertical.lsrk,"K transforms, child space, placement and scroll overflow. Vertical paths ran on 1004 extra native cases only."
-layout/block/src/lookahead.rs,176,src,untouched,0,,inline group. Rust owns the file.
+layout/block/src/lookahead.rs,176,src,complete,3,inline/lookahead.lsrk inline/paragraph.lsrk inline/pass.lsrk inline/wire.lsrk,"K controls scan suspension, wrapper traversal, generation-aware consumption and the next-only and boxless rules."
 layout/block/src/margin_trim.rs,134,src,complete,3,geometry/trim.lsrk geometry/metrics.lsrk geometry/style_input.lsrk,K owns the traversal and draft slots on caller storage. Host fetches the requested node and supplies capacity.
 layout/block/src/overflow_seed.rs,96,src,untouched,0,,alignment group. Rust owns the file.
-layout/block/src/place_seed.rs,258,src,untouched,0,,inline group. Rust owns the file.
+layout/block/src/place_seed.rs,258,test,replayed,3,inline/lookahead.lsrk inline/paragraph.lsrk inline/pass.lsrk inline/wire.lsrk,Debug-only Rust test module. Both seeded scan and reread work laws run against the linked K scheduler.
 layout/block/src/position.rs,223,src,complete,3,position/positioned.lsrk position/position.lsrk position/wire.lsrk,"K decides forwarding, construction, publication, collapse, overflow and release. The frame lends queues, child storage and graph services."
 layout/block/src/positioned.rs,468,src,complete,3,position/positioned.lsrk position/position.lsrk position/wire.lsrk,"K resolves lengths, constraints, intrinsic keys, alignment and placement. The frame serves tree and solver requests."
 layout/block/src/resume.rs,558,src,untouched,0,,reuse group. Rust owns the file.
@@ -29,7 +29,7 @@ layout/block/src/shaper.rs,484,src,complete,3,shaping/cache.lsrk shaping/shaper.
 layout/block/src/shaper/tests.rs,47,test,replayed,3,shaping/cache.lsrk shaping/shaper.lsrk shaping/glyphs.lsrk shaping/index.lsrk,"Both directions and both long mixed UTF-8 sizes replayed. Native test checks all glyphs, flags and poll bounds."
 layout/block/src/simple_inline.rs,1290,src,untouched,0,,reuse group. Rust owns the file.
 layout/block/src/simple_inline/patch.rs,394,src,untouched,0,,reuse group. Rust owns the file.
-layout/block/tests/block_and_ifc.rs,1356,test,untouched,0,,inline group. Rust owns the file.
+layout/block/tests/block_and_ifc.rs,1356,test,replayed,3,inline/lookahead.lsrk inline/paragraph.lsrk inline/pass.lsrk inline/wire.lsrk,"Inline and block-only paths, refusal, cancellation and accepted scene checks passed on the combined adapter."
 layout/block/tests/bounded_runs.rs,1109,test,untouched,0,,bounds group. Rust owns the file.
 layout/block/tests/bounded_runs/calibration.rs,78,test,untouched,0,,bounds group. Rust owns the file.
 layout/block/tests/bounded_runs/checks.rs,653,test,untouched,0,,bounds group. Rust owns the file.
@@ -53,8 +53,8 @@ layout/block/tests/flow_and_position.rs,1484,test,replayed,3,position/positioned
 layout/block/tests/fragmentation.rs,98,test,replayed,3,lines/placement.lsrk lines/columns.lsrk lines/pending.lsrk lines/output.lsrk lines/wire.lsrk,Bounded refusal and unbroken block flow run unchanged on the geometry path.
 layout/block/tests/grid_contributions.rs,161,test,untouched,0,,products group. Rust owns the file.
 layout/block/tests/grid_fit_content.rs,232,test,untouched,0,,products group. Rust owns the file.
-layout/block/tests/inline_edits.rs,309,test,untouched,0,,inline group. Rust owns the file.
-layout/block/tests/inline_repairs.rs,207,test,untouched,0,,inline group. Rust owns the file.
+layout/block/tests/inline_edits.rs,309,test,replayed,3,inline/lookahead.lsrk inline/paragraph.lsrk inline/pass.lsrk inline/wire.lsrk,Generated edits and bidi piece splits replayed and compared in the integrated suite.
+layout/block/tests/inline_repairs.rs,207,test,replayed,3,inline/lookahead.lsrk inline/paragraph.lsrk inline/pass.lsrk inline/wire.lsrk,"Float and calc cases exercise K collection, line work and sizing including the separate metric replay."
 layout/block/tests/measured_leaves.rs,509,test,replayed,3,flow/align.lsrk flow/turn.lsrk flow/child.lsrk flow/answer.lsrk flow/relative.lsrk,All eight cases reach native flow. Inline relative movement calls the K relative-offset adapter from line output.
 layout/block/tests/paid_by_use.rs,278,test,untouched,0,,products group. Rust owns the file.
 layout/block/tests/prepared_cache.rs,250,test,replayed,3,shaping/cache.lsrk shaping/shaper.lsrk shaping/glyphs.lsrk shaping/index.lsrk,Cache admission and reuse checked against native calls and recorded histories for both tests.

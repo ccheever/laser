@@ -136,6 +136,7 @@ scaffolding are excluded from coverage.
 | position/oracle | 313 | 456 |
 | shaping/oracle | 414 | 733 |
 | lines/oracle | 427 | 680 |
+| inline/oracle | 700 | 961 |
 
 See [research](research.md) for results, limits and the separate corpus failure.
 
@@ -165,7 +166,7 @@ versions in `../../base/snapshot`. When testing an isolated copy of the
 crate, point `EXACT3_SNAPSHOTS` to a copy of that directory from the
 same checkout. The check rejects both local edits and older versions.
 
-For each of flow, position, shaping and lines, the group check
+For groups following geometry, the group check
 reconstructs the Rust fixture before replay and builds the combined
 library for integration. The full root check runs all group checks.
 Use the group's mutate mode with each file listed in its SOURCES
