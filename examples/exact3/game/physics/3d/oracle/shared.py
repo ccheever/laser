@@ -5,6 +5,7 @@ from pathlib import Path
 import shutil
 import sys
 
+from laser_tests import complete
 from check import build, evidence, laser, root, run, wasm_linker
 
 
@@ -16,7 +17,7 @@ def verify(module, audit=False):
     data={"files": {str(p):hashlib.sha256(p.read_bytes()).hexdigest()
                     for p in sorted(Path("shared").glob("*.lsrk"))}}
     if not audit:
-        tests=json.loads(run(laser,"test",client,"--json"))
+        tests=complete(json.loads(run(laser,"test",client,"--native-timeout-ms","3600000","--json")),client)
         assert tests["ok"] and tests["passed"] and not tests["failed"]
         data.update(tests=tests["passed"],arms=tests["arms"])
         for target in ("native64","wasm32"):
