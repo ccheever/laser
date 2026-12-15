@@ -2,6 +2,6 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 gpu/metal/src/feedback.rs,183,src,complete,3,reports/feedback.lsrk reports/duration.lsrk,K owns receipt slots and publication. Host supplies clock and mutex.
 gpu/metal/src/ffi/presentation_tests.rs,150,test,replayed,3,oracle/feedback_replay.lsrk,All six private feedback sequences including 600 presentations and expiry.
 gpu/metal/src/ffi/timestamps.rs,81,src,partial,3,reports/counter.lsrk,K validates query and payload and decodes samples. SDK clock and set lookup and encoder bindings remain native.
-gpu/metal/src/memory.rs,71,src,partial,3,reports/memory.lsrk,K charges all eight categories. Rust enumerates device-owned tables and reads SDK sizes.
+gpu/metal/src/memory.rs,71,src,partial,3,reports/memory.lsrk,K requests each observation and charges all eight categories. Rust owns device iterators and pool subtotals.
 gpu/metal/src/tests.rs,751,test,untouched,0,,Six tick inputs replayed. Other device cases pending.
 gpu/metal/src/timestamps.rs,115,src,complete,3,reports/ticks.lsrk reports/sampling.lsrk,K chooses buffer reuse and sizes and owns pass ordering and calibration. Host retains SDK handles and supplies loans.

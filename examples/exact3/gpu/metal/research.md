@@ -90,3 +90,15 @@ range resolution caused the original indexed indirect test to fail with
 "render pass must report real GPU timestamp nanos". The earlier overlay
 reuse produced an undefined _laser_gm_counter_decode symbol. Keeping a
 separate Cargo target for each build script fixed stale native link flags.
+
+## Memory traversal
+
+The report now starts in K. Each completion returns the next request.
+K visits live objects first, reads the device and both idle pools,
+consumes in-flight, retired and layer entries, then reads the zero buffer.
+The replay checks every request, including iterator exhaustion, and all
+eight totals. Layer absence is distinct from reaching the end. Views and
+absent snapshots carry nonzero synthetic byte counts to expose accidental
+charges. K allocates no intermediate collections. The adapter borrows the
+existing resource and queue iterators. Their ownership and the transfer
+and indirect pools' internal byte subtotals remain with their groups.

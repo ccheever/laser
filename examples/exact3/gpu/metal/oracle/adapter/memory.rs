@@ -14,27 +14,30 @@ fn observe(o: &Object) -> (u32, u64) {
 impl MetalDevice {
     pub fn memory(&self) -> MetalMemory {
         let mut totals = [0; 8];
-        let mut record = |source, (kind, bytes)| {
-            assert!(k::gm_memory(&mut totals, source, kind, bytes).unwrap());
-        };
-        for object in self.resources.values() {
-            record(1, observe(object));
+        let mut live = self.resources.values();
+        let mut flights = self.flight.iter();
+        let mut retired = self.retired.iter();
+        let mut layers = self.layers.values();
+        let mut request = k::gm_memory_begin().unwrap();
+        loop {
+            let item = match request {
+                0 => Some((0, self.raw.currentAllocatedSize() as u64)),
+                1 => live.next().map(observe),
+                2 => Some((0, self.belt.idle_bytes())),
+                3 => Some((0, self.indirect.idle_bytes())),
+                4 => flights.next().map(|f| (0, f.transfers.held_bytes())),
+                5 => retired.next().map(|(_, object)| observe(object)),
+                6 => layers.next().map(|layer| match layer.snapshot.as_deref() {
+                    Some(texture) => (1, size(texture)),
+                    None => (2, 0),
+                }),
+                7 => Some((0, size(&*self.zeros))),
+                8 => break,
+                _ => unreachable!("invalid memory completion"),
+            };
+            let (kind, bytes) = item.unwrap_or_default();
+            request = k::gm_memory(&mut totals, request, item.is_some(), kind, bytes).unwrap();
         }
-        record(0, (0, self.raw.currentAllocatedSize() as u64));
-        record(2, (0, self.belt.idle_bytes()));
-        record(3, (0, self.indirect.idle_bytes()));
-        for f in &self.flight {
-            record(4, (0, f.transfers.held_bytes()));
-        }
-        for (_, object) in &self.retired {
-            record(5, observe(object));
-        }
-        for layer in self.layers.values() {
-            if let Some(snapshot) = layer.snapshot.as_deref() {
-                record(6, (0, size(snapshot)));
-            }
-        }
-        record(7, (0, size(&*self.zeros)));
         let [device, textures, buffers, belt_idle, in_flight, retired, snapshots, zeros] = totals;
         MetalMemory {device, textures, buffers, belt_idle, in_flight, retired, snapshots, zeros}
     }

@@ -1,22 +1,39 @@
-// The producer lends eight zeroed words. A completion carries the source
-// table, device kind and raw byte count. Views never charge shared storage.
+// Start with the live object table. Each synchronous completion carries
+// the requested source, presence, native object kind and raw byte count.
+// A missing item terminates an iterator. Scalar probes always return once.
 @export_abi
-pub fn gm_memory(edit totals: Slice[u64], source, kind: u32, bytes: u64) -> bool:
-	if source==0:
-		totals[0]=bytes
-	else if source==1:
+pub fn gm_memory_begin() -> u32:
+	return 1
+
+// The producer lends eight zeroed result words. Only K changes them.
+// Return the next request, 8 for a complete report or 9 for a bad source.
+@export_abi
+pub fn gm_memory(edit totals: Slice[u64], source: u32, present: bool, kind: u32, bytes: u64) -> u32:
+	if source==1:
+		if not present: return 0
 		if kind==0: totals[2]=totals[2]+bytes
 		else if kind==1: totals[1]=totals[1]+bytes
-	else if source==2 or source==3:
-		totals[3]=totals[3]+bytes
-	else if source==4:
+		return 1
+	if source==4:
+		if not present: return 5
 		totals[4]=totals[4]+bytes
-	else if source==5:
+		return 4
+	if source==5:
+		if not present: return 6
 		if kind==0 or kind==1: totals[5]=totals[5]+bytes
-	else if source==6:
-		totals[6]=totals[6]+bytes
-	else if source==7:
+		return 5
+	if source==6:
+		if not present: return 7
+		if kind==1: totals[6]=totals[6]+bytes
+		return 6
+	if not present: return 9
+	if source==0:
+		totals[0]=bytes
+		return 2
+	if source==2 or source==3:
+		totals[3]=totals[3]+bytes
+		return source+1
+	if source==7:
 		totals[7]=bytes
-	else:
-		return false
-	return true
+		return 8
+	return 9

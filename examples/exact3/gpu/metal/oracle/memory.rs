@@ -69,13 +69,20 @@ fn memory() {
             let snap = (i%2==0).then(|| Box::new(Allocation(e)));
             d.layers.insert(i, Layer {snapshot:snap});
             rows.extend([(1,k,a),(5,k,b),(4,0,c)]);
-            if i%2==0 { rows.push((6,0,e)); }
+            rows.push((6, if i%2==0 {1} else {2}, e));
         }
         let m = d.memory();
-        for x in [m.device,m.textures,m.buffers,m.belt_idle,m.in_flight,m.retired,m.snapshots,m.zeros] {
-            write!(file,"{x} ").unwrap();
+        let mut values = vec![m.device,m.textures,m.buffers,m.belt_idle,m.in_flight,m.retired,m.snapshots,m.zeros];
+        for table in [1,0,2,3,4,5,6,7] {
+            for &(source,kind,bytes) in &rows {
+                if source==table {
+                    values.extend([source as u64,1,kind as u64,bytes]);
+                }
+            }
+            if matches!(table,1|4|5|6) {
+                values.extend([table as u64,0,0,0]);
+            }
         }
-        for (source,kind,bytes) in rows { write!(file,"{source} {kind} {bytes} ").unwrap(); }
-        writeln!(file).unwrap();
+        writeln!(file,"{}",values.iter().map(u64::to_string).collect::<Vec<_>>().join(" ")).unwrap();
     }
 }
