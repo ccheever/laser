@@ -132,3 +132,9 @@ Replace Accesses state lookup. A changed subresource shadows only its own prior 
 Replace the descriptor SetLease and PresentTransient holdings. A recording abort releases immediately, a submission waits for completion.
 
 `GvViewLease`, `gv_view_lease_find`, `gv_view_lease_store`, `gv_view_lease_release`
+
+## [display_update](shared/display_update.lsrk)
+
+Replace State.pending and last_taken. Ignore stale runs and nonadvancing targets before replacing the single pending update.
+
+`GvDisplaySlot`, `gv_display_update_find`, `gv_display_update_store`, `gv_display_update_publish`

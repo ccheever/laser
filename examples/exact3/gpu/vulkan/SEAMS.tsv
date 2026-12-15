@@ -19,7 +19,7 @@ adapter	object	gpu/vulkan/src/ffi.rs,gpu/vulkan/src/ffi/adapter.rs,gpu/vulkan/sr
 staging_belt	storage	gpu/vulkan/src/encode.rs,gpu/vulkan/src/lib.rs,gpu/vulkan/src/present.rs,gpu/vulkan/src/transfer.rs	2978	published
 hazards	map	gpu/vulkan/src/encode.rs,gpu/vulkan/src/ffi/legacy_barriers.rs,gpu/vulkan/src/hazards.rs,gpu/vulkan/src/lib.rs,gpu/vulkan/src/render.rs,gpu/vulkan/src/transfer.rs	2868	published
 view_lease	object	gpu/vulkan/src/encode.rs,gpu/vulkan/src/ffi/borrowed.rs,gpu/vulkan/src/ffi/present_draw.rs,gpu/vulkan/src/resources.rs	2738	published
-display_update	storage	gpu/vulkan/src/ffi/swapchain/chain.rs,gpu/vulkan/src/pacing.rs,gpu/vulkan/src/pacing/worker.rs,gpu/vulkan/src/present.rs	2283	open
+display_update	storage	gpu/vulkan/src/ffi/swapchain/chain.rs,gpu/vulkan/src/pacing.rs,gpu/vulkan/src/pacing/worker.rs,gpu/vulkan/src/present.rs	2283	published
 transient_image	object	gpu/vulkan/src/ffi/adapter.rs,gpu/vulkan/src/ffi/transient.rs,gpu/vulkan/src/render.rs,gpu/vulkan/src/resources.rs	2226	open
 generation	object	gpu/vulkan/src/generation.rs,gpu/vulkan/src/lib.rs,gpu/vulkan/src/pacing.rs	2093	open
 processor_record	object	gpu/vulkan/examples/reading/run.rs,gpu/vulkan/tests/support/processor.rs	2042	open

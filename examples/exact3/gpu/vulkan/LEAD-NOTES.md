@@ -182,6 +182,8 @@ Import [shared/swapchain.lsrk](shared/swapchain.lsrk) for `src/ffi/present_draw.
 
 Import [shared/view_lease.lsrk](shared/view_lease.lsrk) for `src/ffi/present_draw.rs`. Replace the descriptor SetLease and PresentTransient holdings. A recording abort releases immediately, a submission waits for completion. Use `GvViewLease`, `gv_view_lease_find`, `gv_view_lease_store`, `gv_view_lease_release`.
 
+Import [shared/display_update.lsrk](shared/display_update.lsrk) for `src/ffi/swapchain/chain.rs`. Replace State.pending and last_taken. Ignore stale runs and nonadvancing targets before replacing the single pending update. Use `GvDisplaySlot`, `gv_display_update_find`, `gv_display_update_store`, `gv_display_update_publish`.
+
 ### present
 
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/present.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
@@ -201,6 +203,8 @@ Import [shared/update_source.lsrk](shared/update_source.lsrk) for `src/present.r
 Import [shared/swapchain.lsrk](shared/swapchain.lsrk) for `src/present.rs`. Replace Swapchain.pending. Preserve the original slot and image on abort and consume them only on submission. Use `GvChainAcquisition`, `gv_swapchain_find`, `gv_swapchain_store`, `gv_swapchain_hold`, `gv_swapchain_submitted`.
 
 Import [shared/staging_belt.lsrk](shared/staging_belt.lsrk) for `src/present.rs`. Replace the Belt idle list and staging Chunk metadata. Return only recycled chunks on an aborted frame. Use `GvStagingChunk`, `gv_staging_belt_find`, `gv_staging_belt_store`, `gv_staging_belt_return`.
+
+Import [shared/display_update.lsrk](shared/display_update.lsrk) for `src/present.rs`. Replace State.pending and last_taken. Ignore stale runs and nonadvancing targets before replacing the single pending update. Use `GvDisplaySlot`, `gv_display_update_find`, `gv_display_update_store`, `gv_display_update_publish`.
 
 ### queue
 
@@ -257,3 +261,5 @@ Import [shared/compile_turn.lsrk](shared/compile_turn.lsrk) for `examples/readin
 Import [shared/device_fault.lsrk](shared/device_fault.lsrk) for `src/pacing.rs`, `src/pacing/worker.rs`. Replace queued fault payloads. Keep reasons in the generation byte arena and publish each eligible reply once. Use `GvQueuedFault`, `gv_device_fault_find`, `gv_device_fault_store`, `gv_device_fault_publish`.
 
 Import [shared/update_source.lsrk](shared/update_source.lsrk) for `src/pacing.rs`, `src/pacing/worker.rs`. Replace UpdateSink callback posting. Remember the run before requesting a post and suppress duplicate, stopped or backlogged requests. Use `GvUpdateCallback`, `gv_update_source_find`, `gv_update_source_store`, `gv_update_source_post`.
+
+Import [shared/display_update.lsrk](shared/display_update.lsrk) for `src/pacing.rs`, `src/pacing/worker.rs`. Replace State.pending and last_taken. Ignore stale runs and nonadvancing targets before replacing the single pending update. Use `GvDisplaySlot`, `gv_display_update_find`, `gv_display_update_store`, `gv_display_update_publish`.
