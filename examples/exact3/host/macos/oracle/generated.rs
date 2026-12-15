@@ -6,6 +6,7 @@ include!("options.rs");
 include!("recipe.rs");
 include!("stock_helpers.rs");
 include!("document_ref.rs");
+include!("pack_cases.rs");
 mod candidate { use super::{folded,Path};include!("reserve.rs"); pub(super) fn add(to:&str,rows:&mut Vec<u8>)->Result<(), &'static str>{reserve(to,rows)} }
 
 fn manifest(i:usize, val:&str, q:&str, seed:usize)->String{
@@ -44,6 +45,7 @@ pub(super) fn compare(){
     let mut count=0;
     let mut invalid=0;
     let mut refused=0;
+    let mut pack_refusals=0;
     for i in 0..1_000_000usize {
         seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
         let r=(seed>>32) as usize;
@@ -56,6 +58,7 @@ pub(super) fn compare(){
         };
         let q=serde_json::to_string(&name).unwrap();
         let vals=["true","false","null","0","-0","-3.5","1e309","1e-400","18446744073709551615","18446744073709551616","[]","{}","[\"x\"]","[null]","\"regular\"","\"accessory\"","\"auto\"","\"navigate-new\"","\"\"","\"\\ud800\"","\"\\ud83d\\ude00\"","\"\\u0000\"","0.0000001",&q];
+        pack_refusals+=usize::from(!pack_case(i,r,&q,vals[(r>>15)%vals.len()]));
         let s=manifest(i,vals[(r>>15)%vals.len()],&q,r);
         let stock=MacosAppConfig::parse_json(&s,"A");
         let actual=parse(&s,"A");
@@ -136,5 +139,5 @@ pub(super) fn compare(){
         }
         count+=1;
     }
-    println!(r#"{{"seed":"0x12520041","per_entry":{count},"manifest_refusals":{refused},"invalid_utf8":{invalid}}}"#);
+    println!(r#"{{"seed":"0x12520041","per_entry":{count},"pack_refusals":{pack_refusals},"manifest_refusals":{refused},"invalid_utf8":{invalid}}}"#);
 }

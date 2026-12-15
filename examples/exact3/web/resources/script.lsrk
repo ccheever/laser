@@ -1,0 +1,248 @@
+from "json.lsrk" import base_quote
+from "radix.lsrk" import base_hex_digit
+from "number.lsrk" import base_digits
+from "sanitize.lsrk" import web_escape_inline_script
+
+fn web_resources_put(edit dst: Slice[u8], edit pos: u32, s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len>dst.len-pos: return false
+	for i in 0..<s.len:
+		dst[pos+i]=s[i]
+	pos+=s.len
+	return true
+
+@export_abi
+pub fn web_resource_quote(s: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let n=base_quote(s:, edit dst: scratch)
+	if n<0: return n
+	return web_escape_inline_script(raw: scratch.take(as_u32(n)), edit dst:)
+
+@export_abi
+pub fn web_resource_key_expr(value: Slice[u8], guarded: u8, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if guarded>1: return -3
+	if base_validate(value)!=as_u64(value.len): return -2
+	var pos: u32=0
+	if guarded==1:
+		if not web_resources_put(edit dst:, edit pos:, s: b"finite("): return -1
+	if not web_resources_put(edit dst:, edit pos:, s: value): return -1
+	if guarded==1:
+		if not web_resources_put(edit dst:, edit pos:, s: b",'key')"): return -1
+	return as_i64(pos)
+
+fn web_resources_unreserved(b: u8) -> bool:
+	return (b>=65 and b<=90) or (b>=97 and b<=122) or (b>=48 and b<=57) or b==45 or b==46 or b==95 or b==126
+
+// Apply one parameter in declaration order. A repeated placeholder is
+// replaced at every non-overlapping match, including in the query.
+@export_abi
+pub fn web_resource_substitute(url, name, value: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(url)!=as_u64(url.len) or base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len): return -2
+	var i: u32=0
+	var pos: u32=0
+	while i<url.len:
+		if url[i]==123 and url.len-i>=2 and name.len<=url.len-i-2 and url.eq_at(i+1,name) and url[i+1+name.len]==125:
+			for j in 0..<value.len:
+				let b=value[j]
+				if web_resources_unreserved(b):
+					if pos==dst.len: return -1
+					dst[pos]=b
+					pos+=1
+				else:
+					if dst.len-pos<3: return -1
+					dst[pos]=37
+					dst[pos+1]=base_hex_digit(n: as_u32(b)>>4, upper: true)
+					dst[pos+2]=base_hex_digit(n: as_u32(b)&15, upper: true)
+					pos+=3
+			i+=name.len+2
+		else:
+			if pos==dst.len: return -1
+			dst[pos]=url[i]
+			i+=1
+			pos+=1
+	return as_i64(pos)
+
+// The sources group supplies initial, gate, decoder and carried request
+// expressions. For a static request first and second are method and URL.
+// For a carried request they are the request function and argument list.
+@export_abi
+pub fn web_resource_request(carried: u8, first, second: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(first)!=as_u64(first.len) or base_validate(second)!=as_u64(second.len): return -2
+	var pos: u32=0
+	if carried==1:
+		if not web_resources_put(edit dst:, edit pos:, s: b"("): return -1
+		if not web_resources_put(edit dst:, edit pos:, s: first): return -1
+		if not web_resources_put(edit dst:, edit pos:, s: b")(["): return -1
+		if not web_resources_put(edit dst:, edit pos:, s: second): return -1
+		if not web_resources_put(edit dst:, edit pos:, s: b"])"): return -1
+	else if carried==0:
+		if not web_resources_put(edit dst:, edit pos:, s: b"({method:"): return -1
+		let method=web_resource_quote(s: first, edit scratch:, edit dst: dst.tail_mut(pos))
+		if method<0: return method
+		pos+=as_u32(method)
+		if not web_resources_put(edit dst:, edit pos:, s: b",url:"): return -1
+		let url=web_resource_quote(s: second, edit scratch:, edit dst: dst.tail_mut(pos))
+		if url<0: return url
+		pos+=as_u32(url)
+		if not web_resources_put(edit dst:, edit pos:, s: b",body:'',headers:[]})"): return -1
+	else:
+		return -3
+	return as_i64(pos)
+
+@export_abi
+pub fn web_resource_row(extended: u8, source, initial, gate, decode, request: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if extended>1: return -3
+	if base_validate(source)!=as_u64(source.len) or base_validate(initial)!=as_u64(initial.len) or base_validate(gate)!=as_u64(gate.len) or base_validate(decode)!=as_u64(decode.len) or base_validate(request)!=as_u64(request.len): return -2
+	var pos: u32=0
+	if not web_resources_put(edit dst:, edit pos:, s: b"{"): return -1
+	if extended==1:
+		if not web_resources_put(edit dst:, edit pos:, s: b"source:"): return -1
+		let name=web_resource_quote(s: source, edit scratch:, edit dst: dst.tail_mut(pos))
+		if name<0: return name
+		pos+=as_u32(name)
+		if not web_resources_put(edit dst:, edit pos:, s: b","): return -1
+	if not web_resources_put(edit dst:, edit pos:, s: b"value:"): return -1
+	if not web_resources_put(edit dst:, edit pos:, s: initial): return -1
+	if not web_resources_put(edit dst:, edit pos:, s: b",pending:false,failed:false,failure:null,gate:"): return -1
+	if not web_resources_put(edit dst:, edit pos:, s: gate): return -1
+	if not web_resources_put(edit dst:, edit pos:, s: b",decode:v=>"): return -1
+	if not web_resources_put(edit dst:, edit pos:, s: decode): return -1
+	if not web_resources_put(edit dst:, edit pos:, s: b",request:()=>"): return -1
+	if not web_resources_put(edit dst:, edit pos:, s: request): return -1
+	if not web_resources_put(edit dst:, edit pos:, s: b"},"): return -1
+	return as_i64(pos)
+
+@export_abi
+pub fn web_resource_slot(index: u32, init: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(init)!=as_u64(init.len): return -2
+	var pos: u32=0
+	if not web_resources_put(edit dst:, edit pos:, s: b"let s"): return -1
+	let n=base_digits(bits: as_u64(index), is_signed: false, edit dst: dst.tail_mut(pos))
+	if n<0: return -1
+	pos+=as_u32(n)
+	if not web_resources_put(edit dst:, edit pos:, s: b"="): return -1
+	if not web_resources_put(edit dst:, edit pos:, s: init): return -1
+	if not web_resources_put(edit dst:, edit pos:, s: b";"): return -1
+	return as_i64(pos)
+
+@export_abi
+pub fn web_resource_script_path(routes, development, router, transactional, mutations: u8) -> u32:
+	if routes==1 or (development==1 and router==1): return 1
+	if development==1 or transactional==1: return 2
+	if router==1 or mutations==1: return 3
+	return 0
+
+// The private script draft has passed through request mount, data,
+// head, gate and event wiring. Only its caller may publish activation.
+@export_abi
+pub fn web_resource_emit(extended, has_record, turned, actions: u8, maximum, initializers, helpers, resources, view, functions, turn_setup, activation, runtime: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if extended>1 or has_record>1 or turned>1 or actions>1: return -3
+	if base_validate(maximum)!=as_u64(maximum.len) or base_validate(initializers)!=as_u64(initializers.len) or base_validate(helpers)!=as_u64(helpers.len) or base_validate(resources)!=as_u64(resources.len): return -2
+	if base_validate(view)!=as_u64(view.len) or base_validate(functions)!=as_u64(functions.len) or base_validate(turn_setup)!=as_u64(turn_setup.len) or base_validate(activation)!=as_u64(activation.len) or base_validate(runtime)!=as_u64(runtime.len): return -2
+	var pos: u32=0
+	if not web_resources_put(edit dst:, edit pos:, s: b"<script>(()=>{const r=document.currentScript.parentElement;"): return -1
+	if not web_resources_put(edit dst:, edit pos:, s: maximum): return -1
+	if not web_resources_put(edit dst:, edit pos:, s: initializers): return -1
+	if extended==1:
+		if not web_resources_put(edit dst:, edit pos:, s: helpers): return -1
+	if not web_resources_put(edit dst:, edit pos:, s: b"function scalar(v,t){if(typeof v!==t||(t==='number'&&!Number.isFinite(v)))throw Error('shape');return v}function array(v){if(!Array.isArray(v))throw Error('shape');return v}"): return -1
+	if extended==0 and has_record==1:
+		if not web_resources_put(edit dst:, edit pos:, s: b"function record(v,f){if(!v||typeof v!=='object'||Array.isArray(v))throw Error('shape');return f.map(([n,d])=>{if(!Object.hasOwn(v,n))throw Error('shape');return d(v[n])})}"): return -1
+	if not web_resources_put(edit dst:, edit pos:, s: b"const resources=["): return -1
+	if not web_resources_put(edit dst:, edit pos:, s: resources): return -1
+	if turned==1:
+		if not web_resources_put(edit dst:, edit pos:, s: b"];const k='';const view=()=>"): return -1
+	else:
+		if not web_resources_put(edit dst:, edit pos:, s: b"];const k='';function render(){patch(r,"): return -1
+	if not web_resources_put(edit dst:, edit pos:, s: view): return -1
+	if turned==1:
+		if not web_resources_put(edit dst:, edit pos:, s: b";"): return -1
+	else:
+		if not web_resources_put(edit dst:, edit pos:, s: b")} "): return -1
+	if not web_resources_put(edit dst:, edit pos:, s: functions): return -1
+	if turned==1:
+		if not web_resources_put(edit dst:, edit pos:, s: turn_setup): return -1
+	if not web_resources_put(edit dst:, edit pos:, s: activation): return -1
+	if not web_resources_put(edit dst:, edit pos:, s: runtime): return -1
+	if actions==1:
+		if turned==1:
+			if not web_resources_put(edit dst:, edit pos:, s: b"drain(verdict!=='Accepted');"): return -1
+		else:
+			if not web_resources_put(edit dst:, edit pos:, s: b"drain();"): return -1
+	if not web_resources_put(edit dst:, edit pos:, s: b"})();</script>"): return -1
+	return as_i64(pos)
+
+const WEB_RESOURCES_RUNTIME: Slice[u8]=b"const session=crypto.randomUUID(),book=new WeakMap(),capabilities=[],work=[],cancelled=[],deliveries=[];\nlet ticket=0;\nfunction add(rows,row){if(rows.push(row)>64)rows.shift();}\nfunction deliver(capability,reply){if(capability.session!==session)return 'WrongSession';const entry=book.get(capability);if(!entry)return 'UnknownCapability';/*resource.mount*/if(entry.status!=='Pending')return entry.status;const resource=entry.resource;let value,kind=reply.kind;if(!kind){if(reply.status<200||reply.status>=300)kind='Status';else {let parsed;try{parsed=JSON.parse(reply.body)}catch{kind='Decode'} if(!kind)try{value=resource.decode(parsed)}catch{kind='Shape'}}} entry.status='Consumed';resource.pending=false;resource.failed=!!kind;resource.failure=kind?[({Network:'offline',Timeout:'timeout',Refused:'refused',Shape:'shape'})[kind]||'error',reply.message||'', '']:null;if(!kind)resource.value=value;/*reask{*/gates();/*}else{*//*}reask*/render();return 'Accepted';}\nfunction complete(capability,reply){const verdict=deliver(capability,reply);add(deliveries,{ticket:capability.ticket,kind:reply.kind||'Response',verdict});return verdict;}\nfunction carry(capability,request,controller,forced){fetch(request.url,{cache:forced?'reload':'default',method:request.method,headers:request.headers,body:request.body||undefined,signal:controller.signal,redirect:'error',credentials:'omit'}).then(async r=>{const rd=r.body?.getReader();let body='';if(!rd){body=await r.text();if(body.length>67108864)throw {kind:'Refused',message:'response too large'}}else{const decoder=new TextDecoder('utf8',{fatal:r.ok,ignoreBOM:true});let size=0;try{for(;;){const {done,value}=await rd.read();if(!done&&(size+=value.length)>67108864)throw {kind:'Refused',message:'response too large'};try{body+=decoder.decode(value,{stream:!done})}catch{throw {kind:'Decode'}}if(done)break}}catch(e){await rd.cancel().catch(()=>{});throw e}}return complete(capability,{status:r.status,body});}).catch(e=>complete(capability,{kind:e.kind||({AbortError:'Refused',TimeoutError:'Timeout'})[e.name]||'Network',message:e.message}));}\n/*reask{*/function cancel(resource){const entry=book.get(resource.capability);if(entry?.status==='Pending'){entry.status='Cancelled';add(cancelled,resource.capability.ticket);entry.controller.abort();} resource.pending=false;}\n/*}else{*//*}reask*/function ask(index,forced=false){const resource=resources[index];/*reask{*/if(!resource.gate())return;cancel(resource);/*}else{*//*}reask*/const capability=Object.freeze({session,generation:1,owner:0,ticket:++ticket,kind:'OneShot'}),controller=new AbortController();book.set(capability,{resource,status:'Pending',controller});add(capabilities,capability);resource.capability=capability;resource.pending=true;resource.failure=null;resource.failed=false;const request=resource.request();add(work,{ticket,forced,method:request.method,url:request.url,body:request.body});carry(capability,request,controller,forced);}\n/*reask{*/function gates(){const before=resources.map(resource=>resource.enabled);let changed;do{changed=false;resources.forEach(resource=>{const enabled=resource.gate();if(enabled===resource.enabled)return;resource.enabled=enabled;resource.pending=enabled;resource.failure=null;resource.failed=false;changed=true;});}while(changed);resources.forEach((resource,index)=>{if(resource.enabled!==before[index]){if(resource.enabled)ask(index,before[index]===false);else cancel(resource);}});}\nfunction each(rows,key,emit){const counts=new Map();return rows.flatMap(v=>{const id=JSON.stringify(key(v)),ordinal=counts.get(id)||0;counts.set(id,ordinal+1);return emit(v,id+':'+ordinal);});}\n/*}else{*//*}reask*/function patch(parent,rows){const old=new Map(Array.from(parent.children,n=>[n.dataset.k,n]));let cursor=parent.firstElementChild;for(const row of rows){let node=old.get(row.key);old.delete(row.key);if(!node){node=document.createElement(row.tag);node.dataset.k=row.key;} for(const [name,value] of Object.entries(row.attrs))if(node.getAttribute(name)!==String(value))node.setAttribute(name,value);if(row.text!==undefined){if(node.textContent!==String(row.text))node.textContent=String(row.text);} else patch(node,row.children);node.onclick=row.press||null;if(node!==cursor)parent.insertBefore(node,cursor);else cursor=cursor.nextElementSibling;} for(const node of old.values())node.remove();/*head.patch-end*/}\nr.exact={deliver:complete,capabilities,work,cancelled,deliveries,status:index=>book.get(capabilities[index]).status};\n/*reask{*/gates();/*}else{*/resources.forEach((_,i)=>ask(i));/*}reask*/render();\n"
+
+@export_abi
+pub fn web_resource_runtime(edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var pos: u32=0
+	if not web_resources_put(edit dst:, edit pos:, s: WEB_RESOURCES_RUNTIME): return -1
+	return as_i64(pos)
+
+// Authored bytes are inserted after template rewrites. A match inside a
+// replacement is never searched again during the same pass.
+fn web_resources_replace_all(src, anchor, before, value, after: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var i: u32=0
+	var pos: u32=0
+	while i<src.len:
+		if anchor.len<=src.len-i and src.eq_at(i,anchor):
+			if not web_resources_put(edit dst:, edit pos:, s: before): return -1
+			if not web_resources_put(edit dst:, edit pos:, s: value): return -1
+			if not web_resources_put(edit dst:, edit pos:, s: after): return -1
+			i+=anchor.len
+		else:
+			if pos==dst.len: return -1
+			dst[pos]=src[i]
+			pos+=1
+			i+=1
+	return as_i64(pos)
+
+// 0 and 1 run before the turn guard, 2 before numeric retention and
+// event wiring, 3 after event wiring on repeated handlers.
+@export_abi
+pub fn web_resource_runtime_patch(phase: u8, src, action: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(src)!=as_u64(src.len) or base_validate(action)!=as_u64(action.len): return -2
+	if phase==0:
+		return web_resources_replace_all(src:, anchor: b"catch{kind='Shape'}", before: b"catch(error){kind='Shape';reply.message=error.message}", value: b"", after: b"", edit dst:)
+	if phase==1:
+		return web_resources_replace_all(src:, anchor: b"reply.message||'',", before: b"reply.message?resource.source+': '+reply.message:'',", value: b"", after: b"", edit dst:)
+	let press=b"node.onclick=row.press||null;"
+	if phase==2:
+		return web_resources_replace_all(src:, anchor: press, before: action, value: press, after: b"", edit dst:)
+	if phase==3:
+		return web_resources_replace_all(src:, anchor: press, before: b"node._press=row.press;node._door=e=>r.contains(node)?(node._press(e),'Accepted'):'Dropped';node.onclick=row.press?node._door:null;", value: b"", after: b"", edit dst:)
+	return -3
+
+@export_abi
+pub fn web_resource_fetch(source, names: Slice[u8], ends: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if base_validate(source)!=as_u64(source.len): return -2
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>names.len: return -3
+		let name=names.tail(start).take(end-start)
+		if base_validate(name)!=as_u64(name.len): return -2
+		if source.len==name.len and source.eq_at(0,name): return as_i64(i)
+		start=end
+	if start!=names.len: return -3
+	return -4
+
+@export_abi
+pub fn web_resource_request_kind(params, args: u32, carried: u8, body: Slice[u8]) -> i32:
+	facets no_gc, fuel
+	if carried>1: return -3
+	if base_validate(body)!=as_u64(body.len): return -2
+	if params!=args: return -5
+	if carried==1 or body.len!=0: return 1
+	return 0

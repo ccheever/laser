@@ -25,16 +25,20 @@ def seed(text, name, value):
         raise ValueError("missing adapter entry " + name)
     return altered
 
-def verify(binary, expected, entries, fixture_failures=()):
+def verify(binary, expected, entries, fixture_failures=(), wire_failures=None):
     def invoke(bypass):
         result = subprocess.run([binary], cwd=tree, capture_output=True,
                                 env=dict(isolated(), AT_BYPASS=bypass))
         if result.returncode:
-            # The image oracle emits its answers before exercising the
-            # original assertion. Two deliberate bypasses fail that assertion.
-            if (bypass not in fixture_failures or result.returncode != 101
-                    or b"at_scene.in:" not in result.stderr or b"button-if" not in result.stderr
-                    or expected.startswith(result.stdout)):
+            # These fixture assertions follow an emitted bad answer.
+            # A panic before a differing row is never a detection.
+            image = (bypass in fixture_failures and b"at_scene.in:" in result.stderr
+                     and b"button-if" in result.stderr)
+            wire = (wire_failures and bypass in wire_failures
+                    and b"at_wake.in:" in result.stderr
+                    and b"assertion `left == right` failed" in result.stderr
+                    and wire_failures[bypass] in result.stderr)
+            if (not (image or wire) or result.returncode != 101 or expected.startswith(result.stdout)):
                 raise RuntimeError(f"unexpected failure for {bypass}: {result.stderr[-420:]!r}")
         trace = result.stderr.decode().splitlines()
         return result.stdout, {name: trace.count("K at_" + name) for name in entries}

@@ -76,6 +76,11 @@ the first error without publishing any of the candidate.
 
 ## For the lead
 
+At 0b618a2e6 host/linux has the removed-child behavior. Its only
+remaining difference is the new public ABI on ce_native_collapse.
+The three files below are still stale in engine/origin and
+explore-engine. Please pass the refresh request to those owners.
+
 The second independent audit found stale native copies under
 `host/linux`, `engine/origin` and `explore-engine`. At 49a000de2 each
 consumer needs to copy `navigation.lsrk`, `packet.lsrk` and `payload.lsrk`

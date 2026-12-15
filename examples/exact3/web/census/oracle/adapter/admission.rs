@@ -87,3 +87,32 @@ fn reject(requirement: &str, source: Option<Source<'_>>, map: &contract::SourceM
     d.range = range.ok().flatten();
     d
 }
+
+pub(crate) fn omit_native_hatch_props(plan: &mut exact_plan::Plan) {
+    use crate::projection::props;
+    let mut rows = Vec::new();
+    let mut kinds = Vec::new();
+    let mut ends = Vec::new();
+    for node in plan.nodes.iter() {
+        for id in node.bindings.iter() {
+            let binding = plan.binding(id);
+            let kind = if props::hatch(&binding) {
+                let word = props::hatch_word(plan,binding.expr);
+                k::web_census_hatch(true,word.is_some(),word.is_some_and(|w| plan.handles_hatch(w,"web"))).unwrap() as u8
+            } else if binding.kind==exact_plan::BindingKind::Prop && binding.id==exact_kernel_style::PropId::NativeViewProps as u16 {
+                4
+            } else { 0 };
+            kinds.push(kind);
+            rows.push((id,binding));
+        }
+        ends.push(u32::try_from(rows.len()).unwrap());
+    }
+    let mut source = vec![0;rows.len()];
+    let n = k::web_census_replacements(&kinds,&ends,!plan.hatches.is_empty(),&mut source).unwrap();
+    assert!(n>=0);
+    for (i,ordinal) in source.into_iter().enumerate() {
+        if ordinal!=0 {
+            plan.bindings.to_mut()[rows[i].0.0 as usize] = rows[ordinal as usize-1].1;
+        }
+    }
+}

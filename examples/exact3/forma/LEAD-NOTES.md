@@ -110,3 +110,14 @@ picks up folding before edit. No shared type changes were requested.
 The lead uses the provider's edit/oracle/prepare.py and keeps all four
 source bodies replaced for transactions. The shared Wasm launcher
 selects the folding size pipeline for direct callers as well.
+
+## Edit audit at 42a7504aa
+
+The local merge to 0b618a2e6 added the new loan checks and probes.
+The existing 006 vendor set still passes. Exchange keeps its extra
+JSON modules in exchange/vendor/base to preserve that manifest.
+The recorded audit now fails against edit/document.lsrk line 201
+(restored!=FORMA_SHORT). From Forma, with RUST_TREE set, reproduce
+with `PYTHONPATH=oracle:edit/oracle python3 -c 'import edit_audit as a; print(a.recorded())'`.
+Please regenerate the sample and evidence on the writer branch.
+No shared type changes are needed.

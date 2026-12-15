@@ -1,0 +1,61 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa",
+  "images": {
+    "seed": "ce1a9e31",
+    "cases": 1000369,
+    "accepted": 101961,
+    "refused": 898408,
+    "encoded": 101982
+  },
+  "resource_traces": 960,
+  "joined_sha256": "c0fea2939af9eea66a23d0ba4a14382a8a4d4bd21e6fd55aaf257bac8f419b12",
+  "rungs": {
+    "1": {
+      "lifecycle": {
+        "commands": [
+          "laser verify lifecycle.lsrk --lean --target=native64 --json",
+          "laser build lifecycle.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/liblifecycle.a",
+          "laser verify lifecycle.lsrk --lean --target=wasm32 --json",
+          "laser build lifecycle.lsrk --lean --target=wasm32 --release -o lifecycle.wasm"
+        ],
+        "native64": {
+          "approved": 939,
+          "residual": 618
+        },
+        "wasm32": {
+          "approved": 939,
+          "residual": 618
+        }
+      }
+    },
+    "2": {
+      "lifecycle": {
+        "commands": [
+          "laser test lifecycle_test.lsrk",
+          "repeat for each source mutation",
+          "laser build lifecycle_test.lsrk --lean --target=wasm32 --release -o lifecycle_test.wasm",
+          "node oracle/wasm_test.js lifecycle_test.wasm"
+        ],
+        "tests": 60,
+        "arms": [
+          "Native -O3",
+          "forced ASan/UBSan",
+          "Pilot"
+        ],
+        "refused": [
+          "full prefix",
+          "image extent",
+          "entry lower bound",
+          "exact entry loan",
+          "short entry loan",
+          "validator absent"
+        ],
+        "wasm_tests": 60
+      }
+    }
+  }
+}

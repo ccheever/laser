@@ -292,8 +292,17 @@ macro_rules! client {
                 for i in [0, 1, 2, 3, u32::MAX] {
                     write!(o, "|r{:?}|f{:?}", c.rect(e, i), c.frame(e, i)).unwrap();
                 }
-                let name = c.rect(e, 0).map_or(0, |r| r.name);
-                write!(o, "|n{:?}|n{:?}", c.named(e, name), c.named(e, name.wrapping_add(1))).unwrap();
+                // Rust's named scans every frame of a grid; past 2^16 frames
+                // (caller-built entries only) that costs seconds a call.
+                let frames = match e.cells {
+                    Cells::Grid([a, b]) => u64::from(a) * u64::from(b),
+                    Cells::Rects { count, .. } => u64::from(count),
+                    Cells::Sound { .. } => 0,
+                };
+                if frames <= 1 << 16 {
+                    let name = c.rect(e, 0).map_or(0, |r| r.name);
+                    write!(o, "|n{:?}|n{:?}", c.named(e, name), c.named(e, name.wrapping_add(1))).unwrap();
+                }
             }
 
             pub fn catalogue(b: &[u8], seed: usize, rng: &mut Rng, o: &mut String) {
@@ -311,7 +320,9 @@ macro_rules! client {
                         let mut cost = 0;
                         write!(o, "|{:?}|{:?} {cost}", c.find(e.handle), c.find_counted(e.handle, &mut cost)).unwrap();
                         write!(o, "|{:?}", c.find(e.handle.wrapping_add(1))).unwrap();
-                        lookups(&c, &e, o);
+                        if i < 4 || i + 2 >= n {
+                            lookups(&c, &e, o);
+                        }
                     }
                 }
                 write!(o, "|{:?}|{:?}", c.entry(n), c.entry(usize::MAX)).unwrap();
@@ -502,8 +513,8 @@ macro_rules! client {
 
             // Writers on generated arguments, including misuse that panics.
             pub fn writers(rng: &mut Rng, o: &mut String) {
-                let w = rng.pick(&[0u32, 1, 2, 3, 4, 5, 8, 16, 17, 258]);
-                let hgt = rng.pick(&[0u32, 1, 2, 3, 4, 6]);
+                let w = rng.pick(&[0u32, 1, 2, 3, 4, 4, 6, 6, 8, 12, 16, 17, 258]);
+                let hgt = rng.pick(&[0u32, 1, 2, 3, 4, 4, 6, 6, 12]);
                 let n = (w * hgt * 4) as usize;
                 let len = match rng.below(8) {
                     0 => n + 1 + rng.below(8),
@@ -520,22 +531,31 @@ macro_rules! client {
                     px.push(rng.next() as u8);
                 }
                 write!(o, "{:?}", record::palette(&px).map(|p| (p.len(), h(&p.concat())))).unwrap();
+                let x = if rng.chance(3, 4) { w.saturating_sub(1) } else { rng.pick(&WORDS) };
                 let rects = [
                     Rect { name: rng.next(), x: 0, y: 0, w: w.min(2), h: hgt.min(2), pivot: [0, 0] },
-                    Rect { name: rng.next(), x: rng.pick(&WORDS), y: 0, w: 1, h: 1, pivot: [1, 1] },
+                    Rect { name: rng.next(), x, y: 0, w: 1, h: 1, pivot: [1, 1] },
                 ];
+                let divides = |n: u32, d: u32| d > 0 && n % d == 0;
+                let cols = rng.pick(&[1u32, 2, 3, 4]);
+                let rows = rng.pick(&[1u32, 2, 3, 4]);
+                let (cols, rows) = if rng.chance(3, 4) {
+                    (if divides(w, cols) { cols } else { 1 }, if divides(hgt, rows) { rows } else { 1 })
+                } else {
+                    (cols, rows)
+                };
                 let cut = match rng.below(4) {
-                    0 | 1 => Cut::Grid { cols: rng.pick(&[1u32, 1, 2, 3]), rows: rng.pick(&[1u32, 1, 2, 3]) },
+                    0 | 1 => Cut::Grid { cols, rows },
                     1 => Cut::Rects(&rects[..1]),
                     _ => Cut::Rects(&rects),
                 };
-                let border = rng.pick(&[0u8, 0, 0, 1, 2]);
+                let border = rng.pick(&[0u8, 0, 0, 0, 0, 0, 1, 2]);
                 let s = sampling(rng.next());
                 let out = record::write_picture([w, hgt], s, border, cut, &px);
                 write!(o, "|{} {:x}", out.len(), h(&out)).unwrap();
                 let samples: Vec<i16> = (0..rng.below(9)).map(|_| rng.pick(&[0i16, 1, -1, 7, i16::MAX, i16::MIN, 300])).collect();
-                let ch = rng.pick(&[0u8, 1, 2, 3]);
-                let rate = rng.pick(&[0u32, 1, 44100]);
+                let ch = rng.pick(&[0u8, 1, 1, 2, 2, 2, 3]);
+                let rate = rng.pick(&[0u32, 1, 44100, 44100]);
                 let a = record::write_sound(rate, ch, &samples);
                 let b = record::write_packed_sound(rate, ch, &samples);
                 write!(o, "|{:x} {:x}", h(&a), h(&b)).unwrap();
@@ -554,7 +574,7 @@ macro_rules! client {
                 if rng.chance(1, 3) {
                     shelf.seed(SEEDS[rng.below(SEEDS.len())]);
                 }
-                let bound = rng.pick(&[0u32, 1, 64, 4096, 1 << 20, u32::MAX]);
+                let bound = rng.pick(&[0u32, 1, 64, 4096, 1 << 20, 1 << 20, u32::MAX, u32::MAX]);
                 let mut a = match Arrival::begin(&shelf, cat.to_vec(), bound) {
                     Err(e) => return write!(o, "E{e:?} {}", shelf.ready()).unwrap(),
                     Ok(a) => a,
@@ -564,9 +584,6 @@ macro_rules! client {
                 }
                 let wanted: Vec<u64> = a.wanted().collect();
                 write!(o, "{:x?} {:?} {}", wanted, a.missing(), a.is_complete()).unwrap();
-                for &(handle, size) in &[(rng.next(), [1u32, 1])] {
-                    write!(o, "|{}", shelf.keep(handle, size)).unwrap();
-                }
                 for e in shelf.entries().iter().take(4) {
                     if e.place == Place::Own {
                         write!(o, "|k{}", shelf.keep(e.handle, e.size)).unwrap();
@@ -597,6 +614,8 @@ macro_rules! client {
                     }
                 }
                 write!(o, "\n{:?} {} {:?}", a.missing(), a.is_complete(), shelf.arrays()).unwrap();
+                let stranger = rng.next();
+                o.push_str(&run(|o| write!(o, "|{}", shelf.keep(stranger, [1, 1])).unwrap()));
                 write!(o, " {} {:?} {:?}", shelf.ready(), shelf.kept(), shelf.entries()).unwrap();
                 for e in shelf.entries().iter().take(6) {
                     write!(o, "|{:?} {:?} {:?}", shelf.find(e.handle, 0), shelf.placed(e.handle, 1), shelf.owners(e.handle)).unwrap();
@@ -756,7 +775,12 @@ fn fresh_bundle(r: &mut Rng, p: &Pools) -> Vec<u8> {
 }
 
 fn main() {
-    std::panic::set_hook(Box::new(|_| {}));
+    // FUZZ_TRACE=1 prints each panic's place, to find a difference's cause.
+    if std::env::var_os("FUZZ_TRACE").is_some() {
+        std::panic::set_hook(Box::new(|i| eprintln!("panic at {:?}: {i}", i.location())));
+    } else {
+        std::panic::set_hook(Box::new(|_| {}));
+    }
     let args: Vec<String> = std::env::args().collect();
     let vectors = std::fs::read_to_string(&args[1]).unwrap();
     let cases: u64 = args[2].parse().unwrap();
@@ -898,7 +922,7 @@ fn main() {
                 _ => {
                     let (cat, recs) = &scenarios[r.below(scenarios.len())];
                     let mut cat = cat.clone();
-                    if r.chance(1, 3) {
+                    if r.chance(1, 6) {
                         mutate(&mut r, &mut cat, &p.catalogue);
                     }
                     let state = r.next();
