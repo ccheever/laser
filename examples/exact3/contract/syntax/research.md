@@ -294,3 +294,13 @@ Only the public original supplies the expected ID order. Diagnostic
 input streams come from projections of the original parser before
 the merge. The block capture uses unchanged private methods in the
 scratch copy. Grouped imports await the vNext declarations producer.
+
+[observed] During a manual resume of the development check, the
+installer refused an unexpected scratch parent with
+'AssertionError' at 'assert here.is_relative_to(Path(os.environ["TMPDIR"]).resolve())'.
+A surrounding shell conditional suppressed errexit and let the next
+step start. I stopped that Cargo process, retained the output, set
+the correct scratch parent and reran from adapter installation.
+Installation now exits explicitly on failure and evidence checks the
+actual adapter sources present in the scratch workspace. The regular
+check creates its working directory under TMPDIR as before.

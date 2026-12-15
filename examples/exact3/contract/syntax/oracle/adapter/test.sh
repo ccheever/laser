@@ -1,7 +1,7 @@
 # Run from the driver's scratch directory.
-python3 "$src/oracle/adapter/install.py"
+python3 "$src/oracle/adapter/install.py" || exit 1
 if [[ -n ${CS_CST:-} ]]; then
-    cp "$CS_CST" work/contract/syntax/src/cst_build.rs
+    cp "$CS_CST" work/contract/syntax/src/cst_build.rs || exit 1
 fi
 mkdir -p ffi
 cat syntax.lsrk "$src/oracle/adapter/view.lsrk" > ffi/syntax.lsrk

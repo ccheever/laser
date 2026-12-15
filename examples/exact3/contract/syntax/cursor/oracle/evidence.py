@@ -32,6 +32,10 @@ repairs={name:read("repairs.log",rf"(\d+) {name} vectors")[0] for name in ("meth
 assert repairs=={"method":36,"number":38,"hint":21}
 negative=Path("negative.log").read_text().splitlines()
 assert len(negative)>=40 and all(x.endswith(" rejected") for x in negative)
+deployed=Path("work/contract/syntax/src")
+assert (deployed/"cst_build.rs").read_bytes()==(group/"oracle/cst_build.rs").read_bytes()
+for name in ("grammar_table.rs","lex_raw.rs","lexer.rs"):
+    assert (deployed/name).read_bytes().endswith((group.parent/"oracle/adapter"/name).read_bytes())
 integrated=Path("integrated.log").read_text()
 assert 'allowlist_regressions.rs' in integrated
 assert sum(map(int,re.findall(r'test result: ok\. (\d+) passed; 0 failed;',integrated)))==168
