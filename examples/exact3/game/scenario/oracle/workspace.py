@@ -30,6 +30,12 @@ def harvest(s,r,run,ev):
     inline=(r/'src/why.rs').read_text().split('mod tests {',1)[1].rsplit('}',1)[0]
     extra=''.join(Path('oracle/'+x+'.rs').read_text() for x in ['record','look','visibility'])
     (dest/'tests/sc_why.rs').write_text(inline.replace('use super::*;',extra))
+    for module in ['shrink','sweep']:
+        inline=(r/('src/'+module+'.rs')).read_text().split('mod tests {',1)[1].rsplit('}',1)[0]
+        if module=='sweep':
+            inline=inline.replace('assert_eq!(ranked[0].param','observe_sweep(&candidates,&ranked,target,1); assert_eq!(ranked[0].param').replace('assert_eq!(parallel.len()', 'observe_sweep(&candidates,&parallel,target,threads); assert_eq!(parallel.len()')
+        extra=Path('oracle/record.rs').read_text()+Path('oracle/'+module+'.rs').read_text()
+        (dest/('tests/sc_'+module+'.rs')).write_text(inline.replace('use super::*;',extra))
     result=run('cargo','test','--offline','--locked','-p','exact-game-scenario','--tests',
                '--','--nocapture','--test-threads=1',cwd=dest)
     (s/'harvest.log').write_text(result)

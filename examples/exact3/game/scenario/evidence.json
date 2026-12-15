@@ -52,74 +52,6 @@
       "status": 0
     },
     {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
       "command": "rustc --edition=2021 --crate-type=rlib --crate-name=scenario_k $S/abi/sc.rs -L $S -lstatic=sc -o $S/libscenario_k.rlib",
       "status": 0
     },
@@ -130,21 +62,117 @@
     {
       "command": "cargo test --offline --locked -p exact-game-playtest",
       "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
     }
   ],
   "rungs": {
     "1": {
       "native64": {
-        "approved": 255,
-        "residual": 130
+        "approved": 402,
+        "residual": 202
       },
       "wasm32": {
-        "approved": 255,
-        "residual": 130
+        "approved": 402,
+        "residual": 202
       }
     },
     "2": {
-      "vectors": 243,
+      "vectors": 285,
       "mutations": [
         "history\tword,b: b\"loaded\"\tword,b: b\"load\"",
         "report\tfirst==SC_NONE\tfirst!=SC_NONE",
@@ -162,24 +190,34 @@
         "why\tif data[20+i]!=data[at+4+i]: return false\tif data[20+i]==data[at+4+i]: return false",
         "feedback\tlog[p]!=log[at]\tlog[p]==log[at]",
         "feedback\tlog[at+1]<=window\tlog[at+1]<window",
-        "feedback\tif explicit: n=named.len\tif not explicit: n=named.len"
+        "feedback\tif explicit: n=named.len\tif not explicit: n=named.len",
+        "shrink\tst[1]=1\tst[1]=2",
+        "shrink\tst[9]=1\tst[9]=0",
+        "shrink\tst[8]=hash\tst[8]=0",
+        "trace\tstep=i+1\tstep=i+2",
+        "trace\tlet scale: f32=0.1\tlet scale: f32=0.2",
+        "trace\ttarget)<=ticks\ttarget)>ticks",
+        "rank\t|as_u64(indices[i])\t|as_u64(~indices[i])"
       ],
-      "tests_per_arm": 10,
-      "wasm": "10 wasm tests passed"
+      "tests_per_arm": 13,
+      "wasm": "13 wasm tests passed"
     }
   },
   "passed": true,
   "harvest": {
-    "tests": 68,
+    "tests": 71,
     "reports": 93
   },
-  "vectors_sha256": "dff0da2312bcb1a875d3a74949ecbc031a81c0a74ac7233623ed0b4c64ec887b",
+  "vectors_sha256": "05745e834c32fa927ffa1bb868061582dd73653c2d8227e938d2745e740e10d6",
   "vectors": {
     "drive": 30,
     "command": 8,
     "feedback": 7,
     "history": 41,
     "report": 93,
+    "shrink": 9,
+    "trace": 29,
+    "rank": 4,
     "why": 64
   },
   "integration": {

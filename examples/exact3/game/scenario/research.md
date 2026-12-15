@@ -66,3 +66,21 @@ in policy requirements. Seven cases cover both Rust unit fixtures and
 saturation. This trades the original lookup for quadratic work on long
 histories. Rust still interns generic keys, owns strings, supplies growth
 and materializes results. Neither component was timed in isolation.
+
+## Schedule minimization and sweeps
+
+The K shrinker owns stable ordering (base 002 order), deletion granularity,
+budget checks, candidate admission, earliest failure and hash retention.
+It explicitly requests a fresh fork, input or step plus predicate. The
+caller discards the continuation on a host failure and releases the child
+before asking for another. Nine schedules compare every predicate tick,
+hit count, returned hash, credit and surviving input order to Rust. Zero
+credit still permits the first evaluation. Hitting the limit between
+whole passes is distinct from exhaustion inside a pass. This is one game,
+not an independent test of checkpoint isolation or allocation refusal.
+
+The original jump fixtures yield 29 traces and four sorted sequences.
+An original candidate index is the secondary order even when results
+arrive worker first. The adapter still collects the samples and drives
+the scoped Rust threads and game callbacks. No integrated timing claim.
+The current K snapshot does not supply those calls.
