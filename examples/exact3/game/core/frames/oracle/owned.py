@@ -11,7 +11,7 @@ from extra import literals
 
 here=Path(__file__).resolve().parent
 home=here.parent
-subjects=['copies','cleanup']
+subjects=['copies','cleanup','machine']
 
 
 def fixture(name, game):
@@ -27,7 +27,36 @@ def fixture(name, game):
         s=(game/'core/src/present.rs').read_text()
         start=s.index('while let Some(&i) = self.active.last()')
         return src.replace('// LOOP',s[start:s.index('self.staging.retire();',start)])
+    if name=='machine':
+        s=(rust/'present_machine.rs').read_text()
+        compare=s[s.index('#[derive('):s.index('fn comparison<')]
+        allocate=s[s.index('#[derive(Debug, Default)]'):s.index('fn cleanup_retry<')]
+        return src.replace('// COMPARE',compare).replace('// ALLOCATE',allocate)
     raise ValueError(name)
+
+
+def machine_cases(lines):
+    pictures={}
+    releases={}
+    for line in lines:
+        if line.startswith('compare '):
+            _,route,full,v,fail,*fields=line.split()
+            trace=pictures.setdefault((int(route),full),[])
+            trace.extend([int(v),int(fail=='true'),*map(int,fields)])
+        else:
+            _,n,changed,again,phase,items=line.split(' ',5)
+            phases=releases.setdefault((int(n),changed,again),{})
+            phases[int(phase)]=json.loads(items)
+    assert len(pictures)==len(releases)==8
+    for (route,full),trace in pictures.items():
+        assert len(trace)==32
+        for seed in ['false','true']:
+            yield ('not ' if seed=='true' else '')+f'gc_frames_compare_run(route: {route}, full: {full}, seed: {seed}, trace: {literals(trace)})'
+    for (n,changed,again),phases in releases.items():
+        assert list(phases)==([0,1,2,3,4] if again=='true' else [0,2,3,4])
+        trace=literals([v for phase in phases.values() for v in phase])
+        for seed in ([0,1,2] if (n,changed,again)==(2,'false','false') else [0]):
+            yield ('not ' if seed else '')+f'gc_frames_retry_run(n: {n}, changed: {changed}, again: {again}, seed: {seed}, trace: {trace})'
 
 
 def copy_cases(lines):
@@ -50,6 +79,8 @@ def replay(name):
     tests=[(here/(name+'.lsrk')).read_text()]
     if name=='copies':
         calls=copy_cases(list(map(json.loads,lines)))
+    elif name=='machine':
+        calls=machine_cases(lines)
     elif name=='cleanup':
         trace=[]
         for i,line in enumerate(lines):
@@ -69,6 +100,7 @@ def replay(name):
 
 def digest(name):
     sha=hashlib.sha256()
+    if name=='machine': sha.update((home/'cleanup.lsrk').read_bytes())
     for part in [(home/(name+'.lsrk')).read_bytes(),replay(name).encode()]:
         sha.update(part)
     return sha.hexdigest()
@@ -76,6 +108,7 @@ def digest(name):
 
 def check(name, check_cases, full):
     src=home/(name+'.lsrk')
+    if name=='machine': shutil.copyfile(home/'cleanup.lsrk','cleanup.lsrk')
     shutil.copyfile(src,src.name)
     tests=replay(name)
     n=check_cases(tests)

@@ -526,3 +526,31 @@ buffers. Its 256 traces cover every flag combination at lengths 0
 through 3. Additional tests reach the final u64 cursor and malformed
 completions. All 18 binding bypasses failed, and the linked preparation
 and machine test filter passed 47 cases, including nested modules.
+
+## Present machine replay
+
+[The machine game](machine.lsrk) uses named comparison operations for
+Compared and Allocated. The four call routes select an entity, entity
+instance or global instance. Each test changes its inputs on every
+attempt. A caught comparison leaves the track, compared value, sibling
+and break batch unpublished. The proof path uses a separate copy of
+the picture. The private seed clears the interruption on just the
+incremental side. Timing is integer ticks, with the original constant
+track receiving no variable floating input.
+
+The [fixture](oracle/machine.rs) links stock Sim with the test game's
+original declarations. It captures 32 comparison frames plus the 36
+allocation observations for N=2 and 16 with and without a second
+interruption and with sleeping or changed scopes. K owns the holder
+counts, separate staged and published slots, the destructor trace,
+the retry stack and the replacement allocation. It consumes requests
+from the same cleanup scheduler as the linked game. The two private
+seeds lose the stack or requeue a consumed slot. Both violate the
+original observations. The headless replay also appends a duplicate
+per tick for the 8 and 64 tick private controls. The separate nested
+retirement source is outside the Frames assignment.
+
+The first sample exposed an unchecked route boundary and an
+unobservable equality result. The revised game refuses route 4,
+exposes the comparison result directly and lets the caller inspect
+the actual staged candidate on both successful and interrupted release.
