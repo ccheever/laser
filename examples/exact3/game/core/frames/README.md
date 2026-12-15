@@ -69,9 +69,10 @@ Source the coordinator environment to supply LASER, LASER_LEAN_CHECK,
 K_PIN and the pinned Rust toolchain. Use a shell with Python 3, Node
 and Cargo on PATH and the locked dependencies cached. Core's registration
 test also needs Bun at least as new as the reference packageManager
-pin. The adapter checks the game's documented versioned install under
-HOME first and otherwise uses PATH. From this
-directory run the following commands with RUST_TREE pointing at the
+pin. The wrapper looks for an executable supplied by BUN, the
+game's documented versioned install under HOME and then bun on PATH.
+On macOS it selects the active SDK's native linker using xcrun. The
+WebAssembly linker is unchanged. From this directory run the following commands with RUST_TREE pointing at the
 reference checkout for the second command.
 
 ```sh
@@ -87,6 +88,10 @@ the completed receipt path on success. CARGO_TARGET_DIR and
 LASER_CACHE_DIR are optional. Without them the check uses temporary
 storage. Compare the receipt to [the recorded run](evidence.json).
 The wrapper leaves the checkout unchanged, including that file.
+After merging providers, run `./check.sh inputs` to check the pin and
+recompute the library, main, extra and adapter digests without Rust.
+If they changed, run the full check and review its scratch receipt
+before replacing the recorded file.
 
 Use `./check.sh replay` for the main three-arm tests, `./check.sh extra`
 for key, clock, turn, break and dependency edits, and `./check.sh folds`
@@ -104,7 +109,7 @@ only the target-order workload. See [the audit notes](research.md) for
 mutation commands and the limits of the implementation.
 
 The port contains 700 production K lines. Separate scaffolding comprises
-366 lines of Rust harvesters, 1,086 lines of K tests and private providers,
-584 lines of Python, 18 lines of JavaScript and a 35-line shell entry.
-The adapter directory adds 449 lines of Rust, Python and shell. Counts
+366 lines of Rust harvesters, 1,169 lines of K tests and private providers,
+610 lines of Python, 18 lines of JavaScript and a 45-line shell entry.
+The adapter directory adds 475 lines of Rust, Python and shell. Counts
 exclude generated bindings, vectors and upstream fixtures.

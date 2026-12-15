@@ -279,7 +279,7 @@ pub fn test_ct_name_retry() -> bool:
 
 pub fn test_ct_window_progress() -> bool:
 	facets fuel
-	var row: FixedArray[u32,9]=fixed_new()
+	var row: FixedArray[u32,10]=fixed_new()
 	var sel: FixedArray[u32,6]=fixed_new()
 	var clusters: FixedArray[u32,3]=fixed_new()
 	clusters[1]=1
@@ -288,9 +288,10 @@ pub fn test_ct_window_progress() -> bool:
 	row[4]=1
 	row[5]=1
 	row[8]=3
-	if not ct_window(text: b"a a", needle: b"a a", rows: row.as_slice(), clusters: clusters.as_slice(), cursor: 0, font: 0, rtl: false, sub: false, same: true, edit dst: sel.as_mut_slice()): return false
+	if ct_window(text: b"a a", needle: b"a a", rows: row.as_slice(), clusters: clusters.as_slice(), cursor: 0, font: 0, size: 0x41800000, rtl: false, sub: false, same: true, edit dst: sel.as_mut_slice()): return false
+	if not ct_window(text: b"a a", needle: b"a a", rows: row.as_slice(), clusters: clusters.as_slice(), cursor: 0, font: 0, size: 0, rtl: false, sub: false, same: true, edit dst: sel.as_mut_slice()): return false
 	row[6]=1
-	if not ct_window(text: b"a a", needle: b"a", rows: row.as_slice(), clusters: clusters.as_slice(), cursor: 0, font: 0, rtl: false, sub: true, same: true, edit dst: sel.as_mut_slice()): return false
+	if not ct_window(text: b"a a", needle: b"a", rows: row.as_slice(), clusters: clusters.as_slice(), cursor: 0, font: 0, size: 0, rtl: false, sub: true, same: true, edit dst: sel.as_mut_slice()): return false
 	if sel[2]!=2 or sel[3]!=3 or sel[4]!=2 or sel[5]!=3: return false
 	var g: FixedArray[u32,9]=fixed_new()
 	g[3]=1
@@ -368,3 +369,76 @@ pub fn test_ct_cache_limits() -> bool:
 	var g: FixedArray[u32,8]=fixed_new()
 	g[4]=1
 	return ct_edges(word: b"ab", g: g.as_slice(), begin: 0, end: 8, base: 0, space: 3)
+
+pub fn test_ct_slots() -> bool:
+	facets fuel
+	var rows: FixedArray[u64,16]=fixed_new()
+	if ct_reserve(edit rows: rows.as_mut_slice().take_mut(4), a: 5, b: 9, c: 4, scalar: false)!=0x100000001: return false
+	if ct_reserve(edit rows: rows.as_mut_slice().take_mut(8), a: 5, b: 8, c: 4, scalar: false)!=0x100000002: return false
+	if ct_reserve(edit rows: rows.as_mut_slice().take_mut(12), a: 5, b: 9, c: 1, scalar: false)!=0x100000003: return false
+	if ct_reserve(edit rows: rows.as_mut_slice(), a: 5, b: 9, c: 4, scalar: false)!=1: return false
+	if ct_find_slot(rows: rows.as_slice().take(12), a: 5, b: 9, c: 1)!=3: return false
+	if ct_find_slot(rows: rows.as_slice().take(12), a: 5, b: 8, c: 4)!=2: return false
+	if ct_find_slot(rows: rows.as_slice().take(12), a: 6, b: 8, c: 4)!=0: return false
+	return ct_learn(exact: false, present: true, agrees: false)==2 and ct_learn(exact: true, present: true, agrees: false)==0
+
+pub fn test_ct_styled_spans() -> bool:
+	facets fuel
+	var cells: FixedArray[u32,9]=fixed_new()
+	var units: FixedArray[u32,3]=fixed_new()
+	var spans: FixedArray[u32,9]=fixed_new()
+	cells[3]=1
+	cells[5]=2
+	cells[6]=2
+	cells[7]=1
+	cells[8]=1
+	if ct_prepare(cells: cells.as_slice(), edges: false, edit units: units.as_mut_slice(), edit spans: spans.as_mut_slice())!=0xffffffff or units[1]!=0: return false
+	cells[8]=0
+	if ct_prepare(cells: cells.as_slice(), edges: false, edit units: units.as_mut_slice(), edit spans: spans.as_mut_slice())!=6: return false
+	return units[1]==10 and spans[2]==2 and spans[3]==1 and spans[4]==2 and spans[5]==3
+
+pub fn test_ct_cascade_job() -> bool:
+	facets fuel
+	let text=b"\xd7\x90 \xd7\x90"
+	var state: FixedArray[u64,9]=fixed_new()
+	var rows: FixedArray[u64,10]=fixed_new()
+	var mask: FixedArray[u64,2]=fixed_new()
+	mask[0]=0x100000000
+	if ct_cascade(text:, requested: 1, mask: mask.as_slice(), event: 0, answer: 0, known: false, edit state: state.as_mut_slice(), edit spans: rows.as_mut_slice())!=2: return false
+	if ct_cascade(text:, requested: 1, mask: mask.as_slice(), event: 2, answer: 0, known: false, edit state: state.as_mut_slice(), edit spans: rows.as_mut_slice())!=3: return false
+	if state[7]!=1: return false
+	if ct_cascade(text:, requested: 1, mask: mask.as_slice(), event: 3, answer: 7, known: true, edit state: state.as_mut_slice(), edit spans: rows.as_mut_slice())!=4: return false
+	if ct_cascade(text:, requested: 1, mask: mask.as_slice(), event: 4, answer: 0, known: false, edit state: state.as_mut_slice(), edit spans: rows.as_mut_slice())!=5: return false
+	if ct_cascade(text:, requested: 1, mask: mask.as_slice(), event: 5, answer: 0, known: true, edit state: state.as_mut_slice(), edit spans: rows.as_mut_slice())!=2: return false
+	if ct_cascade(text:, requested: 1, mask: mask.as_slice(), event: 2, answer: 7, known: true, edit state: state.as_mut_slice(), edit spans: rows.as_mut_slice())!=1: return false
+	if state[1]!=7 or state[2]!=2 or state[3]!=3 or state[4]!=2: return false
+	var key: FixedArray[u32,5]=fixed_new()
+	var dst: FixedArray[u8,5]=fixed_new()
+	var ranges: FixedArray[u32,12]=fixed_new()
+	let plan=ct_misses(text:, spans: rows.as_slice().take(6), fallback: 7, key: key.as_slice(), a: key.as_slice(), edit dst: dst.as_mut_slice(), edit ranges: ranges.as_mut_slice())
+	return plan==0x1000000020001 and dst.as_slice().eq_at(0,b"\xd7\x90") and ranges[1]==2
+
+pub fn test_ct_hyphen_sequence() -> bool:
+	if ct_hyphen(previous: 0, available: false, own: false)!=1: return false
+	if ct_hyphen(previous: 1, available: false, own: false)!=4: return false
+	if ct_hyphen(previous: 1, available: true, own: false)!=2: return false
+	for i in 2..<6:
+		if ct_hyphen(previous: i, available: true, own: true)!=6: return false
+		if ct_hyphen(previous: i, available: true, own: false)!=(i+1)%6: return false
+	return ct_hyphen_unit(4)==0x2010 and ct_hyphen_unit(5)==45
+
+pub fn test_ct_partition_request() -> bool:
+	facets fuel
+	var g: FixedArray[u32,4]=fixed_new()
+	var cursor: FixedArray[u32,4]=fixed_new()
+	var flags: FixedArray[u8,8]=fixed_new()
+	var cert: FixedArray[u64,6147]=fixed_new()
+	cert[6144]=4
+	cert[6145]=3
+	g[1]=7
+	if ct_partition(g: g.as_slice(), word: b"a", start: 0, space: 3, rtl: false, cert: cert.as_slice(), flags: flags.as_slice(), edit cursor: cursor.as_mut_slice())!=4 or cursor[3]!=7: return false
+	cursor[0]=0
+	flags[7]=1
+	if ct_partition(g: g.as_slice(), word: b"a", start: 0, space: 3, rtl: false, cert: cert.as_slice(), flags: flags.as_slice(), edit cursor: cursor.as_mut_slice())!=3: return false
+	cursor[0]=0
+	return ct_partition(g: g.as_slice(), word: b"\xd6\x91", start: 0, space: 3, rtl: true, cert: cert.as_slice(), flags: flags.as_slice(), edit cursor: cursor.as_mut_slice())==1

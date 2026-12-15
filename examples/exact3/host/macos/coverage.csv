@@ -1,12 +1,12 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 host/macos/src/admit.rs,200,src,partial,1,admit.lsrk,Refusal hint table and projected motion predicates. Rust owns extraction of guarded declarations and admission sites and whole-plan validation
 host/macos/src/admit_tests.rs,23,test,untouched,0,,Pending
-host/macos/src/build.rs,1494,build,partial,1,build.lsrk prebuilt.lsrk,Swift job flag emission and plan digest only. Rust owns orchestration and dev host caching
+host/macos/src/build.rs,1494,build,partial,1,build.lsrk prebuilt.lsrk manifest.lsrk,Swift job flags and plan digest and worlds detection. Rust still orchestrates builds and dev host caching
 host/macos/src/build_tests.rs,143,test,untouched,0,,Pending
-host/macos/src/calls.rs,248,src,partial,2,calls.lsrk bytes.lsrk,Emitter only. Rust still selects providers and compiles app.ts
+host/macos/src/calls.rs,248,src,partial,1,calls.lsrk providers.lsrk bytes.lsrk,Rung 2 emitter. K assigns provider ownership and rejects invalid splits. Rust still resolves packages and compiles app.ts
 host/macos/src/launch.rs,79,src,partial,2,launch.lsrk bytes.lsrk,Validation and emission. Rust still walks and sorts source paths
-host/macos/src/lib.rs,406,src,partial,1,config.lsrk validate.lsrk,Executable name reached rung 2. Default identifier and window and identity and store validation build. Rust still owns parsing
-host/macos/src/links.rs,1482,src,partial,2,links.lsrk weights.lsrk captured.lsrk,Both outputs replay. Rust projects selected flags including archive piece and retains image source for build cache hashing
+host/macos/src/lib.rs,406,src,partial,1,config.lsrk validate.lsrk manifest.lsrk,K indexes manifest fields and validates config. Rust converts field values and owns config construction and diagnostics
+host/macos/src/links.rs,1482,src,complete,1,links.lsrk weights.lsrk captured.lsrk,K owns both outputs including archive-piece comparison and image-source constant. Recheck after changing projection
 host/macos/src/links_desktop.rs,1237,src,complete,2,links_desktop.lsrk,K owns desktop branch selection and output. Two three-arm fixtures and 257 native pairs
 host/macos/src/links_optional.rs,1337,src,complete,2,links_optional.lsrk,K owns optional branch selection and output. Two three-arm fixtures and 257 native pairs
 host/macos/src/native_views.rs,42,src,complete,2,native_views.lsrk bytes.lsrk,All worker and module and native-view combinations replayed

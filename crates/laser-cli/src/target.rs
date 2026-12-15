@@ -49,7 +49,9 @@ impl Target {
         if target == Self::Wasm32 && crate::thin_lto::requested(args) {
             return Err("--target=wasm32 cannot be combined with native --thin-lto");
         }
-        if !matches!(command, "check" | "verify" | "build" | "test")
+        let resource = command == "query"
+            && matches!(args.first().map(String::as_str), Some("layout" | "effects"));
+        if (!resource && !matches!(command, "check" | "verify" | "build" | "test"))
             || args.iter().any(|a| {
                 matches!(
                     a.split('=').next().unwrap(),
@@ -70,6 +72,7 @@ impl Target {
         {
             return Err("--target requires check, verify, build or native test on a source file");
         }
+        let args = if resource { &args[1..] } else { args };
         let path = Path::new(crate::first_positional(args).ok_or("expected source file")?);
         if !matches!(
             path.extension().and_then(|v| v.to_str()),

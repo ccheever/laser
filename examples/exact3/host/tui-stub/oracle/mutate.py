@@ -5,15 +5,15 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
-from sources import MODULES, focused, read
+from sources import MODULES, implementation, focused, read
 
 
 def mutate(name, dest):
     root = dest / name
     root.mkdir(exist_ok=True)
-    file = Path("reload", f"{name}.lsrk")
+    file = implementation(name)
     shutil.copyfile(file, root / file.name)
-    if name == "hot":
+    if file.read_text().startswith("from "):
         shutil.copyfile("types.lsrk", root / "types.lsrk")
     prior, cases = focused(name, read("oracle/vectors.txt"))
     (root / "prior.txt").write_text(prior)
@@ -37,7 +37,7 @@ def report(names, dest):
         assert results, name
         for row in results:
             assert row["file"] == name + ".lsrk"
-            row["file"] = "reload/" + row["file"]
+            row["file"] = str(implementation(name))
             key = row["file"], row["line"], row["was"] + " to " + row["became"]
             result = row["result"]
             if result != "refused" and (result != "SURVIVED" or key not in known):

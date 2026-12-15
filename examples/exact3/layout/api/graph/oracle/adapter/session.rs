@@ -7,7 +7,7 @@ struct Graph {
     flags: Vec<u64>,
     columns: Vec<u64>,
     records: crate::pages::Pages<Rc<ColumnRecord>>,
-    cursor: [u32; 1],
+    cursor: Vec<u32>,
     payloads: crate::pages::Pages<Release>,
 }
 impl Default for Graph {
@@ -19,7 +19,7 @@ impl Default for Graph {
             flags: vec![],
             columns: vec![],
             records: Default::default(),
-            cursor: [0],
+            cursor: vec![0; 10],
             payloads: Default::default(),
         };
         assert!(k::la_graph_init(&mut state.slots, &mut state.fifo).unwrap());
@@ -39,9 +39,16 @@ impl Graph {
         }
     }
     fn handle(&mut self) -> u32 {
-        let handle = k::la_graph_handle(&mut self.cursor).unwrap();
+        let mut handle = k::la_graph_handle(&mut self.cursor).unwrap();
+        if handle == u32::MAX {
+            self.cursor.resize(self.cursor.len() * 2, 0);
+            handle = k::la_graph_handle(&mut self.cursor).unwrap();
+        }
         assert_ne!(handle, u32::MAX);
         handle
+    }
+    fn recycle(&mut self, id: u32) {
+        assert!(k::la_graph_recycle(&mut self.cursor, id).unwrap());
     }
     fn bind(&mut self, work: Release) -> u32 {
         let handle = self.handle();
@@ -83,6 +90,11 @@ impl Graph {
         );
         row
     }
+    fn grow_table(table: &mut Vec<u64>, stride: usize) {
+        let capacity = table.len().saturating_sub(1) / stride;
+        table.resize(1 + stride * (2 * capacity).max(8), 0);
+        assert!(k::la_graph_reindex_rows(table, stride as u32).unwrap());
+    }
     fn flag(&mut self, op: u32, node: NodeKey, generation: u64, slot: u8, value: bool) -> u32 {
         let mode = if op < 2 && !cfg!(debug_assertions) {
             op + 4
@@ -108,7 +120,11 @@ impl Graph {
 impl Storage {
     fn publish(&mut self, f: Fragment, op: u32) -> FragmentId {
         let g = &mut self.graph;
-        let handle = g.handle();
+        let handle = if f.children.len() > INLINE_LIST_CAP {
+            g.handle()
+        } else {
+            0
+        };
         let data = encode(&f, handle);
         let mut id = k::la_graph_publish(&mut g.slots, &mut g.rows, &data, &[], op).unwrap();
         if id == u32::MAX {
@@ -216,6 +232,10 @@ impl Storage {
                 }
             },
         }
+        // Items returned above stay bound across the callback.
+        if tag >= 6 {
+            self.graph.recycle(id);
+        }
         None
     }
 }
@@ -246,6 +266,8 @@ impl ReleaseQueue {
                 );
                 if more {
                     g.payloads.insert(id, Release::Items(items));
+                } else {
+                    g.recycle(id);
                 }
             }
         }

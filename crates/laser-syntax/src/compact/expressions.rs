@@ -183,8 +183,15 @@ pub(super) fn prepare_calls(rows: &mut [super::Line<'_>]) -> Result<()> {
             edits.insert(*id, params);
         }
     }
-    for row in rows.iter().filter(|r| !signature(&r.tokens)) {
+    let mut in_sum = false;
+    for row in rows.iter() {
         let t = &row.tokens;
+        if row.depth == 0 {
+            in_sum = matches!(t.as_slice(), ["sum", ..] | ["pub", "sum", ..]);
+        }
+        if in_sum || signature(t) {
+            continue;
+        }
         for (i, pair) in t.windows(2).enumerate() {
             if pair[1] != "(" || (i > 0 && t[i - 1] == ".") {
                 continue;
