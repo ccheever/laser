@@ -1,6 +1,6 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "commands": [
     {
@@ -60,6 +60,16 @@
     },
     {
       "command": "$LASER test $TMPDIR/admission_tests.lsrk --json",
+      "rung": 2,
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $TMPDIR/admission_tests.lsrk --target=wasm32 --release --lean -o $TMPDIR/admission.wasm",
+      "rung": 2,
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.js $TMPDIR/admission.wasm",
       "rung": 2,
       "exit": 0
     },
@@ -149,6 +159,16 @@
       "exit": 101
     },
     {
+      "command": "bash ./check.sh build",
+      "rung": 1,
+      "exit": 0
+    },
+    {
+      "command": "cargo clean --offline --locked -p exact-apple-session",
+      "rung": 0,
+      "exit": 0
+    },
+    {
       "command": "rustc --edition=2021 catalogue.rs -Lnative=. -lstatic=apple -o catalogue",
       "rung": 2,
       "exit": 0
@@ -211,25 +231,32 @@
     "ok": true,
     "passed": 311,
     "failed": 0,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "elapsed_ms": 7368.292
+    "failures": [],
+    "elapsed_ms": 10210.856
   },
-  "portable_wasm": 308,
+  "portable_wasm": 311,
   "admission_tests": {
     "ok": true,
     "passed": 11,
     "failed": 0,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "elapsed_ms": 13610.94
+    "failures": [],
+    "elapsed_ms": 17364.5
   },
+  "admission_wasm": 11,
   "seeds": [
     {
       "group": "access",
@@ -444,6 +471,10 @@
     },
     "exit": 101
   },
+  "joint_adapters": [
+    "lead",
+    "snapshot"
+  ],
   "adapter_calls": {
     "apple_accessibility": 36,
     "apple_revision_header": 2,

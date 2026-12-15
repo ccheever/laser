@@ -42,3 +42,12 @@ The four lead and snapshot archives link together. No other published
 group directory or pending type request was present on the integration
 branch. Apple auth, inputs, stamp, tool and world are separate Rust
 packages outside the published 47 paths.
+
+## Gestures
+
+The lead's visitor now imports AppleReorderRow from the frozen type file.
+The snapshot group captures all six callback rows from the foreign
+visitor fixture in snapshot_tests.rs. To close that test row we still
+need gesture synchronization, the covered list query and the pointer
+and spring sequence to run through the gesture implementation. Keep
+gesture coverage in the gestures directory.

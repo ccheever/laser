@@ -1,5 +1,6 @@
 """Run independent checks in dependency order, then link all release archives."""
 import csv, json, os, shutil, subprocess, sys
+from collections import Counter
 from pathlib import Path
 import records
 
@@ -27,6 +28,30 @@ def groups():
         rows.remove(next_row)
         done.add(next_row['group'])
         yield next_row['group']
+
+def inventory():
+    with (root/'GROUPS.tsv').open() as fp:
+        groups=list(csv.DictReader(fp,delimiter='\t'))
+    rungs=Counter()
+    statuses=Counter()
+    missing=[]
+    for spec in groups:
+        name=spec['group']
+        ledger=(root if name=='lead' else root/name)/'coverage.csv'
+        expected=set(spec['paths'].split(','))
+        found=set()
+        if ledger.exists():
+            with ledger.open() as fp:
+                for entry in csv.DictReader(fp):
+                    path=entry['rust_path']
+                    if path not in expected or path in found:
+                        raise ValueError(f'{name} has an unassigned or duplicate coverage row for {path}')
+                    found.add(path)
+                    rungs[entry['rung']]+=1
+                    statuses[entry['status']]+=1
+        missing.extend(sorted(expected-found))
+    return dict(recorded=sum(statuses.values()),by_status=dict(statuses),by_rung=dict(rungs),
+                unreported=missing)
 
 def archives():
     result={}
@@ -78,7 +103,17 @@ def run_group(name):
         before=archives()
     print('Checking',name,flush=True)
     result=subprocess.run(args,cwd=cwd,env=env)
-    state.update(command=' '.join(args[1:] if name=='lead' else args),exit=result.returncode)
+    state.update(command=' '.join(['python3',*args[1:]] if name=='lead' else args),exit=result.returncode)
+    if not mode and (cwd/'evidence.json').exists():
+        data=json.loads((cwd/'evidence.json').read_text())
+        if name in ('lead','snapshot'):
+            assert data['compiler']==report['compiler'] and data['rust_pin']==report['rust_pin']
+            state['verified_pin']=data['compiler']
+        if name=='snapshot':
+            # The lead owns this group. Its source was cloned only to keep
+            # other group directories immutable during evidence generation.
+            shutil.copyfile(cwd/'evidence.json',root/'snapshot/evidence.json')
+
     if result.returncode: failed.append(name)
     if name=='lead':
         libs=[target/'apple-check'/('lib'+item+'.a') for item in ('apple','names','admit')]
@@ -99,10 +134,14 @@ def link():
     main=work/'joined.c'
     main.write_text('''#include <stdint.h>
 #include <stdbool.h>
+extern uint32_t appleshot_apple_snapshot_presented(bool, uint32_t, bool, bool, bool *);
 extern uint32_t laser_apple_links_create(bool, uint32_t *);
 extern uint32_t laser_apple_accessibility(uint32_t, uint32_t *);
 int main(void) {
     uint32_t r = 0;
+    bool visible = false;
+    if (appleshot_apple_snapshot_presented(false, 19, false, true, &visible) || !visible) return 3;
+    if (appleshot_apple_snapshot_presented(false, 19, false, false, &visible) || visible) return 4;
     if (laser_apple_links_create(false, &r) || r != 1) return 1;
     return laser_apple_accessibility(r, &r) || r != 3;
 }
@@ -135,6 +174,10 @@ def main():
     try: link()
     except Exception as error:
         failed.append('link')
+        print(error,file=sys.stderr)
+    try: report['coverage']=inventory()
+    except Exception as error:
+        failed.append('coverage')
         print(error,file=sys.stderr)
     report['failed']=sorted(set(failed))
     dest=work/'combined-evidence.json' if mode else root/'combined-evidence.json'

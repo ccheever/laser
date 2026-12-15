@@ -56,9 +56,13 @@ def install(root,tree,work):
     sub('        mask: 0,','        tables: vec![],')
     sub('    m.mask\n','    k::apple_snapshot_mask(&m.tables,m.row_template.map_or(u32::MAX,|t| t as u32)).unwrap()\n')
     cut('        let (row_y, row_height) = if row.role == 1 {','        let out = ExactReorderRow', '''        let shot=&(*raw.cast::<Held>()).shot;
-        let packed=k::apple_snapshot_reorder(&shot.rows,&shot.geom,row.role,row.row_node,row.first_y.to_bits()).unwrap();
-        let (row_y,row_height)=(f32::from_bits(packed as u32),f32::from_bits((packed>>32) as u32));
+        let input=[row.node,row.role,row.parent_list,row.row_node,row.flags,row.index,row.id_len,row.first_y.to_bits(),0];
+        let mut dst=[0;9];
+        assert!(k::apple_snapshot_visit(&shot.rows,&shot.geom,&input,false,&mut dst).unwrap());
+        let (row_y,row_height)=(f32::from_bits(dst[7]),f32::from_bits(dst[8]));
 ''')
+    for i,name in enumerate('node role parent_list row_node flags index id_len'.split()):
+        sub(f'            {name}: row.{name},',f'            {name}: dst[{i}],')
     path.write_text(s+f'\n#[path="{work}/abi/shot.rs"] mod shot;\n'+include('projection')+include('adapter'))
     path=tree/'apple/src/observation.rs'
     s=path.read_text()

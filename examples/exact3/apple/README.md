@@ -3,7 +3,8 @@
 Experimental work at the pinned Exact3 revision. [PLAN.md](PLAN.md) describes
 the lifetime of every shared store. [GROUPS.tsv](GROUPS.tsv) assigns the
 47 files. Root [coverage.csv](coverage.csv) covers the seven lead files.
-The other eight groups own their rows in their directories. Shipping Rust
+[Snapshot](snapshot/README.md) is the other lead-owned group. It and the
+seven coordinated groups own their coverage rows locally. Shipping Rust
 stays in place. A planned name below does not imply implementation.
 
 ## Interface
@@ -150,21 +151,27 @@ The host supplies individual engine operations, scene pointer and count
 loans, callback invocation and C allocation. Nothing here replaces the
 other eight groups' engine, snapshot or platform code.
 
-## Running the lead checks
+## Running the joined checks
 
 Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, K_PIN,
 EXACT3_PIN and RUST_TREE. Use the pinned Rust toolchain, offline Cargo
 cache, Python 3.10 or later and Node. Keep CARGO_TARGET_DIR outside the
 reference. No installed Rust file is edited.
 
-* `./check.sh build` builds the three native libraries with Lean without
-  consulting the Rust tree.
+* `./check.sh build` builds the three lead libraries and snapshot library
+  with Lean, calls landed groups in dependency order and force-loads the
+  archives into one smoke executable. The two lead-owned groups need no
+  Rust source to build. All 33 shared records cross a module boundary in
+  both directions during the check.
 * `./check.sh differential` regenerates and compares the Rust answers,
   runs three-arm replay, exercises the persistent native owner, runs
-  the portable Wasm tests in Node, seeds source faults, compares a
+  all 322 lead Wasm tests in Node, seeds source faults, compares a
   million wire inputs and challenges the adapter one call at a time.
 * `./check.sh` also runs the full stock and adapted default Cargo suites
-  for exact-apple-session and exact-apple-origin. It writes
+  for exact-apple-session and exact-apple-origin with both adapters in
+  one image. It continues through landed group checks if a suite fails.
+  [Combined evidence](combined-evidence.json) records each exit, the
+  native link, import test and coverage totals. The lead run writes
   [evidence.json](evidence.json) and exits nonzero on failure. At the
   pin, two Swift source-contract tests fail in both trees. The full log
   files are stock.log and adapted.log under CARGO_TARGET_DIR/apple-check.
@@ -178,7 +185,7 @@ reference. No installed Rust file is edited.
 
 Scaffolding at this revision comprises 306 Rust vector lines, 58 generator
 lines, 47 benchmark lines, 251 Rust adapter and projection lines, 93 K
-private test lines, 712 Python harness lines, 11 Node lines and 8 shell
+private test lines, 949 Python harness lines, 11 Node lines and 9 shell
 lines. The adapter also uses the plan provider's error projection and
 field-name generator. Generated ABI bindings and test sources stay in
 scratch. None of the scaffolding counts as ported Rust.

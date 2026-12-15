@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/src/snapshot.rs,805,src,partial,2,admission.lsrk forest.lsrk geometry.lsrk vendor/scene/snapshot.lsrk,K stages the structural forest and modal roles and computes order and geometry. Typed scene sides and allocations and ABI loans remain Rust
+apple/src/snapshot.rs,805,src,partial,2,admission.lsrk forest.lsrk geometry.lsrk row.lsrk visitor.lsrk vendor/scene/snapshot.lsrk,K stages the structural forest and modal roles and computes order and geometry. Typed scene sides and allocations and ABI loans remain Rust
 apple/src/observation.rs,80,src,partial,2,observation.lsrk,K computes the ordered frame probes. JSON and scene hit results remain Rust
-apple/src/snapshot_tests.rs,734,test,partial,2,oracle/fixtures.py oracle/replay.py,All six default cases supply K inputs. The feature-gated gesture visitors remain open
+apple/src/snapshot_tests.rs,734,test,partial,2,oracle/fixtures.py oracle/replay.py,All six default cases supply K inputs. Foreign visitor rows replayed. Gesture behavior and native cases tracked separately

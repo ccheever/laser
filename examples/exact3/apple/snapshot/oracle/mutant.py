@@ -5,8 +5,9 @@ import program, replay
 name=sys.argv[1]
 tests=replay.tests(Path('oracle/vectors.txt')).split('@export_abi\n')[1:]
 indices={'admission':range(212),'forest':range(202,len(tests)),
-         'geometry':range(202,len(tests)), 'observation':[231]}[name]
-Path('exercise.lsrk').write_text(program.source()+'\n'+'\n'.join(tests[i] for i in indices))
-env=os.environ.copy()
-if sys.platform=='darwin': env['CCC_OVERRIDE_OPTIONS']='x-fuse-ld=lld'
-sys.exit(subprocess.call([env['LASER'],'test','exercise.lsrk','--json'],env=env))
+         'geometry':range(202,len(tests)), 'observation':range(231,len(tests)), 'visitor':range(231,len(tests)), 'row':range(231,len(tests))}[name]
+source=program.source()+'\n'+'\n'.join('@export_abi\n'+tests[i] for i in indices)+'\n'+program.private()
+Path('exercise.lsrk').write_text(source)
+subprocess.run([os.environ['LASER'],'build','exercise.lsrk','--target=wasm32','--release','--lean','-o','exercise.wasm'],check=True)
+count=int(subprocess.check_output(['node','wasm.js','exercise.wasm'],text=True))
+assert count==source.count('pub fn test_apple_')

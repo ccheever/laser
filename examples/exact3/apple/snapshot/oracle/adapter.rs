@@ -17,7 +17,7 @@ impl Forest {
         let cap=self.rows[5] as usize+r.nodes.len();
         let mut rows=vec![0;8+8*cap];
         let mut geom=vec![0;5*cap];
-        let status=k::apple_snapshot_apply(&wire,&rects,&roles,&removed,
+        let status=k::apple_snapshot_apply(&wire,exact_scene::SCHEMA as u32,&rects,&roles,&removed,
             &self.rows,&self.geom,&mut rows,&mut geom).unwrap();
         if status!=0 { return Err(status); }
         let count=rows[5] as usize;
@@ -38,11 +38,13 @@ impl Forest {
         out
     }
 }
-#[derive(Default)]
 struct Pixels {
     keys:Vec<u32>,
     grid:Vec<f64>,
     changed:Vec<u32>,
+}
+impl Default for Pixels {
+    fn default()->Self { Self{keys:vec![0],grid:vec![0.;3],changed:vec![]} }
 }
 impl Pixels {
     fn update(&mut self, shot:&Forest, roots:&[u32], whole:bool, scale:f64,

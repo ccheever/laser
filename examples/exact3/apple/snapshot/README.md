@@ -31,8 +31,15 @@ Use `./check.sh build` for the K library alone and `./check.sh mutate`
 for the longer per-file seed sample. The root script also links the
 snapshot adapter into the same process as the lead adapter.
 
-The initial harness has 393 Python lines and 227 Rust lines including
-the 101-line adapter, 15-line observation bridge and shared 22-line
-projection. These and the 234 data rows are scaffolding. The four local
-implementation files total 286 K lines. The vendored providers are
-excluded from this tally.
+The harness has 484 Python lines and 267 Rust lines including the
+103-line adapter, 15-line observation bridge and shared 22-line
+projection. These, the 51 K test lines and the 246 data rows are
+scaffolding. The six local implementation files total 314 K lines.
+The vendored providers are excluded from this tally.
+
+The visitor imports AppleReorderRow directly from ../types.lsrk through
+a by-value call into row.lsrk. Neither module copies the declaration.
+Both imported modules and the consuming source are staged in scratch.
+An external visitor supplies geometry in its own row. A scene visitor
+receives mounted geometry for a slot and first_y for an insertion point.
+Text remains borrowed for the callback.

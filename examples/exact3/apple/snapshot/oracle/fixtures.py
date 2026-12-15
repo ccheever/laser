@@ -24,6 +24,12 @@ def install(tree,here):
     first=case.split('held.apply(&',1)[1].split(')\n    .unwrap();',1)[0]
     tail=case.split('let change = ',1)[1].split('let refusal =',1)[0]
     blocks.append(case.split('let mut held =',1)[0]+'let first='+first+'; let change = '+tail+'sample(&[first,change], &[1,2]); }')
+    foreign=after('gesture_reorder_sync_reads_only_through_visitor_never_casting_held')
+    foreign=foreign.split('    unsafe {\n        let gesture',1)[0]
+    foreign=foreign.split('    extern "C" fn query_list',1)[0]+'    unsafe extern "C" fn visit_foreign'+foreign.split('    unsafe extern "C" fn visit_foreign',1)[1]
+    blocks.append(foreign+'''    unsafe {
+        visit_foreign((&foreign as *const ForeignSnapshot).cast(), ptr::null_mut(), Some(emit_foreign));
+    }}''')
     dst=tree/'apple/examples'
     dst.mkdir(exist_ok=True)
     (dst/'snapshot_cases.inc').write_text('fn harvested(){\n'+'\n'.join(blocks)+'\n}\n')

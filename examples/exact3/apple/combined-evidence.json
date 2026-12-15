@@ -1,0 +1,108 @@
+{
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "groups": {
+    "lead": {
+      "command": "-B oracle/check.py",
+      "exit": 1,
+      "archives": [
+        "apple-check/libapple.a",
+        "apple-check/libnames.a",
+        "apple-check/libadmit.a"
+      ],
+      "status": "failed"
+    },
+    "snapshot": {
+      "command": "bash ./check.sh",
+      "exit": 0,
+      "archives": [
+        "apple-snapshot/libshot.a"
+      ],
+      "status": "passed"
+    },
+    "gestures": {
+      "status": "not landed"
+    },
+    "text": {
+      "status": "not landed"
+    },
+    "canvas": {
+      "status": "not landed"
+    },
+    "calls": {
+      "status": "not landed"
+    },
+    "window": {
+      "status": "not landed"
+    },
+    "session": {
+      "status": "not landed"
+    },
+    "contracts": {
+      "status": "not landed"
+    }
+  },
+  "paths": 47,
+  "imports": {
+    "records": [
+      "AppleSpan",
+      "AppleRequest",
+      "AppleCompletion",
+      "AppleProgress",
+      "AppleRegistry",
+      "AppleIdentifier",
+      "AppleCursor",
+      "AppleRevision",
+      "AppleSession",
+      "AppleExchange",
+      "AppleTarget",
+      "AppleViewport",
+      "AppleColumnRect",
+      "AppleWindowIo",
+      "AppleApp",
+      "AppleCommand",
+      "AppleWake",
+      "AppleHeld",
+      "ApplePixelRect",
+      "AppleReorderRow",
+      "AppleGesture",
+      "AppleMetrics",
+      "AppleMeasure",
+      "AppleLabel",
+      "AppleFont",
+      "AppleDrawing",
+      "AppleFrame",
+      "AppleRowInfo",
+      "AppleDrawCommand",
+      "ApplePending",
+      "AppleNotice",
+      "AppleCall",
+      "AppleWorker"
+    ],
+    "fields": 165,
+    "native": {
+      "ok": true,
+      "passed": 33,
+      "failed": 0,
+      "pilot_fuel": 5000000,
+      "fuel_exhausted": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "failures": [],
+      "elapsed_ms": 2965.945
+    },
+    "wasm": 33,
+    "verification": "lean4"
+  },
+  "link": {
+    "command": "cc -std=c11 -ffp-contract=off $CARGO_TARGET_DIR/apple-joined/joined.c -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-check/libapple.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-check/libnames.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-check/libadmit.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-snapshot/libshot.a -o $CARGO_TARGET_DIR/apple-joined/joined",
+    "archives": 4,
+    "smoke": "passed"
+  },
+  "failed": [
+    "lead"
+  ]
+}

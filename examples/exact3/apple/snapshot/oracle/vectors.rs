@@ -1,11 +1,17 @@
 use exact_apple_session::*;
 use exact_scene::{Revision, Producer, Tables, Item, Node, Kind, Role, Host};
 use serde_json::json;
-use std::ffi::c_void;
+use std::{ffi::c_void,ptr};
 include!("projection.inc");
 include!("snapshot_cases.inc");
 extern "C" {
     fn exact_snapshot_observe(raw:*const c_void,p:*const u8,n:usize,out:*mut u8,cap:usize)->usize;
+}
+unsafe extern "C" fn emit_foreign(_ctx:*mut c_void, row:*const ExactReorderRow, text:*const u8, n:usize) {
+    let r=&*row;
+    let payload=if n==0 { &[][..] } else {std::slice::from_raw_parts(text,n)};
+    println!("{}",json!(["foreign",[r.node,r.role,r.parent_list,r.row_node,r.flags,r.index,r.id_len,
+        r.row_y.to_bits(),r.row_height.to_bits()],payload]));
 }
 fn sample(turns:&[Revision],ids:&[u32]) {
     unsafe {
@@ -51,12 +57,42 @@ fn geometry(){
         sample(&[r],&[17,0,u32::MAX,8,33]);
     }
 }
-fn points(){
+fn retained(){
+    use exact_scene::{Acknowledgement,Authored};
+    let mut producer=Producer::new(1,1).unwrap();
+    let mut frames=vec![];
+    for phase in 0..4 {
+        let mut t=Tables{roots:vec![5],..Default::default()};
+        for (id,children) in [(5,vec![9,10]),(9,vec![]),(10,vec![])] {
+            let x=if id==10 { (phase*5) as f32 } else {-3.};
+            let node=Node{node:id,generation:1,x,y:6.,width:13.,height:17.,..Default::default()};
+            t.items.push(Item{node,children});
+        }
+        if phase<2 {
+            t.sides.roles.insert(9,(Authored::new(9,Role::Alertdialog as u32,0,0),String::new()));
+        }
+        let r=producer.walked(t).unwrap().unwrap();
+        producer.acknowledge(&Acknowledgement::new(1,r.header.revision,1)).unwrap();
+        frames.push(r);
+    }
+    sample(&frames,&[5,9,10]);
+    let mut empty=Revision::default();
+    empty.header=exact_scene::Header{session:1,generation:1,revision:1,schema:exact_scene::SCHEMA,
+        whole:1,tables:1,..Default::default()};
+    sample(&[empty],&[0]);
+}
+fn points(clipped:bool){
     let mut t=Tables{roots:vec![9],..Default::default()};
     let flags=exact_scene::flag::SCROLLS;
     for (id,x,y,children) in [(9,0.5,-3.0,vec![0]),(0,-8.,1.5,vec![1]),(1,12.,32.,vec![])] {
         let node=Node{node:id,generation:1,x,y,width:32.5,height:16.,flags,..Default::default()};
         t.items.push(Item{node,children});
+    }
+    let mut clips=vec![];
+    if clipped {
+        let clip=exact_scene::ClipRect {node:0,x:2.25,y:-1.5,width:20.,height:7.25};
+        clips.push([clip.node,clip.x.to_bits(),clip.y.to_bits(),clip.width.to_bits(),clip.height.to_bits()]);
+        t.sides.clips.insert(0,(clip,String::new()));
     }
     let r=Producer::new(1,1).unwrap().walked(t).unwrap().unwrap();
     unsafe {
@@ -72,7 +108,7 @@ fn points(){
         let points:Vec<_>=value["points"].as_array().unwrap().iter().map(|p|
            [(p[0].as_f64().unwrap() as f32).to_bits(),(p[1].as_f64().unwrap() as f32).to_bits()]).collect();
         let (wire,rects,_,_)=columns(&r);
-        println!("{}",json!(["points",wire,rects,[[9u32,(-1.5f32).to_bits(),2.25f32.to_bits()],[0,4f32.to_bits(),6f32.to_bits()]],points,length]));
+        println!("{}",json!(["points",wire,rects,[[9u32,(-1.5f32).to_bits(),2.25f32.to_bits()],[0,4f32.to_bits(),6f32.to_bits()]],points,length,clips,bytes.iter().fold(0u64,|v,b| v.wrapping_mul(257).wrapping_add(*b as u64))]));
         exact_snapshot_free(h);
     }
 }
@@ -85,5 +121,7 @@ fn main(){
     }
     harvested();
     geometry();
-    points();
+    points(false);
+    points(true);
+    retained();
 }

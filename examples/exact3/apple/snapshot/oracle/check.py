@@ -1,7 +1,7 @@
 """Regenerate, check and link the snapshot consumer against the pinned workspace."""
 import json, os, platform, shutil, subprocess, sys, time
 from pathlib import Path
-import fixtures, program, replay, overlay, re, faults
+import fixtures, program, replay, overlay, re, faults, bypass
 
 here=Path.cwd()
 target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
@@ -29,13 +29,13 @@ def run(args,cwd=work,negative=False):
 
 def build():
     record['base']=program.verify_providers()
+    program.stage(work)
     (work/'shot.lsrk').write_text(program.source())
     out=json.loads(run([laser,'build','shot.lsrk','--release','--lean','--static-lib','./libshot.a',
                         '--emit-abi','./abi','--symbol-prefix','appleshot_','--json']))
     assert out['ok'] and out['verification_mode']=='lean4'
     record['build']={k:v for k,v in out.items() if k in ('lsri_hash','verification_mode','ir_hash','opt','lean_approved','lean_residual')}
-    proof=re.search(r'(\d+)/(\d+) CheckIr sites', (work/'abi/shot.rs').read_text())
-    record['lean']={'approved':int(proof[1]),'residual':int(proof[2])-int(proof[1])}
+    record['lean']={'approved':out['lean_approved'],'residual':out['lean_total']-out['lean_approved']}
     if 'APPLE_LIBRARIES' in os.environ:
         Path(os.environ['APPLE_LIBRARIES']).write_text(str(work/'libshot.a')+'\n')
 
@@ -58,7 +58,7 @@ def restore():
         (tree/'apple/examples'/name).unlink(missing_ok=True)
 
 def traces():
-    run(['cargo','build','--offline','--locked','-p','exact-apple-session','--example','shot_vectors'],tree)
+    run(['cargo','build','--offline','--locked','-p','exact-apple-session','--features','gestures','--example','shot_vectors'],tree)
     result=run([target/'debug/examples/shot_vectors'],tree)
     path=here/'oracle/vectors.txt'
     if mode==['refresh']: path.write_text(result)
@@ -77,7 +77,7 @@ def integration(label):
 
 def exercise():
     path=here/'oracle/vectors.txt'
-    text=program.source()+'\n'+replay.tests(path)
+    text=program.source()+'\n'+replay.tests(path)+'\n'+program.private()
     (work/'exercise.lsrk').write_text(text)
     native=json.loads(run([laser,'test','exercise.lsrk','--json']))
     assert native['ok'] and native['passed']==text.count('pub fn test_apple_')
@@ -101,7 +101,9 @@ def main():
             # Restrict invalidation to this package in the lane's scratch target.
             run(['cargo','clean','--offline','--locked','-p','exact-apple-session'],tree)
             overlay.install(here,tree,work)
+            bypass.instrument(work)
             integration('adapted')
+            bypass.check(target/'debug/examples/shot_vectors',work,(here/'oracle/vectors.txt').read_text(),record)
         finally: restore()
     if mode==['adapter']: return
     exercise()

@@ -24,7 +24,7 @@ def check(work,laser,run,record):
     for i,(old,new,case) in enumerate(anchors):
         assert after.count(old)==1,old
         body='// Default (core)'+after.replace(old,new)+'\n'+tests[case]
-        parts.append(body.replace('apple_',f'apple_seed{i}_'))
+        parts.append(body.replace('apple_',f'apple_seed{i}_').replace(f'apple_seed{i}_snapshot_layout','apple_snapshot_layout'))
     (work/'faults.lsrk').write_text('\n'.join(parts))
     result=json.loads(run([laser,'test','faults.lsrk','--json'],negative=True))
     assert result['failed']==len(anchors) and not result['passed'],result

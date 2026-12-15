@@ -108,10 +108,10 @@ An initial attempt at the one-short test mixed shift and comparison
 precedence and then lost mutability through take. Parenthesizing the
 shift and lending an exact nine-word array fixed both. On macOS the
 driver's lld failed to read the SDK's arm64e.x1 stub. The test runner
-uses the system linker there. Wasm compilation of an arena emitted C
-with an undeclared LaserArena. The comparison therefore runs only the
-arena-free subset in Node. The full suite still runs under native O3,
-forced checks with ASan/UBSan and Pilot.
+uses the system linker there. Compiler 2f0700f0 emitted C with an undeclared
+LaserArena for Wasm. Update 4 (9d7587d8) fixed the reproducer. Both
+full replay modules now run in Node, including the identifier store
+and plan decoder. The native owner ABI remains a separate native check.
 
 The unchanged roles tests use the real registry but assert opening and
 scene output, so they cannot alone catch an ignored accessibility bit.
@@ -141,7 +141,7 @@ individual checks above ran without a time limit or source changes.
 The three Lean builds approved 92 of 164 registry and reader sites,
 1,012 of 1,630 admission sites and 32 of 52 owner sites. The 710 remaining
 sites retain runtime checks. Test counts in [evidence.json](evidence.json)
-are 311 general tests and 11 admission tests on all three arms, 308 Wasm
+are 311 general tests and 11 admission tests on all three arms, 322 Wasm
 tests and 298 assertions in the persistent native owner driver. The
 ordinary check rejects 13 individual source changes and the six extra
 admission challenges. Of 21 adapter bypasses, 17 changed public vectors,
@@ -155,3 +155,15 @@ reports `Swift has 23066 lines, ceiling 23000`. The ownership test reports
 Neither diagnostic originates in the K overlay. No ignored tests or test
 edits were used. The macOS Swift reader and the three roles cases ran.
 This result supports rung 2 for the lead boundary and no rung 3 claim.
+
+## Joined integration
+
+At integration commit 3b5476346 only the two lead-owned groups had
+landed. All four archives linked together. The stock and adapted runs
+each used the same pinned tests. This time both the lead adapter and the
+snapshot adapter were installed for the entire adapted Cargo run.
+[Snapshot findings](snapshot/research.md) give the remaining typed
+scene dependencies and the distinction between a projection and a full
+scene store. The root harness projects group directories into scratch
+before invoking their check scripts so it cannot overwrite another
+writer's evidence in the source tree.

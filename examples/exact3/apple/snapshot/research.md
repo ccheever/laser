@@ -10,10 +10,14 @@ u32, so only a separate presence bit represents a missing parent.
 
 The stock oracle exercises six default test inputs, both presentation
 catalogues over 0 through 100, nested frame probes, negative extents,
-a refused delta, an order reversal and eighteen seeded trees. Each
+a refused delta, an order reversal and eighteen seeded trees. A four-turn
+trace changes one child while retaining its siblings and removing a
+modal role. The clipped observation case checks 91 sample pairs. The
+foreign visitor contributes its six rows directly from the Rust fixture. Each
 accepted candidate retains the scene's order for queries. Probe coordinates
 are compared as f32 words. The adapted trace also checks the JSON
-capacity contract and length through the original C entry point.
+capacity contract, length and rolling digest of the serialized bytes
+through the original C entry point. Rust still performs serialization.
 
 The native adapter still allocates Vec storage. It lends typed sides,
 scene error details, inert values, title selection, entries and scene hit
@@ -34,3 +38,17 @@ snapshot-only example. The generated K calls were unresolved at link time.
 Cleaning only the Apple package in the scratch target before changing
 the adapter reproduced the correct archive selection. The original
 source tree and the tests are unchanged.
+
+
+## Mutation findings
+
+The first seed-1 sample tried twelve faults per implementation file.
+It exposed missing coverage for a 56-byte empty publication, candidate
+capacity, retained geometry, role removal, short child loans, one-axis
+extent overrides, mounted and absent reorder slots, clip samples and
+exact-fit observation output. Keep those cases in the replay. A bounded
+child search cannot reach rank n on an accepted n-node forest, since a
+parent cannot be its own child. That equivalent change is listed in
+mutation-survivors.tsv. The longer per-file check builds the mutated
+source for Wasm and runs it in Node. The ordinary check runs the clean
+source and the focused negative suite under all three laser test arms.

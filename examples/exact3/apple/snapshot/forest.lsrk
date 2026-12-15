@@ -5,13 +5,13 @@ fn apple_snapshot_slot(p: u32) -> u32:
 	return (p/8-1)*5
 
 @export_abi
-pub fn apple_snapshot_apply(wire: Slice[u8], rects, roles, removed, held, prior: Slice[u32], edit rows: Slice[u32], edit geom: Slice[u32]) -> u32:
+pub fn apple_snapshot_apply(wire: Slice[u8], schema: u32, rects, roles, removed, held, prior: Slice[u32], edit rows: Slice[u32], edit geom: Slice[u32]) -> u32:
 	facets fuel
 	if (roles.len%2)!=0 or (removed.len%2)!=0: return 7
 	if wire.len<56 or wire.read_u32_le(40)!=rects.len/5 or (rects.len%5)!=0: return 7
 	if held.len<8 or held[5]>prior.len/5: return 25
 	var empty: FixedArray[u8, 1]=fixed_new()
-	let check=scene_apply(b: wire, held:, old_text: b"", edit rows:, edit dst: empty.as_mut_slice())
+	let check=scene_apply_catalogue(b: wire, schema:, held:, old_text: b"", edit rows:, edit dst: empty.as_mut_slice())
 	if check!=0: return check
 	let n=rows[5]
 	if n>geom.len/5: return 25
