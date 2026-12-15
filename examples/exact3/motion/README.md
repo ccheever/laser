@@ -1,6 +1,6 @@
 # exact-motion in Laser K
 
-This experimental library targets the Exact3 motion crate. [PLAN.md](PLAN.md) assigns source and test ownership, publication, cancellation and cleanup. [coverage.csv](coverage.csv) is the implementation ledger. A name in this contract reserves an interface and gives no evidence of implementation. Rust still owns all behavior outside the rows credited there.
+This experimental library targets the Exact3 motion crate. [PLAN.md](PLAN.md) assigns source and test ownership, publication, cancellation and cleanup. [coverage.csv](coverage.csv) is the implementation ledger. The [evidence](evidence.json) supports all 39 source files and 27 replayed test files at rung 3. The [findings](research.md#final-evidence-on-the-pinned-compiler) include the remaining integration limits and platform differences.
 
 From this directory run `./check.sh` in the lane for differential, Lean, wasm32 and integrated checks. Run `./check.sh bench` for paired timing. Build products stay in the lane scratch directory. Scaffolding includes 11552 lines of harness and 7158 lines of adapter, excluding vector data and generated bindings. The shared animation, engine and gesture row codecs are counted once in the harness. Neither earns port credit.
 
