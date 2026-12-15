@@ -1,4 +1,8 @@
 fn gr_check_envelope(row: Slice[u8]) -> bool:
+	let short=gr_next(src: b"EX3CAP04\x01\x00\x01\x02\x00\x00\x00a", at: 8, suffix: false, unchecked: false)
+	if short.code!=901 or short.detail!=3 or short.at!=11: return false
+	let cut=gr_next(src: b"EX3CAP04\x01\x00\x01\x02\x00\x00", at: 8, suffix: false, unchecked: false)
+	if cut.code!=901 or cut.detail!=0 or cut.at!=14: return false
 	return gr_envelope(row.tail(4))==row.read_u32_le(0)
 
 fn gr_check_digest(row: Slice[u8]) -> bool:
@@ -17,6 +21,13 @@ fn gr_check_chain(row: Slice[u8]) -> bool:
 fn gr_check_event(row: Slice[u8]) -> bool:
 	if not gr_event_edges(): return false
 	var reason: FixedArray[u8, 192]=fixed_new()
+	let pending=b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x05\x00\x00\x00\x0a\x00\x00\x00\x65\x78\x61\x63\x74\x2e\x64\x65\x76\x2f\x00\x00\x00\x00"
+	if gr_pending_gate(pending:, delivery: true, edit reason: reason.as_mut_slice())!=760: return false
+	if gr_pending_gate(pending:, delivery: false, edit reason: reason.as_mut_slice())!=761: return false
+	if gr_pending_gate(pending: b"\x00\x00\x00\x00", delivery: true, edit reason: reason.as_mut_slice())!=0: return false
+	if gr_pending_gate(pending: b"", delivery: false, edit reason: reason.as_mut_slice())!=GD_NONE: return false
+	if gr_pending_gate(pending:, delivery: true, edit reason: reason.as_mut_slice().take_mut(4))!=GD_NONE: return false
+	if gr_input_gate(message: true, topic: b"exact.dev/", delivery: true, edit reason: reason.as_mut_slice().take_mut(4))!=GD_NONE: return false
 	if gr_input_gate(message: true, topic: b"exact.dev/", delivery: true, edit reason: reason.as_mut_slice())!=760: return false
 	if not gd_match(src: reason.as_slice(), pat: b"E0760", at: 0): return false
 	if gr_input_gate(message: true, topic: b"exact.dev/X", delivery: false, edit reason: reason.as_mut_slice())!=761: return false
@@ -115,6 +126,8 @@ fn gr_check_encode(row: Slice[u8]) -> bool:
 	return gd_match(src: dst.as_slice(), pat: row, at: 0)
 
 fn gr_check_grow(row: Slice[u8]) -> bool:
+	let publish=gr_commit(records: 1, saves: 2, end: 3, length: 4, chain: 5, keep: false, checkpoint: true)
+	if publish.checkpoint!=1 or publish.publish!=0 or publish.save_index!=2: return false
 	if not gr_growth_edges(): return false
 	if not gr_roll_keep(tick: 7, start: 7, checkpoint: false): return false
 	if gr_roll_keep(tick: 7, start: 7, checkpoint: true): return false
@@ -130,6 +143,11 @@ fn gr_check_grow(row: Slice[u8]) -> bool:
 	return as_u64(g.keep)==row.read_u64_le(56) and as_u64(g.hashed)==row.read_u64_le(64)
 
 fn gr_check_request(row: Slice[u8]) -> bool:
+	if gr_replay_request(start: 1, end: 8, now: 4, target: 4, halted: 0, seek: false)!=0: return false
+	if gr_replay_request(start: 1, end: 8, now: 4, target: 4, halted: 0, seek: true)!=0: return false
+	if gr_replay_request(start: 1, end: 8, now: 4, target: 4, halted: 982, seek: true)!=1: return false
+	if gr_replay_request(start: 1, end: 8, now: 4, target: 0, halted: 982, seek: false)!=982: return false
+	if gr_replay_request(start: 1, end: 8, now: 4, target: 0, halted: 982, seek: true)!=979: return false
 	if not gr_replay_edges(): return false
 	if gr_recovery(panicked: true, refused: false, forget: true, poisoned: false)!=7: return false
 	if gr_recovery(panicked: true, refused: false, forget: false, poisoned: true)!=5: return false
@@ -269,6 +287,15 @@ fn gr_check_token(row: Slice[u8]) -> bool:
 	return gd_match(src: dst.as_slice(), pat: src.take(n), at: 0)
 
 fn gr_check_line(row: Slice[u8]) -> bool:
+	if not gr_plain(122) or gr_plain(123): return false
+	let end=gr_text_span(data: b"a\nbc", pos: 2)
+	if end.written!=2 or end.at!=4: return false
+	let crlf=gr_text_span(data: b"x\r\ny", pos: 0)
+	if crlf.written!=1 or crlf.at!=3: return false
+	var small: FixedArray[u8, 9]=fixed_new()
+	let exact=gr_write_line(edit dst: small.as_mut_slice(), tag: 2, current: 0, data: b"x", rendered: b"", optional_crash: false)
+	if exact.code!=0 or exact.written!=9 or base_compare(a: small.as_slice(), b: b"schema 78")!=0: return false
+	if gr_write_line(edit dst: small.as_mut_slice().take_mut(8), tag: 2, current: 0, data: b"x", rendered: b"", optional_crash: false).code!=959: return false
 	if gr_text_room(used: GR_MAX_CAPSULE_BYTES-7, payload: 0)!=0: return false
 	if gr_text_room(used: GR_MAX_CAPSULE_BYTES-6, payload: 0)!=900: return false
 	if gr_text_room(used: 0, payload: GR_MAX_CAPSULE_BYTES-7)!=0: return false
@@ -649,6 +676,16 @@ fn gr_check_checkpoint(row: Slice[u8]) -> bool:
 	return q.comparisons<=as_u64(n)*3
 
 fn gr_check_archive(row: Slice[u8]) -> bool:
+	let decreased=gr_history_after(held: gr_history_start(5), added: 0, copied: 4, limit: 0, due: true)
+	if decreased.copied!=0 or decreased.copied_at!=4 or decreased.over!=0: return false
+	if gr_read_chunk(data: b"ab", read: 1, digest: gr_digest(b"ab"))!=517: return false
+	if gr_read_chunk(data: b"ab", read: 2, digest: gr_digest(b"ab"))!=0: return false
+	if gr_archive_end(pos: 2, size: 3, previous: 1, tick: 1, ordered: true)!=5: return false
+	if gr_archive_end(pos: 3, size: 3, previous: 1, tick: 1, ordered: true)!=7: return false
+	if gr_archive_end(pos: 3, size: 3, previous: 1, tick: 2, ordered: true)!=0: return false
+	let idle=gr_play(tick: 4, to: 4)
+	let terminal=gr_play_result(state: idle, present: true, value: 4)
+	if terminal.request!=0 or terminal.steps!=0: return false
 	var saves: FixedArray[u64, 3]=fixed_new()
 	saves[0]=2
 	saves[1]=5
@@ -715,6 +752,17 @@ fn gr_check_queued(row: Slice[u8]) -> bool:
 	return gr_queued(state: q, tick: 0, queued: 1, tag: 21).code==963
 
 fn gr_check_log(row: Slice[u8]) -> bool:
+	let pending=b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x05\x00\x00\x00\x0a\x00\x00\x00\x65\x78\x61\x63\x74\x2e\x64\x65\x76\x2f\x00\x00\x00\x00"
+	let clean=b"\x00\x00\x00\x00"
+	let lease=gc_sim_record_capsule_inputs(pending: clean, active: false, spent: 2)
+	if lease.action!=GC_QUEUE_RESUME or not lease.capsule or lease.generation!=3: return false
+	let max: u64=18446744073709551615
+	let busy=gc_sim_record_capsule_inputs(pending: clean, active: true, spent: max)
+	if busy.action!=GC_QUEUE_BUSY or busy.capsule or busy.generation!=max: return false
+	let full=gc_sim_record_capsule_inputs(pending: clean, active: false, spent: max)
+	if full.action!=GC_QUEUE_EXHAUSTED or full.capsule or full.generation!=max: return false
+	let denied=gc_sim_record_capsule_inputs(pending:, active: true, spent: max)
+	if denied.action!=761 or denied.generation!=max or denied.capsule: return false
 	if gr_log(attach: true, world: true, same: true, retained: true, active: true)!=5: return false
 	if gr_log(attach: false, world: true, same: true, retained: true, active: false)!=5: return false
 	let world=row[0]==0
@@ -978,6 +1026,10 @@ fn gr_growth_edges() -> bool:
 	return gr_grow(start: 0, tick: 0, now: 1, every: 1, spacing: 0, length: 0, frame_bytes: 0, save_bytes: 0, limit: 59, dense: false, history: true).code==0
 
 fn gr_capsule_edges() -> bool:
+	if gr_interval_facts(start: 1, tick: 2, every: 2, frames: true, hash: false, emitted: true, chain: 0)!=920: return false
+	if gr_interval_facts(start: 1, tick: 2, every: 2, frames: true, hash: true, emitted: false, chain: 0)!=920: return false
+	if gr_interval_facts(start: 1, tick: 1, every: 2, frames: true, hash: false, emitted: false, chain: 0)!=0: return false
+	if gr_interval_facts(start: 1, tick: 1, every: 2, frames: true, hash: true, emitted: true, chain: 0)!=920: return false
 	let bare=gr_chain(previous: 0, tick: 1, frames: b"", hashed: false, hash: 0, has_emitted: false, emitted: 0)
 	if bare!=gr_chain(previous: 0, tick: 1, frames: b"", hashed: false, hash: 7, has_emitted: false, emitted: 9): return false
 	if gr_tick_range(start: 3, end: 2, every: 65)!=915 or gr_tick_range(start: 0, end: 0, every: 0)!=915: return false
@@ -1012,6 +1064,8 @@ fn gr_capsule_edges() -> bool:
 	if gr_validate_end(state: ok, end: 1, every: 1, pending: ids.as_slice())!=915: return false
 	if gr_validate_end(state: ok, end: 2, every: 0, pending: ids.as_slice().take(0))!=915: return false
 	if gr_validate_end(state: ok, end: 2, every: 1, pending: ids.as_slice())!=918: return false
+	if gr_validate_end(state: ok, end: 3, every: 1, pending: ids.as_slice().take(0))!=921: return false
+	if gr_validate_end(state: ok, end: 2, every: 1, pending: ids.as_slice().take(0))!=0: return false
 	let stopped=gr_folded(state: ok, value: 2, expected: 1, boundary: true, rewrite: false, stopped: true)
 	if stopped.code!=922 or stopped.tick!=2: return false
 	let sparse=gr_folded(state: ok, value: 2, expected: 1, boundary: false, rewrite: false, stopped: false)

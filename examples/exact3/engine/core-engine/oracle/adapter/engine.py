@@ -18,6 +18,8 @@ def lifecycle(path):
                   'use ce_bindings as k;')
     src = splice(src, '    activity: SessionActivity,', 'impl<E> Lifecycle<E>', '''
     queue: [u32; 68],
+    log: Vec<u64>,
+    cursor: u32,
     records: Vec<SessionRecord>,
     spent_wakes: Vec<u64>,
 }
@@ -29,12 +31,16 @@ def lifecycle(path):
                 assert!(k::ce_lifecycle_select(&mut q).unwrap());
                 q
             },
+            log: Vec::new(),
+            cursor: 0,
             records: Vec::new(),
             spent_wakes: Vec::new(),
         }
     }
 
 ''')
+    src = splice(src, '    fn record(&mut self, input: SessionInput', '    #[allow(dead_code)]',
+                 Path('oracle/adapter/session.rs').read_text() + '\n')
     src = replace(src, 'self.activity == SessionActivity::Suspended',
                   'k::ce_lifecycle_suspended(&self.queue).unwrap()')
     src = replace(src, 'self.presented = true;',
@@ -44,7 +50,7 @@ def lifecycle(path):
     src = splice(src, '        if self.engine.lifecycle_session() != session', '    fn reply(', '''
         match k::ce_lifecycle_refuse(self.engine.lifecycle_session(), session).unwrap() {
             8 => Verdict::WrongSession,
-            258 => self.record(input, Verdict::Suspended),
+            258 => self.record(input),
             other => panic!("bad refusal {other}"),
         }
     }
@@ -72,23 +78,25 @@ def lifecycle(path):
 ''')
     src = splice(src, '    fn reconcile_posted_events(', 'impl<E: CoreLifecycle, P: LifecyclePublisher<E>> Engine for',
                  Path('oracle/adapter/lifecycle.rs').read_text() + '\n')
-    src = splice(src, '    fn run(&mut self) -> Verdict {', '    fn sync(&mut self,', '''
-    fn run(&mut self) -> Verdict {
-        self.run_next()
-    }
-''')
     path.write_text(src)
 
 
 def install(package):
+    from . import canonical
+    canonical.install(package / 'src')
     lifecycle(package / 'src/lifecycle.rs')
     path = package / 'src/lib.rs'
     src = replace(path.read_text(), 'use alloc::collections::VecDeque;',
                   Path('oracle/adapter/queue.rs').read_text())
+    src = replace(src, 'mod journal;', 'mod journal;\nmod ce_route;')
     src = replace(src, 'queue: VecDeque<QueuedInput>', 'queue: InputQueue')
     src = replace(src, 'queue: VecDeque::new()', 'queue: InputQueue::new()')
     src = replace(src, '(links.property_mask & allow_mask) & !TABS | tabs(&plan)',
                   'ce_bindings::ce_link_mask(links.property_mask, allow_mask, TABS, tabs(&plan)).unwrap()')
+    src = splice(src, '        if self.view.status.in_flight()\n            || self',
+                 '    /// Set the display grid', Path('oracle/adapter/measure.rs').read_text())
+    from . import product
+    src = product.install(src, replace, splice)
     src = splice(src, '    fn retire_step(&mut self) -> bool {', '\n}\n\nimpl<const EDITS:', '''
     fn retire_step(&mut self) -> bool {
         let mut prior = 0;
@@ -113,30 +121,8 @@ def install(package):
         }
     }
 ''')
-    src = splice(src, '        #[cfg(not(exact_core_no_std))]\n        {\n            let is_shown =',
-                 '        if let Some(refused) = self.refused_at_posting', '''
-        let shown = matches!(&event, Event::Shown { .. });
-        #[cfg(exact_native)]
-        let (shown, native, submit, nested) = (
-            shown || matches!(&event, Event::Native { .. }),
-            self.view.sites.submit,
-            matches!(&event, Event::Submit { .. }),
-            matches!(&event, Event::Shown{input,..} if matches!(input.as_ref(), Event::Submit{..})),
-        );
-        #[cfg(not(exact_native))]
-        let (native, submit, nested) = (false, false, false);
-        #[cfg(not(exact_core_no_std))]
-        let (captured, raw) = (self.receiver.captured, self.refuses_raw_clock(&event));
-        #[cfg(exact_core_no_std)]
-        let (captured, raw) = (false, false);
-        match ce_bindings::ce_post_gate(captured, shown, native, submit, nested, raw).unwrap() {
-            0 => {}
-            3 => return self.enqueue(event, false, false),
-            5 => return Verdict::AppRefused,
-            8 => return Verdict::WrongSession,
-            other => panic!("bad post action {other}"),
-        }
-''')
+    src = splice(src, '    fn post(&mut self, event: Event)', '    #[cfg(not(exact_core_no_std))]\n    fn post_worker(',
+                 Path('oracle/adapter/post.rs').read_text())
     src = splice(src, '    fn run(&mut self) -> Verdict {', '    fn deliver(&mut self,',
                  Path('oracle/adapter/run.rs').read_text() + '\n')
     src = splice(src, '    fn take_revision(&mut self)', '    fn open(&mut self,',
@@ -144,23 +130,7 @@ def install(package):
     src = splice(src, '    pub fn open_kept_for_account(', '    /// The refusal of the last resize',
                  Path('oracle/adapter/launch.rs').read_text() + '\n')
     src = splice(src, '        let routed = ROUTES && self.plan.router.is_some();',
-                 '                let mut writes = Vec::new();', '''
-        let action = ce_bindings::ce_open(ROUTES, self.plan.router.is_some(),
-            self.session.is_some(), url.as_bytes()).unwrap();
-        let canonical = match action {
-            1 => return Err(Refusal {
-                reason: Reason::UnknownRoute,
-                detail: url.into(),
-                fix: "open / for a plan without routes",
-            }),
-            2 => url.into(),
-            3 => return Ok(self.url.clone()),
-            4 | 5 => exact_core_route::canonical_url(&self.plan, Some(url))?,
-            _ => panic!("invalid URL loan"),
-        };
-        if action == 5 {
-            {
-''')
+                 '    fn record_with_arrival(', Path('oracle/adapter/open.rs').read_text() + '\n')
     src = splice(src, '    fn open_kept(&mut self,', '\n}\n\n#[cfg(test)]\nmod seed_tests;', '''
     fn open_kept(&mut self, url: &str, kept: &[u8]) -> Result<String, Refusal> {
         self.ce_boot(url, None, kept)

@@ -8,8 +8,10 @@
         match k::ce_lifecycle_next(&mut self.queue, before, &mut words).unwrap() {
             1 => {
                 let verdict = self.run_publisher();
-                let after = self.pending();
-                assert!(k::ce_lifecycle_after(&mut self.queue, before, after).unwrap());
+                if k::ce_lifecycle_recount(&self.queue).unwrap() {
+                    let after = self.pending();
+                    assert!(k::ce_lifecycle_after(&mut self.queue, before, after).unwrap());
+                }
                 verdict
             }
             2 => {
@@ -22,16 +24,17 @@
     }
 
     fn drain_before_direct(&mut self) -> Result<(), Verdict> {
+        let mut token = 0;
+        let mut pending = 0;
+        let mut verdict = None;
         loop {
-            let prior = k::ce_lifecycle_pending(&self.queue, self.pending(), P::SCOPED_INPUT).unwrap();
-            match prior {
+            token = k::ce_lifecycle_drain(&self.queue, P::SCOPED_INPUT, token, pending).unwrap();
+            match token & 7 {
                 0 => return Ok(()),
-                u64::MAX => panic!("bad lifecycle storage"),
-                _ => {}
-            }
-            let verdict = self.run_next();
-            if !k::ce_lifecycle_advanced(&self.queue, prior, self.pending()).unwrap() {
-                return Err(verdict);
+                1 => verdict = Some(self.run_next()),
+                2 => pending = self.pending(),
+                3 => return Err(verdict.unwrap()),
+                _ => panic!("bad lifecycle storage"),
             }
         }
     }
@@ -46,7 +49,7 @@ impl<E: CoreLifecycle, P: LifecyclePublisher<E>> SessionLifecycle for Lifecycle<
         match k::ce_lifecycle_post_session_activity(&mut self.queue, tag).unwrap() {
             0 => Verdict::Accepted,
             1 => Verdict::OutOfOrder,
-            256 => self.record(SessionInput::Activity(activity), Verdict::Accepted),
+            256 => self.record(SessionInput::Activity(activity)),
             other => panic!("bad lifecycle activity {other}"),
         }
     }

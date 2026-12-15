@@ -1,8 +1,30 @@
 {
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "commands": [
+    {
+      "command": "env G3_JOIN_CHECK=1 bash ./check.sh",
+      "exit": 0,
+      "cwd": "clusters"
+    },
+    {
+      "command": "env G3_JOIN_CHECK=1 bash ./check.sh",
+      "exit": 0,
+      "cwd": "sun"
+    },
+    {
+      "command": "$LASER test schema.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build schema.lsrk --release --target=wasm32 --lean -o suite.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_schema_G3Span laser_test_g3_schema_G3Handle laser_test_g3_schema_G3Key laser_test_g3_schema_G3Progress laser_test_g3_schema_G3Request laser_test_g3_schema_G3Completion laser_test_g3_schema_G3Look laser_test_g3_schema_G3Delta laser_test_g3_schema_G3Write laser_test_g3_schema_G3Vec3 laser_test_g3_schema_G3Bounds laser_test_g3_schema_G3ShapeId laser_test_g3_schema_G3MaterialId laser_test_g3_schema_G3AlphaMode laser_test_g3_schema_G3Material laser_test_g3_schema_G3Override laser_test_g3_schema_G3Solid laser_test_g3_schema_G3Finish laser_test_g3_schema_G3Sun laser_test_g3_schema_G3Fill laser_test_g3_schema_G3Fog laser_test_g3_schema_G3Environment laser_test_g3_schema_G3ShadowQuality laser_test_g3_schema_G3Shadows laser_test_g3_schema_G3Vertex laser_test_g3_schema_G3Shape laser_test_g3_schema_G3Held laser_test_g3_schema_G3HeightfieldError laser_test_g3_schema_G3ShapeOrder laser_test_g3_schema_G3SurfacePattern laser_test_g3_schema_G3SurfaceEffect laser_test_g3_schema_G3GrowTrack laser_test_g3_schema_G3Atmosphere laser_test_g3_schema_G3CloudShadow laser_test_g3_schema_G3Lighting laser_test_g3_schema_G3SceneLighting laser_test_g3_schema_G3BouncePatch laser_test_g3_schema_G3DiffuseBounce laser_test_g3_schema_G3Glow laser_test_g3_schema_G3EnvironmentMap laser_test_g3_schema_G3EffectRow laser_test_g3_schema_G3ParticleShape laser_test_g3_schema_G3ParticleBlend laser_test_g3_schema_G3SpawnShape laser_test_g3_schema_G3Emitter3D laser_test_g3_schema_G3LiveEmitter laser_test_g3_schema_G3Particles3D laser_test_g3_schema_G3Lamp laser_test_g3_schema_G3Spot laser_test_g3_schema_G3LampRow laser_test_g3_schema_G3Light laser_test_g3_schema_G3ClusterBounds laser_test_g3_schema_G3ClusterCell laser_test_g3_schema_G3ClusterWork laser_test_g3_schema_G3ClusterFault laser_test_g3_schema_G3Fit laser_test_g3_schema_G3ShadowQualityFault laser_test_g3_schema_G3LampShadow laser_test_g3_schema_G3LocalShadows laser_test_g3_schema_G3LocalShadowWork laser_test_g3_schema_G3LocalShadowFault laser_test_g3_schema_G3TrackedLight laser_test_g3_schema_G3ShadowTile laser_test_g3_schema_G3ModelFx laser_test_g3_schema_G3ModelLook laser_test_g3_schema_G3ModelAssets laser_test_g3_schema_G3HeldModel laser_test_g3_schema_G3Pool laser_test_g3_schema_G3Attached laser_test_g3_schema_G3ModelArrival laser_test_g3_schema_G3ArrivalFault laser_test_g3_schema_G3Waiting laser_test_g3_schema_G3Animated laser_test_g3_schema_G3Animate laser_test_g3_schema_G3ClockPair laser_test_g3_schema_G3AnimationState laser_test_g3_schema_G3AnimationWork laser_test_g3_schema_G3AnimationModel laser_test_g3_schema_G3Instance laser_test_g3_schema_G3AnimationView laser_test_g3_schema_G3Upload laser_test_g3_schema_G3AtJoint laser_test_g3_schema_G3Host laser_test_g3_schema_G3Socket laser_test_g3_schema_G3SocketView laser_test_g3_schema_G3Solids laser_test_g3_schema_G3SolidsFault laser_test_g3_schema_G3Drawn laser_test_g3_schema_G3Draw laser_test_g3_schema_G3Batch laser_test_g3_schema_G3Reported",
+      "exit": 0
+    },
     {
       "command": "rustc --version",
       "exit": 0
@@ -12,11 +34,23 @@
       "exit": 0
     },
     {
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib trace.rs -o trace",
+      "exit": 0
+    },
+    {
       "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib reference.rs -o reference",
       "exit": 0
     },
     {
       "command": "./reference",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib $CRATE/oracle/wire.rs -o wire",
+      "exit": 0
+    },
+    {
+      "command": "./wire",
       "exit": 0
     },
     {
@@ -36,41 +70,1733 @@
       "exit": 0
     },
     {
+      "command": "$LASER test graph.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build graph.lsrk --release --lean --target=wasm32 -o graph.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_graph --graph",
+      "exit": 0
+    },
+    {
       "command": "$LASER test suite.lsrk --json",
       "exit": 0
     },
     {
+      "command": "$LASER build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=1048576",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_full_width_cursor laser_test_g3_text laser_test_g3_shader_modes laser_test_g3_light_0 laser_test_g3_light_48 laser_test_g3_light_96 laser_test_g3_light_144 laser_test_g3_light_192 laser_test_g3_surface_0 laser_test_g3_surface_48 laser_test_g3_surface_96 laser_test_g3_surface_144 laser_test_g3_surface_192 laser_test_g3_surface_240 laser_test_g3_surface_288 laser_test_g3_surface_336 laser_test_g3_surface_384 laser_test_g3_surface_432 laser_test_g3_surface_480 laser_test_g3_wire_0 laser_test_g3_wire_48 laser_test_g3_wire_96 laser_test_g3_wire_144 laser_test_g3_wire_192 laser_test_g3_wire_240 laser_test_g3_wire_288 laser_test_g3_finishes laser_test_g3_defaults laser_test_g3_buffers laser_test_g3_names",
+      "exit": 0
+    },
+    {
       "command": "$LASER test bad.lsrk --json",
-      "exit": 1
+      "exit": 1,
+      "mutation": [
+        "dst[as_u32(n)]=10",
+        "dst[as_u32(n)]=13"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "if baked: return 0\n\treturn g3_kept",
+        "if not baked: return 0\n\treturn g3_kept"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "roughness: 0x3f000000",
+        "roughness: 0x3f000001"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "v.mask=v.mask|128",
+        "v.mask=v.mask|64"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "gd_fnv1a(b\"ModelLook\")",
+        "gd_fnv1a(b\"modelLook\")"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "if (over.mask&2)!=0",
+        "if (over.mask&2)==0"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "row.read_u32_le(26)",
+        "row.read_u32_le(22)"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "bits<=0x3f800000",
+        "bits<0x3f800000"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "gm_v3_dot(a: v, b: v)>zero",
+        "gm_v3_dot(a: v, b: v)>=zero"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "g3_values_finite(env.base)",
+        "g3_values_nonnegative(env.base)"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "(trans<<19)",
+        "(trans<<18)"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "slots[31]=m.rim",
+        "slots[31]=m.sway"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "word>>24",
+        "word>>23"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "name: b\"pattern_strength\"",
+        "name: b\"patternStrength\""
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "name: b\"ModelLook\"",
+        "name: b\"ModelLooks\""
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "if v.mask>255",
+        "if v.mask>=255"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "at:, kind: 9, bits:",
+        "at:, kind: 3, bits:"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "if not skip and dst.len<14",
+        "if not skip and dst.len<=14"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "status: 1, detail: r.code",
+        "status: 1, detail: 1"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "w[0]=w[0]|",
+        "w[0]=w[0]&"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "if n>dst.len: return 0\n\tvar w",
+        "if n>=dst.len: return 0\n\tvar w"
+      ]
+    },
+    {
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name g3_native $WORK/abi/g3.rs -Lnative=. -lstatic=g3 -o libg3_native.rlib",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O --extern k=libg3_native.rlib constants.rs -o constants",
+      "exit": 0
+    },
+    {
+      "command": "./constants",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O --extern k=libg3_native.rlib $CRATE/sun/oracle/adapter/constants.rs -o sun_constants",
+      "exit": 0
+    },
+    {
+      "command": "./sun_constants",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O --extern k=libg3_native.rlib shaders.rs -o shaders",
+      "exit": 0
+    },
+    {
+      "command": "./shaders $RUST_TREE/game/3d/src",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --release --no-fail-fast -p exact-game-3d -p exact-game-sky -- --test-threads=2",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-3d --test suite -- cascades:: cover:: seams:: shadow:: shadow_quality:: --test-threads=2",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --release --no-fail-fast -p exact-game-terrain -- --test-threads=2",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --release --no-fail-fast -p exact-game-foliage -- --test-threads=2",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked --release -p exact-game-3d --example g3_values_wire",
+      "exit": 0
+    },
+    {
+      "command": "./trace sun-trace.bin",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern k=libg3_native.rlib generated.rs -o generated",
+      "exit": 0
+    },
+    {
+      "command": "./generated",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name g3_native instrumented.rs -Lnative=. -lstatic=g3 -o libinstrumented.rlib",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern g3_native=libinstrumented.rlib bypass.rs -o bypass",
+      "exit": 0
+    },
+    {
+      "command": "./bypass",
+      "exit": 0
+    },
+    {
+      "command": "env G3_BYPASS=g3_bytes ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_cascade_fit ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_cascade_room ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_cascade_slack ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_check ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_check_environment ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_check_fill ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_check_sun ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_encode ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_environment_day ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_fill_colour ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_fill_new ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_finish ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_finish_count ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_finish_name ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_fog_default ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_keep ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_kept ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_lamp_illuminance ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_list ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_list_count ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_list_name ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_material_alpha ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_material_casts ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_material_clearcoat ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_material_double_sided ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_material_emissive ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_material_grid ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_material_metallic ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_material_new ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_material_opacity ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_material_pattern ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_material_receives ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_material_rim ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_material_roughness ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_material_surface_fx ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_material_sway ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_material_translucency ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_override_apply ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_override_default ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_override_encode ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_override_id ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_override_name ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_override_read ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_override_width ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_pack_fx_and_pattern ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_shader ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_shadow_quality_default ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_shadow_receiver_wgsl ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_shadows_cascades ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_shadows_default ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_shadows_distance ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_shadows_filter_radius ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_shadows_new ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_shadows_quality ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_shadows_size ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_solid_base ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_solid_emissive ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_solid_new ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_splits ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_spot_illuminance ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_sun_bias ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_sun_colour ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_sun_constant ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_sun_core ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_sun_entry ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_sun_fault ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_sun_new ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_sun_pass ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_sun_plan ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_sun_reads ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_sun_shadows ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_sun_text ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_values_name ./bypass",
+      "exit": 101
     }
   ],
   "rungs": {
     "1": {
       "native64": {
-        "approved": 12,
-        "residual": 15
+        "approved": 578,
+        "residual": 239
       },
       "wasm32": {
-        "approved": 12,
-        "residual": 15
+        "approved": 578,
+        "residual": 239
       }
     },
     "2": {
       "test": {
         "ok": true,
-        "passed": 1,
+        "passed": 30,
         "failed": 0,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
+        ],
+        "wasm": 30
+      },
+      "mutations_refused": 21,
+      "generated": {
+        "seed": "d6195e33c1f2450b",
+        "inputs_per_call": 1000000,
+        "wire_ok": 350174,
+        "invalid_utf8": 31232,
+        "missing_anchor": 738,
+        "entries": [
+          "keep",
+          "kept",
+          "shader",
+          "shader_baked",
+          "decode",
+          "skip",
+          "sun_fault"
+        ]
+      }
+    },
+    "3": {
+      "profile": "release",
+      "packages": {
+        "exact-game-3d": {
+          "passed": 232,
+          "ignored": 31,
+          "programs": 5
+        },
+        "exact-game-sky": {
+          "passed": 5,
+          "ignored": 0,
+          "programs": 3
+        }
+      },
+      "receiver_dependents": {
+        "terrain": {
+          "programs": 3,
+          "passed": 4,
+          "ignored": 0,
+          "receiver_tests": [
+            "terrain_shader_version_pins_source_digest",
+            "terrain_validates_for_zero_to_three_cascades_and_renders_shadowed_road"
+          ]
+        },
+        "foliage": {
+          "programs": 3,
+          "passed": 4,
+          "ignored": 0,
+          "receiver_tests": [
+            "foliage_shader_version_pins_source_digest",
+            "foliage_validates_zero_to_three_cascades_and_draws_golden_wheat",
+            "seeded_excess_foliage_cpu_work_is_refused"
+          ]
+        }
+      },
+      "shader_check": {
+        "shaders": 16,
+        "capacities": 96
+      },
+      "illuminance_tests": [
+        "test lamps::tests::point_sample_includes_range_incidence_and_distance_floor ... ok",
+        "test lamps::tests::spot_interpolates_in_cosines_and_emits_only_forward ... ok",
+        "test lamps::tests::spot_keeps_full_intensity_inside_the_inner_cone_at_close_range ... ok"
+      ],
+      "sun_tests": 17,
+      "sun_entries": {
+        "cascades::a_still_shadowed_view_writes_and_fits_nothing": [
+          "g3_bytes",
+          "g3_cascade_fit",
+          "g3_cascade_room",
+          "g3_check",
+          "g3_check_environment",
+          "g3_check_fill",
+          "g3_check_sun",
+          "g3_encode",
+          "g3_environment_day",
+          "g3_fill_new",
+          "g3_list",
+          "g3_material_alpha",
+          "g3_material_double_sided",
+          "g3_material_metallic",
+          "g3_material_new",
+          "g3_material_roughness",
+          "g3_override_apply",
+          "g3_override_default",
+          "g3_shadows_new",
+          "g3_solid_base",
+          "g3_solid_new",
+          "g3_sun_new",
+          "g3_sun_plan",
+          "g3_sun_reads",
+          "g3_sun_shadows",
+          "g3_sun_text"
+        ],
+        "cascades::a_turned_sun_rewrites_its_payload_and_refits_once": [
+          "g3_bytes",
+          "g3_cascade_fit",
+          "g3_cascade_room",
+          "g3_check",
+          "g3_check_environment",
+          "g3_check_fill",
+          "g3_check_sun",
+          "g3_encode",
+          "g3_environment_day",
+          "g3_fill_new",
+          "g3_list",
+          "g3_material_alpha",
+          "g3_material_double_sided",
+          "g3_material_metallic",
+          "g3_material_new",
+          "g3_material_roughness",
+          "g3_override_apply",
+          "g3_override_default",
+          "g3_shadows_new",
+          "g3_solid_base",
+          "g3_solid_new",
+          "g3_sun_new",
+          "g3_sun_plan",
+          "g3_sun_reads",
+          "g3_sun_shadows",
+          "g3_sun_text"
+        ],
+        "cascades::moving_solids_write_their_poses_alone": [
+          "g3_bytes",
+          "g3_cascade_fit",
+          "g3_cascade_room",
+          "g3_check",
+          "g3_check_environment",
+          "g3_check_fill",
+          "g3_check_sun",
+          "g3_encode",
+          "g3_environment_day",
+          "g3_fill_new",
+          "g3_list",
+          "g3_material_alpha",
+          "g3_material_double_sided",
+          "g3_material_metallic",
+          "g3_material_new",
+          "g3_material_roughness",
+          "g3_override_apply",
+          "g3_override_default",
+          "g3_shadows_new",
+          "g3_solid_base",
+          "g3_solid_new",
+          "g3_sun_new",
+          "g3_sun_plan",
+          "g3_sun_reads",
+          "g3_sun_shadows",
+          "g3_sun_text"
+        ],
+        "cascades::seeded_materials_rewritten_with_the_sun_are_refused": [
+          "g3_bytes",
+          "g3_cascade_fit",
+          "g3_cascade_room",
+          "g3_check",
+          "g3_check_environment",
+          "g3_check_fill",
+          "g3_check_sun",
+          "g3_encode",
+          "g3_environment_day",
+          "g3_fill_new",
+          "g3_list",
+          "g3_material_alpha",
+          "g3_material_double_sided",
+          "g3_material_metallic",
+          "g3_material_new",
+          "g3_material_roughness",
+          "g3_override_apply",
+          "g3_override_default",
+          "g3_shadows_new",
+          "g3_solid_base",
+          "g3_solid_new",
+          "g3_sun_new",
+          "g3_sun_plan",
+          "g3_sun_reads",
+          "g3_sun_shadows",
+          "g3_sun_text"
+        ],
+        "cascades::seeded_refit_each_frame_is_refused": [
+          "g3_bytes",
+          "g3_cascade_fit",
+          "g3_cascade_room",
+          "g3_check",
+          "g3_check_environment",
+          "g3_check_fill",
+          "g3_check_sun",
+          "g3_encode",
+          "g3_environment_day",
+          "g3_fill_new",
+          "g3_list",
+          "g3_material_alpha",
+          "g3_material_double_sided",
+          "g3_material_metallic",
+          "g3_material_new",
+          "g3_material_roughness",
+          "g3_override_apply",
+          "g3_override_default",
+          "g3_shadows_new",
+          "g3_solid_base",
+          "g3_solid_new",
+          "g3_sun_new",
+          "g3_sun_plan",
+          "g3_sun_reads",
+          "g3_sun_shadows",
+          "g3_sun_text"
+        ],
+        "cover::a_receiver_at_a_cascade_s_edge_is_shadowed": [
+          "g3_bytes",
+          "g3_cascade_fit",
+          "g3_cascade_room",
+          "g3_check",
+          "g3_check_sun",
+          "g3_encode",
+          "g3_list",
+          "g3_material_alpha",
+          "g3_material_casts",
+          "g3_material_double_sided",
+          "g3_material_emissive",
+          "g3_material_metallic",
+          "g3_material_new",
+          "g3_material_receives",
+          "g3_material_roughness",
+          "g3_override_default",
+          "g3_shadows_cascades",
+          "g3_shadows_distance",
+          "g3_shadows_new",
+          "g3_shadows_size",
+          "g3_solid_new",
+          "g3_sun_new",
+          "g3_sun_plan",
+          "g3_sun_reads",
+          "g3_sun_shadows",
+          "g3_sun_text"
+        ],
+        "cover::seeded_fixed_padding_is_refused": [
+          "g3_bytes",
+          "g3_cascade_fit",
+          "g3_cascade_room",
+          "g3_check",
+          "g3_check_sun",
+          "g3_encode",
+          "g3_list",
+          "g3_material_alpha",
+          "g3_material_casts",
+          "g3_material_double_sided",
+          "g3_material_emissive",
+          "g3_material_metallic",
+          "g3_material_new",
+          "g3_material_receives",
+          "g3_material_roughness",
+          "g3_override_default",
+          "g3_shadows_cascades",
+          "g3_shadows_distance",
+          "g3_shadows_new",
+          "g3_shadows_size",
+          "g3_solid_new",
+          "g3_sun_new",
+          "g3_sun_plan",
+          "g3_sun_reads",
+          "g3_sun_shadows",
+          "g3_sun_text"
+        ],
+        "seams::a_seam_steps_on_a_shadow_s_edge_alone": [
+          "g3_bytes",
+          "g3_cascade_fit",
+          "g3_cascade_room",
+          "g3_check",
+          "g3_check_sun",
+          "g3_encode",
+          "g3_list",
+          "g3_material_alpha",
+          "g3_material_casts",
+          "g3_material_double_sided",
+          "g3_material_emissive",
+          "g3_material_metallic",
+          "g3_material_new",
+          "g3_material_receives",
+          "g3_material_roughness",
+          "g3_override_default",
+          "g3_shadows_cascades",
+          "g3_shadows_distance",
+          "g3_shadows_new",
+          "g3_shadows_size",
+          "g3_solid_new",
+          "g3_sun_new",
+          "g3_sun_plan",
+          "g3_sun_reads",
+          "g3_sun_shadows",
+          "g3_sun_text"
+        ],
+        "shadow::a_caster_outside_the_view_shadows_what_is_inside": [
+          "g3_bytes",
+          "g3_cascade_fit",
+          "g3_cascade_room",
+          "g3_check",
+          "g3_check_sun",
+          "g3_encode",
+          "g3_list",
+          "g3_material_alpha",
+          "g3_material_casts",
+          "g3_material_double_sided",
+          "g3_material_emissive",
+          "g3_material_metallic",
+          "g3_material_new",
+          "g3_material_receives",
+          "g3_material_roughness",
+          "g3_override_default",
+          "g3_shadows_cascades",
+          "g3_shadows_distance",
+          "g3_shadows_new",
+          "g3_shadows_size",
+          "g3_solid_new",
+          "g3_sun_new",
+          "g3_sun_plan",
+          "g3_sun_reads",
+          "g3_sun_shadows",
+          "g3_sun_text"
+        ],
+        "shadow::a_cut_out_casts_its_shape": [
+          "g3_bytes",
+          "g3_cascade_fit",
+          "g3_cascade_room",
+          "g3_check",
+          "g3_check_sun",
+          "g3_encode",
+          "g3_list",
+          "g3_material_alpha",
+          "g3_material_casts",
+          "g3_material_double_sided",
+          "g3_material_emissive",
+          "g3_material_metallic",
+          "g3_material_new",
+          "g3_material_receives",
+          "g3_material_roughness",
+          "g3_override_default",
+          "g3_shadows_cascades",
+          "g3_shadows_distance",
+          "g3_shadows_new",
+          "g3_shadows_size",
+          "g3_solid_new",
+          "g3_sun_new",
+          "g3_sun_plan",
+          "g3_sun_reads",
+          "g3_sun_shadows",
+          "g3_sun_text"
+        ],
+        "shadow::a_flattened_solid_is_lit_by_a_finite_normal": [
+          "g3_bytes",
+          "g3_check",
+          "g3_check_sun",
+          "g3_encode",
+          "g3_list",
+          "g3_material_alpha",
+          "g3_material_casts",
+          "g3_material_double_sided",
+          "g3_material_emissive",
+          "g3_material_metallic",
+          "g3_material_new",
+          "g3_material_receives",
+          "g3_material_roughness",
+          "g3_override_default",
+          "g3_solid_new",
+          "g3_sun_new",
+          "g3_sun_shadows"
+        ],
+        "shadow::a_material_that_declines_casts_no_shadow": [
+          "g3_bytes",
+          "g3_cascade_fit",
+          "g3_cascade_room",
+          "g3_check",
+          "g3_check_sun",
+          "g3_encode",
+          "g3_list",
+          "g3_material_alpha",
+          "g3_material_casts",
+          "g3_material_double_sided",
+          "g3_material_emissive",
+          "g3_material_metallic",
+          "g3_material_new",
+          "g3_material_receives",
+          "g3_material_roughness",
+          "g3_override_default",
+          "g3_shadows_cascades",
+          "g3_shadows_distance",
+          "g3_shadows_new",
+          "g3_shadows_size",
+          "g3_solid_new",
+          "g3_sun_new",
+          "g3_sun_plan",
+          "g3_sun_reads",
+          "g3_sun_shadows",
+          "g3_sun_text"
+        ],
+        "shadow::a_material_that_declines_receives_no_shadow": [
+          "g3_bytes",
+          "g3_cascade_fit",
+          "g3_cascade_room",
+          "g3_check",
+          "g3_check_sun",
+          "g3_encode",
+          "g3_list",
+          "g3_material_alpha",
+          "g3_material_casts",
+          "g3_material_double_sided",
+          "g3_material_emissive",
+          "g3_material_metallic",
+          "g3_material_new",
+          "g3_material_receives",
+          "g3_material_roughness",
+          "g3_override_default",
+          "g3_shadows_cascades",
+          "g3_shadows_distance",
+          "g3_shadows_new",
+          "g3_shadows_size",
+          "g3_solid_new",
+          "g3_sun_new",
+          "g3_sun_plan",
+          "g3_sun_reads",
+          "g3_sun_shadows",
+          "g3_sun_text"
+        ],
+        "shadow::a_pane_casts_no_shadow": [
+          "g3_bytes",
+          "g3_cascade_fit",
+          "g3_cascade_room",
+          "g3_check",
+          "g3_check_sun",
+          "g3_encode",
+          "g3_list",
+          "g3_material_alpha",
+          "g3_material_casts",
+          "g3_material_double_sided",
+          "g3_material_emissive",
+          "g3_material_metallic",
+          "g3_material_new",
+          "g3_material_receives",
+          "g3_material_roughness",
+          "g3_override_default",
+          "g3_shadows_cascades",
+          "g3_shadows_distance",
+          "g3_shadows_new",
+          "g3_shadows_size",
+          "g3_solid_new",
+          "g3_sun_new",
+          "g3_sun_plan",
+          "g3_sun_reads",
+          "g3_sun_shadows",
+          "g3_sun_text"
+        ],
+        "shadow::a_shadow_s_edge_at_a_texel_s_edge_is_filtered": [
+          "g3_bytes",
+          "g3_cascade_fit",
+          "g3_cascade_room",
+          "g3_check",
+          "g3_check_sun",
+          "g3_encode",
+          "g3_list",
+          "g3_material_alpha",
+          "g3_material_casts",
+          "g3_material_double_sided",
+          "g3_material_emissive",
+          "g3_material_metallic",
+          "g3_material_new",
+          "g3_material_receives",
+          "g3_material_roughness",
+          "g3_override_default",
+          "g3_shadows_cascades",
+          "g3_shadows_distance",
+          "g3_shadows_new",
+          "g3_shadows_size",
+          "g3_solid_new",
+          "g3_sun_new",
+          "g3_sun_plan",
+          "g3_sun_reads",
+          "g3_sun_shadows",
+          "g3_sun_text"
+        ],
+        "shadow::a_still_shadow_stands_still_as_the_camera_moves": [
+          "g3_bytes",
+          "g3_cascade_fit",
+          "g3_cascade_room",
+          "g3_check",
+          "g3_check_sun",
+          "g3_encode",
+          "g3_list",
+          "g3_material_alpha",
+          "g3_material_casts",
+          "g3_material_double_sided",
+          "g3_material_emissive",
+          "g3_material_metallic",
+          "g3_material_new",
+          "g3_material_receives",
+          "g3_material_roughness",
+          "g3_override_default",
+          "g3_shadows_cascades",
+          "g3_shadows_distance",
+          "g3_shadows_new",
+          "g3_shadows_size",
+          "g3_solid_new",
+          "g3_sun_new",
+          "g3_sun_plan",
+          "g3_sun_reads",
+          "g3_sun_shadows",
+          "g3_sun_text"
+        ],
+        "shadow::a_surface_under_a_low_sun_does_not_shadow_itself": [
+          "g3_bytes",
+          "g3_cascade_fit",
+          "g3_cascade_room",
+          "g3_check",
+          "g3_check_sun",
+          "g3_encode",
+          "g3_list",
+          "g3_material_alpha",
+          "g3_material_casts",
+          "g3_material_double_sided",
+          "g3_material_emissive",
+          "g3_material_metallic",
+          "g3_material_new",
+          "g3_material_receives",
+          "g3_material_roughness",
+          "g3_override_default",
+          "g3_shadows_cascades",
+          "g3_shadows_distance",
+          "g3_shadows_new",
+          "g3_shadows_size",
+          "g3_solid_new",
+          "g3_sun_new",
+          "g3_sun_plan",
+          "g3_sun_reads",
+          "g3_sun_shadows",
+          "g3_sun_text"
+        ],
+        "shadow::camera_planes_drop_the_offscreen_shadow_caster": [
+          "g3_bytes",
+          "g3_cascade_fit",
+          "g3_cascade_room",
+          "g3_check",
+          "g3_check_sun",
+          "g3_encode",
+          "g3_list",
+          "g3_material_alpha",
+          "g3_material_casts",
+          "g3_material_double_sided",
+          "g3_material_emissive",
+          "g3_material_metallic",
+          "g3_material_new",
+          "g3_material_receives",
+          "g3_material_roughness",
+          "g3_override_default",
+          "g3_shadows_cascades",
+          "g3_shadows_distance",
+          "g3_shadows_new",
+          "g3_shadows_size",
+          "g3_solid_new",
+          "g3_sun_new",
+          "g3_sun_plan",
+          "g3_sun_reads",
+          "g3_sun_shadows",
+          "g3_sun_text"
+        ],
+        "shadow::crossing_a_cell_keeps_the_owner_order_of_equal_depth_panes": [
+          "g3_bytes",
+          "g3_check",
+          "g3_encode",
+          "g3_list",
+          "g3_material_alpha",
+          "g3_material_casts",
+          "g3_material_double_sided",
+          "g3_material_emissive",
+          "g3_material_metallic",
+          "g3_material_new",
+          "g3_material_receives",
+          "g3_material_roughness",
+          "g3_override_default",
+          "g3_solid_new"
+        ],
+        "shadow::seeded_cascade_at_the_view_is_refused": [
+          "g3_bytes",
+          "g3_cascade_fit",
+          "g3_cascade_room",
+          "g3_check",
+          "g3_check_sun",
+          "g3_encode",
+          "g3_list",
+          "g3_material_alpha",
+          "g3_material_casts",
+          "g3_material_double_sided",
+          "g3_material_emissive",
+          "g3_material_metallic",
+          "g3_material_new",
+          "g3_material_receives",
+          "g3_material_roughness",
+          "g3_override_default",
+          "g3_shadows_cascades",
+          "g3_shadows_distance",
+          "g3_shadows_new",
+          "g3_shadows_size",
+          "g3_solid_new",
+          "g3_sun_new",
+          "g3_sun_plan",
+          "g3_sun_reads",
+          "g3_sun_shadows",
+          "g3_sun_text"
+        ],
+        "shadow::seeded_cascade_unsnapped_is_refused": [
+          "g3_bytes",
+          "g3_cascade_fit",
+          "g3_cascade_room",
+          "g3_check",
+          "g3_check_sun",
+          "g3_encode",
+          "g3_list",
+          "g3_material_alpha",
+          "g3_material_casts",
+          "g3_material_double_sided",
+          "g3_material_emissive",
+          "g3_material_metallic",
+          "g3_material_new",
+          "g3_material_receives",
+          "g3_material_roughness",
+          "g3_override_default",
+          "g3_shadows_cascades",
+          "g3_shadows_distance",
+          "g3_shadows_new",
+          "g3_shadows_size",
+          "g3_solid_new",
+          "g3_sun_new",
+          "g3_sun_plan",
+          "g3_sun_reads",
+          "g3_sun_shadows",
+          "g3_sun_text"
+        ],
+        "shadow::seeded_cut_out_whole_in_depth_is_refused": [
+          "g3_bytes",
+          "g3_cascade_fit",
+          "g3_cascade_room",
+          "g3_check",
+          "g3_check_sun",
+          "g3_encode",
+          "g3_list",
+          "g3_material_alpha",
+          "g3_material_casts",
+          "g3_material_double_sided",
+          "g3_material_emissive",
+          "g3_material_metallic",
+          "g3_material_new",
+          "g3_material_receives",
+          "g3_material_roughness",
+          "g3_override_default",
+          "g3_shadows_cascades",
+          "g3_shadows_distance",
+          "g3_shadows_new",
+          "g3_shadows_size",
+          "g3_solid_new",
+          "g3_sun_new",
+          "g3_sun_plan",
+          "g3_sun_reads",
+          "g3_sun_shadows",
+          "g3_sun_text"
+        ],
+        "shadow::seeded_declined_cast_drawn_is_refused": [
+          "g3_bytes",
+          "g3_cascade_fit",
+          "g3_cascade_room",
+          "g3_check",
+          "g3_check_sun",
+          "g3_encode",
+          "g3_list",
+          "g3_material_alpha",
+          "g3_material_casts",
+          "g3_material_double_sided",
+          "g3_material_emissive",
+          "g3_material_metallic",
+          "g3_material_new",
+          "g3_material_receives",
+          "g3_material_roughness",
+          "g3_override_default",
+          "g3_shadows_cascades",
+          "g3_shadows_distance",
+          "g3_shadows_new",
+          "g3_shadows_size",
+          "g3_solid_new",
+          "g3_sun_new",
+          "g3_sun_plan",
+          "g3_sun_reads",
+          "g3_sun_shadows",
+          "g3_sun_text"
+        ],
+        "shadow::seeded_declined_receive_shaded_is_refused": [
+          "g3_bytes",
+          "g3_cascade_fit",
+          "g3_cascade_room",
+          "g3_check",
+          "g3_check_sun",
+          "g3_encode",
+          "g3_list",
+          "g3_material_alpha",
+          "g3_material_casts",
+          "g3_material_double_sided",
+          "g3_material_emissive",
+          "g3_material_metallic",
+          "g3_material_new",
+          "g3_material_receives",
+          "g3_material_roughness",
+          "g3_override_default",
+          "g3_shadows_cascades",
+          "g3_shadows_distance",
+          "g3_shadows_new",
+          "g3_shadows_size",
+          "g3_solid_new",
+          "g3_sun_new",
+          "g3_sun_plan",
+          "g3_sun_reads",
+          "g3_sun_shadows",
+          "g3_sun_text"
+        ],
+        "shadow::seeded_normal_over_scale_is_refused": [
+          "g3_bytes",
+          "g3_check",
+          "g3_check_sun",
+          "g3_encode",
+          "g3_list",
+          "g3_material_alpha",
+          "g3_material_casts",
+          "g3_material_double_sided",
+          "g3_material_emissive",
+          "g3_material_metallic",
+          "g3_material_new",
+          "g3_material_receives",
+          "g3_material_roughness",
+          "g3_override_default",
+          "g3_solid_new",
+          "g3_sun_new",
+          "g3_sun_shadows"
+        ],
+        "shadow::seeded_pane_in_a_cascade_is_refused": [
+          "g3_bytes",
+          "g3_cascade_fit",
+          "g3_cascade_room",
+          "g3_check",
+          "g3_check_sun",
+          "g3_encode",
+          "g3_list",
+          "g3_material_alpha",
+          "g3_material_casts",
+          "g3_material_double_sided",
+          "g3_material_emissive",
+          "g3_material_metallic",
+          "g3_material_new",
+          "g3_material_receives",
+          "g3_material_roughness",
+          "g3_override_default",
+          "g3_shadows_cascades",
+          "g3_shadows_distance",
+          "g3_shadows_new",
+          "g3_shadows_size",
+          "g3_solid_new",
+          "g3_sun_new",
+          "g3_sun_plan",
+          "g3_sun_reads",
+          "g3_sun_shadows",
+          "g3_sun_text"
+        ],
+        "shadow::seeded_panes_in_submission_order_are_refused": [
+          "g3_bytes",
+          "g3_check",
+          "g3_encode",
+          "g3_list",
+          "g3_material_alpha",
+          "g3_material_casts",
+          "g3_material_double_sided",
+          "g3_material_emissive",
+          "g3_material_metallic",
+          "g3_material_new",
+          "g3_material_receives",
+          "g3_material_roughness",
+          "g3_override_default",
+          "g3_solid_new"
+        ],
+        "shadow::seeded_receiver_unmoved_and_casters_unbiased_are_refused": [
+          "g3_bytes",
+          "g3_cascade_fit",
+          "g3_cascade_room",
+          "g3_check",
+          "g3_check_sun",
+          "g3_encode",
+          "g3_list",
+          "g3_material_alpha",
+          "g3_material_casts",
+          "g3_material_double_sided",
+          "g3_material_emissive",
+          "g3_material_metallic",
+          "g3_material_new",
+          "g3_material_receives",
+          "g3_material_roughness",
+          "g3_override_default",
+          "g3_shadows_cascades",
+          "g3_shadows_distance",
+          "g3_shadows_new",
+          "g3_shadows_size",
+          "g3_solid_new",
+          "g3_sun_new",
+          "g3_sun_plan",
+          "g3_sun_reads",
+          "g3_sun_shadows",
+          "g3_sun_text"
+        ],
+        "shadow::seeded_shadow_unfiltered_is_refused": [
+          "g3_bytes",
+          "g3_cascade_fit",
+          "g3_cascade_room",
+          "g3_check",
+          "g3_check_sun",
+          "g3_encode",
+          "g3_list",
+          "g3_material_alpha",
+          "g3_material_casts",
+          "g3_material_double_sided",
+          "g3_material_emissive",
+          "g3_material_metallic",
+          "g3_material_new",
+          "g3_material_receives",
+          "g3_material_roughness",
+          "g3_override_default",
+          "g3_shadows_cascades",
+          "g3_shadows_distance",
+          "g3_shadows_new",
+          "g3_shadows_size",
+          "g3_solid_new",
+          "g3_sun_new",
+          "g3_sun_plan",
+          "g3_sun_reads",
+          "g3_sun_shadows",
+          "g3_sun_text"
+        ],
+        "shadow::shadow_capacity_refusals_keep_a_code_without_float_values": [
+          "g3_shadows_cascades",
+          "g3_shadows_distance",
+          "g3_shadows_new",
+          "g3_shadows_size"
+        ],
+        "shadow::storage_order_reverses_the_equal_depth_panes": [
+          "g3_bytes",
+          "g3_check",
+          "g3_encode",
+          "g3_list",
+          "g3_material_alpha",
+          "g3_material_casts",
+          "g3_material_double_sided",
+          "g3_material_emissive",
+          "g3_material_metallic",
+          "g3_material_new",
+          "g3_material_receives",
+          "g3_material_roughness",
+          "g3_override_default",
+          "g3_solid_new"
+        ],
+        "shadow::two_panes_draw_in_order_from_both_sides": [
+          "g3_bytes",
+          "g3_check",
+          "g3_encode",
+          "g3_list",
+          "g3_material_alpha",
+          "g3_material_casts",
+          "g3_material_double_sided",
+          "g3_material_emissive",
+          "g3_material_metallic",
+          "g3_material_new",
+          "g3_material_receives",
+          "g3_material_roughness",
+          "g3_override_default",
+          "g3_solid_new"
+        ],
+        "shadow_quality::shadow_quality_cascade_blend_and_outer_fadeout_refuse_skip_blend": [
+          "g3_bytes",
+          "g3_cascade_fit",
+          "g3_cascade_room",
+          "g3_check",
+          "g3_check_environment",
+          "g3_check_sun",
+          "g3_encode",
+          "g3_fog_default",
+          "g3_list",
+          "g3_material_new",
+          "g3_material_roughness",
+          "g3_override_default",
+          "g3_shadows_cascades",
+          "g3_shadows_distance",
+          "g3_shadows_filter_radius",
+          "g3_shadows_new",
+          "g3_shadows_quality",
+          "g3_shadows_size",
+          "g3_solid_new",
+          "g3_sun_fault",
+          "g3_sun_new",
+          "g3_sun_plan",
+          "g3_sun_reads",
+          "g3_sun_shadows",
+          "g3_sun_text"
+        ],
+        "shadow_quality::shadow_quality_refuses_out_of_range_filter_radius_p13": [
+          "g3_shadows_filter_radius",
+          "g3_shadows_new",
+          "g3_shadows_quality"
+        ],
+        "shadow_quality::shadow_quality_refuses_too_small_map_for_max_radius_p13": [
+          "g3_cascade_room",
+          "g3_shadows_filter_radius",
+          "g3_shadows_new",
+          "g3_shadows_quality",
+          "g3_shadows_size"
+        ],
+        "shadow_quality::shadow_quality_rpdb_eliminates_steep_slope_acne_and_refuses_skip_rpdb": [
+          "g3_bytes",
+          "g3_cascade_fit",
+          "g3_cascade_room",
+          "g3_check",
+          "g3_check_environment",
+          "g3_check_sun",
+          "g3_encode",
+          "g3_fog_default",
+          "g3_list",
+          "g3_material_new",
+          "g3_material_roughness",
+          "g3_override_default",
+          "g3_shadows_cascades",
+          "g3_shadows_distance",
+          "g3_shadows_filter_radius",
+          "g3_shadows_new",
+          "g3_shadows_quality",
+          "g3_shadows_size",
+          "g3_solid_new",
+          "g3_sun_fault",
+          "g3_sun_new",
+          "g3_sun_plan",
+          "g3_sun_reads",
+          "g3_sun_shadows",
+          "g3_sun_text"
+        ],
+        "shadow_quality::shadow_quality_single_source_core_wgsl_parity_within_1e_5": [
+          "g3_bytes",
+          "g3_cascade_room",
+          "g3_check",
+          "g3_material_new",
+          "g3_shadows_new",
+          "g3_shadows_quality",
+          "g3_sun_fault",
+          "g3_sun_plan",
+          "g3_sun_reads",
+          "g3_sun_text"
+        ],
+        "shadow_quality::shadow_quality_standard_default_p9_and_room_invariant": [
+          "g3_bytes",
+          "g3_cascade_room",
+          "g3_cascade_slack",
+          "g3_check",
+          "g3_material_new",
+          "g3_shadows_cascades",
+          "g3_shadows_distance",
+          "g3_shadows_filter_radius",
+          "g3_shadows_new",
+          "g3_shadows_quality",
+          "g3_shadows_size",
+          "g3_sun_plan",
+          "g3_sun_reads",
+          "g3_sun_text"
+        ],
+        "shadow_quality::shadow_quality_vogel_ign_rotation_refuses_skip_vogel_rotation": [
+          "g3_bytes",
+          "g3_cascade_fit",
+          "g3_cascade_room",
+          "g3_check",
+          "g3_check_environment",
+          "g3_check_sun",
+          "g3_encode",
+          "g3_fog_default",
+          "g3_list",
+          "g3_material_new",
+          "g3_material_roughness",
+          "g3_override_default",
+          "g3_shadows_cascades",
+          "g3_shadows_distance",
+          "g3_shadows_filter_radius",
+          "g3_shadows_new",
+          "g3_shadows_quality",
+          "g3_shadows_size",
+          "g3_solid_new",
+          "g3_sun_fault",
+          "g3_sun_new",
+          "g3_sun_plan",
+          "g3_sun_reads",
+          "g3_sun_shadows",
+          "g3_sun_text"
         ]
       },
-      "mutations_refused": 1
+      "sun_development": {
+        "cascades": 5,
+        "cover": 2,
+        "seams": 1,
+        "shadow": 24,
+        "shadow_quality": 7
+      },
+      "wire_cases": 325,
+      "passed": 237,
+      "ignored": 31,
+      "programs": 8,
+      "archive_sha256": "9b995d2797cd656e7088fd45d4935e241ad78b6f1dd3e2024af7204bf6ee7924",
+      "live_fits": 161,
+      "early_returns_refused": 74
     }
   },
+  "group_checks": {
+    "clusters": {
+      "command": 0,
+      "sha256": "031464780483bc9dd13cdbfb5a919141a4fb39fe80566b69410dd5cd8a857031",
+      "rungs": {
+        "1": {
+          "native64": {
+            "approved": 433,
+            "residual": 197
+          },
+          "wasm32": {
+            "approved": 433,
+            "residual": 197
+          }
+        },
+        "2": {
+          "test": {
+            "ok": true,
+            "passed": 29,
+            "failed": 0,
+            "arms": [
+              "native-o3",
+              "native-asan-ubsan",
+              "pilot"
+            ],
+            "wasm": 29
+          },
+          "mutations_refused": 21
+        }
+      }
+    },
+    "sun": {
+      "command": 1,
+      "sha256": "18e3f3f946151a7f2e42d67fe609a9ead72f4f8dc506fc6dea5872b21b3431ab",
+      "rungs": {
+        "1": {
+          "native64": {
+            "approved": 342,
+            "residual": 90
+          },
+          "wasm32": {
+            "approved": 342,
+            "residual": 90
+          }
+        },
+        "2": {
+          "test": {
+            "ok": true,
+            "passed": 43,
+            "failed": 0,
+            "arms": [
+              "native-o3",
+              "native-asan-ubsan",
+              "pilot"
+            ],
+            "wasm": 43
+          },
+          "mutations_refused": 21,
+          "generated_cameras": {
+            "seed": "286ab3e178de0321",
+            "rows": 1000000,
+            "refused": 15626
+          }
+        }
+      }
+    }
+  },
+  "handoff": {
+    "wasm_records": 91,
+    "files": 142,
+    "lines": 37373,
+    "groups": 13,
+    "lead": 6,
+    "published": {
+      "values": {
+        "files": 6,
+        "lines": 820
+      },
+      "clusters": {
+        "files": 22,
+        "lines": 3386
+      },
+      "sun": {
+        "files": 7,
+        "lines": 2143
+      }
+    },
+    "vendor_files": 263,
+    "sha256": "a8554a6b0ed1e11a251645767d45c769cc68e98d27e10aa93a603a1a45d67520",
+    "fields": 502,
+    "records_tested": 91,
+    "cross_file_roundtrips": 91,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "joined": {
+    "groups": [
+      "values",
+      "clusters",
+      "sun"
+    ],
+    "sources": [
+      "clusters/illuminance.lsrk",
+      "clusters/projection.lsrk",
+      "clusters/grid.lsrk",
+      "sun/shadow_quality.lsrk",
+      "sun/cascade.lsrk",
+      "sun/templates.lsrk",
+      "sun/shader.lsrk",
+      "sun/plan.lsrk"
+    ]
+  },
   "vectors": {
-    "text": 128
+    "text": 128,
+    "defaults": 1,
+    "finish": 11,
+    "light": 210,
+    "surface": 499,
+    "wire": 325,
+    "metadata": 15
+  },
+  "module_graph": {
+    "ok": true,
+    "passed": 1,
+    "failed": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": 1
   }
 }

@@ -44,30 +44,40 @@ def schema():
     digest = hashlib.sha256(src.read_bytes()).hexdigest()
     assert digest in Path("PLAN.md").read_text()
     shutil.copyfile(src, directory/src.name)
-    names, body = [], []
+    names, echoes, body = [], [], []
     for block in src.read_text().split("pub record ")[1:]:
         name, fields = block.split(":",1)
         keys = re.findall(r"^\t(\w+): (?:u8|u32|u64|i32|i64)$", fields, re.M)
         assert keys
         names.append(name)
         var = "v"+str(len(names))
-        body.append(f"\tlet {var}={name}("+", ".join(k+": 1" for k in keys)+")")
-        body.extend(f"\tif {var}.{key}!=1: return false" for key in keys)
+        fn = "lb_echo_"+str(len(names))
+        echoes.append(f"pub fn {fn}(v: {name}) -> {name}:\n\treturn v")
+        fields = ", ".join(f"{key}: {i}" for i,key in enumerate(keys,1))
+        body.append(f"\tlet {var}={fn}({name}({fields}))")
+        body.extend(f"\tif {var}.{key}!={i}: return false" for i,key in enumerate(keys,1))
     probe = ['from "shared.lsrk" import '+", ".join(names),
              "pub fn lb_schema_probe() -> bool:", *body, "\treturn true"]
+    (directory/"echo.lsrk").write_text("\n".join([probe[0],*echoes])+"\n")
+    probe.insert(1,'from "echo.lsrk" import '+", ".join("lb_echo_"+str(i) for i in range(1,len(names)+1)))
     (directory/"probe.lsrk").write_text("\n".join(probe)+"\n")
     r = json.loads(run(laser,"build","probe.lsrk","--release","--lean","--static-lib",
                        tmp/"libschema.a","--json",cwd=directory))
-    assert r["ok"] and r["modules"]==2
+    assert r["ok"] and r["modules"]==3
     shutil.copyfile("bands/edges.lsrk",directory/"edges.lsrk")
     tests = [probe[0], 'from "edges.lsrk" import lb_band_pack', *probe[1:],
              "pub fn test_lb_imports() -> bool:", "\tif not lb_schema_probe(): return false",
              "\tlet v=LbBandEdges(left: 3,right: 4)",
-             "\treturn lb_band_pack(left: v.left,right: v.right)==12884901892"]
+             "\treturn lb_band_pack(v)==12884901892"]
     (directory/"check.lsrk").write_text("\n".join(tests)+"\n")
     result = json.loads(run(laser,"test","check.lsrk","--json",cwd=directory))
     assert result["passed"]==1 and result["failed"]==0 and len(result["arms"])==3
-    return dict(imported_records=len(names), sha256=digest, passed=result["passed"], arms=result["arms"])
+    wasm = directory/"check.wasm"
+    w = json.loads(run(laser,"build","check.lsrk","--target=wasm32","--release","--lean","-o",wasm,"--json",cwd=directory))
+    assert w["ok"]
+    run("node","oracle/schema.mjs",wasm)
+    return dict(imported_records=len(names), roundtrips=len(echoes), sha256=digest,
+                passed=result["passed"], arms=result["arms"], wasm_bytes=wasm.stat().st_size)
 
 
 def production_paths(folder):
@@ -148,14 +158,14 @@ def exercise(folder):
 def combined(check_groups=False):
     groups = assigned()
     sources = ["vendor/layout/api/shared.lsrk", *units, "vendor/layout/unit/distribution.lsrk",
-               "vendor/base/002/table.lsrk","vendor/base/003/text.lsrk", *length_math]
+               "vendor/base/002/table.lsrk","vendor/base/003/text.lsrk", "vendor/base/005/libm/remainder.lsrk", *length_math]
     sources += ["vendor/layout/api/core/"+name+".lsrk" for name in
                 ("budget","ratio","types","host","lib","pages","marks","radix","dense","slots","retire","loans","map")]
     for part in ("lengths","text","lists","tree","graph","scene","views","leaf","observe","jobs","txn"):
         folder = Path("vendor/layout/api")/part
         sources += [str(folder/name) for name in (folder/"SOURCES").read_text().splitlines()
                     if name and not name.startswith("vendor/")]
-    sources += ["vendor/layout/api/projection.lsrk", "vendor/layout/api/boundary.lsrk"]
+    sources += ["vendor/layout/api/projection.lsrk", "vendor/layout/api/boundary.lsrk","vendor/layout/api/observation.lsrk","vendor/layout/api/work.lsrk"]
     sources += ["vendor/text/tables/"+name+".lsrk" for name in
                 ("gen_lb","gen_bidi","gen_grapheme","gen_script","trie","lb","bidi","grapheme","script")]
     sources += ["vendor/text/engine/shared.lsrk"]
@@ -164,6 +174,10 @@ def combined(check_groups=False):
     flow = Path("vendor/text/engine/flow")
     for manifest in ("join.txt","native.txt"):
         sources += [str(flow/name.strip()) for name in (flow/manifest).read_text().splitlines()
+                    if name.strip() and not name.startswith("#")]
+    for group in ("bidi","itemize","prepare","selection","paint","walk","edit"):
+        folder = Path("vendor/text/engine")/group
+        sources += [str(folder/name.strip()) for name in (folder/"join.txt").read_text().splitlines()
                     if name.strip() and not name.startswith("#")]
     sources.append("shared.lsrk")
     included, checked, failures = {}, {}, []

@@ -42,3 +42,35 @@ For shared scalar word tables use ks_rows_bind, ks_rows_set and
 ks_rows_at from blocks.lsrk. The slot index belongs to one table and
 never transfers to a different table. Release a hold by binding to
 0xffffffff. Retain the typed payload before publishing a reference.
+
+## Environment calls
+
+See environment/NOTES.md for the wire layout and caller retry protocol.
+The calc owner can pass decoded identifiers to ks_env_named, including
+the real number of supplied indices. Keep the link bit separate. Preserve
+the binary64 result of ks_env_resolve_wide until adding the pixel offset.
+
+## Shapes and paths
+
+See shapes/NOTES.md for the two shape tables, segment layout and
+required caller storage. The shared build now includes svg_parse_d.
+A second SVG consumer should add any missing roots to the provider
+selection. Avoid a second copy of this parser in the joined source.
+
+## Provider selection
+
+shapes/oracle/provider.py selects the color and SVG providers
+together. Add roots and whole vendor paths in the consuming
+group's oracle/inputs.py. For other consumers add the group name
+to the provider's input list. Keep the import in the focused
+runner too. The resulting combined source must have only one
+declaration per name.
+
+## Group tests
+
+Use oracle/reference.inc for Rust helpers shared between the
+fixed example and a generated comparison. oracle/generated.py
+can define generated(cargo, ex, stage, env). Put the comparison
+in a temporary example inside ex, call the original Rust and
+the candidate bindings with env and remove that example before
+the original tests. Keep all candidate logic in the K sources.

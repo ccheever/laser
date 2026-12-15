@@ -1,0 +1,95 @@
+{
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Darwin arm64",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "lean": {
+    "approved": 47,
+    "total": 54,
+    "residual": 7,
+    "sha256": "a5830b4382c11604258c3217fc851967c7f1495712bf659baa742cb5a8b801f2"
+  },
+  "native": {
+    "cases": [
+      "clock::observations",
+      "clock::phase",
+      "clock::rearm_and_poll"
+    ],
+    "rust_controls": [],
+    "bypasses_refused": [
+      "gv_clock_target",
+      "gv_clock_observe",
+      "gv_clock_poll",
+      "gv_clock_rearm"
+    ],
+    "sha256": "1eaf728c2e79f7a95c6d5fef5b3f1f333b0a12031ecc585088da88347c36fcc1"
+  },
+  "replay": {
+    "vectors": 416,
+    "tests": 41,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  },
+  "mutations": {
+    "total": 40,
+    "refused": 39,
+    "equivalent": [
+      [
+        "31",
+        ">",
+        ">=",
+        "SURVIVED",
+        "if at>q[7]: q[7]=at"
+      ]
+    ]
+  },
+  "commands": [
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/unit.lsrk --release --lean --emit-abi $S/abi --static-lib $S/libunit.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 --crate-type=rlib --crate-name bridge $S/bridge.rs -L native=$S -lstatic=unit -o $S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test gv_clock --message-format=json -- --extern bridge=$S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "GV_CAPTURE=$S/vectors GV_CALLED=$S/called $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/90b3739d8ddaf048/out/gv_clock-90b3739d8ddaf048 --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_BYPASS=gv_clock_target $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/90b3739d8ddaf048/out/gv_clock-90b3739d8ddaf048 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_clock_observe $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/90b3739d8ddaf048/out/gv_clock-90b3739d8ddaf048 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_clock_poll $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/90b3739d8ddaf048/out/gv_clock-90b3739d8ddaf048 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_clock_rearm $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/90b3739d8ddaf048/out/gv_clock-90b3739d8ddaf048 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "$LASER test $S/replay.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "kmutate clock.lsrk --root . --jobs 2 --timeout 60 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat \"$S/prefix\" clock.lsrk \"$S/tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json --out $S/mutations.tsv",
+      "exit": 1
+    }
+  ]
+}

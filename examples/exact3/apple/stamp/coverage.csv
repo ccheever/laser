@@ -1,14 +1,14 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/stamp/build.rs,119,build,untouched,0,,Rust reference
-apple/stamp/src/classify.rs,958,src,untouched,0,,Rust reference
-apple/stamp/src/fs_confined.rs,204,src,untouched,0,,Rust reference
-apple/stamp/src/gesture.rs,32,src,untouched,0,,Rust reference
-apple/stamp/src/host_manifest.rs,436,src,untouched,0,,Rust reference
-apple/stamp/src/lib.rs,146,src,untouched,0,,Rust reference
-apple/stamp/src/manifest_impact.rs,47,src,partial,1,manifest_impact.lsrk,Four tables and digest. Rust owns serde derives. Full crate comparison pending.
-apple/stamp/src/plist.rs,794,src,untouched,0,,Rust reference
-apple/stamp/src/publication.rs,87,src,untouched,0,,Rust reference
-apple/stamp/src/stamp.rs,462,src,untouched,0,,Rust reference
-apple/stamp/src/vectors.rs,55,src,untouched,0,,Rust reference
-apple/stamp/tests/stamp_tests.rs,1278,test,untouched,0,,Rust reference
-apple/stamp/tests/template_icons.rs,79,test,untouched,0,,Rust reference
+apple/stamp/build.rs,119,build,partial,2,build.lsrk manifest_impact.lsrk host_manifest.lsrk,K generates the source and admission digest. Host retains build file requests and panic diagnostics for malformed schemas.
+apple/stamp/src/classify.rs,958,src,partial,2,classify.lsrk,K module containment and manifest reasons and scan and site propagation and style predicates. Rust contract compilation and native plan queries and NativeReason and ClassifiedHost and PlanClassification serde remain.
+apple/stamp/src/fs_confined.rs,204,src,complete,3,fs_confined.lsrk,K controls Unix traversal and requests and modes and refusals and ordering. Host transports paths and handles and executes OS operations within u32 loan limits.
+apple/stamp/src/gesture.rs,32,src,complete,3,gesture.lsrk,K owns both decisions. Loaned rows and upstream core-plan queries.
+apple/stamp/src/host_manifest.rs,436,src,partial,2,host_manifest.lsrk,K drives host loading and ABI and pin and hash checks. Rust holds PlanFormatContract SdkMetadata RequiredPrivacyApi HostTemplate HostPackManifest ArtifactSurfaceSet and ledger serde.
+apple/stamp/src/lib.rs,146,src,partial,2,lib.lsrk,SDK and labels and events and error display. Rust holds StepEvent StepPhase SdkTarget Flavor serde. K checks clipboard arities and grants.
+apple/stamp/src/manifest_impact.rs,47,src,complete,3,manifest_impact.lsrk,Tables and digest and lookups and unit variant codec in K. Generic serde token transport in adapter.
+apple/stamp/src/plist.rs,794,src,partial,2,plist.lsrk info.lsrk privacy.lsrk,K renders XML and decides grants and category and device family and preference flags. Rust retains Manifest extraction and font discovery. K writes font stack JSON.
+apple/stamp/src/publication.rs,87,src,partial,2,publication.lsrk,K controls stage and lock and permission and rename requests. Rust handles OS work and StampedProduct receipt decoding.
+apple/stamp/src/stamp.rs,462,src,partial,2,stamp.lsrk,K controls requests from verification to cleanup and ledger keys. Rust retains typed assembly and CohortStamp and StampedProduct and BuildRecord serde.
+apple/stamp/src/vectors.rs,55,src,partial,2,vectors.lsrk,K owns catalogue and diagnostics and growth. Rust exact_vector::lower::lower_plan still supplies drawing records.
+apple/stamp/tests/stamp_tests.rs,1278,test,replayed,2,oracle/fixtures.py oracle/cases.rs,All fixtures harvested. Mixed implementation under test.
+apple/stamp/tests/template_icons.rs,79,test,replayed,2,oracle/fixtures.py oracle/cases.rs,All three fixtures include K vector lowering and exact error bytes.

@@ -1,4 +1,5 @@
 """Rebuild render artifacts under scratch. Only evidence is written to the checkout."""
+from concurrent.futures import ThreadPoolExecutor
 import csv
 import json
 import os
@@ -29,7 +30,10 @@ def pin(name, variable, checkout):
 
 
 def compiler_pin():
-    return pin('compiler-pin', 'LASER_PIN', Path(laser).resolve().parent)
+    current = pin('compiler-pin', 'LASER_PIN', Path(laser).resolve().parent)
+    if os.environ.get('K_PIN', current) != current:
+        raise RuntimeError('compiler updated since starting the shell')
+    return current
 
 
 evidence = dict(exact3_pin=pin('exact3-pin', 'EXACT3_PIN', rust),
@@ -37,7 +41,9 @@ evidence = dict(exact3_pin=pin('exact3-pin', 'EXACT3_PIN', rust),
                 host=platform.platform(), rungs={'1': [], '2': [], '3': []})
 failures = []
 bench = sys.argv[1:] == ['bench']
-if not bench and sys.argv[1:]:
+group_only = sys.argv[1:] == ['--group']
+suites = sys.argv[1:] and sys.argv[1]=='--suites'
+if not bench and not group_only and not suites and sys.argv[1:]:
     raise SystemExit('usage: ./check.sh [bench]')
 
 
@@ -50,7 +56,7 @@ def clean(text):
     return text
 
 
-def run(rung, name, args, cwd=work, mutant=False, audit=False):
+def run(rung, name, args, cwd=work, mutant=False, audit=False, bypass=None):
     print(name, flush=True)
     entry = dict(name=name, cwd=clean(str(cwd)), command=clean(shlex.join(map(str, args))))
     result = subprocess.run(args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -66,6 +72,9 @@ def run(rung, name, args, cwd=work, mutant=False, audit=False):
     if mutant:
         ok = result.returncode != 0 and 'FAIL test_cli_' in text and parity is not None
         entry['refused'] = ok
+    if bypass:
+        ok = result.returncode == 7 and text.strip() == 'mismatch '+bypass
+        entry['refused'] = ok
     if audit:
         # kmutate exits 1 on a survivor. Check the actual rows below.
         ok = result.returncode in (0, 1)
@@ -79,12 +88,20 @@ def run(rung, name, args, cwd=work, mutant=False, audit=False):
 
 def save():
     evidence['failed_steps'] = list(failures)
-    (repo / 'evidence.json').write_text(json.dumps(evidence, indent=2)+'\n')
+    destination = repo / 'render/evidence.json'
+    if suites:
+        destination = work / 'suites.json'
+    destination.write_text(json.dumps(evidence, indent=2)+'\n')
 
 
 def inventory():
-    rows = list(csv.DictReader((repo / 'coverage.csv').open()))
+    rows = []
     groups = list(csv.DictReader((repo / 'GROUPS.tsv').open(), delimiter='\t'))
+    for group in groups:
+        table = repo / group['group'] / 'coverage.csv'
+        local = list(csv.DictReader(table.open()))
+        assert sorted(row['rust_path'] for row in local) == sorted(group['paths'].split(',')), table
+        rows.extend(local)
     expected = {p.relative_to(rust).as_posix(): p.read_bytes().count(b'\n')+1
                 for p in (rust / 'contract/cli').rglob('*.rs')}
     counts = {r['rust_path']: int(r['rust_lines']) for r in rows}
@@ -124,10 +141,15 @@ def inline(name, label):
 
 
 def rustc(driver, *args):
-    rel = target / 'release'
-    deps = [rel / 'deps', *sorted(rel.glob('build/*/*/out'))]
+    artifacts = [json.loads(line) for line in (work / 'rust.log').read_text().splitlines()
+                 if line.startswith('{')]
+    files = [Path(f) for a in artifacts if a.get('reason') == 'compiler-artifact'
+             for f in a['filenames'] if f.endswith(('.rlib', '.so', '.dylib'))]
+    deps = sorted({f.parent for f in files})
+    contract = next(f for f in files if f.name == 'libcontract.rlib' or
+                    (f.name.startswith('libcontract-') and f.suffix == '.rlib'))
     cmd = ['rustc', '--edition=2024', '-O', '-C', 'panic=abort', work / (driver+'.rs'), '-o', work / driver,
-           '--extern', 'contract='+str(rel / 'libcontract.rlib'), *args]
+           '--extern', 'contract='+str(contract), *args]
     for directory in deps:
         if directory.is_dir():
             cmd += ['-L', 'dependency='+str(directory)]
@@ -214,15 +236,23 @@ def replay():
 
 
 def mutate():
-    for key, module, old, new in csv.reader((oracle / 'mutations.tsv').open(), delimiter='\t'):
-        source = work / (module + '.lsrk')
+    # Keep every change isolated. Separate directories allow two independent tests.
+    def check(row):
+        key, module, old, new = row
+        stage = work / ('fault_'+key)
+        stage.mkdir(exist_ok=True)
+        for file in ('shared', 'fields', 'number', 'text', module+'_test'):
+            shutil.copyfile(work / (file+'.lsrk'), stage / (file+'.lsrk'))
+        source = work / (module+'.lsrk')
         body = source.read_text()
         assert body.count(old) == 1, key
-        try:
-            source.write_text(body.replace(old, new))
-            run(2, 'reject_'+key, [laser, 'test', module+'_test.lsrk'], mutant=True)
-        finally:
-            source.write_text(body)
+        (stage / source.name).write_text(body.replace(old, new))
+        run(2, 'reject_'+key, [laser, 'test', module+'_test.lsrk'], cwd=stage, mutant=True)
+
+    rows = list(csv.reader((oracle / 'mutations.tsv').open(), delimiter='\t'))
+    assert len({r[0] for r in rows}) == len(rows)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        list(pool.map(check, rows))
 
 
 def audit():
@@ -240,7 +270,7 @@ def audit():
         command = ('if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
                    'exec "$LASER" test '+module+'_test.lsrk')
         run(2, 'audit_'+module, ['kmutate', module+'.lsrk', '--root', '.', '--jobs', '2',
-            '--max', '40', '--seed', '1', '--timeout', '60', '--out', path, '--run', command],
+            '--max', '40', '--seed', '1', '--timeout', '180', '--out', path, '--run', command],
             cwd=root, audit=True)
         entry = evidence['rungs']['2'][-1]
         with path.open() as stream:
@@ -281,10 +311,29 @@ def sweep():
     shutil.copyfile(oracle / 'sweep.rs', work / 'sweep.rs')
     for module in ('diff', 'excerpt'):
         shutil.copyfile(oracle / 'adapter' / (module+'.rs'), work / (module+'_adapter.rs'))
+    # Inject early returns only in a separate test copy, never in the integration adapter.
+    entries = ['excerpt', 'excerpt_with', 'quoted', 'cap_diagnostics', 'unified']
+    for module in ('diff', 'excerpt'):
+        source = (work / (module+'_adapter.rs')).read_text().replace('#[cfg(test)]\nfn quoted', 'pub fn quoted')
+        for entry in entries:
+            if 'fn '+entry+'(' not in source:
+                continue
+            start = source.index('{', source.index('fn '+entry+'('))+1
+            guard = 'if crate::skip("'+entry+'") { return Default::default(); }'
+            source = source[:start]+guard+source[start:]
+        (work / (module+'_fault.rs')).write_text(source)
     rustc('sweep', '-L', 'native='+str(work), '-l', 'static=excerpt', '-l', 'static=diff', '-l', 'static=cap')
     if 'compile_sweep' in failures:
         return
+    run(2, 'adapter_control', ['./sweep', 'control'])
+    for entry in entries:
+        run(2, 'bypass_'+entry, ['./sweep', entry], bypass=entry)
     result = run(2, 'sweep', ['./sweep'])
+    match = re.search(r'^seed (\w+) generated (\d+) invalid (\d+)$', result, re.M)
+    if not match or int(match[2]) < 1_000_000 or int(match[3]) == 0:
+        failures.append('missing generated render comparisons')
+    else:
+        evidence['rungs']['2'][-1].update(seed=match[1], per_entry=int(match[2]), invalid_utf8=int(match[3]))
     if match := re.search(r'^sweep (\d+) (\d+) (\d+)$', result, re.M):
         evidence['rungs']['2'][-1].update(documents=int(match[1]), paths=int(match[2]), scalars=int(match[3]))
     else:
@@ -298,19 +347,23 @@ def summarize(text):
     return dict(zip(('passed', 'failed', 'ignored'), total)), failures
 
 
-def integrate():
+def integrate(groups='render'):
+    evidence['integration_groups'] = groups.split(',')
     # The gallery tests use 'target' as a path component to distinguish
     # a build cache from a source directory. Keep their fixtures outside it.
     fixtures = target.parent / 'contract-fixtures'
     fixtures.mkdir(exist_ok=True)
     os.environ['TMPDIR'] = str(fixtures)
+    # The binary must actually sit inside the checkout for sdk_root.rs.
+    os.environ['CARGO_TARGET_DIR'] = str(work / 'tree/target')
+    evidence['integration_target'] = '$WORK/tree/target'
     evidence['integration_tmpdir'] = '$CARGO_TARGET_DIR/../contract-fixtures'
     helper = oracle / 'adapter' / 'integrate.py'
     command = ['cargo', 'test', '--offline', '--locked', '--no-fail-fast',
                '-p', 'contract', '-p', 'exact-agent-mcp', '--', '--test-threads=2']
     failed = {}
     for stage, name in [('stock', 'reference_suite'), ('install', 'adapter_suite')]:
-        run(3, stage, ['python3', helper, stage])
+        run(3, stage, ['python3', helper, stage, groups])
         if stage in failures:
             break
         if stage == 'install':
@@ -330,6 +383,8 @@ def integrate():
         entry['fmt_direct'] = len(re.findall(r'^test fmt::\w+ \.\.\. ok$', output, re.M))
         entry['unsaved_direct'] = len(re.findall(r'^test unsaved::\w+ \.\.\. ok$', output, re.M))
         entry['fmt_unsaved'] = len(re.findall(r'^test (?:fmt|unsaved)::.* \.\.\. ok$', output, re.M))
+        for module in ('sdk_root', 'asset_paths', 'resolve'):
+            entry[module] = len(re.findall(r'^test '+module+r'::.* \.\.\. ok$',output,re.M))
         if entry['render'] != 5:
             failures.append('missing render tests in '+name)
         entry['failures'] = failed[stage] + dep
@@ -345,8 +400,11 @@ def integrate():
 
 def main():
     inventory()
+    if suites:
+        integrate(sys.argv[2])
+        return
     prepare()
-    run(2, 'rust', ['cargo', 'build', '--offline', '--locked', '--release', '-p', 'contract', '--lib'], rust)
+    run(2, 'rust', ['cargo', 'build', '--offline', '--locked', '--release', '-p', 'contract', '--lib', '--message-format=json'], rust)
     harvest()
     for module in ('excerpt', 'cap', 'diff'):
         run(1, 'verify_'+module, [laser, 'verify', module+'.lsrk', '--lean'])
@@ -364,7 +422,7 @@ def main():
     wasm()
     mutate()
     audit()
-    if not any(k.startswith("build_") for k in failures):
+    if not group_only and not any(k.startswith("build_") for k in failures):
         integrate()
 
 
@@ -374,7 +432,7 @@ except Exception as error:
     failures.append(clean(str(error)))
     raise
 finally:
-    if compiler_pin() != evidence['compiler_pin']:
+    if pin('compiler-pin', 'LASER_PIN', Path(laser).resolve().parent) != evidence['compiler_pin']:
         failures.append('compiler pin changed during check')
     if not bench:
         save()

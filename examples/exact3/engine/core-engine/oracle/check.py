@@ -1,6 +1,7 @@
 """Rebuild from the pin and refuse stale evidence."""
 import combined
 import inventory
+import base_vendor
 import csv
 import hashlib
 import json
@@ -16,6 +17,7 @@ import sides
 import paint
 import stack
 import palette
+import urls
 import shutil
 from adapter.run import integrated
 
@@ -25,9 +27,9 @@ target = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
 release = target / "release"
 laser = os.environ["LASER"]
 abi = scratch / "abi"
-pins = Path(os.environ["KPORT"])
-compiler_pin = (pins / "compiler-pin").read_text().strip()
-report = dict(exact3=(pins / "exact3-pin").read_text().strip(),
+pins = Path(os.environ["KPORT"]) if os.environ.get("KPORT") else None
+compiler_pin = os.environ.get("K_PIN") or os.environ["LASER_PIN"]
+report = dict(exact3=os.environ["EXACT3_PIN"],
               compiler=compiler_pin, host=platform.platform(), passed=False, rungs={})
 
 
@@ -64,9 +66,9 @@ def source_check(*, aggregate=True):
     assert len(set(paths)) == len(paths) == 116
     assert digest.hexdigest() == "579d3f9fa765317c1731ea69e321018d612f4702db58ff56cf3e490d8a3993e3"
     report.update(source_sha256=digest.hexdigest(), files=len(rows))
-    pin = os.environ.get("KPORT")
-    if pin and (Path(pin) / "compiler-pin").exists():
-        assert (Path(pin) / "compiler-pin").read_text().strip() == compiler_pin
+    if pins and (pins / "compiler-pin").exists():
+        assert (pins / "compiler-pin").read_text().strip() == compiler_pin
+        assert (pins / "exact3-pin").read_text().strip() == report["exact3"]
 
 
 def build(name, source):
@@ -182,6 +184,7 @@ def sibling():
 
 
 def main(bench):
+    report['base'] = base_vendor.audit()
     source_check()
     if not bench:
         linear.test(sys.modules[__name__])
@@ -198,6 +201,7 @@ def main(bench):
     sides.test(sys.modules[__name__], join.sides)
     sibling()
     stack.test(sys.modules[__name__], join.stack)
+    urls.test(sys.modules[__name__])
     palette.test(sys.modules[__name__], join.paint)
     report["differential_passed"] = True
     if sys.argv[1:] == ["differential"]:
@@ -208,7 +212,8 @@ def main(bench):
     if 'combined' not in report["rungs"][1]:
         raise SystemExit("No fresh joined library for the integrated check. See evidence.json.")
     integrated(sys.modules[__name__])
-    assert (pins / "compiler-pin").read_text().strip() == compiler_pin
+    if pins:
+        assert (pins / "compiler-pin").read_text().strip() == compiler_pin
     report["passed"] = joined and report["rungs"][3]["passed"]
     if not joined:
         raise SystemExit("The combined check failed. See evidence.json for group and join results.")

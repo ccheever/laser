@@ -2,12 +2,12 @@
 
 [GROUPS.tsv](GROUPS.tsv) assigns all 142 Rust paths, 37,373 physical
 lines. [inventory.csv](inventory.csv) gives counts and kinds. One writer
-per directory. The lead owns the root, vendor, values, and integration.
+per directory. The lead owns the root, vendor, values, sun, clusters and integration.
 Each other writer puts sources, sources.order, oracle, check.sh,
 coverage.csv, evidence.json, README.md and research.md under its group.
 Use a group NOTES.md for requests to the lead. Only the owning group
 claims a path, including tests and macro-generated methods. Root coverage
-is the lead's values group. Readers may borrow all Rust test fixtures.
+is the lead's values group. The sun and clusters groups keep their own ledgers. Readers may borrow all Rust test fixtures.
 Keep test sources unmodified. The table below is also the join order.
 All groups can start now by harvesting their own reference inputs and
 replaying typed rows. The needs column gives prerequisites for joining
@@ -42,15 +42,33 @@ translucency, pattern scale, pattern strength and emission. CutOut uses
 alpha tag 1 and cutoff. Other modes ignore cutoff. Rigid and animated
 modes are 0 and 1. Development seeds have no release effect.
 
-Compiler 378c10b8 permits sibling functions on scalar and scalar slice
-signatures only. Keep records passed to functions, mutable state, slabs,
-arenas, private sums and nested types with their callers. For these and
-explicit target builds, join only the required vendor units in provider
-order, types.lsrk once, groups in table order, then test suffix. Strip
-resolved imports only in scratch. Import schemas directly on native runs.
-Use the existing dependency schemas unchanged. No second model, pose, clip,
-render-core, device or asset type system. Use indices into provider rows.
+The current compiler accepts shared fixed-integer records in read-only,
+contract-free calls on both native and Wasm. See oracle/modules.py for a
+working graph. Import each type explicitly in the consumer. Calls that
+take both a record and an edited slice still give LSR0203. Keep those
+with their callers or join for the ABI build. The same applies to the
+game math provider's float records, private state, arenas and nested
+types. Join only the required vendor units in provider order, types.lsrk
+once, groups in table order, then test suffix. Strip resolved imports only
+in scratch. Reuse existing dependency schemas unchanged. Use indices
+into provider rows for a model, pose, clip, renderer, device or asset.
 Check each standalone group against the matching provider snapshot.
+
+## Combined gate
+
+Use the root check.sh. It runs each landed check in the published order,
+then builds and verifies one native and one Wasm production unit.
+Each group lists implementation files in sources.order and any K units
+to draw provider definitions from in providers.order. Paths are relative
+to the group. Include neither the frozen schema nor test suffixes.
+Only the 91 records in types.lsrk define the shared data. All 91 passed
+the import experiment. Each value crossed into a sibling module that
+incremented its own copy of every field and returned the record. The
+caller checked all 502 original and returned fields on all four builds. The graph in oracle/modules.py shows a
+cross-module call with the imported records. The same graph constructs
+a G3Shadows in values/lib.lsrk, sets the high filter limit and sends
+both quality levels to sun/shadow_quality.lsrk using record imports. The aggregate ABI joins
+writable calls as described above. See LEAD-NOTES.md for coordination.
 
 ## Ownership and release
 
@@ -99,12 +117,12 @@ dispatched on data rows to break callback cycles.
 
 | Writer | Lines | Input and published K operations |
 |---|---:|---|
-| values | 820 | g3_material_new, g3_override_apply and g3_encode turn G3Material and G3Override into a checked 128-byte payload. g3_check_sun, g3_check_fill, g3_check_environment validate looks. g3_keep counts and fills shader text. |
+| values | 820 | g3_material_new, g3_override_apply and g3_encode turn G3Material and G3Override into a checked 128-byte payload. g3_check_sun, g3_check_fill, g3_check_environment validate looks. g3_keep counts and fills shader text. g3_override_encode and g3_override_read own the canonical save layout. |
 | geometry | 2680 | g3_shape_* emit G3Vertex and local index spans, G3Bounds or a typed refusal. g3_shape_try_heightfield_bounds takes ordered height samples. |
 | clusters | 3386 | g3_lamp_illuminance and g3_spot_illuminance sample incident rays. g3_grid_update consumes camera, posed G3LampRow and tile rows and publishes changed light and cell runs plus G3ClusterWork. |
 | sky | 1937 | g3_lighting_* publishes ordered global looks. g3_environment_map_from_bytes returns validated image and SH spans. g3_bounce_sync and g3_cloud_sync emit payload edits and deadlines. |
 | effects | 3017 | g3_effects_sync and g3_glow_words consume tracks and emit edits and deadlines. g3_particles_3d_sync/register/draw validate emitter rows, publish 160-byte payloads and ordered batches. |
-| sun | 2143 | g3_cascade_room and g3_cascade_fit take G3Shadows, sun and camera, publish G3Fit and pass matrices. g3_shadow_receiver_wgsl builds receiver text. |
+| sun | 2143 | g3_cascade_fit borrows G3Shadows, 16 camera and direction words, flag bits and room, and writes 48 matrix words. The producer publishes G3Fit. g3_sun_plan writes triples of registration commands. g3_shadow_receiver_wgsl builds receiver text. |
 | visibility | 1631 | g3_culling_put maps shape and part bounds to record order. g3_panes_declare consumes material class and handedness, publishes pass indices and shader changes. |
 | atlas | 1826 | g3_local_shadows_fit ranks posed lights and publishes G3ShadowTile, dropped counts and pending atlas writes. Input poses include resolved socket rows. |
 | models | 4822 | g3_model_assets_group, g3_model_arrival_record and g3_model_arrival_step publish G3Progress, residency and bounds. g3_models_sync emits part, waiting and fallback rows. |

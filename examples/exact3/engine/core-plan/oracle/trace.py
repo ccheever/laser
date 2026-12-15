@@ -37,7 +37,7 @@ def suite(data):
         steps+=1
     from owner_replay import native_fields
     entry=native_fields(Path("oracle/replay.lsrk").read_text(), "index/owner.lsrk",
-                        "cp_index_message", {"s": "cp_index_empty", "saved": "cp_index_empty"})
+                        "cp_index_host", {"pool": "cp_preview_empty", "s": "cp_index_empty", "saved": "cp_index_empty"})
     for name,run in traces.items():
         literal=''.join('\\x%02x'%x for x in run)
         entry+=f'\npub fn test_cp_{name}() -> u32:\n\tfacets no_gc, fuel\n\treturn cp_trace(b"{literal}")\n'
@@ -66,6 +66,7 @@ def preview_test(frames):
     ]
     lines.extend(f"ends[{i}]={v}" for i,v in enumerate(replace[2]))
     lines.append(f'if cp_size_index_replace_keys(edit s:, edit nodes:, edit bytes:, key_data: b"{keys}", ends: ends.as_slice(), edit msg: msg.as_mut_slice())!=0: return 2')
+    lines.append(f'if s.entries!={replace[5][9]}: return 3')
     for i,(op,_,_,args,status,values) in enumerate(edits,3):
         assert op in (38,39)
         view="a" if op==38 else "b"

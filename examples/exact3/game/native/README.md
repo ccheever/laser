@@ -1,0 +1,66 @@
+# Native game host
+
+This is an experimental port. The table specifies the target interface.
+Only entries supported by [coverage.csv](coverage.csv) are implemented.
+An unimplemented operation and its state remain with the named Rust owner.
+A K name ending in an underscore is a family. Append the Rust member
+name to obtain the planned entry. Record fields and variant names are
+listed beside their Rust types in declaration order. They travel as
+fixed-width values, tags and borrowed spans. Foreign values are handles,
+valid until their owner consumes or releases them.
+
+| Rust surface | K representation or operation | Owner and publication |
+|---|---|---|
+| held, metal, reload, vulkan | gn_held_, gn_metal_, gn_reload_, gn_vulkan_ | Module namespaces |
+| Bindings, Clock, Reader, Renderer, Session, Held | game/input and game/session interfaces | Session owns the simulation, reads and rendering. Input owns the bindings. |
+| Seed | gn_seed | Debug fault tag on command. See list below. |
+| Options (title, start, bindings, size) | GnOptions | Launcher lends UTF-8 title and owns start until launch |
+| Command (held, ticks, input, screenshot, report, frames, hash, save, load, size, scale, seconds, offscreen, window, seed, reload_stdio, capture_at), parse | gn_command_ | Parser publishes options and ordered ticks only after validation |
+| run, run_with, run_with_overlay, run_overlay, spawn, spawn_with | gn_launch_ | Launcher consumes options and requests one thread. Window joins it. |
+| Run (Live, Held), Start (new, clone, pictures, shaders, seed, producers, consumer, surface, store, store_default, args, session), default_store | gn_start_, gn_default_store | Start owns configuration and factory handles. Session publishes after registration. Host reads environment and calls game code. |
+| DirectorySeed (CleanupUnlocked, ParentFlushFailsOnce, RelativeUnresolved, SkipParentFlush, SkipMissingDropFlush, WriteInPlace, DoneAtWrite, DirectoryOpenFails, DirectoryOpenFailureReturned, FullAt) | GnDirectorySeed | Store selects fault point |
+| DirectoryStore (open, open_seeded, open_through, directory, stopping, seeded, steps, take_steps, put_through, put, get, drop, names) | gn_store_ | Store owns lock, temp and step log. Rename commits. Host performs filesystem requests. |
+| held::Line (Event, Args, Draw), script | gn_script | Parser owns tick order, argument bytes and first refusal |
+| held::Drawn (frames, picture, report, render_workload, hash, sound), digest | GnDrawn, gn_digest | Held run accumulates captures from successful frames |
+| held::RenderWorkload (render_passes, draws, direct_indices, direct_vertices, indirect_draws) | gn_work_ | Capture counts commands, with two limbs per direct count |
+| held::FrameMetrics (mean_luma, p5, p50, p95, p99, clipped_pct, left_mean_luma, right_mean_luma), frame_metrics | gn_metrics | K owns histogram and totals, writes eight float bit patterns on success |
+| held::run, run_with, run_on, run_on_with, json, png, write, write_seeded | gn_held_ | Held driver owns script cursor, output order and image buffers, host executes I/O |
+| reload::run_stdio_io | gn_reload_ | Controller owns protocol state and line limit. Host reads and writes streams. |
+| VIEW, Capture (Lock, Motion, Wheel), Event (Key, Button, Pointer, Captured, PointerLock, Motion, Wheel, WheelPixels, Size, Focus, Pad, Rebind, Visible, Period, Redraw, Suspend, Message, Serve, Close) | GN_VIEW, GnCapture, GnEvent | Window queues events and transfers to world at admission |
+| Timed (start, read, presented, encode, ticks, phase), Summary (times, period, first, frames, ticks, turns, idle, resting, display), Note (PointerWanted, Surface, Closed, Stopped, Renew, Retired) | GnTimed, GnSummary, GnNote | World publishes terminal result once, window retires surfaces |
+| Time (now, wait), Got, Next (Wait, Frame, Sleep, Stop) | gn_time_, GnGot, GnNext | World owns deadlines, host waits and reports elapsed time |
+| Consume (take, volume, suspend, finish, wake_by), Consumer, Surface (record), Wake (new, wake) | gn_consume_, gn_surface_, gn_wake_ | World owns readers, consumer and surface producers. Wake holds a weak sender. |
+| World (session, display, timing, frames, seed), shaders, new, persist, volume, forget, seeded, sim, reader, consume, finish, turned, read, held, apply, resume_live, follow, draw, arrive, turn, run, run_by | gn_world_ | World thread owns acquired texture, repaint debt, summary and recovery until release |
+| Display (show, show_for, ready, set_visible, resize, paced, acquire, release, configured, describe, compiles_source, register_shaders), Shown (Done, Again, Lost) | gn_display_, GnShown | Display owns submission and readback until complete |
+| Surfaces (made, retired), Shared, shared, Renewal (ask, surfaces, seed), hold, Handed, take | gn_renewal_ | Window makes and retires surfaces. Unclaimed handoff returns to retirement. |
+| Presented (Shown, Again, Lost, Device), DefaultScreen, DefaultSurface | GnPresented, gn_backend | Feature and platform select opaque device and surface types |
+| Screen (Surface, submit_for, presented, acquire, release, paces, read_window, renewal_due, renew, take_window, restore, set_visible, resize, describe, register_shaders) | gn_screen_ | Executor owns platform handles and performs each requested GPU effect |
+| Executor (Screen, Windows, windows, surface, for_window, offscreen), Wgpu | gn_executor_ | Main thread owns windows and creates surface. Device lives on world thread. |
+| Gpu (seed), offscreen, for_window, lose_physically, window, device, screen, metal, metal_window | gn_gpu_ | GPU owns device, configuration generation and loss retries |
+| Overlay (attach, resize, record, detach, captures_keyboard), Side (seed), new, window, forward, moved, button, focus, suspend, close, renewed, note | gn_overlay_, gn_side_ | Window side owns contact, physical controls, cursor grab and join handle |
+| metal::MetalDevice, WindowLayer, Metal, run, run_with_overlay, admit, MetalScreen (new, device, device_mut, layer, simulate_loss) | gn_metal_ | Platform owns Metal objects. Screen tracks attachment and pacing. |
+| vulkan::Vulkan, VulkanWith, Manifest (register), BuildManifest, run, run_with_overlay, VulkanScreen (simulate_loss) | gn_vulkan_ | Platform owns Vulkan objects. Screen tracks loss window and pending replies. |
+| MetalScreen and VulkanScreen Device (capabilities, generation, compiles_source, submit, poll) | gn_device_ | Device owns command completion and generation |
+
+The Seed variants in declaration order are
+WallPhase, TargetInPoints, ScreenshotFlipped, AlwaysDraws, StampLate, FocusKeepsHeld,
+PointerInPixels, ResizeIgnoresScale, RebuildSkipped, PanicKeepsTicking, LoadStartsOver,
+PresentAssumed, CoveredDraws, IdentityDropped, LoadAnyIdentity, CapsTheSum,
+ReadsGoBack, PausedEndsQuietly, PointerBeforeSize, PointerRoundsAway, FocusKeepsButtons,
+HoverDropped, IgnoresDisconnect, NoJoin, RecoveryGivesUp, PacedByTicks, TakeBeforeCheck,
+PollsAtRest, ContactKeepsPress, ResumeUnchecked, StaleOutcome, ReadbackDone, RenewsUnasked,
+RenewalFailureKept, RetiredKept, QueuedKept, ConstructionDrops, ClosesEarly, WaitsAfterEncode,
+BlitTransposed, HoldKept, OutcomeDropped, TicksTwice, TicksSkipped, HeldSkipsReady,
+InputDropped, MailboxUnpaced, AcquireLossStops, StaleAcquire, RestsOwed, QueueAlways,
+HeldMakesTwice, UnstatedTakesInput, PadsNotWritten, DecodesItself, DigestUnchecked, ShowsArriving,
+DrawsArriving, LayersNotReplayed, LoadsBare, OpensAtCopy, RebuildLeavesGateOpen,
+and the test-only DropRightRelease, SkipBatchDemand and ForgetContact.
+
+## Checks
+
+Run `./check.sh` with the tools in PORTING.md and RUST_TREE pointing at the
+Exact3 checkout. The planned paired workload is the eight frame metrics of
+a 256 by 128 seeded RGBA image. Compare every output bit, time equal batches
+in alternating order and record storage separately. No shipping speed claim.
+
+Initial scaffolding includes 66 Rust oracle and benchmark lines, 144 Python driver lines and zero adapter lines.

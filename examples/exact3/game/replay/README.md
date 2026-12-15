@@ -26,7 +26,7 @@ A handle belongs to its publisher until commit or explicit retirement.
 | Frame::Arguments, Messages, Player, tick, ordinal, events | GrFrameView, frame_view, frame_bytes, frame_validate, category | K computes tags, spans and validation. Rust retains typed InputEvent slices. |
 | Header fields identity, schema, input_shapes, tick_rate, seed, chance, initial_arguments, start_tick, end_tick, hash_every, checkpoint_every, chain_version | GrCapsule, schema, header_at, emit_next, replay_contract, shape_match | K selects fields and compares the contract. The adapter holds the original typed header and core description. |
 | Record fields tick, frames, hash, emitted, chain | GrRecordView, chain, record_order, interval_facts | K computes the chain and checks boundary facts. Rust retains the record graph. |
-| Capsule, header, records, end_tick, pending, crashed | GrCapsule, lookup, lookup_answer, input_gate, inspect_slot, validation, validate_record, validate_end, folded | K checks reserved topics, orders save inspections and checks sparse lookup and folds. Rust owns original bytes, payloads and core save inspection. |
+| Capsule, header, records, end_tick, pending, crashed | GrCapsule, lookup, lookup_answer, pending_gate, input_gate, inspect_slot, validation, validate_record, validate_end, folded | K checks reserved topics, orders save inspections and checks sparse lookup and folds. Rust owns original bytes, payloads and core save inspection. |
 | Capsule::encode, decode, decode_trusting_counts in debug | GrParts, GrEmit, next, count, part, frame_open, checkpoints, write_part, emit_start, emit_next, encode | K selects parsing and emission actions, validates spans, sorts saves and seals the output. Rust projects typed parts and test options. |
 | Capsule::to_text, from_text | GrLine, GrTextPart, write_line, line, text_header, text_span, text_frame, identity, escape, unescape | K owns line syntax and budgets. The event walker uses fingerprint for the two input configurations and consumes the enum index and numeric atoms. The bridge supplies typed field conversions and event labels. |
 | HASH_INTERVAL_CEILING, MAX_CAPSULE_BYTES, MAX_CAPSULE_TEXT | GR_HASH_INTERVAL_CEILING, GR_MAX_CAPSULE_BYTES, GR_MAX_CAPSULE_TEXT | Immutable protocol limits. |
@@ -54,15 +54,18 @@ A handle belongs to its publisher until commit or explicit retirement.
 
 Use the shared port environment. It supplies LASER, LASER_LEAN_CHECK,
 K_PIN (or LASER_PIN), EXACT3_PIN and RUSTUP_TOOLCHAIN. Set RUST_TREE to
-the pinned Exact3 root. In a lane the default is its disposable Rust
-tree. Elsewhere the default is EXACT3_BASE. LASER_CACHE_DIR and
+the pinned Exact3 root. Use the disposable Rust copy when working in
+a lane. Without RUST_TREE the reference defaults to EXACT3_BASE. LASER_CACHE_DIR and
 CARGO_TARGET_DIR can point to empty directories.
 Use Rust 1.100.1 with locked dependencies cached for offline use.
-Node runs Wasm. Build outputs live under CARGO_TARGET_DIR/replay-work.
+Node runs Wasm. Each invocation prints its unique output directory
+under CARGO_TARGET_DIR/replay-work. The complete check writes a fresh
+evidence.json and cases.tsv there. The checked-in evidence is a reviewed
+copy. No mode writes to tracked files.
 
 * `./check.sh build` joins the K modules and verifies native64 and wasm32
-  with Lean, then builds the native static library and ABI. No Rust
-  source or generated Rust tables are inputs to the K build.
+  with Lean, then builds the native static library and ABI. This mode
+  works with RUST_TREE and EXACT3_BASE unset.
 * `./check.sh` also regenerates and byte-compares stock answers, runs
   optimized, sanitizer, Pilot and Wasm tests, rejects seeded mutations
   and runs replay and scenario in both profiles. An isolated overlay
@@ -71,15 +74,31 @@ Node runs Wasm. Build outputs live under CARGO_TARGET_DIR/replay-work.
   comparison because Cargo excludes it from tests. A third release run
   enables exact_game_two_contacts for the replay library. The harness
   matches test names to the original sources and writes cases.tsv in
-  the scratch directory. Run `python3 oracle/cases.py` to print the map.
+  the scratch directory. Use `python3 oracle/cases.py FILE` to read a
+  new evidence file or omit FILE for the committed one.
 * `./check.sh slice` records only the differential checks and mutations.
-  `./check.sh bench` writes raw paired digest samples to oracle/bench.csv.
+  `./check.sh bench` prints raw paired samples and writes bench.csv in scratch.
 * `python3 repro/check.py` checks the six open provider names against
   game/core. It should fail when a provider lands so its use can be
   reviewed. See [research](research.md) for limitations and earlier runs.
 
+[Generated inputs](oracle/generated.rs) exercise Capsule::decode and
+Capsule::from_text a million times each. The harness compares serialised
+bytes and the full debug representation of accepted capsules. For errors
+it compares both displayed text and the complete Fragment, including
+nested arguments. It also probes a capsule at the binary limit and one
+byte over it. The seed is fixed and the first mismatch reports the input.
+
+[Negative controls](oracle/adapter/controls.py) rerun a passing test or
+the example with one binding returning an error before calling K. Each
+run must fail with the injected error. The required list prevents a
+missing call from disappearing from both the trace and the controls.
+
 The integration trace records successful entry points once per test
-thread, excluding the fault switch from per-test evidence. Calls made
+thread. Neither the fault switch nor generic width conversion counts
+as per-test evidence. The inventory records actual ABI calls for each
+implementation file, including a separate trace for the example. K calls
+inside another K function do not cross that ABI. Calls made
 under another thread name cannot be attributed by this trace. A call to
 a helper alone cannot establish that the whole operation ran in K.
 
@@ -92,8 +111,9 @@ kmutate history.lsrk --root . --timeout 45 --run '. "$LANE_ROOT/lane-env.sh" && 
 
 The probe joins the copy under test and runs the reachable committed
 vector batches using the native entry point. The [results](oracle/independent.tsv)
-cover 40 mutations per complete implementation file. The [four survivors](mutation-survivors.tsv)
-have equivalent behavior. The separate 109 targeted controls in check.sh
+cover 40 mutations per implementation file, including partial files.
+[Equivalent changes](mutation-survivors.tsv) also include earlier samples.
+The separate 120 targeted controls in check.sh
 require a failed assertion in the named three-arm batch.
 
 ## Portability and scope
@@ -105,8 +125,8 @@ platform math. Parsed NaNs compare by class. All other parsed float
 bits must agree, including signed zeros. Emitted wire bytes and rendered
 text must match exactly. Cargo supplies its own artifact paths as JSON.
 
-The differential harness has 3,559 lines (1,937 Rust, 1,017 K tests,
-485 Python, 11 JavaScript and 109 mutation specifications). The adapter
-has 2,503 lines (1,841 Rust and 662 Python). check.sh adds 27 lines.
+The differential harness has 4,185 lines (2,175 Rust, 1,350 K tests,
+529 Python, 11 JavaScript and 120 mutation specifications). The adapter
+has 2,609 lines (1,873 Rust and 736 Python). check.sh adds 31 lines.
 The 1,643 vector rows, mutation outcomes, generated bindings, overlay
 and all harness code are excluded from the port count.

@@ -1,7 +1,7 @@
 # Fragment lifetime and reuse
 
 This is the graph interface for the [layout join](../PLAN.md). The table
-covers fragment.rs at fa6a2bcc. It names the intended counterparts.
+covers fragment.rs at fa6a2bcc. It names the K counterparts.
 [Coverage](coverage.csv) records the verified subset.
 
 ## Ownership
@@ -76,42 +76,88 @@ covers fragment.rs at fa6a2bcc. It names the intended counterparts.
 | `NodeCache<Drop>::drop` | `la_node_cache_drop` |
 
 Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
-CARGO_TARGET_DIR and RUST_TREE set. The oracle links the pinned crate
-offline. Build products stay below CARGO_TARGET_DIR.
+CARGO_TARGET_DIR, K_PIN (or LASER_PIN) and RUST_TREE set. The oracle
+links the pinned crate offline. Read the fresh report at
+`$CARGO_TARGET_DIR/graph/evidence.json`. The checked-in report is left
+unchanged. The parent runner removes it in a temporary group copy to
+request a fresh file in that copy as well.
 
 ## What runs
 
-The [join notes](NOTES.md) give the storage layout, preconditions and
-handoffs. The interface table includes contracts for services still
-under development. K owns the following decisions in this experiment.
+The [join notes](NOTES.md) describe preconditions and ownership transfers.
+K manages the fragment table, IDs, 26-word rows, hold counts, queue,
+cache, column directory, retirement cursors and natural flags. The lists
+group supplies child chunks, lanes and space, token and exclusion
+interning. The text group supplies line polling and storage. The core
+page directory associates opaque payloads with handles.
 
-* Slot selection and retirement, reference counts, FIFO order, inline
-  multiplicity, release on the last hold, and reacquisition.
-* Fixed fragment fields, baseline clamping, parent overflow, child
-  matching, intrinsic normalization and memo initialization.
-* Cache hit, promotion, eviction and drop, proof replay and provisional
-  suppression. Column validation, hold transfer, retirement order
-  and natural flag updates.
-* Space normalization via lists, edge acquisition batches, bounded
-  cursor transitions and refusal before publication.
+The adapter lends the backing buffers. It keeps borrowed views decoded
+from K rows, supplies Rust values by handle and calls external closures,
+iterator steps and destructors. K decides when to request work, release
+holds, stop, refuse or resume. An external step can reenter the arena.
+No session loan crosses that call.
 
-Rust still provides the backing allocations in the adapter. It keeps
-a mirror decoded from K rows for borrowed callbacks and receipt code.
-It also supplies ChildList, directories, column piece and break byte
-payloads, actual value and line interners, observation objects and
-destructors. The K session and poll protocols are tested separately.
-They cannot replace the missing producers in the combined program.
-The test cases that edit the tree still use Rust. Neither test file
-has full K owner coverage.
+* `./check.sh build` verifies and builds the native library and Wasm
+  module without reading Rust sources.
+* `./check.sh` checks the vectors, private state, mutations, Wasm and
+  the two adapted Cargo suites. A separate observation run compares
+  the order of graph operations while leaving the other services in
+  Rust. A second execution of the unchanged publication and reuse
+  files also binds the tree fixture to K. That binding supports the
+  style and calculation inputs authored by these tests only.
+* `./oracle/seed.sh $(cat SOURCES)` runs kmutate on each production file
+  from this directory. The copied graph joins the same peer manifests.
+  Each run compiles the functions reachable from its relevant vector
+  and private tests. Results go to CARGO_TARGET_DIR/graph.
+* `./check.sh bench` verifies both optimized binaries against the three
+  fragment vector programs before measuring time and RSS. Process
+  memory uses the executable’s own high-water mark on Linux. On
+  macOS the launcher converts wait4 bytes to KiB.
 
-Run `./check.sh build` without Rust sources to verify and build the K
-library on both targets. Run `./check.sh` for the differential, mutation,
-Wasm and adapted suite checks. Run `./check.sh bench` on Linux for paired
-wall time and process high-water memory. The benchmark first checks all
-three vector programs with each optimized library. The harness changes its
-scratch copies of fragment.rs. No test source is edited.
+No Rust tests are edited. The tree observation probe inserts logging
+into a separate copy of the first two cases. Both integration runs
+keep the original assertions and inputs.
 
-The scaffold includes 1,072 lines under oracle/adapter (888 Rust and
-Python plus 184 K ABI lines) and 990 other oracle source lines.
-The production K totals 1,079 lines. The private checks add 249.
-None of the scaffold counts toward port coverage.
+## Negative checks
+
+The replay fails if any production graph function is missing from
+the dependency closure of the K tests. A separate Rust driver calls
+the generated bindings against the actual native library. It first
+checks the answers and side effects with no faults. Then it forces
+one entry at a time to return the default answer without running K
+or writing output. Every bypass has to reach the selected entry and
+fail the driver. This covers the graph exports and both fixture ABIs.
+
+The refusal probe compares the stock and adapted debug libraries with
+[committed outcomes](oracle/refusals.txt), including panic messages,
+the order of flag validation and clamp checks, and state after refusal.
+A missing generation precedes the shift in a lookup. The shift and
+multiply errors are distinct in checked builds. Unchecked builds use
+the wrapping slot behavior. The K replay exercises both modes and
+the boundary from 32-bit spans to unrepresentable counts.
+
+Break tokens are opaque, with no grammar or Unicode interpretation.
+A seeded Rust driver compares each returned ID on 1,048,576 calls to
+`intern_break`. It includes every byte value, empty rows, embedded
+newlines and zeroes, repeats and one-byte changes. A failure identifies
+the first batch, offer and bytes. Neither serde nor a host parser
+participates. This group has no platform math or generated NaN results.
+
+The [latest sweep](oracle/audit-seeds.tsv) records 40 faults per
+implementation file on the same compiler as the clean checkout.
+Of the 280 changes, 279 failed, one was equivalent and none timed out.
+
+[Earlier kmutate output](oracle/km.tsv) contains the seven runs before
+the final regression cases. To check the two timeouts and the 15
+non-equivalent survivors against those cases, run
+`python3 -B oracle/recheck.py lifetime drain records cache`. A row
+with two possible token positions is tried at both. The allocation
+test checks the slot header before any further lookup can follow a
+damaged chain. See [the one equivalent fault](mutation-survivors.tsv).
+
+Physical source counts are 1,142 production K lines and 731 private
+test lines. The scaffold has 1,598 lines in oracle/adapter including
+302 K ABI lines, plus 1,576 other oracle source lines. These figures
+exclude vector data, reports, generated bindings and the shell entry
+point. The ledger uses wc -l on the three assigned Rust files.
+The parent inventory also counts the final empty segment of each file.

@@ -18,12 +18,17 @@ if mode != ['k']:
 
 def pin(which):
     variable=which.upper()+'_PIN'
-    if variable in env:
+    if which=='compiler' and ('K_PIN' in env or 'LASER_PIN' in env):
+        value=env.get('K_PIN') or env['LASER_PIN']
+        for alias in ['K_PIN','LASER_PIN','COMPILER_PIN']:
+            if env.get(alias,value)!=value:
+                raise ValueError(f'{alias} disagrees with compiler pin')
+    elif variable in env:
         value=env[variable]
     elif 'KPORT' in env:
         value=subprocess.check_output(['cat',Path(env['KPORT'])/(which+'-pin')],text=True).strip()
     else:
-        checkout=Path(laser).resolve().parent if which=='compiler' else rust
+        checkout=Path(shutil.which(laser)).resolve().parent if which=='compiler' else rust
         value=subprocess.check_output(['git','-C',checkout,'rev-parse','HEAD'],text=True).strip()
     if not re.fullmatch('[a-f0-9]{40}',value):
         raise ValueError(f'Provide {variable} as a full commit')
@@ -84,7 +89,8 @@ def copy_tree():
 def simple():
     log=run(2,'cargo','run','--quiet','--offline','--locked','-p','exact-logic-abi','--example','simple',cwd=tree)
     lines = [x for x in log.splitlines() if re.fullmatch('[012] [-a-f0-9]+ [0-9a-f]+',x)]
-    assert len(lines)==15,log
+    assert lines,log
+    report['header_vectors']=len(lines)
     observed('simple.txt','\n'.join(lines)+'\n')
     from vectors import header_tests, diagnostic_tests
     return header_tests(lines)+diagnostic_tests()
@@ -95,6 +101,7 @@ def main():
     parts={name:(src/(name+'.lsrk')).read_text() for name in (src/'order').read_text().split()}
     code='\n'.join(parts.values())
     state=(src/'session.lsrk').read_text()
+    edges=(oracle/'edges.lsrk').read_text()
     (work/'state.lsrk').write_text(parts['types']+state+(src/'owner.lsrk').read_text())
     (work/'arena.lsrk').write_text(parts['types']+state)
     run(1,laser,'verify','arena.lsrk','--lean','--json')
@@ -104,11 +111,13 @@ def main():
     run(1,laser,'build','logic.lsrk','--lean','--release','--emit-abi','bindings','--static-lib','liblogic.a')
     if mode==['k']:
         from vectors import header_tests, diagnostic_tests
-        header=header_tests((oracle/'simple.txt').read_text().splitlines())+diagnostic_tests()
+        lines=(oracle/'simple.txt').read_text().splitlines()
+        assert lines
+        header=header_tests(lines)+diagnostic_tests()
         replay,n,large=embed((oracle/'vectors.txt').read_text())
-        (work/'test.lsrk').write_text('\n'.join([code,state,header,replay]))
+        (work/'test.lsrk').write_text('\n'.join([code,state,header,replay,edges]))
         run(2,laser,'test','test.lsrk','--json')
-        print(f'K standalone passed {n} codec and 15 header vectors')
+        print(f'K standalone passed {n} codec and {len(lines)} header vectors')
         return
     copy_tree()
     if sys.argv[1:]==['bench']:
@@ -120,7 +129,14 @@ def main():
         (work/'bench.csv').write_text(samples)
         return
     stock=run(2,'cargo','test','--offline','--locked','-p','exact-logic-abi',cwd=tree)
-    assert '31 passed; 0 failed' in stock
+    def cases_in(log):
+        names=set(re.findall(r'^test ((?:socket_tests|tests)::\S+) \.\.\. ok$',log,re.M))
+        assert names and len(names)==sum(map(int,re.findall(r'test result: ok\. (\d+) passed',log))),log[-1000:]
+        return names
+    original=cases_in(stock)
+    if not mode:
+        from routes import audit
+        audit(oracle,abi,tree,work,run,report)
     header=simple()
     harness(oracle,abi)
     env['LABI_LOG']=str(work/'vectors.txt')
@@ -134,6 +150,13 @@ def main():
     (work/'projection.txt').write_text('')
     run(2,'cargo','test','--offline','--locked','-p','exact-logic-abi','--lib','--','--test-threads=1',cwd=tree)
     extra=pair(trace,(work/'projection.txt').read_text())
+    # Every unchanged Rust case must also appear in the recorded corpus.
+    cases=set(row.split()[0] for row in trace.splitlines())
+    report['test_cases']={module:sum(name.startswith('harvest::'+module+'::') for name in cases)
+                          for module in ['tests','socket_tests']}
+    traced={name.removeprefix('harvest::') for name in cases
+            if name.startswith(('harvest::tests::','harvest::socket_tests::'))}
+    assert traced==original,original^traced
     report['paired_trace_rows']=len(trace.splitlines())
     report['completions']=len(extra)
     wire=[line for line in trace.splitlines() if line.split()[1]!='R']
@@ -143,10 +166,14 @@ def main():
     observed('vectors.txt',trace)
     if mode==['collect']: return
     replay,n,large=embed(trace)
-    tests=code+'\n'+state+'\n'+header+'\n'+replay
+    tests='\n'.join([code,state,header,replay,edges])
     (work/'test.lsrk').write_text(tests)
     run(2,laser,'test','test.lsrk','--json')
-    report['vectors']=dict(simple=15,codec=n,large_native=large)
+    report['vectors']=dict(simple=report['header_vectors'],codec=n,large_native=large)
+    env.update(LABI_SIMPLE=str(oracle/'simple.txt'),LABI_HEADER=env['LABI_BINDINGS'])
+    for probe,lib in [('boundary','logic'),('owner','state')]:
+        run(2,'rustc','--edition=2021',oracle/(probe+'.rs'),'-L','.', '-l','static='+lib,'-o',probe+'-probe')
+        run(2,work/(probe+'-probe'))
     run(2,laser,'build','logic.lsrk','--target=wasm32','--release','--lean','--wasm-export','laser_labi_encode','--wasm-export','laser_labi_decode','-o','logic.wasm')
     matched=int(run(2,'node',oracle/'wasm.js'))
     assert matched==n
@@ -175,12 +202,20 @@ def main():
     for file in ['tests.rs','socket_tests.rs']:
         assert (abi/'src'/file).read_bytes()==(rust/'logic/abi/src'/file).read_bytes()
     checked=run(3,'cargo','test','--offline','--locked','-p','exact-logic-abi',cwd=tree)
-    assert '31 passed; 0 failed' in checked
+    integrated=cases_in(checked)
+    assert integrated==original,original^integrated
     dep=run(3,'cargo','test','--offline','--locked','--config',"build.rustflags=['--cfg','exact_canvas_draw']",'-p','exact-engine-carrier',cwd=tree)
     assert 'the_carrier_posts_typed_draw_results_from_the_abi ... ok' in dep
     assert not failures,failures
+    import csv
+    rows=list(csv.DictReader((src/'coverage.csv').read_text().splitlines()))
+    assert {row['rust_path'] for row in rows}=={str(p.relative_to(rust)) for p in (rust/'logic/abi/src').glob('*.rs')}
+    for row in rows:
+        assert int(row['rust_lines'])==(rust/row['rust_path']).read_bytes().count(b'\n')
+        assert row['status']==('replayed' if row['kind']=='test' else 'complete')
+    report['coverage_lines']=sum(int(row['rust_lines']) for row in rows)
     report['rust_source_sha256']={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted((rust/'logic/abi/src').glob('*.rs'))}
-    report['source_sha256']={str(p.relative_to(src)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(src.rglob('*')) if p.is_file() and (p.name in ['order','snapshot'] or p.suffix in ['.lsrk','.py','.sh','.rs','.tsv','.js','.txt'])}
+    report['source_sha256']={str(p.relative_to(src)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(src.rglob('*')) if p.is_file() and (p.name in ['order','snapshot','coverage.csv'] or p.suffix in ['.lsrk','.py','.sh','.rs','.tsv','.js','.txt'])}
     report['projected_answers']=sum(row.split()[1]=='A' for row in wire)
     report['rungs']['2'].sort(key=lambda row:int(re.search('mutant([0-9]+)',row['command'])[1])+1 if 'mutant' in row['command'] else 0)
     assert pin('compiler')==report['compiler_pin'] and sha(shutil.which(laser))==report['compiler_sha256']

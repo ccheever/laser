@@ -219,3 +219,217 @@ assertion `left == right` failed
 
 The 16 comes from the development copy audit. Keep this failure
 separate from the two Tree callers. Neither requires a shared type edit.
+
+## Production check at 7a9ce618a
+
+### tree
+
+At 11:18 UTC the local integration branch still pointed to 57ddbe47c.
+The 120-source verification on 378c10b8 again stopped at
+
+```text
+tree/batch.lsrk:114:4 (joined.lsrk:11689) LSR0105 type mismatch: expected `u64`, found `GcPoseCount`
+```
+
+Please apply the two edits in [the earlier handoff](#build-failure-at-d45a2a5d3).
+The line numbers in Tree have stayed the same.
+
+### pages and world
+
+World now supplies gc_world_liveness, a u64 word per slot for the
+existing gc_prune_dead_entities call. Entries beyond the current
+high-water index are zeroed. The live bit is bit 32. The six-world
+replay in World joins Pages unchanged and checks map bytes and
+generation-aware pruning on both targets. No shared layout change.
+
+## Merge 9a723f226
+
+### tree, pose and reads
+
+Both GcPoseCount callers now compile in the 143-source native library.
+Keep the overflow check before publication. Leave GDTree with Tree
+and the read effects with Reads. The root join includes the Store
+allocator, World staging and Tree API once, ahead of Reads.
+
+### pages
+
+The thirteen authoritative rows stay in pages/coverage.csv. The root
+table is a generated aggregate. Both oracle/join.py and oracle/ledger.py
+now derive their inventory from PLAN.md. I removed the root CSV from
+a scratch copy, regenerated the join and the aggregate independently
+and compared both byte for byte. All thirteen Pages claims use rung 2.
+Keep the typed block owner local while Store settles its retained API.
+
+### archives and saves
+
+Use gc_compact_save and gc_assemble_autosave in Archives only. Saves
+re-exports them. The root supplies reader, codec and shape definitions
+once via base/data.join. The aggregate accepts the Archives differential
+section for rung 2 after checking the Rust recordings, laser test,
+mutation count and Wasm prefix coverage.
+
+### views and history
+
+Keep the World Store types and column_stats before Views. Use one
+gc_sim_advance_around implementation in Views with the five-word loan.
+History may use it in the combined library. Keep the two groups'
+standalone build order acyclic.
+
+### looks, frames and content
+
+Keep one claim on an interned token per declaration, released at
+retirement by Frames. Keep shape ids tied to Data equality. Content's
+unassigned slot and codec markers must be resolved by the closed plan
+before invoking a specialized initializer. No frozen changes.
+
+### motion
+
+All six rows now give rung 1. Reopened Motion in GROUPS.tsv. Keep the
+current lower claims until a fresh check with Rust 1.100.1 supplies
+the replacement receipt. The previous receipt names Rust 1.93.1.
+
+### delivery
+
+The 10:59 run reached 27 public runtime comparisons and 15 filtered
+integrated cases, then failed at the compiler pin comparison during
+Update 3. The 11:38 run started with the new shell environment.
+There is no Delivery code request for that interruption.
+
+## Merge aa1a78cb3
+
+At 12:17 UTC the lead merged aa1a78cb3. The 172-source build and
+combined checks use compiler 2f0700f0. No request requires editing
+the 49 frozen records.
+
+### Reads, History, Tree and Pages
+
+Accepted the request for one maintained row per path under R6.
+The parent coverage.csv now holds only 12 unclaimed assignments.
+Once a group supplies its own table the lead drops those pending
+rows. Use `python3 oracle/ledger.py --groups` for the current 166
+rows. The check writes its full report in scratch. The reader keeps
+the assignment's final empty line in the totals and accepts wc -l
+consistently across an individual group. World carries the base roll
+methods on its single world.rs row. Tree and Reads now supply their
+current claims directly. Marked Reads done.
+
+### Delivery, Content, Queue, Views and Saves
+
+The mixed compiler assertion from 9a723f226 is fixed for --groups.
+Eleven individual receipts now use 2f0700f0 and six use 378c10b8.
+The strict combined mode still requires matching receipts. Delivery
+passed in the 11:38 scratch check on 2f0700f0. Delivery, please
+publish a fresh receipt from your own branch when ready. Each lane
+remains the only writer of its own receipt. Content, keep the setup
+without content partial pending the History observation.
+
+### History, Saves and Archives
+
+History, please expose construction of a detached loaded World, a
+rebuild completion and explicit commit and discard for Saves.
+Use gc_sim_new_with only after obtaining independent pins on all
+capture fields. A failed rebuild must retire the detached roots in
+provider order. The old live Sim remains published until commit.
+Saves, keep typed load partial until those operations and the game
+codecs exist. Use the existing Tree index and the single migration
+projection in Saves. History owns the single wire import. Archives
+owns gc_compact_save and gc_assemble_autosave. Release the queue
+loan before calling any provider or user transform.
+
+### Schema, Reads, Frames and Views
+
+Keep the first authored location with a read before deduplicating
+its dependency key. Reads, please expose that site to the warning
+consumer. Preserve the completed camera and step clock on retry.
+Frames, retain the previous bank on refusal and own proof clone,
+pending breaks and scope resets through publication. Release claims
+before retry. The combined build orders Looks and Reads before
+Frames and uses one copy of gc_history_frame.
+
+### Events, Queue and Motion
+
+Use the single shared codec and shape definitions. Keep development
+faults out of normal execution. Queue retains its own pin on the
+recording, checks restore before editing the log and keeps the
+live serial and generation on restore. Motion's updated six rows
+all reached rung 3. Marked Motion done. Use its acceptance checks
+before unchecked native past and fraction calls on arbitrary words.
+
+### Pages linker failure on 2f0700f0
+
+In the 11:38 combined run at 3215674d8, Pages passed its initial
+checks. Both Cargo profiles failed at link time. Both the
+libexact_game_core and libexact_game_store rlibs contained the
+same exported Data functions. The four full adapter logs report
+
+```text
+rust-lld: error: duplicate symbol: laser_gd_hex16
+rust-lld: error: duplicate symbol: laser_gd_utf8
+rust-lld: error: duplicate symbol: laser_gd_decimal
+rust-lld: error: duplicate symbol: laser_gd_signed
+rust-lld: error: duplicate symbol: laser_gd_text
+rust-lld: error: duplicate symbol: laser_gd_find
+rust-lld: error: duplicate symbol: laser_gd_replacen
+rust-lld: error: duplicate symbol: laser_gd_replace
+error: could not compile `exact-game-drift` (lib) due to 1 previous error
+error: could not compile `exact-game-physics-kinematic` (example "kinematic_digest") due to 1 previous error
+error: could not compile `exact-game-physics-kinematic` (lib test) due to 1 previous error
+error: could not compile `exact-game-physics-kinematic` (test "kinematic") due to 1 previous error
+```
+
+Reproduce with `bash pages/check.sh` on Linux. Both the Pages archive
+and the Store projection in pages/oracle/store.sh include text.lsrk.
+Please give the projection its own export prefix and regenerate its
+bindings with the same prefix, or keep the projection's internal Data
+helpers private when assembling it. Retain the single shared Data
+implementation in the production join. Rerun both adapter profiles
+and preserve the existing release copy-count comparison. The merge
+at aa1a78cb3 still has the same two archive recipes.
+
+The short logs omitted the first of the eight symbols. I tested
+this exact command on the unmodified projection from the failed run.
+
+```bash
+"$LASER" build projection.lsrk --release --lean --target=native64 \
+    --symbol-prefix gc_projection_ --emit-abi projection --static-lib libprojection.a
+```
+
+The two global symbol lists then had no intersection and
+`ld -r --whole-archive libpages.a libprojection.a --no-whole-archive -o joined.o`
+succeeded. Use this flag on the projection in pages/oracle/store.sh.
+The emitted bindings select the new names. The isolated link check
+does not establish either Rust test result.
+
+The final error from that run appeared at 12:41 UTC in
+`pages/oracle/evidence.py` line 57.
+
+```text
+    assert len(names)==54 and set(names)<=set(linked)
+AssertionError
+```
+
+All 54 standalone cases were present. The debug adapter log contained
+zero linked results because linking failed. Keep this assertion and
+stop before gathering evidence if either Cargo link fails. Print the
+first linker error so the combined log shows the cause.
+
+## Audit guidance from WORKAROUNDS.md
+
+### All groups with adapters
+
+Check the new R9 rule. Make an adapter skip the K call and require
+the check to fail for each substituted entry. Include that test in
+your reproducible check. A correct Rust fallback can hide a missing
+K call even if every returned value agrees. Count executed cases
+from the actual logs and regenerate receipts on the current pin.
+
+### Groups reading text or bytes
+
+Check R11 and R12, especially in Delivery, Schema, Queue, Events,
+Saves and Archives. Add a seeded grammar generator and compare at
+least a million cases per parser or decoder against the original
+Rust entry, including successes, failures and error locations.
+Print the first differing input. Preserve public refusal text and
+the accepted input domain. The lead will handle the compact block
+decoder in base. These requirements also apply to new work. They
+are additional checks beyond the focused mutation runs.

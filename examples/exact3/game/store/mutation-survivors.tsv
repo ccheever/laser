@@ -8,7 +8,7 @@ base/page/layout.lsrk	12	>	>=	When alignment and offset agree, copying one into 
 base/page/table.lsrk	13	>=	>	When start equals rows, first equals limit so the scan is empty and returns GS_NONE for either supported size.
 base/page/table.lsrk	84	pages>cap and pages>layout	false	This arm requires plan[2] at most one. Multiplication by layout yields zero or layout, so pages cannot exceed layout.
 base/page/table.lsrk	84	>	>=	Changing the cap comparison cannot change the false second conjunct. A separate test sets pages equal to layout above cap to guard the second comparison.
-base/ties.lsrk	34	<	<=	Both internal callers pass the index to ties.at, which still requires it to be strictly less than the length. No new index can be read.
+base/ties.lsrk	35	<	<=	Both internal callers pass the index to ties.at, which still requires it to be strictly less than the length. No new index can be read.
 base/page/decode.lsrk	22	<	<=	When count equals the available capacity the extra assignment copies the same value.
 base/page/decode.lsrk	37	>=	>	For row equal to rows the count is either zero or greater than the zero rows left. Both cases are already refused.
 store/allocator.lsrk	24	<	<=	Valid callers despawn only a live entity strictly below the length. The precondition contributes no new behavior on that domain.
@@ -23,3 +23,6 @@ query/mask.lsrk	54	<	<=	Valid page shifts are below 32. A shift by 32 is outside
 query/dense.lsrk	27	<	<=	start always names a row in a nonempty run. One past the mask is outside the caller contract.
 query/dense.lsrk	28	-	+	The original upper bound is the remaining row count. Adding start only admits invalid longer counts on this domain of at most 512 rows.
 query/dense.lsrk	38	<	<=	When next equals end, next minus start equals count. The same source and length are returned by the final expression.
+index/prepared.lsrk	37	>	>=	At equality the peak already equals value. Reassigning the same u32 has no effect.
+holds/stack.lsrk	51	or	and	For empty stacks both conditions are true. For nonempty stacks with start beyond the last index, slot<=end fails before any edits and returns the same GS_HOLD_ERROR. Valid starts pass either test.
+save/spans.lsrk	6	true	false	The private byte writer has no return consumers. All four callers use only the bytes written before this return.

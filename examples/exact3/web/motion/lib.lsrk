@@ -1,38 +1,48 @@
 // Inputs are padded to 17 words. Status 1 success, 0 absent, 2..5 engine
 // errors. A zero length is a storage request with required sizes in b[0..2].
 @export_abi
-fn wm_call(edit s: Slice[u64], a: Slice[u64], text: Slice[u8], edit b: Slice[u64]) -> u32:
+fn wm_call(edit s: Slice[u64], a: Slice[u64], text: Slice[u8], edit b: Slice[u64], edit edges: Slice[f64]) -> u32:
 	if a.len<17 or b.len<2: return MOTION_NONE
 	let op=as_u32(a[0])
 	var required=WM_HEADER
 	if s.len>=WM_HEADER and op!=0: required+=as_u32(s[0])*WM_ROW
-	var memory=required
+	var memory=as_u64(required)
 	if op!=0 and s.len>=required:
-		memory+=as_u32(s[58])*WM_PROGRAM
+		memory+=s[58]*as_u64(WM_PROGRAM)+s[77]
+		if op==30 or op==31 or op==33 or op==34:
+			if s[77]==0: memory+=as_u64(MOTION_ARENA_BASE)
+		if op==33 and a[3]==0: memory+=2*as_u64(a.len)
 		if op==30 or op==31:
 			var need=1
 			if op==31:
-				for i in 0..<text.len:
-					if (text[i]==59 or text[i]==44) and need<256: need+=1
-			memory+=need*WM_PROGRAM
+				need=as_u32(motion_dsl_capacity(text)>>32)
+				if as_u64(need)*5>0xffffffff: return MOTION_NONE
+				if need*5>edges.len:
+					b[0]=as_u64(need)*5
+					return 0xfffffffe
+				if need>256:
+					memory+=as_u64(need-256)*8
+					need=256
+			memory+=as_u64(need*(WM_PROGRAM+320))
 			let n=wm_find(s:,id: a[1])
-			if n==required or s[n]!=a[1]: memory+=WM_ROW
-	var space=256
+			if n==required or s[n]!=a[1]: memory+=as_u64(WM_ROW)
+	var space: u64=256
 	// A batch of timer firings can publish three event rows per program.
 	if op==31: space=257
 	if s.len>=required and (op==5 or (op>=33 and op<=37)):
-		let batch=1+as_u32(s[58])*48
+		let batch=1+s[59]*720
 		if batch>space: space=batch
 	if op==18 and s.len>=required:
 		let n=as_u32(s[0])
 		for i in 0..<n:
 			for p in 0..<5:
 				let q=wm_slot(node: WM_HEADER+i*WM_ROW,p:)
-				if s[q+11]!=0 and not wm_cached(s:,q:): space+=15375
+				if s[q+11]==1 and not wm_cached(s:,q:): space+=15375
 				else if s[q+25]!=0: space+=3
-	if s.len<memory or b.len<space:
-		b[0]=as_u64(memory)
-		b[1]=as_u64(space)
+	if memory>0xffffffff or space>=0xfffffffe: return MOTION_NONE
+	if as_u64(s.len)<memory or as_u64(b.len)<space:
+		b[0]=memory
+		b[1]=space
 		return 0
 	b[0]=1
 	if op==0:
@@ -53,8 +63,9 @@ fn wm_call(edit s: Slice[u64], a: Slice[u64], text: Slice[u8], edit b: Slice[u64
 		node=0
 		if op==1 or op==2 or op==3 or op==6 or op==30 or op==31:
 			if not wm_insert(edit s:,node: index,id:):
-				b[0]=as_u64(memory+WM_ROW)
-				b[1]=as_u64(space)
+				if memory+as_u64(WM_ROW)>0xffffffff: return MOTION_NONE
+				b[0]=memory+as_u64(WM_ROW)
+				b[1]=space
 				return 0
 			node=index
 	if op==1: b[0]=wm_flag(wm_transitions(edit s:,node:,text:))
@@ -65,10 +76,10 @@ fn wm_call(edit s: Slice[u64], a: Slice[u64], text: Slice[u8], edit b: Slice[u64
 			let q=wm_slot(node:,p: 4)
 			b[0]=s[q]
 			for i in 0..<WM_SLOT:
-				if i<31 or i>35: s[q+i]=0
+				if (i<31 or i>35) and (i<112 or i>=253): s[q+i]=0
 	else if op==5:
 		if node!=0:
-			let detached=wm_gesture(edit s:,node:,a:,text:,edit b:)
+			let detached=wm_gesture(edit s:,node:,a:,text:,edit b:,edit edges:)
 			let erased=wm_erase(edit s:,node:)
 	else if op==6: s[node+1]=wm_flag(a[3]==0)
 	else if op==7: b[0]=wm_flag(node==0 or s[node+1]==0)
@@ -85,7 +96,7 @@ fn wm_call(edit s: Slice[u64], a: Slice[u64], text: Slice[u8], edit b: Slice[u64
 			for i in 0..<4:
 				b[1+i]=s[q+5+i]
 			return 5
-		if s[q+11]==0: return 1
+		if s[q+11]!=1: return 1
 		b[0]=1
 		b[1]=s[q+12]
 		for i in 0..<4:
@@ -95,6 +106,6 @@ fn wm_call(edit s: Slice[u64], a: Slice[u64], text: Slice[u8], edit b: Slice[u64
 		for i in 0..<3:
 			b[14+i]=s[q+14+i]
 		return 17
-	else if op>=30 and op<=37: return wm_gesture(edit s:,node:,a:,text:,edit b:)
+	else if op>=30 and op<=37: return wm_gesture(edit s:,node:,a:,text:,edit b:,edit edges:)
 	else: b[0]=0
 	return 1

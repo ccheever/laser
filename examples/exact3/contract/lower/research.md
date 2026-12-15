@@ -383,3 +383,153 @@ projection initially rejected vendor/num as a directory. Only its
 manifest members now enter the row. The previous base 005 combined run
 ended during sites. The new full driver started on a separate copy at
 57ddbe47c with the joined dependency fix.
+
+The 116-file library passed 205 default and three ignored lowering
+tests, 177 default and two ignored exact-engine-origin tests and the
+separate spelling probe. Both default traces include computed_list.
+The operand and generated session traces reach other helpers and do
+not independently cover computed_list. See join_57ddbe47c in evidence.
+The literal-choice and text-box passes came later and are excluded
+from that integration result.
+
+The styles group uses cl_styles_timeline_axis until kernel/style
+provides TimelineAxis::from_name. The four schema names are compiled
+into the K implementation. The oracle uses the upstream Rust decoder.
+
+The subsequent font pass replaced the temporary axis table above
+with sc_find over the unchanged schema ROM. cl_styles_font_role and
+cl_styles_same_role stand in for kernel/style text_style until its
+K implementation lands. The [style notes](styles/research.md) detail
+matching, diagnostics and the 60-test replay.
+
+## Compiler 2f0700f0 and merge 9a723f226
+
+The three-module check in oracle/records.py imports each declaration,
+constructs a local value, checks every field, checks a record returned
+by a second module and passes the local record to a reader in that
+module. All 143 tests passed across the three engines and on Wasm.
+The compiler now permits these argument and result types. The earlier
+standalone restriction is resolved.
+
+The initial 149-file join built with 7,706 of 13,357 sites approved.
+Removing the inlined declarations and importing just the seven records
+in use gave exactly the same Lean counts. The production library and
+foundation builds now use that layout. Keep the helper bodies joined
+for their private cross-file references. Older consumers of library()
+and assemble() still receive complete standalone text. The foundational
+111 tests plus three Wasm ABI probes were repeated using the committed
+reference vectors. The full Rust recapture runs separately.
+
+The coverage projection uses the stronger claims in each group's
+evidence. Term reaches its pass through the CLI. Assets uses the core
+evaluator. The params adapter reaches only three operations in that
+evaluator and records broader CLI failures in its study. The combined
+library alone does not establish that the group overlays run together.
+
+The [text-decoration replay](styles/research.md#text-decoration) uses
+a small local implementation of the non-colour role hint. Replace it
+when values exposes edits::role_hint. No edits.rs coverage is claimed.
+
+The imported 149-file library passed 208 lowering tests, 179 origin
+tests and the separate spelling probe, including every ignored workload.
+The trace includes columns in the default lower suite, font and font_clear
+in the dependent, and check_text_box and computed_list in both.
+See import_2f0700f0 in evidence.json. This overlay predates the new
+decoration, state choice and constant budget helpers.
+
+The numeric keyframe helpers use the existing num sources and
+vendor/base/libm/remainder.lsrk copied unchanged from base. The
+[style study](styles/research.md#numeric-folding) records the oracle
+and signed-zero, NaN and exponent checks.
+
+## Merge aa1a78cb3
+
+The combined library now builds from 180 files on 2f0700f0. Lean
+approved 9,670 of 16,371 sites. See join_aa1 in evidence.json.
+Integration on the preceding 156-file budget snapshot passed 205
+lower and 177 origin tests, their three and two ignored cases and
+the spelling probe. Both ordinary suites exercised fold_charge.
+The earlier aggregate at 9a723f226 stopped the term check after
+91 passing cases because the mutation shell returned 127 on its
+unchanged control. See LEAD-NOTES.md. No termination faults were
+counted from that run.
+
+R6 supersedes the earlier procedure for promoting group rows.
+The root CSV holds the four foundation rows. Tags now cites the
+root adapter for rung 3 in its own directory. The inventory reads
+the ledgers directly. Unpublished groups contribute zero by default.
+The aggregate counts each path once, checks the published line count
+against the file and reports the brief's newline-split count.
+
+## Foundation generated comparisons
+
+On 2f0700f0 the seed 0x108111161245 exercised a million cases apiece
+for lookup, renamed_token, press_refusal, web_only, information,
+one_scheme_site, one_scheme_close, rank and one_scheme_line. The
+generator composes token, quote, URL, punctuation, diagnostic and site
+fragments, whitespace, control characters, UTF-8, numeric boundaries and
+long strings. The Rust str comparison includes refusal messages. An
+additional 499,968 ill-formed sequences tested raw lookup, token, press
+and rank rejection against Rust UTF-8 validation.
+
+All 19 foundation adapter calls reached their ABI exports. Injecting
+an early default return into each binding in turn failed the same
+driver. See foundation_generated in evidence.json. The initial Rust
+probe failed to compile because AttrTarget is not Copy and StyleId::ALL
+is an array. Indexing the original table and borrowing the array fixed
+the probe without changing any Rust oracle. This scope leaves adapter
+bypass and generated-input work for the other groups.
+
+At 9a723f226 the sources group passed 39 native cases before
+`wasm unexpected status 1` with `Calls cl_sources_packet, whose cutpoint
+check also failed`. The updated group at aa1a78cb3 reports 81 Wasm
+passes after extracting the loops. See sources/research.md.
+
+## Portable retests
+
+The evaluator snapshot (162 inputs, 8,240 of 14,068 sites approved)
+passed 806 three-arm and 806 Wasm tests on 12,286 style answers.
+This precedes the bundled face change. On the newer aa1a78cb3
+sources tree the unchanged committed vectors passed all 81 three-arm
+and 81 portable tests locally. The retest used the group's replay,
+parity, Wasm export and Node steps in an isolated target. The fresh
+Rust capture and integration for that group are separate checks.
+
+The 162-file evaluator overlay passed 205 lower tests, 177 origin
+tests, three operand workloads, both origin sessions tests and the
+spelling probe. K executed fold during the default lower suite. The
+first ignored session used seed 1245. The second exercised 200 seeds.
+The subsequent 181-input build approved 9,748 of 16,486 sites. See
+join_eval and join_faces. The repository checks passed on aa1a78cb3.
+
+The 188-input library with the named token check approved 10,218
+of 17,319 sites on 2f0700f0. It vendors Forma's core and measure
+helpers and deduplicates Plan sources by resolved path. The earlier
+9,748/16,486 build excludes these additions. See join_named.
+
+The 189-input stack build approved 10,275 of 17,442 sites. The next
+190-input build approved 10,291 of 17,464. The lower suite passed
+205 cases and the origin suite passed 177. Both reached type_bindings
+and tokens_named in the new K library. The three separate lower operand
+workloads passed too. The full style suite passed 981 three-arm and
+981 Wasm tests on 14,998 answers. These results used the 005 shared
+prefix. See join_stacks, join_bindings and styles/evidence.json.
+
+## Base 006
+
+The initial R13 audit found an unpublished text table nested inside
+contract/types/vendor/engine/stdlib. The lead tree now uses the
+published bytes without edits, including its transitive copies.
+There are 88 lead-owned K files under vendor/base paths. Of those,
+57 changed and 31 were already current. Historical version numbers
+in upstream import paths are retained for path compatibility. The
+root uses one shared copy per module. The 006 radix and JSON modules
+enter this build together. No non-vendored K body calls base_hex4
+or base_unhex directly.
+
+The first audit after copying matched 89 of 92 files to snapshot 006.
+The three remaining files are the sources group's older 005 JSON,
+pull and number bytes. That writer has the refresh request. The
+published audit spreadsheet associates those files with earlier
+versions that had identical contents. The local check compares newest
+first. See LEAD-NOTES.md for the request to repeat that group's check.

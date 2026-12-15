@@ -714,3 +714,427 @@ bit in one word. Thus a descent has at most 58 branch choices, while
 finding the first differing bit takes at most 57 shifts. Use those
 finite bounds and check a path with every split occupied. This avoids
 an unbounded search through an invalid split sequence.
+
+## Compact observation directory
+
+The first session test reserved a slot per journal entry. After the
+txn snapshot interface landed the session could share its compact
+cursor. Only retaining an existing observation consumes a slot. The
+session protects five journal words and one destination row until all
+ordered graph holds succeed. Restoring those words on a late refusal
+also preserves an unused tail containing nonzero data. Finish stages
+the current row, presence and cursor while preflighting all releases.
+The scratch space for a single call is independent of journal length.
+
+A new test rolls back a header, an absent observation and a retained
+observation in reverse order with space for exactly one snapshot. All
+14 focused cases passed on three arms and standalone Wasm. This check
+still supplies the current observation explicitly. The txn group owns
+record dispatch and the outer job still has to resolve the actual row.
+
+## Compiler 2f0700f0 and the record boundary
+
+The 137 separate provider builds still admit 36 declarations, but
+the LaNodeKey call to a second module now builds. The Wasm importer
+builds too, with zero runtime imports. The consumer scan removes line
+comments and compares identifier tokens against the 137 names in
+shared.lsrk. Of the 40 shared records used by core, 21 require a
+join. The smallest remaining overlap is in observe, with two such
+records out of seven. A group can use the integer subset for a small
+standalone consumer. No group can replace its shared source with
+imports while retaining all of its current declarations.
+
+## Returning early from the adapter
+
+An audit copy of the Rust binding returns Ok(0) without entering K
+for one named ABI call per process. Derive the names from the actual
+adapted crate. The stock driver exercises hashes, layouts, maps, pages,
+marks and the observed release queue. The audit copy additionally
+inspects the private node and directory views, empty loans after drain
+and reservation capacity. A marker confirms execution of the selected
+change. The clean control must reproduce the unmodified Rust output.
+A failure to build or a timeout is never a successful mutation test.
+
+The first direct compilation of the mirrored crate used the 2024
+edition of the generator and rejected gen in fragment.rs. The crate
+itself uses 2021. Correcting that flag let all 26 changes run. Fifteen
+produced different output and eleven failed Rust assertions or unwraps.
+The hooks are absent from the normal integration suites and timing run.
+
+## Restarting read-heavy page histories
+
+Owners 96, 97, 99 and 109 contain insert, remove, find, find_mut and
+length queries. Both find variants return handles under read-only K
+loans. Replaying all prior edits, including misses, reconstructs the
+storage order, free lists and capacity in a fresh test. The next batch
+starts at the first unread original command. The scratch check compared
+every prefix and suffix byte for byte with the original history.
+
+All 14 batches passed on native, sanitized native and Pilot with
+2f0700f0. That covers 117,970 original commands and separately executes
+35,405 commands for setup. Ten histories still have only a Pilot prefix.
+The direct ABI readers use the original unsplit histories throughout.
+
+## Session ownership across the frame stack and journal
+
+The txn reproducer constructs two valid stacks whose slot zero names
+different solver objects. A question and frame handle cannot select
+one of them. A session ticket now includes the session, generation,
+job serial, work slot and monotone issue sequence. At a live frame it
+also preserves the node including generation, epoch and run serial.
+Each acknowledgement consumes the outstanding request or leaves the
+whole request available for retry. An enter request pays on issue.
+A solver step that spends nothing still pays one unit on completion.
+
+K updates both depths on an accepted push or finish. The parent
+inherits the maximum provisional revision. A returned proof travels
+with the child answer. Each kept run consumes one bookmark key and
+four payload words. Replacing a key in a full table transfers the old
+overlay span. A dirty leaf memo blocks terminal delivery until published,
+including a terminal refusal. This service relies on a single session
+counter, a stable stack between request and reply, and the provider
+reserving cache and graph effects. It cannot run an arbitrary recursive
+Rust solver from its numeric handle alone.
+
+Eighteen private tests passed on three arms and standalone Wasm.
+The four new cases cover stale replies, an under-sized frame loan,
+an uncharged immediate ask, a repeated saved-frame read, zero solver
+spend, a full bookmark table, a nested intrinsic answer, parent revision
+propagation, a saturated count and terminal memo publication.
+
+## Host baseline on compiler 2f0700f0
+
+At eac7146f3 the check.sh bench host sizing workload compared 1,024
+rows individually before running 15 rotated triplets of 1,048,576
+rows each. See oracle/host-update3-samples.csv. The Rust median was
+18,824,417 ns, the K median 10,929,857 ns and the repeated Rust
+control 20,553,723 ns. The median paired K difference was −27.65%.
+The two Rust timings alone differed by +8.44% at the paired median.
+The machine load average was 246.02. These samples are noisy.
+
+All arms used 40,960 bytes of input and requested zero measured heap
+bytes in the loop. The K library had no unresolved symbols. The counter
+does not measure stack frames or process memory. This workload excludes
+storage, cold work, callbacks into Rust solvers and the session driver.
+
+## Mark header and chunk boundaries
+
+On 2f0700f0 the four-stream audit rejected 35 of 40 marks edits.
+Five survived. The reader now has a test for a header-only count and
+one word of a two-word header. An exact first chunk can shrink to
+770 words. A large clear must enqueue nothing even where reclaim would
+return nine logical chunks. Extracting the next-size arithmetic allows
+a test on either side of the final u32 request without a 32 GiB loan.
+
+All 25 private tests passed on three arms. Replaying the same five
+edits individually against that control left 24 passes and one failure
+each. The extracted arithmetic now has a named mutation at the last
+safe growth request. The lead gate carries 151 named core mutations.
+
+## The solver chooses whether to keep children
+
+The initial session implementation treated a nonzero run serial as
+permission to make a bookmark. In incremental/children.rs it permits
+calling SolverFrame::finished_children. The default in job.rs does
+nothing. Only a solver calling CompletedChildren::keep requests the
+bookmark. Pass this decision explicitly on completion and test both
+outcomes on the same serialized frame. Require no table capacity for
+the default callback.
+
+A directory removal transfers its overlays before reusing a slot.
+The test records two generations with the same index, checks a full
+and a duplicate overlay insertion, removes the older record, and
+tries a second removal before consuming the displaced overlays.
+All 20 cases passed on the three arms and standalone Wasm. They use
+supplied callback decisions and make no claim for the Rust provider.
+
+## Split depth and compaction
+
+The 128-bit directory key reserves its low eight bits for slots.
+A valid descending path has at most 120 splits, with at most 63
+shifts to locate the top differing bit within either limb. Bound
+both searches and exercise each possible split in one tree. Remove
+the zero key first so that the last branch, the root, has to move
+into the first hole. Check the incoming root edge immediately, then
+remove every remaining key.
+
+With the old unbounded search, changing hole!=last to hole==last
+in the radix audit left the Wasm reader running for 145 seconds.
+I stopped that reader. Exclude its exit status from the rejection
+count. The new 26-test three-arm control passed. Reversing the
+comparison in isolation, cutting off one split and cutting off
+one shift each failed one test with 25 controls passing. The
+first attempt to seed the shorter search matched three loops.
+The injector refused it. Matching the edge read as well uniquely
+targets the search. All 154 named core seed sites are unique.
+
+The new consuming and comparison operations in maps also ran
+through the ordinary K binding. The file from the uninstrumented
+adapter and the stock answers agree on all 717 owners and 44,440
+operations. The SHA-256 of the 1,424,948 bytes is
+2e772c3205d481c8423a3ddd433e065d19f1c086d9bca1dc8a52beaef31a6a86.
+
+## Short overlay directories
+
+The first twelve work mutations left two undetected changes in
+la_session_overlay. The key can fit even when the tail of its
+directory is missing. Test the first key against short key and data
+loans independently. Try a two-word child set at the last valid
+offset and the first offset that overflows. A refused operation must
+preserve both the data row and the first child.
+
+All 21 session controls passed on the three arms and Wasm. With
+a strict comparison in place of each inclusive limit, two tests
+failed for keys, two for data and one for the end offset. Each of
+the two possible guard conjunctions failed one test. Keep all five
+changes as named seeds because a line in the audit report can refer
+to several identical operators.
+
+## Installation preconditions
+
+Three of twelve observation mutations survived the first session
+audit. A batch that starts with a valid retain and ends with an unknown
+fragment must leave the first fragment unchanged. A short arena header,
+a missing queue header or a queue count above capacity must refuse
+before indexing the records. The mixed observation also attempts
+installation for a root, during diff and with one answer still missing.
+
+All 22 session cases passed on the three arms and Wasm. Returning true
+for an invalid header and allowing a missing fragment each failed
+one case. The first attempt to mutate the install guard matched the
+transfer function as well. Limit the seed to the function with the
+observation draft. Both substitutions of a conjunction in that guard
+failed one case. There are now 60 uniquely located session seeds.
+The harness checks the names of required behaviors and counts the tests
+it actually found, including new cases. A duplicate or missing name
+aborts the run.
+
+## Exact continuations for sliding page windows
+
+Owner 17 touches 18,432 pages over time but has at most 74 live
+values. Sizing the descriptor store for all page keys ever seen makes
+the Pilot slice copies unnecessarily expensive. Bound the descriptors
+by the maximum live count and size the pool from the observed high
+water mark plus one resize. Check the same Rust input first in a
+single forced-check Wasm call and again in consecutive parts.
+
+The test generator copies every word of both K loans at each boundary.
+Image zero is all zeros. Each test loads the previous image, executes
+the next unmodified slice of the Rust stream and checks all resulting
+words, including free lists, unused slots and the ring. The final image
+must also equal the continuous run. The Wasm images supply only the
+continuations. The per-operation expected results, callback counts
+and lengths still come from the Rust file fixed by pages.sha256.
+
+All nine 4,096-command parts passed on optimized native, sanitized
+native and Pilot in 312,193 ms. The two loans contain 673 and 16,971
+words. Keep the existing 1,536-command prefix in the aggregate test
+and subtract it once when counting distinct commands. This adds 35,328
+operations to the planned three-arm corpus for 750,928 operations,
+1,622 complete owners and nine prefixes. The full direct ABI and
+sanitizer corpus remains 1,753,581 commands for 1,631 owners.
+
+## Streaming byte comparisons
+
+The hasher has no text grammar. Exercise arbitrary bytes, including
+every one-byte value, invalid UTF-8, embedded zeroes, repeated bytes,
+empty writes and boundaries around powers of two. Use xorshift seed
+94d049bb133111eb. Compare new and default seeds, the intermediate
+state, an empty continuation, the final state and a single write.
+The unmodified Exact3 DefaultHasher supplies the answers through
+core::hash::Hasher. The adapter does no hashing.
+
+The initial normal native and Wasm runs on 2f0700f0 matched on 1,048,576
+cases, 60,651,518 input bytes and 4,194,304 writes per target. The
+SHA-256 of the stream with stock results was
+d1f76c3c4d6c7706d11cd620ebf774ea8b1ece2b0ecf63a965b5bcdc202cdf13.
+
+The same continuation test ran on owners 12 and 14. All 32,775
+commands for owner 12 passed in nine parts (121,304 ms). All 49,181
+for owner 14 passed in thirteen (131,851 ms). The latter includes
+16,386 reads between the inserts and removals. Subtracting the two
+old prefixes adds 78,884 unique operations. The three-arm corpus
+now covers 829,812 commands and 1,624 complete owners. Seven
+prefixes remain. These counts describe the tests built by the
+harness. The independent runs used the pinned Rust command file.
+
+## Holding a tree field across a suspension
+
+A job can borrow the same tree index and leaf source index in a later
+generation. A copied index cannot own the snapshot. journal.lsrk keeps
+one sequence per entry next to the transaction's existing 16-word log.
+A token carries the full source identity, session, generation, job,
+tree, arena, slot and node. A stale token for the same node fails even
+when a later save uses the same log entry. The leaf table and immutable
+heap payloads have separate lifetimes. Acquire both before publishing
+the token. Only the leaf table can choose the slot that receives a
+restored source.
+
+The transaction and tree already supply the field snapshot, local
+text edit and dirty propagation, rollback scheduler, ancestor walk and
+payload discard. A text write under a saved token must avoid a second
+snapshot. On restore the current tree row still owns its contribution
+while the separate leaf table returns its saved slot. Restore reads
+that unchanged contribution and replaces the fields, then the job
+advances the walk. After the row transfers, clear the record tag but
+retain the sequence until the last ancestor. Clear the leaf reply on
+a walk-only return to avoid handing back the same opaque source twice.
+
+The fixture captures a measured leaf, edits the text through the live
+transaction and removes the current source. Commit drops the saved
+payloads. Rollback restores the original text allocation and source.
+The two tests also cover stale tickets, zero budget, a missing undo
+word and refusal before the first hold. The rollback test exhausts
+the ancestor allowance at the transfer and tries to change the decision
+while the walk is suspended. The actual host object and simultaneous
+access to all of the Rust providers remain outside this slice.
+
+Eleven independent changes to the tree token, sequence, leaf save,
+payload disposal and resumed walk all failed one or two tests while
+the other tests passed. The 24-case control passed on all three
+arms and standalone Wasm. A second trial also checked a rejected
+invalid UTF-8 write before retrying with valid text.
+
+## Full question sets and projected backing
+
+Two of twelve boundary mutations and two of twelve projection
+mutations survived. Check a six-question mismatch where an eleven-word
+answer loan is too short to release even the first fragment. The full
+loan permits retry. Leave absent placement payloads untouched. Require
+the arena row loan to cover the entire high water mark even on a
+projection of slot zero. Each question or release mutation failed four
+cases. Each of three inactive-payload and row changes failed one.
+All 24 controls passed on the three arms and Wasm. With these five
+and the eleven tree changes the session injector addresses 76 sites.
+
+## Radix mutation follow-up
+
+The archived pre-bound radix audit recorded 30 nonzero exits out
+of 40 edits. Three readers required termination, including the
+moved root case above. Count only 27 initial rejections. Changing
+the splice to always move the tail and ignoring the leaf tag both
+left the old reader running. The replacement tests check the sole
+edge and the root at two leaves becoming one. Both corresponding
+edits now fail on the three-arm suite. The leaf test uses the
+equivalent faulty conjunction in the new early exit.
+
+Of the ten surviving edits, four have no observable effect on a
+valid directory. See mutation-survivors.tsv with the old line
+numbers. For the other six, test the physical bit convention as
+well as the lookup result, including bit 64 and each side of the
+low/high split. The test verifies insertion above an existing
+branch and compaction when the hole differs from the last branch.
+A 26/26 control passed. All six changes independently failed the new
+test with 25 passing controls. The lead gate now has 162 core seeds.
+
+Owner 95 has 16,388 insertions and 147,485 lookups. A 21,000-command
+restart limit would have repeated setup across 32 tests for 671,881
+commands. Checkpointing uses each input once and checks the full
+601-word and 17,408-word loans at each boundary. All 163,873 commands
+passed on the three arms. The fourteen parts ran in groups of six,
+six and two to keep literal sizes bounded. Add 162,337 distinct
+commands after accounting for the existing prefix. The generator
+now covers 992,149 operations and 1,625 full histories. Six prefixes
+remain. No new credit for generic storage.
+
+### Root publication across the session
+
+An answer held across a diff can be the same fragment as the legacy
+value, directory value or observed fragment. Each is a separate
+owner. K uses the jobs hold and txn question to acquire the answer,
+then the observation writer to stage its effects. A short queue must
+unwind the newly retained space and both dependent edges. The pending
+answer survives. Check the directory snapshot and the journal before
+publishing, then transfer the hold and emit the receipt together.
+
+Four new joined tests drive publication, rollback, multiple roots and
+cancellation. All 28 session tests passed on three arms and separately
+in Wasm. Each of ten changes to ownership, solver, serial, receipt or
+rollback failed at least one test. The first direct Wasm build failed
+a Lean cutpoint in la_test_root_publication after the three arms
+passed. Extracting the two-fragment setup loop into a helper preserved
+the checks and allowed the direct build. Live provider integration
+remains open. These controls supply a solver answer and receipt.
+
+### Shared free list for page slots and the dense directory
+
+The first 40 seeded changes in slots returned 32 rejections. Two
+header checks are equivalent for a valid loan. Testing a short header,
+initializing an exact header and replacing a key without spare
+descriptor space exposed four others. The two remaining changes
+were in the conservative size calculation. Releasing a sparse page
+with slot 255 returns a 256-word block. Opening a full dense page
+needs two such blocks. The old code asked for 769 words including
+the zero sentinel, even with one block already returned. The new
+test failed on all three arms, 27/28 passed.
+
+Reserve in allocation order. If slots consume the first block, peek
+at its free link to decide if the dense directory can reuse the next.
+When the ring wraps it frees its oldest chunk before allocating the
+new chunk. A slot in a different size class can leave the entire
+256-word bin alone. With these changes 29/29 private controls passed
+and nine targeted faults failed. The four-stream Rust comparison
+matched native and Wasm release builds with ordinary and forced
+checks and the native sanitizer run. Each replay used 388,398 cases,
+83,218 marks, 1,753,581 page operations and 44,440 map operations.
+
+### Holes in the dense ring
+
+The initial dense directory audit rejected 30 of 40 changes. Two
+comparisons are equivalent. Keep page zero, insert and remove the
+next 511 pages, then drop page zero. The second chunk must be free
+when the last page in it disappears. The front must then advance
+past both holes. Look up a live page with a truncated header, and
+test the gap beyond the dense end and the left edge after eviction.
+The shared-bin wrap test also detects demoting an empty page. The
+private control passed 30/30 on all three arms. Replaying all eight
+remaining changes separately failed one or two tests per change.
+
+### Map growth on the last representable loan
+
+Of 40 changes to the token directory, 35 failed the initial replay.
+The exact header comparison is equivalent. Empty and one-word
+lookups guard the header read. Removing token zero after the first
+insertion must preserve the live chain. Two other changes skipped
+reserve guards. These guards assumed that the largest fitting power
+of two was also the largest possible capacity. The bucket probe uses
+a remainder, so neither the iterator nor a rebuild needs that limit.
+
+The new boundary test failed on all three arms (30/31). One live
+item plus 536,870,912 absent items fits. Starting with five available
+tokens requests 671,088,640 after doubling. Starting with four
+requests 1,073,741,823 on the last step. That is the largest capacity
+whose four-word bucket loan fits the slice length. Detect unsigned
+addition overflow before comparing the count. The tests assert the
+request size without allocating those loans. The actual host must
+still supply memory. Requests above the representable length retain
+LA_MAP_BAD, a limitation of this partial port.
+
+The revised control passed 31/31. Nine separate edits to lookup,
+unlink, reserve and growth each failed at least one test. No generic
+hashbrown or bucket iteration equivalence is inferred.
+
+### Shaping lifetime across a pending slot reuse
+
+The single-use ticket and a queued run have different lifetimes.
+The jobs hash table can give a pending slot to the next ticket as
+soon as deliver_shaping removes the original. The first run may
+still have thousands of unchecked glyphs. Reserve a separate payload
+row when publishing the ticket. Keep it through the final transfer.
+The K session owns this free list and the checking FIFO. Short replies
+are synchronous. Empty successful runs still validate their font.
+
+Check currentness twice. At delivery only a live ticket increments
+the received count. At completion a changed epoch still permits
+caching a valid run. It excludes both the frame write and any new
+provisional revision. Preserve a failed glyph run for retirement.
+Check the previous cluster even when the new chunk starts at 1,024.
+
+Five cases cover reply order, pending slot reuse, the cluster at a
+chunk edge, epoch changes before or after delivery, failure tags and
+retirement with both pending and accepted inputs. The first generated
+fixture used the reserved name out (LSR0002). Rename the output loan
+to released. The driver now reports stderr when compilation returns
+no JSON. All 33 session cases passed on the three arms and separately
+in Wasm. All twelve new seeded changes failed one or more tests.
+The typed provider, cache and recursive solver remain external.

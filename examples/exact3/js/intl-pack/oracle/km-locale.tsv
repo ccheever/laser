@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+locale.lsrk	3	1	base_ascii_eq(a: name, b: b"gregory")	true	refused	3	if base_ascii_eq(a: name, b: b"gregory"): return 1
+locale.lsrk	5	1	base_ascii_eq(a: name, b: b"chinese")	false	refused	1	if base_ascii_eq(a: name, b: b"chinese"): return 4
+locale.lsrk	5	1	base_ascii_eq(a: name, b: b"chinese")	true	refused	1	if base_ascii_eq(a: name, b: b"chinese"): return 4
+locale.lsrk	7	1	base_ascii_eq(a: name, b: b"dangi")	true	refused	1	if base_ascii_eq(a: name, b: b"dangi"): return 16
+locale.lsrk	8	1	base_ascii_eq(a: name, b: b"ethiopian")	true	refused	2	if base_ascii_eq(a: name, b: b"ethiopian"): return 32
+locale.lsrk	8	1	base_ascii_eq(a: name, b: b"ethiopian")	false	refused	2	if base_ascii_eq(a: name, b: b"ethiopian"): return 32
+locale.lsrk	10	1	base_ascii_eq(a: name, b: b"indian")	true	refused	1	if base_ascii_eq(a: name, b: b"indian"): return 128
+locale.lsrk	10	1	base_ascii_eq(a: name, b: b"indian")	false	refused	1	if base_ascii_eq(a: name, b: b"indian"): return 128
+locale.lsrk	11	1	base_ascii_eq(a: name, b: b"islamic") or base_ascii_eq(a: name, b: b"hijri")	false	refused	1	if base_ascii_eq(a: name, b: b"islamic") or base_ascii_eq(a: name, b: b"hijri"): return 256
+locale.lsrk	11	1	or	and	refused	1	if base_ascii_eq(a: name, b: b"islamic") or base_ascii_eq(a: name, b: b"hijri"): return 256
+locale.lsrk	13	1	base_ascii_eq(a: name, b: b"persian")	true	refused	1	if base_ascii_eq(a: name, b: b"persian"): return 1024
+locale.lsrk	14	1	base_ascii_eq(a: name, b: b"roc")	true	refused	1	if base_ascii_eq(a: name, b: b"roc"): return 2048
+locale.lsrk	19	1	!=	==	refused	2	if intl_lower(data[at+i])!=intl_lower(key[i]): return false
+locale.lsrk	19	1	intl_lower(data[at+i])!=intl_lower(key[i])	false	refused	2	if intl_lower(data[at+i])!=intl_lower(key[i]): return false
+locale.lsrk	24	1	<	<=	refused	1	for i in 0..<count:
+locale.lsrk	26	1	!=	==	refused	2	if as_u32(JP_LOCALES[pos])!=n: continue
+locale.lsrk	26	1	as_u32(JP_LOCALES[pos])!=n	true	refused	2	if as_u32(JP_LOCALES[pos])!=n: continue
+locale.lsrk	27	1	jp_matches(data: JP_LOCALES, at: pos+1, key:, n:)	false	refused	2	if jp_matches(data: JP_LOCALES, at: pos+1, key:, n:):
+locale.lsrk	29	1	true	false	refused	2	return true
+locale.lsrk	30	1	false	true	refused	1	return false
+locale.lsrk	36	1	!=	==	refused	2	if intl_decode(src: JP_FALLBACK, edit index: index.as_mut_slice())!=6: return false
+locale.lsrk	36	1	false	true	SURVIVED	1	if intl_decode(src: JP_FALLBACK, edit index: index.as_mut_slice())!=6: return false
+locale.lsrk	36	1	intl_decode(src: JP_FALLBACK, edit index: index.as_mut_slice())!=6	false	refused	1	if intl_decode(src: JP_FALLBACK, edit index: index.as_mut_slice())!=6: return false
+locale.lsrk	36	1	intl_decode(src: JP_FALLBACK, edit index: index.as_mut_slice())!=6	true	refused	2	if intl_decode(src: JP_FALLBACK, edit index: index.as_mut_slice())!=6: return false
+locale.lsrk	38	1	false	true	SURVIVED	1	if not intl_tables(src: JP_FALLBACK, index: index.as_slice(), edit t:): return false
+locale.lsrk	38	1	not intl_tables(src: JP_FALLBACK, index: index.as_slice(), edit t:)	false	refused	1	if not intl_tables(src: JP_FALLBACK, index: index.as_slice(), edit t:): return false
+locale.lsrk	45	1	true	false	refused	2	if tag.lang==INTL_UND and n==3: return true
+locale.lsrk	45	1	tag.lang==INTL_UND and n==3	true	refused	2	if tag.lang==INTL_UND and n==3: return true
+locale.lsrk	53	1	<	<=	refused	1	if keep.len<JP_LOCALES.len/12: return 5
+locale.lsrk	53	1	keep.len<JP_LOCALES.len/12	false	refused	3	if keep.len<JP_LOCALES.len/12: return 5
+locale.lsrk	56	1	status!=0	false	refused	2	if status!=0: return status
+locale.lsrk	56	1	!=	==	refused	3	if status!=0: return status
+locale.lsrk	57	1	not jp_fallback(initial: loc, edit keep:)	false	refused	1	if not jp_fallback(initial: loc, edit keep:): return 5
+locale.lsrk	63	1	<	<=	refused	2	if keep.len<JP_LOCALES.len/12: return 0
+locale.lsrk	63	1	keep.len<JP_LOCALES.len/12	false	refused	2	if keep.len<JP_LOCALES.len/12: return 0
+locale.lsrk	64	1	<	<=	refused	1	for i in 0..<keep.len:
+locale.lsrk	66	1	not	(removed)	refused	1	if not jp_mark(key: b"und", n: 3, edit keep:): return 0
+locale.lsrk	66	1	not jp_mark(key: b"und", n: 3, edit keep:)	true	refused	2	if not jp_mark(key: b"und", n: 3, edit keep:): return 0
+locale.lsrk	66	1	not jp_mark(key: b"und", n: 3, edit keep:)	false	refused	3	if not jp_mark(key: b"und", n: 3, edit keep:): return 0
+locale.lsrk	67	1	calendars	true	refused	3	if calendars: return 0

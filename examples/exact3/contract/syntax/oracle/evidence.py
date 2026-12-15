@@ -33,9 +33,8 @@ def suite(path):
     return sum(map(int,counts))
 
 def check_join():
-    # The current compiler accepts duplicate constants and unresolved
-    # helper calls. Check the actual module after removing comments and
-    # byte literals, including the two vendored sources.
+    # Check the actual module independently after removing comments
+    # and byte literals, including the vendored sources.
     code = re.sub(r'b"(?:[^"\\]|\\.)*"|//[^\n]*', '', get("syntax.lsrk"))
     names = re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) (\w+)',code,re.M)
     duplicates = [name for name,n in Counter(names).items() if n>1]
@@ -139,25 +138,33 @@ def combined():
     assert approved+residual==total and approved>0
     assert numbers('joined.verify.log',r'(\d+)/(\d+) sites Lean-certified')==(approved,total)
     assert numbers('joined.wasm.log',r'LEAN (\d+)/(\d+)')==(approved,total)
+    graph=json.loads(get("graph.json"))
+    assert (graph["approved"],graph["sites"])==(approved,total)
+    assert numbers("graph.replay.log",r"(\d+) Wasm scans matched (\d+) raw tokens")==numbers("wasm.log",r"(\d+) Wasm scans matched (\d+) raw tokens")
+    graph["replay"]="node oracle/wasm.js graph.wasm"
+    roots,refusals,controls=numbers("actions.log",r"(\d+) Wasm statement rows, (\d+) refusals, (\d+) control requests")
+    assert roots+refusals+controls==115 and roots and refusals and controls==2
+    assert (roots,refusals,controls)==(44,69,2)
+    assert (115,)==numbers("actions.log",r"(\d+) native statement traces matched")
+    graph["actions"]=dict(commands=["node oracle/actions.js actions.bin","K_ACTION_ABI=$PWD/graph_abi/graph.rs rustc --edition 2024 -O -L $PWD -l static=graph oracle/actions.rs -o actions","./actions"],
+                          rows=roots,refusals=refusals,requests=controls,native=115,trace_sha256=digest("actions.bin"))
+    tests,total_tests=numbers("assembled.log",r"(\d+)/(\d+) passed")
+    assert tests==total_tests and tests>=11
+    mutations=get("assembly.negative.log").splitlines()
+    assert len(mutations)>=29 and all(s.endswith(" rejected") for s in mutations)
+    graph["assembly"]=dict(commands=["laser test assembled.lsrk","python3 oracle/assembly.py"],
+                           sha256=digest("assembled.lsrk"),tests=tests,mutations_rejected=len(mutations))
     groups = {}
     for group in get("groups.txt").splitlines():
         if group=="lex":
             groups[group] = "See root rungs"
             continue
-        assert Path(f"{group}.log").exists()
-        evidence = src/group/"evidence.json"
-        groups[group] = {"command":f"cd {group} && ./check.sh", "exit":0}
-        if evidence.exists():
-            groups[group].update(path=f"{group}/evidence.json",sha256=digest(evidence))
-            if group=="cursor":
-                detail = json.loads(get(evidence))
-                assert detail["compiler_pin"]==get("compiler-pin") and detail["exact3_pin"]==get("exact3-pin")
-                groups[group]["rungs"] = detail["rungs"]
-                groups[group]["wasm"] = detail["wasm"]
+        from groups import result
+        groups[group]=result(group)
     return dict(commands=["python3 oracle/join.py .","laser verify joined.lsrk --lean --target=native64",
                           "laser build joined.lsrk --release --lean --target=native64 --emit-abi all_abi --static-lib libjoined.a",
                           "laser build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_lex"],
-                sources=json.loads(get("joined.json")),sha256=digest("joined.lsrk"),groups=groups,
+                sources=json.loads(get("joined.json")),sha256=digest("joined.lsrk"),groups=groups,graph=graph,
                 approved=approved,sites=total,residual=residual)
 
 def build():

@@ -1,8 +1,8 @@
 {
-  "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
+  "compiler_sha256": "307adbd227b0d0beaa71e55591a4cd07883f00e5edfd584f63e4453dca9b60b1",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
     {
@@ -26,250 +26,313 @@
       "log": "log3"
     },
     {
-      "command": "rustc --edition=2021 -O -C overflow-checks=yes -C codegen-units=1 -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/14beecacd3f7ee7b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/155d4c8e54348b5a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/f0098e6ac9012bde/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/d77447fbbece2f1a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/487752ce1ca2ebbd/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_2d=$CARGO_TARGET_DIR/release/libexact_game_2d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/14beecacd3f7ee7b/out/libexact_game_asset-14beecacd3f7ee7b.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/f0098e6ac9012bde/out/libexact_game_render_core-f0098e6ac9012bde.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out/libexact_game_math-9311b495a087c338.rlib --extern exact_game_fx=$CARGO_TARGET_DIR/release/build/exact-game-fx/155d4c8e54348b5a/out/libexact_game_fx-155d4c8e54348b5a.rlib $work/src/lib.rs -o $work/reference",
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -C codegen-units=1 -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/14beecacd3f7ee7b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/155d4c8e54348b5a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/f0098e6ac9012bde/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/d77447fbbece2f1a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/487752ce1ca2ebbd/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_2d=$CARGO_TARGET_DIR/release/libexact_game_2d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/14beecacd3f7ee7b/out/libexact_game_asset-14beecacd3f7ee7b.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/f0098e6ac9012bde/out/libexact_game_render_core-f0098e6ac9012bde.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out/libexact_game_math-9311b495a087c338.rlib --extern exact_game_fx=$CARGO_TARGET_DIR/release/build/exact-game-fx/155d4c8e54348b5a/out/libexact_game_fx-155d4c8e54348b5a.rlib --extern k=$work/libg2_native.rlib $work/src/lib.rs -o $work/reference",
       "exit": 0,
       "log": "log4"
     },
     {
-      "command": "rustc --edition=2021 --cfg exact_2d_delivery_refusals -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/14beecacd3f7ee7b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/155d4c8e54348b5a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/f0098e6ac9012bde/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/d77447fbbece2f1a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/487752ce1ca2ebbd/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_2d=$CARGO_TARGET_DIR/release/libexact_game_2d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/14beecacd3f7ee7b/out/libexact_game_asset-14beecacd3f7ee7b.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/f0098e6ac9012bde/out/libexact_game_render_core-f0098e6ac9012bde.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out/libexact_game_math-9311b495a087c338.rlib --extern exact_game_fx=$CARGO_TARGET_DIR/release/build/exact-game-fx/155d4c8e54348b5a/out/libexact_game_fx-155d4c8e54348b5a.rlib delivery.rs -o delivery",
+      "command": "./reference generated",
       "exit": 0,
       "log": "log5"
     },
     {
-      "command": "./delivery",
+      "command": "rustc --edition=2021 --cfg exact_2d_delivery_refusals -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/14beecacd3f7ee7b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/155d4c8e54348b5a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/f0098e6ac9012bde/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/d77447fbbece2f1a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/487752ce1ca2ebbd/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_2d=$CARGO_TARGET_DIR/release/libexact_game_2d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/14beecacd3f7ee7b/out/libexact_game_asset-14beecacd3f7ee7b.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/f0098e6ac9012bde/out/libexact_game_render_core-f0098e6ac9012bde.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out/libexact_game_math-9311b495a087c338.rlib --extern exact_game_fx=$CARGO_TARGET_DIR/release/build/exact-game-fx/155d4c8e54348b5a/out/libexact_game_fx-155d4c8e54348b5a.rlib --extern k=$work/libg2_native.rlib delivery.rs -o delivery",
       "exit": 0,
       "log": "log6"
     },
     {
-      "command": "rustc --edition=2021 --cfg exact_2d_delivery_refusals -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/14beecacd3f7ee7b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/155d4c8e54348b5a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/f0098e6ac9012bde/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/d77447fbbece2f1a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/487752ce1ca2ebbd/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_2d=$CARGO_TARGET_DIR/release/libexact_game_2d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/14beecacd3f7ee7b/out/libexact_game_asset-14beecacd3f7ee7b.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/f0098e6ac9012bde/out/libexact_game_render_core-f0098e6ac9012bde.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out/libexact_game_math-9311b495a087c338.rlib --extern exact_game_fx=$CARGO_TARGET_DIR/release/build/exact-game-fx/155d4c8e54348b5a/out/libexact_game_fx-155d4c8e54348b5a.rlib --extern g2_native=libg2_native.rlib --test delivery_test.rs -o delivery_test",
+      "command": "./delivery",
       "exit": 0,
       "log": "log7"
     },
     {
-      "command": "./delivery_test",
+      "command": "rustc --edition=2021 -C debug-assertions=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/14beecacd3f7ee7b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/155d4c8e54348b5a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/f0098e6ac9012bde/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/d77447fbbece2f1a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/487752ce1ca2ebbd/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_2d=$CARGO_TARGET_DIR/release/libexact_game_2d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/14beecacd3f7ee7b/out/libexact_game_asset-14beecacd3f7ee7b.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/f0098e6ac9012bde/out/libexact_game_render_core-f0098e6ac9012bde.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out/libexact_game_math-9311b495a087c338.rlib --extern exact_game_fx=$CARGO_TARGET_DIR/release/build/exact-game-fx/155d4c8e54348b5a/out/libexact_game_fx-155d4c8e54348b5a.rlib --extern k=$work/libg2_native.rlib debug.rs -o sentences",
       "exit": 0,
       "log": "log8"
     },
     {
-      "command": "rustc --edition=2021 --cfg exact_2d_delivery_refusals -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/14beecacd3f7ee7b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/155d4c8e54348b5a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/f0098e6ac9012bde/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/d77447fbbece2f1a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/487752ce1ca2ebbd/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_2d=$CARGO_TARGET_DIR/release/libexact_game_2d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/14beecacd3f7ee7b/out/libexact_game_asset-14beecacd3f7ee7b.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/f0098e6ac9012bde/out/libexact_game_render_core-f0098e6ac9012bde.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out/libexact_game_math-9311b495a087c338.rlib --extern exact_game_fx=$CARGO_TARGET_DIR/release/build/exact-game-fx/155d4c8e54348b5a/out/libexact_game_fx-155d4c8e54348b5a.rlib --extern g2_native=libg2_native.rlib --test delivery_test.rs --cfg exact_2d_seed_refusal -o delivery_test",
+      "command": "./sentences",
       "exit": 0,
       "log": "log9"
     },
     {
-      "command": "./delivery_test",
+      "command": "rustc --edition=2021 -C debug-assertions=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/14beecacd3f7ee7b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/155d4c8e54348b5a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/f0098e6ac9012bde/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/d77447fbbece2f1a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/487752ce1ca2ebbd/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_2d=$CARGO_TARGET_DIR/release/libexact_game_2d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/14beecacd3f7ee7b/out/libexact_game_asset-14beecacd3f7ee7b.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/f0098e6ac9012bde/out/libexact_game_render_core-f0098e6ac9012bde.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out/libexact_game_math-9311b495a087c338.rlib --extern exact_game_fx=$CARGO_TARGET_DIR/release/build/exact-game-fx/155d4c8e54348b5a/out/libexact_game_fx-155d4c8e54348b5a.rlib --extern k=$work/libg2_native.rlib debug.rs -o sentences --cfg adapted --extern g2_native=libg2_native.rlib",
       "exit": 0,
       "log": "log10"
     },
     {
-      "command": "rustc --edition=2021 -C debug-assertions=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/14beecacd3f7ee7b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/155d4c8e54348b5a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/f0098e6ac9012bde/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/d77447fbbece2f1a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/487752ce1ca2ebbd/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_2d=$CARGO_TARGET_DIR/release/libexact_game_2d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/14beecacd3f7ee7b/out/libexact_game_asset-14beecacd3f7ee7b.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/f0098e6ac9012bde/out/libexact_game_render_core-f0098e6ac9012bde.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out/libexact_game_math-9311b495a087c338.rlib --extern exact_game_fx=$CARGO_TARGET_DIR/release/build/exact-game-fx/155d4c8e54348b5a/out/libexact_game_fx-155d4c8e54348b5a.rlib shader.rs -o shader",
+      "command": "./sentences",
       "exit": 0,
       "log": "log11"
     },
     {
-      "command": "./shader",
+      "command": "rustc --edition=2021 --cfg exact_2d_delivery_refusals -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/14beecacd3f7ee7b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/155d4c8e54348b5a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/f0098e6ac9012bde/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/d77447fbbece2f1a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/487752ce1ca2ebbd/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_2d=$CARGO_TARGET_DIR/release/libexact_game_2d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/14beecacd3f7ee7b/out/libexact_game_asset-14beecacd3f7ee7b.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/f0098e6ac9012bde/out/libexact_game_render_core-f0098e6ac9012bde.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out/libexact_game_math-9311b495a087c338.rlib --extern exact_game_fx=$CARGO_TARGET_DIR/release/build/exact-game-fx/155d4c8e54348b5a/out/libexact_game_fx-155d4c8e54348b5a.rlib --extern k=$work/libg2_native.rlib --extern g2_native=libg2_native.rlib --test delivery_test.rs -o delivery_test",
       "exit": 0,
       "log": "log12"
     },
     {
-      "command": "rustc --edition=2021 --extern k=libg2_native.rlib $crate/oracle/shader_bytes.rs -o shader_bytes",
+      "command": "./delivery_test",
       "exit": 0,
       "log": "log13"
     },
     {
-      "command": "./shader_bytes",
+      "command": "rustc --edition=2021 --cfg exact_2d_delivery_refusals -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/14beecacd3f7ee7b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/155d4c8e54348b5a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/f0098e6ac9012bde/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/d77447fbbece2f1a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/487752ce1ca2ebbd/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_2d=$CARGO_TARGET_DIR/release/libexact_game_2d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/14beecacd3f7ee7b/out/libexact_game_asset-14beecacd3f7ee7b.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/f0098e6ac9012bde/out/libexact_game_render_core-f0098e6ac9012bde.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out/libexact_game_math-9311b495a087c338.rlib --extern exact_game_fx=$CARGO_TARGET_DIR/release/build/exact-game-fx/155d4c8e54348b5a/out/libexact_game_fx-155d4c8e54348b5a.rlib --extern k=$work/libg2_native.rlib --extern g2_native=libg2_native.rlib --test delivery_test.rs --cfg exact_2d_seed_refusal -o delivery_test",
       "exit": 0,
       "log": "log14"
     },
     {
-      "command": "./reference",
+      "command": "./delivery_test",
       "exit": 0,
       "log": "log15"
     },
     {
-      "command": "$LASER test tests.lsrk",
+      "command": "rustc --edition=2021 -O --extern k=libg2_native.rlib $crate/oracle/floats.rs -o floats",
       "exit": 0,
       "log": "log16"
     },
     {
-      "command": "$LASER build tests.lsrk --lean --target=wasm32 --release",
+      "command": "./floats",
       "exit": 0,
       "log": "log17"
     },
     {
-      "command": "node $crate/oracle/wasm.mjs",
+      "command": "rustc --edition=2021 -C debug-assertions=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/14beecacd3f7ee7b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/155d4c8e54348b5a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/f0098e6ac9012bde/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/d77447fbbece2f1a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/487752ce1ca2ebbd/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_2d=$CARGO_TARGET_DIR/release/libexact_game_2d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/14beecacd3f7ee7b/out/libexact_game_asset-14beecacd3f7ee7b.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/f0098e6ac9012bde/out/libexact_game_render_core-f0098e6ac9012bde.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out/libexact_game_math-9311b495a087c338.rlib --extern exact_game_fx=$CARGO_TARGET_DIR/release/build/exact-game-fx/155d4c8e54348b5a/out/libexact_game_fx-155d4c8e54348b5a.rlib --extern k=$work/libg2_native.rlib shader.rs -o shader",
       "exit": 0,
       "log": "log18"
     },
     {
-      "command": "$LASER test seeds240.lsrk",
-      "exit": 1,
+      "command": "./shader",
+      "exit": 0,
       "log": "log19"
     },
     {
-      "command": "$LASER test seeds224.lsrk",
-      "exit": 1,
+      "command": "rustc --edition=2021 --extern k=libg2_native.rlib $crate/oracle/shader_bytes.rs -o shader_bytes",
+      "exit": 0,
       "log": "log20"
     },
     {
-      "command": "$LASER test seeds208.lsrk",
-      "exit": 1,
+      "command": "./shader_bytes",
+      "exit": 0,
       "log": "log21"
-    },
-    {
-      "command": "$LASER test seeds192.lsrk",
-      "exit": 1,
-      "log": "log22"
-    },
-    {
-      "command": "$LASER test seeds176.lsrk",
-      "exit": 1,
-      "log": "log23"
-    },
-    {
-      "command": "$LASER test seeds160.lsrk",
-      "exit": 1,
-      "log": "log24"
-    },
-    {
-      "command": "$LASER test seeds144.lsrk",
-      "exit": 1,
-      "log": "log25"
-    },
-    {
-      "command": "$LASER test seeds128.lsrk",
-      "exit": 1,
-      "log": "log26"
-    },
-    {
-      "command": "$LASER test seeds112.lsrk",
-      "exit": 1,
-      "log": "log27"
-    },
-    {
-      "command": "$LASER test seeds96.lsrk",
-      "exit": 1,
-      "log": "log28"
-    },
-    {
-      "command": "$LASER test seeds80.lsrk",
-      "exit": 1,
-      "log": "log29"
-    },
-    {
-      "command": "$LASER test seeds64.lsrk",
-      "exit": 1,
-      "log": "log30"
-    },
-    {
-      "command": "$LASER test seeds48.lsrk",
-      "exit": 1,
-      "log": "log31"
-    },
-    {
-      "command": "$LASER test seeds32.lsrk",
-      "exit": 1,
-      "log": "log32"
-    },
-    {
-      "command": "$LASER test seeds16.lsrk",
-      "exit": 1,
-      "log": "log33"
-    },
-    {
-      "command": "$LASER test seeds0.lsrk",
-      "exit": 1,
-      "log": "log34"
-    },
-    {
-      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name g2_f287a351f29fee70 observed.rs -Lnative=. -lstatic=g2 -o $CARGO_TARGET_DIR/g2-ffi/libg2_f287a351f29fee70.rlib",
-      "exit": 0,
-      "log": "log35"
-    },
-    {
-      "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/g2-ffi/libg2_f287a351f29fee70.rlib $crate/oracle/adapter/constants.rs -o constants",
-      "exit": 0,
-      "log": "log36"
-    },
-    {
-      "command": "./constants",
-      "exit": 0,
-      "log": "log37"
-    },
-    {
-      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-2d -p exact-game-tiles -- --test-threads=2",
-      "exit": 0,
-      "log": "log38"
-    },
-    {
-      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-2d --test lantern_sparks --test particle_timing -- --ignored --test-threads=1",
-      "exit": 0,
-      "log": "log39"
-    },
-    {
-      "command": "cargo rustc --offline --locked --message-format=json -p exact-game-2d --test g2_arrival",
-      "exit": 0,
-      "log": "log40"
-    },
-    {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-2d/f3b5d39c7352f2fe/out/g2_arrival-f3b5d39c7352f2fe",
-      "exit": 0,
-      "log": "log41"
-    },
-    {
-      "command": "cargo rustc --offline --locked --message-format=json -p exact-game-2d --test g2_arrival -- --cfg exact_picture_wait",
-      "exit": 0,
-      "log": "log42"
-    },
-    {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-2d/cf6f915b94060842/out/g2_arrival-cf6f915b94060842",
-      "exit": 0,
-      "log": "log43"
     },
     {
       "command": "./reference",
       "exit": 0,
-      "log": "log44"
+      "log": "log22"
     },
     {
       "command": "$LASER test tests.lsrk",
       "exit": 0,
-      "log": "log45"
+      "log": "log23"
     },
     {
-      "command": "$LASER build tests.lsrk --lean --target=wasm32 --release",
+      "command": "$LASER build tests.lsrk --lean --target=wasm32 --release --wasm-ld-arg -zstack-size=1048576",
       "exit": 0,
-      "log": "log46"
+      "log": "log24"
     },
     {
       "command": "node $crate/oracle/wasm.mjs",
       "exit": 0,
+      "log": "log25"
+    },
+    {
+      "command": "$LASER test seeds256.lsrk",
+      "exit": 1,
+      "log": "log26"
+    },
+    {
+      "command": "$LASER test seeds240.lsrk",
+      "exit": 1,
+      "log": "log27"
+    },
+    {
+      "command": "$LASER test seeds224.lsrk",
+      "exit": 1,
+      "log": "log28"
+    },
+    {
+      "command": "$LASER test seeds208.lsrk",
+      "exit": 1,
+      "log": "log29"
+    },
+    {
+      "command": "$LASER test seeds192.lsrk",
+      "exit": 1,
+      "log": "log30"
+    },
+    {
+      "command": "$LASER test seeds176.lsrk",
+      "exit": 1,
+      "log": "log31"
+    },
+    {
+      "command": "$LASER test seeds160.lsrk",
+      "exit": 1,
+      "log": "log32"
+    },
+    {
+      "command": "$LASER test seeds144.lsrk",
+      "exit": 1,
+      "log": "log33"
+    },
+    {
+      "command": "$LASER test seeds128.lsrk",
+      "exit": 1,
+      "log": "log34"
+    },
+    {
+      "command": "$LASER test seeds112.lsrk",
+      "exit": 1,
+      "log": "log35"
+    },
+    {
+      "command": "$LASER test seeds96.lsrk",
+      "exit": 1,
+      "log": "log36"
+    },
+    {
+      "command": "$LASER test seeds80.lsrk",
+      "exit": 1,
+      "log": "log37"
+    },
+    {
+      "command": "$LASER test seeds64.lsrk",
+      "exit": 1,
+      "log": "log38"
+    },
+    {
+      "command": "$LASER test seeds48.lsrk",
+      "exit": 1,
+      "log": "log39"
+    },
+    {
+      "command": "$LASER test seeds32.lsrk",
+      "exit": 1,
+      "log": "log40"
+    },
+    {
+      "command": "$LASER test seeds16.lsrk",
+      "exit": 1,
+      "log": "log41"
+    },
+    {
+      "command": "$LASER test seeds0.lsrk",
+      "exit": 1,
+      "log": "log42"
+    },
+    {
+      "command": "rustc --edition=2021 --cfg bypass -O bypass.rs -Lnative=. -lstatic=g2 -o bypass",
+      "exit": 0,
+      "log": "log43"
+    },
+    {
+      "command": "./bypass",
+      "exit": 0,
+      "log": "log44"
+    },
+    {
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name g2_8f868aafa6cec1a0 observed.rs -Lnative=. -lstatic=g2 -o $CARGO_TARGET_DIR/g2-ffi/libg2_8f868aafa6cec1a0.rlib",
+      "exit": 0,
+      "log": "log45"
+    },
+    {
+      "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/g2-ffi/libg2_8f868aafa6cec1a0.rlib $work/adapter/constants.rs -o constants",
+      "exit": 0,
+      "log": "log46"
+    },
+    {
+      "command": "./constants",
+      "exit": 0,
       "log": "log47"
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-2d -p exact-game-tiles -- --test-threads=2",
+      "exit": 0,
+      "log": "log48"
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-2d --test lantern_sparks --test particle_timing -- --ignored --test-threads=1",
+      "exit": 0,
+      "log": "log49"
+    },
+    {
+      "command": "cargo rustc --offline --locked --message-format=json -p exact-game-2d --test g2_arrival -- --cfg exact_particles_small",
+      "exit": 0,
+      "log": "log50"
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-2d/e7d78d4c3d2e48bd/out/g2_arrival-e7d78d4c3d2e48bd",
+      "exit": 0,
+      "log": "log51"
+    },
+    {
+      "command": "cargo rustc --offline --locked --message-format=json -p exact-game-2d --test g2_arrival -- --cfg exact_particles_small --cfg exact_picture_wait --cfg exact_particles_report",
+      "exit": 0,
+      "log": "log52"
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-2d/44792b86f5c8edcd/out/g2_arrival-44792b86f5c8edcd",
+      "exit": 0,
+      "log": "log53"
+    },
+    {
+      "command": "./reference",
+      "exit": 0,
+      "log": "log54"
+    },
+    {
+      "command": "$LASER test tests.lsrk",
+      "exit": 0,
+      "log": "log55"
+    },
+    {
+      "command": "$LASER build tests.lsrk --lean --target=wasm32 --release --wasm-ld-arg -zstack-size=1048576",
+      "exit": 0,
+      "log": "log56"
+    },
+    {
+      "command": "node $crate/oracle/wasm.mjs",
+      "exit": 0,
+      "log": "log57"
+    },
+    {
+      "command": "$LASER build tests.lsrk --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576",
+      "exit": 0,
+      "log": "log58"
+    },
+    {
+      "command": "node $crate/oracle/wasm.mjs",
+      "exit": 0,
+      "log": "log59"
     }
   ],
   "rungs": {
     "1": {
-      "approved": 532,
-      "residual": 376,
-      "functions": 104,
-      "source_sha256": "bcc47ac68ef51f725fb42ad7e400ef384cf2a32c49a7c3af2f04f2d8d301fe30"
+      "approved": 973,
+      "residual": 508,
+      "functions": 189,
+      "source_sha256": "da9172a8e381454fa1cbf6836a58a24fc1e38947741f009065d45efb4ae9048d"
     },
     "2": {
-      "tests": 165,
-      "wasm": 165,
+      "tests": 238,
+      "wasm": 238,
       "vectors": {
         "inline": 5,
         "install": 12,
         "predicate": 10,
         "example": 1,
         "packet": 21,
+        "sprite": 4,
+        "project": 3,
+        "spark": 48,
         "report": 96,
         "fx": 18,
         "fxwrite": 8,
         "view": 12,
         "wait": 56,
         "clip": 14,
-        "validate": 19,
-        "setpack": 10,
+        "validate": 26,
+        "setpack": 11,
         "defaults": 1,
         "credit": 100,
         "entries": 8,
@@ -291,24 +354,39 @@
         "raster": 2,
         "format": 72,
         "place": 12,
+        "hudbase": 256,
         "anchor": 18,
         "hudkey": 25,
         "hudvalid": 72,
-        "hudlayout": 24,
+        "hudlayout": 27,
         "placeholder": 1,
         "pending": 4,
         "layout": 81,
         "digest": 1,
-        "admit": 8,
+        "flatplan": 6,
+        "colour": 9,
+        "admit": 13,
         "flat": 7,
         "region": 36,
         "shape": 114,
         "sort": 244,
         "delivery": 38,
+        "message": 38,
         "placeholder_debug": 1,
         "shader": 20
       },
       "refused": [
+        "pair[1]=factor",
+        "x*turn.cosine-y*turn.sine",
+        "if blend!=0 or depth: return 1",
+        "if seed: return 0",
+        "if slot==3: return 300",
+        "while at<text.len and count<256:",
+        "columns==0: return 1",
+        "pixel>0x3fffffff:",
+        "if start>rgba.len:",
+        "pixels>0x3fffffffffffffff: return 2",
+        "ch>=32 and ch<127",
         "w>0xffffffff-x",
         "h>0xffffffff-y",
         "if seed: depth=z",
@@ -319,6 +397,12 @@
         "if left<prev or",
         "if debug!=0: words[11]=13",
         "if not enabled: return false",
+        "(i<<8)|as_u32(glyphs[i])",
+        "G2_ASCII_WIDTH*G2_GLYPH_HEIGHT*4",
+        "if row[0]==3: row[3]=value[0]",
+        "row[9]=0xffffffff",
+        "points[6]=bounds[0]",
+        "box_words[4]=z",
         "ascii: u32=31",
         "if count==256: return count",
         "text.len>128: return 280",
@@ -398,7 +482,7 @@
         "glyphs[p+2]+y",
         "replacement: found=i",
         "sets[j*3]==sets[i*3]",
-        "w>8192 or h>8192",
+        "w>8192 or h>8192: return (as_u64(i)",
         "flags=flags|64",
         "flags=flags|128",
         "(parts&3)==1",
@@ -435,7 +519,7 @@
         "if not enabled: return false",
         "rgba[i*4+3]!=255",
         "debug and (flags",
-        "not g2_size_valid(size:)",
+        "not g2_size_valid(size:): return 212\n\tif info.len",
         "3+col",
         "count-1-col",
         "line=7.0",
@@ -470,7 +554,7 @@
         "count>G2_MAX_LAYERS",
         "w==0 or h==0: return 0",
         "pixels*%as_u64(count)",
-        "layer>=count",
+        "layer>=count or not g2_inside",
         "words[4]=x|(y<<16)",
         "(11+linear)",
         "kind!=11 and kind!=12",
@@ -480,7 +564,7 @@
         "settings[2]=65536",
         "or credit[2]==0",
         "hx=hw",
-        "pixels==0 or pixels",
+        "pixels==0 or (pixels",
         "w%cols!=0",
         "h%rows!=0",
         "1+(count-1)/columns",
@@ -513,7 +597,7 @@
         "hx=ax+gm_abs(y/length)",
         "(ch-32)*7+j",
         "index>=14",
-        "return G2_FONT_WIDTH",
+        "if i==2: return G2_FONT_WIDTH",
         "bits>>(4-x)",
         "channel=255",
         "raw>>63",
@@ -527,7 +611,7 @@
         "if ignore==0:",
         "f32_from_bits(x)+f32_from_bits(dx)",
         "-g2_float(height)",
-        "flip&1",
+        "let u=flip&1",
         "flip>>1",
         "g2_float(x+w)",
         "g2_float(y+h)",
@@ -542,10 +626,10 @@
         "ch<32 or ch>126 or glyph",
         "(ch-32)*5",
         "original: 0x40c00000",
-        "if not found: return",
+        "if not found: return G2_REJECT",
         "<<49",
         "mag>=0x7f800000",
-        "mag==0",
+        "mag==0: return 0x7fffffff",
         "return as_u64(bits)",
         "bits^0x7fffffff",
         "word^0x80000000",
@@ -562,6 +646,7 @@
       ]
     },
     "3": {
+      "bypass_entries": 162,
       "packages": {
         "exact_game_2d": {
           "passed": 236,
@@ -573,77 +658,458 @@
         }
       },
       "timing_passed": 2,
-      "archive_sha256": "f287a351f29fee703f4baa479c318dfb79379b261da274410e7bb5d28f7e4c1e",
+      "archive_sha256": "8f868aafa6cec1a0d0054be5808895b9420b14a7e15959528c61c3d673ed8dcd",
       "visits": {
         "2d_cases": 238,
         "2d_visits": 235,
         "tiles_cases": 62,
-        "tiles_visits": 29,
-        "payload_cases": 185
+        "tiles_visits": 30,
+        "payload_cases": 181
       },
       "arrival": {
         "ready": [
+          "g2_admit",
+          "g2_advance",
           "g2_alpha",
+          "g2_arrival_plan",
+          "g2_arrival_query",
           "g2_assembly",
+          "g2_atlas_new",
+          "g2_atlas_region",
+          "g2_binding",
           "g2_bounds",
           "g2_bounds_request",
+          "g2_builtin_glyph",
+          "g2_builtin_layout",
+          "g2_by_pose",
+          "g2_cache_hash",
+          "g2_cells",
+          "g2_colour",
+          "g2_columns",
+          "g2_corners",
           "g2_cutout",
+          "g2_digit",
+          "g2_dimensions",
+          "g2_display_phase",
+          "g2_display_tick",
+          "g2_draw",
           "g2_encode_payload",
+          "g2_entries",
           "g2_fault",
           "g2_flat",
-          "g2_flat_size",
+          "g2_flat_plan",
+          "g2_frame_packet",
+          "g2_frame_style",
+          "g2_hash_line",
+          "g2_hud_base",
+          "g2_index_seed",
+          "g2_inline",
+          "g2_install",
+          "g2_kind_slot",
+          "g2_kinds",
+          "g2_lantern",
           "g2_layer_bytes",
           "g2_layer_region",
           "g2_layer_sample",
           "g2_layer_shader",
+          "g2_layer_visibility",
+          "g2_layer_window",
+          "g2_layer_write",
+          "g2_layered",
+          "g2_number_drop",
+          "g2_number_edit",
+          "g2_number_plan",
+          "g2_number_register",
+          "g2_numbers",
+          "g2_packet_size",
+          "g2_particle_bytes",
+          "g2_particle_deadline",
+          "g2_particle_page",
+          "g2_particle_quad",
+          "g2_particle_row",
+          "g2_particle_update",
+          "g2_particle_write",
+          "g2_patch",
+          "g2_picture_next",
+          "g2_picture_page",
+          "g2_picture_pivot",
+          "g2_picture_result",
+          "g2_picture_service",
+          "g2_projection",
+          "g2_raster",
+          "g2_raster_bytes",
+          "g2_region_source",
+          "g2_report_reject",
+          "g2_report_route",
+          "g2_report_seek",
+          "g2_reuse",
+          "g2_seek",
           "g2_shader",
+          "g2_shader_next",
+          "g2_shape_edit",
+          "g2_shape_plan",
+          "g2_shapes",
+          "g2_shelf_plan",
+          "g2_sprite",
+          "g2_sprite_batch",
+          "g2_sprite_effects",
+          "g2_sprite_payload",
+          "g2_sprite_set",
           "g2_sync_order",
+          "g2_text_edit",
+          "g2_text_layout_digest",
+          "g2_text_layout_hash",
+          "g2_text_meta",
+          "g2_text_record",
+          "g2_text_source",
+          "g2_validate_text",
           "g2_word"
         ],
         "waiting": [
+          "g2_admit",
+          "g2_advance",
           "g2_alpha",
+          "g2_arrival_plan",
+          "g2_arrival_query",
           "g2_arrived",
           "g2_assembly",
+          "g2_atlas_new",
+          "g2_atlas_region",
+          "g2_binding",
           "g2_bounds",
           "g2_bounds_request",
+          "g2_builtin_glyph",
+          "g2_builtin_layout",
+          "g2_by_pose",
+          "g2_cache_hash",
+          "g2_cells",
+          "g2_colour",
+          "g2_columns",
+          "g2_corners",
           "g2_cutout",
+          "g2_digit",
+          "g2_dimensions",
+          "g2_display_phase",
+          "g2_display_tick",
+          "g2_drain",
+          "g2_draw",
           "g2_encode_payload",
+          "g2_entries",
           "g2_fault",
           "g2_flat",
-          "g2_flat_size",
+          "g2_flat_plan",
+          "g2_frame_packet",
+          "g2_frame_style",
+          "g2_hash_line",
+          "g2_hud_base",
+          "g2_index_seed",
+          "g2_inline",
+          "g2_install",
+          "g2_kind_slot",
+          "g2_kinds",
+          "g2_lantern",
           "g2_layer_bytes",
           "g2_layer_region",
           "g2_layer_sample",
           "g2_layer_shader",
+          "g2_layer_visibility",
+          "g2_layer_window",
+          "g2_layer_write",
+          "g2_layered",
+          "g2_number_drop",
+          "g2_number_edit",
+          "g2_number_plan",
+          "g2_number_register",
+          "g2_numbers",
+          "g2_packet_size",
+          "g2_particle_bytes",
+          "g2_particle_deadline",
+          "g2_particle_page",
+          "g2_particle_quad",
+          "g2_particle_row",
+          "g2_particle_update",
+          "g2_particle_write",
+          "g2_patch",
+          "g2_picture_next",
+          "g2_picture_page",
+          "g2_picture_pivot",
+          "g2_picture_result",
+          "g2_picture_service",
+          "g2_picture_visit",
+          "g2_picture_word",
+          "g2_pivot",
+          "g2_projection",
+          "g2_raster",
+          "g2_raster_bytes",
+          "g2_region_source",
+          "g2_report_reject",
+          "g2_report_route",
+          "g2_report_seek",
+          "g2_reuse",
+          "g2_seek",
           "g2_shader",
+          "g2_shader_next",
+          "g2_shape_edit",
+          "g2_shape_plan",
+          "g2_shapes",
+          "g2_shelf_plan",
+          "g2_sprite",
+          "g2_sprite_batch",
+          "g2_sprite_effects",
+          "g2_sprite_payload",
+          "g2_sprite_set",
           "g2_sync_order",
+          "g2_text_edit",
+          "g2_text_layout_digest",
+          "g2_text_layout_hash",
+          "g2_text_meta",
+          "g2_text_record",
+          "g2_text_source",
+          "g2_validate_text",
           "g2_wait",
+          "g2_wait_edit",
           "g2_word"
         ]
+      },
+      "probes": {
+        "ready": 8,
+        "waiting": 8
+      },
+      "runtime": {
+        "direct": [
+          "g2_admit",
+          "g2_advance",
+          "g2_alpha",
+          "g2_anchor",
+          "g2_arrival_plan",
+          "g2_arrival_query",
+          "g2_arrived",
+          "g2_ascii_set",
+          "g2_assembly",
+          "g2_atlas_new",
+          "g2_atlas_region",
+          "g2_binding",
+          "g2_bitmap",
+          "g2_blit_set",
+          "g2_bounds",
+          "g2_bounds_request",
+          "g2_builtin_glyph",
+          "g2_builtin_layout",
+          "g2_by_pose",
+          "g2_cache_hash",
+          "g2_cells",
+          "g2_char",
+          "g2_clip_acquire",
+          "g2_clip_release",
+          "g2_colour",
+          "g2_columns",
+          "g2_corners",
+          "g2_cutout",
+          "g2_decode_order",
+          "g2_defaults",
+          "g2_describe",
+          "g2_describe_text",
+          "g2_digit",
+          "g2_dimensions",
+          "g2_display_phase",
+          "g2_display_tick",
+          "g2_drain",
+          "g2_draw",
+          "g2_encode_payload",
+          "g2_entries",
+          "g2_fault",
+          "g2_flat",
+          "g2_flat_plan",
+          "g2_font_metric",
+          "g2_forget_step",
+          "g2_frame_packet",
+          "g2_frame_style",
+          "g2_generation",
+          "g2_geometry",
+          "g2_glyph_slot",
+          "g2_grid",
+          "g2_hash_line",
+          "g2_history",
+          "g2_hold",
+          "g2_hud_base",
+          "g2_hud_layout",
+          "g2_hud_number",
+          "g2_hud_rect",
+          "g2_hud_sort",
+          "g2_hud_text",
+          "g2_hud_words",
+          "g2_index_seed",
+          "g2_inline",
+          "g2_install",
+          "g2_kept_grid",
+          "g2_kind_slot",
+          "g2_kinds",
+          "g2_lantern",
+          "g2_layer_bytes",
+          "g2_layer_region",
+          "g2_layer_sample",
+          "g2_layer_shader",
+          "g2_layer_visibility",
+          "g2_layer_window",
+          "g2_layer_write",
+          "g2_layered",
+          "g2_layout",
+          "g2_message",
+          "g2_number_drop",
+          "g2_number_edit",
+          "g2_number_plan",
+          "g2_number_register",
+          "g2_numbers",
+          "g2_old_part",
+          "g2_pack_sets",
+          "g2_packet_size",
+          "g2_parallax",
+          "g2_parallax_add",
+          "g2_particle_bytes",
+          "g2_particle_deadline",
+          "g2_particle_page",
+          "g2_particle_quad",
+          "g2_particle_row",
+          "g2_particle_update",
+          "g2_particle_write",
+          "g2_patch",
+          "g2_pending_particle",
+          "g2_pending_request",
+          "g2_pending_step",
+          "g2_picture_next",
+          "g2_picture_page",
+          "g2_picture_past",
+          "g2_picture_payload",
+          "g2_picture_pivot",
+          "g2_picture_result",
+          "g2_picture_rows",
+          "g2_picture_service",
+          "g2_picture_visit",
+          "g2_picture_word",
+          "g2_pivot",
+          "g2_pixel_register",
+          "g2_pixel_report",
+          "g2_pixel_view",
+          "g2_prepare_rows",
+          "g2_projection",
+          "g2_raster",
+          "g2_raster_bytes",
+          "g2_region_source",
+          "g2_rekey_y",
+          "g2_report_reject",
+          "g2_report_route",
+          "g2_report_seek",
+          "g2_reuse",
+          "g2_seek",
+          "g2_shader",
+          "g2_shader_next",
+          "g2_shape_edit",
+          "g2_shape_plan",
+          "g2_shapes",
+          "g2_shelf_plan",
+          "g2_single_grid",
+          "g2_sprite",
+          "g2_sprite_batch",
+          "g2_sprite_effects",
+          "g2_sprite_payload",
+          "g2_sprite_set",
+          "g2_sync_order",
+          "g2_text_edit",
+          "g2_text_layout_digest",
+          "g2_text_layout_hash",
+          "g2_text_meta",
+          "g2_text_record",
+          "g2_text_source",
+          "g2_uv",
+          "g2_validate_set",
+          "g2_validate_text",
+          "g2_wait",
+          "g2_wait_edit",
+          "g2_word"
+        ],
+        "internal": [
+          "g2_encode_y",
+          "g2_flat_size",
+          "g2_format",
+          "g2_pack",
+          "g2_parallax_check",
+          "g2_place",
+          "g2_size_valid"
+        ],
+        "constants": [
+          "g2_band",
+          "g2_kind",
+          "g2_payload_size",
+          "g2_quad"
+        ],
+        "delivery": [
+          "g2_delivery_count",
+          "g2_refuse"
+        ],
+        "cases": {
+          "tests/fields/mod.rs": 3,
+          "tests/final_fixes.rs": 6,
+          "tests/fixes.rs": 16,
+          "tests/gpu.rs": 10,
+          "tests/inventory.rs": 1,
+          "tests/lantern_counters.rs": 3,
+          "tests/lantern_sparks.rs": 6,
+          "tests/layers.rs": 10,
+          "tests/metrics.rs": 2,
+          "tests/particle_admission.rs": 4,
+          "tests/particle_arrival.rs": 5,
+          "tests/particle_history.rs": 7,
+          "tests/particle_laws.rs": 13,
+          "tests/particle_notifications.rs": 5,
+          "tests/particle_order.rs": 2,
+          "tests/particle_report.rs": 7,
+          "tests/particle_restore.rs": 6,
+          "tests/particle_timing.rs": 1,
+          "tests/pixel_art.rs": 14,
+          "tests/pixel_fixes.rs": 16,
+          "tests/pose_notifications.rs": 5,
+          "tests/review.rs": 10,
+          "tests/text.rs": 13,
+          "tests/unit/particle_pending.rs": 2,
+          "tests/uploads.rs": 11
+        }
       }
     }
   },
+  "unique_declarations": 229,
   "rust_inputs": {
     "files": 69,
     "lines": 19745,
     "sha256": "a64e0385a2134e55b01c8ef76eda9dec8862860f2c20d39f3632f56a006159bd"
   },
+  "generated": {
+    "text": 1048576,
+    "accepted": 1027159,
+    "reports": 1048576,
+    "pixels": 1048576
+  },
   "delivery": {
+    "sentences": 38,
     "unmodified_test": 1,
     "seeded_test": 1,
     "calls": 38,
-    "harvested": 15
+    "harvested": 15,
+    "floats": 19456
   },
   "shader_byte_comparisons": 20,
   "captured": {
-    "tests": 34,
-    "wasm": 34,
-    "vectors": 185
+    "tests": 81,
+    "wasm": 81,
+    "vectors": 181
+  },
+  "unoptimized_wasm": {
+    "tests": 250,
+    "stack_bytes": 1048576
   },
   "files": {
-    "vectors.txt": "c8a0b9f0082d19512c443c4f4fbde0167fe300779848a67be2da61273b083895",
-    "captured.txt": "0fc9acf7804fe614631ad06c193df7732b694ce2ca2b99dd223713ad26459b80",
-    "visits.tsv": "73eaf9fc8e2797f0fa9919685231bda61102ded70c4e26589ebc1be84cf193d9",
-    "mutations.tsv": "cf49222d39b37a5c804447fdec400c6a26b1f73e56dbfc979832f4974e086cf2"
+    "vectors.txt": "930c8e1dbebc48805bb14d3b6e77b22a4abcb17718a2f6fc07f7098a1c91c865",
+    "captured.txt": "8505e723667dfca217fd092873b9574a90c1a6b362670bd81e1c985959bf3e36",
+    "visits.tsv": "b866ee0572b0fb749dff8e491ab1b894db1b73534e2814eb600076342c7cc19e",
+    "mutations.tsv": "aed87a809058ee7b11ba56f8d1d33ba1a360bcce09d62790acb6e42f437cea3a"
   }
 }

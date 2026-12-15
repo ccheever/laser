@@ -1,2 +1,7 @@
 file	line	was	became	reason
 codec.lsrk	18	<=	<	Only x=2^63-1 changes branches. The fast path rounds it to 2^63. The slow path rounds (x>>1)|1 to 2^62 and doubles it, yielding the identical binary64 bits.
+abi.lsrk	8	>	>=	Earlier sample. Only old*2==need takes a different branch. m[9] already holds need, so both assignments publish the same capacity. The old<0x40000000 guard prevents doubling overflow.
+lib.lsrk	34	>	>=	Earlier sample. When batch equals space the added assignment copies the value already in space.
+session.lsrk	63	false	true	The temporary MotionValue is consumed only by motion_velocity_tracker_push. It tests numeric components for finiteness and records time, x and y. No use of oklab reaches the tracker or caller.
+lib.lsrk	23	>	>=	At need=256 the extra branch adds (256-256)*8 words and assigns 256 to need. Both values are unchanged.
+lib.lsrk	66	>	>=	Equality to 0xffffffff is unreachable for a valid session. Header, node and program strides are even. The arena starts at 144 and changes by 96 per recognizer, 8 per edge and 2 per hit. The web module has no disabled-node list. The insertion request therefore always has an even word count.

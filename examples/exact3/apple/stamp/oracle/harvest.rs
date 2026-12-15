@@ -15,7 +15,7 @@ fn lit(data: impl AsRef<[u8]>) -> String {
 }
 
 fn vector(group: &str, check: String) {
-    println!("{group}\t{check}");
+    println!("V\t{group}\t{check}");
 }
 
 fn lookup(scope: u32, key: &str) -> u32 {
@@ -89,7 +89,30 @@ fn bench(arm: &str) {
     );
 }
 
+fn focus(name: &str) -> bool {
+    // Single threaded harness. Only the negative control selects one case.
+    if std::env::var_os("AST_WATCH").is_some() {
+        std::env::set_var("AST_CASE", name);
+    }
+    std::env::var("AST_FOCUS").map_or(true, |key| key == name)
+}
 fn main() {
+    if std::env::args().len() == 1 {
+        stamp_tests::run();
+        template_icons::run();
+        if !focus("extra") {
+            return;
+        }
+        extra::harvest();
+        extra::defaults();
+        extra::diagnostics();
+        extra::clipboard_cases();
+        cases::path_vectors();
+        cases::directory_cases();
+        cases::privacy_vectors();
+        schema_vectors();
+        impact_wire();
+    }
     if let Some(arm) = std::env::args().nth(1) {
         return bench(&arm);
     }
@@ -138,4 +161,120 @@ fn main() {
             ),
         );
     }
+}
+
+mod cases;
+mod extra;
+#[path = "adapter/wire.rs"]
+mod wire;
+include!(env!("AST_FIXTURES"));
+
+// Retain the schema inputs that affect build.rs and drop descriptive metadata.
+fn schema_vectors() {
+    use serde_json::Value;
+    fn compact(obj: &Value, role: u32) -> Value {
+        let mut out = serde_json::Map::new();
+        for (k, v) in obj["properties"].as_object().unwrap() {
+            let mut leaf = serde_json::json!({"x-ios-impact":v["x-ios-impact"]});
+            if let Some(next) = match (role, k.as_str()) {
+                (0, "app") => Some(1),
+                (0, "host") => Some(2),
+                (2, "ios") => Some(3),
+                _ => None,
+            } {
+                leaf["properties"] = compact(v, next);
+            }
+            out.insert(k.clone(), leaf);
+        }
+        Value::Object(out)
+    }
+    let root = std::path::PathBuf::from(std::env::var_os("RUST_TREE").unwrap());
+    let schema = |path: &str| {
+        serde_json::from_slice::<Value>(&std::fs::read(root.join(path)).unwrap()).unwrap()
+    };
+    let browser = schema("tools/browser/app.schema.json");
+    let app = serde_json::json!({"properties":compact(&browser,0)});
+    let apple = schema("apple/app.schema.json");
+    let properties = apple["properties"]
+        .as_object()
+        .unwrap()
+        .keys()
+        .map(|k| (k.clone(), serde_json::json!({})))
+        .collect::<serde_json::Map<_, _>>();
+    for (s, apple) in [
+        (app.clone(), false),
+        (serde_json::json!({"properties":properties}), true),
+    ] {
+        vector(
+            "build",
+            format!("ast_schema(s: {},apple: {apple})==0", lit(s.to_string())),
+        );
+    }
+    for path in [
+        "/properties/app/properties",
+        "/properties/host/properties/ios/properties",
+    ] {
+        let mut missing = app.clone();
+        let map = missing.pointer_mut(path).unwrap().as_object_mut().unwrap();
+        map.remove(&map.keys().next().unwrap().clone());
+        vector(
+            "build",
+            format!(
+                "ast_schema(s: {},apple: false)==7",
+                lit(missing.to_string())
+            ),
+        );
+    }
+}
+
+fn impact_wire() {
+    use ManifestImpact::*;
+    for v in [
+        StampPlist,
+        StampEntitlements,
+        StampPayload,
+        NativeBinary,
+        MetadataOnly,
+        Scoped,
+    ] {
+        let data = serde_json::to_vec(&v).unwrap();
+        vector(
+            "manifest_impact",
+            format!(
+                "ast_impact_roundtrip(index: {}, data: {})",
+                v as u32,
+                lit(data)
+            ),
+        );
+    }
+    for data in [
+        b"\"sc\\u006fp ed\"".as_slice(),
+        br#""sc\u006fped""#,
+        br#"{"scoped":null}"#,
+        br#"{"scoped":null,"x":0}"#,
+        br#""native-binary" 0"#,
+        br#"{}"#,
+        b"null",
+        b"\"\xff\"",
+        br#"{"scoped":1}"#,
+        br#""stamp-entitlementsx""#,
+        br#""scoped"x"#,
+    ] {
+        let answer = serde_json::from_slice::<ManifestImpact>(data);
+        trace_impact(data, &answer);
+        vector(
+            "manifest_impact",
+            format!(
+                "ast_impact_decode({})=={}",
+                lit(data),
+                answer.map_or(0, |x| x as u32 + 1)
+            ),
+        );
+    }
+}
+fn trace_impact(data: &[u8], answer: &Result<ManifestImpact, serde_json::Error>) {
+    cases::trace(
+        "impact",
+        &format!("{data:?} {:?}", answer.as_ref().map_err(|e| e.to_string())),
+    );
 }

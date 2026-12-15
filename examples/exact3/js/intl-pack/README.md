@@ -10,8 +10,23 @@ Experimental K interface for js/intl-pack. K entries use the jp_ prefix. See cov
 
 Immutable CLDR records belong to the packer. Temporary indexes die at return. Publish caller bytes only on success. A rejected locale reports its index and parse error.
 
-Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE set. Run `./check.sh bench` for alternating release pairs with matched answers and process peak RSS. Discard all unpublished state on a trap. Oracle and adapter are scaffolding (186 vector lines plus 136 native comparison lines and 34 benchmark lines. The adapter has 49 Rust lines and the offline provider export has 199 Rust lines).
+## Reproduction
 
-jp_start initializes a caller-owned locale bitmap with the root and supplies the calendar mask. jp_add extends the closure. jp_select accumulates flags. jp_locale_error writes the diagnostic for a failed tag. jp_build uses the supplied filter, with all=true for an absent locale list. The adapter lends the input names in order and returns the first failure. Inputs to the native Rust surface are str. Discard the bitmap on failure. jp_build uses two caller arrays, each with room for at least the dictionary slot count (9,046 base or 143 collation u32 entries) and returns zero for short storage. The integration uses a 2 MiB caller buffer. The common drivers live in ../api/oracle. The local harness also includes 95 lines of Python for export, one line for adapter installation and 25 lines of JavaScript for replay.
+Run `./check.sh build` with LASER and LASER_LEAN_CHECK set to build native and Wasm K without RUST_TREE. For the full comparison set RUST_TREE to the pinned Exact3 workspace and run `./check.sh`. The shared driver reads K_PIN or LASER_PIN and EXACT3_PIN from the environment, records the compiler digest and rustc version, and stages Cargo under CARGO_TARGET_DIR. Set that directory and LASER_CACHE_DIR to writable scratch space outside the checkout. The driver compares committed fixtures read-only and writes fresh evidence to `$CARGO_TARGET_DIR/k-intl-pack/evidence.json`. Use `./check.sh bench` for seven alternating release pairs and combined process peak RSS. Discard unpublished state on a trap.
+
+The full check composes seeded inputs, compares returned values and refusals, and checks a public entry trace against unmodified Rust. In a separate staged build it instruments the generated bindings and bypasses each adapter entry in turn. Both the trace and the corresponding K call count must change. The normal integration runs first with unmodified tests and uninstrumented bindings.
+
+The Rust harness has 186 vector lines, 136 native comparison lines, 110 generated comparison lines, 175 shared locale generator lines, 18 entry trace lines and 34 benchmark lines. The adapter has 49 Rust lines. The offline provider export uses 199 Rust lines.
+
+jp_start initializes a caller-owned locale bitmap with the root and supplies the calendar mask. jp_add extends the closure. jp_select accumulates flags. jp_locale_error writes the diagnostic for a failed tag. jp_build uses the supplied filter, with all=true for an absent locale list. The adapter lends the input names in order and returns the first failure. Inputs to the native Rust surface are str. Discard the bitmap on failure. jp_build uses two caller arrays, each with room for at least the dictionary slot count (9,046 base or 143 collation u32 entries) and returns zero for short storage. The integration uses a 2 MiB caller buffer. The common drivers live in ../api/oracle. The local harness also includes 95 lines of Python for export, one line for adapter installation and 29 lines of JavaScript for replay.
 
 The K data files contain ICU4X 2.4 provider records from the pinned dependencies. oracle/freeze.py and oracle/data.py document the one-time export. The normal build needs neither exporter. Each dictionary entry describes the fields of an immutable provider value. K writes both the inner postcard payloads and the outer catalogue at runtime. See research.md for limitations.
+
+For mutation testing, first run check.sh to populate the full Rust fixtures under CARGO_TARGET_DIR. The mutation driver uses 52 Python lines. It reads committed tests and byte digests from the copy. Private K helpers and boundary checks add 116 lines.
+
+```sh
+for f in pack tags locale entry tables baked
+do
+  kmutate --timeout 90 "$f.lsrk" --root . --run "python3 oracle/mutate.py $f"
+done
+```

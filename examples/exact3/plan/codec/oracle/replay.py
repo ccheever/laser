@@ -67,12 +67,21 @@ def expected(schema,raw,error):
         x,=nums
         table=x
         assert tables.get(labels[0],x)==x
+    elif kind=='DeriveOrder':
+        row,x=nums
     elif kind=='SiteTooDeep':
         table=tables[labels[0]]
         row,=nums
-    elif kind=='TimerWait':
+    elif kind in ('TimerWait','ZeroInterval','FrameTimer','ArmOwner','StackMember','FaceStretch','TypeCycle'):
         row,=nums
-    elif kind in ('MutationSlotType','MutationSlotOwned'):
+    elif kind=='RegionArms':
+        row,y=nums
+        label=re.search(r'kind: (\w+)',error)[1]
+        x=schema['enums']['RegionKind'].index(label.lower())
+    elif kind=='DuplicateFace':
+        row,x,y=nums
+        field=int('italic: true' in error)
+    elif kind in ('MutationSlotType','MutationSlotOwned','FaceWeight'):
         row,x=nums
     elif kind in ('BadReference','UnknownEnum','BadCode'):
         table=tables[labels[0]]
@@ -81,6 +90,15 @@ def expected(schema,raw,error):
             x,=nums
         elif kind=='BadReference':
             row,=nums
+        elif 'BadJump' in error:
+            row,pc,value=nums
+            code=8
+        elif 'UnknownOpcode' in error:
+            row,pc,value=nums
+            code=3
+        elif 'NoReturn' in error:
+            row,=nums
+            code=7
         elif 'BadIndex' in error:
             row,pc,value=nums
             code=5
@@ -123,7 +141,8 @@ pub fn test_plan_wire_{i}() -> bool:
 	return tag=={tag} and {result}
 """
         tests.append(test)
-        if i in (0,2,5,11,53,59,64,73,1945): small.append(test)
+        if i in (0,2,5,11,53,59,64,73,1945) or (i>=1949 and len(b)>28 and b[28] in (40,48)):
+            small.append(test)
     (work/'probes.bin').write_bytes(binary)
     (work/'expected.txt').write_text('\n'.join(outputs)+'\n')
     # One prefix of the same original plan in owned and static mode
@@ -167,9 +186,7 @@ if __name__=='__main__':
     rows=list(read(Path(sys.argv[1])))
     prepare(rows,json.loads((work/'format.json').read_text()),work)
 
-def structures(inputs):
-    body=source(Path(__file__).with_name('structure.lsrk').read_text())
-    count=0
+def observations(inputs,select):
     for p in sorted((inputs/'format').glob('*.bin')):
         data=p.read_bytes()
         i=0
@@ -182,14 +199,65 @@ def structures(inputs):
                 i+=4
                 fields.append(data[i:i+n])
                 i+=n
-            if kind==13:
-                raw,expected,error=fields
-                assert not error
-                body+=f"""
+            if kind==select:
+                yield fields
+        assert i==len(data)
+
+def validations(inputs,schema,extra):
+    body=source(Path(__file__).with_name('validation.lsrk').read_text())
+    rows=list(observations(inputs,12))
+    assert len(rows)==40
+    rows.extend(observations(extra,12))
+    assert len(rows)==46
+    for i,(raw,out,error) in enumerate(rows):
+        assert not out
+        tag,words=expected(schema,raw,error.decode())
+        result=' and '.join(f'words[{j}]=={word}' for j,word in enumerate(words[:9]))
+        body+=f"""
+pub fn test_plan_validate_{i}() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64,9]=fixed_new()
+	let tag=plan_codec_validation_case(data: {literal(raw)}, lent: {str(i%2==0).lower()}, edit words: words.as_mut_slice())
+	return tag=={tag} and {result}
+"""
+    return body
+
+def structures(inputs,extra):
+    body=source(Path(__file__).with_name('structure.lsrk').read_text())
+    rows=list(observations(inputs,13))
+    assert len(rows)==16
+    rows.extend(observations(extra,13))
+    assert len(rows)==31
+    for count,(raw,expected,error) in enumerate(rows):
+        assert not error
+        body+=f"""
 pub fn test_plan_structure_{count}() -> bool:
 	facets no_gc, fuel
 	return plan_codec_structure_case(data: {literal(raw)}, expected: {literal(expected)}, lent: {str(count%2==0).lower()})
 """
-                count+=1
-    assert count==16
+    return body
+
+def lifetime(rows):
+    mode,lent,_,_,raw,error=rows[13]
+    assert not lent and mode==1 and not error and len(raw)==925
+    return (f'const PLAN_TERMINAL_INPUT: Slice[u8]={literal(raw)}\n'
+            +source(Path(__file__).with_name('lifetime.lsrk').read_text()))
+
+def options(extra,schema):
+    body=source(Path(__file__).with_name('options.lsrk').read_text())
+    rows=list(observations(extra,14))
+    assert len(rows)==5
+    for i,(base,payload,error) in enumerate(rows):
+        tag,words=expected(schema,base,error.decode())
+        parts=[]
+        for _ in range(3):
+            n=int.from_bytes(payload[:4],'little')
+            parts.append(literal(payload[4:4+n]))
+            payload=payload[4+n:]
+        assert not payload
+        body+=f"""
+pub fn test_plan_options_{i}() -> bool:
+	facets no_gc, fuel
+	return plan_codec_options_case(data: {literal(base)}, present: {parts[0]}, encoded: {parts[1]}, design: {parts[2]}, tag: {tag}, table: {words[0]}, row: {words[1]}, field: {words[2]})
+"""
     return body

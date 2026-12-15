@@ -1,22 +1,195 @@
 {
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "laser_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
+  "laser_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "joined_sha256": "d0f37dbc9a4b6820c1fd1c10e49eb5737be8f3ee3fc962358df049b0dae961fc",
+  "native_archive_sha256": "e8dc14289ce401d304bf66d8c023e9e01c9aac155573065bb9299e0fc191d6c0",
+  "wasm_sha256": "0187cf3000362db8739f8c264840155eabd3845609c3f11717486a18520fae71",
   "rung1": {
-    "command": "laser verify queue.lsrk --lean --target=TARGET --json and laser build --lean --release",
+    "commands": [
+      "laser verify queue.lsrk --lean --target=TARGET --json",
+      "laser build queue.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libqueue.a",
+      "laser build queue.lsrk --lean --release --target=wasm32 -o queue.wasm"
+    ],
     "native64": {
-      "approved": 136,
-      "residual": 75
+      "approved": 151,
+      "residual": 84
     },
     "wasm32": {
-      "approved": 136,
-      "residual": 75
+      "approved": 151,
+      "residual": 84
     }
   },
-  "replay": {
-    "command": "cargo build --offline --locked -p exact-game-core; ./guards; laser test tests.lsrk",
-    "passed": 70
+  "rung2": {
+    "commands": [
+      "bash oracle/stock.sh",
+      "bash oracle/harvest.sh",
+      "laser test tests.lsrk",
+      "python3 oracle/mutations.py (laser test faults.lsrk)",
+      "bash oracle/wasm.sh",
+      "bash oracle/generated.sh"
+    ],
+    "generated": {
+      "per_entry": 1000000,
+      "decoded": 651266,
+      "malformed": 348734
+    },
+    "normalized": {
+      "passed": 9,
+      "ignored": 0,
+      "failed": 0
+    },
+    "observer": {
+      "passed": 25,
+      "ignored": 0,
+      "failed": 0
+    },
+    "calls": 190,
+    "vectors": {
+      "guards.txt": {
+        "rows": 9,
+        "sha256": "fa48740d282cb8c417da26fce97da5f826033673c6a0c5898fc725dfdc2f1c26"
+      },
+      "traces.txt": {
+        "rows": 86,
+        "sha256": "8c348deedd33027d9c97ddbb2b34041c4a9ad38afebb4568aea7ebcb67fe9026"
+      },
+      "admissions.txt": {
+        "rows": 51,
+        "sha256": "a5fe94af6ce5dce849df4e8c9ba2027a3895d805ba2b369f4a648218495a5662"
+      },
+      "normalized.txt": {
+        "rows": 1,
+        "sha256": "8c9cfae20e01967739cacae8a9a8ca486cadbcb6e2d17cab1fb47ba9fcc11ebe"
+      }
+    },
+    "three_arm": 87,
+    "wasm32": 87,
+    "refused": [
+      "test_gc_queue_mut0_gc_queue_frame_loan",
+      "test_gc_queue_mut1_gc_queue_new_guard",
+      "test_gc_queue_mut2_gc_queue_publish",
+      "test_gc_queue_mut3_gc_queue_finish",
+      "test_gc_queue_mut4_gc_queue_content",
+      "test_gc_queue_mut5_gc_sim_record_inputs",
+      "test_gc_queue_mut6_gc_input_recording_is_attached",
+      "test_gc_queue_mut7_gc_input_recording_detach",
+      "test_gc_queue_mut8_gc_input_recording_attach",
+      "test_gc_queue_mut9_gc_input_recording_drop",
+      "test_gc_queue_mut10_gc_queue_may_restore",
+      "test_gc_queue_mut11_gc_sim_check_capsule_inputs",
+      "test_gc_queue_mut12_gc_sim_check_capsule_inputs",
+      "test_gc_queue_mut13_gc_sim_check_capsule_inputs",
+      "test_gc_queue_mut14_gc_sim_record_capsule_inputs",
+      "test_gc_queue_mut15_gc_queue_begin",
+      "test_gc_queue_mut16_gc_queue_park",
+      "test_gc_queue_mut17_gc_queue_resume",
+      "test_gc_queue_mut18_gc_queue_stop",
+      "test_gc_queue_mut19_gc_queue_reserve",
+      "test_gc_queue_mut20_gc_queue_trace",
+      "test_gc_queue_mut21_gc_sim_inputs_queued",
+      "test_gc_queue_mut22_gc_sim_input_cursor",
+      "test_gc_queue_mut23_gc_sim_input_log_usage",
+      "test_gc_queue_mut24_gc_sim_release_inputs",
+      "test_gc_queue_mut25_gc_queue_retain",
+      "test_gc_queue_mut26_gc_queue_retain",
+      "test_gc_queue_mut27_gc_sim_input",
+      "test_gc_queue_mut28_gc_sim_input",
+      "test_gc_queue_mut29_gc_sim_input",
+      "test_gc_queue_mut30_gc_queue_finish",
+      "test_gc_queue_mut31_gc_queue_content",
+      "test_gc_queue_mut32_gc_sim_send",
+      "test_gc_queue_mut33_gc_sim_send",
+      "test_gc_queue_mut34_gc_sim_set_args",
+      "test_gc_queue_mut35_gc_sim_set_args",
+      "test_gc_queue_mut36_gc_queue_consume",
+      "test_gc_queue_mut37_gc_queue_consume",
+      "test_gc_queue_mut38_gc_queue_consume",
+      "test_gc_queue_mut39_gc_queue_consume",
+      "test_gc_queue_mut40_gc_queue_args_request",
+      "test_gc_queue_mut41_gc_queue_frame_size",
+      "test_gc_queue_mut42_gc_queue_reuse",
+      "test_gc_queue_mut43_gc_queue_skip_release",
+      "test_gc_queue_mut44_gc_queue_publish",
+      "test_gc_queue_mut45_gc_queue_insert",
+      "test_gc_queue_mut46_gc_queue_page",
+      "test_gc_queue_mut47_gc_queue_page",
+      "test_gc_queue_mut48_gc_queue_page",
+      "test_gc_queue_mut49_gc_queue_trim",
+      "test_gc_queue_mut50_gc_queue_end",
+      "test_gc_queue_mut51_gc_queue_trim",
+      "test_gc_queue_mut52_gc_queue_charge",
+      "test_gc_queue_mut53_gc_queue_position",
+      "test_gc_queue_mut54_gc_queue_pause",
+      "test_gc_queue_mut55_gc_sim_is_paused",
+      "test_gc_queue_mut56_gc_sim_inject_input_fault",
+      "test_gc_queue_mut57_gc_queue_consume"
+    ]
+  },
+  "rung3": {
+    "rejected_bypasses": [
+      "new",
+      "input",
+      "install_input",
+      "trace_input",
+      "set_args",
+      "send",
+      "is_paused",
+      "inject_input_fault",
+      "record_inputs",
+      "install_lease",
+      "input_cursor",
+      "input_log_usage",
+      "inputs_queued",
+      "release_inputs",
+      "is_attached",
+      "detach",
+      "attach",
+      "drop",
+      "check_capsule_inputs",
+      "record_capsule_inputs"
+    ],
+    "matching_diagnostic_lines": 8,
+    "files": [
+      "game/core/src/sim/inputs.rs",
+      "game/core/src/input_recording.rs",
+      "game/core/src/queued_tests.rs",
+      "game/core/tests/held.rs",
+      "game/core/tests/queued.rs",
+      "game/core/tests/input_current.rs",
+      "game/core/tests/development.rs"
+    ],
+    "commands": [
+      "cargo test --offline --locked -p exact-game-core",
+      "cargo test --offline --locked -p exact-game-replay",
+      "RUSTFLAGS includes --cfg exact_game_two_contacts for cargo test --offline --locked -p exact-game-core --test suite held::",
+      "bash oracle/bypass.sh"
+    ],
+    "core": {
+      "passed": 887,
+      "ignored": 19,
+      "failed": 0
+    },
+    "replay": {
+      "passed": 147,
+      "ignored": 0,
+      "failed": 0
+    },
+    "contacts": {
+      "passed": 7,
+      "ignored": 0,
+      "failed": 0
+    },
+    "bun": "1.4.5",
+    "assigned_default_cases": {
+      "sim::input_recording::tests": 1,
+      "sim::queued_tests": 2,
+      "held": 6,
+      "queued": 2,
+      "input_current": 8,
+      "development": 5
+    }
   }
 }

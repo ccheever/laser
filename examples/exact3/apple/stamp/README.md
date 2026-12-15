@@ -1,45 +1,55 @@
 # Apple development host stamping
 
-This experiment targets exact-apple-stamp. [Coverage](coverage.csv) distinguishes implemented calls from the interface plan below. Each module corresponds to the Rust module of the same name. Prefix K functions with `ast_`. Public fields and enum variants keep their Rust meanings in declaration order. Plan, manifest and source-map inputs are loans. Only the caller retains them across calls.
+This is a partial port of exact-apple-stamp. [Coverage](coverage.csv) distinguishes implemented calls from the public interface below. Each module corresponds to the Rust module of the same name. Prefix K functions with `ast_`. Public fields and enum variants keep their Rust meanings in declaration order. Plan, manifest and source-map inputs are loans. Only the caller retains them across calls.
 
-## Interface and ownership plan
+## Interface and ownership
 
 | Rust surface | K counterpart | Owner |
 |---|---|---|
-| build.rs main | ast_schema, ast_sha | Build driver reads both schemas and admission bytes. K checks annotations and produces the table and digest. |
-| manifest_impact ManifestImpact, TOP_LEVEL_IMPACT, APP_KEY_IMPACT, HOST_PLATFORM_IMPACT, HOST_IOS_KEY_IMPACT, CORE_ADMISSION_DIGEST | ast_impact tags 1 through 6 in Rust order, AST_* constants | Immutable K snapshot. Zero denotes an unknown key. |
+| build.rs main | ast_generate, ast_sha | The driver reads both schemas and admission bytes. K indexes objects, checks Apple keys and annotations and writes the digest and tables. Exact panic diagnostics remain open. |
+| manifest_impact ManifestImpact, TOP_LEVEL_IMPACT, APP_KEY_IMPACT, HOST_PLATFORM_IMPACT, HOST_IOS_KEY_IMPACT, CORE_ADMISSION_DIGEST | ast_impact tags 1 through 6 in Rust order, AST_* constants | Immutable K tables. ast_impact_index, ast_annotation and ast_impact_encode supply unit variants to the Rust serde transport. Zero denotes an unknown key. |
 | top_level, app_key, host_platform, host_ios_key | ast_impact scopes 0 through 3 | K lookup, caller borrows key |
 | SdkTarget parse, as_str, part_name, artifact_target | ast_sdk, ast_label | K selects tags and static bytes |
 | Flavor as_str, StepPhase, StepEvent start and done | ast_label, ast_event | K chooses phase and optional fields. Clock and callback belong to driver. |
-| StampError new, Display, Error | ast_error | K selects refusal, caller owns returned message |
-| clipboard_writer | core-link reexport | core-link |
-| gesture has_gesture, needs_gesture_bridge, presentation_style | core-plan reexport, ast_bridge, ast_presentation | K reduces node, handler and binding rows |
-| vectors needed, bake | ast_needed, ast_catalogue | K indexes template names, rejects conflicts and frames vector records. Vector owns lowering. |
-| fs_confined clean_relative, join_confined | ast_clean, ast_component | K owns path cursor, driver returns prefix metadata |
-| read_no_follow, write_file_mode, copy_dir_confined, dir_bytes | ast_read, ast_write, ast_copy, ast_sizes | K requests file operations. Host owns handles and OS errors. |
-| host_manifest HOST_MANIFEST_SCHEMA_VERSION, HOST_MANIFEST_REL_PATH | AST_SCHEMA_VERSION, AST_MANIFEST | Immutable bytes |
+| StampError new, Display, Error | ast_error | K formats code and message. The Rust caller owns the error record. |
+| clipboard_writer | ast_clipboard | K core-link uses manifest grants and plan arities supplied by Rust |
+| gesture has_gesture, needs_gesture_bridge, presentation_style | ast_dataset with core-plan, ast_bridge, ast_presentation | K reduces node, handler and binding rows |
+| vectors needed, bake | ast_needed, ast_choose, ast_product, ast_drawings, ast_credit | K handles templates, diagnostics, growth and catalogue assembly. Vendored K bakes plan tapes from Rust lower_plan. |
+| fs_confined clean_relative, join_confined | ast_clean, ast_prefix | K owns path cursor, driver returns prefix metadata |
+| read_no_follow, write_file_mode, copy_dir_confined, dir_bytes | ast_io, ast_walk, ast_sort, ast_sizes, ast_io_message | K directs no-follow operations and traversal, sorts indices, totals bytes and formats failures. Rust owns paths, handle stack and system calls. |
+| host_manifest HOST_MANIFEST_SCHEMA_VERSION, HOST_MANIFEST_REL_PATH | ast_validate version 1 and ast_host_text field 16 | Rust retains the public constants |
 | PlanFormatContract current, for_admitted_mask, admits_plan | ast_contract, ast_admit | K checks two u64 mask halves and optional digests, plan supplies table descriptors |
-| current_kernel_schema_digest, sha256_hex, empty_surface_set | ast_kernel, ast_sha, ast_surface | K formats digests and initializes surface |
-| SdkMetadata default_for, RequiredPrivacyApi | ast_metadata, category and reason spans | K defaults, caller loans strings |
-| HostTemplate parse_style_column, supports_surface, has_ibex_runtime, free parse_style_column | ast_style, ast_supports, ast_ibex | K matches template fields |
-| HostPackManifest load_metadata_only, validate_schema_and_abi, select_template, load_and_verify, default_for | ast_load, ast_validate, ast_select, ast_verify, ast_default | K validates before returning selected index. Host reads files. |
+| current_kernel_schema_digest, sha256_hex, empty_surface_set | ast_hex, ast_sha | K formats digests. Rust creates the empty set. |
+| SdkMetadata default_for, RequiredPrivacyApi | ast_host_text, category and reason spans | K defaults, caller loans strings |
+| HostTemplate parse_style_column, supports_surface, has_ibex_runtime, free parse_style_column | ast_style, ast_surface | K matches template fields |
+| HostPackManifest load_metadata_only, validate_schema_and_abi, select_template, load_and_verify, default_for | ast_validate, ast_template, ast_select, ast_verify_host, ast_host_text | K directs validation, template selection, pin, hash and ledger requests. Rust performs I/O, typed serde and record assembly. |
 | HostPartPin, VerifiedHost | pin spans, verified template index and ledger | Caller owns pack, K sets unpinned flag |
 | plist xml_escape, validate_bundle_id, validate_apple_version, minimum_os, sanitize_bundle_stem | ast_xml, ast_id, ast_version, ast_minimum, ast_stem | K validates and writes unpublished UTF-8 |
-| AlternativeName, PlistOptions minimal, with_app_preferences, with_app_names, with_url_schemes, with_open_url_schemes | field spans, ast_minimal, ast_preferences, ast_names, ast_schemes, ast_query | K chooses defaults and first occurrence order |
+| AlternativeName, PlistOptions minimal, with_app_preferences, with_app_names, with_url_schemes, with_open_url_schemes | field spans, ast_preferences, ast_options, ast_category, ast_family, ast_names and ast_array | Rust projects manifest fields. K chooses category, device family, orientation and flags and writes fields in order. |
 | BundleOverrides, EntitlementsOptions, render_info_plist, render_entitlements_plist, render_privacy_manifest | field spans, ast_info, ast_entitlements, ast_privacy | K merges entries and owns output cursor |
-| collect_bundled_fonts, serialize_custom_font_stacks, derive_plan_grants | ast_fonts, core-link delegation, ast_grants | K filters and orders grants and font paths. Host lists directories. |
-| classify ClassifyRequest, DevelopmentHost, classify | borrowed request fields, ast_classify | Contract owns compilation. K owns refusal decisions. |
-| NativeReason, ClassifiedHost, PlanClassification | reason tags and spans, selected host index, classification fields | K orders reasons before deciding stampability |
+| collect_bundled_fonts, serialize_custom_font_stacks, derive_plan_grants | ast_fonts, ast_stacks, ast_grants | K orders grants, filters paths and writes stack JSON using core-link. Rust discovers fonts and supplies plan rows. |
+| classify ClassifyRequest, DevelopmentHost, classify | borrowed request fields, ast_classify, ast_containment, ast_reason | Rust contract compiles. K checks module containment, emits manifest reasons and evaluates scan rows, style decisions and the final predicate. |
+| NativeReason, ClassifiedHost, PlanClassification | reason tags and spans, selected host index, classification fields | Rust assembles native reasons, summary and digest and owns typed serde. K selects the host and evaluates supplied fields. |
 | ancestor_nodes, vector_sites, authored_vector_sites | core-plan reexport, ast_sites with lowered or authored roots | K propagates membership across boundaries |
-| has_heading, container_nodes, uikit_node_style, uikit_style_refusals, native_row_default | ast_heading, ast_containers, ast_carried, ast_refusals, ast_row_default | K owns style policy and ordered refusal list |
-| stamp StampRequest, stamp, stamp_with_signer, SignBundle | borrowed request fields, ast_step, sign request | K advances after completion. Driver executes callbacks and retains staging handle. |
-| CohortStamp, StampedProduct, StampResult | ast_cohort, ast_product, ast_result | K selects outputs and computes resource charges, caller retains published result |
-| private publication Staged new, path, publish | ast_publish | K decides prior output admission and rename mode. OS owns lock and atomic rename. |
+| has_heading, container_nodes, uikit_node_style, uikit_style_refusals, native_row_default | ast_heading, ast_carried, ast_row_default | K combines style predicates. Rust traverses containers and emits ordered refusals. |
+| stamp StampRequest, stamp, stamp_with_signer, SignBundle | borrowed request fields, ast_step, sign request | K directs seven phases and cleanup using completions. Rust executes each request including clock, callback, signer and drop. |
+| CohortStamp, StampedProduct, StampResult | ast_bundle, ast_vector_mode, ast_png, ast_charge, ast_resource | Rust assembles typed records and the ledger. K chooses bundle contents, PNG admission, resource keys and signing growth. |
+| private publication Staged new, path, publish | ast_publication | K orders staging, lock, prior output inspection, permission copy and rename. Rust executes OS calls and decodes StampedProduct. |
 
 Use u32 indices and u64 byte totals. K writers return an ordinary refusal or required capacity on a short loan. Discard unpublished storage after a trap. The staging directory remains private until the final rename. On refusal release it and keep the old publication.
 
 ## Checks
 
-Run `./check.sh` with the port environment and RUST_TREE pointing at the pinned Exact3 source. Run `./check.sh bench` for alternating pairs of optimized manifest lookups, comparing identical answers and reporting elapsed time and process peak RSS. Timing is descriptive. Shipping Rust remains in place.
+Run from this directory with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, K_PIN or LASER_PIN, EXACT3_PIN and the pinned RUSTUP_TOOLCHAIN in the environment. Set RUST_TREE to the corresponding Exact3 checkout or source archive. Use a dedicated writable Cargo target directory. The driver owns ast_work and replaces its overlay. The original Rust tree stays unchanged. Cargo runs offline and locked. The overlay adds a generated local ABI crate to its own lockfile.
 
-The manifest slice has 141 lines of Rust oracle and 62 lines of adapter Rust plus the 42-line overlay script. The scaffolding is excluded from coverage. The portable replay uses committed vectors, while the default check also links the Rust crate and compares freshly harvested answers.
+| Command | Scope |
+|---|---|
+| `./check.sh` | Build the native library. Reharvest and compare the pinned Rust vectors and trace. Run three-arm K tests, Lean, Wasm and 13 independent mutations. Test the adapter with the original stamp targets and the dependent Apple Tool text_styles target. Repeat the trace and vector comparison against the adapter. Compare generated inputs against Rust and require an observed failure when withholding each runtime entry. Write evidence.json. |
+| `./check.sh build` | Build K, emit the ABI and compile the generated bindings without reading Exact3. |
+| `./check.sh portable` | Replay committed data and verify both targets without an Exact3 checkout. Write scratch evidence. |
+| `./check.sh dependent` | Additionally run the full Apple Tool library test target in a fresh overlay. This takes several minutes and has two known failures here. |
+| `./check.sh control` | Run those two failing tests on an unmodified copy of the pinned workspace. |
+| `./check.sh bench` | Record seven optimized Rust and K lookup pairs in baseline.json. |
+| `AST_ONLY=gesture ./check.sh fault` | Replay the specified module under Wasm for kmutate. The unchanged module must pass first. |
+
+The 15 top-level K files contain 1,764 lines excluding vendor. The oracle has 3,227 lines of Rust, K, Python and JavaScript outside the adapter. The adapter has 1,667 lines of Rust and 288 lines of Python. The shell entry point has 19 lines. Counts exclude data files, generated ABI bindings, generated tests and scratch copies of upstream code. Scaffolding contributes no port coverage. Read [research.md](research.md) for limitations and failed checks.

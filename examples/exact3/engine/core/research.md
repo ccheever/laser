@@ -704,3 +704,140 @@ reported "index a named slice" on direct indexing of a byte literal.
 A local binding works. Adding the new base snapshot also exposed
 an ambiguous mutation selector for the face capacity check. The
 selector now includes the refusal code.
+
+### Literal readers, style installation and dynamic font state
+
+The decimal code is the base 005 snapshot. Four additional files
+(fields, radix, ascii and number) supply conversion, including the
+long decimal path. Imports are resolved by the same module join that
+rejects duplicate names. Rounding happens in K, before projection to
+the Rust variant. The mutation campaign found untested long exponents
+and ratios, and the corpus now includes both.
+
+For marks, page reservation may leave a zero suffix when a later
+journal reservation fails. The visible page list and undo prefix must
+stay unchanged. The K replay compares page and bit order through
+forward and reverse operations. A separate budget test enforces
+atomic growth. For typography, inheritance writes a candidate that
+the caller may discard after refusal. Sorted extension insertion can
+therefore expose earlier changes inside a failed candidate. The tests
+distinguish this case from replacing an existing entry at capacity.
+
+The Rust oracle copies private methods at the pin into a scratch
+module and supplies the fields they read. A missing Copy derive on
+the text container initially gave E0507 at own_weight. The fixture
+now has the Rust receiver semantics. The full overlay runs against
+the original ComputedStyle. The kernel cannot hold the product
+function table as a record. The compiler rejects the field type at
+line two of the reproducer in BLOCKERS.md. The overlay still uses
+the original Baked trait there.
+
+The combined 20-test replay rejected 67 seeded faults. In the
+independent mutation survey, changing the rollback condition to
+include equality could pop an empty arena indefinitely. A new
+nonempty prefix check observes the lost word or page before the
+empty test. Each mutation fails on all three arms. Replacing the
+reader's bit loop by ctz64 also makes a broken page scan fail
+immediately. A separate three-test replay rejected that mutation
+and both rollback changes. All three are in the next full gate.
+
+### Compiler change during the fonts gate
+
+At 2f0700f0 the full join reported "joined.function 233 failed Lean
+cutpoint check". This was core_byte_table_encode_delta. The first
+report used an index into the free function list, omitting methods.
+The diagnostic now reads certification_details. The storage replay
+gave the same failure at function 126. Naming the width and body
+offset or using an absolute loop bound did not resolve it. Splitting
+out the fallible growth step as core_delta_reserve preserved the same
+failed-push rollback and passed both verifies. The helper also keeps
+the index lookup and publication work separate. The combined unit
+including the first order predicates approved 1020 sites.
+
+A reader mutation also removed one page too many when all physical
+pages were in use. The earlier vectors had unused space. The new
+two-page fixture rejected that mutation on all arms with an attempted
+read at index 2 of length 2.
+
+### Order
+
+The oracle loaded the original private keeps method from splices.rs.
+A 108-turn trace kept the prior order alive across each edit, including
+the rejected lists. The replay matched each current and previous id,
+the record stream, its size and the inserted-child comparison count.
+The focused survey additionally needed rotation shapes. Distinct AVL
+trees can produce identical output while diverging in height. Direct
+tests now check both single and double rotations and boundary splits.
+
+The counted tree keeps a single directory per version for logical
+block ids and slot locators. A directory leaf with reference count
+one can still have a shared ancestor. Check the entire path before
+editing a block in place. The candidate must retain a separate root
+until the last fallible edit. K stores 34 entries per block including
+a header. It does not expose a borrowed Rust Ref or shrink partially
+empty physical pages. The 14-step limits replay, 215-step tree replay
+and tiny-budget retry all passed three arms. Lean approved 204 sites
+in the tree trace, with 242 residual.
+
+The allocation sweep in order_allocation.rs refuses requests through
+a Rust GlobalAlloc, including shrinking reallocation. At 2f0700f0 a
+K arena test grew to 2048 u64s while a counting global allocator
+recorded zero requests. The generated runtime uses malloc and realloc.
+This prevents replacing the original allocator in the integration
+sweep. Keep the predicate adapter narrow and report K budget tests
+separately. A caller-selectable allocator could preserve that test.
+The first focused splice survey also exposed a nonterminating end
+mutation. Require a positive remainder before yielding a leaf suffix.
+The same mutant now fails at the core_rope_remainder precondition.
+
+The private storage tests distinguish live nodes, issued slots and
+the backing capacity. Saving two lengths before a turn lets the
+tree reclaim every new block and directory slot once that turn is
+discarded. Rewind checks both free lists before popping. A separate
+version that still uses the suffix refuses the rewind. Only a paged
+backend can establish whether the allocator sees the returned bytes.
+
+Published rope roots count incoming references in their own arena.
+A scratch Rust include constructs a shared 127-node tree and polls
+the original private async drop. K releases the same 64 unique nodes,
+yields and then skips the surviving half. Dropping that half releases
+63 nodes without another yield. Optimized native, sanitizer and Pilot
+passed the four-word vector. Lean approved 55 sites with 48 residual.
+All five seeded changes were refused. The session still has to call
+the three root walks and retire the arena at a safe point. Shared
+identity runs can keep the earlier allocations alive indefinitely.
+
+### Style
+
+K stores one inverse entry per selector predicate. Lookup partitions
+the sorted input keys and compares only subscribed conjunctions.
+An attribute edit can decide which predicates would change without
+copying every old attribute. The new value becomes visible only after
+a successful insert. The selector and inline replay inspects row
+order and private allocation failures.
+
+The cascade uses an iterative path through custom property references.
+Every token on a cycle is invalid before the first fallback outside
+the cycle. An early eight-draw mutation test missed the parent lookup.
+A dedicated inherited reference now catches that mutation. The debug
+comparison counts come from the K merge sort and searches and need
+not equal Rust's unstable sort counts. The original work-bound test
+passes in the integration overlay.
+
+Splitting the cascade at selection, application and deferred lengths
+resolved two Lean cutpoint failures. Its temporary 232-word style
+is a space tradeoff. Draft arrays support constant-time property
+access and the exact binary32 font words, while Rust's retained box
+is limited to 384 bytes. Session storage and product callback ownership
+remain separate. No end-to-end K session measurement follows from
+the adapter timings. A missing font calculation makes K request the
+winning expression and parent size. A later call can rebuild the
+draft from the answer.
+
+The style wire replay includes a million generated arguments per
+public decode mode. It compares refusal class and all reconstructed
+bytes. One boundary missed by conventional pixel inputs was a binary32
+product of exactly 8388608. At scale 0x3f800347 a width of 0x4afff973
+would lose a bit on division after rounding. K must preserve the
+original width at that threshold. The new case rejects a strict
+greater-than comparison there.

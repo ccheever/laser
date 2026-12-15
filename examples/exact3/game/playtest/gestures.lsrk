@@ -2,7 +2,7 @@ fn pt_u64_double(v: u64) -> f64:
 	return u32_to_f64(as_u32(v>>32))*4294967296.0+u32_to_f64(as_u32(v))
 
 fn pt_millis(ms,hz: f64) -> u64:
-	let ticks=f64_round((ms/1000.0)*hz)
+	let ticks=pt_round((ms/1000.0)*hz)
 	if ticks<=1.0: return 1
 	if ticks>=18446744073709551616.0: return 18446744073709551615
 	if ticks>=9223372036854775808.0:
@@ -62,14 +62,14 @@ fn pt_pointer(x,y: f32, w,h: u32, scale: f32, tick: u64, phase,p: u32, edit dst:
 	if not pt_finite(x) or not pt_finite(y): return 2
 	if not pt_finite(scale) or scale<=0.0: return 3
 	let d=f32_to_f64(scale)
-	let sx=f64_round((f32_to_f64(x)/d)*64.0)
-	let sy=f64_round((f32_to_f64(y)/d)*64.0)
+	let sx=pt_round((f32_to_f64(x)/d)*64.0)
+	let sy=pt_round((f32_to_f64(y)/d)*64.0)
 	if sx< -2147483648.0 or sx>2147483647.0 or sy< -2147483648.0 or sy>2147483647.0:
 		dst[0]=as_u64(f32_to_bits(x))
 		dst[1]=as_u64(f32_to_bits(y))
 		return 4
-	let vw=f64_round((u32_to_f64(w)/d)*64.0)
-	let vh=f64_round((u32_to_f64(h)/d)*64.0)
+	let vw=pt_round((u32_to_f64(w)/d)*64.0)
+	let vh=pt_round((u32_to_f64(h)/d)*64.0)
 	if vw>4294967295.0 or vh>4294967295.0: return 5
 	dst[p]=tick
 	dst[p+1]=as_u64(phase)
@@ -105,6 +105,18 @@ pub fn pt_gesture(kind,x,y,a,b,w,h,scale: u32, now,steps,hold,limit: u64, releas
 	dst[0]=n
 	dst[1]=0
 	if kind>=4 and not release: dst[1]=5
+	if n>(4294967295-2)/6:
+		// Rust validates Down before reserving events. Flick validates
+		// the release position too. Do not mask an earlier refusal.
+		var probe: FixedArray[u64,8]=fixed_new()
+		var refused=pt_pointer(x: fx,y: fy,w:,h:,scale: d,tick: now,phase: 0,p: 2,edit dst: probe.as_mut_slice())
+		if refused==0 and kind==4:
+			refused=pt_pointer(x: tx,y: ty,w:,h:,scale: d,tick: now,phase: 2,p: 2,edit dst: probe.as_mut_slice())
+		if refused!=0:
+			dst[0]=probe[0]
+			dst[1]=probe[1]
+			return refused
+		return 10
 	if n>as_u64((dst.len-2)/6): return 8
 	var first: u32=0
 	if kind<4: first=kind
@@ -143,3 +155,36 @@ pub fn pt_target(found,occluded,point: bool) -> u32:
 	if occluded: return 2
 	if not point: return 3
 	return 0
+
+fn pt_round(x: f64) -> f64:
+	return f64_from_bits(base_round(f64_to_bits(x)))
+
+// Each reply completes the preceding request. A refusal terminates
+// before admission or a lease update. Owner clicks check their budget
+// before looking up the owner. Owner longpress checks it during planning.
+@export_abi
+pub fn pt_timed(previous,owner: u32, ok: bool, commit: u64) -> u32:
+	if not ok: return 10
+	if previous==0: return 1
+	if previous==1:
+		if owner==2: return 2
+		if owner==1: return 3
+		return 6
+	if previous==2: return 3
+	if previous==3: return 4
+	if previous==4: return 5
+	if previous==5: return 6
+	if previous==6: return 7
+	if previous==7:
+		if commit==0: return 8
+		return 9
+	return 0
+
+@export_abi
+pub fn pt_flick_detail(status: u32, edit dst: Slice[u8]) -> i64:
+	if status==1: return pt_template(pattern: b"tick_hz must be finite and > 0",msg: b"",a: 0,b: 0,edit dst:)
+	if status==2: return pt_template(pattern: b"specify either steps or duration_ms, not both",msg: b"",a: 0,b: 0,edit dst:)
+	if status==3: return pt_template(pattern: b"duration_ms must be finite and > 0",msg: b"",a: 0,b: 0,edit dst:)
+	if status==4: return pt_template(pattern: b"specify either to or velocity_px_s, not both",msg: b"",a: 0,b: 0,edit dst:)
+	if status==5: return pt_template(pattern: b"flick requires either to ([x, y]) or velocity_px_s ([vx, vy])",msg: b"",a: 0,b: 0,edit dst:)
+	return -1

@@ -1,0 +1,3 @@
+file	line	was	became	reason
+served.lsrk	139	limit==0	false	For zero the following saturating conversion also returns zero.
+serve.lsrk	28	false	true	ea_op_kind and ea_reply_kind both return the input tag through EA_COLLECTION_PAGE and u32::MAX otherwise.

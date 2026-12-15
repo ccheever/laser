@@ -1,6 +1,6 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "sources": [
@@ -19,6 +19,7 @@
     "core/slots.lsrk",
     "core/retire.lsrk",
     "core/loans.lsrk",
+    "core/map.lsrk",
     "lists/store.lsrk",
     "lists/space.lsrk",
     "lists/lanes.lsrk",
@@ -36,7 +37,7 @@
     "scene/canonical_bytes.lsrk",
     "scene/canonical.lsrk"
   ],
-  "joined_sha256": "3fd7bb2f0f214ad6718e0046c1d9af3837532ff3c1c730f831d8f0dcaa2182bc",
+  "joined_sha256": "c7312be22a381541a1d2be71f05eaac200283d8935d0c2bd485b4a4423304954",
   "complete": true,
   "rung1": {
     "commands": [
@@ -45,14 +46,14 @@
       "laser build scene.lsrk --target=wasm32 --release --lean -o scene.wasm --json"
     ],
     "native64": {
-      "approved": 1964,
-      "total": 3740,
-      "residual": 1776
+      "approved": 2182,
+      "total": 4100,
+      "residual": 1918
     },
     "wasm32": {
-      "approved": 1964,
-      "total": 3740,
-      "residual": 1776
+      "approved": 2182,
+      "total": 4100,
+      "residual": 1918
     }
   },
   "scope": {
@@ -64,6 +65,63 @@
     "layout/api/tests/interim.rs": "d02b401b2d46000a7d9a6ef9d596e99bddb3473a902d133e222e66f5922dcbdf",
     "layout/api/tests/receipts.rs": "6f208208f9b3c1844c9436074399a4f2fa27a238af2774a42793f8db1e708ee8"
   },
+  "runtime": {
+    "panics": {
+      "bad-diff": "unknown fragment",
+      "bad-base": "unknown fragment",
+      "bad-interim": "unknown fragment",
+      "bad-child": "unknown fragment",
+      "bad-canonical": "unknown fragment",
+      "bad-absolute": "unknown fragment",
+      "bad-walk": "unknown fragment",
+      "hole": "unknown fragment",
+      "replace": "called `Option::unwrap()` on a `None` value",
+      "reorder": "called `Option::unwrap()` on a `None` value",
+      "update": "called `Option::unwrap()` on a `None` value",
+      "empty": "assertion failed: rows.first().is_some_and(|r| r.parent.is_none() && r.fragment.node == self.root)",
+      "root": "assertion failed: rows.first().is_some_and(|r| r.parent.is_none() && r.fragment.node == self.root)",
+      "root-parent": "assertion failed: rows.first().is_some_and(|r| r.parent.is_none() && r.fragment.node == self.root)",
+      "missing": "published child requires a parent",
+      "forward": "assertion failed: parent < idx",
+      "huge": "assertion failed: parent < idx",
+      "root-first": "assertion failed: rows.first().is_some_and(|r| r.parent.is_none() && r.fragment.node == self.root)",
+      "last-missing": "published child requires a parent",
+      "last-forward": "assertion failed: parent < idx"
+    },
+    "skipped": {
+      "la_absolute_boxes": "caller failed",
+      "la_apply_receipt": "caller failed",
+      "la_canonical_tree_to_bytes": "output changed",
+      "la_canonicalize_fragment_tree": "caller failed",
+      "la_fresh_walk": "caller failed",
+      "la_interim_installed": "caller failed",
+      "la_interim_job_cancel": "caller failed",
+      "la_interim_job_drop": "missing dispatch",
+      "la_interim_job_job_cancel": "missing dispatch",
+      "la_interim_job_job_deliver_shaping": "missing dispatch",
+      "la_interim_job_job_step": "caller failed",
+      "la_interim_job_new": "caller failed",
+      "la_interim_job_step": "caller failed",
+      "la_interim_next": "caller failed",
+      "la_interim_plan": "caller failed",
+      "la_interim_reuse": "caller failed",
+      "la_layout_job_published_child": "caller failed",
+      "la_layout_receipt_to_bytes": "output changed",
+      "la_line_record_encode_into": "output changed",
+      "la_scene_directory_blocks": "missing dispatch",
+      "la_scene_geometry": "caller failed",
+      "la_scene_job/0": "caller failed",
+      "la_scene_job/1": "caller failed",
+      "la_scene_job/2": "caller failed",
+      "la_scene_job/3": "missing dispatch",
+      "la_scene_live": "caller failed",
+      "la_scene_page_words": "caller failed",
+      "la_scene_patch_table": "caller failed",
+      "la_scene_poll": "caller failed",
+      "la_scene_retire": "missing dispatch",
+      "la_scene_root": "caller failed"
+    }
+  },
   "rung2": {
     "commands": [
       "cargo build --offline --locked --release -p exact-layout --message-format=json",
@@ -73,30 +131,31 @@
       "laser test replay.lsrk --json",
       "laser test mutated.lsrk (each seeded copy must return false on every arm)"
     ],
-    "vectors_sha256": "182ebd3af42243593a491000df2d279b471b1df8142b05170d26403e52e03182",
+    "vectors_sha256": "7a13fdcfafb347aaf87dd56b7e17973974b9d5876e23d7e17287266e16f12d4e",
     "vectors": {
-      "canonical": 74,
+      "canonical": 75,
       "receipt": 106,
       "line": 7,
       "space": 46,
       "publication": 1
     },
     "roots": 5,
-    "wasm32": 187,
-    "vector_tests": 189,
+    "wasm32": 188,
+    "vector_tests": 195,
+    "private_tests": 27,
     "test": {
       "ok": true,
-      "passed": 199,
+      "passed": 222,
       "failed": 0,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 103244.467
+      "elapsed_ms": 246314.649
     },
     "mutations": {
-      "rejected": 38,
+      "rejected": 66,
       "seeds": [
         [
           "root_0",
@@ -325,9 +384,178 @@
           "scene_put",
           "if w.pos>as_u64(dst.len)",
           "if w.pos>0"
+        ],
+        [
+          "collision",
+          "scene_content_equal",
+          "if data[x+1]!=data[y+1]",
+          "if false"
+        ],
+        [
+          "collision",
+          "scene_content_equal",
+          "if data[x+2+i]!=data[y+2+i]: return false",
+          "if data[x+2+i]!=data[y+2+i]: return true"
+        ],
+        [
+          "collision",
+          "scene_intern",
+          "if la_scene_content_equal(data:, x: as_u32(table[start+id]), y: at)",
+          "if true"
+        ],
+        [
+          "tree_loans",
+          "canonicalize_fragment_tree",
+          "n>stack.len",
+          "n>=stack.len"
+        ],
+        [
+          "tree_loans",
+          "canonicalize_fragment_tree",
+          "n>mapped.len",
+          "n>=mapped.len"
+        ],
+        [
+          "tree_loans",
+          "canonicalize_fragment_tree",
+          "n>buckets.len/20",
+          "n>=buckets.len/20"
+        ],
+        [
+          "tree_loans",
+          "canonicalize_fragment_tree",
+          "n>(table.len-6)/10",
+          "n>=(table.len-6)/10"
+        ],
+        [
+          "tree_loans",
+          "canonicalize_fragment_tree",
+          "if depth>=n: return false",
+          "if depth>=n: return true"
+        ],
+        [
+          "tree_loans",
+          "canonicalize_fragment_tree",
+          "if data[f+26+idx*2]>=as_u64(n): return false",
+          "if data[f+26+idx*2]>=as_u64(n): return true"
+        ],
+        [
+          "tree_loans",
+          "canonicalize_fragment_tree",
+          "if mapped[child]==0",
+          "if true"
+        ],
+        [
+          "interim_loans",
+          "scene_root",
+          "words.len<37",
+          "words.len<=37"
+        ],
+        [
+          "interim_loans",
+          "scene_root",
+          "if words.len<37: return false",
+          "if words.len<37: return true"
+        ],
+        [
+          "interim_loans",
+          "interim_plan",
+          "parent.id>=i",
+          "parent.id>i"
+        ],
+        [
+          "interim_loans",
+          "interim_plan",
+          "if map.len>0",
+          "if false"
+        ],
+        [
+          "interim_loans",
+          "interim_reuse",
+          "candidate.len<26 or",
+          "candidate.len<26 and"
+        ],
+        [
+          "compact",
+          "apply_receipt",
+          "if records[i*LA_SCENE_ROW]==LA_SCENE_REMOVE",
+          "if false"
+        ],
+        [
+          "compact",
+          "apply_receipt",
+          "start+n>records.len",
+          "start+n>=records.len"
+        ],
+        [
+          "compact",
+          "apply_receipt",
+          "start+n>map.len",
+          "start+n>=map.len"
+        ],
+        [
+          "priority",
+          "scene_emit",
+          "if not j.direct and",
+          "if not j.direct or"
+        ],
+        [
+          "priority",
+          "scene_pop",
+          "heap[child+1]>heap[child]",
+          "heap[child+1]<heap[child]"
+        ],
+        [
+          "refusal",
+          "receipt_diff_job_step",
+          "if j.finished or j.refused",
+          "if j.finished and j.refused"
+        ],
+        [
+          109,
+          "layout_receipt_to_bytes",
+          "if present!=0",
+          "if true"
+        ],
+        [
+          96,
+          "scene_flow_bytes",
+          "if data[p+4]!=0",
+          "if data[p+4]==0"
+        ],
+        [
+          96,
+          "scene_flow_bytes",
+          "if data[p+8]!=0",
+          "if data[p+8]==0"
+        ],
+        [
+          234,
+          "scene_space_bytes",
+          "if data[p]==0",
+          "if false"
+        ],
+        [
+          234,
+          "scene_space_bytes",
+          "if width==3",
+          "if false"
+        ],
+        [
+          234,
+          "scene_space_bytes",
+          "let p=at+4+i*3\n\t\tlet _=la_scene_put(edit w:, edit dst:, v: data[p], n: 1)\n\t\tif data[p]!=0",
+          "let p=at+4+i*3\n\t\tlet _=la_scene_put(edit w:, edit dst:, v: data[p], n: 1)\n\t\tif false"
+        ],
+        [
+          234,
+          "scene_space_bytes",
+          "let p=at+10+i*2\n\t\tlet _=la_scene_put(edit w:, edit dst:, v: data[p], n: 1)\n\t\tif data[p]!=0",
+          "let p=at+10+i*2\n\t\tlet _=la_scene_put(edit w:, edit dst:, v: data[p], n: 1)\n\t\tif false"
         ]
       ]
-    }
+    },
+    "mutations_rejected": 66
   },
   "rung3": {
     "commands": [

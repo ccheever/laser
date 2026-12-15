@@ -20,8 +20,12 @@ def replace(text, signature, body):
 def install_styles(lower, tag_data):
     shutil.copyfile(here/'helpers.rs',lower/'lower_style_k.rs')
     shutil.copyfile(here/'computed.rs',lower/'lower_computed_k.rs')
+    shutil.copyfile(here/'fold_graph.rs',lower/'lower_fold_graph.rs')
+    shutil.copyfile(here/'choices.rs',lower/'lower_choice_k.rs')
     with (lower/'lib.rs').open('a') as file:
+        file.write('\nmod lower_choice_k;\n')
         file.write('\nmod lower_computed_k;\n')
+        file.write('\nmod lower_fold_graph;\n')
         file.write('\nmod lower_style_k;\n')
     for module in ('atoms','decorations','class','atoms/style','shorthands','states','keyframes','type_tokens'):
         path = lower/(module+'.rs')
@@ -56,6 +60,17 @@ def shorthand_bridge(text, tag_data):
     text=replace(text,'fn template_words(', '    crate::lower_style_k::template_words(parts, span)')
     text=replace(text,'fn sides(', '    crate::lower_style_k::sides(name, value)')
     text=replace(text,"fn computed_list<'e>(", "    crate::lower_style_k::computed_list(name, value, body)")
+    text=text.replace('use exact_kernel_style::style::sides as box_sides;', '')
+    text=replace(text,'fn literals(', '    crate::lower_style_k::literals(e)')
+    text=replace(text,'fn portable_literal(', '    crate::lower_style_k::portable_literal(value, name)')
+    text=replace(text,'fn text_box(', '    crate::lower_style_k::text_box(name, text, span)')
+    text=replace(text,'fn timeline(', '    crate::lower_style_k::timeline(name, text, span)')
+    text=replace(text,'fn check_text_box(', '    crate::lower_style_k::check_text_box(tag, parent_tag, attrs)')
+    text=replace(text,'fn columns(', '    crate::lower_style_k::columns(text, span)')
+    text=replace(text,'fn columns_longhand(', '    crate::lower_style_k::columns_longhand(name, text, span)')
+    text=replace(text,'fn decoration(', '    crate::lower_style_k::decoration(text, span)')
+    text=replace(text,'fn font(', '    crate::lower_style_k::font(text, span)')
+    text=replace(text,'fn font_clear(', '    crate::lower_style_k::font_clear(text)')
     choices=[]
     while tag_data:
         family,k=tag_data[:2]
@@ -87,6 +102,8 @@ def shorthand_bridge(text, tag_data):
 
 
 def state_bridge(text):
+    text=replace(text,'fn metric_in(', '    crate::lower_style_k::state_choices(e) & 1 != 0')
+    text=replace(text,'fn unset_in(', '    crate::lower_style_k::state_choices(e) & 2 != 0')
     k=(group/'states.lsrk').read_text()
     literal=re.search(r'^const CL_PRESS_OPACITY_TO: [^=]+=(.*)$',k,re.M)[1]
     value=json.dumps(ast.literal_eval(literal).decode())
@@ -132,14 +149,43 @@ def length_bridge(text):
 
 
 def type_bridge(text):
-    return replace(text,'fn longhands(','''
-    let mut dst=[0;5];
-    let n=cl_ffi::cl_styles_type_longhands(value.as_bytes(),&mut dst).unwrap();
-    crate::tags::record("type_longhands");
-    (n!=0).then(||dst[..n as usize].iter().map(|&id|StyleId::ALL[id as usize]).collect())''')
+    text=text.replace('use exact_kernel_style::style::theme::typeface;', '')
+    start=text.index('    pub(super) fn theme_stacks(')
+    end=text.index("\n}\n",start)
+    text=text[:start]+(here/'stacks.rs').read_text()+(here/'type_bindings.rs').read_text()+text[end:]
+    text+='\n'+(here/'stack_input.rs').read_text()
+    text=text[:text.index('/// The rows a type value')] + text[text.index('impl Lowerer'):]
+    text=text[:text.index("/// A type token's written")] + text[text.index('/// The tokens of'):]
+    text+='\n'+(here/'faces.rs').read_text()+(here/'named.rs').read_text()
+    return replace(text,'fn tokens_named(','''
+    let (leaves,spans) = named_stream(cx,a);
+    let data=face_data(font,declared);
+    let mut dst=vec![0; a.name.len()+2*leaves.len()+data.len()+384];
+    let status=cl_ffi::cl_styles_tokens_named(a.name.as_bytes(),&leaves,&data,kind as u32,element_children,&mut dst).unwrap();
+    crate::tags::record("tokens_named");
+    let choice=(status>>32) as u32;
+    if choice==0 { return Ok(None); }
+    let bytes=&dst[..status as u32 as usize];
+    if choice==1 {
+        return Ok(Some(bytes.iter().map(|&id|StyleId::ALL[id as usize]).collect()));
+    }
+    let span=if choice==2 { a.value.span() } else { spans[(choice-3) as usize] };
+    let (id,message)=std::str::from_utf8(bytes).unwrap().split_once(char::from(0)).unwrap();
+    let id=match id {
+        "lower-font-face"=>"lower-font-face",
+        "forma-kind"=>"forma-kind",
+        "forma-type-longhands"=>"forma-type-longhands",
+        "forma-inherited-axis"=>"forma-inherited-axis",
+        _=>panic!("invalid token diagnostic"),
+    };
+    err(id,message,span)''')
 
 
 def frame_bridge(text):
+    limit=text[text.index('#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub(crate) enum Limit'):text.index('impl Limit {')]
+    limit+='impl Limit {\n    pub(crate) fn diagnostic(self, span: contract_syntax::Span) -> String { display_limit(self, span) }\n}\n'
+    tokens=text[text.index('/// A colour keyframe'):]
+    text=(here/'fold.rs').read_text()+'\n'+limit+(here/'budget.rs').read_text()+'\n'+tokens
     return replace(text,'fn tokens(','''
     use contract_syntax::{Expr,Span};
     let mut stream=crate::tags::attrs::Stream::new();

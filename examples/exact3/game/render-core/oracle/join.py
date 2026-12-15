@@ -83,6 +83,16 @@ def join(groups):
     for path in units:
         unit = str(path.relative_to(root))
         code = path.read_text()
+        if unit=='producer/pipeline.lsrk':
+            # Exactly the mesh provider's registration guard. The seeded
+            # model-limit case stops here, before constructing a renderer.
+            code=(root/'vendor/game/mesh/model.lsrk').read_text().split('@export_abi\npub fn gmsh_model(')[0]+code
+        if unit=='assets/layers.lsrk':
+            from providers import gpu_rows
+            code=gpu_rows()+code
+        if unit=='keys/keys.lsrk':
+            from providers import key_data
+            code=key_data()+code
         if unit=='values/refusal.lsrk':
             from providers import receipts
             code=receipts()+code
@@ -91,7 +101,7 @@ def join(groups):
             code = index_data()+code
         if unit=='storage/endpoints.lsrk':
             from providers import pose_math
-            code = pose_math()+code
+            code = pose_math((root/'spatial/sources.order').exists(),(root/'records/sources.order').exists())+code
         for name in re.findall(r'^(?:pub )?(?:fn|record|sum|const|owner) +(\w+)',code,re.M):
             if name in symbols:
                 raise ValueError(f'{unit} duplicates {name} from {symbols[name]}')

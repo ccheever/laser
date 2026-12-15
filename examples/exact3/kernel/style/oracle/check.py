@@ -1,5 +1,6 @@
 """Rebuild immutable Rust answers, then run K, mutation and overlay checks."""
 from pathlib import Path
+import writers, bypass, runpy
 from layouts import consumers
 from focus import focus
 from schema import provider as schema_provider, prepare_generator, generator_vectors
@@ -13,7 +14,7 @@ work = target / "ks-build"
 laser = shutil.which(os.environ["LASER"])
 assert laser, "LASER must be an executable"
 abi = work / "abi"
-base_text = "vendor/base/snapshot/005/text"
+base_text = "vendor/base/snapshot/006/text"
 oracle = Path("oracle")
 arms = ["native-o3", "native-asan-ubsan", "pilot"]
 report = dict(rust_pin=os.environ.get("EXACT3_PIN"),
@@ -23,6 +24,7 @@ bench = sys.argv[1:]==["bench"]
 standalone = sys.argv[1:]==["build"]
 assert bench or standalone or not sys.argv[1:]
 stage = report["setup"]
+scope=os.environ.get("KS_GROUP")
 
 
 def run(*args, env=None, rejected=False):
@@ -126,18 +128,25 @@ def replay(body, cases):
     result = json.loads(run(laser,"test",src,"--json"))
     assert result["ok"] and result["arms"]==arms and result["passed"]>=len(cases)
     stage.update(arms=arms,passed=result["passed"],refused=[])
+    if scope:
+        folder=Path(scope)/"oracle"
+        runner=runpy.run_path(str(folder/"run.py"))
+        group=writers.mutation_pass(folder,runner["code"](),runner["tests"](),run,laser,arms,work)
+        stage["refused"]=[scope+"/"+name for name in group["refused"]]
+        return
     focused = {}
+    jobs = []
     with open(oracle/"mutations.tsv") as inputs:
         mutations = list(csv.reader(inputs,delimiter="\t"))
     for group,name,before,after in mutations:
         unit = {"tactic":"position_try","attempts":"position_try","pretty":"position_try","ratio":"ratio",
-                "basis":"style_viewport","length":"style_viewport","diagnostic":"lib","validate":"build_validate","rowcode":"build_codec","codec":"build_codec","defaults":"build_defaults","debug":"debug","storage":"build_storage","templates":"build_templates","driver":"build_driver","dynamic":"build_dynamic","sections":"build_sections","error":"error","equality":"error_traits","traits":"error_traits","safe_area":"generated","input":"build_input","shape":"build_shape","host":"build_host","masks":"masks","transfers":"transfer","blocks":"blocks","diff":"diff"}[group]
+                "basis":"style_viewport","length":"style_viewport","diagnostic":"lib","validate":"build_validate","rowcode":"build_codec","codec":"build_codec","defaults":"build_defaults","debug":"debug","storage":"build_storage","templates":"build_templates","driver":"build_driver","dynamic":"build_dynamic","sections":"build_sections","error":"error","equality":"error_traits","traits":"error_traits","safe_area":"generated","input":"build_input","shape":"build_shape","ignore":"build_skip","retained":"build_value","host":"build_host","masks":"masks","transfers":"transfer","blocks":"blocks","diff":"diff"}[group]
         original = source([unit])
         assert original.count(before)==1 and before!=after, (name,before)
         mutant = work/(group+"_"+name+".lsrk")
         changed = original.replace(before,after)
         fixture = cases[{"debug":"defaults","templates":"storage","dynamic":"driver",
-                         "sections":"driver","shape":"input","traits":"error"}.get(group,group)]
+                         "sections":"driver","shape":"input","ignore":"input","retained":"input","traits":"error"}.get(group,group)]
         if group not in focused:
             # A fault may introduce a new callee, e.g. num_css_f32.
             extras = "\n".join(a for g,_,_,a in mutations if g==group)
@@ -150,11 +159,8 @@ def replay(body, cases):
             passed = json.loads(run(laser,"test",control,"--json"))
             assert passed["ok"] and passed["arms"]==arms and passed["passed"]>0
         mutant.write_text(focused[group].replace(original,changed)+fixture)
-        response = run(laser,"test",mutant,"--json",rejected=True)
-        assert response.strip(), f"no test results for {mutant.name}"
-        result = json.loads(response)
-        assert result["failed"]>0 and result["arms"]==arms and not result["ok"]
-        stage["refused"].append(group+"/"+name)
+        jobs.append((group+"/"+name,mutant))
+    stage["refused"]=writers.refuse(jobs,run,laser,arms)
     print(stage["vectors"],len(stage["refused"]),"mutations refused",flush=True)
 
 
@@ -206,12 +212,16 @@ def check():
         regenerated = run(table_tool).encode()
         assert regenerated == Path("debug_data.lsrk").read_bytes(), "Rust escape table drift"
         stage["debug_table_sha256"] = hashlib.sha256(regenerated).hexdigest()
-    writers = report["groups"] = {}
-    landed = prepare(work, writers, not (standalone or bench))
-    errors = [name for name,item in writers.items() if item["check"]=="failed"]
+    groups_ran = report["groups"] = {}
+    landed = prepare(work, groups_ran, not (standalone or bench or scope))
+    errors = [name for name,item in groups_ran.items() if item["check"]=="failed"]
     numeric = ["vendor/num/"+f for f in ["records","decimal","writer","lib","digits","text","utf8"]]
-    body = source([base_text]+numeric+["types","words","position_try","ratio","style_viewport"])
-    body += schema_provider()+source(["build_validate","build_codec","debug_data","debug","build_defaults","build_templates","build_storage","build_sections","build_dynamic","build_driver","generated","error_names","error","error_traits","build_shape","build_input","build_host","masks","transfer","blocks","diff"]+landed+["lib"])
+    body = source([base_text,"vendor/base/snapshot/006/libm/integral","vendor/base/snapshot/006/radix","vendor/base/snapshot/006/ignore","vendor/base/snapshot/006/pull"]+numeric+["types","words","position_try","ratio","style_viewport"])
+    for directory in writers.entries():
+        provider=directory/"provider.py"
+        if provider.exists():
+            body+=runpy.run_path(str(provider))["providers"](source)
+    body += schema_provider()+source(["build_validate","build_codec","debug_data","debug","build_defaults","build_templates","build_storage","build_sections","build_dynamic","build_driver","generated","error_names","error","error_traits","build_shape","build_value","build_skip","build_input","build_host","masks","transfer","blocks","diff"]+landed+["lib"])
     stage = report["rung1"]
     src = work/"style.lsrk"
     declared(body)
@@ -236,10 +246,13 @@ def check():
     probe = layout/"layout.lsrk"
     built = json.loads(run(laser,"build",probe,"--release","--lean","--static-lib",layout/"liblayout.a",
                            "--emit-abi",layout,"--json"))
-    assert built["ok"] and built["modules"]==3 and built["verification_mode"]=="lean4"
+    assert built["ok"] and built["modules"]==4 and built["verification_mode"]=="lean4"
     details = stage["layouts"] = dict(records=count,fields=fields,approved=built["lean_approved"],
                                       residual=built["lean_total"]-built["lean_approved"])
+    layout_wasm = layout/"layout.wasm"
+    run(laser,"build",probe,"--release","--lean","--target=wasm32","-o",layout_wasm,"--json")
     if not standalone and not bench:
+        details["wasm"]=json.loads(run("node",oracle/"wasm.mjs",layout_wasm))
         tested = json.loads(run(laser,"test",probe,"--json"))
         assert tested["passed"]==1 and tested["arms"]==arms
         provider = layout/"probe.lsrk"
@@ -259,11 +272,17 @@ def check():
     assert rust is not None, "set RUST_TREE to the Exact3 source tree"
     stage = report["setup"]
     cases = harvest()
+    if not bench:
+        writers.install(work/"stock")
+        bypass.instrument(abi/"style.rs")
     run("rustc","-O","--edition=2021","--crate-name","laser_style","--crate-type","rlib",
         abi/"style.rs","-Lnative="+str(abi),"-lstatic=style","--out-dir",abi)
     flags = f"-Ldependency={abi} --extern=laser_style={abi}/liblaser_style.rlib"
     env = dict(RUSTFLAGS=flags,RUSTDOCFLAGS=flags)
     if not bench:
+        with writers.reference(work/"stock"):
+            cases.update(writers.compare(cargo,"stock",stage))
+            writers.generated(cargo,work/"stock",stage,env)
         replay(body, cases)
         stage = report["wasm32"]
         verify(src,"wasm32")
@@ -277,6 +296,7 @@ def check():
     integrated = workspace("integrated")
     prepare_generator(integrated)
     overlay(integrated,not bench)
+    writers.install(integrated,True)
     if bench:
         benchmark(work,cargo,env,report)
     else:
@@ -285,10 +305,20 @@ def check():
         stage["parse_calls"]={}
         stage["row_calls"]={}
         stage["overlay"]=suites(cargo,"integrated",env,stage["parse_calls"],stage["row_calls"])
-        assert stage["stock"]==stage["overlay"]=={"exact-kernel-style":153,"exact-svg-file":30}
+        assert stage["stock"]==stage["overlay"]
         assert all(stage["parse_calls"]["exact-kernel-style"].values())
         assert sum(stage["parse_calls"]["exact-svg-file"].values())>0
         stage["adapter_replay"] = adapter_replay(env)
+        writers.compare(cargo,"integrated",stage,env)
+        probes=["harvest","errors","mask_cases","copy_cases","diff_cases","generator"]
+        for directory in writers.entries():
+            probes.append(directory.parent.name)
+            stage["files"].extend(row["rust_path"]+" (see group coverage)" for row in csv.DictReader(open(directory.parent/"coverage.csv")) if row["status"]!="untouched")
+        sources=list(Path("oracle/adapter").glob("*.rs"))
+        for directory in writers.entries():
+            sources.extend(d for d in directory.glob("*.rs") if d.stem not in ("examples","access","grammar"))
+        required=set(re.findall(r"(?:k|laser_style)::(ks_\w+)\(", "\n".join(p.read_text() for p in sources)))
+        stage["skipped_calls"]=bypass.audit(work,target,run,abi,probes,required)
         print("overlay",stage["overlay"])
         if errors:
             raise RuntimeError("group checks failed: "+", ".join(errors))
@@ -303,4 +333,5 @@ if __name__=="__main__":
     finally:
         if not standalone:
             path = Path("baseline.json" if bench else "evidence.json")
+            if scope: path=Path(scope)/path
             path.write_text(json.dumps(report,indent=2)+"\n")

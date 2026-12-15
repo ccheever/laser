@@ -1,0 +1,160 @@
+from overlay import body, replace
+from transaction import span
+
+def install():
+    f='hooks.rs'
+    replace(f,'use super::*;', 'use super::*;\nuse exact_game_physics_sources::k as ps;')
+    body(f,'fn pending(', 'ps::ps_ground(false,false).unwrap()')
+    body(f,'fn depth(', 'ps::ps_depth(false,depth).unwrap()')
+    body(f,'fn persistent(', 'ps::ps_persistent(false).unwrap()')
+    for signature in ('wake','discover'):
+        body(f,'fn '+signature+'(', 'match ps::ps_empty(8,0).unwrap(){0=>Ok(()),_=>unreachable!()}')
+    for signature in ('reopened','reserve_roots','paths','name','retire'):
+        body(f,'fn '+signature+'(', 'assert_eq!(ps::ps_empty(8,0).unwrap(),0)')
+    for name,tag in [('swept',2),('retry',3),('invalid',4),('merge',10),('discontinuous',11)]:
+        body(f,'fn '+name+'(', f'ps::ps_empty({tag},0).unwrap()!=0')
+    for name,tag in [('surface_end',5),('root',12),('select',13)]:
+        body(f,'fn '+name+'(', f'match ps::ps_empty({tag},0).unwrap(){{0=>None,_=>unreachable!()}}')
+    body(f,'fn parts<', 'match ps::ps_empty(7,0).unwrap(){1=>ordinary,_=>unreachable!()}')
+    body(f,'fn map_rows(', 'Ok(ps::ps_empty(1,manifolds).unwrap())')
+    body(f,'fn scratch(', 'ps::ps_empty(0,0).unwrap()')
+    body(f,'fn logical(', '''let subs=ps::ps_empty(6,((k.low_subshape as u64)<<32)|k.high_subshape as u64).unwrap();
+        ManifoldKey{low_subshape:(subs>>32) as u32,high_subshape:subs as u32,..k}''')
+    body(f,'fn resolve<', 'match ps::ps_empty(9,1).unwrap(){1=>(ends,k),_=>unreachable!()}')
+    body(f,'fn base<', 'match ps::ps_empty(9,1).unwrap(){1=>d.body(k),_=>unreachable!()}')
+    body(f,'fn shapes<','''let ids=[k.low,k.high];
+        let low=ps::ps_ends(0).unwrap();
+        let a=self.base(d,ids[low as usize-1]).unwrap();
+        let high=ps::ps_ends(low).unwrap();
+        let b=self.base(d,ids[high as usize-1]).unwrap();
+        match ps::ps_ends(high).unwrap(){3=>self.resolve([a,b],k),_=>unreachable!()}''')
+    f='contact_world.rs'
+    replace(f,'use super::*;', '''use super::*;
+use exact_game_physics_sources::k as ps;
+fn moving(m:SourceMotion)->bool{
+    let (tag,changed)=match m {
+        SourceMotion::Fixed=>(0,false),
+        SourceMotion::Advance{previous,current}=>(1,previous!=current),
+        SourceMotion::Jump{..}=>(2,false),
+    };
+    ps::ps_moving(tag,changed).unwrap()
+}
+fn unique(a:&mut Vec<u32>){
+    let n=ps::ps_unique(a).unwrap();
+    a.truncate(n as usize);
+}
+fn logical(mut key:ManifoldKey,side:usize,slot:u32)->ManifoldKey{
+    let bits=ps::ps_resolve(key.low_subshape,key.high_subshape,side as u32,slot).unwrap();
+    key.low_subshape=(bits>>32) as u32;
+    key.high_subshape=bits as u32;
+    key
+}''')
+    body(f,'fn holds(','''ps::ps_invalid(self.pair==boundary::pair(k),self.owner==k.low,self.slot.is_none(),self.slot.unwrap_or(0),k.low_subshape,k.high_subshape).unwrap()''')
+    span(f,'if p.id.to_entity() == owner','let key = EntityKey::from_entity(owner);','''let (other_on,other_touches)=p.collider.map_or((0,0),|c|(c.on,c.touches));
+                    if !ps::ps_mark(p.id.to_entity()==owner,p.body.dynamic(),p.collider.is_some(),on,touches,
+                        other_on,other_touches,b.intersects(&p.resting_bound(d.settings.unwrap().0.slop))).unwrap(){return;}
+                    ''')
+    replace(f,'if r.replaced || r.material_changed || matches!(s.motion, SourceMotion::Jump { .. }) {','''let mask=ps::ps_wake(r.replaced,r.material_changed,matches!(s.motion,SourceMotion::Jump{..}),matches!(s.motion,SourceMotion::Advance{previous,current} if previous!=current)).unwrap();
+            if mask&1!=0 {''')
+    replace(f,'if r.material_changed {','if mask&2==0 {')
+    span(f,'if r.replaced\n','if let Some(extent) = s.receipt.extent() {','if mask&4!=0 {\n                ')
+    replace(f,'if r.replaced || matches!(s.motion, SourceMotion::Jump { .. }) {','if mask&8!=0 {')
+    replace(f,'sort_unique(&mut wakes);','unique(&mut wakes);')
+    body(f,'fn pending(', 'ps::ps_ground(!self.invalid.is_empty(),self.attempt.revisions.iter().any(|r|moving(r.kept.motion))).unwrap()')
+    span(f,'if end == 0 {','\n        }\n        (ends, k)','k=logical(k,end,0);')
+    body(f,'fn depth(', 'ps::ps_depth(self.candidates.region(k).is_some_and(|r|r.3),depth).unwrap()')
+    body(f,'fn persistent(', 'ps::ps_persistent(self.candidates.surface_pair(k).is_some()).unwrap()')
+    span(f,'total\n                    .checked_add','\n            })','''let mut dst=[0];
+                if ps::ps_map(total,r.kept.slots.rows(),&mut dst).unwrap(){Ok(dst[0])}
+                else{Err(StepError::Overflow("source map rows"))}''')
+    f='candidates.rs'
+    span(f,'let height = (0..other.parts.len())','\n        }),','''let heights:Vec<_>=(0..other.parts.len()).map(|i|other.support_plane(i,body,Vec3::ZERO,axis)).collect();
+            let mut result=[0.;3];
+            ps::ps_lowest(up.x,up.y,up.z,&heights,&mut result).unwrap();
+            result''')
+    span(f,'if self.bound(id, p).contains(&path)','match self.extra.binary_search_by_key','''if !ps::ps_path(self.bound(id,p).contains(&path),self.bases.iter().any(|s|s.allows(p)&&s.bound.intersects(&path))).unwrap(){continue;}
+            ''')
+    span(f,'if p.source == 0 {\n            ManifoldKey','\n    }\n    pub fn merge','logical(k,p.source,patch)')
+    replace(f,'r.patch_slot == slot && r.slot != slot','ps::ps_peer(r.patch_slot,r.slot,slot).unwrap()')
+    for buf in ('movers','candidates'): replace(f,f'sort_unique(&mut {buf});',f'unique(&mut {buf});')
+    span(f,'if !src.allows(other)','self.prescribed.native(','''let action=ps::ps_candidate(src.allows(other),other.parts.len()!=0,self.base(other.id).is_some(),other.body.id==src.body.id,
+                    src.bound.intersects(&bound),geo::terrain(other)).unwrap();
+                if action==0{continue;}
+                if action==2{
+                    ''')
+    span(f,'let slot = if i == 0 {','self.scratch.add(1, 256)?;', '''let n=if i==0{0}else{*next.get_or_insert_with(||r.names.after_patches(&r.kept.slots))};
+                        let slot=ps::ps_region(i==0,patch_slot,n).unwrap();
+                        if slot==u32::MAX{return Err(Refusal::local(4,owner,None,""));}
+                        if i!=0{next=Some(slot+1);}
+                        ''')
+    f='prescribed.rs'
+    span(f,'fn moving(m: SourceMotion)','fn material(', '')
+    replace(f,'self.keys.push((n as usize, 0));','''let mut subshapes=[0;2];
+        let side=ps::ps_meeting(low,source,i,j,&mut subshapes).unwrap();
+        self.keys.push((n as usize, 0));''')
+    replace(f,'subshapes: if low { [i, j] } else { [j, i] },','subshapes,')
+    replace(f,'surface: source.then_some(usize::from(!low)),','surface: (side!=2).then_some(side as usize),')
+    span(f,'if i == j','let mut meeting = Meeting::new(p, q)?;', '''if !ps::ps_prescribed(i as u32,j as u32,p.body.id==q.body.id,p.allows(q),p.bound.intersects(&q.bound),moving(attempt.revisions[j].kept.motion)).unwrap(){continue;}
+                ''')
+    replace(f,'if (jump || volume && matches!(m, SourceMotion::Jump { .. }))','''let action=ps::ps_closed(jump,matches!(m,SourceMotion::Jump{..}),volume,primary<second).unwrap();
+                                if action&1!=0''')
+    replace(f,'if volume && primary < second {','if action&2!=0 {')
+    # Preserve both entities when transporting an embedding refusal.
+    import re
+    from overlay import crate
+    for name in ['prescribed.rs','candidates.rs']:
+        p=crate/'src'/name
+        s,n=re.subn(r'Refusal::Embedded \{\s*owner(?:: ([^,]+))?,\s*body: (.*?),\s*\}',
+            lambda m:'Refusal::local(5,'+(m[1] or 'owner')+',Some('+m[2]+'),"")',p.read_text(),flags=re.S)
+        assert n==(2 if name=='prescribed.rs' else 1)
+        p.write_text(s)
+    from overlay import root
+    f='contact_world.rs'
+    replace(f,'fn moving(m:',(root/'adapter/pairs.rs').read_text()+'\nfn moving(m:')
+    replace(f,'entries.partition_point(|v| v.pair < pair)', 'pair_row(entries,pair,|v|v.pair)')
+    body(f,'fn reopened(','''let n=required.len();
+        required.resize(n+frontier.len()-before,0);
+        ps::ps_reopen(frontier,before.try_into().unwrap(),&mut required[n..]).unwrap();''')
+    replace(f,'k.low_subshape < u32::MAX - 1 && v.holds(k)','ps::ps_retire(k.low_subshape,v.holds(k)).unwrap()')
+    f='candidates.rs'
+    body(f,'fn pair(&self,','self.pairs.get(pair_row(&self.pairs,p,|r|r.pair))')
+    body(f,'fn retry(','''let mut grew=[u32::from(self.grew)];
+        let r=ps::ps_retry(&mut grew).unwrap();
+        self.grew=grew[0]!=0;
+        r''')
+    body(f,'fn root(','''let ids:Vec<_>=self.bases.iter().map(|p|p.body.id.index).collect();
+        self.bases.get(ps::ps_first(&ids,id).unwrap() as usize)''')
+    body(f,'fn base(','''let keys:Vec<_>=self.bases.iter().map(|p|encoded(p.id)).collect();
+        self.bases.get(ps::ps_lookup(&keys,encoded(id)).unwrap() as usize)''')
+    replace(f,'self.pairs.sort_unstable_by_key(|p| p.pair);','order_rows(&mut self.pairs,|p|pair_keys(p.pair));')
+    replace(f,'candidate.regions.sort_unstable_by_key(|r| r.slot);','order_rows(&mut candidate.regions,|r|[u64::from(r.slot),0]);')
+    replace(f,'candidate.keys.sort_unstable();','order_rows(&mut candidate.keys,|&(a,b)|[a as u64,b as u64]);')
+    span(f,'let r = p\n            .regions','Some((p.source, &r.proxy', '''let ids:Vec<_>=p.regions.iter().map(|r|r.slot).collect();
+        let r=p.regions.get(ps::ps_first(&ids,slot).unwrap() as usize)?;
+        ''')
+    replace(f,'let i = p.regions.binary_search_by_key(&slot, |r| r.slot).ok()?;', '''let ids:Vec<_>=p.regions.iter().map(|r|r.slot).collect();
+        let i=ps::ps_first(&ids,slot).unwrap() as usize;
+        p.regions.get(i)?;''')
+    replace(f,'let Ok(i) = p.regions.binary_search_by_key(&slot, |r| r.slot) else {','''let ids:Vec<_>=p.regions.iter().map(|r|r.slot).collect();
+        let i=ps::ps_first(&ids,slot).unwrap() as usize;
+        if i==ids.len(){''')
+    f='prescribed.rs'
+    body(f,'fn pair(&self,','self.0.get(pair_row(&self.0,p,|r|r.pair))')
+    body(f,'pub fn publish(','''order_rows(&mut self.0,|m|pair_keys(m.pair));
+        for m in &self.0{
+            let ids=m.parts[0].ends.each_ref().map(|p|p.body.id.index);
+            let mut row=[0;2];
+            let n=ps::ps_supports(m.parts.len() as u64,ids[0],ids[1],&mut row).unwrap();
+            tested.push(m.pair);
+            required.extend_from_slice(&row[..n as usize]);
+        }''')
+    span(f,'let n =\n            u32::try_from(self.parts.len())','let mut subshapes=', '''let low=a.id==self.pair.low;
+        let mut order=[0;3];
+        if !ps::ps_polygon(self.parts.len() as u64,low,&mut order).unwrap(){
+            return Err(StepError::Overflow("source polygons").into());
+        }
+        let n=order[0];
+        let ends=[a,b];
+        ''')
+    span(f,'ends: if low {','subshapes,','ends:[ends[order[1] as usize].clone(),ends[order[2] as usize].clone()],')
+    replace(f,'if !meeting.parts.is_empty() {','if ps::ps_supports(meeting.parts.len() as u64,0,0,&mut [0;2]).unwrap()!=0 {')

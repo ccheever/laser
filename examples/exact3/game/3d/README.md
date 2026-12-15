@@ -3,8 +3,51 @@
 This is an experimental, split port. The interface below includes planned
 operations. [PLAN.md](PLAN.md) defines publication and release, and
 [GROUPS.tsv](GROUPS.tsv) assigns the whole crate. Root [coverage.csv](coverage.csv)
-claims only the lead's six values files. The other groups own their own rows.
+lists six values files. The lead also owns [sun](sun/README.md), with its
+own [seven rows](sun/coverage.csv), and the active [clusters group](clusters/README.md)
+with [22 rows](clusters/coverage.csv). Every path has one writer.
 The original Rust crate is the reference and remains shipping code.
+
+## Current scope
+
+Values and sun cover six Rust sources (1,355 lines) and seven unchanged
+Rust tests (1,608 lines). Local lights add the point and spot illuminance
+methods, projection and a retained grid. The grid records membership
+changes and issues ordered uploads. Its disposable adapter retains
+opaque buffers of K's requested sizes. The lamp registry, socket access
+and frame orchestration are still in Rust. Ten other groups cover 107 files. The renderer, GPU, scene, animation, streaming and
+asset owners still execute their original bodies in the integration.
+
+The directional shadow port fits up to three cascades, emits depth and
+sampling commands, builds WGSL and checks the filter guard. Rust forwards
+the ordered commands to the renderer. The producer still holds the
+per-view cache. The [sun interface](sun/README.md) defines buffer lengths,
+flags and ownership. Real fit inputs collected during unmodified tests
+are replayed through the original Rust implementation for comparison.
+
+K constructs materials and looks by value, validates light and surface
+inputs, applies overrides, packs material words, writes shader text,
+declares the five ordered looks, and owns the name, type, tag, width
+and optionality of each Override field. The immutable finishes, schema
+and component IDs live in K. Callers own returned values and lend bounded
+output storage. None of these operations keeps pointers or owns a heap.
+A completed shader returns the full byte count even when only a prefix
+fits. Invalid UTF-8 returns u64 maximum before a write. A bad wire flag or
+short field leaves decoded storage untouched and reports consumed bytes.
+A short encoding destination receives no bytes. All float words are
+compared exactly, including signed zeros. The game-data wire writer
+canonicalizes NaNs by specification. Payload copies preserve NaN bits.
+
+The typed adapter converts records, panic messages, trait types and
+compile-time constants. It removes the original components macro and
+Override Data derive. Core still supplies its generic registration carriers.
+The game-data provider handles evolved saves with its own Cursor, Slot
+and step operations using K's declared schema. Its implementation remains
+Rust in this mixed build. The plain codec runs K for encode, decode and
+skip. The Rust fixture and shader macro require compile-time constants.
+A build helper runs K on all shader sources and the original fixture.
+An independent native comparison drives the same K exports at runtime,
+including short buffers, baked selection and untouched tails.
 
 ## Public interface
 
@@ -29,7 +72,7 @@ padding, pointers or TypeId values cross the boundary.
 | Solid (new, base, emissive) | g3_solid_* | Scope owns the shape, material and override look |
 | Sun (new, colour, shadows), Fill (new, colour), Fog | g3_sun_*, g3_fill_*, G3Fog | World look values |
 | Environment (day, golden_hour, overcast, twilight, night) | g3_environment_* | World owns the sky and fog |
-| Shadows (new, default, cascades, size, distance, quality, filter_radius) | g3_shadows_* | Producer configuration |
+| Shadows (new, default, cascades, size, distance, quality, filter_radius) | g3_shadows_*, g3_shadow_quality_default | Producer configuration |
 | list | g3_list | Core registration of Solid, Sun, Fill, Environment, ModelLook |
 | Vertex (new, colour), Shape (cuboid, plane, sphere, cylinder, capsule, cone, ring, torus) | g3_vertex_*, g3_shape_* | Geometry builder owns vertex and index storage until transfer |
 | Shape (beveled_cuboid, wedge, gable_roof, arch, extrude_polygon, lathe, heightfield, try_heightfield_bounds, grass_tuft, boulder, canopy, ribbon), MAX_HEIGHTFIELD_VERTICES | g3_shape_*, G3_MAX_HEIGHTFIELD_VERTICES | Geometry builder owns checked procedural meshes |
@@ -45,9 +88,9 @@ padding, pointers or TypeId values cross the boundary.
 | ClusterWork, ClusterFault | G3ClusterWork, G3ClusterFault | Grid counters and development seed |
 | LampShadow, LocalShadows (new, default, atlas_size, tile_size, max_tiles, bias, normal_bias), local_shadow_list, MAX_SPOT_OUTER | G3LampShadow, g3_local_shadows_*, g3_local_shadow_list, G3_MAX_SPOT_OUTER | Atlas owner allocates view tiles and dirty bytes |
 | LocalShadowWork, LocalShadowFault | G3LocalShadowWork, G3LocalShadowFault | Atlas accounting and seed |
-| shadow_receiver_wgsl, SHADOW_PASSES | g3_shadow_receiver_wgsl, G3_SHADOW_PASSES | Cascade owner produces shader and pass names |
-| shadow_quality module and reexports (cascade_room, check_cascade_room_invariant, ShadowQualityFault) | g3_cascade_room, g3_check_cascade_room_invariant, G3ShadowQualityFault | Cascade fit and development seed |
-| DEFAULT_HIGH_FILTER_RADIUS, HIGH_CASCADE_BLEND_FRAC, MAX_FILTER_RADIUS, MIN_FILTER_RADIUS, SHADOW_HIGH_CORE_WGSL | G3_DEFAULT_HIGH_FILTER_RADIUS, G3_HIGH_CASCADE_BLEND_FRAC, G3_MAX_FILTER_RADIUS, G3_MIN_FILTER_RADIUS, G3_SHADOW_HIGH_CORE_WGSL | Directional filtering constants and shader |
+| shadow_receiver_wgsl, SHADOW_PASSES | g3_shadow_receiver_wgsl, g3_sun_pass | Cascade owner produces shader and pass names |
+| shadow_quality module and reexports (cascade_room, check_cascade_room_invariant, ShadowQualityFault) | g3_cascade_room, g3_cascade_slack, G3ShadowQualityFault | Cascade fit and development seed |
+| DEFAULT_HIGH_FILTER_RADIUS, HIGH_CASCADE_BLEND_FRAC, MAX_FILTER_RADIUS, MIN_FILTER_RADIUS, SHADOW_HIGH_CORE_WGSL | g3_sun_constant (indices 0, 3, 2, 1), g3_sun_core | Directional filtering constants and shader |
 | ModelLook (of, material, base, emissive, metallic, roughness, stand_in, grow, sway, surface_fx, opacity, clearcoat, rim, distance_range, translucency, all_materials, cast_shadows) | g3_model_look_* | Scope owns instance factors, fallback and compact effects |
 | ModelAssets (new, with_capabilities, work, ready, group, socket), Animated | g3_model_assets_*, G3Animated | Asset session owns catalogue, geometry, pools and residency |
 | ModelArrival (bound, inject, wanted, written, record, step), ArrivalFault | g3_model_arrival_*, G3ArrivalFault | Arrival retains assets and pending bytes until completion or cancellation |
@@ -60,8 +103,51 @@ padding, pointers or TypeId values cross the boundary.
 
 ## Running
 
-Source the supplied environment and set RUST_TREE to the disposable Exact3
-tree. Run `./check.sh` from this directory for evidence and `./check.sh bench`
-for matched timings. The compiler, Lean checker, caches, Cargo target and
-pins come from the environment. Scaffolding at interface freeze is zero
-oracle lines and zero adapter lines.
+Source the supplied environment and set RUST_TREE to the disposable
+Exact3 root. Use the pinned compiler, Lean checker, Rust toolchain,
+Node and an offline Cargo cache. Point CARGO_TARGET_DIR and LASER_CACHE_DIR
+at scratch. On Darwin with the SDK 27 linker failure, check.sh discovers
+the installed SDK 26 unless the caller already supplied SDKROOT.
+
+| Command | Work |
+|---|---|
+| `./check.sh` | Run landed checks, audit ledgers and the frozen layout, regenerate stock answers in scratch, compare committed vectors, verify and test K, refuse mutations, run the renderer and dependent overlays and write evidence.json only on success |
+| `./check.sh build` | Build and verify native and Wasm from K and vendor alone, exercise the cross-file graph |
+| `./check.sh replay` | Run the Wasm replay on committed vectors, used by kmutate |
+| `./check.sh harvest` | Deliberately refresh vectors from stock Rust and rerun the differential |
+| `./check.sh integrate` | Run just the build and disposable integration |
+| `./check.sh bench` | Print 11 raw timing pairs, peak RSS and summary for lit.wgsl |
+| `./clusters/check.sh` | Compare point and spot samples, projection, membership, ranking and ordered grid writes |
+| `./sun/check.sh` | Run the standalone directional shader, registration and camera differential |
+| `./sun/check.sh bench` | Measure shifted perspective fitting at three cascades |
+
+Each group gate runs in a disposable copy of the crate. The aggregate
+requires a fresh receipt and records its checksum without updating
+another writer's checkout. The harness prints its scratch directory. The log number is the zero-based
+command index in [evidence.json](evidence.json). The overlay adds a local
+FFI dependency and a lock entry to a disposable copy. The release run
+includes all tests for 3D, sky, terrain and foliage
+with two test threads. The additional development run selects the five
+sun modules and eight cluster modules. It feeds observed light rows,
+cameras and exact GPU submissions into a second process that runs the
+unchanged private Rust grid and compares every write. The combined evidence
+records each successful K entry seen on their test threads. A second
+executable injects a single early return in each lead binding. The
+unchanged executable must pass and each injected one must fail a
+comparison with Rust. Seeded native checks also generate one million
+inputs per text reader, per wire read mode and for development edits.
+The auxiliary wire example is added
+only after the unchanged tests finish. See [research.md](research.md)
+for measurement limits and [BLOCKERS.md](BLOCKERS.md) for the separate
+development-profile failure.
+
+## Scaffolding
+
+The shared schema has 705 lines. The values implementation has 586
+and the sun implementation has 348. Local lights currently add 552.
+The root, sun and cluster oracles outside the adapters contain 2,421
+Rust, 833 Python, 515 K and 14 JavaScript lines. The adapters contain
+1,129 Rust and 312 Python lines including templates and observers.
+The three shell drivers have 31 lines. Scaffolding,
+generated bindings, data and unchanged provider copies are excluded
+from ported totals.

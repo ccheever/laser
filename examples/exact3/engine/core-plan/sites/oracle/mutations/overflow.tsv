@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+overflow.lsrk	101	1	s==146 or s==42 or s==31 or s==14 or s==16 or s==29 or s==33 or s==34	true	refused	7	if s==146 or s==42 or s==31 or s==14 or s==16 or s==29 or s==33 or s==34: continue
+overflow.lsrk	115	1	false	true	refused	7	if width>code.len-i: return false
+overflow.lsrk	177	1	and	or	refused	6	if ty<38 and (sc_node(ty)&64)!=0: y=3

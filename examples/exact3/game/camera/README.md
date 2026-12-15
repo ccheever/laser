@@ -1,8 +1,7 @@
 # Camera rigs
 
 Experimental port of exact-game-camera. The Rust test interface stays intact.
-The K interface below is the implementation plan. See coverage.csv for what
-has evidence. Build order follows the game experiment because signatures use
+See [coverage.csv](coverage.csv) for the evidence for each Rust file. Build order follows the game experiment because signatures use
 nested records containing floats.
 
 ## State and public interface
@@ -23,7 +22,7 @@ unpublished work. There is no clock, device or filesystem input to a rig.
 | Rig, RigTick, Shot reexports | cam_call, CamTick, CamShot | Core supplies geometry, world and tick. K computes the shot |
 | All six Rig implementations of step, reframe, reframe_shot, cut, clone_rig and Clone | cam_call commands step, project, project with previous, cut and value copy | Each instance owns motion and the last projection. Child slots own framed shots |
 | Bounds, min, max, new | CamBounds and cam_bounds | Checked value copied into Follow |
-| Follow, new, offset, rotation, look_from, dead_zone, half_life, look_ahead, bounds | cam_follow and cam_config commands of those names | Follow owns target binding, lens, limits, focus, tracking, velocity and previous point |
+| Follow, new, offset, rotation, look_from, dead_zone, half_life, look_ahead, bounds | cam_follow, cam_config and cam_constrain | Follow owns target binding, lens, limits, focus, tracking, velocity and previous point |
 | Clearance, clear, clone_clearance, closure implementation, Box clone | cam_orbit clearance request and callback clone | Orbit owns the callback. Game supplies the fraction |
 | Orbit, new, pivot_offset, distance, aim_half_life, pitch_limits, clearance, distance_half_lives | cam_orbit and cam_config | Orbit owns pivot binding, aim, limits, sweep cache and displayed arm |
 | Frame, new, rotation, margin, limits, half_life, outside_count, targets_read, reset_work | cam_frame and cam_config | Frame owns sample validity, retained positions, fit, lag, displayed projection and counters |
@@ -35,12 +34,130 @@ unpublished work. There is no clock, device or filesystem input to a rig.
 | StatefulShake, ShakeEmptyStepsInner, ShakeEmptySkipsCut, BlendLongArc, BlendSkipsFrom, BlendInterruptDropsRunning, ZeroBlendSkipsReset, CutSkipsReset | tags 10–17 | Shake, Blend and reset paths |
 | CloneSharesMotion, CloneSharesClearance, DirectorSkipsInactive, DirectorStickyCut, DirectorNestsBlends, DirectorSwitchJumps, DropCut, DropMoving, SnapBelowResolution, StepPastAim | tags 18–27 | Copy, selection, shot publication and smoothing |
 
-## Measurement plan
+## Run the checks
 
-Run ./check.sh with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
-RUST_TREE and the pinned toolchain environment. Use ./check.sh bench for
-the 600-tick digest. Compare the same optimized script including setup,
-stepping and hashing. Alternate process order, retain elapsed times and peak
-resident memory per pair, and check digest equality. This is a shared-host
-baseline only. Shipping Rust remains in place.
-The initial oracle has 77 Rust lines. No adapter yet.
+Use the port environment's `LASER`, `LASER_LEAN_CHECK`, `K_PIN` (or
+`LASER_PIN`), `EXACT3_PIN` and `RUSTUP_TOOLCHAIN`. Set `RUST_TREE` to the
+pinned Exact3 root for comparisons. See [evidence.json](evidence.json)
+for both commits and the Rust version. The harness uses Bash, Python 3,
+Cargo, clang, Node and the compiler's wasm linker. The build-only path
+needs no Rust source. It uses the same committed K join on both hosts.
+
+The first line of stdout gives the unique work directory. All generated
+files go there, including `evidence.json`, `benchmark.json` or `audit.tsv`
+as applicable. Set `CARGO_TARGET_DIR` and `LASER_CACHE_DIR` to reuse caches.
+Without them the check uses temporary storage. The files in this checkout
+are reviewed snapshots. Running a check leaves them unchanged.
+
+| Command | Result |
+|---|---|
+| `./check.sh build` | Verify both targets with Lean. Build a static library, native example and freestanding wasm module. No Rust tree required |
+| `./check.sh` | Also regenerate and compare the vectors, run the three K builds, exercise both exports, reject 15 named faults, run the camera and session suites, compare traces, panic text and generated inputs, detect skipped calls and write evidence.json |
+| `./check.sh audit` | Additionally run kmutate on each first-party K file. Seed 1, up to 8 per file. The per-file TSVs go under the work directory. Requires kmutate on PATH. Only exact changes explained in mutation-survivors.tsv may survive |
+| `./check.sh bench` | Run one warmup and seven alternating release pairs of the unchanged 600-tick example. Prints samples and writes benchmark.json |
+
+For a separate entry count, run `python3 oracle/reach.py "$workdir"` using
+the directory printed by a completed default check. It requires clang's
+profiling runtime and a matching `llvm-profdata` on PATH (or set
+`LLVM_PROFDATA`). It profiles the emitted code while running the example,
+integration tests and internal tests, and fails if a first-party function
+has zero calls. An entry count alone says nothing about branch coverage.
+
+The native executable writes the bytes returned by `cam_print`. The
+wasm shim translates the checked result of `cam_camera_digest` to the
+example's no-argument `camera_digest() -> u64`. Both examples run the
+script in K, including the fixed scene, six rig types and SipHash.
+Only the timing comparison runs the original Rust script on both sides
+to hold world setup, simulation, calls and digesting constant.
+
+## ABI and state lifetime
+
+A rig occupies 200 little-endian u32 words. `codec.lsrk` names each word.
+Create it with a zeroed input and operation 5. The first argument selects
+Follow (1), Orbit (2), Frame (3), Shake (4), Blend (5), Director (6) or
+a framed child (7). Keep the returned value opaque. A call needs disjoint
+state and destination slices, 50 argument words and an optional word
+slice for query data. Durations and slice lengths are u32, ticks, work
+counts and seeds are u64. Float fields cross as IEEE binary32 bits.
+
+| `cam_call` operation | Meaning |
+|---|---|
+| 1–4 | Step, reframe, reframe with previous shot, cut |
+| 5–9 | Construct, look rotation, bounds, seed fault, private blend test |
+| 10–16 | Offset, look from, rotation, dead zone, half-life, lead, bounds |
+| 17–20 | Orbit distance, pitch limits, replace clearance, distance half-lives |
+| 21–26 | Margin, limits, reset work, shake translation, rotation, frequency |
+| 27–34 | Blend to, cut to, elapse, director blend, cut on switch, borrow a child, retain an interrupted blend, pull shared test motion |
+
+Step and projection arguments start with size, safe rectangle, tick,
+reduced motion, revision, world tick, instance equality and a flag asking
+K to request the world stamp. Word 15 records presence. Words 16–32 hold
+the completion or previous shot, with previous cut and motion in 33–34.
+A shot consists of translation, quaternion, scale, lens tag, size, near,
+shift, cut and moving. A successful answer begins at destination word 183.
+
+| Result | Action |
+|---|---|
+| 0, 1 | Publish, or report absence and retain the prior shot if supplied |
+| 10–15 | Read admitted position, aim, clearance, frame targets, trauma or director choice |
+| 16–18 | Step, project or cut the child at word 3 |
+| 19 | Release the completed source and publish |
+| 20–25 | Replace, replace and cut, retain the previous blend, share motion, share clearance or insert a destination |
+| 26–29 | Child reframe or reframe_shot, world stamp without or with the world tick |
+| 30–33 | Drop source and cut destination, reset to destination, step or cut the enclosed rig |
+| 100 and above | Refuse. Keep the prior state. The first seven destination words carry code, argument identity and payload on a domain refusal. 255 denotes malformed protocol |
+
+Service a read or child request and resume the same operation on the
+returned continuation. Builder results are terminal. K chooses sample
+reuse, publication and work accounting. A frame row has three words,
+a trauma row one. `cam_collect` returns the used length in its low word.
+A high word requests a larger loan and retry of the same row. All ones
+rejects an invalid or unrepresentable loan. The adapter checks director
+lengths before converting them to u32. Director choices and indices use
+both words of the original 64-bit index. Partial batches and intermediate
+states stay private until completion. Cancellation drops these values.
+A completed external callback or child operation cannot be rolled back.
+There is no asynchronous cancellation API in the Rust crate.
+
+The adapter performs Rust trait dispatch, typed queries and pose admission,
+world-token equality, buffer loans, handle movement, cloning, locking for
+seeded faults, cleanup, and the conversion of refusal tags to native panic
+templates or typed delivery arguments. It exposes the original getters
+by reading K fields. Game code supplies arbitrary aim, clearance, trauma
+and selection callbacks. The K library does no system I/O.
+
+## Scope of the evidence
+
+`oracle/record.py` links the unmodified crate. Rust generates 142 rectangle
+cases, 683 calls and completions, and 13 digest prefixes. The three K
+builds run all the rectangular and rig rows, private protocol checks and
+the first three prefixes. Optimized native and wasm32 also run all 13
+prefixes through tick 600. The complete integration suites run on native.
+A separate recording facade re-executes the original public tests and
+internal projection tests against both subjects. It compares 139 ordered
+binary traces, retaining lengths and SHA-256 in `oracle/traces.json`.
+Computed floating-point NaNs compare by class. Other float results compare
+by bits, including signed zeros. Copied input words retain their raw bits. Two clamp tests
+exercise game-data alone and the Send test checks trait bounds only.
+
+The adapter reruns both vector generators. Their results and all 108
+panic messages must match the pinned Rust programs. The seeded numeric
+generator compares 1,262,144 inputs each for `safe_rect` and `look_rotation`
+and reports the first difference in hex. Camera has no text or byte parser.
+A separate test injects an early return into each of the five K bindings
+used by the adapter, then into each of the seven step paths. Each altered
+run must hit the injection and change the observed answer.
+
+The scratch overlay retains the original examples, test files, inline
+test modules, doctests and CameraFault declaration. The adapter replaces
+the production camera modules. The observer separately compiles the
+stock blend helper for one expected value in reframing_tests. The
+integrated replacement does not link that helper.
+
+There are 1,962 first-party K lines and 2,030 vendored K lines. Scaffolding
+is excluded from both. The adapter uses 966 Rust lines plus 67 lines of
+shared packing. The other Rust harnesses use 1,742 lines. The replay and
+driver files under oracle comprise 211 K, 465 Python, 42 shell, 48 JS and
+71 C lines, including both example shims. The check and join scripts
+add 58 shell lines. Bindings are generated in scratch.
+See [research.md](research.md) for limitations and the benchmark.

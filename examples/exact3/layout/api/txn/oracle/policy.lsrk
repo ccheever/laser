@@ -143,3 +143,40 @@ pub fn test_la_txn_close_responses() -> bool:
 	var value: FixedArray[u64, 1]=fixed_new()
 	if la_txn_restore_epoch(live: false, epoch: 41, edit value: value.as_mut_slice()) or value[0]!=0: return false
 	return la_txn_restore_epoch(live: true, epoch: 42, edit value: value.as_mut_slice()) and value[0]==42
+
+pub fn test_la_txn_calc_limits() -> bool:
+	var row: FixedArray[u32, 8]=fixed_new()
+	var table: FixedArray[u32, 14]=fixed_new()
+	let expr=row.as_slice().take(7)
+	if la_txn_find_calc(rows: table.as_slice(), expr:, count: 2)!=0: return false
+	if la_txn_find_calc(rows: table.as_slice().take(13), expr:, count: 2)!=0xffffffff: return false
+	if la_txn_find_calc(rows: table.as_slice(), expr: row.as_slice(), count: 1)!=0xffffffff: return false
+	if la_txn_find_calc(rows: table.as_slice(), expr: expr.take(6), count: 0)!=0xffffffff: return false
+	if la_txn_find_calc(rows: table.as_slice(), expr:, count: 0xffffffff)!=0xffffffff: return false
+	table[6]=1
+	if la_txn_find_calc(rows: table.as_slice(), expr:, count: 2)!=1: return false
+	table[13]=2
+	return la_txn_find_calc(rows: table.as_slice(), expr:, count: 2)==2
+
+pub fn test_la_txn_infinite_fraction() -> bool:
+	facets fuel
+	var rows: FixedArray[u32, 28]=fixed_new()
+	var expr: FixedArray[u32, 7]=fixed_new()
+	var table=LaCalcTable(count: 0, compare: false)
+	expr[1]=0x40240000
+	for i in 0..<4:
+		expr[3]=0xfff00000
+		if i>=2: expr[3]=0x7ff00000
+		let r=la_layout_job_intern_calc(edit table:, edit rows: rows.as_mut_slice(), expr: expr.as_slice())
+		if r.error!=0 or r.id!=i or table.count!=i+1: return false
+		let high=rows[i*7+1]&0x7fffffff
+		if high<0x7ff00000 or (high==0x7ff00000 and rows[i*7]==0): return false
+		if rows[i*7+3]!=expr[3] or rows[i*7+2]!=0: return false
+	return true
+
+pub fn test_la_txn_no_run_serial() -> bool:
+	var answers: FixedArray[u64, 1]=fixed_new()
+	var c=la_txn_result(LaSpan(start: 0, count: 0))
+	var q=la_layout_job_txn_revalidate_roots(key: LaNodeKey(index: 0, generation: 1), root: false, questions: 1, inside: false)
+	if not la_txn_answer(edit q:, edit answers: answers.as_mut_slice(), edit counts: c, kind: 0, old: 7, fresh: 8, hold: 0, serial: 0, equal: false, has_children: true, refusal: 0): return false
+	return not q.isolated and q.action==6 and q.after==4 and q.answered==1

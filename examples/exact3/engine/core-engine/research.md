@@ -38,7 +38,7 @@ passed a three-arm probe at dc92ac9b. The same declaration is usable by
 other groups without copying the type. Passing a whole row to a helper
 across a file boundary still requires joining or scalar parameters.
 
-## Scene visitor
+## Scene visitor before the pull parser and failure replay
 
 [observed] The scene build request loop in paint/sides.lsrk chooses Cargo
 directives and paths. The adapter supplies the requested environment values
@@ -140,8 +140,8 @@ its returned prefix and releases scratch. No raw address is retained.
 [observed] The adapter still owns Vec backing and the shared debug Rc.
 Core-plan supplies declaration and reader lookups, core supplies layout
 and properties, and scene accepts the result rows. The K projection
-uses the unchanged schema node and paint_order helpers. Local ce_material
-and ce_can_change stand in for the schema vocabulary and the core-plan
+uses the unchanged schema node and paint_order helpers. The first local ce_material
+and ce_can_change stood in for the schema vocabulary and the core-plan
 literal predicate on validated plan bytes. The local role bounds, label
 IDs and diagnostic style IDs are pin-specific. ce_stack_read has private
 tests for z clamps, authored and policy interactions, invalid UTF-8 and
@@ -492,3 +492,403 @@ the windows source initially stopped the mutation pass with
 `AssertionError: ('closed revision', 'if not opened: return 0')`.
 The anchor now includes the indentation of the revision branch so that
 the windows modal check remains untouched. The extended audit is pending.
+
+## Product selection
+
+[observed] The product trace adds twelve initial host samples and four
+products made from the pinned TYPED routing fixture, including all three
+combinations in links_without_the_tabs_of_their_plan_are_refused. Both
+signed zeros give the generic size error. A negative font gives the
+font-range error only after the dimensions pass. The 302-row trace ran
+in 18 tests on all three arms. The isolated native and Wasm builds each
+had 267 approvals and 183 residual checks. The group mutation and
+integrated gates still need this revision.
+
+The local ce_plan_tabs implements the tab-presence query from
+core-plan/src/panels.rs until that query lands. It borrows one byte per
+route. The bridge pays for a temporary Vec to project the flags. The
+loan mask has private order tests. The harness still uses Rust to
+construct the actual window, check plan admission and own the reply
+epoch, generation and scene. The evidence does not establish a
+complete constructor or a performance win.
+
+## Reading literals with the core-plan scanner
+
+[observed] The merged bytecode group now supplies cp_literal. Both
+ce_can_change and ce_literal_id use it. The latter requires the string
+tag and keeps all 32 payload bits for the one-based string lookup.
+The old local instruction widths and two copies of the string shape
+check are gone. The immutable inputs in vendor/engine are exact copies
+of core-plan/types.lsrk, bytecode/scan.lsrk and the bytecode group's
+core-eval wire and strings files. The join selects ce_instruction,
+CE_WIDTH, CE_BAD and CE_SPACE as the bytecode writer does. State
+already supplies the two sentinel words in the full join.
+
+[observed] Comparing the committed vectors took 66 tests for stacking
+and 45 for border and palette together on all three arms and Wasm.
+Mutations of number recognition, effect classification, string lookup
+and the returned tag all failed. The scanner uses three caller-owned
+u64 output words. Scanning every instruction can cost more than the
+previous constant-time shape check on long nonliteral bindings.
+No integrated speedup is claimed. Rust still lends the binding range
+and bytecode and resolves the resulting string from its plan.
+
+## Joining 9a723f226
+
+[observed] The changed fields list relies on the lead to select scene,
+Markdown and integral providers. Its earlier explicit list included
+files that no longer exist. The lead now uses the group's Python
+selector if these providers are absent. A fresh interpreter prevents
+the two join.py modules from shadowing each other. State supplies the
+matching integral and ceiling functions. The result at this merge was
+93 inputs and 18,867 lines. The 2f0700f0 compiler reported zero
+diagnostics and removed 3,407 of 10,410 checks in laser check.
+These figures precede certification.
+
+[observed] The previous 302-observation standalone run and 122-input
+constructor build crossed the change of compiler on disk. They rejected
+62 targeted faults and passed the missing-tabs test and eight
+multi-window cases respectively. The earlier 286-observation runs were
+superseded before completion. None is current pin evidence.
+
+## Background material and index reuse
+
+[observed] The native group already supplied schema/rom.lsrk and
+schema/rows.lsrk. The rows file matches kernel/schema/build/rows.lsrk
+byte for byte. Decoding the two source spellings of SC_ROM produced
+the same 270,453 bytes, SHA-256
+15c87cd85f3d96c4f7ed064bc62027202250f8e17b3906d7252ed45cd40bf5e2.
+The paint reader uses sc_group and sc_locate with column zero. Only
+that column names the material. This removes the local word list. The
+full join shares the existing image. A separate paint build now carries
+its own image and looks up the group on every query.
+
+[observed] The material change replayed the 234 Rust observations and
+the provider's row check, 67 tests per arm including Wasm. Changing the
+column, policy or constant recognition failed a value test. The removed
+word list also removes the old empty-key mutation. The ordered index
+now lives in paint/index.lsrk and the lifecycle check uses it directly.
+The engine group no longer brings in the plan decoder and paint tests
+to exercise wake ownership. The stacking suite still checks both.
+
+## Whole record calls at 2f0700f0
+
+[observed] The one-field probes for parameter only, result only and
+both together passed laser test and a wasm32 build. In the full graph
+read.lsrk now inspects a record supplied by app.lsrk and returns one
+by value through a second function. Both modules import the same
+types.lsrk. All 68 tests passed on three arms and as Wasm exports,
+including every one of the 323 fields. Native builds with and without
+an explicit target also passed. All builds used Lean. The check now
+requires both explicit target builds to succeed.
+
+## Activity and admission history
+
+[observed] The activity trace now consumes after_turns, the last word
+of each observed step. For each logged activity the K replay appends
+and reads the entry, comparing turn, tag and verdict. Five more inputs
+post armed deadlines to the suspended wrapper. Two mismatched sessions
+fail before recording. Three retained wakes cover owner zero and the
+largest u64, a negative zero reading and distinct tolerance and times.
+The Rust driver checks the actual SessionRecord including the issued
+stamp. The vector omits that process-local identity. The reply ticket
+case is a private test.
+
+[observed] In addition to the used-word count the K history needs
+16 bytes per activity, 24 per reply and 72 per wake before spare
+capacity. The record counter is a cursor in the prefix. Growth doubles
+when possible. Short output, invalid tags, truncated rows and exhausted
+space fail without publishing a partial row. The Rust cache adds one
+typed SessionRecord per entry. It preserves the stamp for each wake and
+serves the public borrowed slice. This extra memory is an adapter cost.
+The K comparison alone cannot establish stamp validity.
+
+[observed] The fresh 307-row run passed 17 tests per arm including Wasm.
+The narrower provider closure accounts for the changed site counts,
+200 approved and 167 residual on each target. The two removed provider
+tests remain covered by stacking. The joined and mutation runs are
+tracked separately.
+
+## Plan tab flags at 9a723f226
+
+[observed] The sites group supplies cp_tabs. The lead copies its
+panels.lsrk verbatim and selects that one function from the copy for
+both builds. A projected sites image costs 104 header bytes plus four
+bytes per route. The engine writes the header into the scratch loan.
+The caller supplies the tab booleans. The earlier ce_plan_tabs scan
+and its configurable return bit are gone. The provider owns both.
+The comparison ran all 307 inputs on three arms and Wasm, 17 tests
+each. Changing the route count, result bit, missing-link refusal, route
+condition or scan request failed a value test. Both targets have 204
+approved sites and 173 residuals in this engine build.
+
+## Joining the state clock floor
+
+[observed] The 95-input graph built both targets with 6,527 approved
+sites and 7,278 residual checks each. Its first development adapter
+build failed with the following output.
+
+```text
+error[E0277]: `&InputQueue` is not an iterator
+   --> engine/core-engine/src/clock_arm.rs:217:21
+217 |         for item in &self.queue {
+    |                     ^^^^^^^^^^^ `&InputQueue` is not an iterator
+```
+
+The state clock adapter uses VecDeque in isolation. For the lead's
+physical ring the combined adapter borrows queue.iter(). That iterator
+asks K for each occupied slot in logical order. The arrival bits stay
+in the borrowed event payload.
+
+## Subsets after the scanner change
+
+[observed] Loading a group join.py before importing the lead assembler
+failed with `AttributeError: module 'join' has no attribute 'bytecode'`.
+The lead now imports ce_providers with no eager reads from the working
+directory. Both the native subset and the fields subset need window
+bounds. Fields also needs the schema image from native. Running the
+selector in the fields, native and state directories gave the same
+source hash per subset. The full graph is byte-identical to the
+96-input source before this fix. The independent graphs have 50 and
+51 inputs. Assembly alone does not establish a successful build.
+
+[observed] Retrying with that iterator and the same 95-input archive
+passed 94 development library tests with four ignored, all eight
+multi_window_1212 cases and all nine audit_p2p3_regressions cases.
+The three suites include overlapping subjects. The command log and
+source hash are in oracle/adapter/development.json. The file retains
+passed=false for the whole crate because these selected suites cannot
+establish the full gate. Adding cp_tabs made 96 inputs, 6,531 approved
+sites and 7,284 residual checks for each target.
+
+## Scene catalogue at the serde_json recursion boundary
+
+[observed] Tested the original Cargo build script, the earlier schema
+adapter and the new K adapter on a catalogue with an extra nested value.
+At 64 containers all three succeeded. At 65 and 127 the old adapter
+exited 101 while the original and the new adapter succeeded. At 128 all
+three exited 101. For an unused value of 1e999 the previous scanner
+accepted the number and returned zero. Stock and the new adapter both
+exited 101.
+
+The new visitor consumes base 004 pull events. Its 135-word parser state
+contains 127 container slots. Each container owns a suffix of the offset
+stack. On close the visitor writes the directory and releases that suffix.
+The lookup order continues to use the last field of each name, including
+escaped duplicate keys. Nonstring values for a row name or feature need
+only a tag. Nothing commits before the trailing-space event. The schema
+string decoder reads a span already accepted by base_pull. The unchanged
+pull.lsrk snapshot imports the same text and radix files as the rest of
+the build. An older schema compiler is still available to the group join.
+
+[observed] The generated Rust oracle copies the original sides_visit body
+to scratch and replaces only input and Cargo watch output. It treats an
+unwind as a refusal and a K trap as a failure. Using seed 55cf090b, all
+1,000,000 cases agreed, 585,410 exact visitors and 414,590 refusals.
+The corpus varies duplicate keys, escaped strings, malformed UTF-8,
+all byte values, nested arrays, skipped values, extreme numbers, flag
+types, sparse extensions and truncation. The original host comparisons
+still cover eight flag combinations, four host faults and 25 small inputs.
+The generator compares output and admission. It does not compare the
+wording of Rust panics.
+
+[observed] Both targets built with 531 approved and 359 residual sites.
+All 37 tests passed on three arms and Wasm and all 18 targeted faults
+failed value tests. The extra host probes compared 1e999, 1e-999 and
+the two documents just inside and outside the recursion limit.
+See oracle/catalogue-comparison.json for this slice.
+
+## Whole declaration invalidation
+
+[observed] ce_stack_bindings receives twelve bytes per binding and an
+unchanged bytecode pool. The Rust bridge projects identifier and style
+kind, offset and length in plan order. K checks the extents, walks the
+chosen instructions and stops at the first possible change. The bridge
+previously performed the any reduction. An empty declaration and list
+view both yield false. A malformed loan returns SC_NONE. The controller
+must discard that result. The bridge still pays for a temporary byte
+vector and asks Rust for the node and binding rows.
+
+[observed] The first seeded driver failed with
+`attempt to calculate the remainder with a divisor of zero`.
+The opacity-only fixture contains no string pool. The replacement
+uses opacity-label.contract and checks the pool before generation.
+Seed 7a0149c9 produced 400,268 dynamic bodies, 199,799 string literals
+and 399,933 other literals. All three K entries matched the Rust plan
+literal reader on these one million assembler expressions. The test
+includes a nonzero offset and trailing bytes outside the selected span.
+The Rust reader assumes validated instructions. Invalid descriptor
+spans have separate K tests. Number classification does not compare
+NaN payloads.
+
+## Shared check directories
+
+[observed] Independent root checks can meet in a group's fixed
+CARGO_TARGET_DIR subdirectory even when CE_CHECK_RUN differs.
+The 96-input run stopped at the second Windows check, which had
+replayed 117 cases. The earlier group run continued. Both group
+launches and root run IDs now take advisory file locks. Two processes
+using the same group passed an exclusive-directory probe. The snapshot
+wrapper still rejects evidence for a checkout that changed during a run.
+
+The state differential on this graph passed with 321 tests per arm.
+Stock contract still failed with E0063. The first worker run failed.
+
+```text
+---- tests::shutdown::queued_payload_destruction_leaves_terminal_mailbox_readable stdout ----
+engine/worker/src/tests/shutdown.rs:96:41:
+mailbox read waits for a queued destructor: Timeout
+test result: FAILED. 40 passed; 1 failed; 0 ignored
+```
+
+The same `cargo test --offline --locked -p exact-engine-worker`
+in the state scratch workspace passed all 41 on the next attempt.
+The retry used the existing two test threads and unchanged timeout.
+The cause of the first timeout is unknown. The full command remains
+unsuccessful. npm run check passed with 22 budget tests.
+
+[observed] The updated paint archive has 452 approved and 225 residual
+checks in the native build. Across all three test arms and Wasm 68
+stacking cases passed. Mutating the extent, stride, style bit or code
+slice failed a value test. See oracle/expression-comparison.json.
+
+## Launch continuation and route declarations
+
+[observed] The session installation in lib.rs is conditional on a second
+operation after boot. A successful boot can still fail the projection.
+In that case the layout must reach the closing queue before the journal
+records failure. A repeated routed open instead needs the nearest
+navigation handler or a direct go. The lead port puts these decisions in
+ce_launch_next. The scratch bridge retains the typed payloads and still
+calls Rust boot, routing::projection, the initial writes encoder and the
+window target update.
+
+The route declaration prefix comes from engine/core-route at 9a723f226.
+The 17 location files, order, declarations and two oracle adapter sources
+are unchanged copies. The combined build takes the prefix through
+declarations, normalizes indentation and drops the private dependency
+export just as the route lane does. Five location helpers also occur in
+the group closure. Their definitions must match before the build drops
+a duplicate. The Rust overlay takes Wire and the upstream canonical
+resolver, including its fix-string projection. This covers URL resolution
+before boot and navigation. It does not install a K router in the session.
+
+## Observing lifecycle count reads
+
+[observed] Stock CoreLifecycle exposes lifecycle_posted_len as a method
+of the wrapped engine. The earlier adapter sampled before a suspended
+run and after a publisher run without a queued viewport. It also read
+the count while checking direct operations without scoped input. These
+extra calls do not change a CoreEngine queue but a custom implementation
+can count them. A probe in engine/oracle/capture.rs now packs each call
+order in octal, using 1 for a count, 2 for a run, 3 for applying a posted
+viewport and 4 for direct resize. The 96 cases vary pending count, a
+queued viewport, stalling, suspension, scope and the requested operation.
+The first 307 existing answers are preserved when filtering out these
+additional rows. ce_lifecycle_drain and ce_lifecycle_recount now control
+the count requests. A late scoped reply feeds the next progress check.
+
+## Sampled channel comparison
+
+The generator has four sites in the seeded run. Three faults failed.
+Replacing <= with < in the transfer cut survived. Enumerating all
+256 channel bytes under binary32 rounding places the cut strictly
+between consecutive samples 10 and 11. The actual words are recorded
+in mutation-survivors.tsv. The K table and original Rust transfer also
+agree at all 256 points.
+
+## Session growth audit
+
+[observed] The first 40 seeded changes in session.lsrk left ten
+survivors. Empty cursors, invalid wake tags with full-length payloads,
+truncated headers and maximum offsets lacked observations. The growth
+policy now has a pure capacity function so the test can reach the u32
+sentinel and both sides of the doubling cap without allocating billions
+of words. Changing the doubling comparison from >= to > alone is
+equivalent. On equality both returns have exactly the requested value.
+The updated tests require a new sampled run.
+
+## Pinned debug libraries
+
+[observed] Reusing a prior Cargo artifact list across a group overlay
+failed with E0460 on exact_core_eval. A fresh capture also lost
+libexact_kernel_style and libexact_core between Cargo and rust-lld.
+Cargo serializes compilations. It does not keep a library available
+after returning its path to a separate driver. The lead now reserves
+core-engine/stock under CARGO_TARGET_DIR for the pinned --lib --no-run
+command. The engine, stack and paint drivers use its artifact list.
+The joined adapter has its own cache with a lock held across package
+checks. A two-process probe verified exclusive entry.
+
+## Development colour warnings
+
+The development bridge formerly iterated each node's bindings, qualified
+each string with a scalar K call and accumulated warnings itself. The
+new cursor walks borrowed node spans and binding words in K. Each request
+lends just the referenced interned string. A rejected colour continues
+from the following binding without another lookup of the previous string.
+The bridge retains the typed vector and maps the CSS property tags.
+The cursor cases exercise empty nodes, a shared range, two warnings in
+one node, a skipped non-style binding and a nonmatching word.
+
+## Generated route comparison
+
+[observed] With seed 71d89b55 the 100-input joined archive matched the
+stock declaration resolver on 53,659 accepted and 946,341 refused URLs.
+Each refusal compared the reason, detail and suggested fix. No table,
+missing parameter, placement or limit errors occurred for this plan.
+The independent admission check uses the same stream with byte inserts,
+truncation, suffixes and all eight route, router and opened combinations.
+Its six counts include 329,201 invalid byte strings. The first attempt
+failed before execution due to a stale rlib. Refreshing the list with
+Cargo and relinking the identical K archive allowed both million-case
+checks to finish. The embedded Rust policy in the admission harness
+takes the conditions from lib.rs. It does not construct an engine.
+
+## Build script failure payloads
+
+[observed] The replacement now compares stdout, publication, success
+and the entire panic payload. Rust's location and the backtrace note
+depend on the executable and are outside the comparison. A failed
+read or write supplies the operating system error's Debug text.
+ce_build_failure chooses how it appears in the panic. ce_sides now
+publishes a counted UTF-8 diagnostic to the abort path only. The
+adapter reuses the expired JSON image loan to receive the message.
+
+A parser rejection replays base_pull to get the first error tag and
+byte offset. K renders the exact label, counts bytes after the most
+recent LF and prints decimal line and column. An invalid UTF-8 stream
+fails before JSON parsing. The generated stock visitor reads the bytes
+through std::io::read_to_string to preserve file decoding errors.
+
+The million-case comparison with seed 55cf090b again accepted 585,410
+visitors and rejected 414,590. This time every error payload matched as
+well. Both targets had 595 approved and 369 residual sites. The harness
+also compares 26 pinned rejection messages, including control bytes,
+surrogates, depth and unknown features, and exercises host failures.
+The u32 workspace bounds and host storage loans remain as before.
+
+## Base snapshot 006
+
+[observed] At aa1a78cb3 the root inventory found 36 vendored K files
+under base. All 19 lead files match 006 byte for byte. Ten older files
+in the independent groups still match published snapshots. LEAD-NOTES
+identifies the writers. The combined graph takes one text, radix, number,
+fields, pull, checksum and digest provider from vendor/base/006. This
+keeps the strict JSON escape reader with its matching radix source.
+
+The check lists every matching snapshot for every original copy before
+building. If a copy matches none, it exits with the path. Appending a
+newline to a private scratch copy of radix.lsrk exercised this refusal.
+Standalone group runs retain the dependencies selected by their writers.
+
+## Post order
+
+[observed] The previous bridge read refuses_raw_clock before the shown
+capture and native submit checks. The pin can finish without this read.
+A probe substitutes observable method calls around the pinned post
+body and changes the capture bit during sync_auth_fence. Its four cfg
+combinations exercise both kinds of submit, ordinary shown input, a
+native event and other input. The adapted method and K replay matched
+all 640 results and call sequences. These are isolated synthetic peers
+for the gate, not evidence for the implementation of the receiver.

@@ -1,0 +1,54 @@
+# Layout corpus integration
+
+The first steering merge found no group notes or additional directories.
+Frames has completed differential checks. The root test still reports
+the pinned paragraph-edge failure and exits 3. The original and K-backed
+suites give identical eight-row diagnostics. Do not refresh the fixture.
+
+## All groups
+
+Import public records from a byte-for-byte scratch sibling of shared.lsrk.
+The lead's native and Wasm probes exchange all 28 records and check all
+159 fields. For the portable joined build put a join.txt in your directory
+listing the production K files, including needed vendors, in order relative
+to your directory. Exclude standalone owners. The group check must still
+build and exercise each owner. Without a manifest the lead discovers
+production .lsrk files outside vendor, oracle, tests, fixtures and repro.
+Do not redeclare shared types. Post requests under `## For the lead` in
+your own NOTES.md. The lead will record decisions here after each merge.
+
+## Inline
+
+Reserved to the lead in commit 88244d3ae. Controls and inline share the
+control tree boundary in PLAN.md. The controls producer is still open.
+
+## 04:12 Pacific, December 15
+
+Merged aa1a78cb3. No new corpus group directories or shared requests.
+The debug-only paragraph block-rule witness also fails in the reference.
+Eight rows absent from the difference fixture appear as gone in
+block-seeds/kept-space-prefix-level.tsv. These files must stay unchanged.
+The same failures occur through the K producer, digest and row comparison.
+The temporary joined translation unit now normalizes two-space indentation
+to tabs. Keep copies of vendored sources byte-identical.
+
+## 04:31 Pacific, December 15
+
+Origin is still aa1a78cb3. No additional groups or notes have landed.
+Frame and inline code now link in one 29-source portable library.
+`lc_inline_tree` publishes one shared LcCase and its five column lengths.
+See inline/README.md for IDs and bounds. The record layouts are unchanged.
+The current lane environment still supplies compiler 2f0700f0. Vendored
+base 006 and layout/api inputs match this merge.
+
+The clean combined run completed at 04:36. Both targets and the inline
+suite passed. The root returned 3 for the matched upstream failures.
+No group needs a change to the shared declarations.
+
+## 04:50 Pacific, December 15
+
+The new steering assigns groups without their own lane to this lead. Styles
+was first after frames. A group is reserved via the state column alone.
+The original groups and their ownership lists stay frozen. The joined
+coverage gate rejects a duplicate or an out-of-group claim even if its
+rung is weaker. Styles uses the same property kind numbers as inline.

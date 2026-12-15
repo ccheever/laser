@@ -67,3 +67,30 @@ storage/sparse.lsrk	67	>	>=	SURVIVED	At zero remaining the span helper immediate
 storage/sparse.lsrk	133	>=	>	SURVIVED	A valid base has 65 remaining words. The invalid sentinel is rejected by the second check even at maximum slice length.
 storage/walk.lsrk	31	>	>=	SURVIVED	The preceding guard equates at == 0 and previous == 0. Either positive comparison therefore implies the other.
 storage/walk.lsrk	31	>	>=	SURVIVED	The preceding guard equates at == 0 and previous == 0. Either positive comparison therefore implies the other.
+keys/shader.lsrk	9	<	<=	SURVIVED	At equality whole minus base is exactly zero, identical to the saturated result.
+keys/shader.lsrk	22	timed	true	SURVIVED	Without a time field the prefix and remainder are copied consecutively. The split location cannot change any byte or length.
+keys/shader.lsrk	24	>=	>	SURVIVED	The checked prelude is constant. The first match starts at byte 336 of 4720, with 4384 bytes remaining. Neither the guard nor the stopping point changes.
+keys/shader.lsrk	24	-	+	SURVIVED	The checked prelude is constant. The first match starts at byte 336 of 4720, with 4384 bytes remaining. Neither the guard nor the stopping point changes.
+keys/tokens.lsrk	21	<	<=	SURVIVED	At EOF base_scalar returns the invalid-scalar sentinel. That path and falling out of the comment scan both return token zero without advancing.
+spatial/planes.lsrk	53	>=	>	SURVIVED	Only zero coefficients select a different corner. Multiplying by either finite coordinate gives zero. The sign of zero cannot affect the strict rejection test.
+spatial/planes.lsrk	56	>	>=	SURVIVED	The replacement chooses the other equal absolute magnitude. Both magnitudes are nonnegative with a cleared sign bit.
+spatial/cell.lsrk	94	false	true	SURVIVED	rc_place_cell already proved at least 21 output words. Writing six words starting at 4 cannot fail.
+assets/geometry.lsrk	58	<	<=	SURVIVED	Equal unsigned words have identical bits. Reassigning the same low endpoint cannot change the returned pair.
+assets/layers.lsrk	52	<	<=	SURVIVED	When length equals room the difference is zero. The preceding assignment already stored zero for the remaining credit.
+records/counted.lsrk	29	<	<=	SURVIVED	Only duplicate or end-equal keys differ. AVL insertion has one node per key and the subsequent strict end comparison excludes an end-equal candidate.
+records/counted.lsrk	64	<	<=	SURVIVED	The equality arm has already returned. Both conditions therefore choose exactly the same half.
+producer/registrar.lsrk	4	>	>=	SURVIVED	When both sides match assigning height leaves edge unchanged.
+producer/registrar.lsrk	33	>	>=	SURVIVED	Every RGBA byte count and the running total are multiples of four. Their sum cannot equal 0xffffffff. The separate host limit is tested at equality.
+producer/rows.lsrk	13	>	>=	SURVIVED	Both branches return the same extent when held equals need.
+producer/time.lsrk	3	>	>=	SURVIVED	Both signed zeros convert to zero. NaN still takes the early return.
+producer/time.lsrk	18	8	9	SURVIVED	The extra store is inside the validated tail and the first phase byte immediately overwrites it before the loan returns.
+arrival/waits.lsrk	22	6	5	SURVIVED	The preflight caps the number of insertions at one per six words. Raising the internal limit cannot admit another insertion.
+arrival/waits.lsrk	23	1	2	SURVIVED	Insert ignores the result slice. Neither one nor two scratch cells are read.
+arrival/waits.lsrk	25	0	1	SURVIVED	Changing the stored value to one cannot change the ordered keys. The independent change to the operation number was refused.
+arrival/waits.lsrk	26	tree.code!=0	false	SURVIVED	A fresh index has at least one node per input, and six words per node. The preflight and AVL height bound make insertion failure unreachable.
+arrival/waits.lsrk	26	0xffffffff	0xfffffffe	SURVIVED	A fresh index has at least one node per input, and six words per node. The preflight and AVL height bound make insertion failure unreachable.
+sync/read.lsrk	11	>	>=	SURVIVED	When serials match, their difference is zero and cannot exceed one. Both conditions reject a missed present.
+sync/world.lsrk	28	rest!=0	true	SURVIVED	At zero ctz64 returns 64, exactly the preinitialized length of a full word. The nonzero branch is unchanged.
+passes/pixel.lsrk	12	<	<=	SURVIVED	When height divided by rows equals the current scale, assigning that same quotient leaves both dimensions and offsets unchanged.
+frame/report.lsrk	12	axis>1	false	SURVIVED	The axis is an unsigned index modulo two, so this extra verifier guard is unreachable for every loop iteration.
+frame/report.lsrk	12	false	true	SURVIVED	The axis is an unsigned index modulo two, so this extra verifier guard is unreachable for every loop iteration.

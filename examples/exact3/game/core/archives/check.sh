@@ -1,17 +1,33 @@
 #!/bin/bash
 set -euo pipefail
-cd "$(dirname "$0")"
-export AR_DIR="$PWD"
+export LC_ALL=C
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
-export out="$(mktemp -d "$CARGO_TARGET_DIR/archives.XXXXXXXX")"
+CARGO_TARGET_DIR=$(cd "$CARGO_TARGET_DIR" && pwd)
+LASER_CACHE_DIR=$(cd "$LASER_CACHE_DIR" && pwd)
+case ${1:-} in
+    build|audit) ;;
+    *) : "${RUST_TREE:?}"; RUST_TREE=$(cd "$RUST_TREE" && pwd) ;;
+esac
+export CARGO_TARGET_DIR LASER_CACHE_DIR
+cd "$(dirname "$0")"
+export AR_DIR="$PWD"
+out=$(mktemp -d "$CARGO_TARGET_DIR/archives.XXXXXXXX")
+export out
 export TMPDIR="$out" PYTHONDONTWRITEBYTECODE=1
 echo "$out"
 (
     cd ..
     while read -r part; do cat "$part"; done < base/join
     while read -r part; do cat "$part"; done < base/data.join
+    cat saves/head.lsrk
 ) > "$out/base"
+if [[ ${1:-} == audit ]]; then
+    bash oracle/audit.sh "$out/base" "$out"
+    awk -F'\t' 'FNR==1 && NR!=1 {next} {print $1,$2,$3,$4,$5,$6,$8}' OFS='\t' "$out"/*.lsrk.tsv > "$out/audit.tsv"
+    cmp "$out/audit.tsv" oracle/audit.tsv
+    exit 0
+fi
 { cat "$out/base"; while read -r part; do cat "$part"; done < join; } > "$out/archive.lsrk"
 cd "$out"
 for t in native64 wasm32; do
@@ -23,17 +39,17 @@ done
 : "${RUST_TREE:?}"
 export GC_ABI="$out/abi/archive.rs"
 profile=debug
-args=()
+args=(--locked --offline)
 if [[ ${1:-} == bench ]]; then profile=release; args+=(--release); fi
-(cd "$RUST_TREE/game"; cargo build --locked --offline "${args[@]}" -p exact-game-core -p exact-game-durable -p exact-game-drift --message-format=json) > cargo.jsonl
+(cd "$RUST_TREE/game"; cargo build "${args[@]}" -p exact-game-core -p exact-game-durable -p exact-game-drift --message-format=json) > cargo.jsonl
 python3 "$AR_DIR/oracle/libs.py" > libs
 deps=()
 while read -r flag; do deps+=("$flag"); done < libs
 libs="$CARGO_TARGET_DIR/$profile"
 flags=(--edition 2021 "${deps[@]}" --extern "exact_game_core=$libs/libexact_game_core.rlib" --extern "exact_game_durable=$libs/libexact_game_durable.rlib" --extern "exact_game_drift=$libs/libexact_game_drift.rlib")
 if [[ ${1:-} == bench ]]; then
-    rustc "${flags[@]}" -O --cfg bench_k -Lnative=. -lstatic=archive "$AR_DIR/oracle/prefix.rs" -o bench
-    python3 -c 'import subprocess,resource; subprocess.run(["./bench"],check=True);print("ru_maxrss",resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)' 
+    rustc "${flags[@]}" -O -Lnative=. -lstatic=archive "$AR_DIR/oracle/bench.rs" -o bench
+    python3 -c 'import subprocess,resource,sys; subprocess.run(["./bench"],check=True);print("peak_combined_kib",resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss // (1024 if sys.platform=="darwin" else 1))'
     exit 0
 fi
 rustc "${flags[@]}" "$AR_DIR/oracle/prefix.rs" -o prefix
@@ -44,7 +60,16 @@ source "$AR_DIR/oracle/record.sh"
 python3 "$AR_DIR/oracle/vectors.py"
 cmp vectors.tsv "$AR_DIR/oracle/vectors.tsv"
 cmp small.lsrk "$AR_DIR/oracle/small.lsrk"
-cat archive.lsrk prefix.lsrk small.lsrk "$AR_DIR/oracle/tests.lsrk" > replay.lsrk
+cmp refusals.lsrk "$AR_DIR/oracle/refusals.lsrk"
+# Cargo uses its own target tree. It can compile while the K replays run.
+bash "$AR_DIR/oracle/adapter/test.sh" &
+integration=$!
+trap 'wait "$integration" || true' EXIT
+cat archive.lsrk prefix.lsrk small.lsrk refusals.lsrk "$AR_DIR/oracle/tests.lsrk" > replay.lsrk
 "$LASER" test replay.lsrk | tee replay.log
 python3 "$AR_DIR/oracle/mutate.py" | tee mutations.log
+source "$AR_DIR/oracle/paired.sh"
+python3 "$AR_DIR/oracle/providers.py" "$out" | tee providers.log
+wait "$integration"
+trap - EXIT
 python3 "$AR_DIR/oracle/evidence.py"

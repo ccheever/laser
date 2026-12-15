@@ -3,17 +3,17 @@ from publications import projection
 from rows import rows
 from limits import limit
 from pathlib import Path
-import os, sys, subprocess, json, platform, hashlib, re, shutil
+import csv, os, sys, subprocess, json, platform, hashlib, re, shutil
 here=Path(__file__).resolve().parent
 group=here.parent
 core=group.parent
 work=Path(os.environ['TMPDIR']).resolve()
 laser=os.environ['LASER']
 def fingerprint():
-    pin=os.getenv('COMPILER_PIN')
-    if not pin and 'KPORT' in os.environ: pin=(Path(os.environ['KPORT'])/'compiler-pin').read_text().strip()
+    pin=os.getenv('K_PIN') or os.getenv('LASER_PIN') or os.getenv('COMPILER_PIN')
+    if not pin: raise RuntimeError('Set K_PIN or LASER_PIN to the compiler commit')
     digest=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
-    return (pin or 'binary-sha256-'+digest, digest)
+    return (pin, digest)
 identity=fingerprint()
 print('compiler',*identity,flush=True)
 mode=sys.argv[1]
@@ -46,15 +46,25 @@ for target in ('native64','wasm32'):
             lean[target]=dict(approved=a,total=n,residual=n-a)
 print(lean,flush=True)
 if mode=='build': sys.exit()
-game=Path(os.environ['RUST_TREE']).resolve()/'game'
-target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
+tree=Path(os.environ['RUST_TREE']).resolve()
+game=tree/'game'
+with (group/'coverage.csv').open() as stream:
+    rows_claimed=list(csv.DictReader(stream))
+assert len(rows_claimed)==len({r['rust_path'] for r in rows_claimed})
+for r in rows_claimed:
+    assert int(r['rust_lines'])==(tree/r['rust_path']).read_bytes().count(b'\n'),r['rust_path']
+    assert all((core/p).is_file() for p in r['k_paths'].split())
+    if r['kind']=='test': assert r['status']=='replayed'
+    if r['status']=='complete': assert r['rung']=='3'
 artifacts=run('cargo','build','--offline','--locked','-p','exact-game-core','--message-format=json',cwd=game,stdout=subprocess.PIPE).stdout
-deps=sorted({f'-Ldependency={Path(p).parent}' for item in map(json.loads,artifacts.splitlines()) for p in item.get('filenames',[])})
+files=[Path(p) for item in map(json.loads,artifacts.splitlines()) if item['reason']=='compiler-artifact' for p in item['filenames']]
+deps=sorted({f'-Ldependency={p.parent}' for p in files})
+rlib,=[p for p in files if p.name.startswith('libexact_game_core') and p.suffix=='.rlib']
 (work/'restarts.rs').symlink_to(game/'core/src/restarts.rs')
 if mode=='bench':
     (work/'bench.rs').write_text((here/'bench.rs').read_text())
     run('rustc','--edition=2021','-O','-Coverflow-checks=yes',work/'bench.rs','--extern',
-        f'exact_game_core={target}/debug/libexact_game_core.rlib',*deps,'-Lnative='+str(work),'-lstatic=looks','-o',work/'bench',
+        f'exact_game_core={rlib}',*deps,'-Lnative='+str(work),'-lstatic=looks','-o',work/'bench',
         cwd=game,env=dict(os.environ,LOOKS_ABI=str(work/'abi/looks.rs')))
     run('./bench')
     sys.exit()
@@ -65,14 +75,14 @@ if mode=='bench':
 (work/'declaration.rs').write_text((here/'adapter/limit.rs').read_text().split('fn publication_limit')[0])
 (work/'names.rs').write_text((here/'names.rs').read_text())
 (work/'record.rs').write_text((here/'record.rs').read_text())
-run('rustc','--edition=2021',work/'record.rs','--extern',f'exact_game_core={target}/debug/libexact_game_core.rlib',
+run('rustc','--edition=2021',work/'record.rs','--extern',f'exact_game_core={rlib}',
     *deps,'-o',work/'record',cwd=game,env=dict(os.environ,CARGO_PKG_NAME='exact-game-core'))
 raw=run('./record',stdout=subprocess.PIPE).stdout
 (work/'vectors.txt').write_text(raw)
 assert raw==(here/'vectors.txt').read_text()
 tests=[]
 for line in raw.splitlines():
-    if line[0] in 'HROKTAVDEJ': continue
+    if line[0] in 'HROKTAVDEJF': continue
     if line.startswith('P '):
         tests.extend(limit(line,len(tests)))
         continue
@@ -98,9 +108,12 @@ for line in raw.splitlines():
 replay=(here/'limit_tests.lsrk').read_text()+(here/'name_tests.lsrk').read_text()+'\n'.join(tests)+'\n'
 replay+=(here/'row_tests.lsrk').read_text()+'\n'.join(rows(raw))+'\n'
 replay+='\n'.join(projection(raw))+'\n'
-records=private.harvest(game,work)
+import generated, refusals
+refusal_cases=refusals.check(game,work,rlib,deps)
+differential=generated.check(game,work,rlib,deps)
+records,private_cases=private.harvest(game,work)
 assert records==(here/'private.txt').read_text()
-replay+=(here/'proof_tests.lsrk').read_text()+(here/'summary_tests.lsrk').read_text()+'\n'.join(private.replay(records))+'\n'
+replay+=(here/'incremental.lsrk').read_text()+(here/'proof_tests.lsrk').read_text()+(here/'summary_tests.lsrk').read_text()+'\n'.join(private.replay(records))+'\n'
 def test(body):
     (work/'testlooks.lsrk').write_text(body+replay)
     p=subprocess.run([laser,'test','testlooks.lsrk'],cwd=work,text=True,capture_output=True)
@@ -110,15 +123,17 @@ def test(body):
     passed,total=re.search(r'(\d+)/(\d+) passed',msg).groups()
     assert passed==total
     return int(passed)
-# Only the base and sampling functions are called by this group's tests.
+# ProbeScene additionally exercises the frame owner and its dependency recorder.
 replay_lib=base+(core/'motion/sampling.lsrk').read_text()+'\n'+join(group,group/'join')
+replay_lib+=(core/"reads/recorder.lsrk").read_text()+"\n"
+replay_lib+="".join((core/"frames"/name).read_text()+"\n" for name in (core/"frames/join").read_text().splitlines() if name!="keys.lsrk")
 (work/'replay_lib.lsrk').write_text(replay_lib)
 count=test(replay_lib)
 (work/'replay.lsrk').write_text(replay_lib+replay.replace('pub fn test_gc_looks_', '@export_abi\npub fn test_gc_looks_'))
 run(laser,'build','replay.lsrk','--target=wasm32','--release','--lean','-o','replay.wasm',stdout=(work/'wasm_tests.log').open('w'))
 run('node',here/'wasm.mjs',str(count))
 import fixtures
-extra=fixtures.check(replay_lib,game,work,target,deps,records,laser)
+extra=fixtures.check(replay_lib,game,work,rlib,deps,records,laser)
 if fingerprint()!=identity: raise RuntimeError('compiler changed during replay')
 (work/'replay.json').write_text(json.dumps(dict(compiler_pin=identity[0],compiler_sha256=identity[1],
     library_sha256=hashlib.sha256(lib.encode()).hexdigest(),fixtures=extra,tests=count,wasm_tests=count)))
@@ -126,18 +141,21 @@ if mode=='scan':
     run(sys.executable,here/'scan.py',work)
 if mode in ('test','scan'): sys.exit()
 from mutations import mutate
-seeds=mutate(laser,work,replay)
-run(sys.executable,here/'adapter/overlay.py',work)
+# The overlay and mutants use disjoint scratch files. Limit concurrency
+# to one test driver in addition to the configured Cargo worker pool.
+with subprocess.Popen([sys.executable,here/'adapter/overlay.py',work],cwd=work) as adapter:
+    seeds=mutate(laser,work,replay)
+    if adapter.wait(): raise RuntimeError('Rust overlay failed')
 if fingerprint()!=identity: raise RuntimeError('compiler changed during check')
 exact=os.getenv('EXACT3_PIN')
-if not exact and 'KPORT' in os.environ: exact=(Path(os.environ['KPORT'])/'exact3-pin').read_text().strip()
 if not exact: exact=run('git','rev-parse','HEAD',cwd=game,stdout=subprocess.PIPE).stdout.strip()
 evidence=dict(compiler_pin=identity[0],compiler_sha256=identity[1],rustc=run('rustc','--version',cwd=game,stdout=subprocess.PIPE).stdout.strip(),
     exact3_pin=exact,host=platform.platform(),
     library_sha256=hashlib.sha256(lib.encode()).hexdigest(),rungs={
     '3':json.loads((work/'adapter.json').read_text()),
     '1':dict(commands=commands,**lean),
-    '2':dict(commands=['cargo build --offline --locked -p exact-game-core','rustc oracle/record.rs (see oracle/check.py)','./record',' '.join(private.cmd),'laser test testlooks.lsrk',
+    '2':dict(commands=['cargo build --offline --locked -p exact-game-core','rustc oracle/record.rs (see oracle/check.py)','./record','rustc oracle/refusals.rs (see refusals.py)','./refusals','rustc -O oracle/generated.rs (see generated.py)','./generated',' '.join(private.cmd),'laser test testlooks.lsrk',
                 'laser build replay.lsrk --target=wasm32 --release --lean -o replay.wasm','node oracle/wasm.mjs','laser test mutant.lsrk (oracle/mutations.py)'],
-             fixtures=extra,tests=count,wasm_tests=count,private_rust_cases=20,private_records=len(records.splitlines()),vectors=len(raw.splitlines()),mutations=seeds)})
-(group/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+             fixtures=extra,tests=count,wasm_tests=count,panic_cases=refusal_cases,generated=differential,private_rust_cases=private_cases,private_records=len(records.splitlines()),vectors=len(raw.splitlines()),mutations=seeds)})
+(work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+print('Evidence in',work/'evidence.json',flush=True)

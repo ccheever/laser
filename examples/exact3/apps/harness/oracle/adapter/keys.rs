@@ -1,4 +1,7 @@
-use super::k;
+use super::{
+    k,
+    limits::{low, width},
+};
 #[cfg(unix)]
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 use std::{
@@ -43,11 +46,11 @@ pub fn default_dir() -> Option<PathBuf> {
 }
 pub(super) fn trim(s: &str) -> &str {
     let r = k::ha_trim(s.as_bytes()).unwrap();
-    &s[(r >> 32) as usize..r as u32 as usize]
+    &s[(r >> 32) as usize..low(r) as usize]
 }
 #[derive(Clone, Default)]
 pub struct Keys {
-    values: Vec<u8>,
+    pub(super) values: Vec<u8>,
     dir: Option<PathBuf>,
 }
 impl std::fmt::Debug for Keys {
@@ -67,7 +70,7 @@ impl Keys {
         let mut step = 0;
         let mut ok = true;
         loop {
-            step = k::ha_key_io(step, result.dir.is_some(), cfg!(unix), ok, false).unwrap() as u32;
+            step = low(k::ha_key_io(step, result.dir.is_some(), cfg!(unix), ok, false).unwrap());
             match step {
                 1 => {
                     let read = std::fs::read_to_string(result.dir.as_ref().unwrap().join("keys"));
@@ -94,7 +97,7 @@ impl Keys {
         result
     }
     fn update(&mut self, name: &str, v: &str) {
-        let mut next = vec![0; self.values.len() + name.len() + v.len() + 10];
+        let mut next = vec![0; width(self.values.len() + name.len() + v.len() + 10) as usize];
         let n = k::ha_update(&self.values, name.as_bytes(), v.as_bytes(), &mut next).unwrap();
         assert_ne!(n, u32::MAX);
         next.truncate(n as usize);
@@ -136,8 +139,8 @@ fn persist(dir: Option<&Path>, name: &str, value: &str) -> Result<(), String> {
     let mut bytes = Vec::new();
     loop {
         let request = k::ha_key_io(step, disk, cfg!(unix), error.is_none(), false).unwrap();
-        step = request as u32;
-        let _mode = (request >> 32) as u32;
+        step = low(request);
+        let _mode = u32::try_from(request >> 32).unwrap();
         error = match step {
             11 => std::fs::create_dir_all(dir).err(),
             #[cfg(unix)]
@@ -145,7 +148,7 @@ fn persist(dir: Option<&Path>, name: &str, value: &str) -> Result<(), String> {
             13 => {
                 let read = std::fs::read_to_string(&path);
                 let old = read.as_deref().unwrap_or("");
-                bytes.resize(old.len() + name.len() + value.len() + 4, 0);
+                bytes.resize(width(old.len() + name.len() + value.len() + 4) as usize, 0);
                 let n = k::ha_write(
                     old.as_bytes(),
                     name.as_bytes(),

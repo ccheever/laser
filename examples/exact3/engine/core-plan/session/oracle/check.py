@@ -56,20 +56,27 @@ def main():
         raise ValueError("pinned session vectors changed")
     source = implementation()
     suite, count = tests(data)
-    for name in ["types.lsrk", "clock.lsrk"]:
+    for name in ["types.lsrk", "clock.lsrk", "turns.lsrk"]:
         shutil.copyfile(Path(".." if name == "types.lsrk" else ".") / name, WORK / name)
     run(1, LASER, "build", "clock.lsrk", "--release", "--lean", "--emit-abi", "clock", "--static-lib", "clock/libclock.a")
     (WORK / "session.lsrk").write_text(source + Path("owner.lsrk").read_text())
     run(1, LASER, "build", "session.lsrk", "--release", "--lean", "--owner", "CpSession",
         "--emit-abi", "abi", "--static-lib", "abi/libsession.a")
     (WORK / "trace.lsrk").write_text(source + suite)
-    run(1, LASER, "verify", "trace.lsrk", "--lean")
-    run(2, LASER, "test", "trace.lsrk", traces=count, operations=len(data.splitlines()))
+    if "LEAN CHECKED" not in run(1, LASER, "verify", "trace.lsrk", "--lean"):
+        raise ValueError("session verification missing")
+    private = len(re.findall(r"^pub fn test_", Path("oracle/private.lsrk").read_text(), re.M))
+    run(2, LASER, "test", "trace.lsrk", traces=count, operations=len(data.splitlines()), private=private)
+    result = evidence["rungs"]["2"][-1]
+    if result.get("passed") != count + private or result.get("tests") != count + private:
+        raise ValueError("missing session replay results")
     wasm, vectors = portable(data)
     (WORK / "portable.lsrk").write_text(wasm)
     shutil.copyfile("../oracle/wasm.js", WORK / "wasm.js")
     run(1, LASER, "build", "portable.lsrk", "--release", "--lean", "--target=wasm32", "-o", "portable.wasm")
     run(2, "node", "wasm.js", "portable.wasm", "test_cp_portable", vectors=vectors)
+    if sys.argv[1:] == ["replay"]:
+        return
     for seed, (original, mutated) in EDITS.items():
         if source.count(original) != 1:
             raise ValueError(seed)
@@ -88,4 +95,8 @@ if __name__ == "__main__":
     else:
         shutil.rmtree(WORK)
     finally:
-        Path("evidence.json").write_text(json.dumps(evidence, indent=2) + "\n")
+        path = Path("evidence.json")
+        if sys.argv[1:] == ["replay"]:
+            path = Path("replay-evidence.json")
+            evidence["scope"] = "session replay only, excludes mutations and integration"
+        path.write_text(json.dumps(evidence, indent=2) + "\n")

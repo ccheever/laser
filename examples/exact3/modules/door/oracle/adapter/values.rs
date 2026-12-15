@@ -133,7 +133,7 @@ impl Store {
                         s.as_bytes(),
                         self.text(self.get(i, 1)).as_bytes(),
                         self.text(self.get(i, 2)).as_bytes(),
-                        self.get(i, 3) as u32,
+                        u32::try_from(self.get(i, 3)).unwrap(),
                     )
                     .unwrap();
                     self.call(122, &[self.get(i, 0), 2, symbol, ok as u64]);
@@ -175,36 +175,6 @@ impl Store {
             for g in &sl.grants {
                 self.call(88, &self.spec(owner, g));
             }
-            for provider in &s.providers {
-                for t in &provider.targets {
-                    let input = (t, sl.name.as_str()).ms_bytes();
-                    let mut dst = vec![0; input.len()];
-                    let refusal =
-                        dependency::ms_target_support_refusal_for_slice(&input, &mut dst).unwrap();
-                    assert!(refusal >= 0 || refusal == -3);
-                    let p = self.call(
-                        83,
-                        &[
-                            pkg,
-                            self.name(&provider.name),
-                            slice,
-                            t.target as u64,
-                            (refusal == -3) as u64,
-                            self.name(t.binding.as_deref().unwrap_or("")),
-                            self.name(t.refusal_reason.as_deref().unwrap_or("")),
-                        ],
-                    );
-                    for pred in &t.predicates {
-                        if pred.field == SLICE_PREDICATE {
-                            continue;
-                        }
-                        let id = self.call(90, &[p, self.name(&pred.field)]);
-                        for v in &pred.allowed_values {
-                            self.call(115, &[id, self.name(v)]);
-                        }
-                    }
-                }
-            }
         }
         for op in &s.operations {
             let flags = (op.affinity == ExecutionAffinity::Main) as u64
@@ -227,16 +197,16 @@ impl Store {
             for g in &op.grants {
                 self.call(88, &self.spec(p, g));
             }
-            for key in &op.resources {
-                self.edge(p, self.resource(key));
-            }
-            for key in &op.coordinators {
-                self.edge(
-                    p,
-                    self.resource(&ResourceKey::new(
-                        reason(38, 0, 0, &s.package_id, "", ""),
-                        key,
-                    )),
+            let packed = (&s.package_id, op).ms_bytes();
+            let keys =
+                schema::fields(&schema::call(dependency::ms_effective_resources, &packed).unwrap());
+            for pair in keys.chunks_exact(2) {
+                self.call(
+                    94,
+                    &[
+                        p,
+                        self.resource(&ResourceKey::new(pair[0].clone(), pair[1].clone())),
+                    ],
                 );
             }
             for cb in &op.callbacks {

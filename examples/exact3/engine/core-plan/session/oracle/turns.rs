@@ -131,6 +131,9 @@ fn scalar_turns() {
     ] {
         invoke_numbers(trace, &p, &mut s, id, &values);
     }
+    s.clear_last_write_pcs();
+    record(trace, 41, "", &[], &[], 0, &[]);
+    slots(trace, &s, initial.len());
 }
 
 fn invoke_numbers(trace: &str, p: &Plan, s: &mut Session, id: u32, values: &[f64]) {
@@ -361,4 +364,364 @@ fn geometry_reply(trace: &str, s: &Session, key: &str, op: u64) {
         result.push(s.slot_by_name(field).unwrap().as_bool().unwrap() as u64);
     }
     record(trace, 28, key, &[], &[op, 1], 0, &result);
+}
+
+fn direct_turns() {
+    let p = contract::compile("component App\n  state a = 1\n  state b = true\n  state c = 2\n  view\n    text \"direct\"\n").unwrap();
+    let trace = "direct";
+    let mut s = launch(trace, &p, 0., true).unwrap();
+    let token = |value: &Value| match value {
+        Value::Bool(v) => u64::MAX - u64::from(*v),
+        Value::Number(v) => v.to_bits(),
+        _ => unreachable!(),
+    };
+    let read = |s: &Session, graph: &[Value]| {
+        for (i, fallback) in graph.iter().enumerate() {
+            let value = token(s.slot(SlotsId(i as u32)).unwrap());
+            let prior = token(fallback);
+            // Every pending value here is distinct from its committed value.
+            record(
+                trace,
+                31,
+                "",
+                &[],
+                &[i as u64, prior],
+                0,
+                &[u64::from(value != prior), value],
+            );
+        }
+    };
+    let graph = [Value::Number(1.), Value::Bool(true), Value::Number(2.)];
+    read(&s, &graph);
+    for batch in [
+        vec![
+            (SlotsId(2), Value::Number(-0.)),
+            (SlotsId(1), Value::Bool(false)),
+        ],
+        vec![
+            (SlotsId(0), Value::Number(8.)),
+            (SlotsId(2), Value::Number(4.)),
+            (SlotsId(0), Value::Number(9.)),
+        ],
+    ] {
+        s.set_slots_direct(&batch);
+        for (id, value) in batch {
+            record(trace, 30, "", &[], &[id.0 as u64, token(&value)], 0, &[]);
+        }
+        read(&s, &graph);
+    }
+    let cap = s.limits().outcome_records;
+    s.limits().outcome_records = s.core().outcomes().len();
+    assert!(matches!(
+        s.write_slots(Vec::new(), Vec::new()),
+        Err(ActionError::Core(
+            exact_core::CoreVerdict::ResourceExhausted
+        ))
+    ));
+    s.limits().outcome_records = cap;
+    read(&s, &graph);
+    // Overwrite all pending values so a stale direct fact is observable.
+    let next = [Value::Number(3.), Value::Bool(true), Value::Number(6.)];
+    let writes = next
+        .iter()
+        .enumerate()
+        .map(|(i, v)| (SlotsId(i as u32), v.clone()))
+        .collect();
+    s.write_slots(writes, Vec::new()).unwrap();
+    record(trace, 32, "", &[], &[], 0, &[]);
+    read(&s, &next);
+}
+
+fn named_root_turns() {
+    let source = include_str!(concat!(env!("CP_FIXTURES"), "/division.contract"));
+    let p = Plan::decode(&contract::compile(source).unwrap().encode()).unwrap();
+    let trace = "root_names";
+    let s = launch(trace, &p, 0., true).unwrap();
+    for query in ["a", "b", "q", "aa", "", "Q", "é", "a\0"] {
+        for derives in [false, true] {
+            let mut text = String::from(query);
+            let mut ends = Vec::new();
+            let mut add = |name: &str, owned: bool| {
+                text.push_str(name);
+                ends.push(text.len() as u64 | (u64::from(owned) << 32));
+            };
+            let answer = if derives {
+                for row in p.derives.iter() {
+                    add(p.str(row.name), row.owner.is_some());
+                }
+                s.derive_by_name(query).map(|value| {
+                    (0..p.derives.len())
+                        .find(|&i| {
+                            s.derive(exact_plan::DerivesId(i as u32))
+                                .is_some_and(|v| std::ptr::eq(v, value))
+                        })
+                        .unwrap()
+                })
+            } else {
+                for row in p.slots.iter() {
+                    add(p.str(row.name), row.owner.is_some());
+                }
+                s.slot_by_name(query).map(|value| {
+                    (0..p.slots.len())
+                        .find(|&i| {
+                            s.slot(SlotsId(i as u32))
+                                .is_some_and(|v| std::ptr::eq(v, value))
+                        })
+                        .unwrap()
+                })
+            };
+            record(
+                trace,
+                33,
+                &text,
+                &ends,
+                &[query.len() as u64],
+                0,
+                &[answer.map_or(u32::MAX as u64, |i| i as u64)],
+            );
+        }
+    }
+}
+
+fn timer_views() {
+    for active in [false, true] {
+        let source = r#"component App
+  state ticks = 0
+  state active = ENABLE
+  action tick
+    ticks = ticks + 1
+  task pulse mount
+    every(100, tick)
+  task delayed mount
+    after(30, tick)
+  task gated when active
+    every(250, tick)
+  task slow mount
+    every(500, tick)
+  task redraw mount
+    every(frame, tick)
+  task repeat mount
+    every(100, tick)
+  view
+    text `${ticks.toString()}`
+"#
+        .replace("ENABLE", if active { "true" } else { "false" });
+        let p = Plan::decode(&contract::compile(&source).unwrap().encode()).unwrap();
+        let trace = if active { "timer_on" } else { "timer_off" };
+        let s = launch(trace, &p, 1024.5, true).unwrap();
+        let facts: Vec<_> = p
+            .timers
+            .iter()
+            .map(|row| {
+                assert!(!row.keyed);
+                u64::from(row.frame)
+                    | u64::from(row.once) << 1
+                    | u64::from(row.change) << 2
+                    | u64::from(row.gated) << 3
+                    | u64::from(active && row.gated) << 8
+                    | (row.interval_ms as u64) << 32
+            })
+            .collect();
+        let armed = s.armed_timers();
+        assert_eq!(armed.len(), 5 + usize::from(active));
+        for skip in [0, 4, armed.len(), armed.len() + 1] {
+            let mut answer = vec![armed.len() as u64];
+            for &(i, deadline) in armed.iter().skip(skip).take(4) {
+                answer.extend([i as u64, deadline.to_bits()]);
+            }
+            record(trace, 34, "", &facts, &[skip as u64], 0, &answer);
+        }
+    }
+}
+
+fn inherited_timers() {
+    let source = r#"component App:
+  state enabled = false
+  state seen = 0
+  action follow:
+    seen = seen + 1
+  task follow when enabled key=0:
+    change(follow)
+  view:
+    text `${seen}`
+"#;
+    let p = Plan::decode(&contract::compile(source).unwrap().encode()).unwrap();
+    let trace = "change_key";
+    let mut s = launch(trace, &p, 414.5, true).unwrap();
+    let row = &p.timers[0];
+    assert!(row.change && row.gated && row.keyed && row.interval_ms == 0);
+    let flags = (u64::from(row.once) << 1) | 4 | 8 | 16;
+    for key in [
+        Some(19.25),
+        Some(-0.),
+        None,
+        Some(580.),
+        Some(f64::INFINITY),
+        None,
+    ] {
+        s.set_change_key(key);
+        record(
+            trace,
+            36,
+            "",
+            &[],
+            &[u64::from(key.is_some()), key.unwrap_or_default().to_bits()],
+            0,
+            &[],
+        );
+        for on in [true, false] {
+            s.write_slots(vec![(SlotsId(0), Value::Bool(on))], Vec::new())
+                .unwrap();
+            let timers = s.armed_timers();
+            let mut answer = vec![timers.len() as u64];
+            for (i, deadline) in timers {
+                answer.extend([i as u64, deadline.to_bits()]);
+            }
+            record(
+                trace,
+                38,
+                "",
+                &[flags | u64::from(on) << 8, 0],
+                &[],
+                0,
+                &answer,
+            );
+        }
+    }
+}
+
+fn write_sites() {
+    // All the actions are straight-line. Read the store inputs directly
+    // from their bytecode, then ask the session which PC it retained.
+    let p = contract::compile(
+        r#"component App
+  state first = 0
+  state second = true
+  state last = 1
+  action both
+    first = 1
+    second = false
+    first = 2
+  action third
+    last = 8
+  view
+    text "writes"
+"#,
+    )
+    .unwrap();
+    let trace = "write_sites";
+    let mut s = launch(trace, &p, 0., true).unwrap();
+    let read = |s: &Session| {
+        for slot in [2, 1, 0, u32::MAX] {
+            let answer = match s.last_write_pc(SlotsId(slot)) {
+                Some(pc) => vec![1, pc],
+                None => vec![0],
+            };
+            record(trace, 40, "", &[], &[u64::from(slot)], 0, &answer);
+        }
+    };
+    read(&s);
+    for id in [0, 1, 0] {
+        s.action(ActionsId(id), &[]).unwrap();
+        record(trace, 41, "", &[], &[], 0, &[]);
+        let mut r = exact_plan::bytes::Reader::new(p.code(p.actions[id as usize].body));
+        while !r.is_empty() {
+            let at = r.position();
+            let (op, args) = exact_core_eval::instruction(&mut r).unwrap();
+            if op == exact_plan::Opcode::StoreSlot {
+                record(trace, 39, "", &[], &[args[0], id.into(), at as u64], 0, &[]);
+            }
+        }
+        read(&s);
+        assert!(s.action(ActionsId(u32::MAX), &[]).is_err());
+        read(&s);
+    }
+    s.clear_last_write_pcs();
+    record(trace, 41, "", &[], &[], 0, &[]);
+    read(&s);
+}
+
+fn committed_effects() {
+    let source = r#"routes nav
+  tab home "/"
+  tab other "/other"
+
+component App
+  action replace
+    nav = reset(nav, path("home"))
+  action show
+    showModal("confirm")
+  action missing
+    showModal("absent")
+  action hide
+    close("confirm")
+  view
+    column
+      text "home"
+      dialog id="confirm" role="alertdialog"
+        text "confirm"
+        button commandfor="confirm" command="close"
+          text "Close"
+"#;
+    let p = contract::compile(source).unwrap();
+    let trace = "committed_effects";
+    let mut s = launch(trace, &p, 0., true).unwrap();
+    // A companion observes every accepted commit. Keep the primary
+    // session unread across refusal and replacement.
+    let mut observer = exact_core_plan::boot_selected(
+        &p, 1, Default::default(), "/", 0., exact_core_link::dynamic(StyleColumn::Web),
+    ).unwrap();
+    let route = |s: &Session| {
+        let (routes, v) = s.route().unwrap();
+        routes.router(v).unwrap()
+    };
+    let take = |s: &mut Session| {
+        let answer = s.take_did_reset();
+        record(trace, 46, "", &[], &[], 0, &[answer as u64]);
+        answer
+    };
+    assert!(!take(&mut s));
+    for (enabled, action, read) in [
+        (false, 2, true),
+        (true, 0, false),
+        (true, 2, true),
+        (true, 1, true),
+        (true, 3, true),
+        (false, 0, true),
+        (true, 0, false),
+        (false, 2, true),
+    ] {
+        s.set_validate_dialog_commands(enabled);
+        record(trace, 42, "", &[], &[enabled as u64], 0, &[]);
+        let old = route(&s);
+        let result = s.action(ActionsId(action), &[]);
+        let accepted = match result {
+            Ok(()) => true,
+            Err(ActionError::Core(exact_core::CoreVerdict::Refused(
+                exact_core::RefusalCause::Fault(exact_core::CoreFault::InvalidPlan),
+            ))) => false,
+            other => panic!("unexpected action {action} {other:?}"),
+        };
+        observer.set_validate_dialog_commands(enabled);
+        assert_eq!(observer.action(ActionsId(action), &[]).is_ok(), accepted);
+        let reset = observer.take_did_reset();
+        assert_eq!(reset, action == 0);
+        if reset {
+            assert!(accepted);
+            let new = route(&s);
+            let visits: Vec<_> = new.tabs.iter().flat_map(|t| t.stack.iter().map(|e| e.id)).collect();
+            record(trace, 44, "", &visits, &[0, old.next, new.next], 0, &[reset as u64]);
+        } else {
+            let cmd = if action == 3 { "close" } else { "showModal" };
+            let target = if action == 2 { 1 } else { 2 };
+            record(trace, 43, cmd, &[], &[1, target], if accepted { 0 } else { 17 }, &[0]);
+        }
+        if accepted {
+            record(trace, 45, "", &[], &[reset as u64], 0, &[]);
+        }
+        if read {
+            take(&mut s);
+            assert!(!take(&mut s));
+        }
+    }
 }

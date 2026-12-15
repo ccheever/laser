@@ -6,18 +6,18 @@ the interface before implementation. See coverage.csv for what runs.
 ## What runs
 
 All five source rows are partial. The interface table below describes
-the intended public surface. Only the functions in sources.txt are
+the intended public surface. Only the group functions in sources.txt are
 implemented. A function accepting a borrowed text, ordered table or
 column projection does no AST traversal. Coverage follows the Rust
 file containing the replaced operation. See research.md for test limits.
 
 | File | K owns | Rust still owns |
 |---|---|---|
-| params.rs | Component identity choice and name construction, collision ordinals, diagnostic spelling, attributes and numbers, indexed and scalar resolution, first lines, unknown and duplicate messages | Design parsing and construction, metadata conversion, package and profile integration, cached Shown map, checked folds and range probes, converting ordinals into original spans |
-| params/rewrite.rs | Word, quote, escape and hole scanning, substitution and unknown offsets, transitive marks from reached text and defaults | AST traversal, determining owners, style and argument scope, naming callback, editing syntax and final errors |
-| motion.rs | Row membership, text edits, ordered token sites, layout messages, fold choice and result filtering | Forma calls, helper and expression visitor, style and keyframe walks, Site allocation and publication |
-| scale.rs | Nine base names and measurements, CSS alternatives, px rendering, distinct expansion and first tuple placement | Declaration storage, expression evaluation, shadow codecs and refusal, conversion to column pairs |
-| var_tokens.rs | Declaration zip and hiding, call and owner scanners, whole variable, text rewrite and fallback order, template completion and warning | Lazy file state, token acquisition, AST and carried row handling, role and kind candidates, row removal, refusal rendering and publication |
+| params.rs | Component identity choice and name construction, collision ordinals, indexed diagnostic spelling, fold ownership, attributes and numbers, indexed and scalar resolution, first lines, unknown and duplicate messages | Design parsing and construction, metadata conversion, package and profile integration, checked folds and range probes, converting ordinals into original spans |
+| params/rewrite.rs | Word, quote, escape and hole scanning, substitution and unknown offsets, transitive marks from reached text and defaults, scope messages, symbol sources and grouped style owners | AST traversal, extracting classes, style and argument scope, naming callback, editing syntax and final errors |
+| motion.rs | Row membership, folded literals, template edits, quoted holes, ordered token sites, layout messages, fold choice and result filtering | Forma calls, helper and expression visitor, style and keyframe walks, Site allocation and publication |
+| scale.rs | Nine base names and measurements, CSS alternatives, px rendering, request classification, distinct expansion, first failure, refusal text and first tuple placement | Declaration storage, expression evaluation, shadow codecs, conversion to column pairs |
+| var_tokens.rs | Declaration zip and hiding, call and owner scanners, whole variable, text rewrite and fallback order, template completion, warning, kind-filtered lists and refusal text | Lazy file state, token acquisition, AST and carried row handling, role and kind candidates, row removal and publication |
 
 The synchronous projection borrows checked input and disjoint scratch.
 K validates the table, reserves offsets and selects result prefixes.
@@ -29,21 +29,24 @@ The resolver uses linear probing with distinct full, short, owner and
 token keys. The first declaration of a token wins. See NOTES.md for
 sizing, domains and entry record details.
 
-The 13 group files contain 1,387 lines of production K. The six num
-sources contribute 854 unchanged lines. Scaffolding is separate.
-The Rust driver and benchmark total 1,031 lines, the Rust adapter 657
-and its installer 143. The other Python scripts total 320 lines.
-The K replay has 320 lines, the two shell scripts 24 and the Wasm
-runner 13. The 534 vector records are data. Generated checks, joined
-sources and ABI files live only below CARGO_TARGET_DIR.
+The 16 production files in sources.txt total 1,726 lines. The six
+unchanged files in vendor.txt add 854 lines in standalone mode. The
+aggregate reads those dependencies from the lead using base.txt.
+
+Scaffolding is excluded from implementation counts. The three Rust
+drivers have 1,848 lines and the adapter Rust files 1,004. The two
+adapter Python scripts have 234 lines, the other Python scripts 356.
+The K replay has 432 lines, five reproducers 44, the shell scripts 29
+and the Wasm runner 13. There are 534 fixed vector records. The build
+writes generated checks, joined sources and ABI files to CARGO_TARGET_DIR.
 
 ## Reproduction
 
-Source the lane environment in each shell. Elsewhere set LASER,
-LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, RUST_TREE and
-RUSTUP_TOOLCHAIN. Supply EXACT3_PIN for an exported source tree and
-KPORT pointing at the deployment pin, or use Git checkouts.
-Use the pinned toolchain and a populated offline Cargo cache.
+Source the lane environment in each shell. A clean checkout can source
+the shared env.sh with the pinned compiler, checker, toolchain and
+Exact3 base. RUST_TREE overrides EXACT3_BASE. Without explicit target
+and cache directories the script uses temporary storage. Cargo requires
+the populated offline cache.
 
 * `./check.sh` builds the unchanged release oracle, compares regenerated
   vectors byte for byte, verifies and builds K, runs all three test
@@ -55,7 +58,24 @@ Use the pinned toolchain and a populated offline Cargo cache.
 * `python3 -B oracle/adapter/supplement.py` uses the preserved overlay
   for a focused CLI comparison and the direct explore-engine dependent.
   It retains both results under CARGO_TARGET_DIR/cl_params/supplement.json
-  and exits nonzero on failure. See research.md for the control command.
+  and exits nonzero on failure. With --session the same driver runs
+  the additional exact-session dependent and writes session.json.
+  For this lane on macOS, use a short absolute spelling for sockets.
+  From the group directory after the full check, with an unused alias,
+  run the following. Keep the alias for the control in research.md,
+  then unlink it. All temporary data stays under scratch.
+
+  ```sh
+  ln -s "$LANE_ROOT/scratch" "$LANE_ROOT/tmp" || exit 1
+  export CARGO_HOME="$LANE_ROOT/scratch/cargo" TMPDIR="$LANE_ROOT/scratch"
+  export CL_SESSION_TMP="$LANE_ROOT/tmp"
+  python3 -B oracle/adapter/supplement.py --session
+  ```
+* `./check.sh generated` compares 45 result groups over one million
+  seeded iterations, validates Unicode whitespace and requires all
+  46 early-return faults at the generated ABI to fail. The main check
+  includes this step. The selection cases compare against projections
+  of the Rust rules. See research.md for the precise boundaries.
 * `./check.sh replay` runs the committed K tests and vectors.
   `./check.sh harvest` replaces the vectors from the oracle.
   `./check.sh bench` measures optimized token names in alternating order.
@@ -132,7 +152,7 @@ Shared records come from ../types.lsrk once, in the lead's build order.
 | `var_tokens::fallback_warning` | `cl_var_tokens_fallback_warning` | Job declaration cache, refusals and fallback spans |
 | `var_tokens::rewrite` | `cl_var_tokens_rewrite` | Rewrite pass, style owners and use marks |
 | `var_tokens::whole_var` | `cl_var_tokens_whole_var` | Job declaration cache, refusals and fallback spans |
-| params::reached, Shown::local | cl_params_reached, cl_params_shown_local | Job scope diagnostics and local spelling |
+| params::reached, Shown::local | cl_params_reached, cl_params_shown_text with local set | Job scope diagnostics and local spelling |
 | var_tokens::Noted, note, FileTokens, new, carried_rows | ClNoted, cl_var_tokens_note, ClFileTokens, cl_var_tokens_file_new, cl_var_tokens_carried_rows | Job lazy snapshots |
 | var_tokens::carry_view, carry, write_names, carried, host_property, reads_owner | cl_var_tokens_ followed by Rust name | Carry pass and job notes |
 | scale::declare, values, columns, unfolded, shadow_columns, refusal, ranged, px, expanded, place, sizes, UNFOLDED | cl_scale_ followed by Rust name, CL_SCALE_UNFOLDED | Job scale declarations, pass column scratch |

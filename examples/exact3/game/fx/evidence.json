@@ -1,46 +1,56 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "compiler_sha256": "61abc2236d7afa30b876c3920b2e191949c3a4b4f26ab65957f31af5d7dfd143",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rung1": {
     "commands": [
-      "$LASER build expand.lsrk --lean --release --target=wasm32 -o expand.wasm",
+      "$LASER build expand.lsrk --lean --release --target=wasm32 -o expand.wasm --wasm-ld-arg -zstack-size=1048576",
       "node $FX/shaders/expand.mjs",
       "$LASER build store.lsrk --lean --release --owner FxStore --emit-abi store",
       "$LASER verify fx.lsrk --lean --json",
       "$LASER build fx.lsrk --lean --release --emit-abi native",
-      "$LASER build fx.lsrk --lean --release --target=wasm32 -o fx.wasm",
-      "node $FX/shaders/emit.mjs"
+      "$LASER build fx.lsrk --lean --release --target=wasm32 -o fx.wasm --wasm-ld-arg -zstack-size=1048576",
+      "node $FX/shaders/emit.mjs",
+      "clang -O0 -ffp-contract=off -std=c11 -c store/store.c -o owner_probe.o",
+      "rustc --edition=2021 owner_test.rs -C link-arg=owner_probe.o -o owner_test",
+      "./owner_test",
+      "$LASER build limited.lsrk --lean --dev --force-all-checks --owner FxStore --emit-abi limited",
+      "clang -O0 -ffp-contract=off -std=c11 -c limited/limited.c -o limited_probe.o",
+      "rustc --edition=2021 limited_test.rs -C link-arg=limited_probe.o -o limited_test",
+      "./limited_test limited"
     ],
     "owner_build": "built store owner FxStore in store",
-    "approved": 1095,
-    "residual": 464,
-    "source_sha256": "48d08b7c8edf1ee93f897c14dfd3c95f3dbc9a90fceba98ae11c8317119b91a6"
+    "approved": 1168,
+    "residual": 487,
+    "source_sha256": "914ec7fcc9fd19bb36729186fdcc8043089f9c56930d00e544344ce3c07ca47f",
+    "limited_build": "built limited owner FxStore in limited",
+    "owner_probes": 2
   },
   "rung2": {
     "commands": [
-      "cargo build --offline --locked --release -p exact-game-fx -p exact-game-core -p exact-game-math",
-      "rustc --edition=2021 -O -C overflow-checks=yes -L dependency=$CARGO_TARGET_DIR/release/deps -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/c18be537ecff3a02/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/78ed27ad992c16c5/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-math/299de0bba875dafc/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/a45c4be633d7c05f/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/0078e2abedd38b67/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/fe49fdf7c51404c2/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/4cd1256065c7b4b9/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/cb25086ab9e495a3/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/00ba0ff52fcc8329/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/4146f756fc7637a3/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_fx=$CARGO_TARGET_DIR/release/libexact_game_fx.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/libexact_game_math.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib $FX/oracle/vectors.rs -o $TMPDIR/vectors",
+      "rustc --version",
+      "cargo build --message-format=json --offline --locked --release -p exact-game-fx -p exact-game-core -p exact-game-math",
+      "rustc --edition=2021 -O -C overflow-checks=yes -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/c18be537ecff3a02/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/a45c4be633d7c05f/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_fx=$CARGO_TARGET_DIR/release/libexact_game_fx.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/libexact_game_math.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib $FX/oracle/vectors.rs -o $TMPDIR/vectors",
       "./vectors",
       "clang -std=c11 -ffp-contract=off -O3 -c native/fx.c -o fx.o",
-      "rustc --edition=2021 -O -C overflow-checks=yes -L dependency=$CARGO_TARGET_DIR/release/deps -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/c18be537ecff3a02/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/78ed27ad992c16c5/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-math/299de0bba875dafc/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/a45c4be633d7c05f/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/0078e2abedd38b67/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/fe49fdf7c51404c2/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/4cd1256065c7b4b9/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/cb25086ab9e495a3/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/00ba0ff52fcc8329/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/4146f756fc7637a3/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_fx=$CARGO_TARGET_DIR/release/libexact_game_fx.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/libexact_game_math.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib $FX/oracle/reading.rs -C link-arg=$TMPDIR/fx.o -o $TMPDIR/reading",
+      "rustc --edition=2021 -O -C overflow-checks=yes -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/c18be537ecff3a02/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/a45c4be633d7c05f/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_fx=$CARGO_TARGET_DIR/release/libexact_game_fx.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/libexact_game_math.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib $FX/oracle/reading.rs -C link-arg=$TMPDIR/fx.o -o $TMPDIR/reading",
       "./reading",
       "node $FX/oracle/reading.mjs",
       "$LASER test test.lsrk --json",
-      "$LASER build mut.lsrk --lean --release --target=wasm32 -o mut.wasm",
-      "node $FX/oracle/mutate.mjs test_fx_div test_fx_density test_fx_motion test_fx_draw test_fx_compact test_fx_content test_fx_history test_fx_particle test_fx_builders test_fx_records test_fx_admission test_fx_limits test_fx_reading test_fx_shaders",
-      "$LASER build mut.lsrk --lean --release --target=wasm32 -o mut.wasm",
+      "$LASER build mut.lsrk --lean --release --target=wasm32 -o mut.wasm --wasm-ld-arg -zstack-size=1048576",
+      "node $FX/oracle/mutate.mjs test_fx_div test_fx_density test_fx_motion test_fx_draw test_fx_compact test_fx_content test_fx_history test_fx_particle test_fx_builders test_fx_records test_fx_admission test_fx_limits test_fx_reading test_fx_shaders test_fx_order_ties test_fx_word_endpoints test_fx_fractional_period test_fx_birth_transform test_fx_raw_history_commands test_fx_shader_limits test_fx_shader_short test_fx_shader_missing test_fx_history_edges test_fx_history_sources test_fx_generation_edits test_fx_look_buffers test_fx_style_edits test_fx_cache test_fx_region_protocol test_fx_region_limits test_fx_region_span test_fx_wide_trails",
+      "$LASER build mut.lsrk --lean --release --target=wasm32 -o mut.wasm --wasm-ld-arg -zstack-size=1048576",
       "node $FX/oracle/mutate.mjs fx_mut0_test_fx_div fx_mut1_test_fx_draw fx_mut2_test_fx_draw fx_mut3_test_fx_draw fx_mut4_test_fx_draw fx_mut5_test_fx_draw fx_mut6_test_fx_density fx_mut7_test_fx_draw fx_mut8_test_fx_draw fx_mut9_test_fx_draw fx_mut10_test_fx_motion fx_mut11_test_fx_motion fx_mut12_test_fx_motion fx_mut13_test_fx_motion fx_mut14_test_fx_draw fx_mut15_test_fx_draw fx_mut16_test_fx_draw fx_mut17_test_fx_draw fx_mut18_test_fx_draw fx_mut19_test_fx_draw fx_mut20_test_fx_draw fx_mut21_test_fx_draw fx_mut22_test_fx_compact fx_mut23_test_fx_compact",
-      "$LASER build mut.lsrk --lean --release --target=wasm32 -o mut.wasm",
+      "$LASER build mut.lsrk --lean --release --target=wasm32 -o mut.wasm --wasm-ld-arg -zstack-size=1048576",
       "node $FX/oracle/mutate.mjs fx_mut0_test_fx_compact fx_mut1_test_fx_content fx_mut2_test_fx_content fx_mut3_test_fx_content fx_mut4_test_fx_content fx_mut5_test_fx_content fx_mut6_test_fx_content fx_mut7_test_fx_content fx_mut8_test_fx_content fx_mut9_test_fx_content fx_mut10_test_fx_content fx_mut11_test_fx_content fx_mut12_test_fx_content fx_mut13_test_fx_content fx_mut14_test_fx_content fx_mut15_test_fx_content fx_mut16_test_fx_content fx_mut17_test_fx_content fx_mut18_test_fx_content fx_mut19_test_fx_content fx_mut20_test_fx_history fx_mut21_test_fx_history fx_mut22_test_fx_history fx_mut23_test_fx_history",
-      "$LASER build mut.lsrk --lean --release --target=wasm32 -o mut.wasm",
+      "$LASER build mut.lsrk --lean --release --target=wasm32 -o mut.wasm --wasm-ld-arg -zstack-size=1048576",
       "node $FX/oracle/mutate.mjs fx_mut0_test_fx_history fx_mut1_test_fx_history fx_mut2_test_fx_history fx_mut3_test_fx_history fx_mut4_test_fx_history fx_mut5_test_fx_history fx_mut6_test_fx_history fx_mut7_test_fx_history fx_mut8_test_fx_history fx_mut9_test_fx_history fx_mut10_test_fx_history fx_mut11_test_fx_history fx_mut12_test_fx_history fx_mut13_test_fx_history fx_mut14_test_fx_particle fx_mut15_test_fx_particle fx_mut16_test_fx_particle fx_mut17_test_fx_particle fx_mut18_test_fx_particle fx_mut19_test_fx_particle fx_mut20_test_fx_particle fx_mut21_test_fx_particle fx_mut22_test_fx_particle fx_mut23_test_fx_particle",
-      "$LASER build mut.lsrk --lean --release --target=wasm32 -o mut.wasm",
+      "$LASER build mut.lsrk --lean --release --target=wasm32 -o mut.wasm --wasm-ld-arg -zstack-size=1048576",
       "node $FX/oracle/mutate.mjs fx_mut0_test_fx_particle fx_mut1_test_fx_particle fx_mut2_test_fx_particle fx_mut3_test_fx_particle fx_mut4_test_fx_particle fx_mut5_test_fx_particle fx_mut6_test_fx_particle fx_mut7_test_fx_builders fx_mut8_test_fx_builders fx_mut9_test_fx_builders fx_mut10_test_fx_builders fx_mut11_test_fx_builders fx_mut12_test_fx_builders fx_mut13_test_fx_builders fx_mut14_test_fx_builders fx_mut15_test_fx_records fx_mut16_test_fx_records fx_mut17_test_fx_records fx_mut18_test_fx_records fx_mut19_test_fx_records fx_mut20_test_fx_admission fx_mut21_test_fx_admission fx_mut22_test_fx_admission fx_mut23_test_fx_admission",
-      "$LASER build mut.lsrk --lean --release --target=wasm32 -o mut.wasm",
+      "$LASER build mut.lsrk --lean --release --target=wasm32 -o mut.wasm --wasm-ld-arg -zstack-size=1048576",
       "node $FX/oracle/mutate.mjs fx_mut0_test_fx_limits fx_mut1_test_fx_limits fx_mut2_test_fx_limits fx_mut3_test_fx_limits fx_mut4_test_fx_limits fx_mut5_test_fx_shaders fx_mut6_test_fx_shaders fx_mut7_test_fx_shaders fx_mut8_test_fx_reading fx_mut9_test_fx_reading fx_mut10_test_fx_content fx_mut11_test_fx_content fx_mut12_test_fx_content fx_mut13_test_fx_compact fx_mut14_test_fx_content fx_mut15_test_fx_content fx_mut16_test_fx_content fx_mut17_test_fx_content fx_mut18_test_fx_content fx_mut19_test_fx_content fx_mut20_test_fx_content fx_mut21_test_fx_content fx_mut22_test_fx_content fx_mut23_test_fx_content",
-      "$LASER build mut.lsrk --lean --release --target=wasm32 -o mut.wasm",
+      "$LASER build mut.lsrk --lean --release --target=wasm32 -o mut.wasm --wasm-ld-arg -zstack-size=1048576",
       "node $FX/oracle/mutate.mjs fx_mut0_test_fx_content"
     ],
     "division": 184,
@@ -51,18 +61,22 @@
       "motion": "1969bbd19637b2b5313416be0832037bc21baff2e6979016f997464847e261bb",
       "draw": "81e2e2251e072cb52e9c632affc999a54f6c1ee141d6523de217b225e2e09a1f",
       "compact": "b243791c2157fbfcef8b8718bd09ccc3d95ffbe319d3e188d3e17743839b924f",
-      "content": "3d24f98822cbecf904c355399f0c23f1b26594e190f85d6ba87baceb36c7dbbc",
+      "content": "625e7e0cbaa563bc3f0937ea72e0fc31f1fe41d7212d69af639f6be9fc70c8bd",
       "history": "84054d717b283b482cecead1e00f3fac2e07ba98a1aac9b6f95116a00112a99f",
-      "particle": "1d7da36afb1949cdd6e1009e11e14f2ea50ac5de54132282b716bd80402317c3",
+      "wide": "c03c4e8323ed88bf32c19a3160326b1d01758dbdfc437e766e571e6612361f9d",
+      "regions": "645dada678b97976b9b0f2489f7344fe3ca05675fd4fd927700c8afd5b06984e",
+      "particle": "7ac4df80f5da54f5a4dd9ea47f8c05aa055b7d0ffe36c144556aa3c5d09f96bd",
       "boundary": "e598155b21a7b358757bbb8f0d45561bff17e80b80e413fc6a0baa33df14bf4e",
       "admission": "b1e2f1da55c49ae8c05128f0e14d7fb8d1c3686effa0f267fe67eec126f67c6e"
     },
     "motion": 180,
     "draw": 96,
     "compact": 8,
-    "content": 2128,
+    "content": 2276,
     "history": 104,
-    "particle": 78,
+    "wide": 48,
+    "regions": 5,
+    "particle": 80,
     "boundary": 1,
     "admission": 1,
     "definition_bytes": 7565,
@@ -77,7 +91,7 @@
       "000000007e0789a8",
       "0000000007732de1"
     ],
-    "tests": 14,
+    "tests": 32,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -97,7 +111,25 @@
       "test_fx_admission",
       "test_fx_limits",
       "test_fx_reading",
-      "test_fx_shaders"
+      "test_fx_shaders",
+      "test_fx_order_ties",
+      "test_fx_word_endpoints",
+      "test_fx_fractional_period",
+      "test_fx_birth_transform",
+      "test_fx_raw_history_commands",
+      "test_fx_shader_limits",
+      "test_fx_shader_short",
+      "test_fx_shader_missing",
+      "test_fx_history_edges",
+      "test_fx_history_sources",
+      "test_fx_generation_edits",
+      "test_fx_look_buffers",
+      "test_fx_style_edits",
+      "test_fx_cache",
+      "test_fx_region_protocol",
+      "test_fx_region_limits",
+      "test_fx_region_span",
+      "test_fx_wide_trails"
     ],
     "rejected": [
       "let a=hi>>",
@@ -146,7 +178,7 @@
       "if not gm_finite(fx_reach",
       "if old>horizon: horizon=old",
       "horizon=a.tick",
-      ">as_u64(h[1]): h[31]=0",
+      ">fx_lifetime(h): h[31]=0",
       "if before.tick!=tick or (before.flags&2)==0: return true",
       "if sampled: flags=5",
       "if broke: fill.flags=flags|2",
@@ -224,6 +256,7 @@
     ],
     "mutations": 121
   },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "reference_fx_sha256": "09da1c967b88008917d8075d98cabeb121b758e5fe0ce78abd46c95fd484a812",
   "rung3": {
     "commands": [
@@ -231,10 +264,22 @@
       "clang -O3 -ffp-contract=off -std=c11 -c native/fx.c -o abi.o",
       "clang -O3 -ffp-contract=off -std=c11 -c store/store.c -o store.o",
       "ar rcs libfxk.a abi.o store.o",
+      "rustc --edition=2021 -O -C overflow-checks=yes generated_text.rs -C link-arg=abi.o -o generated_text",
+      "./generated_text",
       "cargo test --offline --locked --no-fail-fast -p exact-game-fx -- --include-ignored",
       "cargo test --offline --locked --no-fail-fast -p exact-game-fx --target-dir $TMPDIR/cargo -- --include-ignored",
-      "cargo test --offline --locked --no-fail-fast -p exact-game-lantern-field --target-dir $TMPDIR/cargo -- --include-ignored"
+      "$TMPDIR/cargo/debug/examples/reading",
+      "python3 $FX/oracle/example.py $TMPDIR/cargo/debug/examples",
+      "cargo run --offline --locked -p exact-game-fx --target-dir $TMPDIR/cargo --example fx_limits -- $FX/oracle/vectors/wide.bin $FX/oracle/vectors/regions.bin",
+      "cargo test --offline --locked --no-fail-fast -p exact-game-lantern-field --target-dir $TMPDIR/cargo -- --include-ignored",
+      "cargo test --offline --locked --no-fail-fast -p exact-game-fx --target-dir $TMPDIR/cargo --test minified --test packing --test particles --test frames -- --include-ignored"
     ],
+    "generated_text": {
+      "seed": "5eed2026d15ca11e",
+      "per_entry": 1000000,
+      "short_buffers": 3210,
+      "invalid_prefixes": 15268
+    },
     "reference": 102,
     "fx": {
       "passed": 102,
@@ -344,9 +389,53 @@
       "test unspecified_rates_use_the_installation_rate ... ok",
       "test velocity_uses_the_same_pose_scale_as_position ... ok"
     ],
+    "examples": {
+      "reading": [
+        "digest 89cfa4cc9ce34682",
+        "native 2880 2707.699 us/frame 184320 bytes/frame",
+        "native 16384 14824.025 us/frame 1048576 bytes/frame"
+      ],
+      "reading_wasm_host": [
+        "89cfa4cc9ce34682",
+        "0000000040018998",
+        "00000000ff55d100",
+        "000000007e0789a8",
+        "0000000007732de1"
+      ]
+    },
+    "direct_boundaries": {
+      "trail": 48,
+      "regions": 5
+    },
     "lantern-field": {
       "passed": 27,
       "ignored": 0
+    },
+    "bypass": {
+      "bindings": {
+        "abi": 154,
+        "store": 5
+      },
+      "failed": [
+        "empty_frames_name_the_missing_frame",
+        "frame_runs_visit_each_frame_once_at_one_and_eight_frames",
+        "seeded_duplicate_resolution_is_refused - should panic",
+        "constant_regions_keep_the_payload_size_and_runtime_meaning",
+        "seeded_empty_frames_with_atlas_remedy_is_refused - should panic",
+        "compaction_preserves_separate_operator_and_word_tokens",
+        "entry_changes_preserve_the_neighbours_in_shared_records",
+        "ring_payload_has_one_base_and_tick_tagged_valid_slots",
+        "trail_declaration_and_points_use_the_same_record_packing",
+        "law4_named_moments_follow_wide_integer_births",
+        "seeded_velocity_without_pose_scale_is_refused - should panic",
+        "law15_density_belongs_to_birth_and_extent_moves_only_origins",
+        "reach_contains_motion_at_the_series_boundary",
+        "law5_reach_contains_every_shape_at_two_extents",
+        "particle_bits_have_one_architecture_pin",
+        "reach_is_the_drag_free_envelope_even_under_heavy_drag",
+        "velocity_uses_the_same_pose_scale_as_position",
+        "seeded_shortened_life_reach_at_the_series_boundary_is_refused - should panic"
+      ]
     }
   }
 }

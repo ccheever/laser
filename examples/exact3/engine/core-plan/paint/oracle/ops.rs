@@ -23,6 +23,15 @@ fn record(id: u32, a: u32, b: u32, sub: u32, op: P) {
     );
 }
 pub fn emit() {
+    for i in [0usize, 3, 4, u32::MAX as usize, usize::MAX] {
+        let op = P::border(i, [3, 7]);
+        let F::Border(index) = op.field else {
+            unreachable!()
+        };
+        for j in [i, i.wrapping_add(1), i & 0x00ff_ffff] {
+            println!("indexed\t{i}\t{j}\t{index}\t{}", op == P::border(j, [3, 7]));
+        }
+    }
     for (id, ctor) in [
         (1, P::opacity as fn(u32) -> P),
         (9, P::symbol_rendering),
@@ -81,7 +90,9 @@ pub fn emit() {
         record(7, 255, 0, super::encode(f), P::role(f, 255));
         record(17, a, b, side as u32, P::transform_origin(pair, side as u8));
     }
-    record(7, 1, 0, 0, P::role(F::Background, 1));
+    for f in [F::Background, F::Corner(3), F::Stroke, F::Opacity] {
+        record(7, 1, 0, super::encode(f), P::role(f, 1));
+    }
     for (i, c, n) in [
         (0, C::None, 0),
         (1, C::Current, 0),

@@ -99,3 +99,455 @@ pub fn test_cc_frame_kind() -> bool:
 	h[77]=26
 	let v=cc_only(edit h: h.as_mut_slice(), edit check: w.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit errors: buf.as_mut_slice(), x: x.as_slice(), kind: 0, allowed: 0, name: 0)
 	return v==0 and h[2]==0 and h[3]!=0 and w[16]==0
+
+pub fn test_cc_symbol_graph() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 512]=fixed_new()
+	h[1]=100
+	let x=cc_str(edit h: h.as_mut_slice(), t: b"x")
+	let y=cc_str(edit h: h.as_mut_slice(), t: b"y")
+	let z=cc_str(edit h: h.as_mut_slice(), t: b"z")
+	let q=cc_str(edit h: h.as_mut_slice(), t: b"q")
+	let a=cc_pair(edit h: h.as_mut_slice(), a: x, b: y)
+	let b=cc_pair(edit h: h.as_mut_slice(), a: z, b: y)
+	let r=cc_pair(edit h: h.as_mut_slice(), a:, b: 0)
+	let edges=cc_pair(edit h: h.as_mut_slice(), a: b, b: r)
+	if not cc_reachable(edit h: h.as_mut_slice(), edges:, x:, y: z): return false
+	if cc_reachable(edit h: h.as_mut_slice(), edges:, x: q, y: z): return false
+	if cc_reachable(edit h: h.as_mut_slice(), edges:, x: q, y: y): return false
+	let d=cc_domain(edit h: h.as_mut_slice(), st: 80, name: x, finite: 0, integral: 0, bounds: 0)
+	if cc_finite(h: h.as_slice(), st: 80, name: x): return false
+	h[d+1]=1
+	return cc_finite(h: h.as_slice(), st: 80, name: x) and h[2]==0
+
+pub fn test_cc_cache_read_space() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 160]=fixed_new()
+	var cache: FixedArray[u8, 164]=fixed_new()
+	var result: FixedArray[u8, 16]=fixed_new()
+	var short: FixedArray[u8, 15]=fixed_new()
+	h[8]=16
+	h[9]=85
+	if cc_publish(h: h.as_slice(), edit cache: cache.as_mut_slice(), d: result.as_slice(), n: 16)!=16: return false
+	if cc_session(h: h.as_slice(), cache: cache.as_slice(), edit d: short.as_mut_slice())!=4294967295: return false
+	if cc_digest(edit h: h.as_mut_slice(), t: b"\xff")!=0: return false
+	return short[0]==0
+
+pub fn test_cc_rejected_boot() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 102]=fixed_new()
+	var x: FixedArray[u8, 26]=fixed_new()
+	var w: FixedArray[u32, 64]=fixed_new()
+	var d: FixedArray[u8, 128]=fixed_new()
+	var buf: FixedArray[u8, 128]=fixed_new()
+	h[1]=102
+	h[6]=17
+	h[80]=90
+	h[90]=1
+	h[91]=92
+	h[93]=94
+	h[94]=8
+	let v=cc_always(edit h: h.as_mut_slice(), edit check: w.as_mut_slice(), edit tmp: d.as_mut_slice(), edit errors: buf.as_mut_slice(), x: x.as_slice(), root: 0, comp: 80, inv: 0, name: 0)
+	return v==0 and h[2]==1 and h[1]==102 and h[6]==17
+
+pub fn test_cc_writer_extremes() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8, 40]=fixed_new()
+	var w=cv_Writer(n: 0, escape: false)
+	let zero=cc_unsigned(edit d: d.as_mut_slice(), edit w:, x: cv_small(0))
+	let high=cc_unsigned(edit d: d.as_mut_slice(), edit w:, x: cv_Wide(hi: cv_SIGN, lo: 0, bad: false))
+	let expected=b"0170141183460469231731687303715884105728"
+	if w.n!=40: return false
+	for i in 0..<40:
+		if d[i]!=expected[i]: return false
+	return true
+
+pub fn test_cc_validator_failure() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 512]=fixed_new()
+	var tmp: FixedArray[u8, 512]=fixed_new()
+	var errors: FixedArray[u8, 128]=fixed_new()
+	var w: FixedArray[u32, 1024]=fixed_new()
+	h[1]=100
+	let v=cc_check(edit h: h.as_mut_slice(), edit check: w.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit errors: errors.as_mut_slice(), st: 80, ob: 0, kind: 1, a: 0)
+	if v!=0 or h[3]==0 or h[2]!=0: return false
+	let msg=h[3]
+	if h[msg]<11 or h[msg+1]!=118: return false
+	h[3]=0
+	var short: FixedArray[u32, 10]=fixed_new()
+	let n=cc_check(edit h: h.as_mut_slice(), edit check: short.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit errors: errors.as_mut_slice(), st: 80, ob: 0, kind: 1, a: 0)
+	return n==0 and h[2]==1 and h[3]==0
+pub fn test_cc_store_limits() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 80]=fixed_new()
+	var t: FixedArray[u8, 320]=fixed_new()
+	let a=cc_word(edit d: t.as_mut_slice(), pos: 0, x: 80)
+	let b=cc_word(edit d: t.as_mut_slice(), pos: 252, x: 320)
+	if not cc_load(t: t.as_slice(), edit h: h.as_mut_slice()): return false
+	h[70]=1
+	h[71]=97
+	let bad=cc_cat(edit h: h.as_mut_slice(), a: 70, b: 0)
+	return bad==0 and h[2]==1 and h[1]==80 and h[0]==0
+
+pub fn test_cc_order_and_equality() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 128]=fixed_new()
+	h[1]=80
+	let a=cc_str(edit h: h.as_mut_slice(), t: b"a")
+	// The next cell after a is not part of the name.
+	h[a+2]=122
+	h[110]=2
+	h[111]=97
+	h[112]=97
+	h[114]=2
+	h[115]=97
+	h[116]=98
+	if not cc_eq(h: h.as_slice(), a:, b: a): return false
+	if cc_eq(h: h.as_slice(), a:, b: 110): return false
+	if cc_less(h: h.as_slice(), a: 110, b: a): return false
+	return cc_less(h: h.as_slice(), a: 110, b: 114) and not cc_less(h: h.as_slice(), a: 114, b: 110)
+
+pub fn test_cc_output_limits() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 8]=fixed_new()
+	var d: FixedArray[u8, 6]=fixed_new()
+	h[1]=2
+	h[2]=65
+	h[3]=66
+	if cc_word(edit d: d.as_mut_slice(), pos: 3, x: 1)!=4294967295: return false
+	if cc_word(edit d: d.as_mut_slice(), pos: 2, x: 1)!=6: return false
+	if cc_text(h: h.as_slice(), edit d: d.as_mut_slice(), pos: 1, a: 1)!=4294967295: return false
+	let n=cc_text(h: h.as_slice(), edit d: d.as_mut_slice(), pos: 0, a: 1)
+	return n==6 and d[4]==65 and d[5]==66
+
+pub fn test_cc_store_malformed() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 90]=fixed_new()
+	var t: FixedArray[u8, 333]=fixed_new()
+	if cc_load(t: b"a", edit h: h.as_mut_slice()): return false
+	let a=cc_word(edit d: t.as_mut_slice(), pos: 0, x: 79)
+	if cc_load(t: t.as_slice(), edit h: h.as_mut_slice()): return false
+	let b=cc_word(edit d: t.as_mut_slice(), pos: 0, x: 82)
+	let c=cc_word(edit d: t.as_mut_slice(), pos: 252, x: 333)
+	let d=cc_word(edit d: t.as_mut_slice(), pos: 320, x: 1)
+	let e=cc_word(edit d: t.as_mut_slice(), pos: 328, x: 80)
+	t[332]=255
+	if cc_load(t: t.as_slice(), edit h: h.as_mut_slice()): return false
+	t[332]=65
+	if not cc_load(t: t.as_slice(), edit h: h.as_mut_slice()): return false
+	let f=cc_word(edit d: t.as_mut_slice(), pos: 320, x: 2)
+	if cc_load(t: t.as_slice(), edit h: h.as_mut_slice()): return false
+	// This time the text fits the byte stream but its last word is
+	// beyond the declared image, even though the loan is larger.
+	let g=cc_word(edit d: t.as_mut_slice(), pos: 328, x: 81)
+	let j=cc_word(edit d: t.as_mut_slice(), pos: 324, x: 1)
+	return not cc_load(t: t.as_slice(), edit h: h.as_mut_slice())
+
+pub fn test_cc_domains() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 512]=fixed_new()
+	h[1]=100
+	let key=cc_str(edit h: h.as_mut_slice(), t: b"y")
+	let first=cc_domain(edit h: h.as_mut_slice(), st: 80, name: key, finite: 0, integral: 0, bounds: 0)
+	let other=cc_str(edit h: h.as_mut_slice(), t: b"x")
+	let inserted=cc_domain(edit h: h.as_mut_slice(), st: 80, name: other, finite: 1, integral: 0, bounds: 0)
+	let v=cc_variable(edit h: h.as_mut_slice(), name: key)
+	if cc_fi(edit h: h.as_mut_slice(), st: 80, v:)!=0: return false
+	if not cc_is(h: h.as_slice(), a: h[3], t: b"`y` lacks finiteness (NaN)"): return false
+	h[3]=0
+	let bounds=cc_range(edit h: h.as_mut_slice(), a: cv_small(1), b: cv_small(4))
+	let next=cc_domain(edit h: h.as_mut_slice(), st: 80, name: key, finite: 1, integral: 1, bounds:)
+	let iv=cc_infer(edit h: h.as_mut_slice(), st: 80, name: key)
+	if h[h[80]]!=inserted or h[h[h[80]+1]]!=next or cc_len(h: h.as_slice(), x: h[80])!=2: return false
+	return iv!=0 and h[h[iv]]==1 and h[h[iv+1]]==4
+
+pub fn test_cc_overflow() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 512]=fixed_new()
+	h[1]=100
+	let min=cv_Wide(hi: cv_SIGN, lo: 0, bad: false)
+	let saved=cc_save(edit h: h.as_mut_slice(), x: min)
+	let a=cc_triple(edit h: h.as_mut_slice(), a: 1, b: saved, c: 0)
+	let b=cc_triple(edit h: h.as_mut_slice(), a: 1, b: 0, c: 0)
+	if cc_ineq(edit h: h.as_mut_slice(), st: 80, a:, b:, strict: false)!=0 or h[3]==0: return false
+	h[3]=0
+	let k=cc_str(edit h: h.as_mut_slice(), t: b"v")
+	let term=cc_term(edit h: h.as_mut_slice(), key: k, x: min)
+	h[b+2]=term
+	let v=cc_scaled(edit h: h.as_mut_slice(), a: 0, b:, factor: cv_small(2))
+	return v==0 and h[3]!=0 and h[2]==0
+
+pub fn test_cc_capture_prefix() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 128]=fixed_new()
+	h[1]=80
+	let name=cc_str(edit h: h.as_mut_slice(), t: b"@p")
+	return cc_capture(h: h.as_slice(), name:)
+
+// A failed equality probe clone must not enter the speculative evaluation
+// that clears its diagnostic after inspecting the operands.
+pub fn test_cc_probe_space() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 123]=fixed_new()
+	var w: FixedArray[u32, 64]=fixed_new()
+	var tmp: FixedArray[u8, 64]=fixed_new()
+	var errors: FixedArray[u8, 64]=fixed_new()
+	h[1]=100
+	h[3]=90
+	h[80]=10
+	h[81]=5
+	h[83]=85
+	h[85]=2
+	h[86]=90
+	h[87]=90
+	h[90]=1
+	let n=cc_prove_all(edit h: h.as_mut_slice(), edit check: w.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit errors: errors.as_mut_slice(), st: 92, expr: 80, prefix: 0)
+	return n==0 and h[2]==1 and h[3]==90 and h[1]==119
+
+pub fn test_cc_wide_division() -> bool:
+	facets no_gc, fuel
+	let x=cv_Wide(hi: 1, lo: 0, bad: false)
+	let q=cc_floor(x:, d: cv_small(2))
+	if q.hi!=0 or q.lo!=cv_SIGN or q.bad: return false
+	let a=cv_Wide(hi: 1, lo: 1, bad: false)
+	let b=cv_Wide(hi: 1, lo: 2, bad: false)
+	let r=cc_udiv(x: a, y: b, remainder: true)
+	return r.hi==1 and r.lo==1 and not r.bad
+
+pub fn test_cc_weight_text() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 96]=fixed_new()
+	var d: FixedArray[u8, 48]=fixed_new()
+	var w=cv_Writer(n: 0, escape: false)
+	h[1]=80
+	let terms=cc_term(edit h: h.as_mut_slice(), key: 1, x: cv_Wide(hi: cv_SIGN, lo: 0, bad: false))
+	let ok=cc_terms(h: h.as_slice(), edit d: d.as_mut_slice(), edit w:, terms:, weights: true)
+	let expected=b"[[1,170141183460469231731687303715884105728]]"
+	if w.n!=45: return false
+	for i in 0..<45:
+		if d[i]!=expected[i]: return false
+	return true
+
+// This empty Boolean certificate occupies 253 parsed words. At exactly
+// three times that size the checker can diagnose the empty header.
+pub fn test_cc_exact_check_space() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 512]=fixed_new()
+	var tmp: FixedArray[u8, 512]=fixed_new()
+	var errors: FixedArray[u8, 128]=fixed_new()
+	var w: FixedArray[u32, 759]=fixed_new()
+	h[1]=100
+	h[86]=90
+	h[90]=94
+	h[91]=92
+	h[92]=96
+	let n=cc_check(edit h: h.as_mut_slice(), edit check: w.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit errors: errors.as_mut_slice(), st: 80, ob: 0, kind: 1, a: 0)
+	if n!=0 or h[3]==0 or h[2]!=0 or h[86]!=90 or w[6]!=253: return false
+	var short: FixedArray[u32, 758]=fixed_new()
+	h[3]=0
+	let bad=cc_check(edit h: h.as_mut_slice(), edit check: short.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit errors: errors.as_mut_slice(), st: 80, ob: 0, kind: 1, a: 0)
+	return bad==0 and h[2]==1 and h[3]==0
+
+pub fn test_cc_negative_coefficient() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 256]=fixed_new()
+	h[1]=100
+	let key=cc_str(edit h: h.as_mut_slice(), t: b"x")
+	let d=cc_domain(edit h: h.as_mut_slice(), st: 80, name: key, finite: 1, integral: 1, bounds: 0)
+	let term=cc_term(edit h: h.as_mut_slice(), key:, x: cv_Wide(hi: cv_SIGN, lo: 1, bad: false))
+	let row=cc_triple(edit h: h.as_mut_slice(), a: 0, b: term, c: 0)
+	let list=cc_pair(edit h: h.as_mut_slice(), a: row, b: 0)
+	h[81]=list
+	let iv=cc_infer(edit h: h.as_mut_slice(), st: 80, name: key)
+	return h[iv]!=0 and h[iv+1]==0 and h[h[iv]]==0 and h[2]==0
+
+pub fn test_cc_negative_span() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 256]=fixed_new()
+	h[1]=100
+	let key=cc_str(edit h: h.as_mut_slice(), t: b"x")
+	let bounds=cc_range(edit h: h.as_mut_slice(), a: cv_small(1), b: cv_small(4))
+	let d=cc_domain(edit h: h.as_mut_slice(), st: 80, name: key, finite: 1, integral: 1, bounds:)
+	let term=cc_term(edit h: h.as_mut_slice(), key:, x: cv_neg(cv_small(2)))
+	let v=cc_triple(edit h: h.as_mut_slice(), a: 1, b: 0, c: term)
+	let iv=cc_span(edit h: h.as_mut_slice(), v:, st: 80)
+	let lo=cv_abs(cc_w(h: h.as_slice(), a: h[iv]))
+	let hi=cv_abs(cc_w(h: h.as_slice(), a: h[iv+1]))
+	return lo.lo==8 and hi.lo==2 and h[2]==0
+
+pub fn test_cc_parameter_binding() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 512]=fixed_new()
+	var check: FixedArray[u32, 64]=fixed_new()
+	var tmp: FixedArray[u8, 64]=fixed_new()
+	var errors: FixedArray[u8, 64]=fixed_new()
+	h[1]=128
+	h[12]=80
+	h[80]=120
+	h[81]=86
+	h[86]=1
+	h[87]=88
+	h[88]=121
+	h[91]=120
+	h[92]=96
+	h[96]=1
+	h[97]=110
+	h[110]=3
+	h[111]=1
+	let good=cc_hook(edit h: h.as_mut_slice(), edit check: check.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit errors: errors.as_mut_slice(), st: 100, s: 90)
+	if good!=1 or h[13]!=1 or h[134]==0: return false
+	h[96]=0
+	let mark=h[1]
+	let empty=cc_hook(edit h: h.as_mut_slice(), edit check: check.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit errors: errors.as_mut_slice(), st: 100, s: 90)
+	return empty==1 and h[1]==mark+8 and h[2]==0
+
+pub fn test_cc_else_caller() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 256]=fixed_new()
+	h[1]=128
+	h[80]=1
+	h[81]=82
+	h[82]=3
+	h[86]=88
+	h[88]=1
+	h[89]=90
+	h[90]=7
+	h[91]=98
+	h[98]=1
+	h[99]=120
+	return cc_calls(edit h: h.as_mut_slice(), body: 80, name: 98, expr: false)
+
+pub fn test_cc_parameter_tags() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 256]=fixed_new()
+	h[1]=128
+	h[91]=96
+	h[96]=1
+	h[97]=100
+	h[100]=102
+	h[101]=1
+	h[102]=1
+	h[103]=120
+	let st=cc_pre(edit h: h.as_mut_slice(), comp: 80, action: 90)
+	let v=cc_get(h: h.as_slice(), rows: h[st+6], name: 102)
+	let d=cc_find(h: h.as_slice(), rows: h[st], name: 102)
+	return h[v]==1 and d!=0 and h[d+1]==1 and h[2]==0
+
+pub fn test_cc_safe_check_refusal() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 139]=fixed_new()
+	h[1]=100
+	h[90]=1
+	h[94]=1
+	let v=cc_arith(edit h: h.as_mut_slice(), st: 80, op: 0, x: 90, y: 94)
+	return v==0 and h[1]==139 and h[2]==1 and h[85]==0
+
+pub fn test_cc_hook_target() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 128]=fixed_new()
+	var check: FixedArray[u32, 64]=fixed_new()
+	var tmp: FixedArray[u8, 64]=fixed_new()
+	var errors: FixedArray[u8, 64]=fixed_new()
+	h[1]=118
+	h[12]=80
+	h[80]=88
+	h[88]=1
+	h[89]=120
+	let v=cc_hook(edit h: h.as_mut_slice(), edit check: check.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit errors: errors.as_mut_slice(), st: 102, s: 92)
+	return v==1 and h[13]==0 and h[1]==118
+
+// A result can fit the exact integer range after cancellation even when
+// one input is already outside it. Reject before constructing the proof.
+pub fn test_cc_unsafe_operand() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 256]=fixed_new()
+	h[1]=110
+	h[90]=1
+	h[91]=104
+	h[92]=0
+	h[105]=2097152
+	h[96]=1
+	h[97]=99
+	h[99]=1
+	let x=cc_w(h: h.as_slice(), a: h[91])
+	let y=cc_w(h: h.as_slice(), a: h[97])
+	if x.hi!=0 or x.lo!=9007199254740992 or y.hi!=0 or y.lo!=1: return false
+	let v=cc_arith(edit h: h.as_mut_slice(), st: 80, op: 1, x: 90, y: 96)
+	return v==0 and h[3]!=0 and h[85]==0 and h[2]==0
+
+// Eliminate x between two intermediate rows. The canonical divisor
+// includes the absolute value of the remaining negative coefficient,
+// the right-hand side and both unsigned witness weights.
+pub fn test_cc_row_divisor() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 512]=fixed_new()
+	h[1]=100
+	let x=cc_str(edit h: h.as_mut_slice(), t: b"x")
+	let y=cc_str(edit h: h.as_mut_slice(), t: b"y")
+	let a=cc_term(edit h: h.as_mut_slice(), key: x, x: cv_small(1))
+	let b=cc_term(edit h: h.as_mut_slice(), key: x, x: cv_neg(cv_small(1)))
+	let tail=cc_term(edit h: h.as_mut_slice(), key: y, x: cv_neg(cv_small(6)))
+	h[a+2]=tail
+	let aw=cc_term(edit h: h.as_mut_slice(), key: 12, x: cv_small(3))
+	let bw=cc_term(edit h: h.as_mut_slice(), key: 13, x: cv_small(6))
+	let rhs=cc_save(edit h: h.as_mut_slice(), x: cv_small(9))
+	let l=cc_triple(edit h: h.as_mut_slice(), a: rhs, b: a, c: aw)
+	let r=cc_triple(edit h: h.as_mut_slice(), a: 0, b:, c: bw)
+	let row=cc_eliminate(edit h: h.as_mut_slice(), a: l, b: r)
+	if row==0 or h[2]!=0 or h[h[row]]!=3: return false
+	let term=h[row+1]
+	let v=cv_neg(cc_w(h: h.as_slice(), a: h[term+1]))
+	let first=h[row+2]
+	let second=h[first+2]
+	if h[term]!=y or v.hi!=0 or v.lo!=2: return false
+	return h[first]==12 and h[second]==13 and h[h[first+1]]==1 and h[h[second+1]]==2 and h[second+2]==0
+
+pub fn test_cc_row_overflow() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 384]=fixed_new()
+	h[1]=100
+	let x=cc_str(edit h: h.as_mut_slice(), t: b"x")
+	let y=cc_str(edit h: h.as_mut_slice(), t: b"y")
+	let a=cc_term(edit h: h.as_mut_slice(), key: x, x: cv_small(1))
+	let b=cc_term(edit h: h.as_mut_slice(), key: x, x: cv_neg(cv_small(2)))
+	let tail=cc_term(edit h: h.as_mut_slice(), key: y, x: cv_Wide(hi: cv_SIGN, lo: 0, bad: false))
+	h[a+2]=tail
+	h[81]=a
+	h[85]=b
+	let bad=cc_eliminate(edit h: h.as_mut_slice(), a: 80, b: 84)
+	if bad!=0 or h[2]!=0: return false
+	h[a+2]=0
+	h[80]=h[tail+1]
+	let large=cc_eliminate(edit h: h.as_mut_slice(), a: 80, b: 84)
+	return large==0 and h[2]==0
+
+// Scanning an unrelated action must neither debit its body nor adopt
+// its diagnostic while searching for callers of a guarded action.
+pub fn test_cc_skip_unrelated_action() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 512]=fixed_new()
+	var check: FixedArray[u32, 64]=fixed_new()
+	var tmp: FixedArray[u8, 64]=fixed_new()
+	var errors: FixedArray[u8, 64]=fixed_new()
+	h[1]=136
+	h[81]=90
+	h[90]=2
+	h[91]=94
+	h[92]=100
+	h[94]=120
+	h[97]=110
+	h[100]=122
+	h[102]=112
+	h[110]=1
+	h[111]=124
+	h[112]=1
+	h[113]=114
+	h[114]=8
+	h[120]=1
+	h[121]=97
+	h[122]=1
+	h[123]=98
+	h[124]=3
+	h[125]=1
+	let n=cc_discharged(edit h: h.as_mut_slice(), edit check: check.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit errors: errors.as_mut_slice(), comp: 80, action: 94)
+	return n==0 and h[5]==50000 and h[3]==0 and h[2]==0

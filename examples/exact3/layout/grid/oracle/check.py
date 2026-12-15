@@ -166,9 +166,16 @@ def integration(abi):
     for group in ('tracks','sizing'):
         if (abi/(group+'.rs')).exists():
             info['bypassed'].append('layout/grid/src/'+group+'.rs')
+    if (abi/'lanes.rs').exists():
+        assert (abi/'waterfall.rs').exists()
+        info['bypassed'].append('layout/grid/src/lanes.rs')
     if (abi/'support.rs').exists():
         assert (abi/'holds.rs').exists()
         info['bypassed'].append('layout/grid/src/simple_inline/support.rs')
+    if (abi/'updates.rs').exists():
+        assert 'gd_update_step' in (abi/'updates.rs').read_text()
+        assert (dst/'layout/grid/src/lanes/incremental.rs').read_bytes()==Path('lane_updates/oracle/adapter/incremental.rs').read_bytes()
+        info['bypassed'].append('layout/grid/src/lanes/incremental.rs')
     for crate in ["exact-layout-grid","exact-layout-block"]:
         extra=["--","--include-ignored"] if crate=="exact-layout-grid" else []
         # Keep generated crate fingerprints specific to this adapter assembly.
@@ -181,6 +188,10 @@ def integration(abi):
             assert "named_grid_lines::editing_a_named_placement_matches_fresh_and_numeric_placement ... ok" in log
         else:
             assert not ignored and "repeated_lines::repeated_names_follow_the_count_before_collapse ... ok" in log
+            if (abi/'lanes.rs').exists():
+                cases=re.findall(r'#\[test\]\nfn (\w+)\(',(rust/'layout/grid/tests/grid_lanes.rs').read_text())
+                assert len(cases)==8 and all('test '+name+' ... ok' in log for name in cases)
+                info['lanes_cases']=cases
             assert log.count("test repeated_lines::")==2
             assert log.count("test fractional_tracks::")==2
             assert log.count("test empty_baseline::")==3
@@ -213,8 +224,8 @@ def main():
     if sys.argv[1:] == ["providers"]:
         provider_checks()
         return
-    if sys.argv[1:] not in ([],["bench"],["joined-bench"],["build"],["stress"]):
-        raise SystemExit("Usage: ./check.sh [build|bench|joined-bench|stress|providers|audit]")
+    if sys.argv[1:] not in ([],["bench"],["joined-bench"],["handoffs"],["build"],["stress"]):
+        raise SystemExit("Usage: ./check.sh [build|bench|joined-bench|handoffs|stress|providers|audit]")
     abi=build()
     if sys.argv[1:] in ([],["build"]):
         import groups
@@ -226,13 +237,17 @@ def main():
         print(abi)
         return
     flags=harness(sys.argv[1:]==["bench"])
-    if sys.argv[1:]==["joined-bench"]:
+    if sys.argv[1:] in (["joined-bench"],["handoffs"]):
         import groups
         from bench import joined_benchmark
         os.environ["GRID_STAGE"]=str(abi)
         groups.provider_libraries(run,laser,work,abi)
-        for group in ("geometry","place","support"):
+        for group in ("geometry","place","lanes","support","lane_updates"):
             run("bash",group+"/check.sh","build")
+        if sys.argv[1:]==["handoffs"]:
+            import handoffs
+            evidence['rung3']=integration(abi)
+            return handoffs.additional_checks(run,rust,work,evidence)
         joined_benchmark(run,root,rust,abi,work)
         return
     if sys.argv[1:]==["bench"]:

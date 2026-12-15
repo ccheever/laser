@@ -54,6 +54,11 @@ def sub(file,a,b,expected=1):
     p.write_text(s.replace(a,b))
 
 sub('look_rows.rs',", Option<Fragment>);",");")
+sub('look_rows.rs','#[derive(Clone, Data)]\nstruct ', 'struct ',2)
+sub('look_rows.rs','    #[data(owned)]\n','',3)
+sub('look_rows.rs','self, fnv1a, refusal::Fragment','self, refusal::Fragment')
+sub('look_rows.rs','mod tests {','mod tests {\n    use crate::data::fnv1a;')
+sub('look_rows.rs','let id = fnv1a(T::NAME.as_bytes());','let id = k::gd_fnv1a(T::NAME.as_bytes()).unwrap();')
 sub('content.rs','Hasher, OrderedMap','OrderedMap')
 sub('content.rs','Rc<RefCell<OrderedMap<u64, Rc<[u8]>>>>','Rc<RefCell<Source>>')
 sub('content.rs','RefCell::new(OrderedMap::new())','RefCell::new(Source::default())')
@@ -92,7 +97,7 @@ replace('authoring.rs','        for (role, shape, _, path, _) in &listed[2..]', 
         let mut words=Vec::new();
         let mut text=Vec::new();
         for (role,shape,_,path,_) in &listed[2..] {
-            let span=text.len() as u64 | ((path.len() as u64)<<32);
+            let span=u64::from(u32::try_from(text.len()).unwrap()) | (u64::from(u32::try_from(path.len()).unwrap())<<32);
             text.extend_from_slice(path.as_bytes());
             words.extend([*role as u64,matches!(shape(),Shape::Record(_)) as u64,span,words.len() as u64]);
         }
@@ -109,15 +114,27 @@ sub('authoring.rs','!self.tools.iter().any(|t| t.role == Role::Commands)',
 sub('authoring.rs','let at = 2 * (c.class != Class::Saved) as usize + (c.writer == By::Engine) as usize;',
     'let at=crate::content_k::gc_content_sort((c.class!=Class::Saved) as u32,c.writer==By::Engine,false).unwrap() as usize;')
 replace('authoring.rs','            let found = self.nodes.iter().position','\n        }',"""
-            let mut raw=Vec::new();
-            let mut ends=Vec::new();
-            for held in &self.nodes {
-                raw.extend(data::encode(held));
-                ends.push(u32::try_from(raw.len()).unwrap());
-            }
-            let i=crate::content_k::gc_content_intern(&raw,&data::encode(&node),&ends).unwrap();
+            let mut p=super::projection::Projection::default();
+            p.project_nodes(self.nodes.iter().chain([&node]));
+            let mut ends=vec![0;self.nodes.len()];
+            let mut raw=vec![0;8*(p.nodes.len()+p.members.len()+p.names.len())+p.text.len()];
+            let i=crate::content_k::gc_content_node_index(&p.nodes,&p.names,&p.members,&p.text,&mut ends,&mut raw).unwrap();
+            assert!(i as usize<=self.nodes.len());
             if i as usize==self.nodes.len(){self.nodes.push(node);}
             i""")
+
+replace('authoring.rs','            let path = path.into();','\n        }\n        Ok(d)',"""
+            let paths=std::iter::once(path).chain(keys.iter().copied()).collect::<Vec<_>>();
+            let handles=(1..paths.len() as u64).collect::<Vec<_>>();
+            let mut words=vec![0;paths.len()*3];
+            let n=crate::content_k::gc_content_tool_rows(&mut words,role as u32,node,0,&handles).unwrap();
+            assert_ne!(n,0);
+            let roles=[Role::Args,Role::Input,Role::Params,Role::Row,Role::Look,Role::LookKey];
+            for record in words.chunks_exact(3).take(n as usize) {
+                d.tools.push(Tool{role:roles[record[0] as usize],node:u32::try_from(record[1]).unwrap(),path:paths[record[2] as usize].into()});
+            }""")
+sub('authoring.rs','[reg.content.contains(&r.id) as usize]',
+    '[(crate::content_k::gc_content_sort(3,false,reg.content.contains(&r.id)).unwrap()-5) as usize]')
 
 # Typed resources live in the host Rc table. The flattened handles let K
 # order edits and choose which payload can be reused across a restored log.
@@ -125,13 +142,14 @@ replace('content.rs','        let position = self.queued.partition_point','\n   
         let mut table=Vec::with_capacity((self.queued.len()+1)*5);
         for (t,v) in &self.queued { table.extend([t.0,v.slot as u64,v.digest,v.slot as u64,0]); }
         table.resize(table.len()+5,0);
-        let position=k::gc_content_enqueue(&mut table,0,self.queued.len() as u32,at.0,value.slot as u64,value.digest,value.slot as u32,0).unwrap() as usize;""")
+        let position=k::gc_content_enqueue(&mut table,0,u32::try_from(self.queued.len()).unwrap(),at.0,value.slot as u64,value.digest,u32::try_from(value.slot).unwrap(),0).unwrap() as usize;""")
 replace('content.rs','            let mut values = OrderedMap::new();','            Ok(Rc::new(session))',"""
+            let plan=hook_plan(schema);
             let mut handles=vec![];
             let mut values=vec![];
             for v in initial {
                 let id=schema.resources[v.slot].id;
-                if schema.registration.initialisers.iter().any(|i|i.id==id && i.supplied) {
+                if k::gc_content_lookup_hook(&plan,id,true).unwrap()!=u32::MAX {
                     handles.extend([0,id,v.digest,v.slot as u64,0]);
                     values.push(v.clone());
                 }
@@ -167,7 +185,8 @@ replace('content.rs','            session(&**s)\n                .queued','     
             queue.get(i as usize)
 """)
 replace('content.rs','    let init = schema\n        .registration','    (init.make)(&(),',"""
-    let selected=schema.registration.initialisers.iter().find(|init|init.id==id);
+    let hook=k::gc_content_lookup_hook(&hook_plan(schema),id,false).unwrap();
+    let selected=schema.registration.initialisers.get(hook as usize);
     let status=k::gc_content_gate(selected.is_some(),selected.is_some_and(|i|i.supplied),source.is_some(),true,true,true,true).unwrap();
     let name=schema.name(id).unwrap_or("unknown");
     match status {
@@ -177,19 +196,6 @@ replace('content.rs','    let init = schema\n        .registration','    (init.m
         _=>{}
     }
     let init=selected.unwrap();
-""")
-sub('look_read.rs','    let directory = if let Some(rows) = rows {\n        rows.directory()',
-    '''    let provider=k::gc_content_provider(false,rows.is_some(),bake.is_some(),false).unwrap();
-    let directory = if provider==3 {
-        rows.unwrap().directory()''')
-replace('look_read.rs','    if read.code != 0 {','\n}\nimpl GlobalOut',"""
-    let value=if read.code!=0 {None}
-        else if provider==3 {rows.unwrap().payload(read.slot)}
-        else {data::decode(bake.unwrap().rows[read.index as usize].2).ok()};
-    if k::gc_content_read_complete(read.code,value.is_some()).unwrap()!=0 {
-        return missing();
-    }
-    value.unwrap()
 """)
 replace('content.rs','    let active = starts','\n}',"""
     let Some(source)=source else {return Ok(())};
@@ -203,18 +209,26 @@ replace('content.rs','    let active = starts','\n}',"""
         return Err(content_limit());
     }
     Ok(())""")
-sub('content.rs','    let values = schema','''    let ids=starts.iter().flat_map(|&(id,d)|[id,d]).collect::<Vec<_>>();
-    let values = schema''')
-replace('content.rs','            let digest = starts','            (init.make)(args',"""
-            let index=k::gc_content_start(&ids,init.id).unwrap();
-            let digest=starts.get(index as usize).map(|p|p.1);
-""")
+replace('content.rs','fn initialise(', 'pub(crate) fn refuse_pending(', (here/'setup.rs').read_text())
+replace('content.rs','    if let Some((_, id, _)) = pending.content().next()', '\n}', """
+    let edit=pending.content().next();
+    let id=edit.map_or(0, |e|e.1);
+    let name=||schema.name(id).unwrap_or("unknown");
+    match k::gc_content_pending(&schema.registration.content,id,edit.is_some()).unwrap(){
+        495=>Err(computed(id,name())),
+        496=>Err(not_content(id,name())),
+        _=>Ok(()),
+    }""")
+sub('content.rs','work.count(|w| w.makers += 1);','charge(work,1,0);')
+replace('content.rs','                work.count(|w| {','                let actual = value_digest','                charge(work,2,bytes.len());\n')
+sub('content.rs','work.count(|w| w.hashed += bytes.as_bytes().len() as u64);','charge(work,3,bytes.as_bytes().len());')
+sub('content.rs','work.count(|w| w.encoded += encoded.as_bytes().len() as u64);','charge(work,4,encoded.as_bytes().len());')
 sub('content.rs','if fault == crate::ContentFault::AdmitComputed {',
     '''let state=k::gc_registration_content_seeded(fault as u32,self.supplied_ops.is_some()).unwrap();
         if state.supplied {''')
 sub('content.rs','if actual != digest {','if k::gc_content_digest_matches(actual,digest).unwrap()==false {')
 
-# Record the first call from each test thread, including calls from the
+# Record each distinct entry reached by each test thread, including calls from the
 # saved-world tests. Record only this group's production bindings. The
 # trace is separate from the byte comparison against the native oracle.
 import re
@@ -222,17 +236,29 @@ abi=Path(os.environ['CONTENT_ABI'])
 functions=set()
 for name in (group/'join').read_text().splitlines():
     functions.update(re.findall(r'^pub fn (gc_\w+)\(', (group/name).read_text(), re.M))
+assert len(functions)<=128
+bits={name:i for i,name in enumerate(sorted(functions))}
 def observe(match):
     if match[2] not in functions:
         return match[1]
-    return match[1]+'\n    super::observe_content_call("'+match[2]+'");'
+    skip='\n    if super::skip_content_call("'+match[2]+'") { return Ok(Default::default()); }'
+    return match[1]+skip+'\n    super::observe_content_call("'+match[2]+'",'+str(bits[match[2]])+');'
 bindings=re.sub(r'^(pub fn (gc_\w+)\(.*\{)$', observe, abi.read_text(), flags=re.M)
-assert 'observe_content_call("gc_content_hash")' in bindings
+assert 'observe_content_call("gc_content_hash",' in bindings
 (src.parent/"traced.rs").write_text(bindings+r'''
-fn observe_content_call(name: &'static str) {
+fn skip_content_call(name: &'static str) -> bool {
+    static SKIP: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    let skip=SKIP.get_or_init(||std::env::var("GC_CONTENT_SKIP").unwrap_or_default());
+    if skip!="*" && skip!=name {return false;}
+    static MARK:std::sync::Once=std::sync::Once::new();
+    MARK.call_once(||eprintln!("skipped {name}"));
+    true
+}
+fn observe_content_call(name: &'static str, bit: u32) {
     use std::io::Write;
-    thread_local! { static SEEN: std::cell::Cell<bool> = const {std::cell::Cell::new(false)}; }
-    if SEEN.with(|b| b.replace(true)) { return; }
+    thread_local! { static SEEN: std::cell::Cell<u128> = const {std::cell::Cell::new(0)}; }
+    let mask=1u128<<bit;
+    if SEEN.with(|b| b.replace(b.get()|mask)&mask!=0) { return; }
     if let Some(test) = std::thread::current().name() {
         let mut f=std::fs::OpenOptions::new().append(true).create(true)
             .open(concat!(env!("TMPDIR"),"/content.calls")).unwrap();

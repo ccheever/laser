@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+facts.lsrk	68	1	p[b+10]>302 or p[b+11]>302 or p[b+12]>2 or p[b+13]>3 or p[b+14]>1	true	refused	6	if p[b+10]>302 or p[b+11]>302 or p[b+12]>2 or p[b+13]>3 or p[b+14]>1: return false
+facts.lsrk	84	1	<	<=	refused	0	for i in 0..<nf:
+facts.lsrk	86	1	false	true	refused	6	if not cp_sites_opt(id:p[f],count:na) or p[f+1]>=nu: return false

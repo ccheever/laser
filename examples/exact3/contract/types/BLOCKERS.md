@@ -2,9 +2,13 @@
 
 ## Friction
 
-Compiler 378c10b8 imports integer layouts only. This works for CtTy
-projections. Native scalar and slice calls can import individual rows.
-Shared arena calls still need a join. Reproducer and evidence follow.
+Update 3 (2f0700f0) resolves the imported Pair example on native
+and wasm32. The earlier output below describes the original failure.
+A record result needs the explicit import in both files. Without it
+the reduction in result.lsrk now reports `LSR0203 missing type Pair`.
+Adding `from "pair.lsrk" import Pair` fixes it. Retesting key_use
+and choice_use still yields LSR0203. The public bool field remains
+unsupported. None of those signatures is needed by the current graph.
 
 ### Literal messages
 
@@ -322,6 +326,25 @@ in ct_ph_case and its callers. Moving the error loop from below the
 zero/materialize branch into ct_ph_check_errors fixed certification.
 The production code was unchanged.
 
+### Event requests
+
+A suppressed refresh binding returned zero, which is also success for
+one slot. Waiting indefinitely for the end marker in the adapter
+could let a single bad entry stall a test. The probe now iterates
+over the borrowed length plus the end marker and checks the marker.
+The K API uses an explicit status and a u32 slot. A sum carrying
+progress and a distinct end variant would express this directly.
+See WORKAROUNDS item 14 for the payload limitation.
+
+### Path verification
+
+The first route expansion combined argument insertion, table validation,
+inference requests and segment emission in one function. On 2f0700f0,
+laser check printed zero diagnostics and laser verify --lean reported
+`routes.function 186 failed Lean cutpoint check`. The reported site
+was the entire function. Separate the emission pass at ct_routes_finish.
+An indication of the specific unproved edge would help localize this.
+
 ## Group integration
 
 The lead is working through the following groups in dependency
@@ -330,8 +353,6 @@ including finished files. See each coverage table for progress.
 
 | Pending group | Files | Rust lines | Needed from the writer |
 |---|---:|---:|---|
-| algebra | 7 | 1,937 | Type operations, bounds, enums and list checks |
-| events | 11 | 1,781 | Payloads, event checks and handler admission |
 | routes | 3 | 1,760 | Route registration, queries, guards and pages |
 | collections | 4 | 2,094 | Collection bindings and both origin suites |
 | data | 1 | 1,446 | Static data checking |
@@ -351,9 +372,9 @@ No lead source needs a local copy of a shared type.
 
 ## Adoption
 
-Nine workloads regressed. Warm field positions and type lookups
-remain unresolved. The integrated checker took 40.46% longer, with
-a paired 95% interval of +35.28% to +41.68%. Requested bytes rose
-from 166,300 to 211,060 per check. See research.md for controls and
-limitations and [the raw samples](oracle/bench-syntax.txt). Keep Rust.
-The lane brief excludes reviewers. The coordinator owns rung 4.
+On compiler update 3 all ten [lead workloads](oracle/bench-update3.txt)
+regressed. The [joined checker](oracle/bench-joined.txt) took 54.33%
+longer, with a paired 95% interval of +52.59% to +56.40%. Requested
+bytes rose from 166,300 to 241,736 per check. Keep Rust. See research.md
+for controls and limitations. The lane brief excludes reviewers.
+The coordinator owns rung 4.

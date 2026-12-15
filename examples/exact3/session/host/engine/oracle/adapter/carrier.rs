@@ -1,7 +1,7 @@
 mod k {
     include!(concat!(env!("K_ABI"), "/port.rs"));
 }
-use exact_diag::{ids, Applicability, Fix, Id};
+use exact_diag::{Applicability, Fix, Id, ids};
 use exact_engine_api::{Acknowledgement, Answered as Asked, Event, Question};
 use exact_scene::Snapshot;
 use exact_session::{
@@ -9,9 +9,9 @@ use exact_session::{
     client::Client,
 };
 use exact_session_host::{
-    About, Answer, Answered, Applied, CandidateStyle, CapabilityInfo, Diagnostic, Host,
+    About, Answer, Answered, Applied, CandidateStyle, CapabilityInfo, Diagnostic, ENGINE, Host,
     JournalDisposition, JournalReceipt, Record, Revisions, StagedStyle, StyleAccepted, Through,
-    Verdict, Work, ENGINE,
+    Verdict, Work,
 };
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -62,26 +62,6 @@ fn missing(s: impl Into<String>) -> Box<Diagnostic> {
 fn io(e: std::io::Error) -> String {
     e.to_string()
 }
-fn collect(root: &Path, dir: &Path, files: &mut Capture) -> Result<(), String> {
-    for item in fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))? {
-        let p = item.map_err(io)?.path();
-        match k::se_collect(
-            p.is_dir(),
-            p.ends_with(".exact"),
-            p.extension().is_some_and(|x| x == "forma"),
-        )
-        .unwrap()
-        {
-            1 => collect(root, &p, files)?,
-            2 => files.push(
-                p.strip_prefix(root).unwrap_or(&p),
-                &fs::read(&p).map_err(|e| format!("{}: {e}", p.display()))?,
-            )?,
-            _ => {}
-        }
-    }
-    Ok(())
-}
 impl Interim {
     pub fn launch(app: &Path, dir: &Path) -> Result<Self, String> {
         let copy = dir.join("app");
@@ -115,7 +95,7 @@ impl Interim {
                     Path::new(""),
                     &fs::read(copy.join("app.contract")).map_err(io)?,
                 )?,
-                2 => collect(&copy, &copy, &mut capture)?,
+                2 => collect(&copy, &mut capture)?,
                 3 => manifest = copy.join("app.json").is_file(),
                 4 => dir = exact_session::default_dir(&copy).map_err(io)?,
                 5 => id = exact_session::session_identity(&dir),
@@ -137,7 +117,7 @@ impl Interim {
                         .map_err(|r| r.message)?;
                 }
                 9 => launched = carrier.as_ref().unwrap().checkpoint(),
-                10 => design = exact_session_host::revision(&copy)?,
+                10 => design = revision(&copy)?,
                 11 => {
                     return Ok(Self {
                         state,
@@ -157,7 +137,7 @@ impl Interim {
                         original: None,
                         manifest,
                         id,
-                    })
+                    });
                 }
                 12 => return Err(note(4, &dir.display().to_string(), "")),
                 _ => unreachable!(),
@@ -172,7 +152,7 @@ impl Interim {
         let missing = self.missing_manifest();
         let orig = self.original.is_some();
         let changed =
-            !missing && orig && exact_session_host::revision(&self.copy)? != self.about.design;
+            k::se_probe(missing, orig).unwrap() && revision(&self.copy)? != self.about.design;
         let mut step = 0;
         loop {
             step = k::se_copy(
@@ -262,11 +242,19 @@ impl Interim {
         self.reopen()
     }
     fn reopen(&mut self) -> Done<()> {
-        self.call(Op::Reopen(self.launched.clone()))?;
-        k::se_present(&mut self.state, 4, 0, true).unwrap();
-        self.scene = Snapshot::default();
-        self.about.design = exact_session_host::revision(&self.copy).map_err(internal)?;
-        Ok(())
+        let mut step = 0;
+        loop {
+            step = k::se_reopen(&mut self.state, step, true).unwrap();
+            match step {
+                1 => {
+                    self.call(Op::Reopen(self.launched.clone()))?;
+                }
+                2 => self.scene = Snapshot::default(),
+                3 => self.about.design = revision(&self.copy).map_err(internal)?,
+                0 => return Ok(()),
+                _ => return Err(other()),
+            }
+        }
     }
 }
 impl Host for Interim {
@@ -281,7 +269,9 @@ impl Host for Interim {
     }
     fn send_journaled(&mut self, r: Record) -> JournalReceipt {
         let t = tag(&r);
-        let before = (t == 13).then(|| self.client.checkpoint());
+        let before = k::se_checkpoint(t)
+            .unwrap()
+            .then(|| self.client.checkpoint());
         let mut d = 0;
         let mut result = self.act(&r, &mut d);
         let v = result.as_ref().ok().and_then(Answered::reply_verdict);
@@ -298,7 +288,10 @@ impl Host for Interim {
         )
         .unwrap();
         if action & 1 != 0 {
-            self.journal.push((r, v))
+            if let Err(e) = self.journal.try_push((r, v)) {
+                self.state[0] -= 1;
+                result = Err(e);
+            }
         }
         if action & 2 != 0 {
             self.journal.clear();

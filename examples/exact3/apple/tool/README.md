@@ -1,20 +1,59 @@
 # exact-apple-tool in Laser K
 
 This is the interface plan for the pinned Apple SDK tool. The [writer
-plan](PLAN.md) assigns publication and release. Only [coverage.csv](coverage.csv)
-and group evidence establish executable coverage. An entry in the table
+plan](PLAN.md) assigns publication and release. The [aggregate ledger](aggregate.csv) combines the [control rows](coverage.csv)
+with each writer's coverage and marks unclaimed paths untouched. An entry in the table
 reserves a name. Shipping code, host calls, application compilation and
 simulator operation stay with the Rust reference until the corresponding
 group supplies and verifies its replacement.
 
-## Running the lead group
+## Running the joined check
 
-With LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN, RUST_TREE,
-CARGO_TARGET_DIR and LASER_CACHE_DIR set, run `./check.sh` in this directory.
-Run `./check.sh bench` for the paired optimized workload. Cargo uses the
-pinned Rust toolchain with its cached offline, locked workspace. Scratch
-builds, bindings and copied test workspaces belong under CARGO_TARGET_DIR.
-No reference source is needed for a standalone K build.
+The controls group implements all items in control_hooks.rs and
+gesture_hooks.rs. The caller lends a destination and a u32 start offset.
+K selects fragments, checks the whole end before the first store and
+returns that end. A negative end requests a retry with enough space.
+The gesture scan accepts the discriminant column of a validated plan.
+A native K caller can also borrow the plan lane's private tables via
+the join in oracle/plan.py. The slice API works on both native and Wasm.
+
+The [selection group](selection/README.md) implements editor, inset,
+handler, literal, property, native view, image, input, scroll and required
+link queries against validated plan columns. K also decides control gates,
+drawer manifest requests and Canvas colour refusals. The Rust adapter projects storage and calls the K archive
+at run time. The K functions retain no storage between calls.
+
+Use the pinned LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN and Rust
+toolchain, with RUST_TREE pointing at Exact3 and CARGO_TARGET_DIR and
+LASER_CACHE_DIR pointing at scratch. The default scratch subdirectory
+is at_controls. AT_WORK may name a separate, dedicated scratch directory.
+The harness replaces only its private copy of the reference. Cargo runs
+offline and locked. The checks also need Python 3, Node and kmutate.
+
+| Command | What it checks |
+| --- | --- |
+| ./check.sh build | Verifies record imports, joins the landed groups in manifest order and runs both lead groups' native and Wasm replays with Lean. No Rust tree is needed. |
+| ./check.sh | Runs every landed checker, records [controls](evidence.json) and [selection](selection/evidence.json) evidence, verifies run-time adapter calls and runs Apple tool and macOS library tests on the [joined archive](joined.json). |
+| ./check.sh integrate | Adds the broader controls-overlay Apple tool library run, with the PID 1 test excluded. On macOS it also runs date_picker, exact-session-ios library tests and the full default exact-macos suite. Writes integration.json and exits nonzero on a failing suite. |
+| ./check.sh bench | Prints raw alternating pairs and summary statistics for the gesture predicate. |
+
+Only the constant C header comes from a build-time call to K. The
+runtime Rust adapter copies the event column of a borrowed plan and
+lends a temporary output buffer, then appends the exact UTF-8 result
+to the caller's String. It makes no control, text or event choices.
+The original Rust test in control_hooks.rs remains byte-identical in
+the scratch overlay. The second overlay also replaces the
+individual queries listed in the selection adapter, preserving the
+surrounding original code and every Rust test body.
+
+The controls and shared harness has 216 Rust lines, 69 Rust adapter
+lines and 1,010 Python, shell and JavaScript lines including adapter
+tools. The selection harness has 937 Rust lines, 407 Rust adapter
+lines and 772 Python lines including adapter tools. Counts cover both
+oracle directories and exclude generated bindings, evidence and vectors.
+Generated ABI bindings and compiled products stay in scratch. See
+[research.md](research.md) and [selection observations](selection/research.md)
+for the coverage boundary and failed checks.
 
 ## Public interface and owners
 
@@ -173,7 +212,7 @@ outstanding handles once. The binary has no public API.
 
 | Rust | K | State owner |
 | --- | --- | --- |
-| `GESTURE_BRIDGE_C_HEADER` | `AT_GESTURE_BRIDGE_C_HEADER` | controls |
+| `GESTURE_BRIDGE_C_HEADER` | `AT_GESTURE_BRIDGE_C_HEADER` via `at_gesture_bridge_c_header` | controls |
 | `plan_uses_gesture_commits` | `at_plan_uses_gesture_commits` | controls |
 | `is_gesture_commit` | `at_is_gesture_commit` | controls |
 

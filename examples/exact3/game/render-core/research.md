@@ -452,3 +452,77 @@ footprint and adapter limits. The shared provider now supplies gm_tan,
 gm_q_rotate and the scalar helpers directly. The UTF-8 decoder comes
 from base 005. Reuse gd_refusal and gd_argument for receipts. The
 generated binding overhead continues to matter for one point per call.
+
+## Shader selection and assembly
+
+See the [keys study](keys/research.md) for the decoder corpus and the
+three-arm timing. A faster precomputed assembly path than the shipping
+builder still trails allocation-matched Rust. The provider implementations
+of SHA-256 and FNV-1a are used unchanged.
+
+## Spatial geometry and cells
+
+[Spatial results](spatial/research.md) include both Rust baselines,
+the halo needed for clip cancellation, cost of retaining a cell and
+a proposed fixed-extent borrow experiment. The observer and backing
+store remain on the Rust side of the seam.
+
+## Asset transfers
+
+[Asset results](assets/research.md) compare both index widths with
+shipping and specialized Rust and record the memory costs of promotion
+and layer replay. Keep the specialized Rust gap in the integrated
+profile plan.
+
+## Records and clipping
+
+[The records comparison](records/research.md) includes a distinct-key
+flat Rust baseline, the original tree, and independent probes for the
+counted-work and generational release laws.
+
+## Producer and registration
+
+producer/research.md compares both Rust mip implementations, the
+cost of the level array and the unsigned conversion proposal.
+The splice generator compares one million valid Rust strings,
+including controls, repeated closers and non-ASCII scalars.
+The original API takes a String, so invalid UTF-8 is outside its
+domain. Callback and retained-resource ownership remain open.
+
+## Device commands
+
+device/research.md records the distinct-span regression, heap and
+stack costs, extra declaration cases and the proposed compaction
+loan. Keep the host device as the executor. The GPU maps still
+need a common K owner with the frame producer.
+
+## Shelf arrival
+
+arrival/research.md compares the ordered carrier to KeySet and an
+optimized Rust batch. Both memory use and the large regression
+against a sorted batch need a separate optimization pass. The
+owner comparison and callback boundary are in BLOCKERS.md.
+
+## Seat, notification and marked-page decisions
+
+sync/research.md compares direct callbacks with packed ranges.
+The overlay uses the unchanged mesh/model.lsrk provider for the
+limit test that refuses before any render-core entry. Only its
+gmsh_limit definition is linked. The original limit error is
+raised with the returned arguments. Cargo uses a fresh integration
+target to avoid a path-dependency artifact predating the receipt
+adapter. Bypass witnesses are mandatory for both affected entries.
+
+## Pass integration
+
+[The pass study](passes/research.md) records signed indexing,
+depth sorting, raster and post findings. The key microbenchmark
+excludes marshaling and sorting. Both comparisons regress.
+Retain Rust until the order owner and its producer and device
+dependencies can be measured as a unit.
+
+## Frame preparation
+
+[The frame study](frame/research.md) covers the two schedule
+representations, scratch memory, bounds proofs and the comparison
+which reverses when Rust receives the same precomputed flags.

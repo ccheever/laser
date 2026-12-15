@@ -1,7 +1,8 @@
 """Rebuild in scratch. Prior evidence is never read by the checks."""
 from pathlib import Path
 from inventory import audit
-from join import library
+from base_snapshots import audit_base
+from join import import_records, library
 import hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile
 
 src = Path(__file__).resolve().parent.parent
@@ -9,6 +10,7 @@ oracle = src / 'oracle'
 env = os.environ
 tree = Path(env['RUST_TREE']).resolve()
 inventory = audit(src, tree)
+inventory["base"] = audit_base(src)
 target = Path(env['CARGO_TARGET_DIR']).resolve()
 target.mkdir(parents=True, exist_ok=True)
 work = Path(tempfile.mkdtemp(prefix='lower.', dir=target))
@@ -59,9 +61,9 @@ for name in ['contract_lower', 'contract_syntax', 'exact_kernel_style']:
 
 shutil.copyfile(src/'foundation/operand.lsrk', work/'operand.lsrk')
 shutil.copyfile(src/'types.lsrk', work/'types.lsrk')
-# Native record import is checked independently of the single-module wasm build.
+# Also compile the production operand module unchanged against its sibling.
 run(laser, 'build', 'operand.lsrk', '--release', '--lean', '--static-lib', 'liboperand.a', log='import')
-source = library()
+source = import_records(library())
 (work/'lower.lsrk').write_text(source)
 verify = run(laser,'verify','lower.lsrk','--lean',log='lean').stdout
 approved, sites = map(int, re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
@@ -78,6 +80,8 @@ if bench:
 shutil.copyfile(tree/'contract/lower/src/error.rs', work/'error.rs')
 shutil.copyfile(tree/'contract/lower/src/warning_rank.rs', work/'warning_rank.rs')
 shutil.copyfile(tree/'contract/lower/src/style_names.rs', work/'style_names.rs')
+from generate import generate
+generated = generate(work, oracle, driver, run)
 driver('vectors')
 raw = run('./vectors', log='vectors').stdout
 from replay import cases, replay
@@ -184,7 +188,7 @@ ev = dict(pins=pins, compiler_sha256=compiler_sha, inventory=inventory, combined
                      'node oracle/wasm.js '+str(total)], approved=approved, residual=sites-approved, wasm_calls=3),
           rung2=dict(commands=[' '.join(cargo),'rustc -O vectors.rs (see oracle/check.py)',
                                './vectors','laser test parity.lsrk','laser test mutN.lsrk'],
-                     tests=passed, vectors={t:len(v) for t,v in cases.items()},
+                     generated=generated, tests=passed, vectors={t:len(v) for t,v in cases.items()},
                      mutations_refused=len(mutations),
                      wasm_tests=total,wasm_approved=wa,wasm_residual=wt-wa),
           rung3=dict(adapter='python3 oracle/adapter/run.py in scratch after building liblower.a',

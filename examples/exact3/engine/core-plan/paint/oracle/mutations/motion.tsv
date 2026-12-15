@@ -1,11 +1,41 @@
 file	line	class	was	became	result	seconds	source
-motion.lsrk	12	1	or	and	refused	4	if bits==0 or bits>=0x7f800000: return false
-motion.lsrk	30	1	>	>=	refused	4	if mask>63: return 0
-motion.lsrk	40	1	(mask&32)!=0	true	refused	5	if (mask&32)!=0: n+=8
-motion.lsrk	46	1	>	>=	SURVIVED	4	if start>data.len: return 0
-motion.lsrk	54	1	>	>=	refused	5	if data[props+12]>1 or data[props+13]>1: return 0
-motion.lsrk	55	1	>	>=	refused	4	if data[props+14]>3 or data[props+15]>3: return 0
-motion.lsrk	57	1	or	and	refused	4	if count_at==0 or data.len-count_at<4: return 0
-motion.lsrk	74	1	==	!=	refused	5	if pos==0: return CP_PAINT_MISSING
-motion.lsrk	100	1	exit	true	refused	3	if exit: slot=4
-motion.lsrk	103	1	owned	false	refused	4	if owned: inputs[slot+1]=id
+motion.lsrk	8	1	>	>=	SURVIVED	12	return one-f32_from_bits(bits)>eps
+motion.lsrk	12	1	false	true	refused	17	if bits==0 or bits>=0x7f800000: return false
+motion.lsrk	12	1	>=	>	refused	18	if bits==0 or bits>=0x7f800000: return false
+motion.lsrk	12	1	or	and	refused	14	if bits==0 or bits>=0x7f800000: return false
+motion.lsrk	16	1	<	<=	SURVIVED	10	return diff>eps or diff< -eps
+motion.lsrk	20	1	data[pos]<5	false	refused	13	if data[pos]<5: return pos+1
+motion.lsrk	21	1	!=	==	refused	13	if data[pos]!=5 or data.len-pos<17: return 0
+motion.lsrk	21	1	<	<=	SURVIVED	12	if data[pos]!=5 or data.len-pos<17: return 0
+motion.lsrk	27	1	>	>=	SURVIVED	10	if start>data.len: return 0
+motion.lsrk	27	1	start>data.len	true	refused	11	if start>data.len: return 0
+motion.lsrk	30	1	>	>=	refused	15	if mask>63: return 0
+motion.lsrk	32	1	(mask&1)!=0	false	refused	12	if (mask&1)!=0:
+motion.lsrk	32	1	!=	==	refused	18	if (mask&1)!=0:
+motion.lsrk	36	1	(mask&2)!=0	true	refused	10	if (mask&2)!=0: n+=4
+motion.lsrk	38	1	!=	==	refused	12	if (mask&8)!=0: n+=4
+motion.lsrk	38	1	(mask&8)!=0	false	refused	15	if (mask&8)!=0: n+=4
+motion.lsrk	40	1	!=	==	refused	14	if (mask&32)!=0: n+=8
+motion.lsrk	41	1	n>data.len-pos	false	SURVIVED	13	if n>data.len-pos: return 0
+motion.lsrk	41	1	n>data.len-pos	true	refused	14	if n>data.len-pos: return 0
+motion.lsrk	46	1	>	>=	SURVIVED	15	if start>data.len: return 0
+motion.lsrk	50	1	n>data.len-name	true	refused	9	if n>data.len-name: return 0
+motion.lsrk	50	1	>	>=	SURVIVED	13	if n>data.len-name: return 0
+motion.lsrk	53	1	data.len-props<16	true	refused	17	if data.len-props<16: return 0
+motion.lsrk	54	1	data[props+12]>1 or data[props+13]>1	true	refused	8	if data[props+12]>1 or data[props+13]>1: return 0
+motion.lsrk	54	1	>	>=	refused	20	if data[props+12]>1 or data[props+13]>1: return 0
+motion.lsrk	57	1	count_at==0 or data.len-count_at<4	false	refused	11	if count_at==0 or data.len-count_at<4: return 0
+motion.lsrk	62	1	pos==0	false	SURVIVED	13	if pos==0: return 0
+motion.lsrk	69	1	data[0]>1	true	refused	9	if data[0]>1: return CP_PAINT_MISSING
+motion.lsrk	74	1	==	!=	refused	13	if pos==0: return CP_PAINT_MISSING
+motion.lsrk	74	1	pos==0	true	refused	10	if pos==0: return CP_PAINT_MISSING
+motion.lsrk	81	1	cp_anim_list_entries(data)==CP_PAINT_MISSING	true	refused	17	if cp_anim_list_entries(data)==CP_PAINT_MISSING: return false
+motion.lsrk	81	1	false	true	SURVIVED	18	if cp_anim_list_entries(data)==CP_PAINT_MISSING: return false
+motion.lsrk	81	1	==	!=	refused	11	if cp_anim_list_entries(data)==CP_PAINT_MISSING: return false
+motion.lsrk	82	1	==	!=	refused	13	return data[0]==1
+motion.lsrk	93	1	false	true	SURVIVED	14	if cp_anim_list_entries(a)==CP_PAINT_MISSING: return false
+motion.lsrk	94	1	==	!=	refused	13	return base_compare(a:, b:)==0
+motion.lsrk	98	1	inputs.len<6	true	refused	10	if inputs.len<6: return false
+motion.lsrk	100	1	exit	true	refused	14	if exit: slot=4
+motion.lsrk	103	1	owned	false	refused	16	if owned: inputs[slot+1]=id
+motion.lsrk	103	1	owned	true	refused	14	if owned: inputs[slot+1]=id

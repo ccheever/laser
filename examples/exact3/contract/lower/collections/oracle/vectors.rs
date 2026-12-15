@@ -19,7 +19,12 @@ fn port(file: &File) -> Value {
     if let Err(e) = contract_lower::check_collection_port(file) {
         data.push_str(e.id);
         data.push_str(&e.message);
-        words.extend([0, e.id.len() as u32, e.id.len() as u32, data.len() as u32]);
+        words.extend([
+            0,
+            u32::try_from(e.id.len()).expect("projection exceeds u32"),
+            u32::try_from(e.id.len()).expect("projection exceeds u32"),
+            u32::try_from(data.len()).expect("projection exceeds u32"),
+        ]);
         words.extend(coords(e.span));
     }
     json!(["port", decls, names[0], names[1], data, words])
@@ -51,6 +56,27 @@ fn main() {
         inputs.insert(s);
     }
     let mut rows = BTreeSet::new();
+    for value in [
+        0.0,
+        -0.0,
+        0.1,
+        -3.25,
+        33554432.0,
+        -33554432.0,
+        33554436.0,
+        -33554436.0,
+        f64::MAX,
+        f64::MIN,
+        f64::NAN,
+        f64::NEG_INFINITY,
+        f64::INFINITY,
+        f64::from_bits(1),
+        -f64::from_bits(1),
+        f64::from(f32::from_bits(1)),
+    ] {
+        let expected = exact_kernel_style::style::calc::narrow(value).to_bits();
+        rows.insert(json!(["dimension", value.to_bits(), expected]).to_string());
+    }
     for source in inputs {
         if let Ok(file) = contract_syntax::parse(&source) {
             rows.insert(port(&file).to_string());
@@ -80,6 +106,7 @@ fn main() {
         );
     }
     boundaries(&mut rows);
+    flow_vectors(&mut rows);
     for row in rows {
         println!("{row}");
     }
@@ -113,8 +140,30 @@ fn describe(file: &File, rows: &mut BTreeSet<String>) {
             }
         }
         Ok(LoweredPlan::Collection(plan, bytes)) => {
+            work::filter(&plan, rows);
             let d = plan.declaration();
             let p = plan.plan();
+            let shape = &checked.types.shapes.map[&file.collections()[0].shape];
+            for (i, (id, (_, ty))) in p.type_(d.shape).fields.iter().zip(shape).enumerate() {
+                let t = p.type_(p.field(id).ty);
+                let served = d.served.is_some();
+                let (kind, optional) =
+                    exact_plan::collection::row_field(p, p.field(id).ty, served).unwrap();
+                let expected = kind as u32
+                    + 256 * u32::from(optional)
+                    + 512 * u32::from(!d.entities[i].is_empty());
+                rows.insert(
+                    json!([
+                        "held",
+                        actions::type_tag(ty),
+                        served,
+                        t.kind as u32,
+                        t.elem.map_or(u32::MAX, |id| p.type_(id).kind as u32),
+                        expected
+                    ])
+                    .to_string(),
+                );
+            }
             let slots: Vec<_> = p
                 .slots
                 .iter()
@@ -229,8 +278,8 @@ fn describe(file: &File, rows: &mut BTreeSet<String>) {
                             .unwrap()
                             .0;
                         meta.extend([
-                            start as u32,
-                            text.len() as u32,
+                            u32::try_from(start).expect("projection exceeds u32"),
+                            u32::try_from(text.len()).expect("projection exceeds u32"),
                             u32::from(!path.is_empty()),
                             kind as u32,
                         ]);
@@ -241,13 +290,37 @@ fn describe(file: &File, rows: &mut BTreeSet<String>) {
                     );
                 }
             }
-            let decl=&file.collections()[0];
-            let field=p.type_(d.shape).fields.iter().find(|&id|p.str(p.field(id).name)==decl.order).unwrap_or(d.key);
-            let mode=if plan.account_partition().is_some(){2}else if plan.paging().is_some(){1}else{0};
-            let mut expected=vec![d.authority,mode,d.order.len() as u8];
+            let decl = &file.collections()[0];
+            let field = p
+                .type_(d.shape)
+                .fields
+                .iter()
+                .find(|&id| p.str(p.field(id).name) == decl.order)
+                .unwrap_or(d.key);
+            let mode = if plan.account_partition().is_some() {
+                2
+            } else if plan.paging().is_some() {
+                1
+            } else {
+                0
+            };
+            let mut expected = vec![d.authority, mode, d.order.len() as u8];
             expected.extend(&d.order);
-            rows.insert(json!(["order",d.key.0,field.0,decl.served.is_some(),decl.order_served,decl.descending,decl.partition.is_some(),plan.paging().is_some(),expected]).to_string());
-            assert_eq!(&bytes[..4],b"EXCL");
+            rows.insert(
+                json!([
+                    "order",
+                    d.key.0,
+                    field.0,
+                    decl.served.is_some(),
+                    decl.order_served,
+                    decl.descending,
+                    decl.partition.is_some(),
+                    plan.paging().is_some(),
+                    expected
+                ])
+                .to_string(),
+            );
+            assert_eq!(&bytes[..4], b"EXCL");
         }
         _ => {}
     }
@@ -255,17 +328,108 @@ fn describe(file: &File, rows: &mut BTreeSet<String>) {
 
 mod work;
 
-fn boundaries(rows:&mut BTreeSet<String>) {
-    use exact_plan::{FieldsId,collection::{encode_origin_order,ORIGIN}};
-    for key in [0,7,u32::MAX-1] {
-        for field in [key,257] {
-            for desc in [false,true] {
-                let order=encode_origin_order(FieldsId(key),FieldsId(field),desc);
-                let mut expected=vec![ORIGIN,0,order.len() as u8];
+fn boundaries(rows: &mut BTreeSet<String>) {
+    use exact_plan::{
+        collection::{encode_origin_order, ORIGIN},
+        FieldsId,
+    };
+    for key in [0, 7, u32::MAX - 1] {
+        for field in [key, 257] {
+            for desc in [false, true] {
+                let order = encode_origin_order(FieldsId(key), FieldsId(field), desc);
+                let mut expected = vec![ORIGIN, 0, order.len() as u8];
                 expected.extend(order);
-                rows.insert(json!(["order",key,field,false,false,desc,false,false,expected]).to_string());
+                rows.insert(
+                    json!(["order", key, field, false, false, desc, false, false, expected])
+                        .to_string(),
+                );
             }
         }
     }
     work::probes(rows);
+}
+
+fn flow_vectors(rows: &mut BTreeSet<String>) {
+    let source = r#"component App:
+  view:
+    list virtualized=true height=384 estimated-item-height=48:
+      for n in range(10) key=n:
+        text "Row" height=20
+"#;
+    let run = |attrs: &str| {
+        let text = source.replace("height=384 estimated-item-height=48", attrs);
+        let file = contract_syntax::parse(&text).unwrap();
+        let checked = contract_types::check(&file, contract_lower::tags::style).unwrap();
+        let analysis = contract_analyze::check(&checked).unwrap();
+        contract_lower::lower_with_collection_port(&checked, &analysis, None)
+            .err()
+            .unwrap_or_default()
+    };
+    for value in [
+        "",
+        "10px",
+        "0PX 100%",
+        "1% 2px 3%",
+        "-1px",
+        "-0px",
+        "-1e-500px",
+        "+1E2%",
+        "1e999px",
+        ".5Px",
+        "1.px",
+        "1x",
+        "5em",
+        "15 px",
+        " 10px  .5%  ",
+        "1e-4%",
+        "20px -4%",
+    ] {
+        let errors = run(&format!(
+            "height=384 estimated-item-height=48 reach-margin=\"{value}\""
+        ));
+        assert!(
+            errors.iter().all(|e| e.id == "lower-reach-margin"),
+            "{errors:?}"
+        );
+        rows.insert(json!(["reach", value, if errors.is_empty() { 0 } else { 3 }]).to_string());
+    }
+    for (name, value, horizontal) in [
+        ("display", "grid", false),
+        ("flex-direction", "column", false),
+        ("flex-direction", "column", true),
+        ("scroll-restoration", "invalid", false),
+        ("scroll-start", "end", false),
+        ("scroll-start", "invalid", false),
+        ("scroll-restoration", "manual", false),
+        ("flex-wrap", "wrap", true),
+        ("flex-wrap", "nowrap", true),
+        ("direction", "rtl", true),
+        ("justify-content", "center", true),
+        ("justify-content", "normal", true),
+        ("position", "sticky", false),
+        ("position", "absolute", false),
+        ("position", "relative", false),
+        ("overflow", "hidden", false),
+        ("overflow-x", "auto", false),
+        ("overflow-y", "hidden", false),
+        ("overflow-x", "hidden", false),
+        ("overflow-y", "auto", false),
+        ("overflow-x", "scroll", true),
+        ("overflow-y", "hidden", true),
+        ("overflow-x", "hidden", true),
+        ("overflow", "auto", false),
+    ] {
+        let axis = if horizontal {
+            "display=\"flex\" estimated-item-width=48"
+        } else {
+            "estimated-item-height=48"
+        };
+        let errors = run(&format!("height=384 {axis} {name}=\"{value}\""));
+        let id = errors.first().map_or("", |e| e.id);
+        assert!(
+            matches!(id, "" | "lower-collection-flow" | "lower-attr-value"),
+            "{name} {errors:?}"
+        );
+        rows.insert(json!(["axis", name, value, horizontal, id]).to_string());
+    }
 }

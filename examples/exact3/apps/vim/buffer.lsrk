@@ -47,6 +47,7 @@ fn vim_len(d: Slice[u8], a,z: u32) -> u32:
 
 @export_abi
 pub fn vim_clamp(row,col,lines,len: u32, insert: bool) -> u64:
+	if lines==0: return 0
 	var limit=len
 	if not insert and len!=0: limit-=1
 	return (as_u64(vim_min(x: row, y: lines-1))<<32)|as_u64(vim_min(x: col, y: limit))
@@ -54,12 +55,12 @@ pub fn vim_clamp(row,col,lines,len: u32, insert: bool) -> u64:
 // m[0..4] = byte length, rows, current revision, saved revision, high water
 // m[5..7] = history count, applied count, history bytes
 // m[8..14] = result cursor, register mode/length, status, changed range
-// 256 descriptors of 7 words: start, old length, new length, cursor,
-// revision, history offset. Inverse bytes are exchanged on undo/redo.
+// 256 descriptors of 10 words: relative start, old length, new length, cursor,
+// revision, history offset, row, tag and replaced line count. Inverse bytes are exchanged on undo/redo.
 @export_abi
 pub fn vim_load(s: Slice[u8], edit m: Slice[u32], edit d: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	if m.len<1808 or d.len<=s.len or base_validate(s)!=as_u64(s.len): return false
+	if m.len<2576 or d.len<=s.len or base_validate(s)!=as_u64(s.len): return false
 	for i in 0..<16:
 		m[i]=0
 	var n: u32=0
@@ -158,35 +159,63 @@ fn vim_commit(edit m: Slice[u32], edit d: Slice[u8], edit h: Slice[u8], pos,old:
 	let n=m[0]
 	let used=m[6]
 	var p=m[7]
-	if used<m[5]: p=m[16+7*used+6]
-	if fresh>d.len-(n-old) or old>h.len-p: return false
+	if used<m[5]: p=m[16+10*used+6]
+	// Keep row coordinates independent of changes to preceding public
+	// lines. Full-line exchanges preserve the original prefix and suffix.
+	var first: u32=0
+	var line: u32=0
+	for i in 0..<pos:
+		if d[i]==255:
+			first=i+1
+			line+=1
+	var tag: u32=0
+	var from=pos
+	var size=old
+	var span=fresh
+	if mode==5: tag=1
+	else if mode==8: tag=2
+	else if mode==1 or mode==3 or mode==32: tag=3
+	else if mode==16 or (mode==2 and base_find(s:,needle: b"\n",start: 0)>=0):
+		tag=3
+		from=first
+		size=vim_endline(d:,n:,start: pos+old)+1-first
+		span=size-old+fresh
+	if fresh>d.len-(n-old) or size>h.len-p: return false
 	if used==256:
 		let drop_len=m[17]
 		for i in drop_len..<p:
 			h[i-drop_len]=h[i]
-		for i in 16..<1801:
-			m[i]=m[i+7]
+		for i in 16..<2566:
+			m[i]=m[i+10]
 		for j in 0..<255:
-			m[22+7*j]=m[22+7*j]-drop_len
+			m[22+10*j]=m[22+10*j]-drop_len
 		p-=drop_len
 		m[6]=255
-	let base=16+m[6]*7
-	m[base]=pos
-	m[base+1]=old
-	m[base+2]=fresh
+	let base=16+m[6]*10
+	m[base]=from-first
+	m[base+1]=size
+	m[base+2]=span
 	m[base+3]=row
 	m[base+4]=col
 	m[base+5]=m[2]
 	m[base+6]=p
-	m[7]=p+old
-	for i in 0..<old:
-		h[p+i]=d[pos+i]
+	m[base+7]=line
+	m[base+8]=tag
+	m[base+9]=0
+	m[7]=p+size
+	for i in 0..<size:
+		h[p+i]=d[from+i]
 	let _=vim_gap(edit d:, n:, p: pos, old:, fresh:)
 	for i in 0..<s.len:
 		var c=s[i]
 		if (mode&2)!=0 and c==10: c=255
 		d[pos+i]=c
 	if (mode&1)!=0: d[pos+s.len]=255
+	if tag==3:
+		var count: u32=0
+		for i in from..<from+span:
+			if d[i]==255: count+=1
+		m[base+9]=count
 	m[0]=n-old+fresh
 	m[6]=m[6]+1
 	m[5]=m[6]
@@ -204,12 +233,30 @@ fn vim_history(edit m: Slice[u32], edit d: Slice[u8], edit h: Slice[u8], edit tm
 		m[12]=2
 		return true
 	if not redo: i-=1
-	let t=16+7*i
-	let p=m[t]
+	let t=16+10*i
+	let line=m[t+7]
+	let tag=m[t+8]
+	let first=vim_start(d:,n: m[0],r: line)
+	var p=first+m[t]
 	let fresh=m[t+1]
-	let old=m[t+2]
+	var old=m[t+2]
+	if tag==1:
+		p=vim_endline(d:,n: m[0],start: first)
+	else if tag==3:
+		let stop=vim_start(d:,n: m[0],r: line+m[t+9])
+		old=stop-first
+	if p>m[0] or old>m[0]-p: return false
 	let offset=m[t+6]
 	if tmp.len<old or fresh>d.len-(m[0]-old) or old>h.len-(m[7]-fresh): return false
+	if tag==1:
+		m[t]=p-first
+		m[t+8]=2
+	else if tag==2: m[t+8]=1
+	else if tag==3:
+		var count: u32=0
+		for j in 0..<fresh:
+			if h[offset+j]==255: count+=1
+		m[t+9]=count
 	for j in 0..<old:
 		tmp[j]=d[p+j]
 	let _=vim_gap(edit d:, n: m[0], p:, old:, fresh:)
@@ -221,7 +268,7 @@ fn vim_history(edit m: Slice[u32], edit d: Slice[u8], edit h: Slice[u8], edit tm
 	m[7]=m[7]-fresh+old
 	let stop=m[5]
 	for j in i+1..<stop:
-		let a=22+7*j
+		let a=22+10*j
 		m[a]=m[a]-fresh+old
 	m[t+1]=old
 	m[t+2]=fresh
@@ -258,7 +305,7 @@ fn vim_apply(edit m: Slice[u32], edit d: Slice[u8], edit h: Slice[u8], edit tmp:
 	m[11]=0
 	m[12]=1
 	if op==1: return vim_commit(edit m:, edit d:, edit h:, pos: p, old: 0, s: text, mode: 0, row: r, col: c)
-	if op==2: return vim_commit(edit m:, edit d:, edit h:, pos: p, old: 0, s: b"", mode: 1, row: r, col: c)
+	if op==2: return vim_commit(edit m:, edit d:, edit h:, pos: p, old: 0, s: b"", mode: 5, row: r, col: c)
 	if op==3:
 		if p==0:
 			m[12]=2
@@ -271,7 +318,9 @@ fn vim_apply(edit m: Slice[u32], edit d: Slice[u8], edit h: Slice[u8], edit tmp:
 		else:
 			m[8]=r-1
 			m[9]=vim_len(d:, a: vim_start(d:, n:, r: r-1), z: prev)
-		return vim_commit(edit m:, edit d:, edit h:, pos: prev, old: p-prev, s: b"", mode: 0, row: r, col: c)
+		var mode: u32=0
+		if c==0: mode=8
+		return vim_commit(edit m:, edit d:, edit h:, pos: prev, old: p-prev, s: b"", mode: mode, row: r, col: c)
 	if op==4 or op==5:
 		if p==q:
 			m[12]=2
@@ -313,9 +362,11 @@ fn vim_apply(edit m: Slice[u32], edit d: Slice[u8], edit h: Slice[u8], edit tmp:
 		m[9]=col
 		if linewise:
 			m[9]=0
-			if after or (r==0 and endrow==last): return vim_commit(edit m:, edit d:, edit h:, pos: left, old: right-left, s: b"", mode: 0, row: r, col:)
-			return vim_commit(edit m:, edit d:, edit h:, pos: left, old: right-left+1, s: b"", mode: 0, row: r, col:)
-		return vim_commit(edit m:, edit d:, edit h:, pos: left, old: right-left, s: b"", mode: 0, row: r, col:)
+			if after or (r==0 and endrow==last): return vim_commit(edit m:, edit d:, edit h:, pos: left, old: right-left, s: b"", mode: 16, row: r, col:)
+			return vim_commit(edit m:, edit d:, edit h:, pos: left, old: right-left+1, s: b"", mode: 32, row: r, col:)
+		var mode: u32=0
+		if endrow!=r: mode=16
+		return vim_commit(edit m:, edit d:, edit h:, pos: left, old: right-left, s: b"", mode: mode, row: r, col:)
 	if op==10:
 		if linewise:
 			var dest=a
@@ -341,16 +392,38 @@ fn vim_apply(edit m: Slice[u32], edit d: Slice[u8], edit h: Slice[u8], edit tmp:
 @export_abi
 pub fn vim_edit(edit m: Slice[u32], edit d: Slice[u8], edit h: Slice[u8], edit tmp: Slice[u8], op,row,col,er,ec,flags: u32, text: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	if m.len<1808 or m[0]==0 or m[0]>d.len or m[7]>h.len: return false
+	if m.len<2576 or m[0]>d.len or m[7]>h.len: return false
 	if base_validate(text)!=as_u64(text.len): return false
-	if not vim_apply(edit m:, edit d:, edit h:, edit tmp:, op:, row:, col:, er:, ec:, flags:, text:): return false
+	// The public Vec can be cleared by a caller. Refuse operations
+	// that index a missing row before subtracting one from the count.
+	if m[0]==0 or m[1]==0:
+		if m[0]!=m[1]: return false
+		m[8]=0
+		m[9]=0
+		m[10]=0
+		m[11]=0
+		m[12]=2
+		if op==3 or op==4 or op==5: return true
+		if op==10 and (flags&1)==0 and text.len==0:
+			m[8]=row
+			m[9]=col
+			return true
+		if op==11 or op==12:
+			if not vim_history(edit m:,edit d:,edit h:,edit tmp:,redo: op==12,row:,col:): return false
+			if m[0]==0: return true
+			m[12]=1
+		else:
+			if op!=7 and (op!=10 or flags!=1): return false
+			if not vim_commit(edit m:,edit d:,edit h:,pos: 0,old: 0,s: text,mode: 3,row: 0,col: 0): return false
+			m[12]=1
+	else if not vim_apply(edit m:, edit d:, edit h:, edit tmp:, op:, row:, col:, er:, ec:, flags:, text:): return false
 	if m[12]==2: return true
 	var rows: u32=0
 	let stop=m[0]
 	for i in 0..<stop:
 		if d[i]==255: rows+=1
 	m[1]=rows
-	if op==9 or op>=11:
+	if rows>0 and (op==9 or op>=11):
 		let r=vim_min(x: m[8], y: rows-1)
 		let a=vim_start(d:, n: m[0], r:)
 		let z=vim_endline(d:, n: m[0], start: a)
@@ -371,3 +444,42 @@ pub fn vim_retained(m: Slice[u32], h: Slice[u8]) -> u32:
 	for i in 0..<stop:
 		if h[i]!=255: n+=1
 	return n
+
+// Import publicly editable lines without treating a literal LF inside one
+// line as a separator. Offsets are exclusive UTF-8 byte ends, not loans.
+@export_abi
+pub fn vim_import(data: Slice[u8], ends: Slice[u32], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if data.len>d.len or ends.len>d.len-data.len: return 0xffffffff
+	var p: u32=0
+	for i in 0..<ends.len:
+		let z=ends[i]
+		if z<p or z>data.len: return 0xffffffff
+		if base_validate(data.tail(p).take(z-p))!=as_u64(z-p): return 0xffffffff
+		for j in p..<z:
+			d[i+j]=data[j]
+		d[i+z]=255
+		p=z
+	if p!=data.len: return 0xffffffff
+	return p+ends.len
+
+// Read and write completion. Only a successful write publishes a revision.
+// Cancellation and failure preserve the original path, revision and dirty flag.
+@export_abi
+pub fn vim_complete(edit m: Slice[u32],write,ok,cancel: bool,path,why: Slice[u8],edit b: Slice[u8]) -> u32:
+	if cancel: return 0
+	if ok:
+		if write:
+			if m.len<4: return 0
+			let _=vim_saved(edit m:,success: true)
+		return 1
+	var w=VimWriter(pos: 0,failed: false)
+	if write:
+		let _=vim_raw(edit b:,edit w:,s: b"write ")
+	else:
+		let _=vim_raw(edit b:,edit w:,s: b"open ")
+	let _=vim_raw(edit b:,edit w:,s: path)
+	let _=vim_raw(edit b:,edit w:,s: b": ")
+	let _=vim_raw(edit b:,edit w:,s: why)
+	if w.failed: return 0
+	return w.pos

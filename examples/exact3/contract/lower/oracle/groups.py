@@ -1,8 +1,8 @@
 """Discover group checks and join production files in the published order."""
 from pathlib import Path
 import csv,hashlib,json,os,re,shutil
-from join import joined, parts,src,syntax_parts
-from records import probe
+from join import import_records,joined,parts,src,syntax_parts
+from records import portable,probe
 
 def entries(root, name):
     manifest=root/name
@@ -27,7 +27,10 @@ orders = {
 base_deps = {'tags':['number'], 'locales':['number'], 'assets':['digest'], 'sources':['table']}
 vendor_deps = {
     'tags':['contract/syntax/'+name for name in syntax_parts],
-    'styles':['num/records','num/decimal','num/lib'],
+    'styles':['plan/types','plan/semantics/sources','num/records','num/decimal','num/lib','num/writer','num/utf8','num/digits','num/text','num/js','base/libm/remainder',
+              'forma/types','forma/core/name','forma/core/lex','forma/core/conditions',
+              'forma/core/grammar','forma/values/measure']+[
+        'kernel/style/vendor/kernel/schema/'+name for name in ('types','rom','common','build/rows','numbers','vocabulary','node','metrics')],
     'term':['plan/types','plan/reader','plan/code/layout','plan/code/decode'],
     'assets':['plan/semantics/paths'],
     'sources':['contract/types/shared','contract/types/lead/url'],
@@ -72,6 +75,8 @@ def assemble():
             root=src/group/'vendor'
             if path.is_relative_to(root):
                 key=path.relative_to(root)
+                if key==Path('plan/sources.lsrk'):
+                    key=Path('plan/semantics/sources.lsrk')
                 if key==Path('plan/paths.lsrk'):
                     key=Path('plan/semantics/paths.lsrk')
                 if key in shared:
@@ -93,6 +98,28 @@ def assemble():
         bodies.append(body)
     return '\n'.join(bodies),[str(p.relative_to(src)) for p in paths]
 
+def stamp(path):
+    if not path.is_file():
+        return None
+    metadata = path.stat()
+    return metadata.st_ino, metadata.st_mtime_ns, metadata.st_ctime_ns
+
+
+def term_report(path, previous, laser):
+    """Term writes under the Cargo target. Reject prior or mismatched runs."""
+    if not path.is_file() or stamp(path) == previous:
+        return None
+    report = json.loads(path.read_text())
+    source = path.with_name('term.lsrk')
+    if not source.is_file() or not all(report.get(k) for k in ('rung1', 'rung2', 'rung3')):
+        return None
+    if report['rung1'].get('sha256') != hashlib.sha256(source.read_bytes()).hexdigest():
+        return None
+    if report.get('compiler_sha256') != hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest():
+        return None
+    return report
+
+
 def check(run,work,laser):
     results={}
     failures=[]
@@ -111,16 +138,24 @@ def check(run,work,laser):
             continue
         evidence=folder/'evidence.json'
         evidence.unlink(missing_ok=True)
+        if folder.name=='term':
+            output=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'lower_term/evidence.json'
+            previous=stamp(output)
         print('Checking',folder.name,flush=True)
         cmd=['bash','check.sh']
         if 'LANE_ROOT' in os.environ:
             cmd=['bash','-c','source "$LANE_ROOT/lane-env.sh" && exec bash ./check.sh']
         p=run(*cmd, cwd=folder, log='group_'+folder.name,success=False)
         results[folder.name]=dict(command=folder.name+'/check.sh',status=p.returncode)
-        if not p.returncode and evidence.is_file():
-            results[folder.name]['evidence']=json.loads(evidence.read_text())
-        elif not p.returncode:
-            failures.append(folder.name+' check wrote no evidence')
+        if not p.returncode:
+            if folder.name=='term':
+                report=term_report(output,previous,laser)
+            else:
+                report=json.loads(evidence.read_text()) if evidence.is_file() else None
+            if report:
+                results[folder.name]['evidence']=report
+            else:
+                failures.append(folder.name+' check wrote no fresh matching evidence')
         if p.returncode:
             print(p.stdout[-1800:],flush=True)
             failures.append(folder.name+' check failed')
@@ -129,8 +164,10 @@ def check(run,work,laser):
     output=run(laser,'test','records.lsrk',log='records').stdout
     assert f'{records}/{records} passed' in output
     print(output.strip(),flush=True)
+    print(portable(run,work,laser,records).strip(),flush=True)
     if assemble()!=(source,paths):
         raise SystemExit('joined sources changed during checks')
+    source=import_records(source)
     (work/'combined.lsrk').write_text(source)
     verify=run(laser,'verify','combined.lsrk','--lean',log='combined_verify')
     approved,sites=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify.stdout).groups())
@@ -138,7 +175,11 @@ def check(run,work,laser):
         '--emit-abi','combined_abi',log='combined_build')
     print('Combined library',len(paths),'files, Lean',approved,'/',sites,flush=True)
     report=dict(groups=results,paths=paths,records=records,fields=fields,
-                commands=['laser test records.lsrk','laser verify combined.lsrk --lean',
+                types_sha256=hashlib.sha256((work/'types.lsrk').read_bytes()).hexdigest(),
+                commands=['laser build records.lsrk --release --lean --static-lib librecords.a',
+                          'laser test records.lsrk',
+                          'laser build records.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_import_* (per record)',
+                          'node oracle/records.js '+str(records), 'laser verify combined.lsrk --lean',
                           'laser build combined.lsrk --release --lean --static-lib libcombined.a --emit-abi combined_abi'],
                 source_sha256=hashlib.sha256(source.encode()).hexdigest(),
                 approved=approved,residual=sites-approved,failures=failures)

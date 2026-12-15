@@ -17,6 +17,15 @@ fn gmsh_leaving(rows: Slice[u32], owner, model, part: u32) -> bool:
 		if rows[at]==owner: return rows[at+5]==0 or rows[at+1]!=model or rows[at+2]!=part
 	return false
 
+// The Rust preflight overwrites earlier changes for the same owner.
+// Only the last row can claim a target, including in the uniqueness scan.
+fn gmsh_final(rows: Slice[u32], i: u32) -> bool:
+	facets no_gc, fuel
+	let n=rows.len/6
+	for j in 0..<n:
+		if j>i and rows[6*j]==rows[6*i]: return false
+	return true
+
 fn gmsh_preflight(models, p, meshes, rows: Slice[u32], scope: u64, edit reason: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	let changes=meshes.len/2
@@ -34,13 +43,11 @@ fn gmsh_preflight(models, p, meshes, rows: Slice[u32], scope: u64, edit reason: 
 		let model=rows[r+1]
 		let part=rows[r+2]
 		if rows[r+5]==0 or rows[r+4]>=rank: continue
-		var final_row=true
+		if not gmsh_final(rows:, i:): continue
 		var unique=true
 		for j in 0..<n:
 			let b=j*6
-			if j>i and rows[b]==rows[r]: final_row=false
-			if rows[b+5]!=0 and rows[b+4]<rows[r+4] and rows[b+1]==model and rows[b+2]==part: unique=false
-		if not final_row: continue
+			if rows[b+5]!=0 and rows[b+4]<rows[r+4] and rows[b+1]==model and rows[b+2]==part and gmsh_final(rows:, i: j): unique=false
 		var code: u32=1
 		if gmsh_held(models:, model:, part:):
 			let at=gmsh_target(models:, model:, part:)

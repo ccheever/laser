@@ -1,5 +1,6 @@
 import hashlib,lzma,re,shutil
 import harvest,integrate,vectors,mutate
+from link import libraries
 import json, os, platform, shlex, struct, subprocess, sys, tempfile
 from pathlib import Path
 
@@ -18,10 +19,10 @@ def revision(root):
 def provenance():
     # The binary can be installed separately from the build checkout.
     root=Path(env.get('LASER_SOURCE',Path(laser).parent)).resolve()
-    compiler=revision(root)
+    compiler=env.get('K_PIN') or env.get('LASER_PIN') or revision(root)
     evidence.update(compiler_pin=compiler,
                     compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
-                    compiler_command='git -C $LASER_SOURCE rev-parse --verify HEAD',
+                    compiler_source=('$K_PIN' if env.get('K_PIN') else '$LASER_PIN' if env.get('LASER_PIN') else 'git -C $LASER_SOURCE rev-parse --verify HEAD'),
                     rustc=run(0,'rustc','--version').strip(),
                     exact3_pin=env.get('EXACT3_PIN') or revision(rust))
     print(evidence['rustc'],compiler)
@@ -65,9 +66,8 @@ def literal(data):
     return 'b"'+''.join('\\x%02x'%x for x in data)+'"'
 
 def accept():
-    run(2,'cargo','build','--release','--offline','--locked','-p','exact-canvas-painter-dash',cwd=rust)
-    run(2,'rustc','--edition=2024',src/'oracle/accept.rs',*['-Ldependency='+str(d) for d in sorted({p.parent for p in (target/'release').rglob('*.rlib')})],'-Cpanic=abort',
-        '--extern','exact_canvas_painter_dash='+str(target/'release/libexact_canvas_painter_dash.rlib'),'-o','accept')
+    args=libraries(run,rust,['exact-canvas-painter-dash'],release=True)
+    run(2,'rustc','--edition=2024',src/'oracle/accept.rs',*args,'-Cpanic=abort','-o','accept')
     vectors=run(2,'./accept')
     path=src/'oracle/accept.txt'
     assert vectors==path.read_text()
@@ -115,8 +115,9 @@ def core(k_only=False):
     if k_only: return code
     env['DASH_ABI']=str(work/'abi/unit.rs')
     run(2,'rustc','--edition=2021',src/'oracle/owner.rs','-L',work,'-lstatic=unit','-o','owner')
-    assert run(2,'./owner').strip()=='owner sequence passed'
-    evidence['owner_sequences']=1
+    owner=run(2,'./owner').splitlines()
+    assert owner==['owner sequence passed']
+    evidence['owner_sequences']=len(owner)
     # Retain this compiler failure separately from the native gate.
     p=subprocess.run([laser,'build','dash.lsrk','--target=wasm32','--release','--lean','-o','dash.wasm'],
                       cwd=work,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
@@ -140,17 +141,25 @@ def canvas_exchange(code):
 def cursor_guard():
     # The original source test can only scan Rust. Check K collection reads
     # separately, including a deliberately unmetered access.
-    outside=join('dash','measure','walk','unit','pattern','accept')
-    bypass=re.compile(r'\b(gaps|paths|pieces|chords)\s*(?:\.\s*at\s*\(|\[)')
+    parts=('dash','measure','walk','unit','pattern','accept')
+    outside=join(*parts)
+    bypass=re.compile(r'\b(gaps|paths|pieces|chords|staged)\s*(?:\.\s*at\s*\(|\[)')
     assert not bypass.search(outside)
     assert bypass.search(outside+'let bypass=chords.at(0)')
-    evidence['cursor_guard']=dict(files=6,seeds=1)
+    evidence['cursor_guard']=dict(files=len(parts),seeds=len(bypass.findall(outside+'let bypass=chords.at(0)')))
 
 def differential(code):
     cursor_guard()
     canvas_exchange(code)
-    harvest.harvest(run,rust,work,src,target)
-    evidence['rungs']['2'][-1].update(passed=33)
+    passed=harvest.harvest(run,rust,work,src,target)
+    evidence['rungs']['2'][-1].update(passed=passed)
+    evidence['refusal_precedence']=int((work/'precedence').read_text())
+    evidence['math']={}
+    for line in (work/'math.tsv').read_text().splitlines():
+        name,n,diff,ulp=line.split()
+        assert int(n)>0
+        evidence['math'][name]=dict(libm_matches=int(n),platform_differences=int(diff),max_ulp=int(ulp))
+    assert len(evidence['math'])==3
     frozen=src/'oracle/vectors.bin.xz'
     digest=hashlib.sha256()
     with lzma.open(frozen) as expected, (work/'vectors.bin').open('rb') as actual:
@@ -169,6 +178,15 @@ def differential(code):
     (work/'subset.lsrk').write_text(full+join('oracle/private')+vectors.tests(chosen,literal))
     run(2,laser,'test','subset.lsrk','--json')
     assert evidence['rungs']['2'][-1]['passed']==len(chosen)+join('oracle/private').count('pub fn test_')
+    # Exercise the actual publication decision at the ABI boundary without
+    # constructing a 16 GiB loan. M19 used to survive a predicate-only test.
+    guard='if ok and dash_reply_fits(words): return 0'
+    assert code.count(guard)==1
+    case=next(t for t in join('oracle/private').split('\n\n') if t.startswith('pub fn test_dash_publication_status('))
+    (work/'unchecked.lsrk').write_text(code.replace(guard,'if ok: return 0')+case+'\n')
+    log=run(2,laser,'test','unchecked.lsrk','--json',refuse=True)
+    assert json.loads(log)['failed']==1
+    evidence['reply_guard_rejected']='M19'
     run(2,laser,'build','replay.lsrk','--lean','--release','--emit-abi','replayabi','--static-lib','libreplay.a')
     run(2,'clang','-O3','-ffp-contract=off','-Ireplayabi','-c',src/'oracle/replay.c','-o','main.o')
     run(2,'clang','main.o','libreplay.a','-lm','-o','native')
@@ -180,13 +198,14 @@ def differential(code):
     assert run(2,'./sanitized',stdin='vectors.bin').strip()==f'{count} frames'
     evidence['rungs']['2'][-1]['passed']=count
     mutate.mutations(run,laser,work,code,extra,evidence)
-    evidence['mutations_rejected']=5+len(evidence['mutations'])
+    evidence['mutations_rejected']=sum(bool(e.get('expected_refusal')) for e in evidence['rungs']['2'])
 
 def integrated(code):
     (work/'unit.lsrk').write_text(code+join('oracle/adapter/inspect','unit','oracle/adapter/fixture'))
     run(3,laser,'build','unit.lsrk','--lean','--release','--owner','DashUnit','--emit-abi','testabi','--static-lib','libunit.a')
-    integrate.integrated(run,rust,work,src,evidence)
+    integrate.loans(run,rust,work,src,evidence)
     integrate.limits(run,rust,work,src,target,evidence)
+    integrate.integrated(run,rust,work,src,evidence)
 
 if __name__=='__main__':
     if sys.argv[1:]==['probe']:

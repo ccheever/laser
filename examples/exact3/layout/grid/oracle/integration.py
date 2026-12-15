@@ -47,10 +47,16 @@ def overlay(rust, abi, work):
         adapter=Path('sizing/oracle/adapter/sizing.rs').read_text()
         assert adapter.count('use gd_sizing::host::Session;')==1
         (grid/'src/sizing.rs').write_text(adapter.replace('use gd_sizing::host::Session;', 'use gd_native::sizing::host::Session;'))
+    if (abi/'lanes.rs').exists():
+        from runpy import run_path
+        run_path('lanes/oracle/install.py')['install'](grid)
     if (abi/'support.rs').exists():
         from runpy import run_path
         run_path('support/oracle/install.py')['install'](grid)
-    for module in ('geo','place','cells','tracks','session','sizing','support','holds'):
+    if (abi/'updates.rs').exists():
+        assert (abi/'lanes.rs').exists() and (abi/'support.rs').exists()
+        shutil.copyfile('lane_updates/oracle/adapter/incremental.rs',grid/'src/lanes/incremental.rs')
+    for module in ('updates','geo','place','cells','tracks','session','sizing','support','holds','lanes','waterfall'):
         if not (abi/(module+'.rs')).exists():
             continue
         for name in (module+'.rs','lib'+module+'.a'):

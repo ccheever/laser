@@ -40,6 +40,11 @@ pub fn test_cp_bytecode_surface_limits() -> bool:
 	let body=b"\x08\x00\x00\x00\x00\x28"
 	if cp_surface_resource_reads(p: p.as_slice(), text: b"a", pool: body, edit w: w.as_mut_slice(), edit dst: empty.as_mut_slice()): return false
 	p[70]=1
+	// Str(0) has the same operand as LoadResource(0), but it must
+	// leave the resource's read bit and the result window clear.
+	let literal=b"\x02\x00\x00\x00\x00\x28"
+	if not cp_surface_resource_reads(p: p.as_slice(), text: b"a", pool: literal, edit w: w.as_mut_slice(), edit dst: dst.as_mut_slice()): return false
+	if w[0]!=0 or dst[0]!=0: return false
 	if not cp_surface_resource_reads(p: p.as_slice(), text: b"a", pool: body, edit w: w.as_mut_slice(), edit dst: dst.as_mut_slice()): return false
 	if dst[0]!=1: return false
 	p[70]=2

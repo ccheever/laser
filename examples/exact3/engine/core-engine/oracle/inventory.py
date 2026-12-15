@@ -37,7 +37,8 @@ def aggregate(rows, groups):
             paths = []
             for name in claim['k_paths'].split():
                 local = Path(name)
-                if local.parts[0] != root.name:
+                if root.name != 'paint' and local.parts[0] != root.name and not (
+                        root.name == 'engine' and local.parts[0] == 'vendor'):
                     local = root / local
                 assert (local.is_file() or (row['kind']=='test' and local.is_dir())) and local.resolve().is_relative_to(Path.cwd()), local
                 paths.append(str(local))

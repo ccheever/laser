@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+selection.lsrk	9	1	!=	==	refused	7	if result!=1 or not (number>=0.0 and number<u32_to_f64(count)): return 3
+selection.lsrk	11	1	u32_to_f64(winner)!=number	true	refused	6	if u32_to_f64(winner)!=number: return 3
+selection.lsrk	17	1	and	or	refused	7	if result!=2 and result!=3: return 5
+selection.lsrk	17	1	!=	==	refused	7	if result!=2 and result!=3: return 5
+selection.lsrk	21	1	and	or	refused	6	if result!=2 and result!=3: return 8
+selection.lsrk	23	1	state[0]==1	false	refused	7	if state[0]==1:
+selection.lsrk	24	1	state[1]==STYLE_BAD	false	refused	6	if state[1]==STYLE_BAD:
+selection.lsrk	25	1	<	<=	refused	7	if state[2]<count: return 1
+selection.lsrk	25	1	state[2]<count	false	refused	7	if state[2]<count: return 1
+selection.lsrk	31	1	inputs==STYLE_BAD	true	refused	7	if inputs==STYLE_BAD: return 7
+selection.lsrk	37	1	or	and	refused	7	if a==0 or b[t[a]]!=91 or t[a+2]!=a+12 or pair.len<2: return false
+selection.lsrk	40	1	offset>4294967295 or size>4294967295	false	refused	6	if offset>4294967295 or size>4294967295: return false
+selection.lsrk	55	1	==	!=	refused	6	if op==8 or op==43 or op==45 or op==50 or op==53 or (op>=56 and op<=60): return 2
+selection.lsrk	55	1	==	!=	refused	7	if op==8 or op==43 or op==45 or op==50 or op==53 or (op>=56 and op<=60): return 2
+selection.lsrk	55	1	and	or	refused	7	if op==8 or op==43 or op==45 or op==50 or op==53 or (op>=56 and op<=60): return 2
+selection.lsrk	55	1	==	!=	refused	5	if op==8 or op==43 or op==45 or op==50 or op==53 or (op>=56 and op<=60): return 2
+selection.lsrk	55	1	>=	>	refused	6	if op==8 or op==43 or op==45 or op==50 or op==53 or (op>=56 and op<=60): return 2
+selection.lsrk	56	1	op==44 or op==51 or op==52	false	refused	7	if op==44 or op==51 or op==52: return 3
+selection.lsrk	56	1	==	!=	refused	6	if op==44 or op==51 or op==52: return 3
+selection.lsrk	57	1	op==256 and stack.len>0 and stack[0]>0	true	refused	8	if op==256 and stack.len>0 and stack[0]>0:
+selection.lsrk	57	1	op==256 and stack.len>0 and stack[0]>0	false	refused	6	if op==256 and stack.len>0 and stack[0]>0:
+selection.lsrk	57	1	==	!=	refused	7	if op==256 and stack.len>0 and stack[0]>0:
+selection.lsrk	66	1	or	and	refused	8	if ends.len==0 or order.len<ends.len-1: return STYLE_BAD
+selection.lsrk	66	1	<	<=	refused	8	if ends.len==0 or order.len<ends.len-1: return STYLE_BAD
+selection.lsrk	66	1	ends.len==0 or order.len<ends.len-1	false	refused	7	if ends.len==0 or order.len<ends.len-1: return STYLE_BAD
+selection.lsrk	82	1	duplicate	false	refused	7	if duplicate: continue
+selection.lsrk	84	1	j>lo	false	SURVIVED	7	while j>lo:
+selection.lsrk	99	1	state.len<9	true	refused	8	if state.len<9: return 9
+selection.lsrk	112	1	event!=2 and event!=3	false	refused	8	if event!=2 and event!=3: return 8
+selection.lsrk	112	1	event!=2 and event!=3	true	refused	7	if event!=2 and event!=3: return 8
+selection.lsrk	114	1	state[7]==0	true	refused	6	if state[7]==0: return 11+event
+selection.lsrk	122	1	event!=11	true	refused	6	if event!=11:
+selection.lsrk	134	1	not es_code(b:, t:, a: code, edit pair: state.tail_mut(5))	true	refused	6	if not es_code(b:, t:, a: code, edit pair: state.tail_mut(5)): return 9
+selection.lsrk	151	1	==	!=	SURVIVED	7	if next==4:
+selection.lsrk	162	1	not found	true	refused	6	if not found: return 17
+selection.lsrk	162	1	not	(removed)	refused	6	if not found: return 17
+selection.lsrk	170	1	==	!=	refused	8	if status==6: return style_write(edit dst:, p: 0, s: b"losing declaration claimed as winner; rebuild development sites")
+selection.lsrk	171	1	==	!=	refused	6	if status==7: return style_write(edit dst:, p: 0, s: b"missing selection inputs")
+selection.lsrk	172	1	==	!=	refused	8	if status==8: return style_write(edit dst:, p: 0, s: b"selection condition is not boolean")
+selection.lsrk	173	1	==	!=	refused	7	if status==17: return style_write(edit dst:, p: 0, s: b"missing development selection program")

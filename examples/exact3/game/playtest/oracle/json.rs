@@ -9,7 +9,7 @@ mod encode {
     include!(concat!(env!("WORK"), "/quote.rs"));
 }
 fn quote(s: &str) {
-    let mut data = (s.len() as u32).to_le_bytes().to_vec();
+    let mut data = (u32::try_from(s.len()).unwrap()).to_le_bytes().to_vec();
     data.extend(s.as_bytes());
     data.extend(encode::quote(s).as_bytes());
     super::emit("quote", &data);
@@ -57,7 +57,7 @@ fn tape(v: &Json, words: &mut Vec<u64>, text: &mut Vec<u8>) {
 }
 
 fn check(s: &str, exact: bool) {
-    let mut data = (s.len() as u32).to_le_bytes().to_vec();
+    let mut data = (u32::try_from(s.len()).unwrap()).to_le_bytes().to_vec();
     data.extend(s.as_bytes());
     match Parser::parse(s) {
         Ok(v) => {
@@ -132,6 +132,9 @@ pub fn run() {
         "-9223372036854775808",
         "9223372036854775808",
         "123e-",
+        "5e+1",
+        "5E-1",
+        r#""\uD800\u"#,
         "1e9999",
         " -",
         "    ?",

@@ -274,3 +274,212 @@ and all of its callers into a unique namespace per fault. Unchanged
 callees are shared. Every seed must have a failing test with its own
 prefix. A compile failure or an unrelated test failure cannot satisfy
 that condition.
+
+The shared grammar passed nine frame sequences, then all 834 comparisons
+and four private tests passed on Native, ASan/UBSan and Pilot. Cargo
+matched all 834 results through the native library. It passed 9 unchanged
+unit tests plus 18 and 3 tests in apple-stamp. The initial repository
+gate found a malformed LLP target in the overlay script. Selecting the
+closing enum delimiter without embedding the Exact3 reference fixed it.
+At 059ea378c the new check passed all seven budget categories, 22/22
+caps tests, the issue format and 1,539 references across 21,986 files.
+The vendored Motion color files retain their original blank lines at EOF,
+so git diff --check against the preceding commit warns about whitespace
+in six unmodified copies.
+
+## Timing and memory
+
+The three baseline CSVs each contain nine warm paired
+samples for 10,000 calls over the same mixed grant policy. Initial median
+times were 5.650 ms Rust and 6.777 ms K. On 378c10b8 the
+medians were 34.862 ms Rust and 99.727 ms K. The second run was heavily
+contended, with the Rust samples alone ranging from 12 to 98 ms. These
+are observed regressions in elapsed time. The measurements do not
+isolate the effects of scheduling, compiler changes or new dependencies.
+The checksum was 693318451200000 every time. Rust requested 1,860,000
+bytes per sample and no Rust allocator requests occurred during the
+K calls. The counter excludes stack, native library storage and RSS.
+
+## Remaining limits
+
+The adapter packs native typed plans and uses Plan::encode for input
+to structure. It calls each_unit or each_code to enumerate source
+ranges. Only validated plans, representable byte lengths and synchronous
+callbacks are in scope. Rust still owns the public types, their storage,
+and access to scoped state. Some const methods therefore become runtime
+calls in the adapter. The host can keep a shared theme or animation
+handle after a K call returns. These handles, typed patch setters and
+kernel thread guards are the principal reasons the bridge and decoration
+rows stay partial. Motion's default process link state, complex color
+grammars, untested diagnostics on non-object style tables, ordering of
+multiple setter errors, allocation failure and very large plans remain
+weak evidence. Nothing in the apple-stamp results establishes complete
+runtime coverage of the helpers. That is why the linked vector program
+runs the same calls through the adapter.
+
+## Earlier compiler refresh
+
+The first 834-row run refused all 147 deterministic mutations but
+failed Wasm certification with "wasm32 Lean certify gate failed
+(6468/10711 sites Lean-certified)". Isolating the tests showed that
+829 passed without the keyframe witnesses. The new compiler identified
+the keyframe test's two-pass loop as the failing cutpoint. I factored
+out the comparison and wrote the two reads separately. Their state,
+parsed values and expected results are unchanged. The resulting nine
+tests passed in Node with the Wasm stack set to 1 MiB.
+
+I merged 9a723f226, read the third compiler notice, copied the updated
+grants, seam, style and Motion sources, and reran the full check at
+2f0700f0. That compiler allows record arguments across modules. The join
+still isolates private dependencies and selects live declarations for
+each mutation. The old note about record imports describes the earlier
+toolchain. The check never modifies the compiler or the reference tree.
+
+Two more paint probes initially survived. The new integer case compares
+the decimal spelling of u64::MAX and i64::MIN alongside floats, and a
+private check exercises the two-byte rejection buffer. A private string
+directory test also requests the first missing ID. The writer probe now
+includes decode and value cases, so the existing clamped-offset fixture
+runs against a fault removing its upper limit. The earlier writer probe
+missed this fixture. The explicit supplemental cases live in oracle/audit.
+
+## Earlier automatic sample and baseline
+
+The final sample in mutation-results.tsv contains 42 rejected faults
+across 21 fragments. kmutate reported zero candidates in layout.lsrk,
+which contains packed layout data. No sampled fault timed out. The
+automatic sample spans the compiler and snapshot refreshes and is
+supplementary. The last sample for head selected different rows after
+field projection was added. The previously surviving redundant guard
+is explained separately. The first run of the writer probe omitted its
+decode fixture. Both writer faults failed after adding that fixture.
+The two paint failures, missing ID and accent spelling all failed after
+the additional cases. The deterministic seeds and automatic samples
+overlap. Do not add them together as a count of distinct bugs.
+
+On 2f0700f0 the nine paired samples in baseline.csv had medians of
+54.513 ms Rust and 142.023 ms K. The allocation counts and checksum
+were unchanged. This heavily contended run is evidence of cost for one
+workload only. Repeating the benchmark in isolation would distinguish
+execution cost from scheduler delays.
+
+## Reproduction checks before the extended audit
+
+An archive of the tracked crate assembled the identical K library
+without Rust sources present. Its SHA-256 is
+907febd58ebfc620c6b77d002ca018892046fd80107f74bbd7bab8b8c9f7b3d3.
+All nine inline tests were byte-identical to their source modules'
+test sections. The entire integrated apple/stamp directory matched
+the original tree. The new repository gate passed 22/22 caps regressions,
+issue format and 1,637 references in 24,872 files with zero unchecked.
+
+The new static library approved 3,678/6,315 Lean sites, leaving 2,637
+runtime checks. All 838 main tests passed on the three arms. All 147
+main seeds failed their own tests. The combined Wasm build passed the
+Lean gate, then Node ran all 838 exports successfully. The extra audit
+matched three Rust answers and checked two private cases, with five
+successful results on each arm and in Node. Its four targeted mutations
+were refused.
+
+Under compiler 2f0700f0 Cargo passed the unchanged 9 helper and 21
+apple-stamp tests. Through the ABI adapter, the 834 main and 3 audit
+vectors were byte-identical to their stock Rust counterparts. No test
+file was converted or modified in the Rust checkout.
+
+
+## Extended audit on the shared compiler
+
+The silent-findings table lists 44 unresolved calls in the unjoined
+sources. The production join includes schema/node and the actual
+sc_child definition. The four reachable eq_at calls at the start of
+this pass used literal byte strings. The joined declaration map rejects
+duplicates, and the compiler now rejects missing functions. The scan
+found no Slice[i64] or arena allocation. The floating point conversion
+path already binds typed operands. The largest production fixed buffer
+at the start of the pass was 408 doubles. The comparison program also
+has a 13,056-double test array and uses a 1 MiB Wasm stack. The source
+join now always uses the same SVG tie policy on both architectures.
+No host-specific K source is selected. This lane tested Linux x86-64.
+
+The first generated table was an empty array. A Value parser accepted
+the array and K lost the map visitor's error. A new diagnostic path
+handles a sequence at its opening bracket, scalar types at token end,
+Debug string escapes and line and column counts. It preserves the
+visitor's refusal even with unread trailing junk. A second issue was
+semantic ordering. A Height write of "abc" followed by a row containing
+null must fail in the first setter. The K table walker retains its group,
+row and index in the tape and accepts one completion before continuing.
+It also preserves empty groups. The generated kernel still creates the
+typed patch and WrongKind error.
+
+For paint, the K walker now retains the face, field, decoded output
+offset and refusal journal cursor on the same tape. It issues a request
+for wide, platform or profiled handles and resumes with the canonical
+wire text or an empty refusal. The host still owns the kernel tables
+and the parser side of those interning routines. An ambient theme
+without a local declaration table uses a scoped lookup. The generated
+comparison found a leading and trailing U+3000 around a rec709 profile.
+The face API trims it before interning and the role API passes the raw
+spelling. The two calls now exercise different kernel interner inputs.
+Both partial rows and the exact affected spans are in BLOCKERS.md.
+
+The harness now builds the pristine tests to obtain the host's counts.
+It then runs the same tests through the linked overlay. The bypass
+probe injects one early return into the generated bindings in scratch.
+It runs the real vector binary for every mutation and requires either
+different output or a Rust panic. The generator is a release Cargo
+example that links the stock package alongside the adapter and the
+native static library. No serde derives are in the adapter. The
+raw-byte check uses serde_json on the oracle side only. Its initial
+template placed the byte outside the string and was corrected before
+the evidence run. The profile probe also caught the earlier raw
+versus trimmed input discrepancy. A diagnostic adapter run that
+finished after the color vectors changed matched all 863 rows of
+its starting commit, then rejected the expanded file as intended.
+
+Two new automatic faults survived their first sample. Disabling the
+closing-parenthesis branch in the platform fallback scan only changes
+the split for a nested expression before the final comma. The added
+web var(--x, red) example puts that expression before a blue fallback.
+Removing the color-kind filter let a length token shadow a CSS name.
+The added token named red carries a 15px value. Both inputs are in the
+supplemental corpus, with deterministic faults in its mutations.tsv.
+
+The wide-color stress cases also reach the external 4,096-entry table
+limit. The stock and adapted paths share those kernel tables in the
+comparison process. The result checks ordering and refusal propagation.
+It cannot prove an independent K implementation of that storage.
+
+## Replication and cost after the audit
+
+All six final eq_at calls have literal needles. An archive of this
+crate at dd49de146, with RUST_TREE unset, reproduced the exact joined
+K program (SHA-256 3ee381c4d015a4b5bf3787ed2e628d6c7be2469fae43330b88ff53b48170e0b3).
+The 874 main cases passed on the three builds and in Node. The 154
+main mutations failed their designated comparisons. The native Lean
+count is 3,759 of 6,454 with 2,695 residual checks. The unchanged nine
+inline tests were also compared byte for byte with their source blocks.
+The integrated apple/stamp directory matched the original.
+
+Each of the 22 implementation fragments ran under kmutate with seed 1
+and a limit of two faults. The layout constants offered no candidates.
+All 42 eligible sampled faults were refused after the two new regression
+inputs. There were no timeouts. This is a sample, not an exhaustive
+mutation campaign. The earlier equivalent head guard remains documented
+in mutation-survivors.tsv.
+
+The benchmark linked the same static library used in the audit. In nine
+paired trials the median times for 10,000 mixed grant calls were 21.948 ms
+for Rust and 83.232 ms for K. The shared machine was busy. The checksums
+matched and the Rust allocator observed 1,860,000 bytes for the Rust
+path and zero on the K path. These counts omit stack and native memory.
+
+The completed run checked 26 million generated cases across 26 entry
+points. All 64 injected adapter bypasses were rejected, 43 by a vector
+difference and 21 by a panic. The six supplemental vectors and two
+private checks passed on all three builds and in Wasm. Six further
+targeted faults were refused. Combined, 874 Rust vectors and eight
+private checks passed on each build. The integrated adapter matched
+all 874 vectors and passed nine crate tests and 21 apple-stamp tests.
+The final evidence was checked against the joined source hash, the
+compiler binary hash and the lane pin.

@@ -18,12 +18,14 @@ Stage it unchanged beside native consumers and use, for example,
 checked constructors. Use Gv, gv_, GV_ and test_gv_ prefixes and include
 the group name on private helpers. List production paths in join.txt in
 dependency order, relative to the group. Keep test and vendor code separate.
-Scalar and slice functions can use native sibling imports. Join only once
-in scratch for record inputs/results, edits, arenas, owner builds and explicit
-targets. Put required vendor providers first, then shared.lsrk, then groups
+Compiler 2f0700f0 supports sibling records in function calls and explicit
+targets. The core ABI and its replay import this schema directly. Owner
+builds still require a standalone module. Join once in scratch for owners,
+private helpers and arena edits that cross a module boundary. Put required vendor
+providers first, then shared.lsrk, then groups
 in table order, omitting their sibling import lines. Keep conflicting vendor
 graphs separate (manifest includes its own shader snapshot). Pass validated
-device wire tags or immutable bytes between them. No cross-module record ABI.
+device wire tags or immutable bytes between them. Use scalar and slice exports for host calls.
 See [the import trial](../../../../llp/0040.001.000-native-record-imports.rfc.md#schema-only-revision).
 
 A table reference is a u32 row in the owner's arena, 0xffffffff absent.
@@ -50,7 +52,7 @@ own allocations on refusal or close unless the transfer below has committed.
 | Group | Lines | K entry points and transfers |
 |---|---:|---|
 | core | 816 | gv_profile_select consumes GvFeatures and publishes GvProfile or refusal. gv_supported_capabilities and gv_grant read that copy. gv_convert and usage functions translate device tags. gv_slot_get/set update one pass's bindings. gv_timing_step owns a ten-receipt FIFO per chain, publishes eviction, report, expiry or drain exactly once. |
-| workers | 3,108 | gv_workers_step takes GvTask and a spawn/join/compile completion. Keep the worker and unfinished join until collection. gv_cache_read/seal and gv_cache_warm own the envelope, refusal and GvCacheReport, releasing rejected bytes. |
+| workers | 3,108 | gv_workers_step handles a generation-local ticket queue. gv_join_step and gv_pipeline_step handle join and compile completions. Keep the worker and unfinished join until collection. gv_cache_read/seal and gv_cache_warm own the envelope, refusal and GvCacheReport, releasing rejected bytes. |
 | access | 1,877 | gv_access_enter/flush stage GvAccess, GvScope and GvBarrier rows. gv_transfer_reserve/finish/abort own staging chunks and readbacks. gv_timestamp_begin/finish loan query pools through a flight. Publish layout changes and quotas only on acceptance. |
 | admission | 2,744 | gv_preflight_begin/command bind GvFormat limits, descriptors, GvBound and minimums to a validation view. Stop at first failing command. Drop overlays without touching live resources. |
 | adapter | 3,589 | gv_adapter_probe/choose/open and gv_submit_step consume properties, extensions, GvProfile and native results. Publish GvContext and a borrowed GvBinding only after grant. Roll back partially built devices in reverse order. Distinguish pre-submit from queue failure. Own native result classification and diagnostic text. |
@@ -62,14 +64,16 @@ own allocations on refusal or close unless the transfer below has committed.
 | queue | 3,796 | gv_queue_open/submit/poll/recover/close own GvQueue and generation. Verify manifests before publishing shaders. Commit table, staged objects, hazards and GvFlight together on queue acceptance. Reap in serial order, deliver replies once. Retain uncertain flights through closure or loss. |
 | walk | 3,064 | Replay presentation model prefixes, witnesses and driver events against gv_surface_step and gv_queue_recover. Compare order, retained handles and outstanding work after every call. |
 | corpus | 3,100 | Feed baked fixtures, generated frames and lifecycle traces into gv_queue_submit/poll. Compare reply order, pixels, refusals and counters. Keep build.rs and baking as oracle support. |
-| readings | 5,131 | Drive the integrated queue with probes. gv_reading_step owns example scheduling, sample rows and cache file requests. Replay admission, launch and frame-bar judges against those rows. |
 | processor | 2,062 | Supply CPU observation traces and processor test vectors for GvSample consumers. OS counters and test parsers remain oracle inputs. |
+| readings | 5,131 | Drive the integrated queue with probes. gv_reading_step owns example scheduling, sample rows and cache file requests. Replay admission, launch and frame-bar judges against those rows. |
 
 ## Host effects and integration
 
 K emits one GvRequest carrying generation, fresh ticket, operation, target,
-arguments and an optional span. Allocate operation ranges in table order
-(group index starting at 1 times 256 plus local opcode 0..255). Document
+arguments and an optional span. Use the frozen operation ranges from the initial assignment.
+Multiply the group number by 256 and add local opcode 0..255. The first
+thirteen groups have their one-based row number. Readings has 14 and
+processor has 15 even though processor fixtures precede readings in link order. Document
 each opcode locally. The shim performs that one effect and returns the same
 generation and ticket, raw result, status, value and count. Consume it once.
 Reject stale completions without republishing or retrying the operation.
@@ -83,3 +87,117 @@ Run group checks independently, then link in the order above. The root oracle
 owns the final overlay of unmodified tests and a real dependent (gpu-census
 on Linux). The portable presentation sample is useful on macOS even though
 the shipping library is gated off there. A gated-out test is no evidence.
+
+## Core calls available now
+
+Read [core/join.txt](core/join.txt) in order. For profile selection place the
+unchanged [radix formatter](vendor/base/006/radix.lsrk) and the public
+gd_has function from [device](vendor/device/table.lsrk) before the group.
+The build extracts only this complete function from the vendored table.
+Use the import shown in oracle/check.py for the shared types. Native ABI
+callers never expose an arena. Inside a joined K owner call the slot helpers
+directly. The adapter under oracle/ is test scaffolding.
+
+### Wire conversions
+
+gv_convert takes a kind and a device wire value, returning the native tag
+or UINT32_MAX. Kinds 0 through 16 in order are format, samples, vertex
+format, step, topology, cull, front face, index, compare, blend factor,
+blend operation, address, filter, mipmap, stages, binding and store.
+Sample counts use 1, 2 and 4. gv_buffer_usage consumes usage bits.
+gv_texture_usage consumes format, samples, usage and a presentation flag.
+The caller supplies admitted device descriptors.
+
+### Profile
+
+Pass ten words in GvFeatures order, an initially empty slice of answers,
+and space for 25 result words in GvProfile order. The feature bit indices
+from zero are robust buffer access, dynamic rendering, synchronization2,
+timeline semaphore, extended dynamic state, maintenance5, robust buffer
+access2, independent blend, indirect first instance, anisotropy, full
+32-bit draw index, ASTC LDR, BC, ETC2, shader float16, 16-bit storage
+buffer, 16-bit uniform and storage buffer, and a lazily allocated heap.
+
+gv_profile_select returns 1 through 14 for the next lookup. Append the
+answer as 0 or 1 and repeat with the same inputs. A recorded provider
+can read bit (lookup minus one) of the extensions word. Live providers
+may return different answers to repeated probes. The order of bit indices
+is dynamic rendering, renderpass2, depth/stencil resolve, synchronization2,
+copy commands2, timeline semaphore, extended dynamic state, pipeline
+creation feedback, maintenance5, robustness2, display timing, swapchain,
+shader float16/int8 and 16-bit storage. Only 0 publishes the profile.
+15 refuses the device, and 16 needs a larger loan. At most 16 answers fit
+the protocol. gv_profile_refusal writes the 83-byte refusal.
+
+gv_profile_names takes the profile and a paced flag and returns the number
+of zero-based extension indices written into 11 words. gv_clamp_anisotropy
+takes enabled, limit and requested. gv_supported_capabilities returns the
+mask. gv_grant takes the profile and request mask. It returns zero on
+success or a UTF-8 byte count in a 384-byte loan. The two text writers
+and the name writer return UINT32_MAX on insufficient output storage.
+
+### Slots and receipts
+
+Start a fresh Arena[GvSlot] per binding namespace and pass. gv_slot_set
+takes the mutable arena and item, returning 0 unchanged, 1 changed or 3
+refused without change. gv_slot_get returns a live position or UINT32_MAX.
+Read words 0 through 3 with gv_slot_word before inserting again. The pass
+owns and discards the arena. Do not retain indices across set calls.
+
+For gv_timing_step lend 32 zeroed u64 words once per chain, retain them
+opaquely, then pass op, present id, submission, time and 11 scratch reply
+words on each call. Operations 1 through 11 are issue tag, latest tag,
+exhausted, push, replace expiry, earliest expiry, expire, reported, drain,
+length and empty. Only push needs a nonzero present id. A missing answer
+returns 0, values and unreported receipts return 1, presentation with time
+returns 2, short loans return 3 and invalid operations or tag misuse return
+4. Reply word zero counts following words. Expire and drain return the
+ordered submissions. Reported returns the submission and optionally its
+time. Consume each reply before the next operation. Drain before releasing
+a chain that still owes replies.
+
+## Verified imports and combined build
+
+On 2f0700f0, all 64 integer rows and 407 fields traversed two consumers of
+one sibling declaration file on native O3, native sanitizers and Pilot.
+The same graph built for explicit native64 with Lean. The probe in
+oracle/schema.py makes a distinct value for each field, including negative
+i32s and u64s above 32 bits, passes it to a sibling function, and verifies
+every field of the record returned. Reading a record field also worked.
+
+Use a schema import for a contract-free public function with read-only
+record inputs or results. The command line owner build still needs a
+standalone module. Passing a mutable record, a record under a function
+contract or an Arena across the module boundary failed with LSR0203.
+Keep the caller and callee together for those cases. Scalar and slice
+exports remain the host boundary. A schema-only sibling import works in
+the joined production build, so that build does not paste declarations.
+
+Run ./check.sh joined to check the shared rows and assemble the production
+archive without invoking each group's oracle. The default ./check.sh
+runs core and each landed group's check in ledger order, then builds
+the combined archive and writes combined-evidence.json. Group checkers
+must be independently runnable from their own directory. The lead stages
+one copy of each vendor provider. Group paths in join.txt must name local
+production units only, never tests, generated helpers or copies of other
+groups. A standalone owner is qualified separately by its group. Oracle
+groups may have no production units. See LEAD-NOTES.md for current issues.
+
+## Worker calls available now
+
+The lead also owns workers. Its [calling convention](workers/README.md)
+describes the generation-local queue, launch, native job, cache and join
+loans. For a joined production build, read [the worker order](workers/join.txt)
+after core. Prepend GM_SPACE from vendor/manifest/bytes.lsrk and the
+unchanged vendor/manifest/hash.lsrk once. Use core's copy of the base
+radix functions. A local step number identifies a synchronous
+operation only. For work that survives the calling scope, transport the
+step with the containing GvTask generation and ticket as specified above.
+The integrated queue and actual Vulkan host are still needed for that path.
+
+The root runs the thread tests twice, once with the worker library and
+once with libvulkan.a from the joint build. The latter run must reproduce
+the stock trace and pass the same number of thread tests. Where Android
+is installed the aggregate also checks the three worker adapters alongside
+the core adapters and both dependent interfaces. No cross build counts as
+an executed Vulkan test.

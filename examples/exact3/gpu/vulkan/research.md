@@ -30,3 +30,198 @@ failure and SDK 26.5 workaround are recorded in the lane blocker report.
 No local Exact3 replacement was needed. The two vendored K snapshots are
 unchanged. The oracle calls ash for the Rust representation of Vulkan
 constants. K uses fixed-width wire values and selects the masks itself.
+
+## Conversions
+
+A second replay adds 90 declared enum inputs and 128 buffer masks. The
+generated Rust enum representation for sample counts has ordinals 0, 1, 2
+but the wire tags are 1, 2, 4. The harness sends those tags explicitly.
+K rejects extra discriminants with UINT32_MAX. Texture and buffer usage
+always include transfer destination except for transient attachments.
+A damaged format table and an incorrect indirect flag both failed.
+
+## Per-chain receipts
+
+K owns the fixed ten-entry queue in a 32-word loan, with an eleven-word reply.
+It inserts, evicts and compacts entries without allocation. Tag exhaustion
+and short loans return distinct misuse and capacity statuses. The native
+adapter converts a refused tag back to the original panic. A separate
+test-only vector supports the original direct append that deliberately
+violates the bound. No successful path appends there.
+
+The oracle runs the two fixture sequences, deadline and saturation edges,
+and a fixed-seed stream. Each of 228 operations is replayed from its prefix
+in Rust. Draining that copy observes every remaining submission in order.
+The comparison covers replies, earliest deadline and counts, including
+successfully draining zero entries. A checker draft counted time records
+without emitting their tests. The corrected run includes all four streams
+and the private state check, 120 tests total with conversion. Lost eviction,
+zero-time misclassification and late expiry were detected. The first
+mutation campaign found an unused boolean from removal. Returning the
+removed submission instead made the value live. Fresh runs refused 40/40
+changes each to timing and conversion.
+
+All 59 available original crate tests pass in a scratch overlay using the K
+timing library, including the four timing tests under presentation. Only
+that driver calls the replacement on Darwin. The adapter does not establish
+equivalence under panicking Rust callbacks or physical presentation.
+
+## Pass bindings
+
+K directly indexes eight common slots and keeps a sorted sparse suffix in
+one arena. Growth reserves the entire gap before moving rows, with rollback
+on refusal. All four concrete Rust payload shapes fit four u64s. The same
+K code serves an owner session through generated scalar bindings. The Rust
+adapter projects values and drops the generated session. It has no slot map.
+
+The replay includes 218 operations and a private 80-byte refusal case.
+The upper half of the key space and keys 7, 8 and UINT32_MAX matter here.
+An initial fault removing a push from the loop condition made the two
+native mutant binaries spin. I stopped those binaries, bounded reservation
+by the computed gap, and consolidated two allocation checks. Another
+fault treating every key as dense timed out on the full-range fixture.
+Bounding the replay arena to 4 KiB allows that fault to fail with ordinary
+allocation refusal. The production owner still grows on demand. A surviving
+equivalent shortcut is explained in mutation-survivors.tsv. The two K
+examples informed reservation order and arena ownership. No code was
+copied from either.
+
+## Profile negotiation
+
+The portable oracle asks both modes for their extension lists. It records
+each extension lookup in order, including a repeated render-pass query.
+K replays the supplied prefix and suspends at the first unanswered lookup.
+No profile field is published before the last answer. On refusal the adapter
+borrows a static copy of the K message to satisfy the Rust lifetime.
+Capability grants use the unchanged device bit predicate and snapshot 006
+radix formatter. No additional platform math is needed. Binary32
+anisotropy uses the positive finite exponent and significand directly.
+The period check handles both signs of zero, infinities and NaNs.
+
+All 493 profiles, including the three inline test scenarios, version
+edges, individual features, extension removals and deterministic random
+cases, agree on the 25 result words, both lists, support bits, sampler
+and every diagnostic byte. The supplement passes 16 tests in each
+workspace. The 59 stock and 59 overlay tests have identical names.
+The two runs use separate targets. These are overlapping suites.
+
+## Final core evidence on 2f0700f0
+
+The main library and replay import shared.lsrk unchanged. This removes the
+schema concatenation for both. The separate GvSlots owner still needs a
+standalone module. The joined copy is made in scratch from the same file.
+The main build reports 196 of 273 sites approved by Lean. It elides 120
+checks and keeps 77 residual runtime checks. The owner command reports
+success separately without site counts. No generated bindings are checked
+in. The two GPU vendor trees match the available production sources byte
+for byte. The device predicate is extracted unchanged to avoid pulling
+in the rest of the validation graph. No local stand-in remains.
+
+The delivery and filesystem pilots illustrate the two forms needed here.
+Retain an owning continuation for asynchronous work. A short, pure profile
+probe can recompute from recorded answers. Each new lookup executes only
+once, even when K replays the prefix. No lookup is made on the mandatory
+robustness failure. At most 16 words of response storage are lent. The
+selection path is quadratic in that small bounded lookup count. It is
+off the per-command path. The provider still controls each external
+answer. A malformed or untrusted completion history must never be passed
+in as internal state.
+
+The expanded supplemental target runs the 12 presentation cases, the
+three profile unit tests, four profile selection tests lifted verbatim
+from support/profile_tests.rs and the harvester. All 20 pass on both
+sides and the latter's byte stream matches all 7,301 reference values.
+The four lifted tests are extra checks. Their file belongs to the
+adapter group and has no lead coverage row. All 13 instrumented call
+sites in the safe bindings completed in this suite. In the default 59
+tests, only four named timing tests reached K. The stock and overlay
+test result streams are kept separate from their diagnostics. Initial
+interleaving of a deliberate generation timeout on stderr split a passing
+assertion's test name and result across two lines. The checker now also
+requires the parsed list length to equal the libtest summary.
+
+The replay runs 185 tests on optimized native, ASan/UBSan native and
+Pilot. The four per-file campaigns each mutate 40 sites using seed 1.
+Conversion, timing and profile each refused all 40, slots refused 39.
+The sole accepted edit is equivalent at key 8. All 15 targeted changes
+compiled and caused failed assertions. A random campaign is a sample
+of possible faults. It cannot establish absence of untested behavior.
+
+[Second measurement](oracle/texture-2f0700f0.csv) used the updated pin
+and the same seven pairs on the shared Darwin arm64 host. The Rust median
+was 19.07 ms, K 34.96 ms. Rust peak RSS was 2,277,376 to 2,293,760
+bytes and K 2,277,376 to 2,310,144 bytes. Every 6,291,456-call sample
+again produced 323158016. K took longer in both runs. The second sample
+had substantial contention and the two runs are insufficient to attribute
+a timing change to a compiler revision.
+
+## Cross-target results and gaps
+
+The original Vulkan library has no macOS or wasm32 body. The native tests
+that run here use private source imports and an in-memory driver. Rust
+still owns the unported queue, native resources and host effects. There
+has been no native Vulkan qualification, independent audit, live game
+dependent result, cancellation trace for an integrated queue or proof
+that a panicking callback would observe the same partial progress.
+
+The Android checks use generated Rust metadata, no native macOS object
+code. In the first dependent trial, rustc reported E0463 for
+exact_gpu_vulkan. Cargo could locate the direct bridge but its metadata
+was missing from the transitive search path. Adding that path and staging
+the sibling game workspace fixed this adapter issue. Both stock and
+overlay check the production features, exact-game-android library and
+exact-game-android-surface-ffi test target. The physical Android runtime
+was not exercised. The next two diagnostics are present in stock and
+overlay on this target. They remain failures. They are recorded by the
+check separately from the portable tests.
+
+    error[E0599]: no variant, associated function, or constant named `Window` found for enum `present::Attachment` in the current scope
+       --> vulkan/src/../tests/support/host_window.rs:59:25
+    error[E0433]: cannot find module or crate `exact_game_render_core` in this scope
+       --> android/tests/mobile_audio.rs:64:19
+       --> android/tests/support/mobile_soak.rs:83:19
+
+The library's surface-tests feature uses the absent Window variant. The
+game test manifest gives the renderer dev dependency to Linux and macOS.
+The Linux check path pairs exact-gpu-census tests with the disposable GPU
+overlay and requires a successful K selection call. That path needs a
+Linux host, Vulkan support and the validator. It remains unverified here.
+
+## Integration of the second allocation
+
+The coordinator's split is fixed. The lead reserved workers before editing
+its files. No other group directory or schema request was present at the
+aa1a78cb3 merge. Each landed ledger now contributes to combined-evidence.json.
+The check verifies the full 120-path assignment independently of whether
+a group has landed. An absent group contributes no positive rung.
+
+Two generated consumers imported all 64 records from the unchanged schema.
+All 407 fields survived round trips, including negative i32 and wide u64
+values, under native optimization, native sanitizers and Pilot. An explicit
+native64 build also passed. The schema-sharing restriction is on use.
+Passing a mutable record, passing an arena or attaching a function contract
+to the record-taking accessor failed at the module boundary. Owner builds
+still need a single module. The lane blocker file includes the minimal
+sources and exact diagnostics. The ordinary build imports shared.lsrk
+once and strips the repeated imports from the joined production units.
+
+The joined archive now runs the thread overlay and compares its observations
+with stock. See [worker findings](workers/research.md) for the driver
+substitute and the limits of its evidence. For every tested core entry
+the runner builds an optional zero-return path ahead of the K call. Seven
+such substitutions fail a Rust test and six change the reference vectors.
+Each of the worker substitutions must fail the named Rust test. The normal
+run has none of those switches set. The real Android interfaces type-check
+together in a scratch overlay. Cross compilation leaves the native driver,
+real threading deadlines under GPU load and dependent execution unqualified.
+
+## Base 006 refresh
+
+The merge through aa1a78cb3 published snapshot 006. I copied radix.lsrk
+unchanged. The additional hex entry is unused here. The formatter's body
+is unchanged. The device and manifest sources still match their vendors
+byte for byte. The [new seven pairs](oracle/texture-base006.csv) had a
+median of 21.01 ms in K and 13.39 ms in Rust for 6,291,456 conversions,
+with checksum 323158016 in every run. Peak RSS was 2,277,376 bytes for K
+and 2,293,760 for Rust. These results on a shared Darwin arm64 host measure
+the conversion loop, with no GPU work and no claim about frame time.

@@ -33,3 +33,58 @@ pub fn test_del_startup_leases() -> bool:
   if floors[1]!=10: return false
   if del_reserved(name: b"LOCK",initializing: true): return false
   return del_reserved(name: b"lock",initializing: true)
+
+@export_abi
+pub fn test_del_upgrade_keys() -> bool:
+  facets no_gc, fuel
+  var order: FixedArray[u32,32]=fixed_new()
+  var ends: FixedArray[u32,4]=fixed_new()
+  ends[0]=1
+  ends[1]=3
+  ends[2]=4
+  ends[3]=5
+  if del_upgrade_keys(known: false,data: b"babaa",ends: ends.as_slice(),edit order: order.as_mut_slice())!=33: return false
+  if del_upgrade_keys(known: true,data: b"babaa",ends: ends.as_slice(),edit order: order.as_mut_slice())!=3: return false
+  if order[0]!=2 or order[1]!=1 or order[2]!=0: return false
+  var rows: FixedArray[u32,33]=fixed_new()
+  var data: FixedArray[u8,33]=fixed_new()
+  for i in 0..<33:
+    rows[i]=i+1
+    data[i]=as_u8(i)
+  if del_upgrade_keys(known: true,data: data.as_slice(),ends: rows.as_slice(),edit order: order.as_mut_slice())!=33: return false
+  data[32]=0
+  return del_upgrade_keys(known: true,data: data.as_slice(),ends: rows.as_slice(),edit order: order.as_mut_slice())==32
+
+@export_abi
+pub fn test_del_startup_boundaries() -> bool:
+  facets no_gc, fuel
+  if del_bootstrap(done: 2,failed: false,length: 0,online: false,valid: true,domain: true,channel: true,version: 1,expected: 1)!=3: return false
+  if del_reserved(name: b"releases2",initializing: false): return false
+  if del_reserved(name: b"blobs2",initializing: false): return false
+  if del_reserved(name: b"tmp2",initializing: false): return false
+  var j: FixedArray[u64,3]=fixed_new()
+  j[0]=8
+  if del_open(edit j: j.as_mut_slice(),done: 8,failed: false,exists: false,low: 1,high: 1,writes: 1,floor: 1,root: 2,time: 3,x: 0,y: 0)!=12: return false
+  j[0]=13
+  if del_open(edit j: j.as_mut_slice(),done: 13,failed: false,exists: false,low: 1,high: 1,writes: 1,floor: 1,root: 2,time: 3,x: 0,y: 0)!=18: return false
+  var b: FixedArray[u32,3]=fixed_new()
+  if del_binary(edit j: b.as_mut_slice(),done: 0,failed: false,current: false,active: false,healthy: false,compatible: false,can_embed: true,abi: 1,binary_abi: 1)!=12: return false
+  b[0]=0
+  if del_binary(edit j: b.as_mut_slice(),done: 0,failed: false,current: false,active: true,healthy: false,compatible: false,can_embed: true,abi: 1,binary_abi: 1)!=1: return false
+  b[0]=5
+  return del_binary(edit j: b.as_mut_slice(),done: 5,failed: false,current: false,active: true,healthy: false,compatible: true,can_embed: true,abi: 1,binary_abi: 1)==9
+
+@export_abi
+pub fn test_del_upgrade_boundaries() -> bool:
+  facets no_gc, fuel
+  var j: FixedArray[u64,2]=fixed_new()
+  if del_upgrade(edit j: j.as_mut_slice(),done: 1,failed: false,owner: true,root: 2,embedded: 1,boot_root: 2,time: 0,embedded_time: 0,boot_time: 0,version: 1)!=9: return false
+  j[0]=0
+  if del_upgrade(edit j: j.as_mut_slice(),done: 0,failed: false,owner: true,root: 2,embedded: 1,boot_root: 2,time: 0,embedded_time: 0,boot_time: 0,version: 1)!=4: return false
+  j[0]=0
+  if del_upgrade(edit j: j.as_mut_slice(),done: 0,failed: false,owner: true,root: 1,embedded: 2,boot_root: 2,time: 0,embedded_time: 0,boot_time: 0,version: 2)!=1: return false
+  if del_upgrade(edit j: j.as_mut_slice(),done: 1,failed: false,owner: false,root: 1,embedded: 2,boot_root: 2,time: 0,embedded_time: 0,boot_time: 0,version: 1)!=6: return false
+  var ends: FixedArray[u32,1]=fixed_new()
+  var order: FixedArray[u32,32]=fixed_new()
+  ends[0]=2
+  return del_upgrade_keys(known: true,data: b"a",ends: ends.as_slice(),edit order: order.as_mut_slice())==33

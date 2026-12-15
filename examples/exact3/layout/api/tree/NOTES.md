@@ -68,3 +68,29 @@ The stock Rust suites still need the same session owner to service both
 the high-level job writes and the rollback path. The current Rust adapter
 lends slots for reads and order edits and provides nested Debug values.
 See BLOCKERS.md for the lifetime and formatting constraints.
+
+## For the lead — session handoff
+
+The remaining request is a job service that resolves a tree token in
+the same active session for writes, snapshots, rollback and retirement.
+A slot number alone aliases other sessions and reused keys. Preserve the
+tree identity, slot generation and a held payload ID across suspension.
+On capture, acquire the payloads and the leaf undo entry before returning
+the log entry. On restore, supply the old contribution before returning
+the leaf hold, then restore the row and drain the ancestor walk. On
+commit or cancellation discard the saved payloads once. No new shared
+record is required. The Rust provider currently owns these lifetimes.
+The observation service in observation.lsrk and the txn tree journal
+both remain necessary for live job writes.
+
+## Checked host sizes
+
+The integrated adapter passes the original reparent index to K as
+u64. Check every ancestor first, read the current parent, then call
+la_tree_position_allowed before converting the destination. Use
+la_tree_count_fits before converting a host count to a u32 slot or
+length. la_tree_mutations_removed_nodes returns the full u64 length
+of the subscribed journal. An append must compare that length to the
+current loan before indexing it. The scratch report for this group
+is layout-tree/evidence.json under CARGO_TARGET_DIR. For a combined
+check the lead can still collect a fresh file in its disposable copy.

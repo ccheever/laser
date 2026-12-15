@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 from integrate import prepare, integrated
+from bypass import answers, controls
 from mutant import suite
 from pins import pins
 from replay import source
@@ -16,6 +17,9 @@ root = Path.cwd()
 work = Path(os.environ["TMPDIR"]).resolve()
 rust = Path(os.environ["RUST_TREE"]).resolve()
 tree = work/"tree"
+if sys.argv[1:]==["bench"]:
+    work=work/"timings"
+    work.mkdir(exist_ok=True)
 laser = os.environ["LASER"]
 ev = dict(**pins(rust,laser), rungs={"1": [], "2": [], "3": []})
 
@@ -35,6 +39,9 @@ def run(rung, *cmd, cwd=work, refuse=False, **info):
     if match:
         item.update(passed=int(match[1]), total=int(match[2]))
         print(match[0],flush=True)
+    expected = info.get("expected")
+    if expected and (not match or int(match[2]) != expected or (not refuse and int(match[1]) != expected)):
+        raise RuntimeError(f"{desc} expected {expected} tests, got {log[-500:]}")
     if refuse:
         item["refused"] = bool(proc.returncode and match and int(match[1]) < int(match[2]))
     if (refuse and not item["refused"]) or (not refuse and proc.returncode):
@@ -44,13 +51,20 @@ def run(rung, *cmd, cwd=work, refuse=False, **info):
 
 
 def harness():
-    prepare(rust,tree,"oracle")
+    prepare(rust,tree,"oracle",work/"abi")
     data = run(2,"cargo","test","--offline","--locked","-p","exact-core-plan","--lib","cp_clock_",
                "--","--nocapture","--test-threads=1",cwd=tree)
-    assert "5 passed; 0 failed" in data
+    summary=re.search(r"test result: ok. (\d+) passed; 0 failed",data)
+    assert summary, data[-1500:]
+    generated={name:dict(inputs=int(count),detail=detail) for name,count,detail in
+               re.findall(r"GENERATED (\w+) (\d+) ([^\n]+)",data)}
+    assert set(generated)=={"math","text","keys"} and all(r["inputs"]>=1000000 for r in generated.values())
+    print(generated,flush=True)
     rows = "".join(s.split("CLOCK ",1)[1]+"\n" for s in data.splitlines() if "CLOCK " in s)
     assert rows and rows == Path("oracle/vectors.tsv").read_text(), "oracle drift"
-    ev["rungs"]["2"][-1].update(passed=5, vectors=len(rows.splitlines()))
+    ev["rungs"]["2"][-1].update(passed=int(summary[1]), vectors=len(rows.splitlines()), generated=generated)
+    prepare(rust,tree,"probe",work/"abi")
+    controls(tree,answers(data),ev["rungs"]["2"])
     return rows
 
 
@@ -78,15 +92,24 @@ def check():
         return
     shutil.copyfile("../types.lsrk", work/"types.lsrk")
     shutil.copyfile("oracle/schema.lsrk", work/"schema.lsrk")
-    run(1, laser, "test", "schema.lsrk")
+    run(1, laser, "test", "schema.lsrk", expected=Path("oracle/schema.lsrk").read_text().count("pub fn test_"))
+    (work/"loans.lsrk").write_text(impl+Path("oracle/loans.lsrk").read_text())
+    run(2, laser, "test", "loans.lsrk", expected=Path("oracle/loans.lsrk").read_text().count("pub fn test_"))
     data = harness()
     tests = suite(data)
+    count = len(re.findall(r"^pub fn test_cp_clocks_\w+\(", tests, re.M))
+    assert count
     joined = impl+tests
     (work/"replay.lsrk").write_text(joined)
-    run(2, laser, "test", "replay.lsrk", vectors=len(data.splitlines()))
+    run(2, laser, "test", "replay.lsrk", vectors=len(data.splitlines()), expected=count)
     run(1, laser, "build", "replay.lsrk", "--release", "--lean", "--target=wasm32", "-o","replay.wasm")
-    run(2, "node", root/"oracle/wasm.js", "replay.wasm", vectors=len(data.splitlines()))
+    run(2, "node", root/"oracle/wasm.js", "replay.wasm", vectors=len(data.splitlines()), expected=count)
     seeds = {
+        "gate selection": ("gate_tag==3 and gate_bits==1", "gate_tag==3 and gate_bits==0"),
+        "invoke restore": ("frame[3]=frame[1]", "frame[3]=0"),
+        "prune": ("if not live:\n\t\t\tlet _=cp_clocks_erase", "if live:\n\t\t\tlet _=cp_clocks_erase"),
+        "retired generation": ("if not live:\n\t\treturn cp_live_times_write", "if live:\n\t\treturn cp_live_times_write"),
+        "publish": ("if effects[0]!=0: return 11", "if effects[0]==0: return 11"),
         "frame order": ("*1000.0/60.0", "*(1000.0/60.0)"),
         "key zero": ("f64_from_bits(bits)==0.0", "f64_from_bits(bits)!=0.0"),
         "rearm phase": ("var next=done+interval", "var next=done-interval"),
@@ -102,18 +125,18 @@ def check():
     }
     with ThreadPoolExecutor(max_workers=1) as pool:
         integration = pool.submit(integrated,ev["rungs"]["3"],rust,tree,work)
-        mutations(seeds,impl,tests)
+        mutations(seeds,impl,tests,count)
         failures=integration.result()
     Path("evidence.json").write_text(json.dumps(ev, indent=2)+"\n")
     if failures:
         raise SystemExit("failed integration tests: "+", ".join(failures))
 
 
-def mutations(seeds,impl,tests):
+def mutations(seeds,impl,tests,count):
     for name,(old,new) in seeds.items():
         assert impl.count(old)==1, name
         (work/"mut.lsrk").write_text(impl.replace(old,new)+tests)
-        run(2, laser, "test", "mut.lsrk", refuse=True, seed=name)
+        run(2, laser, "test", "mut.lsrk", refuse=True, seed=name, expected=count)
 
 
 check()

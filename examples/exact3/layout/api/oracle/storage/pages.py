@@ -43,12 +43,33 @@ def read_runs(table):
     return bytes(encoded)
 
 
+def restart_reads(table, limit):
+    # find and find_mut return handles and take immutable K loans. At
+    # a boundary reproduce every insert and removal, including misses,
+    # with the original keys, payload tokens, answers and lengths.
+    ops=table[::40]
+    if set(ops)-{22,23,24,25,27,28} or ops.count(22)+ops.count(23)>=limit:
+        return []
+    prefix=bytearray()
+    batches=[]
+    start=0
+    while start<len(table):
+        end=min(len(table),start+limit*40-len(prefix))
+        batches.append(bytes(prefix)+table[start:end])
+        for offset in range(start,end,40):
+            if table[offset] in (22,23):
+                prefix.extend(table[offset:offset+40])
+        start=end
+    return batches
+
+
 def tests(data, limit=1536, standalone=12000):
-    full=partial=total=replayed=0
+    full=partial=total=replayed=restarts=setup=0
     groups=[]
     batch=[]
     size=0
-    for table in tables(data):
+    prefixes={}
+    for owner,table in enumerate(tables(data)):
         n=len(table)//40
         total+=n
         piece=table[:limit*40]
@@ -92,8 +113,22 @@ def tests(data, limit=1536, standalone=12000):
             full+=1
             replayed+=n
             continue
+        if n>standalone:
+            parts=restart_reads(table,standalone)
+            if parts:
+                if batch:
+                    groups.append(batch)
+                    batch=[]
+                    size=0
+                groups.extend([part] for part in parts)
+                setup+=sum(len(part)//40 for part in parts)-n
+                restarts+=len(parts)-1
+                full+=1
+                replayed+=n
+                continue
         if n>limit:
             partial+=1
+            prefixes[owner]=len(piece)//40
         else:
             full+=1
         replayed+=len(piece)//40
@@ -114,6 +149,7 @@ def tests(data, limit=1536, standalone=12000):
         generated.append(f'fn test_la_directory_{i}() -> u32:\n\tfacets no_gc, fuel\n\tvar m: FixedArray[u64, {meta}]=fixed_new()\n\tvar slots: FixedArray[u64, {pool}]=fixed_new()\n\treturn la_pages_replay(edit meta: m.as_mut_slice(), edit pool: slots.as_mut_slice(), data: b"{literal}")\n')
     info={"tables":full+partial,"operations":total,"three_arm_operations":replayed,
           "three_arm_complete_tables":full,"three_arm_prefixes":partial,
-          "prefix_limit":limit,"standalone_limit":standalone,"three_arm_batches":len(groups)}
+          "read_restarts":restarts,"setup_operations":setup,
+          "prefix_operations":prefixes,"prefix_limit":limit,"standalone_limit":standalone,"three_arm_batches":len(groups)}
     print("directory",info,flush=True)
     return "\n".join(generated),info

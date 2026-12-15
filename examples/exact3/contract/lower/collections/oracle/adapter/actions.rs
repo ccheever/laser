@@ -30,13 +30,19 @@ pub(super) fn project(root: &Component) -> (Vec<u32>, Vec<Span>) {
                     out.extend([3, 0]);
                 }
                 Stmt::Call { body, span, .. } => {
-                    out.extend([4, spans.len() as u32]);
+                    out.extend([
+                        4,
+                        u32::try_from(spans.len()).expect("projection exceeds u32"),
+                    ]);
                     spans.push(*span);
                     emit(body, out, spans);
                     out.extend([5, 0]);
                 }
                 Stmt::Command { span, .. } => {
-                    out.extend([6, spans.len() as u32]);
+                    out.extend([
+                        6,
+                        u32::try_from(spans.len()).expect("projection exceeds u32"),
+                    ]);
                     spans.push(*span);
                 }
                 _ => {}
@@ -76,4 +82,19 @@ pub(super) fn writes(rows: &[(Span, CollectionWrite)]) -> Vec<u32> {
             ]
         })
         .collect()
+}
+
+pub(super) fn type_tag(ty: &contract_types::Ty) -> u32 {
+    use contract_syntax::IdCarrier;
+    use contract_types::Ty;
+    match ty {
+        Ty::String => 1,
+        Ty::Number => 2,
+        Ty::Bool => 3,
+        Ty::Enum(_) => 4,
+        Ty::Id(_, IdCarrier::String) => 5,
+        Ty::Id(_, IdCarrier::Number) => 6,
+        Ty::Option(inner) => 8 + type_tag(inner),
+        _ => 0,
+    }
 }

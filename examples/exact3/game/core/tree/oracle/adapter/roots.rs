@@ -37,7 +37,8 @@ fn roots(w: &World, set: &[u32], posed: bool, f: &mut Found) {
                     at = previous.unwrap();
                 }
                 2 => {
-                    let n = (f.nodes.len() / 3).max(4);
+                    let n = k::gc_tree_grow(u32::try_from(f.nodes.len() / 6).expect("tree count exceeds u32"), 0).unwrap() as usize;
+                    assert_ne!(n, 0);
                     f.nodes.resize(n * 6, 0);
                     f.path.resize(n * 2, 0);
                 }

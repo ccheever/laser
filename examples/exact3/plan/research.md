@@ -590,7 +590,139 @@ sites. These are differential checks, without a Rust adapter for codec.
 
 K marks design-only values, cancels marks on table and instruction
 references, checks body starts, sorts retained IDs and patches the
-new code copy. Sixteen captured structure comparisons passed all three
-arms. Equal text uses original ID as tie-breaker. Rust's unstable
-sort can disagree for long runs of equal strings. The source does
-not promise a stable order. More duplicate-heavy probes are needed.
+new code copy. The original tie-breaker failed at 33 IDs in three
+repeating classes. The first ID was 0 in K and 30 in Rust. Each
+instruction stores the rank, so stable ordering changes the result.
+The revised ID permutation mirrors ipnsort for three-word items.
+The local Rust 1.99.1 standard library documentation provided the
+partition and pivot algorithms. All comparisons use 1.100.1.
+K uses iterative ternary sampling, a bounded stack of partitions,
+stable insertion on short runs and heap fallback. A u32 input takes
+at most 62 partition levels and ten levels of octant sampling.
+All 5,190 native permutations matched through length 65,536. All 16
+captured images and ten generated images passed on three arms.
+Restoring the original tie-breaker failed five of the ten new cases.
+The Rust sort is unspecified, so retest this when changing toolchains.
+
+## Generated entry and primitive reads
+
+The first Update 3 trial streamed one million generated inputs per
+operation through the native library. It compared 16 million calls,
+including six sticky operations, with the original Rust trace. Every
+primitive had both successful and failing reads. The string reader
+accepted 360,248 inputs. An entry containing invalid UTF-8 is outside
+the Rust str domain and expects refusal before the predicate. The
+committed generator prints the first difference including all input
+bytes. Fixed three-arm and Wasm replays remain separate.
+
+## Negative adapter checks and generated strings
+
+On 2f0700f0 the unmodified lead adapters matched the Rust checks in
+the positive control. A scratch binding then returned the result
+type's default before calling each of 23 K functions in turn. Every
+run reached the selected binding and then failed the comparison or
+a result assertion. The envelope control compares all three emitted
+sources with the Cargo outputs. The ordinary build uses a fresh
+unmodified binding and unchanged tests. The check compares the list
+of test names and ignore statuses with that host's stock run.
+
+The second generated comparison built the pinned pool file unchanged
+with the stock Reader, then built the same driver against the adapter.
+It compared results, every returned string in order and the reader
+position on one million cases per mode. Both owned and borrowed modes
+accepted 262,483 pools with empty pools permitted and 158,334 under
+the nonempty policy. The owned string reader accepted 652,742 cases.
+The remaining calls returned the same error and cursor as Rust.
+
+## Codec integration and invalid typed IDs
+
+The scratch Cargo adapter using K encoding, decoding and validation
+passed all 164 active tests with three ignored. There were seven
+processes reporting image results, six reporting decoded carriers
+and nine reporting validation status. The 18 contract-lower attr_cuts
+tests passed with both image and validation markers. This trial still
+used Rust to generate the table_id module. A separate control forced
+the generated bindings for masks, images, decoding and validation to
+return before entering K. Each comparison failed as expected.
+
+The standard projection of an optional reference as a u32 loses
+information before validation. Some(u32::MAX) has the same row bytes
+as None, but Rust still checks it against the referenced table. In
+a header the corresponding mask bit is set and the four bytes appear
+in the encoded plan. The distinction matters for the first reported
+field when several references are invalid. The K options entries take
+a presence column from typed callers. Normal decoded plans omit this
+column. No shared type or wire layout changes.
+
+The Rust structure generator directly writes table counts while the
+regular encoder checks the 24-bit row bound. The K writer now applies
+that refusal only in the latter path. Oversize structures can include
+high count bits in a table ID, exactly as with the original operation.
+The first small-input suite did not allocate an over-limit table.
+
+## Codec mutation follow-up on 2f0700f0
+
+The ten codec rows added to [the sweep table](mutation-results.tsv)
+record six seeds per file except layout, which had only two. The initial
+run refused 36 of 56 with no timeout. The private command used
+`kmutate codec/FILE.lsrk --root . --run "python3 -B codec/oracle/fault.py codec/FILE.lsrk" --max 6`
+with the stock and generated input streams. Replaying the same edits
+after adding tests caught 18 more. Four were in the mask suite.
+Two of the other fourteen terminated the native entry on an invalid
+index. Their unchanged controls passed. The first validation replay
+stopped at the missing DeriveOrder diagnostic in the projection.
+After mapping both indices the unchanged control passed and the
+forced unsettled bit failed test_plan_validate_44. The two remaining
+changes have [equivalence arguments](mutation-survivors.tsv).
+Together with the previous sweeps this accounts for 599 seeds,
+508 initial refusals, 70 more after replay, five timeouts and 16
+equivalent changes.
+
+The [new entry baseline](oracle/entry_2f0700f0.csv) ran the same
+15 pairs of 200,000 calls. The medians were 6,172,293 ns for Rust,
+3,297,233 ns for K and 6,299,614 ns for the Rust control. The wide
+spread persists. Neither predicate allocates.
+
+## Builder pools
+
+The first slice uses separate ID chains for borrowed input strings
+copied into the pool and for completed assembler bodies. A duplicate
+reuses its earlier range. A resumed builder indexes old strings from
+the beginning so the last equal one shadows earlier IDs. The body
+index starts empty. A value appended to data never shares a range.
+
+The first native build certified 195 of 283 sites with 88 residual
+checks. Against the unmodified Rust builder, 4,096 generated batches
+made 1,050,624 calls each to string, code, no_data and data. K matched
+the IDs, offsets, lengths and final bytes. Removing the last byte
+failed every comparison. The two three-arm tests cover one Rust
+batch and the resume boundary. Edits to string deduplication, code
+sharing and data lengths each failed the tests.
+
+The next builder comparison replayed 648 independently captured
+operations in 32 of 39 stock tests. All output IDs, lengths and images
+matched. The inputs include repeated primitive, record, bounded list
+and string calls. The body operations all append in this sample. K
+rebuilds the indices on each independent replay. The pool comparison
+above checks repeated bodies without a reset. The seventeen tests
+per arm include twelve observations and the separate finish boundary.
+Changing a generic member or erasing an explicit maximum was detected.
+
+## The 24-bit table limit
+
+A native test allocated 16,777,215 list_maxima rows. Rust and K
+produced identical 67,109,041-byte images. With one additional row,
+both encoders refused and the two structure results still matched
+at 67,109,045 bytes. The first adapter lost the name of the table
+on refusal. Its assertion printed only "n > 0". The adapter now
+returns the offending table ID plus one in the high word on this
+failure. The rerun checks the panic payload in separate processes.
+
+The combined builder scenario covers declarations and edits from
+font faces to component slots. Its 2,406-byte pre-validation image
+agreed on all arms. Changes to stable look ordering, the empty initial
+argument list and the second timer gate failed the comparison. The
+first version's final loop was beyond the Lean tracker's local limit.
+Moving image projection and comparison into a separate helper passed
+with 848 of 1,224 sites approved and 376 residual checks. The production
+candidate never had this loop.

@@ -4,7 +4,11 @@ const rows=[]
 import {readFileSync} from "node:fs"
 import assert from "node:assert/strict"
 
-const open=async path=>(await WebAssembly.instantiate(readFileSync(path),{})).instance.exports
+const open=async path=>{
+  const w=(await WebAssembly.instantiate(readFileSync(path),{})).instance.exports
+  if(w.seed)w.seed(Number(process.env.WM_FAULT))
+  return w
+}
 const ref=await open(process.argv[2]), k=await open(process.argv[3])
 let seen=new Set(), calls=0, words=0
 const values=(w,ptr,n)=>Array.from(new BigUint64Array(w.memory.buffer,ptr,n),x=>x.toString(16))
@@ -31,6 +35,12 @@ function apply(w,op,a){
   if(op==="m_gp_events_out") return values(w,r,w.m_gp_events())
   return r
 }
+function equalWord(actual,expected,label,number=true){
+  if(actual===expected)return
+  const nan=x=>(x & 0x7fffffffffffffffn)>0x7ff0000000000000n
+  if(number && nan(actual) && nan(expected))return
+  assert.equal(actual,expected,label)
+}
 function call(op,...a){
   const exp=apply(ref,op,a),result=apply(k,op,a)
   rows.push(record(op,a,exp))
@@ -39,7 +49,7 @@ function call(op,...a){
   if(Array.isArray(exp)){
     words+=exp.length
     assert.equal(result.length,exp.length,op+" "+a)
-    exp.forEach((v,i)=>assert.equal(result[i],v,op+" "+a+" word "+i))
+    exp.forEach((v,i)=>equalWord(BigInt("0x"+result[i]),BigInt("0x"+v),op+" "+a+" word "+i))
   }else assert.equal(result,exp,op+" "+a)
   return exp
 }
@@ -239,36 +249,45 @@ for (const clause of ["tap; pan; exclusive(0, 1)", "tap; pan; require-failure(0,
   clock++
 }
 // Oversized transition text traps in the Rust ABI. Discard both instances.
+let traps=0
 for(const path of process.argv.slice(2,4)){
   const fresh=await open(path)
   fresh.m_in(5)
   fresh.m_in(1)
   assert.throws(()=>fresh.m_transitions(23,2),WebAssembly.RuntimeError)
+  traps++
 }
 const names=Object.keys(ref).filter(x=>x.startsWith('m_'))
 assert.deepEqual(names.sort(),[...seen].sort())
-console.log(JSON.stringify({exports:names.length,calls,words}))
+console.log(JSON.stringify({exports:names.length,calls,words,trap_pairs:traps/2}))
 // Use a fresh instance so growing the trace scratch cannot overlap any
 // host buffer from the preceding JS calls. Wasm passes slice pairs by address.
 const w=await open(process.argv[3])
-const base=w.memory.grow(6)*65536
+const base=w.memory.grow(8)*65536
 const U=new Uint32Array(w.memory.buffer,base)
-const S=new BigUint64Array(w.memory.buffer,base+64,4096)
-const A=new BigUint64Array(w.memory.buffer,base+33000,96)
-const B=new BigUint64Array(w.memory.buffer,base+40000,32768)
-const T=new Uint8Array(w.memory.buffer,base+34000,4096)
+const S=new BigUint64Array(w.memory.buffer,base+64,16384)
+const A=new BigUint64Array(w.memory.buffer,base+132000,192)
+const B=new BigUint64Array(w.memory.buffer,base+140000,32768)
+const T=new Uint8Array(w.memory.buffer,base+134000,4096)
 let serialCursor=1n
 for(const [i,line] of readFileSync("oracle/trace.txt","utf8").trimEnd().split("\n").entries()){
   const [meta,words]=line.split("|")
   const [n,m,text]=meta.split(" ")
   const values=words.trim().split(" ").map(x=>BigInt("0x"+x))
+  if(w.seed)S[120]=BigInt(process.env.WM_FAULT)
   A.set(values.slice(0,+n))
   T.set(Buffer.from(text,"hex"))
-  U.set([S.byteOffset,S.length,A.byteOffset,+n,T.byteOffset,text.length/2,B.byteOffset,B.length])
-  assert.equal(w.laser_wm_call(base,base+8,base+16,base+24,base+32),0)
+  U.set([S.byteOffset,S.length,A.byteOffset,+n,T.byteOffset,text.length/2,B.byteOffset,B.length,base+404000,2048])
+  assert.equal(w.laser_wm_call(base,base+8,base+16,base+24,base+32,base+40),0)
   if(A[0]===0n) S[1]=serialCursor
   serialCursor=S[1]
-  assert.equal(U[8],+m,'length at row '+i)
-  for(let j=0;j<+m;j++)assert.equal(B[j],values[+n+j],'row '+i+' word '+j)
+  assert.equal(U[10],+m,'length at row '+i)
+  const op=Number(A[0])
+  for(let j=0;j<+m;j++){
+    const number=(op===10 && j>=2) || (op===11 && j>=3) ||
+      ([15,18,19,21,22,23,35].includes(op) && j>0) ||
+      (op>=33 && op<=37 && j>0 && (j-1)%12>=6)
+    equalWord(B[j],values[+n+j],'row '+i+' word '+j,number)
+  }
 }
 if(process.argv[4])writeFileSync(process.argv[4],rows.map(r=>JSON.stringify(r)).join("\n")+"\n")

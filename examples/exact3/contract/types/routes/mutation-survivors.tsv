@@ -1,0 +1,2 @@
+file	line	was	became	reason
+table.lsrk	100	<	<=	At four bytes only the site index fits. All rtCheck errors have nonempty messages, so len>dst.len-4 already rejects that size. A successful validation returns before this condition.

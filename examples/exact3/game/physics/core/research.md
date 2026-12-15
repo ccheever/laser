@@ -215,7 +215,7 @@ total ordering, checked arithmetic, packed cursor actions, dense binding
 storage layout and a sorted profile directory. The original stable
 mappings and typed resource identities require game/core. Some host
 types and collections persist between calls, so their rows stay partial.
-The current K implementation has 3,450 lines excluding vendor
+This earlier K implementation had 3,450 lines excluding vendor
 and replay scaffolding. The adapter and collector sizes are in README.
 
 ### Dependency refresh at e1c90be60
@@ -269,9 +269,9 @@ also allocate at the FFI boundary. For example the first 3D optimized
 allocation suite took 125.04 seconds with the adapter and 10.28 seconds
 in Rust. These are single test-suite durations, with no load control.
 
-## Update on 378c10b8 with Rust 1.100.1
+## Runtime join on 2f0700f0 with Rust 1.100.1
 
-I refreshed the five game dependencies at d45a2a5d3. The 194 game
+I refreshed the five game dependencies at 9a723f226. The 222 game
 files are unmodified copies. The extra page hook and turn code still
 takes a numeric sort word and a slot. It cannot represent the full
 physics keys. Base 004 supplies order and text. The full concatenation
@@ -280,6 +280,15 @@ base_digits function is identical to 004. Version 004 of the number
 module uses a project import, which cannot occur in this single file.
 The smaller runtime join uses neither the number parser nor the
 optional text and placement helpers.
+
+After the complete run on 378c10b8, the shared pin changed to
+2f0700f0. The earlier receipts are in commit a465be3f2. The stack
+option now uses the checked single argument. Typed f32 locals are
+still valid and both the runtime and full join have the same site
+counts as before. The new typed page hooks still request keys from
+the store. Neither private tier supplies the missing placement,
+query or solver operations. The planar port has input validation and
+vector operations. The spatial port has a shared schema.
 
 The original module inventory could not resolve gm_lerp, gm_sqrt and
 gm_sin_cos in unused vector helpers. I supplied the upstream definitions
@@ -333,7 +342,7 @@ still computes the actual sample and applies velocity changes.
 ### Measurement
 
 In the updated [benchmark](oracle/bench.txt), the median after warm-up
-was 3,251,833 ns for Rust and 2,723,000 ns for K. Peak RSS was 1,998,848
+was 661,459 ns for Rust and 1,108,167 ns for K. Peak RSS was 1,998,848
 bytes for the combined process. The eight checksums agreed. Substantial
 variation between rounds precludes a reliable speed comparison.
 Both targets approved 1,082 of 1,695 runtime sites with 613 residual
@@ -353,10 +362,11 @@ pc_row_encode and pc_row_decode, including the reader's error position.
 The same unmodified case now records both calls. Its negative import
 doctest remains a compile-time check.
 
-The core run showed 30 test threads crossing into K. Three page-class
-cases use Rust storage, two sibling tests exercise other packages,
+The core run showed 31 test threads crossing into K. The page-copy
+test reaches pc_row_encode. Two page sizing tests stay in Rust,
+two sibling tests exercise other packages,
 one case checks the collide-owned Contacts codec and one doctest
-expects compilation to fail. None of these seven is counted as runtime
+expects compilation to fail. None of these six is counted as runtime
 proof. A file with even one Rust-only case stays uncredited. In the
 shared query oracle, two spatial-only tests return immediately in 2D.
 The 3D run supplies the actual inputs for both.
@@ -402,7 +412,7 @@ coverage claim.
 
 ### Mutation audit after expanding ownership
 
-The [current audit](oracle/audit.json) rebuilt all 26 implementation
+The audit before the independent review rebuilt all 26 implementation
 modules in separate kmutate copies. Each unchanged copy had to pass
 before seeding. The command joins the K sources and replays the
 relevant committed answers and private checks with laser run. Seed 1
@@ -418,7 +428,163 @@ alone. Other additions cover partial entity keys on encode, default
 and missing rows, rejected projection scratch, inactive movers,
 carried displacement, and the relative order of heap comparisons.
 
-The final run refused 507 changes out of 519. All twelve surviving
+The earlier run refused 507 changes out of 519. All twelve surviving
 changes have [specific equivalence arguments](mutation-survivors.tsv).
 There were no timeouts. That file also retains explanations from
 earlier samples. A sampled mutation pass leaves untested alternatives.
+
+### Remaining costs and coverage
+
+The release allocation checks passed seven cases per tier on each
+build. The harness timings in seconds on this host were as follows.
+
+| Compiler | Planar stock | Planar adapter | Spatial stock | Spatial adapter |
+|---|---:|---:|---:|---:|
+| 378c10b8 | 2.72 | 25.91 | 12.30 | 159.37 |
+| 2f0700f0 | 1.92 | 20.43 | 9.75 | 125.07 |
+
+These single runs include solver and temporary projection work. The
+shared machine had variable load. These measurements do not identify
+the cost of individual bindings. Repeated row serialization and dense
+scratch remain candidates for further measurement.
+
+The [ledger](coverage.csv) retains separate credit for each of 87 files.
+Twelve source files have complete implementations. Ten have integrated
+K operations with remaining Rust ownership. The two const interfaces
+need a constant-capable binding. The state and boundary files need
+persistent ordered pairs, manifolds and typed marks. The capability
+reset needs the live tier cache. The five tier includes still require
+private body transactions, prescription integration, proxy traversal,
+placed supports and carried flight samples. None of these mixed rows
+establishes a complete Rust-free solver.
+
+The earlier call trace recorded at least one successful K return in
+31 core cases, the runtime physics-sources case, 149 of 154 selected
+planar cases and 151 of 154 selected spatial cases. The remaining
+five planar cases include two spatial-only checks that returned early.
+The [trace](oracle/observed.json) supports 36 replayed test files and
+leaves 29 uncredited. Both builds agreed on all 1,051 default outcomes
+and 52 kept-scene outcomes. Extended mode returned 101 for the stock
+assertions listed above.
+
+## Clean checkout audit
+
+The ledger now uses newline counts from the pinned files. Across 87
+paths there are 27,186 lines. The 12 complete source rows account
+for 2,387 and the ten mixed rows for 3,450. The 36 replayed test files
+have 11,569 lines. The 29 test files without full replay have 9,780.
+The count in the original assignment included an empty segment after
+each final newline. No path was removed.
+
+The first checkout audit archive stopped with `AssertionError: if lo>=budget:`.
+Widening the hit budget had changed the spelling of the comparison.
+The seeded mutation now changes the same inclusive guard using the
+widened operand. A separate K-only experiment omitted every previous
+receipt and exposed a missing-file error in scratch cleanup. After the
+fix, the archive containing only the listed K sources, manifest and
+four scripts built both targets with both Rust root variables unset.
+
+A saved impact list needs two kinds of checks. Each record can fail
+while being read, but ordering and sign checks on the complete list
+must wait until the last field has been read. K now reads the count,
+requests space for complete records, reports a truncated field or a
+negative-zero impulse at the original byte position, then validates
+the complete list. A malformed count cannot inflate the request past
+the bytes present. The generic writer, map roots and collection storage
+remain in Rust. The adapter uses no serde derives.
+
+The seeded comparison ran one million cases on each of 33 fixed
+layouts, then another million each for saved edit records and impact
+lists. For impact lists the counts were 300,449 successes, 320,474
+truncations, 169,375 count errors, 35,167 invalid impulses and 174,535
+ordering or canonicality errors. It matched the stock reader on all
+five outcomes, offsets, consumed lengths and accepted values. The
+arithmetic replay allows different NaN payloads. Serialized bits and
+signed zeros stay exact.
+
+The runtime probe intercepts the generated safe entry before it calls
+K. In the ordinary observation run each successful return is associated
+with its libtest thread. In a separate process per entry a selected
+test repeats with that entry forced to return a contract error. A
+fault counts only if it leaves a marker naming the skipped function
+and the corresponding test fails. This keeps compile failures and
+empty test filters from masquerading as detected faults. The normal
+library, allocation checks and state hashes use plain bindings.
+
+An initial probe looked up the fault name in the process environment
+on every solver call. That made the workload tests much slower.
+Caching the selected name comparison per entry in each short-lived
+process removes that repeated host work. Extra public calls exercise
+empty batches, out-of-range access, ordered arithmetic panics, segment
+distance, manifold keys and impact reads on both versions. A separate
+test drives the same terminal clock adapter as the tier through the
+stock clock loop with controlled gap samples. Its claim remains at
+the differential rung.
+
+The current benchmark covers 500,000 scratch charges. Excluding round
+zero, median times were 848,000 ns for Rust and 1,158,208 ns for K.
+All paired checksums agreed. Peak RSS of the combined child was
+2,015,232 bytes. The driver uses the child resource counters, converting
+Linux KiB to bytes. These measurements are from macOS arm64.
+
+
+The expanded sample exposed a heap cursor mutation that stopped
+making progress on an empty heap. The private test now checks the first
+comparison of a six-element heap before running the empty case. A
+second finding concerned two less-than comparisons on a single line
+of contact reconciliation. Comparing the low handles inclusively can
+invert the event order for a shared low handle. A test checks both
+events in that order. Comparing the high handles inclusively is
+equivalent because an identical pair has already continued. Separate
+lines now give those mutations distinct identities in the audit.
+
+The aa1a78cb3 merge refreshed the game/core snapshot. All 250 game
+sources and three base files match their source snapshots. The runtime
+manifest still uses game/core page registration. The additional files
+do not supply the missing tier-specific transactions or map keys.
+
+### Verified default gate
+
+Two independent archives of 4e2e3db63 produced identical runtime
+source digests, decoder outcomes, vector counts, architecture hashes,
+mutation verdicts and bypass exit codes on macOS arm64. The default
+gate exited zero and preserved all 30,253 archived entries checked by
+the inventory. The checker can also start with no prior receipts.
+
+The runtime join approved 1,087 of 1,704 Lean sites on each target.
+The full manifest plus its tests approved 2,062 of 2,972. All 2,599
+vectors, 25 private checks and three manifest tests passed the native
+arms and Wasm. Both production-tier traces agreed with Rust at all
+1,200 post-step hashes. The Wasm comparisons use the K vectors.
+The full production simulation runs on the host.
+
+The [audit](oracle/audit.json) evaluated all 26 local modules at seed
+one with a maximum of 40 faults each. The shared types file had no
+candidates. Of 951 faults, 932 were refused and 19 matched documented
+equivalences. No mutant timed out. The 107 targeted changes were all
+refused. This is a sample of the possible faults.
+
+All 171 separately bypassed runtime entries caused failures. The
+static call graph from those entries includes every local K function
+except the filter constant and the separately replayed shape-source
+constructor. Reachability alone cannot establish that every branch
+executed. The [per-test log](oracle/observed.json) records direct
+returns. The row ledger separately records which operations and tests
+have integrated coverage.
+
+### Extended checkout comparison
+
+The extended run preserved all 30,253 archived entries. Stock and
+adapter produced identical results for all 1,051 default outcomes,
+the additional queries and layouts, 22 supplemental cases per tier,
+the prescribed families, scene recorders, retained allocation tests,
+profile negative controls and 52 kept-scene outcomes. Exit 101
+preserves the three stock default and three kept-scene failures
+listed above. The reference failures and stock test lists were
+unchanged from the preceding run.
+
+The seven retained allocation tests in each tier passed. The planar
+run took 2.48 seconds in stock and 24.04 through the adapter. The
+spatial run took 11.62 and 150.93 seconds respectively. These are
+single observations on a shared host. The current adapter is slower
+on both measured workloads. Linux x86-64 was unavailable in this lane.

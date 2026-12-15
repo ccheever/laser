@@ -166,3 +166,154 @@ ParamAttr before ParamValue. The first constructor for ParamValue is
 emitted on line 44, after the fallback on line 41. Keep the existing
 schema order and both explicit ParamValue cases. Rerun ./check.sh and
 commit the evidence. The members integration remains unverified here.
+
+Tested the proposed ParamValue sample by changing only ParamAttr's
+value in a scratch copy of layouts.rs. The existing members vector
+driver then passed rustc --emit=metadata with the same Cargo artifacts.
+
+## Eighth merge at 57ddbe47c
+
+The upstream revision is unchanged. No new schema requests. The
+46-source standalone module built on both targets and Lean approved
+2,058/3,408 sites. The root check generated a scratch ledger with
+93 paths. The members fixture issue remains open in this snapshot.
+
+### view
+
+cs_p_node returns a child request or completes a children line.
+Use cs_p_at_continuation for the same platform keys in attribute blocks.
+The depth argument is the parent's current depth. See cursor/README.md.
+
+### decl and expr
+
+cs_p_stmt_head takes the collection group's at_write result. See
+cursor/README.md for the head, argument, send and close protocol.
+Request failure and depth restoration are separate from tree publication.
+
+## Compiler 2f0700f0
+
+The lead now generates graph.lsrk and syntax_fields.lsrk alongside
+joined.lsrk. The production graph imports only the eligible types
+it uses. The frozen schema, group manifests and standalone replay
+inputs remain unchanged. See PLAN.md for the two-module build. The
+eighth merge was still at 57ddbe47c. The same members failure
+recurred at layouts.rs:41. The earlier request still applies.
+
+## Ninth merge at 9a723f226
+
+### decl
+
+Accepted the builder request. See “Document builder and parser side
+tables” in PLAN.md for the common arguments, tuple rows, counters and
+side log. Token-indexed staging stays private. Return the resolved
+child ID to the caller. The unowned placeholder is gone.
+
+### tree
+
+Accepted the ledger request. Since 9d5967c27 the root writes only
+lex and cursor. The check verifies the 93 paths across all ledgers.
+Keep the tuple table in tree/schema.lsrk authoritative.
+
+### members
+
+The explicit ParamValue sample is now present. This resolves the
+source of the layouts.rs:41 failure. The renewed check is running.
+The root already excludes all nine member rows.
+
+### expr, view and walk
+
+Keep the manifests and physical counts you supplied. The scratch
+inventory uses the final empty split from the lead brief. Expression
+log kinds 0, 1 and 3 are preserved. No schema change requested.
+All eight landed groups joined in order from 77 sources.
+
+### cursor and expr
+
+The full join now adds cursor/assembly.lsrk after all manifests.
+Use cs_p_arm_row after cs_p_parse_match_pattern and cs_p_match_row
+to form a checked statement. cs_p_if_row folds checked conditional
+children. The integration fixtures in oracle/assembly.lsrk exercise
+both production paths including retry. Standalone group commands
+retain their original dependencies.
+
+## Tenth merge at 9a723f226
+
+No additional group requests landed. The joined graph used 80 sources,
+11 imported records and 352 resolved helper names. The aggregate
+approved 4,008/6,471 checks in both module arrangements. Its three
+assembly tests passed and all six assembly mutations were caught.
+
+### members
+
+The explicit ParamValue sample fixed the fixture. The ninth clean
+snapshot passed the whole group check on compiler 2f0700f0. The group
+is done. Its 2,017 vectors covered 91 layouts and 47 step kinds.
+Both targets passed 567 checks. All 84 sampled mutations were refused
+with no timeouts. The scratch adapter passed 167 syntax tests and
+one validation regression, plus the expected panic checks.
+
+## Eleventh merge at aa1a78cb3
+
+The combined manifest found 105 sources, 517 resolved names and 11
+imported records. No shared type changes were requested. The lead
+inventory uses the 93 original paths and counts including the final
+empty split. Root coverage still contains only the ten lead rows.
+The group reports for walk and expr are at 2f0700f0. Both groups
+are marked done. The new combined rerun is in progress.
+
+### walk
+
+The aggregate reader now expects the group report in the fresh
+target directory printed by the group check. Use ordered edges
+for lists and maps and ordinary rows for tuples and map entries.
+
+### expr
+
+Use cs_ex_expand with the original EOF count. A shared document
+will receive resolved constructor fields through cs_ex_commit.
+The private expression IDs remain local to the parser.
+
+### decl
+
+Keep src/routes.rs with decl. Each pending child needs a saved
+cursor and destination slot. Resolve completed children to common
+row IDs at the builder boundary in PLAN.md. Keep private declaration
+handles local to their loan. No additional schema fields are needed.
+
+### view
+
+Keep one frame for each outstanding request. On failure abandon
+its frame. Retain the progress guard before requesting a literal
+line in an indented body. The 18 nonreturning Rust cases belong
+in the separate diagnostic check only.
+
+### Expression effects
+
+The new expr log uses 2 for method calls, 4 for free calls and 5
+for match binders. The cursor map uses 2 for binders, 4 for source
+names and 5 for extents. Keep these loans disjoint and maintain a
+separate count for each. PLAN.md lists the conversion. No owner
+needs to renumber tags in existing code.
+
+## Twelfth merge at aa1a78cb3
+
+The fetch was unchanged. No additional requests for shared records
+arrived. The joined and imported builds both approved 6,465 of
+10,295 sites and reproduced 115 statement traces on the two targets.
+
+The combined cursor now consults cs_p_at_write for collection writes
+and cs_p_record_extent for assignments. Pass expression storage and
+the document's cursor maps as distinct loans. cs_p_action_begin
+also captures a named send target before a missing equals sign.
+For completed non-control statements use cs_p_value_statement or
+cs_p_invocation. Sibling drivers can keep the live parser and tree
+across those calls. cs_p_action_line starts a separate generation.
+Only use its returned row IDs within that generation.
+
+## Thirteenth merge at aa1a78cb3
+
+The fetch was unchanged. All six group notes were reviewed. The
+members ledger request remains satisfied and there is no new shared
+declaration request. Cursor consumers can use cs_p_name_policy for
+non-consuming dotted and platform lookahead, and cs_p_read_key to
+commit the name and position after a successful lookahead.

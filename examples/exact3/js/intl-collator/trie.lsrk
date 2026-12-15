@@ -5,7 +5,9 @@ fn jc_trie(b: Slice[u8], edit r: JcReader, collation: bool) -> JcTrie:
 	let limit=as_u32(jc_var(b:, edit r:, wide: false))
 	for i in 0..<4:
 		let field=jc_var(b:, edit r:, wide: false)
-	let small=jc_var(b:, edit r:, wide: false)!=0
+		if i<2 and field>65535: r.error=6
+	let kind=jc_var(b:, edit r:, wide: false)
+	let small=kind==1
 	let index=jc_bytes(b:, edit r:, text: false)
 	let data=jc_bytes(b:, edit r:, text: false)
 	var ces=JcSpan(pos: 0, len: 0)
@@ -15,7 +17,9 @@ fn jc_trie(b: Slice[u8], edit r: JcReader, collation: bool) -> JcTrie:
 		ces=jc_bytes(b:, edit r:, text: false)
 		ce32=jc_bytes(b:, edit r:, text: false)
 		ctx=jc_bytes(b:, edit r:, text: false)
-	return JcTrie(limit:, small:, index:, data:, ces:, ce32:, ctx:)
+	if kind>1 or index.len%2!=0 or data.len%4!=0: r.error=6
+	if ctx.len%2!=0 or ces.len%8!=0 or ce32.len%4!=0: r.error=6
+	return JcTrie(valid: r.error==0, limit:, small:, index:, data:, ces:, ce32:, ctx:)
 
 fn jc_u16(b: Slice[u8], s: JcSpan, i: u32) -> u32:
 	if i>=s.len/2: return 0
@@ -90,17 +94,19 @@ fn jc_data(b: Slice[u8], table, ids: Slice[u32]) -> JcData:
 	if r.pos<r.end: numeric=as_u32(b[r.pos])<<24
 	return JcData(root:, tailoring:, nfd:, diacritics:, jamo:, scalars:, wide:, flags:, limit:, perm:, ranges:, variable:, numeric:)
 
-fn jc_valid(d: JcData) -> bool:
-	let root=d.root
-	let data=root.data
-	let nfd=d.nfd
-	let decomp=nfd.data
-	let weights=d.diacritics
-	let perm=d.perm
-	if (d.flags&32)!=0 and perm.len!=256: return false
-	if d.numeric==0: return false
-	if (d.flags&16)==0 and weights.len!=158: return false
-	return data.len>=512 and decomp.len>=512 and weights.len>0
+// Only the fast prefix is indexed without an intermediate lookup. Validate
+// every reachable block at construction, before publishing a cache slot.
+fn jc_blocks(b: Slice[u8], t: JcTrie) -> bool:
+	facets no_gc, fuel
+	if not t.valid: return false
+	var count: u32=1024
+	if t.small: count=64
+	let index=t.index
+	let data=t.data
+	if index.len/2<count: return false
+	for i in 0..<count:
+		if jc_u16(b:, s: index, i:)+64>data.len/4: return false
+	return true
 
 fn jc_ccc(b: Slice[u8], t: JcTrie, cp: u32) -> u32:
 	if cp<768: return 0
@@ -187,3 +193,24 @@ fn jc_decompose(b: Slice[u8], d: JcData, text: Slice[u8], edit chars: Slice[u32]
 		chars[j]=scalar
 		i+=1
 	return n
+
+// Validate each marker in request order. Keep the failed marker's identity
+// even when several independent provider records are damaged.
+fn jc_payload(b: Slice[u8], table: Slice[u32], id, k: u32) -> bool:
+	facets no_gc, fuel
+	var r=jc_reader(b:, table:, id:)
+	if k==1 or k==2 or k==3:
+		let trie=jc_trie(b:, edit r:, collation: k!=3)
+		return jc_blocks(b:, t: trie)
+	if k==0 or k==7:
+		let value=jc_var(b:, edit r:, wide: false)
+		if k==7: return r.error==0
+	let first=jc_bytes(b:, edit r:, text: false)
+	if k!=0 and first.len%2!=0: return false
+	if k==5 and first.len%4!=0: return false
+	if k==0 or k==6:
+		let second=jc_bytes(b:, edit r:, text: false)
+		if k==0 and second.len%4!=0: return false
+		if k==6 and second.len%3!=0: return false
+	if k==8 and (first.len<8 or r.pos>=r.end): return false
+	return r.error==0

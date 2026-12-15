@@ -1,8 +1,8 @@
 # exact-game-store
 
-Experimental port of Exact3 game/store. The [plan](PLAN.md) fixes group ownership and the [ledger](coverage.csv) gives the evidence for each file. The interface below includes planned operations. A declaration alone earns no coverage. Until replaced in the ledger, Rust still owns the behavior and integration, including generic values, lifetimes, panic unwinding and destruction.
+Experimental port of Exact3 game/store. The [plan](PLAN.md) fixes group ownership and the [group ledgers](#group-checks) identify the evidence for each file. The interface below includes planned operations. A declaration alone earns no coverage. Until replaced in the ledger, Rust still owns the behavior and integration, including generic values, lifetimes, panic unwinding and destruction.
 
-From the lane root source `lane-env.sh`, then run `./check.sh` in this directory. Use `./check.sh bench` for paired samples. The first workload compares a stream of rounded numeric keys with optimized Rust, counting the call boundary, alternating order and checking equal outputs. Record raw elapsed nanoseconds, median paired change, a Rust repeat and process peak memory. It is a baseline only. Harness source has 4,331 lines under oracle (Rust, Python, JS and K). The adapter has 1,024 Python lines including scratch staging and test accounting. Generated bindings and vectors are excluded.
+From the lane root source `lane-env.sh`, then run `./check.sh` in this directory. Use `./check.sh bench` for paired samples. The first workload compares a stream of rounded numeric keys with optimized Rust, counting the call boundary, alternating order and checking equal outputs. Record raw elapsed nanoseconds, median paired change, a Rust repeat and process peak memory. It is a baseline only. Harness source has 6,422 lines across the root and group oracle directories (Rust, Python, JS and K). The adapter has 1,593 Python lines including scratch staging and test accounting. Generated bindings and vectors are excluded.
 
 ## Public interface
 
@@ -10,7 +10,7 @@ Read a method cell as the given K prefix followed by each Rust method name. An e
 
 | Rust public item | K counterpart | Owner |
 |---|---|---|
-| Entity { index, generation }, Default, Ord, Hash, Display, Data { encode, decode, shape }, SavedField::INLINE | GsEntity, gs_entity_default, gs_entity_compare, gs_entity_hash, gs_entity_display, gs_entity_encode, gs_entity_decode, gs_entity_shape, inline true | Allocator issues pairs, borrower owns encoded window |
+| Entity { index, generation }, Default, Ord, Hash, Display, Data { encode, decode, shape }, SavedField::INLINE | GsEntity, gs_entity_default, gs_entity_compare, gs_entity_hash, gs_entity_display, gs_entity_encode, gs_entity_decode, gs_entity_shape, gs_entity_schema, inline true | Allocator issues pairs, borrower owns encoded window |
 | ListId.0, Class { Saved, Derived, Look }, Listed::by_the_list_macro, Component { ID, LIST, INDEX, CLASS, LISTED }, Stored | u64, GS_CLASS_*, GsComponent { id, list, index, class, schema } with checked list witness and stored-class restriction | Registration |
 | listed_slot | gs_listed_slot | Registration borrows bases |
 | Revision.0, Store, Bundle::insert, ReadOnly::drop | u64, GsStore, gs_bundle_insert, gs_read_only_drop | Store publishes allocator and freeze flag |
@@ -214,15 +214,34 @@ The spelling in the last column is the suffix of the corresponding GS_COUNT_, GS
 
 With the shared port environment sourced, run `./check.sh` in this directory. The driver stages a temporary copy beside a read-only reference to the pinned Rust tree selected by `EXACT3_BASE`. It builds the Cargo oracle by path and writes only the resulting evidence back here. It records `K_PIN` or `LASER_PIN`, `EXACT3_PIN` and the actual `rustc --version`. The same K sources run in both layouts. The benchmark normalizes the host time command's peak RSS to bytes. NaN inputs to Rounded are rejected by class. Ratios and finite distance keys are compared by bits including zero.
 
+## Dependency copies
+
+The [data modules](vendor/data) are types, text, digest, codec and refusal from game/data at a04b82624. The [base files](vendor/base/006) are fields, number and text from snapshot 006. [Dependency selection](oracle/dependencies.py) takes the complete base_find, base_scalar, base_validate and base_digits definitions from those sources for private use. The separate GsWork owner takes the validator, its scalar reader and gd_utf8. The files remain unchanged. The build needs no adjacent checkout of these K crates.
+
+## Group checks
+
+| Group ledger | Command | Evidence |
+|---|---|---|
+| [base](base/coverage.csv) | [base/check.sh](base/check.sh) | [base/evidence.json](base/evidence.json) |
+| [index](index/coverage.csv) | [index/check.sh](index/check.sh) | [index/evidence.json](index/evidence.json) |
+| [holds](holds/coverage.csv) | [holds/check.sh](holds/check.sh) | [holds/evidence.json](holds/evidence.json) |
+| [store](store/coverage.csv) | [store/check.sh](store/check.sh) | [store/evidence.json](store/evidence.json) |
+| [save](save/coverage.csv) | [save/check.sh](save/check.sh) | [save/evidence.json](save/evidence.json) |
+| [marks](marks/coverage.csv) | [marks/check.sh](marks/check.sh) | [marks/evidence.json](marks/evidence.json) |
+
+Each group owns one ledger. Run its check.sh to rebuild the shared program and Rust workspace, including all dependencies. The root invokes the group checks against those fresh results. Each evidence file records the local source hashes, tested operations, input counts, mutations, and bypasses alongside the overlapping whole-workspace commands. The root coverage.csv is header only. Check the coverage section in evidence.json for the aggregate.
+
 ## Base integration
 
 The wrapper runs the original Rust harness with the lockfile in oracle and compares the output byte for byte with committed CSV before generating K tests. Every numeric vector field occupies one little-endian u32. Wide fields take two words, low first. Walks pack two visited row indices per word. The host never computes expected answers from K. For integration the driver builds a static library and patches only method bodies and backing fields in a scratch workspace. Rust owns generic callbacks, the row allocations, Rc handles, static location references and private witness types. A K session holds settings and counter values. Counters handed out to a reader are independent snapshots. The unsafe injection entry remains behind Rust's existing unsafe API. Use the [evidence](evidence.json) for the executed calls and counts. Rung 3 on a partial file applies only to the K operations listed in the ledger.
 
-K returns the default entity, compares both unsigned words lexicographically and provides the two hash input words in declaration order. The adapter forwards the pair to the requested Rust Hasher. Entity encoding, display and the shape id run in K. The host supplies static field names and the type system for registration.
+K returns the default entity, compares both unsigned words lexicographically and provides the two hash input words in declaration order. The adapter forwards the pair to the requested Rust Hasher. Entity encoding, display, the shape id, names, field tags, wire kinds and absence of defaults and retired tags run in K. The host interns the name buffer in static storage for the Rust Data interface and keeps the type system for registration. List lookup takes consecutive loans of up to 32 entries. K returns the first match, an overflow or a request for more entries. The loan size places no limit on the registration count.
 
 ## Native owners
 
 For each kind, GsSlab owns a growing array of counts and free links. Rust holds the actual aligned blocks, including initialized masks and the addresses for cached blocks. K quarantines the final release until destruction finishes. A Rust panic can leave a quarantined slot. K selects the next cached block or a fresh slot and drains cached blocks on kind teardown. The reference count is authoritative in K. To take a snapshot, the adapter lends the ids to gs_retain_table. The K owner skips absent slots and rolls back the acquired prefix on a bad id or a saturated count.
+
+Each table now uses its own GsSlots session for the directory. It stores a slab id or GS_NONE per page. The table can grow, shed empty trailing slots, report occupancy and export a snapshot. The destination installs the snapshot privately before the slab acquires all references. A refusal discards the private directory. Rust still maps live and pooled ids to aligned block addresses. K never sees a row pointer.
 
 GsHolds owns the nested borrow records and term spans in a separate native owner. It asks for presence by recorded slot and row and resumes the conflict test on each answer. The adapter retains Rust locations and column addresses, evaluates those probes and unwinds the hold when a guard drops. Freestanding Wasm replays use caller buffers for the same transitions. Dynamic arenas are native only. See [research](research.md).
 
@@ -252,4 +271,12 @@ K selects the six fallback refusal codes, renders advice into a caller buffer an
 
 The [report](REPORT.md) separates operations from file completion. The [blockers](BLOCKERS.md) give reproductions and the affected files. The native test runs use an adapted scratch copy of the game workspace. The Rust oracle always links the original. The driver compares every committed vector, requires each selected mutation to compile and fail replay, checks the joined symbols, and records the bounds that Lean leaves checked at runtime. The combined driver checks store and core with release settings and runs the test suites in the test profile. The coverage section records the source ledgers, status counts and physical Rust input lines by rung. The native and bounded suites share cases. Their counts should be read separately.
 
-Use `./check.sh audit` to run kmutate separately over the fifteen base files, or specify a source such as `./check.sh audit base/page/table.lsrk`. The audit starts with a clean control for each source. It samples up to 40 changes with seed 1 and writes results under the lane's scratch/store-mutations. It fails on any timeout or unexplained survivor. Each [equivalent change](mutation-survivors.tsv) has a reason. The refusal count includes compiler errors. The hand-written mutations in the main check must each compile before failing a replay.
+Use `./check.sh audit --all` to run kmutate separately on every group implementation, `./check.sh audit` to check the base group, or specify a source with `./check.sh audit base/page/table.lsrk`. The audit starts with a clean control for each source. It samples up to 40 changes with seed 1 and writes results under the lane's scratch/store-mutations. It fails on any timeout or unexplained survivor. Each [equivalent change](mutation-survivors.tsv) has a reason. The refusal count includes compiler errors. The hand-written mutations in the main check must each compile before failing a replay.
+
+## Generated decoder and adapter checks
+
+The generated Rust comparison compiles the original private Table implementation and the actual adapted page module together. It compares one million entity reads and one million table reads from a seeded stream. The comparison checks accepted values, every initialized row and its index, exact errors and the final reader positions. It reports the input and generator state on a mismatch. The table cases use byte, boolean, u32 and zero-sized marker values. A second stream compares one million row hashes, one million fallback messages and one million receipts, including UTF-8 refusal cases.
+
+The [binding controls](oracle/adapter/probes.tsv) map Rust adapter calls to the test that checks each. The driver adds trace and early-return branches only to the scratch debug bindings. The ordinary tests run first with both branches disabled. In dedicated reruns the driver requires a marker after the actual native call, then skips that call once and requires a failing test. Public boundary calls are also compared with an executable linked to the original Rust crate. These checks count separately from K source mutations. An early failure proves the test depends on reaching the binding. The K mutations and value comparisons check the result.
+
+The GsWork binding validates the diagnostic key with the same game/data UTF-8 decoder as the portable refusal functions. The session test compares one million byte slices against Rust str validation and checks the stored bytes after acceptance and the queue length after refusal. A key is limited to i32::MAX bytes by the generated owner binding. The queue stores u32 offsets. See BLOCKERS.md for the length check and reproducer.

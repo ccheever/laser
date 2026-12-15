@@ -27,8 +27,9 @@ restores the indexing failure at the Rust boundary.
 The shared unit port provides magnitude products and carries. Local K
 implements 128-bit decimal division, conversion and signed saturation.
 The lead's source order supplies layout/unit and core exactly once.
-Record arguments, nested fields and Wasm still require the joined source.
-Native fixed-integer record imports alone cannot share LaCalcExpression.
+Compiler update 3 accepts cross-module fixed-integer records on both
+targets. Nested and floating fields such as those of LaCalcExpression
+still require the shared join.
 All loan positions have u32 semantics on both targets. No allocation
 from the directory or layout graph examples survives a call.
 
@@ -71,7 +72,7 @@ the sign. As required by PORTING.md the four folds use libm as the
 reference for the pixel word. The gate records both sets of bits and
 checks the adapted public generator separately for these cases.
 
-## Differential evidence
+## Original differential evidence before the audit
 
 The stock and observed suites each passed 112 tests. The trace recorded
 1,277 calls before deduplication. The generator combines those records
@@ -100,13 +101,13 @@ returned the same bits (0x47e0000000000000) on all three arms there.
 | resolve | 40 | 39 | 1 |
 | style_forms | 40 | 40 | 0 |
 
-[All 196 trials](oracle/kmutate.tsv) use a development Wasm build
+The first 196 trials used a development Wasm build
 and the committed corpus. Refusal means the probe exited unsuccessfully.
 The two forced exponent branches ran for 47 and 48 seconds with a
 45-second limit on the Node child. Count these as bounded execution
-checks. The [six survivors](mutation-survivors.tsv) change comparisons
+checks. The [six original survivors](mutation-survivors.tsv) change comparisons
 at ties where the result is unchanged. This exploration samples faults.
-The separate release gate requires explicit vector disagreements for
+The original release gate required explicit vector disagreements for
 81 selected mutations and failing private tests for six more.
 
 ## Harness and integration
@@ -140,15 +141,15 @@ the optimized crate and K pays one generated ABI call per item. The
 checksum covers both whole words and the fraction bits. All nine pairs
 returned 6202113608735214722.
 
-Median elapsed time was 5.198 ms in Rust and 27.784 ms in K. The median
-of paired K/Rust ratios was 5.20. Both median peak RSS values were
+With compiler update 3, median elapsed time was 2.600 ms in Rust and
+13.576 ms in K. The median of paired K/Rust ratios was 4.75. Both median peak RSS values were
 1,968 KiB from wait4, converting Darwin bytes to KiB. Process RSS cannot
 isolate stack use. Neither timed loop allocates heap storage. Two-word
 division and the ABI are plausible costs. The sample is noisy on this
 shared host, and integrated performance remains unmeasured. Shipping
 Rust stays in place.
 
-## Integrated rerun
+## Integrated run before the audit
 
 On compiler 378c10b8 and rustc 1.100.1 the adapter passed 112 tests of
 exact-layout and 67 of exact-layout-flex, with zero ignored. These include
@@ -157,11 +158,65 @@ The 33 files under the two packages' test and example directories matched
 the pinned tree in both the capture and adapter workspaces. The public
 generator matched stock bytes, and both signed-zero orders matched libm.
 The K-only build also succeeded with RUST_TREE pointing to a nonexistent
-directory. Both direct combined builds completed. Root coverage validation
-still needs the other groups' line counts corrected.
+directory. Both direct combined builds completed. The lead later fixed the root
+ledger check in f192f3361, accepting both line-count conventions.
 
 The repository check printed `LLP references and metadata: spawnSync python3 ETIMEDOUT`
 and `Gate exceeded its 60-second budget.` All four commands passed
 individually. Caps inspected seven categories, all 22 regression tests
 passed, issue format passed, and ref-check validated 271 LLP documents
 and 1,522 references with zero errors or unchecked entries.
+
+
+## Audit follow-up on update 3
+
+The independent Linux audit found no mismatch but demonstrated that the
+old script could report a different machine-wide compiler revision.
+The gate now records K_PIN or LASER_PIN, hashes the selected binary and
+rejects changes during execution. See [the response](AUDIT-RESPONSE.md)
+for the parser generator and error comparisons. A negative control changed
+the magnitude limit of the decimal exponent from 2147483648 to 2147483647
+in a scratch K build. The new sweep stopped with
+`assertion left == right failed` at seed `62e0423d71caa915`, case 5.
+The changed K returned exponent error 1. Rust returned precision error 3.
+The sweep printed the full string, which is longer than 256 bytes.
+
+The fresh [seed 3 sample](oracle/kmutate.tsv) retested the same 196
+changes after adding three stock arithmetic vectors and strengthening the
+private tests. Four faults changed from accepted to refused. The two
+forced exponent branches took 46 seconds each with the 45-second Node
+limit. The six remaining changes are comparisons at ties with identical
+effects. The survivor ledger includes prior sampling and the auditor's
+M17. In a separate Wasm check, eight and seven host iterations both
+matched all 2,123 vectors. Six gave `mismatch 1658` on the host request.
+
+| File | Trials | Initially refused | Refused after additions | Equivalent |
+|---|---:|---:|---:|---:|
+| calculation | 40 | 38 | 40 | 0 |
+| percentage | 40 | 35 | 36 | 4 |
+| positioned | 36 | 36 | 36 | 0 |
+| resolve | 40 | 38 | 39 | 1 |
+| style_forms | 40 | 39 | 39 | 1 |
+
+The first bypass probe resolved the lead's module of the same name
+and raised `TypeError: check() takes 1 positional argument but 4 were given`.
+An explicit Python package now fixes the lookup to the local adapter.
+The intact control matched the stock fraction bits `c028b0a3d70a3d71`.
+Skipping either binding produced all zero bits. No fault hook was added
+to the adapter used by the Rust test suites.
+
+The lead's `./check.sh joined` at aa1a78cb3 passed without Rust. It
+found 2,485 declarations and certified 6,822 of 11,857 sites on each
+target. The Wasm module had no imports. Optimized native, ASan/UBSan
+and Pilot agreed on 1,024 host cases, 480 forwarding cases, 205
+projection pairs and 20 private session tests. The combined production
+join now includes the lead's four session modules after txn.
+
+The complete rerun from the fixed package at 374d95bea passed with
+compiler 2f0700f0. Each lengths target now certifies 1,075 of 1,682
+sites and retains 607 runtime checks. All 2,123 vectors matched, 127
+three-arm tests passed and 91 selected mutations failed their checks.
+The parser recorded 1,000,128 comparisons without disagreement.
+The 112 crate tests and 67 dependent tests passed through K. The
+updated [audit response](AUDIT-RESPONSE.md) lists observed counts
+and [evidence.json](evidence.json) identifies both toolchains.

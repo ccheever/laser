@@ -1,45 +1,183 @@
 {
   "pins": {
     "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe"
+    "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede"
   },
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
-  "source_sha256": "faeaecfb1949755ed76dfe7df52729c4fafebbc3a2f7cbd6dafe9db72fe4c4d4",
-  "vectors_sha256": "6ad54a3d8d05e322b63b2270e90fbcc410d236fe4907f666e564fc15a6f4516d",
+  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "source_sha256": "9b4bf7676bd6c604ef8ad2d7d670de108c0ce1b0f34c95e6ada98b67eb4a75f5",
+  "vectors_sha256": "353c5d68532aa6f5e8b3c418d55435b20f1eaa348190f5b479094afad9403a7f",
   "rung1": {
     "commands": [
       "laser verify locales.lsrk --lean",
-      "laser build locales.lsrk --release --lean --static-lib liblocales.a --emit-abi abi"
+      "laser build locales.lsrk --release --lean --static-lib liblocales.a --emit-abi abi",
+      "rustc --edition=2024 --crate-type=rlib --crate-name cl_ffi abi/locales.rs -O -L . -l static=locales -o libcl_ffi.rlib"
     ],
-    "approved": 661,
-    "residual": 406
+    "approved": 747,
+    "residual": 492
   },
   "rung2": {
     "commands": [
-      "cargo build --offline --locked --release -p contract-lower -p contract-syntax -p exact-kernel-style -p exact-plan -p contract-types",
+      "cargo build --offline --locked --release --message-format=json -p contract-lower -p contract-syntax -p exact-kernel-style -p exact-plan -p contract-types",
       "rustc -O vectors.rs (dependencies in check.py)",
       "./vectors",
+      "rustc -O --cfg adapter probe/lib.rs (dependencies in check.py)",
+      "./probe-driver",
+      "./probe-driver (CL_SKIP per entry)",
+      "rustc --edition=2024 -O oracle/debug.rs -o debug",
+      "./debug",
+      "./vectors GROUP COUNT SEED | ./probe-driver GROUP COUNT SEED (locale, policy, formats)",
+      "./all --projection",
+      "rustc -O all.rs (dependencies in check.py)",
+      "./all --rtl",
+      "./all < CLDR locale list",
       "laser test parity.lsrk",
       "laser test faultN.lsrk",
       "laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_*",
-      "node oracle/wasm.js 66"
+      "node oracle/wasm.js 145"
     ],
-    "tests": 66,
-    "wasm_tests": 66,
+    "adapter_replay": {
+      "vectors": 803,
+      "modules": [
+        "formats",
+        "frames",
+        "intersect",
+        "live_time",
+        "media",
+        "strings"
+      ],
+      "omissions_refused": [
+        "cl_declare_strings",
+        "cl_formats_record",
+        "cl_formats_records",
+        "cl_frames_check",
+        "cl_frames_check_command",
+        "cl_frames_is_frame_command",
+        "cl_frames_web_page",
+        "cl_intersect_css_number",
+        "cl_intersect_margin",
+        "cl_live_time_check",
+        "cl_media_audio_rows",
+        "cl_media_check",
+        "cl_media_check_session",
+        "cl_media_literal",
+        "cl_media_metadata",
+        "cl_strings_push_format_locale",
+        "cl_strings_rtl",
+        "cl_strings_text_call",
+        "cl_strings_texts"
+      ]
+    },
+    "unicode_scalars": 1112064,
+    "projection_cases": 1000000,
+    "generated": {
+      "seed": 11400714819323198485,
+      "entries": {
+        "cl_declare_strings": 1000000,
+        "cl_strings_push_format_locale": 1000000,
+        "cl_strings_rtl": 1000000,
+        "cl_strings_text_call": 1000000,
+        "cl_strings_texts": 1000000,
+        "cl_frames_check": 1000000,
+        "cl_frames_check_command": 1000000,
+        "cl_frames_is_frame_command": 1000000,
+        "cl_frames_web_page": 1000000,
+        "cl_intersect_css_number": 1000000,
+        "cl_intersect_margin": 1000000,
+        "cl_live_time_check": 1000000,
+        "cl_media_audio_rows": 1000000,
+        "cl_media_check": 1000000,
+        "cl_media_check_session": 1000000,
+        "cl_media_literal": 1000000,
+        "cl_media_metadata": 1000000,
+        "cl_formats_record": 1000000,
+        "cl_formats_records": 1000000
+      }
+    },
+    "tests": 145,
+    "wasm_tests": 145,
+    "icu_native": 30168,
+    "all_cldr_native": 1110,
+    "cldr_short_buffers": 1110,
     "vectors": {
       "time": 51,
+      "text": 20,
+      "push": 21,
+      "bake": 35,
+      "texts": 32,
+      "record": 29,
+      "records": 6,
+      "rtl": 86,
       "audio": 23,
-      "literal": 152,
+      "literal": 154,
       "session": 81,
       "metadata": 24,
       "web": 19,
       "frame": 29,
-      "cmd": 71,
+      "cmd": 77,
       "css": 89,
       "margin": 27
     },
-    "mutations_refused": 12
+    "mutations_refused": 21
+  },
+  "rung3": {
+    "commands": [
+      "python3 -B oracle/adapter/run.py"
+    ],
+    "ORIGIN_MODEL_SEED": 1245,
+    "suites": {
+      "lower": {
+        "command": "cargo test --offline --locked -p contract-lower",
+        "passed": 205,
+        "failed": 0,
+        "ignored": 3,
+        "modules": [
+          "formats",
+          "frames",
+          "live_time",
+          "media",
+          "strings"
+        ]
+      },
+      "dependent": {
+        "command": "cargo test --offline --locked -p exact-engine-origin",
+        "passed": 177,
+        "failed": 0,
+        "ignored": 2,
+        "modules": [
+          "frames",
+          "intersect",
+          "live_time",
+          "media",
+          "strings"
+        ]
+      },
+      "width": {
+        "command": "cargo test --offline --locked -p contract-lower --test operand_limits -- --ignored --test-threads=1",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "modules": [
+          "frames",
+          "live_time",
+          "media",
+          "strings"
+        ]
+      },
+      "sessions": {
+        "command": "cargo test --offline --locked -p exact-engine-origin --test origin_model -- --ignored --test-threads=1",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "modules": [
+          "frames",
+          "intersect",
+          "live_time",
+          "media",
+          "strings"
+        ]
+      }
+    }
   }
 }

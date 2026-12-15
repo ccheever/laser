@@ -42,7 +42,12 @@ def sources(group):
     return [str(p.relative_to(src).with_suffix("")) for p in paths]
 
 def production():
-    return lead+[p for group in groups() for p in sources(group)]
+    files=list(lead)
+    for name in groups():
+        if name=="fonts":
+            files.extend(["vendor/base/fields","vendor/base/radix","vendor/base/ascii","vendor/base/number"])
+        files.extend(sources(name))
+    return files
 
 def join(files, previous=""):
     declared={name:"previous join" for name in re.findall(
@@ -59,7 +64,7 @@ def join(files, previous=""):
                     raise ValueError(f"{site} duplicates {name} from {declared[name]}")
                 declared[name]=site
             if line.startswith("from "):
-                if not re.match(r'^from "fields\.lsrk" import ',line):
+                if not re.match(r'^from "(?:fields|radix)\.lsrk" import ',line):
                     raise ValueError(f"{stem}.lsrk:{lineno} unexpected import {line}")
                 continue
             pieces.append(line)
@@ -71,17 +76,18 @@ def join(files, previous=""):
     return body
 
 def diagnosis(unit, raw):
-    # Lean numbers functions in declaration order. Preserve the original
-    # diagnostic as well as a readable symbol to route it to its owner.
+    # The module also contains methods. Function numbers need not
+    # agree with a count of the free functions.
     try:
         data=json.loads(raw)
     except ValueError:
         return raw[-1800:]
-    symbols=re.findall(r"^(?:pub )?fn (\w+)",Path(unit).read_text(),re.M)
+    symbols={item["fn_id"]:item["fn"] for item in data.get("certification_details",[])
+             if "fn_id" in item and "fn" in item}
     lines=[]
     for msg in data.get("certification_errors",[]):
         hit=re.search(r"function (\d+)",msg)
-        if hit and int(hit[1])<len(symbols):
+        if hit and int(hit[1]) in symbols:
             msg+=" ("+symbols[int(hit[1])]+")"
         lines.append(msg)
     if not lines:

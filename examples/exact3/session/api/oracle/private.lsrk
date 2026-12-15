@@ -67,3 +67,55 @@ pub fn test_sa_io_progress() -> bool:
 	if sa_write(total: 5, previous: 2, status: 0, count: 3)!=0x100000005: return false
 	if sa_write(total: 5, previous: 0x100000005, status: 1, count: 0)!=0x300000005: return false
 	return sa_write(total: 5, previous: 0x100000005, status: 0, count: 0)==0x200000005
+
+pub fn test_sa_build_loan() -> bool:
+	var dst: FixedArray[u8, 80]=fixed_new()
+	var row: FixedArray[u8, 16]=fixed_new()
+	let s=b"{\"target\":\"x\",\"key\":\"y\",\"steps\":[]}"
+	if sa_build(s:, obj: 0, edit row: row.as_mut_slice().take_mut(15), edit dst: dst.as_mut_slice())!=SA_FAIL: return false
+	return sa_build(s:, obj: 0, edit row: row.as_mut_slice(), edit dst: dst.as_mut_slice())!=SA_FAIL
+
+pub fn test_sa_reused_pool() -> bool:
+	var tape: FixedArray[u32, 1]=fixed_new()
+	var nodes: FixedArray[u64, 64]=fixed_new()
+	var bytes: FixedArray[u8, 24]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	// The zero node is reserved, even after a previous user of these loans.
+	nodes[15]=55
+	if sa_payload(kind: 8, value: b"null", edit tape: tape.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit text: bytes.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	return nodes[15]==0
+
+pub fn test_sa_bad_studio_type() -> bool:
+	var dst: FixedArray[u8, 24]=fixed_new()
+	var v=SaVisit(cursor: 0, child: 0, kind: 0, written: 0)
+	if sa_studio(s: b"{}", p: 0, t: 0, edit v:, edit dst: dst.as_mut_slice())!=2: return false
+	if sa_studio_type(edit row: dst.as_mut_slice(), pos: 23, child: 0)!=SA_FAIL: return false
+	return sa_studio_type(edit row: dst.as_mut_slice(), pos: 22, child: 0)==24
+
+pub fn test_sa_short_arrival() -> bool:
+	var dst: FixedArray[u8, 8]=fixed_new()
+	let turn=b"{\x22turn\x22:2,\x22checkpoint\x22:\x22at\x22,\x22input\x22:\x22back\x22,\x22arrival\x22:1.0,\x22handler\x22:{\x22action\x22:{\x22name\x22:\x22edit\x22,\x22at\x22:null}},\x22writes\x22:[{\x22path\x22:\x22a\x22,\x22old\x22:null,\x22new\x22:\x22on\x22,\x22at\x22:\x22line\x22}],\x22issued\x22:[{\x22ticket\x22:12,\x22method\x22:\x22GET\x22,\x22url\x22:\x22/a\x22,\x22target\x22:\x22q\x22}],\x22cancelled\x22:[2,3],\x22completed\x22:4,\x22commit\x22:\x22accepted\x22,\x22url\x22:\x22/\x22,\x22revisions\x22:{\x22engine\x22:0,\x22presented\x22:0},\x22mounted\x22:[{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]},{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]}],\x22unmounted\x22:[{\x22site\x22:13,\x22use_id\x22:4,\x22keys\x22:[\x22x\x22,\x22y\x22]}]}"
+	return sa_display(kind: 4, s: turn, edit dst: dst.as_mut_slice())==-1
+
+pub fn test_sa_pack_boundaries() -> bool:
+	var row: FixedArray[u8, 8]=fixed_new()
+	if sa_pack(edit row: row.as_mut_slice(), at: 1, x: 1, width: 8)!=SA_FAIL: return false
+	if row[1]!=0: return false
+	if sa_pack(edit row: row.as_mut_slice(), at: 9, x: 9, width: 0)!=SA_FAIL: return false
+	if sa_pack(edit row: row.as_mut_slice(), at: 0, x: 1, width: 8)!=8: return false
+	return row[0]==1 and row[7]==0
+
+pub fn test_sa_precedence() -> bool:
+	var dst: FixedArray[u8, 26]=fixed_new()
+	if sa_problem(edit dst: dst.as_mut_slice().take_mut(25))!=-1: return false
+	if sa_problem(edit dst: dst.as_mut_slice())!=26: return false
+	if true:
+		if not dst.as_slice().eq_at(0, b"Host reply exceeds 16 MiB."): return false
+	if sa_fill(held: 16777216, status: 1, chunk: b"bad", edit dst: dst.as_mut_slice().take_mut(0))!=0x300000000: return false
+	if sa_fill(held: 16777216, status: 2, chunk: b"bad", edit dst: dst.as_mut_slice().take_mut(0))!=0x400000000: return false
+	if sa_fill(held: 16777216, status: 0, chunk: b"bad", edit dst: dst.as_mut_slice().take_mut(0))!=0x200000000: return false
+	if sa_write(total: 4294967295, previous: 4294967294, status: 0, count: 2)!=0x4fffffffe: return false
+	if sa_write(total: 4294967295, previous: 4294967294, status: 0, count: 1)!=0x1ffffffff: return false
+	if sa_send(value: b"[", edit line: dst.as_mut_slice().take_mut(1))!=-1: return false
+	if sa_wire(kind: 40, s: b"[]", edit dst: dst.as_mut_slice())!=-2: return false
+	return sa_wire(kind: 41, s: b"{}\x00", edit dst: dst.as_mut_slice().take_mut(0))==-2

@@ -6,10 +6,10 @@ On the pinned trees, 33 pairs of names agree, including empty file,
 last separator, UTF-8 and generated identities. K computes FNV-1a,
 writes both spellings and guards capacity. Rust lends and releases
 buffers. No heap is required inside the K routines. The joined module
-uses the lead's vendored base radix, cursor and UTF-8 code. The local
-declaration join is still needed for record-valued functions.
+uses the lead's vendored base radix, cursor and UTF-8 code. The original
+join predates the compiler support for cross-module record calls.
 
-The first run of check.sh bench is in baseline.txt. Nine batches alternate
+The first run of check.sh bench used the earlier compiler. Nine batches alternate
 order. Timing includes allocating a String and reading every output byte
 in both arms, including ABI conversion for K. The shared process peaked
 at 1,536 KiB. Scheduling noise, one short name and no independent memory
@@ -51,7 +51,7 @@ and in Wasm. Eighteen seeded faults were refused. The earlier extractor
 included text from an adjacent comment and character literal. Removing
 those before collecting string literals fixed the inputs.
 
-The paired rerun in baseline.txt on Apple Silicon has 2,048 KiB peak
+An earlier paired rerun on Apple Silicon had 2,048 KiB peak
 process RSS. The shared machine produced large swings in both directions.
 The earlier 1,536 KiB measurement used the previous Linux environment.
 The 25 exact-core-eval tests ran without entering these functions. Reading
@@ -119,9 +119,9 @@ the reference still owns the unreplaced stages. The trace counts an
 entry at most once per process per instrumentation site. Child processes
 can also emit records. It is not a count of expressions lowered.
 
-The 534 committed records cover 24 vector families. The 84 K tests
-include private admission, capacity and retry checks. A malformed
-token table used to report the right refusal after writing output.
+The 534 committed records cover 24 vector families. The earlier 84 K tests
+include private admission, capacity and retry checks. A mutation that removed malformed table admission could report the
+right refusal after writing output.
 The strengthened test also checks the output byte. A token selection
 mutation now fails even when the returned count was unchanged.
 The entry tests include an invalid declaration table and zero design
@@ -140,13 +140,13 @@ The first combined Lean run over entries and columns reported
 `Lean cutpoint check failed. Function not proved.` for cl_params_entries
 and cl_scale_expanded. The small quotient reproducer and exact output
 are in BLOCKERS.md. Binding each loop bound as a local fixed the proof.
-The generated release ABI reports 1,072 of 1,777 sites certified and
+The earlier generated release ABI reported 1,072 of 1,777 sites certified and
 705 residual. The frozen types include record-valued calls, so the
 group still uses a single join. Native declaration imports alone cannot
 link those calls or supply the portable backend with one module.
 
 The wider kmutate sample covers four sites per group implementation,
-seed 1245. Results in oracle/kmutate.tsv give 51 refusals and one
+seed 1245. The earlier run gave 51 refusals and one
 equivalent change among 52 trials. Refusal includes compiler rejection.
 mutation-survivors.tsv explains why the remaining private pair guard
 cannot fire from an admitted table. The sample spans the implementation
@@ -166,7 +166,7 @@ definitions in its standalone join.
 
 ## Measurement
 
-The latest baseline.txt records nine optimized pairs of 20,000 calls
+The base 004 measurement recorded nine optimized pairs of 20,000 calls
 on Apple Silicon. Median elapsed times were 4,146,500 ns for Rust and
 4,540,125 ns for K. Each measured batch returned checksum 58,760,000.
 The combined process peaked at 2,128 KiB. The machine was shared and
@@ -219,7 +219,7 @@ instructions with K, 356,036 more than the Rust control. Both exceed
 the 33,762,858 ceiling. The extra cost is about 1.05% of the observed
 control, with no attribution between the adapter and K.
 
-The final adapter reached 27 distinct traced entries in contract-lower,
+The base 004 adapter reached 27 distinct traced entries in contract-lower,
 including indexed queries and column expansion. The required evaluator
 suite reached three. Accordingly only the identity and token projection
 in params.rs and fallback_warning in var_tokens.rs receive rung 3 on
@@ -238,3 +238,238 @@ The lock failure in preflight occurred in the test's own try_lock at
 regressions.rs line 837. Repeating the full target on the same overlay
 with two threads passed all 77 tests. This retry is separate from the
 failed broad run.
+
+## Base 005 integration
+
+At 3ef372b28 the common text module changed. The earlier assembly's
+missing inputs have landed, along with repeated Plan paths in the lead
+manifest. The updated aggregate refused at
+`assert len(set(map(Path.resolve,paths)))==len(paths)`. NOTES.md records
+the exact nine repeats and the scratch result. The new group manifest
+contains only its own 13 modules. Standalone builds load the six byte-
+identical num dependencies in vendor.txt first. The aggregate already
+receives them before params from vendor and assets.
+
+The syntax store now checks payloads and its walk group has Binds.is_empty.
+The reusable mutable visitor and checked component expansion are still
+missing. The styles keyframe group handles name and role replacement,
+while the constant folder remains Rust. The check, color and folding
+groups in Forma still list fold_tokens.rs, params.rs, fold.rs and ir.rs
+as untouched. The kernel calc and shadow coverage rows are unchanged.
+
+
+The earlier nine-pair benchmark used base 005. Its median
+Rust and K times are 4,345,875 and 3,287,042 ns per 20,000 names.
+Peak RSS was 2,128 KiB. The median ordering reversed across runs,
+another reason to avoid drawing a speed conclusion. All checksums agree.
+The supplemental CLI and explore-engine controls ran on the base 004
+adapter. The final standalone verification, reference replay and main
+adapter rebuild use base 005 in a separate scratch tree.
+
+The additional exact-explore-engine run passed 94 tests, including the
+generated runner schedules and search. Six census tests failed and one
+test was ignored. The control command
+`cargo test --offline --locked -p exact-explore-engine --test census`
+failed the identical six tests in the unmodified tree. They include
+`EnvViewport::resize_with_sample: missing step mapping or named exception`
+and a parser reporting "unexpected content, expected nothing".
+The API source, explorer source, tests and findings.toml used by that
+census match byte for byte. The additional doc target also exited with
+`error[E0463]: can't find crate for exact_core_engine` during the next
+base rebuild. oracle/supplement.json reports observed test names and
+counts. A doc compilation failure does not appear as a failed test name.
+This dependent earns no coverage credit.
+
+The base 005 standalone run certified 1,088 of 1,805 sites and retained
+717 runtime checks. Its Wasm test module certified 1,769 of 2,569 sites.
+All 84 three-arm and Wasm tests agreed and all 37 targeted mutations
+failed tests. The unmodified lower and evaluator suites passed again.
+The final extra CLI returned 101. All observed outcomes matched the
+control, including the six failing targets and stack abort. There was
+no additional preflight failure. oracle/cli-current.json gives the
+paired names. The Notes result was 34,292,681 instructions, about 1.26%
+above the 33,864,402 control. The threshold remains 33,762,858.
+
+After other Cargo invocations finished, the separate documentation retry
+on the base 005 overlay passed its one compile-fail test. This does not
+remove the earlier build failure. The remaining census failures are
+reproduced in the control.
+
+The deployed compiler changed at 03:19:55 Pacific, after the last Wasm
+run at 03:18:48. This explains the differing compiler hash during final
+inspection. That earlier evidence used 378c10b8. I reran verify, release
+library build, three-arm parity, Wasm build and Node tests against the
+same joined sources with 2f0700f0. All passed with identical approved
+site counts. The static library and generated Rust ABI compared equal
+byte for byte. Wasm size changed from 247,754 to 247,936 bytes. Both
+passed all 84 tests. The new full run supersedes this compatibility probe.
+
+## Full Update 3 run
+
+The sections above describe successive checkpoints. evidence.json records
+the new compiler commit from the environment, its executable digest,
+rustc version, source and replay hashes, commands and outcomes. The
+release oracle now resolves rlibs and proc macros only from Cargo JSON
+artifacts. Looking only at rlibs initially missed the serde_derive dynamic
+library and rustc reported E0463. No types are decoded by serde in the
+adapter. The added Shown methods initially failed the overlay build with
+`error: missing documentation for an associated function` and
+`error: missing documentation for a method`. Adding public method docs
+fixed the errors without changing lint policy.
+
+The group still uses the PLAN.md join for the same production source
+on all targets. The shared record file appears once. The new compiler
+also supports calls between modules with record fields. The previous
+SILENT-FINDINGS entries in contract/lower were outside this group. No
+group kernel uses i64 slices or arenas. The two vendored binary32
+constants already have explicit types. Equal-length mismatches, truncated
+markers, hash collisions and lexical boundaries exercise nonliteral
+eq_at calls. Both targets accepted the joined frames without overriding
+the stack or disabling any check.
+
+The unchanged parent assembler initially rejected 108 calls in the
+139-file join with LSR0102. The shared number files for writing digits
+and text were no longer included by another group. base.txt requests
+all six in dependency order. The assembler normalizes duplicate paths
+and tests equality. The 142-file production module verified and built.
+The earlier repeated Plan paths were fixed upstream.
+
+### Projections added
+
+* The display map stores one first-declaration ordinal per spelling
+  and a descending list of distinct candidate lengths. The display
+  operation borrows the table for repeated messages. Fold provenance
+  splits at the last hash and compares the complete owner with the
+  currently edited Forma file.
+* Class names are grouped in first-use order in a separate index.
+  The last component per key suppresses repeats. Scope messages and
+  the distinction between a positional image, named src and a symbol
+  are evaluated in K.
+* Motion template records have a tag and two byte bounds. K returns
+  unchanged, replacement or visit-hole per record, retains the open
+  quote, and accumulates unique token offsets. Rust maps the selected
+  holes into its expression visitor before publishing the template site.
+* Variable refusals accept kind and name pairs, preserve the declared
+  order, show at most 20 eligible names and count the rest. Dotted
+  alternatives search all declarations. The role string is a borrowed
+  vocabulary result. Generated comparisons supply the same row kinds
+  to both sides and call the reference role lookup.
+* Scale requests distinguish a bare ranged name, length expression
+  and shadow. Evaluator and codec replies are supplied by kernel style.
+  K selects the first failing status and preserves the untrimmed value
+  in messages. The reference supplies expression results to both sides,
+  so these tests do not establish kernel parity independently.
+
+### Differential and bypass controls
+
+oracle/generated.rs uses a fixed xorshift seed, 0x376251acd771d440, and
+one million iterations with 45 result groups per iteration. These are
+correlated comparisons. They do not represent 45 million unique source
+files. Inputs cover nested functional syntax, empty and repeated text,
+escaped quotes, controls, Unicode whitespace, expression depths and value
+counts on either side of 32, all byte tags and 858,537 malformed UTF-8
+inputs. The malformed inputs check rejection at the byte interface.
+Rust str functions receive valid UTF-8. The separate Unicode loop compares
+base_whitespace to rustc for all 1,112,064 scalar values. Parsed NaNs
+compare by class. The transport case preserves supplied raw payloads.
+
+The public Rust functions and verbatim private bodies supply decisions
+for the differential comparisons. Two selection checks project the Rust
+filter and zip rules onto names, kinds and value presence. They do not
+run a separate Forma checker. Grouping checks run the original grouping
+loop over supplied names. Motion checks compare template contents and
+ordered sites. For reports and credit, only receipts following successful
+generated ABI calls count as K execution. The initial wrapper traces
+are retained as caller context.
+
+The bypass harness runs a passing 1,024-iteration control and one fresh
+process per forwarded K entry. Each fault returns a successful default
+from the generated Rust binding before the K call and leaves all output
+buffers untouched. A nonzero exit alone earns no credit. The driver
+requires both the selected bypass marker and a Rust panic in the probe.
+All 46 were caught. The production adapter and compiled K archive use
+the untouched binding logic with post-call tracing only.
+
+All 534 fixed vectors and 92 tests passed on the three native arms and
+Wasm. The 37 explicit behavior faults all failed their tests. The first
+kmutate sample of the changed files exposed two missing checks on eligible
+variable names, three on motion holes and a sixth on large terminal
+gaps. The added cases check separators and wrong-kind omissions, the
+last word before a hole, quoted holes, a new text following a literal
+and the two-cell terminal values. Repeating the same four mutations on
+each of the five changed files rejected all 20. The additional eleven
+files rejected 43 out of 44. The only survivor was text.lsrk line 36.
+Even the new kind-list callers validate every pair before lookup.
+The complete sample log is oracle/kmutate.tsv. The check keeps the
+nonzero kmutate status for the explained survivor.
+
+### Cost
+
+The current baseline.txt records nine alternating 20,000-name batches.
+Median elapsed times were 3,199,292 ns for Rust and 2,303,208 ns for K.
+Every checksum was 58,760,000. The shared process peaked at 2,128 KiB.
+This describes the naming operation only. The full Notes CLI check
+measured 34,655,176 instructions compared with 33,864,402 on the reference.
+Both exceed 33,762,858. Across all reported CLI results the two runs
+had identical test statuses and both aborted on stack overflow.
+
+### Additional exact-session control
+
+This is a separate dependent run. It earns no extra coverage. On
+Darwin the long temporary directory name caused socket failures with
+`path must be shorter than SUN_LEN`. I stopped the stalled first attempt
+after 187 printed passes, 85 failures and 17 ignores. Using the short
+scratch alias in README.md removed those socket errors. The next run
+started a nested CLI build without explicit offline and lock flags.
+I stopped it and switched to the test helper's own prebuilt mode.
+The supplement now explicitly builds the CLI offline with the lockfile
+before running the unchanged tests.
+
+After the adapter run, use an unchanged scratch copy of the pinned
+Rust workspace at scratch/session-reference for the control. Keep
+the same compiler search paths and flags. The original Rust sources
+do not reference cl_ffi. Compare receipts as well as test statuses.
+Start with fresh log and trace paths and the populated Cargo cache.
+
+```sh
+s="$LANE_ROOT/scratch"
+w="$CARGO_TARGET_DIR/cl_params"
+(
+  cd "$s/session-reference" || exit 1
+  export RUST_TEST_THREADS=2 CARGO_NET_OFFLINE=true TMPDIR="$s"
+  export RUSTFLAGS="-L dependency=$w --extern cl_ffi=$w/libcl_ffi.rlib"
+  export RUSTDOCFLAGS="$RUSTFLAGS" CL_PARAMS_TRACE="$s/session-control-full.trace"
+  cargo build --offline --locked -p exact-cli --bins || exit 1
+  export TMPDIR="$CL_SESSION_TMP" EXACT_SESSION_TEST_PREBUILT=1
+  cargo test --offline --locked -p exact-session --no-fail-fast > "$s/session-control-full.log" 2>&1
+)
+python3 -B oracle/compare_cli.py "$s/session-control-full.log" "$w/session.log"
+test ! -s "$s/session-control-full.trace"
+if test -L "$CL_SESSION_TMP" && test "$(readlink "$CL_SESSION_TMP")" = "$s"
+then
+  unlink "$CL_SESSION_TMP"
+fi
+```
+
+A separate control with `cargo test --offline --locked -p exact-session --lib`
+matched all 290 library outcomes in oracle/session-lib-comparison.json.
+Five failures report a missing playwright-core module. The other three
+involve two compiled argument selections and the expected number of
+Notes tests. No package was installed. The overlay's session.json
+counts printed result lines, including a repeated pass and failure
+from nested tests. The paired comparison counts each target and name
+once. Post-call traces in the overlay reached 24 distinct K entries.
+
+In the session integration failures, fixtures reports a termination
+diagnostic about the list-step work in timer poll. hosts_cli and
+notes_cli fail at the lookup of an unmounted node. origin_module
+misses the module-failed node within its bound. The four record_cli
+failures stop at the whole-record check, including three tests that
+expect to reach a more specific explanation. The nested hosts_cli
+failure and the origin_session pass each print twice.
+
+The full control exited 101. It produced no K receipts. The comparison
+in oracle/session-comparison.json found no status differences in 519
+distinct results across the two runs. Both had 427 passes, 16 failures,
+76 ignores and the same six failed targets. These results compare test
+statuses. They do not establish equivalence for the unported paths.

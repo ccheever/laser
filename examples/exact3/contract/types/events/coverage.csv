@@ -1,0 +1,12 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/types/src/account.rs,87,src,complete,3,events/account.lsrk,Validate resource form and public fields with the Plan provider.
+contract/types/src/activities.rs,81,src,complete,3,events/commands.lsrk,Select activity result and argument requirements. The external enum checker handles dismissal compatibility.
+contract/types/src/decorations.rs,63,src,complete,3,events/declarations.lsrk,Publish the four decoration records with ordered fields and direction members.
+contract/types/src/failure.rs,100,src,complete,3,events/failure.lsrk events/declarations.lsrk,Select the diagnostic and status kind. The collection owner resolves collection names.
+contract/types/src/frame_commands.rs,75,src,complete,3,events/commands.lsrk,Classify frame commands and choose argument order and compatibility.
+contract/types/src/geometry.rs,102,src,complete,3,events/geometry.lsrk events/declarations.lsrk,Select action and literal requirements and parse data selectors in K.
+contract/types/src/media.rs,112,src,complete,3,events/commands.lsrk,Check positional arguments and own presentation and option rules.
+contract/types/src/mutations.rs,40,src,complete,3,events/mutations.lsrk,Select parallel and refresh diagnostics in source order.
+contract/types/src/pages.rs,126,src,complete,3,events/pages.lsrk,Own page lookup and cursor rules. Scope supplies the binding payloads.
+contract/types/src/payload.rs,445,src,complete,3,events/roster.lsrk events/payload.lsrk events/message.lsrk,Own aliases and handler arity and declaration rendering.
+contract/types/src/selection.rs,550,src,complete,3,events/commands.lsrk events/declarations.lsrk events/roster.lsrk,Own host and event layouts and event mapping plus range and popover requirements.

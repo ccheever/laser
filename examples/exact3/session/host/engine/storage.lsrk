@@ -63,7 +63,7 @@ pub fn se_row(rows: Slice[u64], index: u32, edit dst: Slice[u64]) -> bool:
 
 @export_abi
 pub fn se_clear(edit rows: Slice[u64]) -> u32:
-	if rows.len<SE_HEADER: return SE_INVALID
+	if rows.len<SE_HEADER or rows[2]>4294967294: return SE_INVALID
 	let release=as_u32(rows[2])
 	for i in 0..<SE_HEADER:
 		rows[i]=0
@@ -82,12 +82,14 @@ pub fn se_walk(rows: Slice[u64], previous: u64, actual: u32) -> u64:
 		if item>=rows[0]: return SE_NONE
 		if step==1 or step==2:
 			let pos=SE_HEADER+as_u32(item)*SE_WIDTH
+			if rows[pos]>26 or rows[pos+1]>99: return SE_NONE
 			let result=se_replay(tag: as_u32(rows[pos]), expected: as_u32(rows[pos+1]), actual:, after: true)
 			return (item<<32)|as_u64(result)
 		if step!=3: return SE_NONE
 		item+=1
 	while item<rows[0]:
 		let pos=SE_HEADER+as_u32(item)*SE_WIDTH
+		if rows[pos]>26 or rows[pos+1]>99: return SE_NONE
 		let request=se_replay(tag: as_u32(rows[pos]), expected: as_u32(rows[pos+1]), actual: 99, after: false)
 		if request!=0: return (item<<32)|as_u64(request)
 		item+=1

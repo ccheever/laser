@@ -55,6 +55,7 @@ fn verdict(v: Verdict) -> u32 {
         Verdict::AppRefused => 5,
         Verdict::Idle => 6,
         Verdict::Ended => 7,
+        Verdict::WrongSession => 8,
         _ => panic!("unexpected {v:?}"),
     }
 }
@@ -78,6 +79,37 @@ fn main() {
     let plan = contract::compile(source).unwrap();
     // Check admission before capacity, including the first disallowed
     // dimension, both signed zeros, and the last representable body font.
+    let router_cases = include_str!(concat!(env!("RUST_TREE"), "/engine/core-engine/src/routing_tests.rs"));
+    let typed = router_cases.lines().find_map(|s| s.strip_prefix("const TYPED: &str = ")).unwrap();
+    let plain: String = serde_json::from_str(typed.trim_end_matches(';')).unwrap();
+    let tabbed = plain.replacen("  home", "  tab home", 1);
+    const WITHOUT: u32 = !exact_core_plan::TABS;
+    for text in [&plain, &tabbed] {
+        let p = contract::compile(text).unwrap();
+        for select in [WITHOUT, u32::MAX] {
+            let links = exact_core_link::dynamic(exact_core_plan::StyleColumn::Web);
+            let mask = links.property_mask;
+            let flags: Vec<u8> = p.routes.iter().map(|r| r.tab as u8).collect();
+            let result = if select == WITHOUT {
+                CoreEngine::<true, true, true, WITHOUT>::product(&p, 7, host(320., 640.), links).map(|_| ())
+            } else {
+                CoreEngine::<true, true, true, {u32::MAX}>::product(&p, 7, host(320., 640.), links).map(|_| ())
+            };
+            println!("{}", json!(["tabs", select, mask, exact_core_plan::TABS, flags, result.err()]));
+        }
+    }
+    for (width, height, font) in [
+        (320., 640., 16.), (0., 640., f32::NAN), (320., 0., -1.),
+        (-1., 640., 16.), (1./128., 1./128., f32::from_bits(1)),
+        (320., 640., 0.), (320., 640., -0.), (320., 640., -1.),
+        (320., 640., 3355443.), (320., 640., 3355443.25),
+        (320., 640., f32::INFINITY), (320., 640., f32::NAN),
+    ] {
+        let mut h = host(width, height);
+        h.viewport.font = font;
+        let err = CoreEngine::new(&plan, 7, h).err();
+        println!("{}", json!(["product", width.to_bits(), height.to_bits(), font.to_bits(), err]));
+    }
     let mut samples = Lifecycle::select(CoreEngine::new(&plan, 8, host(320., 240.)).unwrap());
     let mut probe = |width: u32, height: u32, font: u32| {
         let v = samples.post_viewport(Viewport {
@@ -115,6 +147,8 @@ fn main() {
     let mut lifecycle = Lifecycle::with_publisher(engine, Publisher(called.clone()));
     lifecycle.open("/").unwrap();
     let h = lifecycle.take_publication().unwrap().unwrap().header;
+    count_reads::<false>(Acknowledgement::new(h.session, h.revision, h.generation));
+    count_reads::<true>(Acknowledgement::new(h.session, h.revision, h.generation));
     let Ok(Answered::Node(Some(btn))) = lifecycle.sync(Question::Find {
         test_id: "btn".into(),
     }) else {
@@ -207,6 +241,44 @@ fn main() {
                 turn
             ])
         );
+    }
+    // Keep the opaque stamp in this process. Session matching is checked
+    // even during suspension. No clock can be advanced by these refusals.
+    let _ = lifecycle.post_session_activity(SessionActivity::Suspended);
+    assert!(lifecycle.completions_held());
+    let session = lifecycle.engine().lifecycle_session();
+    let mut epoch = reply_authority::ReplyEpoch::default();
+    for (incoming, owner, reading) in [
+        (session + 1, 0, 7.5_f64),
+        (session, u64::MAX, -0.0),
+        (session, 0, 0.125),
+        (session + 1, 1, 100.0),
+        (session, 9, 9007199254740992.0),
+    ] {
+        let stamp = epoch.issue_for_owner(incoming, 1, owner).1;
+        let arm = ArmedDeadline {
+            time: Deadline { at_ms: 41.5, now_ms: 19., tolerance_ms: 2.25 },
+            owner,
+            construction: Construction { session: incoming, generation: 23, stamp },
+        };
+        let turn = lifecycle.next_turn_index();
+        let before = lifecycle.session_records().len();
+        let result = lifecycle.post_deadline(arm, reading);
+        let rows = &lifecycle.session_records()[before..];
+        if incoming == session {
+            assert_eq!(rows, [SessionRecord {
+                after_turns: turn,
+                input: SessionInput::Wake { arm, now_ms: reading },
+                verdict: Verdict::Suspended,
+            }]);
+            let SessionInput::Wake { now_ms, .. } = &rows[0].input else { unreachable!() };
+            assert_eq!(now_ms.to_bits(), reading.to_bits());
+        } else {
+            assert!(rows.is_empty());
+        }
+        let payload = [owner, incoming, arm.construction.generation, arm.time.at_ms.to_bits(),
+                       arm.time.now_ms.to_bits(), arm.time.tolerance_ms.to_bits(), reading.to_bits()];
+        println!("{}", json!(["wake", session, turn, payload, verdict(result), rows.len()]));
     }
     // The clock interval carries a unique id through wraparound and transfer.
     let mut queue = CoreEngine::new(&plan, 22, host(320., 240.)).unwrap();
@@ -353,4 +425,94 @@ fn main() {
             verdict(engine.live_clock(Box::new(|| 200.)))
         ])
     );
+}
+
+// Every read of the pending count is observable through CoreLifecycle.
+// Pack the exact order of reads and effects as octal digits.
+struct Probe<const SCOPED: bool> {
+    pending: usize,
+    stalled: bool,
+    trace: Cell<u64>,
+}
+
+impl<const S: bool> Probe<S> {
+    fn effect(&self, digit: u64) {
+        self.trace.set(self.trace.get().checked_mul(8).unwrap() + digit);
+    }
+}
+
+impl<const S: bool> Engine for Probe<S> {
+    type Capability = ();
+    fn info(_: &()) -> CapabilityInfo { unreachable!() }
+    fn post(&mut self, _: Event) -> Verdict { unreachable!() }
+    fn run(&mut self) -> Verdict {
+        self.effect(2);
+        if self.pending == 0 || self.stalled {
+            Verdict::Idle
+        } else {
+            self.pending -= 1;
+            Verdict::Accepted
+        }
+    }
+    fn sync(&mut self, _: Question) -> Result<Answered, Verdict> { unreachable!() }
+    fn deliver(&mut self, _: &(), _: Reply) -> Verdict { unreachable!() }
+    fn take_work(&mut self) -> Vec<Work<()>> { unreachable!() }
+    fn take_cancelled(&mut self) -> Vec<Ticket> { unreachable!() }
+    fn resize(&mut self, _: Viewport) -> Verdict {
+        self.effect(4);
+        Verdict::Accepted
+    }
+    fn acknowledge(&mut self, _: Acknowledgement) -> Verdict { Verdict::Accepted }
+    fn refuse(&mut self, _: Acknowledgement) -> Verdict { unreachable!() }
+    fn take_revision(&mut self) -> Result<Option<Revision>, String> { unreachable!() }
+    fn open(&mut self, _: &str) -> Result<String, Refusal> { unreachable!() }
+    fn url(&self) -> String { unreachable!() }
+    fn turns(&self, _: u64) -> Vec<Turn> { unreachable!() }
+    fn next_turn_index(&self) -> u64 { 0 }
+}
+
+impl<const S: bool> CoreLifecycle for Probe<S> {
+    fn lifecycle_session(&self) -> u64 { 1 }
+    fn lifecycle_posted_len(&self) -> usize {
+        self.effect(1);
+        self.pending
+    }
+    fn lifecycle_clock_selected(&self) -> bool { false }
+    fn lifecycle_queued_wake_owner(&self) -> Option<u64> { None }
+    fn lifecycle_turns_from_mut(&mut self, _: u64) -> &mut [Turn] { unreachable!() }
+    fn apply_posted_viewport(&mut self, _: Viewport) -> Verdict {
+        self.effect(3);
+        Verdict::Accepted
+    }
+}
+
+struct ReadPublisher;
+impl<const S: bool> LifecyclePublisher<Probe<S>> for ReadPublisher {
+    type Publication = Revision;
+    const SCOPED_INPUT: bool = S;
+    fn run(&mut self, e: &mut Probe<S>) -> Verdict { e.run() }
+    fn take(&mut self, _: &mut Probe<S>) -> Result<Option<Revision>, String> { unreachable!() }
+    fn acknowledge(&mut self, e: &mut Probe<S>, a: Acknowledgement) -> Verdict { e.acknowledge(a) }
+    fn refuse(&mut self, _: &mut Probe<S>, _: Acknowledgement) -> Verdict { unreachable!() }
+}
+
+fn count_reads<const S: bool>(ack: Acknowledgement) {
+    for pending in 0..3 {
+        for mask in 0..16 {
+            let probe = Probe::<S> { pending, stalled: mask & 2 != 0, trace: Cell::new(0) };
+            let mut l = Lifecycle::with_publisher(probe, ReadPublisher);
+            assert_eq!(l.acknowledge(ack), Verdict::Accepted);
+            let viewport = Viewport { width: 320., height: 240., font: 16. };
+            if mask & 1 != 0 {
+                assert_eq!(l.post_viewport(viewport), Verdict::Queued);
+            }
+            if mask & 4 != 0 {
+                assert_eq!(l.post_session_activity(SessionActivity::Suspended), Verdict::Accepted);
+            }
+            l.engine().trace.set(0);
+            let v = if mask & 8 == 0 { l.run() } else { l.resize(viewport) };
+            let flags = mask + if S { 16 } else { 0 };
+            println!("{}", json!(["reads", flags, pending, verdict(v), l.engine().trace.get()]));
+        }
+    }
 }

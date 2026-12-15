@@ -48,7 +48,7 @@ fn jc_reorder(b: Slice[u8], d: JcData, primary: u32) -> u32:
 		if (primary|65535)<pair: return primary+%(pair<<24)
 	return primary
 
-fn jc_weights(b: Slice[u8], d: JcData, chars: Slice[u32], count: u32, numeric, upper: bool, edit dst: Slice[u64]) -> u32:
+fn jc_weights(b: Slice[u8], d: JcData, edit chars: Slice[u32], count: u32, numeric, first, upper: bool, edit dst: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	var i: u32=0
 	var n: u32=0
@@ -57,20 +57,16 @@ fn jc_weights(b: Slice[u8], d: JcData, chars: Slice[u32], count: u32, numeric, u
 		i+=1
 		if n>=dst.len: return 4294967295
 		if numeric and jc_digit(b:, t: d.root, cp:)<10:
-			var first=i-1
+			let first=i-1
 			while i<count:
 				if jc_digit(b:, t: d.root, cp: chars[i])>=10: break
 				i+=1
-			while first<i-1 and jc_digit(b:, t: d.root, cp: chars[first])==0:
-				first+=1
-			if dst.len-n<=i-first: return 4294967295
-			dst[n]=(as_u64(d.numeric|(i-first))<<32)|0x05000500
-			n+=1
-			let end=i
-			for j in first..<end:
-				dst[n]=(as_u64(d.numeric|jc_digit(b:, t: d.root, cp: chars[j]))<<32)|0x05000500
-				n+=1
+			n=jc_numbers(b:, d:, chars:, start: first, stop: i, at: n, edit dst:)
+			if n>dst.len: return 4294967295
 			continue
+		if cp==775 and (d.flags&64)!=0 and i<count:
+			let following=chars[i]
+			if following==768 or following==769 or following==771: continue
 		let diacritics=d.diacritics
 		if cp>=768 and cp<768+diacritics.len/2:
 			let secondary=jc_u16(b:, s: d.diacritics, i: cp-768)
@@ -86,13 +82,14 @@ fn jc_weights(b: Slice[u8], d: JcData, chars: Slice[u32], count: u32, numeric, u
 		if v==192:
 			v=jc_lookup(b:, t:, cp:)
 			if cp>=4352 and cp<4608: v=jc_u32(b:, s: d.jamo, i: cp-4352)
+		// An emoji tailoring may attach a keycap contraction to a digit.
+		if (v&255)==202: v=jc_u32(b:, s: t.ce32, i: v>>13)
 		if (v&255)==200:
 			v=as_u32(jc_context(b:, ctx: t.ctx, offset: v>>13, chars:, start: i-1, count:, prefix: true))
 		if (v&255)==201:
-			let got=jc_context(b:, ctx: t.ctx, offset: v>>13, chars:, start: i, count:, prefix: false)
+			let got=jc_suffix(b:, d:, ctx: t.ctx, v:, edit chars:, start: i, count:)
 			v=as_u32(got)
 			i+=as_u32(got>>32)
-		if (v&255)==202: v=jc_u32(b:, s: t.ce32, i: v>>13)
 		let tag=v&255
 		let index=v>>13
 		if tag==197 or tag==198:
@@ -107,7 +104,7 @@ fn jc_weights(b: Slice[u8], d: JcData, chars: Slice[u32], count: u32, numeric, u
 			continue
 		var weight=jc_expand(v)
 		if tag==206: weight=jc_offset(ce: jc_u64(b:, s: t.ces, i: index), cp:)
-		if tag==255 or tag==207: weight=(as_u64(0xfe000000+cp)<<32)|0x05000500
+		if tag==255 or tag==207: weight=jc_implicit(cp)
 		dst[n]=weight
 		n+=1
 	let size=n
@@ -120,6 +117,7 @@ fn jc_weights(b: Slice[u8], d: JcData, chars: Slice[u32], count: u32, numeric, u
 		if shifted:
 			lower=0
 		else:
+			if not first: lower=lower&0xffff3fff
 			if upper and (lower&0xff3f)>256:
 				if (lower>>16)!=0:
 					lower=lower^0xc000
@@ -138,25 +136,58 @@ fn jc_level(x: u64, level: u32) -> u32:
 	if (as_u32(x)&65535)==0: return 0
 	return 0xffffff3f|(as_u32(x)&192)
 
+// Reverse secondary weights within each merge-delimited segment.
+fn jc_segment(seq: Slice[u64], start, stop: u32) -> u32:
+	for i in start..<stop:
+		let p=as_u32(seq[i]>>32)
+		if p!=0 and p<=0x02000000: return i
+	return stop
+
+fn jc_backwards(a: Slice[u64], na: u32, b: Slice[u64], nb: u32) -> u32:
+	facets no_gc, fuel
+	var x: u32=0
+	var y: u32=0
+	while x<na or y<nb:
+		let end_a=jc_segment(seq: a, start: x, stop: na)
+		let end_b=jc_segment(seq: b, start: y, stop: nb)
+		var i=end_a
+		var j=end_b
+		while i>x or j>y:
+			var l: u32=0
+			var r: u32=0
+			while i>x and l==0:
+				i-=1
+				l=jc_level(x: a[i], level: 1)
+			while j>y and r==0:
+				j-=1
+				r=jc_level(x: b[j], level: 1)
+			if l<r: return 1
+			if l>r: return 3
+		x=end_a
+		y=end_b
+		if x<na: x+=1
+		if y<nb: y+=1
+	return 2
+
 fn jc_order(a: Slice[u64], na: u32, b: Slice[u64], nb, strength: u32, backwards: bool) -> u32:
 	facets no_gc, fuel
 	if na>a.len or nb>b.len or strength>3: return 4
 	let levels=strength+1
 	for level in 0..<levels:
+		if backwards and level==1:
+			let result=jc_backwards(a:, na:, b:, nb:)
+			if result!=2: return result
+			continue
 		var i: u32=0
 		var j: u32=0
 		while i<na or j<nb:
 			var left: u32=0
 			var right: u32=0
 			while i<na and left==0:
-				var pos=i
-				if backwards and level==1: pos=na-1-i
-				left=jc_level(x: a[pos], level:)
+				left=jc_level(x: a[i], level:)
 				i+=1
 			while j<nb and right==0:
-				var pos=j
-				if backwards and level==1: pos=nb-1-j
-				right=jc_level(x: b[pos], level:)
+				right=jc_level(x: b[j], level:)
 				j+=1
 			if left<right: return 1
 			if left>right: return 3

@@ -46,7 +46,7 @@ EDITS={
     'tree_visits':('msg[8]=s.visits','msg[8]=0'),
     'negative_zero':('if height==0.0: msg[3]=0','if height==0.0: msg[3]=msg[3]'),
     'read_work':('s.entries+=1\n\treturn nodes.at(s.start+at)','s.entries+=2\n\treturn nodes.at(s.start+at)'),
-    'work_output':('msg[9]=s.entries','msg[9]=0'),
+    'work_output':('msg[9]=s.entries\n\treturn status','msg[9]=0\n\treturn status'),
     'keyed_token':('if row.measured==s.epoch: msg[3]=1','if row.measured==s.epoch: msg[3]=0'),
     'keyed_measure':('if op==29: return cp_index_measure','if op==29 and at!=CP_MISS: return cp_index_measure'),
     'order':('ends[i]=offset','ends[i]=0'),
@@ -91,4 +91,70 @@ EDITS.update({
     "splice_unused": ("if first!=keys.len: return 8", "if false: return 8"),
     "splice_reversed": ("if msg[0]>msg[1] or msg[1]>as_u64(s.length)", "if msg[1]>as_u64(s.length)"),
     "splice_odd": ("or (moves.len&1)!=0: return 8", ": return 8"),
+})
+
+EDITS.update({
+    'map_order': ('inverse[pos]=i', 'inverse[pos]=pos'),
+    'map_short': ('if ends.len%2!=0: return 8', 'if false: return 8'),
+    'map_duplicate': ('pos>=n or inverse.at(pos)!=CP_MISS', 'pos>=n'),
+    'map_stride': ('stride=2\n', 'stride=1\n'),
+    'map_total': ('next.entries+=as_u64(n)*2+1', 'next.entries+=as_u64(n)*2'),
+    'map_end_rows': ('old>=s.front and old<s.length-s.back', 'old<s.length'),
+    'map_prefix': ('if not indexed: prefix=as_u64(i)+1', 'if false: prefix=as_u64(i)+1'),
+    'splice_slices': ('as_u64(kept_total)*2+as_u64(n)+1', 'as_u64(kept_total)+as_u64(n)+1'),
+    'splice_copy': ('s.entries+=cost\n\tvar next=s', 's.entries+=0\n\tvar next=s'),
+})
+
+EDITS.update({
+    "splice_reject_prefix": ("s.entries=next.entries+as_u64(start)", "s.entries=next.entries"),
+    "splice_reject_order": ("s.entries=next.entries-as_u64(kept_total)", "s.entries=next.entries"),
+    "splice_reject_undo": ("s.entries+=as_u64(s.length)+4*as_u64(s.base-1)", "s.entries+=as_u64(s.length)"),
+})
+
+EDITS.update({
+    "replace_reject_prefix": ("next.entries+=prefix", "s.entries+=prefix\n\tnext.entries+=prefix"),
+    "replace_reject_work": ("s.entries=next.entries\n\t\treturn 5", "s.entries=0\n\t\treturn 5"),
+    "replace_anchor_prefix": ("next.entries+=s.entries-before", "next.entries+=0"),
+})
+
+EDITS.update({
+    "ends_duplicate": ("if status==3 or status==5 or status==7:", "if status==5 or status==7:"),
+    "ends_resize": ("s.entries=next.entries\n\t\ts.front=0", "s.entries=next.entries\n\t\ts.front=1"),
+    "resize_root": ("next.entries+=1+as_u64(n)*2", "next.entries+=as_u64(n)*2"),
+    "resize_whole": ("s.entries+=copied", "s.entries+=0"),
+})
+
+EDITS.update({
+    "loan_token": ("or header.bits!=msg[0]", "or false"),
+    "loan_borrow": ("if pool.live!=0:", "if false:"),
+    "loan_reclaim": ("if at!=handle and node.right!=CP_MISS:", "if false:"),
+    "loan_root": ("if status==0: view[handle].left=pool.root", "if status==0: view[handle].left=CP_MISS"),
+    "loan_exhaustion": ("if pool.generation==CP_MISS: return 7", "if pool.generation==CP_MISS: return 6"),
+})
+
+EDITS.update({
+    "charge_buffer": ("if i>=s.front and i<s.length-s.back: return 1", "if i<s.length: return 1"),
+    "charge_repeat": ("if row.bits==msg[3]: s.entries+=cost", "if row.bits==msg[3]: s.entries+=0"),
+    "charge_epoch": ("if both: s.entries+=2", "if true: s.entries+=2"),
+    "charge_spread": ("s.entries+=2*cp_index_row_charge(s:, i:)", "s.entries+=cp_index_row_charge(s:, i:)"),
+    "charge_denoised": ("if op==49: s.entries+=cp_index_row_charge(s:, i:)", "if op==49: s.entries+=0"),
+    "charge_gap": ("msg[2]=s.gap", "msg[2]=s.leading"),
+    "charge_borrow": ("s.entries+=1\n\t\t\tmsg[0]=1", "s.entries+=0\n\t\t\tmsg[0]=1"),
+})
+
+EDITS.update({
+    "ends_growth": ("if status!=0 and status!=5:", "if status!=0:"),
+    "ends_pop_reads": ("s.entries+=depth_work/5", "s.entries+=0"),
+    "ends_restore_leaf": ("s.rollback_work+=depth_work", "s.rollback_work+=depth_work+1"),
+    "ends_restore_tree": ("work+=5", "work+=4"),
+    "ends_restore_charge": ("s.entries=restored", "s.entries=0"),
+    "ends_checkpoint": ("s.rollback_work=0", "s.rollback_work=1"),
+})
+
+EDITS.update({
+    "lifetime_tree": ("if next.base==s.base: next.tree_visits=s.tree_visits", "if false: next.tree_visits=s.tree_visits"),
+    "lifetime_arm": ("if s.armed and s.saved_visits==CP_UNUSED:", "if s.armed:"),
+    "lifetime_rollback": ("s.tree_visits=visits", "s.tree_visits=0"),
+    "lifetime_rebuild": ("next.rebuilds+=1", "next.rebuilds+=0"),
+    "lifetime_grow": ("s.tree_visits=0\n\ts.base=base", "s.tree_visits=1\n\ts.base=base"),
 })

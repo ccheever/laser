@@ -242,14 +242,17 @@ def change_plan(src):
         "default":"""let mut limits=[0;2];
             assert!(crate::k::sw_limits(&mut limits).unwrap());
             Self{cap:limits[0], floor:limits[1]}""",
-        "of":"""let mut c=[0;3];
-            let mut start=&[][..];
-            loop{
-                let i=crate::k::sw_family(&mut c,self.0.len() as u32,key,start).unwrap();
-                if i==u32::MAX{return c[1] as usize;}
-                start=&self.0[i as usize];
-            }""",
+        "new":"""let mut ends=vec![0;starts.len()];
+            let mut all=Vec::new();
+            for (i,key) in starts.into_iter().enumerate(){
+                let size=crate::k::sw_family_end(all.len() as u32,key.len() as u32).unwrap();
+                all.resize(usize::try_from(u32::try_from(size).unwrap()).unwrap(),0);
+                assert!(crate::k::sw_family_store(&mut ends,&mut all,i as u32,&key,cfg!(debug_assertions)).unwrap());
+            }
+            Self(ends,all)""",
+        "of":"crate::k::sw_family_of(&self.0,&self.1,key).unwrap() as usize",
     })
+    text=text.replace("pub struct Families(Vec<Vec<u8>>);","pub struct Families(Vec<u32>,Vec<u8>);")
     path.write_text(text)
     path=src/"native/parts/cut.rs"
     path.write_text(path.read_text().split("/// A part of the output that is not yet released.")[0]+(here/"cut.rs").read_text())
@@ -280,19 +283,59 @@ def change_table(src):
     })
     text=text.replace("if page[PAGE - 4..] != sum.to_le_bytes() || sum != at.checksum {",
                       "if !k::sw_table_check(page,sum,at.checksum).unwrap(){")
-    text=text.replace("children.partition_point(|c| c.key.as_slice() <= key)",
-                      "search(children.len(),key,true,|i|&children[i].key)")
-    a=text.index("                    let at_or_below")
-    b=text.index("                    let part = below",a)
-    text=text[:a]+"""#[cfg(any(test,feature="observe"))]
-        let inclusive=self.seed!=Seed::NextAtBoundary;
-        #[cfg(not(any(test,feature="observe")))]
-        let inclusive=true;
-        let below=search(parts.len(),key,inclusive,|i|&parts[i].first);
-"""+text[b:]
-    text=text.replace("part.filter(|p| key <= p.last.as_slice())",
-                      "part.filter(|p| k::sw_table_covers(key,&p.last).unwrap())")
-    path.write_text(text+"\n"+(here/"table.rs").read_text())
+    text=text[:text.index("/// A range keeps")]+text[text.index("fn starting_child("):]
+    text=forward(text,{
+        "matches":"""if k::sw_tree_matches(self.sum,at.checksum).unwrap(){Ok(())}else{Err(bad_checksum())}""",
+        "push_children":"""if let Node::Inner(children)=&self.node {
+            for i in 0..children.len(){
+                let j=k::sw_tree_push(i as u32,children.len() as u32,self.level.into()).unwrap();
+                stack.push((children[j as usize].at,self.level.checked_sub(1)));
+            }
+        }""",
+        "bytes":"""let (cap,width,keys)=match &self.node{
+            Node::Leaf(parts)=>(parts.capacity(),size_of::<Part>(),parts.iter().map(|p|p.first.capacity()+p.last.capacity()).sum::<usize>()),
+            Node::Inner(list)=>(list.capacity(),size_of::<Child>(),list.iter().map(|p|p.key.capacity()).sum::<usize>())
+        };
+        k::sw_tree_resident(size_of::<Self>() as u64,size_of::<usize>() as u64,cap as u64,width as u64,keys as u64).unwrap() as usize""",
+        "rewrite":"""let (mut level,mut pages)=match root{
+                None=>(0,self.leaves(insert.to_vec())?),
+                Some(r)=>self.edit(r,None,remove,insert)?
+            };
+            loop{
+                match k::sw_tree_raise(level.into(),pages.len() as u32).unwrap(){
+                    u32::MAX=>return Ok(None),
+                    0=>return Ok(Some(pages[0].at)),
+                    n=>{level=n as u8; pages=self.inner(level,pages)?;}
+                }
+            }""",
+        "edit":"""let page=self.checked_level(at,expected)?;
+            match &page.node{
+                Node::Leaf(parts)=>Ok((0,self.leaves(merge_leaf(parts,remove,insert)?)?)),
+                Node::Inner(list)=>{
+                    let children=self.edit_children(list,page.level,remove,insert)?;
+                    Ok((page.level,self.inner(page.level,children)?))
+                }
+            }""",
+        "lookup":"self.find(root,key)",
+        "parts":"""let mut walk=Walk::new(root);
+            let mut out=Vec::new();
+            while let Some(p)=walk.next(&mut self.pages,Bound::Unbounded,false)?{out.push(p);}
+            Ok(out)""",
+        "pages":"""let mut out=Vec::new();
+            Walk::new(root).drive(&mut self.pages,Bound::Unbounded,true,Some(&mut out),None)?;
+            Ok(out)""",
+        "reaches":"""if k::sw_tree_visit_file(self.moving.map_or(u64::MAX,u64::from),at.file).unwrap()==0{return Ok(false)}
+            let mut walk=Walk::new(at);
+            walk.state[3]=expected.map_or(u32::MAX,u32::from);
+            Ok(walk.drive(&mut self.pages,Bound::Unbounded,false,None,self.moving)?.1)""",
+        "groups_at":"""let page=self.checked_level(at,expected)?;
+            match &page.node{
+                Node::Leaf(parts)=>visit_groups(None,parts,keys,|i,group|visit(&mut self.pages,&parts[i],group)),
+                Node::Inner(children)=>visit_groups(Some(children),&[],keys,|i,group|self.groups_at(children[i].at,page.level.checked_sub(1),group,visit))
+            }""",
+    })
+    text=replace(text,"groups","visit_groups(None,parts,keys,|i,group|visit(&parts[i],group))",1)
+    path.write_text(text+"\n"+(here/"table.rs").read_text()+"\n"+(here/"tree.rs").read_text())
 
 
 def change_group(src):
@@ -340,6 +383,10 @@ def install(lane,work):
     shutil.copytree(lane/"rust/store/web/src",src,dirs_exist_ok=True)
     path=src/"lib.rs"
     text=path.read_text()+"\n"+(here/"codec.rs").read_text()
+    from adapter.lease import change_directory
+    text=change_directory(text,replace,forward)
+    from adapter.directory import open_store
+    text=open_store(text,forward)
     text=replace(text,"admit", """let runs=options.list_runs;
         #[cfg(test)]
         let runs=if defect==checks::Defect::ListOfSeven && runs==7 {6} else {runs};
@@ -364,5 +411,27 @@ def install(lane,work):
     change_plan(src)
     change_table(src)
     change_group(src)
+    from adapter.index import change_run
+    change_run(src,forward,replace)
+    from adapter.space import change_space
+    change_space(src,replace)
+    from adapter.policy import change_policy
+    change_policy(src,forward)
+    from adapter.reads import change_reads
+    change_reads(src,forward)
+    from adapter.native_jobs import change_native_jobs
+    change_native_jobs(src,forward)
+    from adapter.pins import change_pins
+    change_pins(src,forward,replace)
+    from adapter.blocks import change_blocks
+    change_blocks(src,forward,replace)
+    from adapter.values import change_values
+    change_values(src,forward,replace)
+    from adapter.walk import change_walk
+    change_walk(src,forward,replace)
+    from adapter.observe import change_observe
+    change_observe(src,forward,replace)
+    from adapter.file_list import change_list
+    change_list(src,forward,replace)
     shutil.copyfile(here/"rows.rs",src/"rows.rs")
     return tree

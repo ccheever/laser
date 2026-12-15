@@ -11,11 +11,9 @@ from adapter.integrate import build_adapter, integrated
 import roots
 from mutate import mutations, reader
 from replay import WIDTH, tests
-from run import API, LASER, OUT, SOURCES, build, generate, join, run, rust, verify
+from run import API, LASER, OUT, SOURCES, build, check_pin, generate, join, provenance, run, rust, verify
 from workspace import RUST, harvest, suite
 
-PIN = (Path(os.environ["KPORT"]) / "compiler-pin" if "KPORT" in os.environ
-       else API / "oracle/compiler-pin")
 CLAIMS = {
     "types": [2,3,4,5,8,9,10,11,13], "ratio":[7],
     "host":[1,12], "job":[6], "leaf":[1,16,17],
@@ -47,10 +45,15 @@ def scope():
     return h.hexdigest()
 
 
+def checkpoint(e):
+    # Until every requested stage succeeds this file reports passed=false.
+    Path("evidence.json").write_text(json.dumps(e,indent=2)+"\n")
+
+
 def main(e):
     from groups import combined
     from imports import probe
-    combined(e)
+    combined(e,checkpoint=checkpoint)
     e["imports"]=probe()
     if "RUST_TREE" not in os.environ:
         raise RuntimeError("set RUST_TREE for the differential and integrated tests")
@@ -129,6 +132,12 @@ def main(e):
     e["rung2"]["laser_test"]["map_batches"]=map_batches
     assert report["passed"]==map_batches+source.count("fn test_la_vectors_")+batches+directory["three_arm_batches"]+e["rung2"]["laser_test"]["private_tests"]
 
+    from storage.checkpoint import extend
+    e["rung2"]["directory_with_continuations"]=extend(pages.read_bytes(),directory)
+    e["rung2"]["commands"].extend([
+        "laser build checkpoint.lsrk --target=wasm32 --release --lean --force-all-checks -o checkpoint.wasm --json",
+        "node oracle/storage/checkpoint.mjs checkpoint.wasm <stock rows> <images> <width> <index> <pool>",
+        "laser test owner_<index>.lsrk --target=native64 --json"])
     core=OUT/"core.lsrk"
     probe=OUT/"layout.lsrk"
     core.write_text(join())
@@ -139,6 +148,10 @@ def main(e):
         "laser build layout.lsrk --target=native64 --release --lean --emit-abi . --static-lib liblayout.a --json",
         "laser build layout.lsrk --target=wasm32 --release --lean -o layout.wasm --json",
         "repeat both release builds with --force-all-checks"]}
+    import hashes
+    e["rung2"]["commands"].extend([
+        "rustc against stock exact_layout and the generated native library for oracle/hash.rs, then ./hash hashes.bin",
+        "node oracle/hash.mjs layout.wasm hashes.bin"])
     e["rung2"]["cross_target"]={}
     for target in ["native64","wasm32"]:
         e["rung1"][target]={p.stem:verify(p,target) for p in (core,probe)}
@@ -146,6 +159,8 @@ def main(e):
             extra=["--force-all-checks"] if force else []
             if target=="native64":
                 build(probe,target,["--emit-abi",OUT,"--static-lib",OUT/"liblayout.a",*extra])
+                if not force:
+                    e["rung2"]["hash_stream"]=hashes.native()
                 reader(OUT)
                 run(OUT/"read",wire,marks,pages,maps)
                 if force:
@@ -155,6 +170,8 @@ def main(e):
             else:
                 build(probe,target,["-o",OUT/"layout.wasm",*extra])
                 run("node","oracle/check.mjs",OUT/"layout.wasm",wire,marks,pages,maps)
+                hashes.wasm(e["rung2"]["hash_stream"])
+                e["rung2"]["hash_stream"]["wasm_forced" if force else "wasm_release"]=True
             e["rung2"]["cross_target"][target+("_forced" if force else "_release")]={"vectors":total,"marks":operations,"pages":directory["operations"],"maps":map_count}
     killed=mutations(wire)
     e["rung2"].update(mutations_rejected=len(killed),mutations=killed)
@@ -188,7 +205,14 @@ def main(e):
         "suites":runs,"scope":"Core methods and host length resolution execute in K. Rust carries calculation rows and supplies external callbacks.",
         "row_vector_tags":{f"layout/api/src/{m}.rs":tags for m,tags in CLAIMS.items()}
     }
-    assert PIN.read_text().strip()==e["compiler_pin"],"compiler changed during gate"
+    from adapter.bypass import check as bypass_check
+    e["rung3"]["bypasses"]=bypass_check(OUT/"integrated")
+    e["rung3"]["commands"].extend([
+        "rustc --edition=2024 oracle/adapter/bypass.rs against stock exact_layout",
+        "rustc --edition=2021 --cfg test on a scratch adapter with test projections and an instrumented layout_k binding",
+        "rustc --edition=2024 --cfg bypass on the same driver against this adapter",
+        "compare the control with stock, then set LA_SKIP_K once per generated binding call"])
+    check_pin(e)
     e["core_passed"]=True
     failures=e["combined"]["failed_groups"]
     if failures:
@@ -197,13 +221,11 @@ def main(e):
 
 
 if __name__=="__main__":
-    current=os.environ.get("K_PIN") or os.environ.get("LASER_PIN") or PIN.read_text().strip()
-    evidence={"exact3_pin":os.environ.get("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
-              "compiler_pin":current,"passed":False}
+    evidence=provenance()
     try:
-        assert current==PIN.read_text().strip(),"reload the current compiler environment"
-        assert current==(API/"oracle/compiler-pin").read_text().strip(),"update the recorded compiler pin"
+        check_pin(evidence)
+        checkpoint(evidence)
         main(evidence)
     finally:
-        Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+        checkpoint(evidence)
     print("layout/api core passed")

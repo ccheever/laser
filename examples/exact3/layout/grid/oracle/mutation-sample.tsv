@@ -31,8 +31,8 @@ names/debug.lsrk	21	1	<	<=	refused	6	if j+1<end and gd_greater(keys:, entries:, 
 names/debug.lsrk	37	1	>	>=	refused	6	while root>0:
 names/debug.lsrk	52	1	meta.len-pos<2	false	refused	6	if meta.len-pos<2: return false
 names/debug.lsrk	61	1	p!=0	false	refused	6	while p!=0:
-names/edge.lsrk	8	1	edge.tag==1 and edge.value!=0 and edge.value>=-2147483648 and edge.value<=2147483647	true	refused	6	if edge.tag==1 and edge.value!=0 and edge.value>=-2147483648 and edge.value<=2147483647:
-names/edge.lsrk	8	1	and	or	refused	6	if edge.tag==1 and edge.value!=0 and edge.value>=-2147483648 and edge.value<=2147483647:
+names/edge.lsrk	8	1	edge.tag==1 and edge.value!=0 and edge.value>=-2147483648 and edge.value<=2147483647	true	refused	5	if edge.tag==1 and edge.value!=0 and edge.value>=-2147483648 and edge.value<=2147483647:
+names/edge.lsrk	8	1	and	or	refused	8	if edge.tag==1 and edge.value!=0 and edge.value>=-2147483648 and edge.value<=2147483647:
 names/edge.lsrk	10	1	edge.tag==2 and edge.value>0 and edge.value<=4294967295	false	refused	6	if edge.tag==2 and edge.value>0 and edge.value<=4294967295:
 names/edge.lsrk	10	1	edge.tag==2 and edge.value>0 and edge.value<=4294967295	true	refused	6	if edge.tag==2 and edge.value>0 and edge.value<=4294967295:
 names/identifier.lsrk	15	1	true	false	refused	5	var first=true
@@ -45,8 +45,8 @@ names/owner.lsrk	66	1	false	true	refused	8	if n==4294967295: return false
 names/owner.lsrk	67	1	n>tracks	false	refused	5	if n>tracks: tracks=n
 names/query.lsrk	2	1	>	>=	SURVIVED	5	if count>2147483647: return 2147483647
 names/query.lsrk	15	1	==	!=	refused	5	if op==0: first=gd_checked(tag: 1, value: gd_resolve(keys:, buckets:, entries:, lines:, name: a))
-names/query.lsrk	23	1	op==4	false	refused	5	if op==4:
-names/query.lsrk	29	1	==	!=	refused	5	if (left>>32)==3 or (right>>32)==3: return false
+names/query.lsrk	23	1	op==4	false	refused	7	if op==4:
+names/query.lsrk	29	1	==	!=	refused	7	if (left>>32)==3 or (right>>32)==3: return false
 names/resolve.lsrk	49	1	not forward	true	refused	5	if not forward: p=e.tail
 names/resolve.lsrk	117	1	"gd_equal(s: word, key: b""span"")"	true	refused	5	"if gd_equal(s: word, key: b""span""):"
 names/resolve.lsrk	153	1	!=	==	refused	6	if c.kind!=0:
@@ -87,3 +87,75 @@ place/repeat.lsrk	68	1	==	!=	refused	2	if q.has_limit==0:
 place/repeat.lsrk	75	1	==	!=	refused	3	else if q.source==2:
 place/repeat.lsrk	84	1	copies<1	true	refused	3	if copies<1: copies=1
 place/repeat.lsrk	115	1	>=	>	refused	2	if present and i>=as_i64(at):
+support/boxes.lsrk	28	1	(flags&1)==0	false	refused	5	if (flags&1)==0:
+support/boxes.lsrk	62	1	or	and	refused	5	if v.len!=33 or dst.len<3 or (v[1]&1)!=0: return 0
+support/boxes.lsrk	74	1	(v[1]&4)!=0	false	refused	5	if (v[1]&4)!=0:
+support/boxes.lsrk	105	1	y.has_size and y.definite	false	refused	6	if y.has_size and y.definite: dst[2]=LA_HEIGHT_PROOF_DEFINITE
+support/columns.lsrk	12	1	not	(removed)	refused	7	if not auto_row and not start_row and not end_row: return gd_no_column()
+support/columns.lsrk	21	1	==	!=	refused	6	if col.last_tag==2:
+support/columns.lsrk	25	1	<	<=	refused	7	if count<1 or start+count>as_i64(ncols): return gd_no_column()
+support/columns.lsrk	30	1	<	<=	refused	7	if span<1 or span>as_i64(ncols): return gd_no_column()
+support/guards.lsrk	33	1	==	!=	refused	5	if op==2: ids[index]=0
+support/guards.lsrk	47	1	or	and	refused	5	if s.first_held!=0 or not retained.push(id): return GD_BAD_HOLD
+support/guards.lsrk	63	1	op==8	false	refused	5	if op==8:
+support/guards.lsrk	64	1	!=	==	refused	5	if refs.has_root!=0: return GD_BAD_HOLD
+support/intrinsic.lsrk	58	1	not skip	true	refused	5	if not skip:
+support/intrinsic.lsrk	74	1	!=	==	refused	5	let row=s[p+7]!=0
+support/intrinsic.lsrk	77	1	!=	==	refused	5	if row and (flags&14336)!=0: return 0
+support/intrinsic.lsrk	124	1	level>=depth	false	refused	5	if level>=depth: return 0
+support/leaf.lsrk	44	1	dst[5]!=0	true	refused	5	if dst[5]!=0:
+support/leaf.lsrk	51	1	v[at]!=1	false	refused	6	if v[at]!=1: return 0
+support/leaf.lsrk	71	1	!=	==	refused	5	if v[at]!=1: return 0
+support/leaf.lsrk	90	1	v[at+4]!=0	false	refused	5	if v[at+4]!=0:
+support/owner.lsrk	8	1	states.len==0	false	refused	1	if states.len==0:
+support/owner.lsrk	9	1	not	(removed)	refused	1	if op!=0 or not states.push(gd_empty_holds()): return GD_BAD_HOLD
+support/owner.lsrk	9	1	op!=0 or not states.push(gd_empty_holds())	true	refused	1	if op!=0 or not states.push(gd_empty_holds()): return GD_BAD_HOLD
+support/owner.lsrk	9	1	!=	==	refused	1	if op!=0 or not states.push(gd_empty_holds()): return GD_BAD_HOLD
+support/pool.lsrk	7	1	or	and	refused	5	if data.len<10 or limits.len<6: return 0
+support/pool.lsrk	8	1	data[0]!=0 or data[1]!=0 or data[2]<data[3]	false	refused	6	if data[0]!=0 or data[1]!=0 or data[2]<data[3]: return 0
+support/pool.lsrk	14	1	keep>64	true	refused	5	if keep>64: keep=64
+support/pool.lsrk	23	1	state.len<10	false	refused	5	if state.len<10: return 0
+lanes/frame.lsrk	62	1	false	true	refused	5	return GdLaneState(phase: GD_LANE_INIT,pending: 0,axis: 0,count: 0,index: 0,cursor: 0,mask: 0,pick:,ordered: false,intrinsic: false,bookmark: false,contained: false,equal: true,proved: true,definite: false,inner: 0,minimum: 0,gap: 0,stack_gap: 0,tolerance: 0,infinite: false,writing:,edges:,stack_start: 0,stack_basis: 0,has_basis: false,stack_min: 0,stack_max: 0,padding:,border:,overflow:,baseline: false,first: 0,last: 0)
+lanes/frame.lsrk	73	1	!=	==	refused	5	s.intrinsic=as_i64(v[1])!=0
+lanes/frame.lsrk	136	1	<	<=	refused	0	for i in 0..<s.count:
+lanes/frame.lsrk	169	1	and	or	refused	5	s.bookmark=as_i64(v[2])==0 and s.axis==0 and not s.ordered and oof.len==0 and s.count<=64 and as_i64(v[3])!=0 and as_i64(v[4])!=0 and as_i64(v[5])==0 and as_i64(v[6])==0
+lanes/intrinsic.lsrk	32	1	==	!=	refused	5	if t.maximum==2: size=item.low
+lanes/intrinsic.lsrk	62	1	<	<=	refused	0	for i in start..<end:
+lanes/intrinsic.lsrk	66	1	remainder>0	true	refused	5	if remainder>0:
+lanes/intrinsic.lsrk	84	1	>	>=	SURVIVED	5	if start>last: start=last
+lanes/layout.lsrk	74	1	<=	<	refused	5	if s.phase<=GD_LANE_COLLECT: return s.phase
+lanes/layout.lsrk	145	1	==	!=	refused	7	if s.axis==1:
+lanes/layout.lsrk	160	1	as_i64(v[18])==0	true	refused	5	if as_i64(v[18])==0: s.bookmark=false
+lanes/layout.lsrk	172	1	v.len!=6	false	refused	5	if v.len!=6: return GD_LANE_FAIL
+lanes/owner.lsrk	13	1	states.len==0	false	refused	2	if states.len==0:
+lanes/owner.lsrk	18	1	true	false	refused	2	if action>=GD_LANE_LIMIT: failed=true
+lanes/owner.lsrk	18	1	action>=GD_LANE_LIMIT	false	refused	4	if action>=GD_LANE_LIMIT: failed=true
+lanes/owner.lsrk	19	1	s.bookmark	true	refused	2	if s.bookmark: return action+256
+lanes/packing.lsrk	11	1	n==0	true	refused	8	if n==0: return 1
+lanes/packing.lsrk	21	1	==	!=	refused	5	if pair.first_tag==1:
+lanes/packing.lsrk	57	1	height>best	true	refused	5	if height>best: best=height
+lanes/packing.lsrk	90	1	==	!=	refused	7	if span==0 or span>depths.len or occupied.len!=depths.len or dst.len<1: return 0
+lanes/rules.lsrk	17	1	display==LA_DISPLAY_GRID or display==LA_DISPLAY_INLINE_GRID	true	refused	5	if display==LA_DISPLAY_GRID or display==LA_DISPLAY_INLINE_GRID: return LA_SOLVER_GRID
+lanes/rules.lsrk	19	1	display==LA_DISPLAY_TABLE	true	refused	5	if display==LA_DISPLAY_TABLE: return LA_SOLVER_TABLE
+lanes/rules.lsrk	76	1	==	!=	refused	6	if axis==0:
+lanes/rules.lsrk	110	1	raw<0	false	refused	5	if raw<0: return 0
+lanes/step.lsrk	9	1	!=	==	refused	6	if op!=pending: return 0
+lanes/step.lsrk	10	1	==	!=	refused	6	if op==GD_LANE_PROBE: return gd_lane_probe_reply(edit s:,v:,edit items:,order:)
+lanes/step.lsrk	18	1	==	!=	refused	5	if op==GD_LANE_COLLECT: return gd_lane_collect(edit s:,v:,edit items:,edit oof:,edit heap:,edit order:)
+lanes/step.lsrk	22	1	op==GD_LANE_DRAFT	true	refused	5	if op==GD_LANE_DRAFT: return gd_lane_size(edit s:,v:,edit dst:,edit tracks:,items:,order:)
+lane_updates/policy.lsrk	11	1	!=	==	refused	6	if a[13]!=0 or a[14]!=0 or a[15]!=0 or a[16]>16384: return 0
+lane_updates/policy.lsrk	47	1	and	or	refused	7	if n>prior and n-prior<=32: return 2
+lane_updates/policy.lsrk	57	1	==	!=	refused	6	return first==1 or last==1
+lane_updates/policy.lsrk	91	1	and	or	refused	7	if position==LA_POSITION_RELATIVE and automatic==0: return 1
+lane_updates/trial.lsrk	41	1	s[44]<need	true	refused	6	if s[44]<need: return GD_UP_TRANSIENT
+lane_updates/trial.lsrk	88	1	!=	==	refused	5	if a.len!=3: return GD_UP_NO
+lane_updates/trial.lsrk	89	1	a[0]!=0 or a[1]==0 or a[2]==0	false	refused	5	if a[0]!=0 or a[1]==0 or a[2]==0:
+lane_updates/trial.lsrk	103	1	!=	==	refused	5	if facts.len!=3 or facts[0]==0: return 0
+lane_updates/step.lsrk	62	1	a[7]!=0	false	refused	5	if a[7]!=0: baseline=a[8]
+lane_updates/step.lsrk	71	1	!=	==	refused	5	if a[9]!=0: baseline=a[10]
+lane_updates/step.lsrk	74	1	and	or	refused	6	if s[14]!=0 and a[4]==0:
+lane_updates/step.lsrk	109	1	op==GD_UP_SOLVE	true	refused	7	if op==GD_UP_SOLVE: return gd_update_commit(a:,edit s:)
+lane_updates/finish.lsrk	13	1	stack<as_i32(a[4])	false	refused	7	if stack<as_i32(a[4]): stack=as_i32(a[4])
+lane_updates/finish.lsrk	13	1	<	<=	SURVIVED	6	if stack<as_i32(a[4]): stack=as_i32(a[4])
+lane_updates/finish.lsrk	15	1	!=	==	refused	5	if a[2]!=0: stack=as_i32(a[3])
+lane_updates/finish.lsrk	37	1	==	!=	refused	6	if a[15]!=0 and a[0]==0:

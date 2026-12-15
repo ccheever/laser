@@ -9,7 +9,7 @@ use std::io::Write;
 
 fn pack(v: &Value, out: &mut Vec<u8>) {
     fn put(out: &mut Vec<u8>, n: usize) {
-        out.extend((n as u32).to_le_bytes())
+        out.extend((u32::try_from(n).expect("fixture too large")).to_le_bytes())
     }
     match v {
         Value::Number(x) => {
@@ -48,7 +48,8 @@ fn record(meta: Json, parts: &[&[u8]]) {
     let case = std::thread::current();
     let data = serde_json::to_vec(&json!([case.name(), meta])).unwrap();
     for p in std::iter::once(&data[..]).chain(parts.iter().copied()) {
-        f.write_all(&(p.len() as u32).to_le_bytes()).unwrap();
+        f.write_all(&(u32::try_from(p.len()).expect("fixture too large")).to_le_bytes())
+            .unwrap();
         f.write_all(p).unwrap();
     }
 }
@@ -77,9 +78,9 @@ fn save(
         a.range(7, c);
         a.w[6] |= 512
     }
-    a.w[9] = paths.len() as u32;
-    a.w[0] = a.w.len() as u32;
-    a.w[1] = a.b.len() as u32;
+    a.w[9] = u32::try_from(paths.len()).expect("fixture too large");
+    a.w[0] = u32::try_from(a.w.len()).expect("fixture too large");
+    a.w[1] = u32::try_from(a.b.len()).expect("fixture too large");
     let mut expected = Vec::new();
     if let Some(x) = value {
         pack(x, &mut expected)
@@ -246,7 +247,14 @@ pub fn listed(
                     Some(
                         items
                             .iter()
-                            .map(|x| x.as_number().unwrap() as u32)
+                            .map(|x| {
+                                let place = x.as_number().unwrap();
+                                assert!(
+                                    place.fract() == 0.
+                                        && (0.0..=f64::from(u32::MAX)).contains(&place)
+                                );
+                                place as u32
+                            })
                             .collect::<Vec<_>>(),
                     )
                 } else {
@@ -537,5 +545,46 @@ pub fn mapped_edges() {
                 let _ = decode_bound_mapped(&p, row, id, &[a.into(), b.into()], s);
             }
         }
+    }
+}
+
+// Freeze two plans from the public compiler for generated comparisons.
+pub fn generated_plans() {
+    let dir = std::path::PathBuf::from(std::env::var_os("FETCH_VECTORS").unwrap());
+    for (name, source) in [
+        (
+            "rows",
+            r#"type Item = {
+  id: number,
+  title: string,
+}
+source feed() -> Item[]:
+  url "https://example.com/items"
+  pointer "/items"
+component App:
+  resource items = feed() as shape Item[] else empty()
+  view:
+    text "items"
+"#,
+        ),
+        (
+            "load",
+            r#"source load(id: string) -> string:
+  url "https://example.com/items/{id}"
+  header "X-Id" "{id}"
+  method "POST"
+  body json
+component App:
+  resource item = load("a") as shape string
+  view:
+    text item
+"#,
+        ),
+    ] {
+        std::fs::write(
+            dir.with_file_name(name),
+            contract::compile(source).unwrap().encode(),
+        )
+        .unwrap();
     }
 }

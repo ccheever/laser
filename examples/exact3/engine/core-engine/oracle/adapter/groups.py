@@ -28,6 +28,8 @@ def state(src):
             cwd='state', text=True, input=path.read_text())
         assert 'state_k::' in code
         if file == 'clock_arm':
+            # Clock-floor reads borrow the ring in logical grant order.
+            code = code.replace('for item in &self.queue {', 'for item in self.queue.iter() {')
             code = code.replace('use exact_core_plan::MAX_CLOCK;\n', '')
             code = replace(code, 'queue[4+i*10]=i as u64+1;',
                            'queue[4+i*10]=self.queue.at(i as u32).unwrap() as u64+1;')
@@ -73,7 +75,7 @@ def windows(src, abi):
         f.write('\n[dependencies]\nserde_json = "1"\n')
     build = bindings / 'build.rs'
     build.write_text(replace(build.read_text(), 'fn main() {',
-                             'fn main() {\n    println!("cargo:rustc-link-lib=static=route_k");'))
+                             'fn main() {\n    println!("cargo:rerun-if-changed={}/libroute_k.a", env!("CE_ABI"));\n    println!("cargo:rustc-link-lib=static=route_k");'))
     lock = src.parents[2] / 'Cargo.lock'
     lock.write_text(replace(lock.read_text(), 'name = "ce-bindings"\nversion = "0.1.0"',
                             'name = "ce-bindings"\nversion = "0.1.0"\ndependencies = ["serde_json"]'))

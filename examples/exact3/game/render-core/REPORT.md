@@ -2,7 +2,7 @@
 
 The schema was frozen in 5e03c9cd. The original plan landed in
 55adc112. GROUPS.tsv now partitions all 128 files among 13 groups of
-850 to 5,670 Rust lines. Schedule is done. The lead owns storage and values and takes open groups in dependency order. Read
+850 to 5,670 Rust lines. Schedule is done. The lead takes each unstaffed group in dependency order. Read
 LEAD-NOTES.md for group requests and integration decisions. Keep
 shipping Rust. The whole renderer is incomplete.
 
@@ -10,10 +10,10 @@ shipping Rust. The whole renderer is incomplete.
 
 | Highest rung | Sources | Tests and fixtures | Files | Rust lines |
 |---|---:|---:|---:|---:|
-| 0 | 44 | 63 | 107 | 35,179 |
+| 0 | 0 | 39 | 39 | 13,297 |
 | 1 | 0 | 0 | 0 | 0 |
-| 2 | 0 | 0 | 0 | 0 |
-| 3 | 9 | 12 | 21 | 6,237 |
+| 2 | 22 | 0 | 22 | 9,056 |
+| 3 | 31 | 36 | 67 | 19,063 |
 | 4 | 0 | 0 | 0 | 0 |
 | Total | 53 | 75 | 128 | 41,416 |
 
@@ -30,14 +30,29 @@ to verify the Metal readback. They count only once. K owns generation
 of dirty ranges, storage size requests, fill and retryable publication.
 The adapter supplies backing storage up to the u32 slice limit.
 
+## Shader integration
+
+The first keys overlay ran 500 render-core and 236 dependent tests,
+then the original ignored baked probe. The latter checked all eleven
+crates, inspected objects and the linked executable, and reproduced
+the golden selections. The root rerun on 2f0700f0 passed all 736 tests again,
+ten ignored, plus the selected post and baked probes. No device
+readback was skipped. Lean approved 1176/1420 sites on both targets.
+The direct comparisons include a million generated inputs per shader
+path. The joined frame median increased 28.91% against shipping Rust
+(95% interval 26.59% to 37.69%). The Rust control changed by −1.41%
+(−6.23% to 5.41%). See oracle/frame-2f0700f0.csv for paired RSS,
+checksums and times. See
+keys/research.md for coverage and comparison limits.
+
 ## Values integration
 
 The values overlay passed 500 render-core and 236 dependent tests,
 with ten ignored and one extra post case passing. The 17 fallback
 cases were repeated with visible device output. The 1,271 vectors
 ran under 21 tests and rejected 18 directed mutations plus 191
-generated ones. The initial integration used the original mirrored
-fault. Its replacement in K awaits the full combined run. The fault
+generated ones. The combined run included the mirrored
+fault in K. Lean approved 971 of 1092 sites on both targets. The fault
 tag set is complete. Component registration, refusal formatting and
 some value wrappers stay in Rust. Projection took 26.78% longer than
 shipping Rust. See values/research.md for the workload.
@@ -275,3 +290,103 @@ rerun after fixes. Absolute scratch prefixes are omitted.
   crate for rc_ffi_9023b67e697105bd`. The standalone runner supplies
   the same library search directory as the main integration.
   All six extra tests and both sets of fixture exports passed.
+
+## Spatial integration on 2f0700f0
+
+The five-group root check passed 500 render-core and 236 dependent
+tests with 10 ignored. The separate post selection and baked warnings
+probe passed. All 21 spatial cases ran, including both bound and all
+four transition readbacks on Metal. Lean approved 1455 of 1729 sites
+for each target. Two spatial sources remain partial at rung 3. The
+observer and backing-store ownership limits are in BLOCKERS.md.
+
+## Assets integration
+
+All 24 asset cases passed via the combined K archive. The root run
+also repeated the three modules with visible GPU output. The trace
+of unchanged unit, suite and dependent tests identified 133 K
+entries. Suppressing each entry independently failed its witness.
+The recorded list is a lower bound for subsequent integration runs.
+The retained mirrors, upload queue and device objects remain Rust.
+The sampler descriptor implementation joins the complete sources.
+
+## Producer differential
+
+The initial sample tag assumption was wrong. The Rust harness
+records SampleCount::One as zero. An initial replay build reported
+LSR0010 for missing parentheses on bit masks. The first directed
+run returned AssertionError on alignment. Separating the width and
+height cases fixed that hole. Short destinations exposed a second
+gap in the splice tests. All 22 tests and 25 directed faults now
+pass their gates. Of 235 generated edits, 230 failed and the five
+equivalent edits have individual explanations in mutation-survivors.tsv.
+
+## Records integration
+
+The seven-group run passed 500 render-core and 236 dependent tests
+with 10 ignored. All three ignored counted cases also ran separately
+including a device check and distinct ordinary and seeded fixture
+exports. The 53 records cases include the six records unit tests,
+two membership tests and two counted unit tests. All 160 observed
+K bypasses caused failures. The original traversal of payload users
+and per-scope ownership remain open in BLOCKERS.md.
+
+## Device differential
+
+All 21 tests passed on native and Wasm. The first build reported
+invalid assignment target for *= in a one-line loop. An explicit
+assignment fixed it. The Rust harness initially named Stages::Both
+and rustc reported E0599. The pin calls it VertexFragment. After
+adding mixed visibility, empty spans and exact range endpoints, all
+243 generated mutations and 29 directed changes failed as required.
+The zero-base comparison regressed on both controls.
+
+## Arrival differential
+
+An initial local edit produced SyntaxError in the group source
+selector. Correcting its newlines restored the independent build.
+All 528 rows pass in eight tests. The 14 directed faults and 75
+of 80 generated changes were refused. The five equivalent changes
+are documented per site. The optimized Rust batch is faster.
+
+## Producer integration and trace correction
+
+All 500 render-core and 236 dependent cases passed with ten
+ignored. There were 182 individual bypass failures. Two routes
+require additional evidence. The typed receipt passed without
+a trace of rc_receipt_part. The data archive in Cargo's shared
+target predates the patch. The seeded model-limit test stopped in
+mesh before constructing a renderer. Both files remain at zero
+until explicit witnesses pass in a fresh integration target.
+
+## Synchronization differential
+
+The first replay failed LSR1003 when reading the inline IDs during
+an edit. Binding them before the call fixed it. Seven tests replay
+608 rows on native and Wasm. All 25 directed edits and 158 of 160
+sampled edits were refused. The two equivalent cases are documented.
+The standalone packed page comparison regressed against shipping
+Rust. See sync/research.md for memory and uncertainty.
+
+## Device accounting and pass differential
+
+The first device root run passed the program tests and failed
+readback accounting at the assertion on the GPU count. It matched
+19 names across binaries against 13 suite cases. Five belong to
+the dependent and one to a unit test. The rerun scopes the list to
+the suite and checks exact names before checking pixel output.
+
+The pass differential compares 712 rows across ten tests on
+all native arms and Wasm. It rejected 21 directed and 180 of 181
+sampled edits. See passes/research.md for the two additional
+regression checks, the equivalent survivor and the timing loss.
+
+## Frame differential
+
+Verification initially failed on the modulo index, widened sum
+and constructor order in BLOCKERS.md. The first Rust check then
+reported E0308, expected &RcStamp, found RcStamp. Passing a borrow
+fixed the check. The frame group now passes all 30 tests on all
+three arms and Wasm, comparing 2,708 rows, rejecting 25 directed
+changes and 127 of 129 sampled changes. Both survivors affect the
+unreachable modulo guard. See frame/research.md for paired timings.

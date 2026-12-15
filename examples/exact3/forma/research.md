@@ -323,3 +323,178 @@ source files. All nine cases of tests/it/fmt.rs run against K.
 The other 47 source and 22 test files belong to ten open groups.
 No group checks or requests had arrived at this merge. Passing the
 suites with remaining Rust bodies only supports the [listed rows](core/coverage.csv).
+
+## Values and provider selection
+
+The expanded library selects a closed set of declarations from unchanged
+vendor copies. The numeric reader and shortest writer come from num.
+Family validation uses plan's CSS family-name predicate. Transition
+validation uses motion's parser and its word tables, with the 95645d51
+snapshot kept separately from earlier vendor copies. The stock motion
+path already uses libm 0.2.16. No new platform trigonometry was needed.
+The standalone assembly command produced the same bytes as the library
+in the group check. The combined runner compares the core and vendored
+base whitespace predicates with the pinned Rust char predicate over
+1,112,064 Unicode scalar values, including all 25 accepted values.
+
+The CSS and motion integrations exposed the cost of re-encoding a parsed
+tree. A flat input with absolute subtree ends permits K to advance over
+one argument or scan a nested function without recursion. The typed
+adapter preserves argument order, unit spelling and the original text.
+The quantity machine keeps running sum and product slots separate, so
+a nested expression can replace the previous operand without copying
+the rest of the frame. Rust callbacks run in response to K requests.
+The resolver test emits both the next request and the final result,
+so a lookup in the wrong order is observable even when values coincide.
+
+The residual checkpoint ran 2,301 vectors in 22 tests, including signed
+zero, nonfinite refusal, cancellation, scale, selection, CSS and folded
+columns. Optimized native, sanitizer, Pilot and Node Wasm agreed. All
+27 targeted faults failed replay. The two Cargo suites passed with the
+same counts as core. The next replay widened to 6,358 rows over 76 tests,
+including the shadow tuple grammar, the 256-atom limit and guard entry at
+reference depths 511 and 512. See the [group evidence](values/evidence.json)
+for the exact integration reached.
+
+## Compiler update 3
+
+The 03:21 merge included the new compiler revision. The checker
+now tests shared arguments directly. One sibling creates each record
+and another reads every field, in addition to both constructing and
+reading the 104 records locally. This also works on wasm32. The earlier
+record-argument and explicit-target limitations no longer apply. The
+production assembly remains flat to select private provider closures
+and to expose a single ABI for the scratch Rust bindings.
+
+Recompiling the immutable vectors dominated the values mutation run.
+The group check now shares constants and unaltered functions within
+a batch. For each fault the generator copies the changed function and
+its transitive callers under a unique prefix. It preserves string
+literals, comments and the vector inputs. Each exported fault test
+requires a disagreement with the Rust oracle. The control must first
+pass every test. Each fault must then be detected separately on the
+optimized, sanitized and Pilot builds. The native kmutate sweep still
+alters one K file at a time in independent copies.
+
+### Shared whitespace provider
+
+The original scanner's local predicate is gone. The text provider in
+`vendor/base/text.lsrk` is a byte copy of snapshot 005. The joined build
+includes its scalar and validation code, page index, flag pages and
+whitespace lookup. Case conversion is outside that closure. The combined
+test regenerates the Rust whitespace set and compares snapshot 004,
+snapshot 005 and the lexer on every scalar. All three give exactly the
+same 25 characters. The updated native values archive verifies with
+1,755 approved sites and 1,591 residual checks across 268 functions.
+
+### Repeatability after the provider change
+
+The old whitespace fault changed an inline test for U+3000. The
+corresponding new fault suppresses the shared result at U+3000.
+The scanner also checks the u32 sum limit before appending two spans
+and backs up to a scalar boundary when resuming a rewrite. The new
+capacity and previous-scalar mutations both failed the three-arm
+comparison. The native audit totals across the seven core modules
+are 276 refusals, three equivalent changes and one diagnosed timeout
+in the mutated formatter. Across 12 values modules the seed-1 samples
+gave 460 refusals, five equivalent changes and no timeouts. Values
+sampling was incremental over the update 2 and 3 compiler builds.
+The regular group check uses one compiler from start to finish.
+
+The update 3 name benchmark ran 1,466,368 operations in each of nine
+rounds. Median times were 14.844 ms K, 29.878 ms Rust and 31.088 ms
+for the Rust control, with a median peak of 2,162,688 bytes for each.
+The median paired K/Rust ratio was 0.493, range 0.339 to 0.702. The
+control/Rust ratio ranged from 0.508 to 1.637. Shared machine load
+makes the ratios noisy. They describe the name predicate only.
+
+### Wide sums and callback progress
+
+The first integration with the entire values adapter returned the
+expected size refusal, but the original two-second wide-sum test
+measured 2.667265709 seconds. It generates 200 tokens with 60 min
+expressions per token, then sums their names. Replaying the prefix
+at each nested request repeatedly combined the same residual terms.
+The K quantity entry now retains its 32 operator frames, input offset,
+reply offset, pool cursor and stack depth. After the final addition
+of an argument it clears the pending operator before requesting guard
+release. A short loan restarts with the known replies, without repeating
+external calls. The unchanged isolated test passed three times at 0.12,
+0.13 and 0.11 seconds. This is a regression check on a shared machine.
+The suite still enforces its original limit.
+
+### Generated comparisons
+
+The seed-1773 grammar test exercises both parse and format on each
+mutated design. It stops at the first disagreement, including location
+and diagnostic bytes. After adding line breaks, Unicode and control
+characters, all 2,000,004 comparisons on 1,000,002 inputs matched.
+The seed-6907 values test compiles the stock CSS and lex modules in a
+Cargo example and compares the K item tape, including f64 bits, or the
+full rejection tag and text. It composes nested calls, empty arguments,
+quotes, operators, exponents, control characters and multibyte text.
+The generator also exercises 4095–4097 bytes and 31–33 nested calls.
+All 1,000,000 CSS comparisons matched. Both Rust inputs are str, so the
+generators produce valid UTF-8. The K-only buffer tests are separate.
+
+## Values integration after the continuation repair
+
+The [values evidence](values/evidence.json) records 12 files
+bypassed, including six core files. The 6,377 rows passed in
+79 tests per arm and under Node Wasm. The targeted campaign refused
+59 faults. Lean approved 1,772 sites on native with 1,593 residual,
+and 1,772 on Wasm with 1,593 residual. Production Wasm occupies
+258,611 bytes and replay 1,164,750 bytes. Each of stock and
+integrated passed the original 279 Forma tests, 205 contract-lower
+tests and three separately enabled operand-limit tests. This includes
+the wide-sum case under its original time limit and the four parity
+tests. These exercise value inputs with the downstream checker and
+colour algebra still supplied by Rust. The million-input CSS campaign
+ran separately on this same library and now runs inside the group check.
+
+## Color
+
+The [color group](color/NOTES.md) adds K interpreters for icon
+sources, aliases, component placement, parameter lookup and color
+folding. The color frame stack holds item and reply offsets. A fold
+can stop for a name, a guard acquisition or a release. The harness
+records each prefix of the original callbacks and the final answer.
+This checks order even on error paths. It keeps the original depth
+accounting in the reference. The integrated adapter still dispatches
+to the existing scope and depth API pending the check group.
+
+The 2,032 replay rows comprise 344 icon, 94 parameter, 419 color
+projection and 1,175 folding rows. The reference uses the locked
+exact-color libm path. No additional platform math call was required.
+The K closure uses the original vendor declarations at 177a80bac,
+including the default signed-zero tie data on all targets. A scratch
+probe with the opposite data bit passed the 1,994-row replay on arm64.
+This is not a run on x86-64.
+
+Two differences came from boundary cases. The generated fold at seed
+5729 for `color-mix(in oklch, white 25.2%, #000 0%)` retained the
+converted white hue in Rust. K incorrectly replaced both missing
+hues with zero. The interpreter now borrows only a meaningful hue
+and preserves each converted hue when neither endpoint has one.
+A surviving argument-loop mutation also revealed that a trailing
+comma requires another argument. With a color space but no colors,
+a missing list and a list containing an empty argument give different
+diagnostics. Both distinctions now have explicit faults and inputs.
+
+The [audit](color/oracle/mutation-audit.json) covered 40 sampled
+mutations per implementation file. The replay refused 352 of 360.
+The [eight survivors](color/mutation-survivors.tsv) concern UTF-8
+continuations, unreachable or repeated bounds checks, a discarded
+intermediate and an extra read of the stop marker. The samples were
+run by file as cases were added. They are separate from the targeted
+mutations in the group runner.
+
+The [color integration evidence](color/evidence.json) checks a join
+bypassing 16 files, including four from color. All 44 tests passed
+on the three native replay arms and under Node Wasm. Each arm
+caught all 96 targeted faults. Lean approved 3,072 sites on each
+target with 2,398 residual. Production Wasm used 507,947 bytes
+and replay 998,794. Stock and integrated each passed 279 Forma,
+205 contract-lower and three explicitly enabled operand-limit tests.
+The same native K archive matched one million icon inputs at seed
+87917 and one million fold inputs at seed 5729.

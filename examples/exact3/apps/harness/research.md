@@ -8,14 +8,15 @@ includes the ABI but excludes setup and cannot establish integrated parity.
 
 ## Transcript and keys
 
-The caller serializes access across clones and lends space for a tentative
+K requests a shared lock and releases it after each operation. The caller
+lends space for a tentative
 copy of the session. K assigns offsets and entry IDs, grows the live prefix,
 moves queued input and retired entries, and records the model for an active
 turn. An insufficient loan discards the copy and retries with larger loans.
 This increases peak storage and does extra copying per event. Slots 16 and
 17 carry pending writes. The host performs each write once after admission.
-A key update affects memory even when a write fails. The shim sequences OS
-permissions and maps OS failures to strings. K owns lookup, trimming, masking,
+A key update affects memory even when a write fails. K sequences OS permission and close requests and formats OS errors. The
+host supplies descriptors, error text and synchronous completions. K owns lookup, trimming, masking,
 ordered insertion and deletion and preservation of unrelated lines.
 
 PNG uses one uncompressed DEFLATE block, base snapshot 003 for CRC and
@@ -62,17 +63,66 @@ additional vectors exercise block publication, key completion and
 one-shot background wakeup. This does not establish race equivalence or
 exhaust the disk error paths. Counters and session offsets are u32.
 
+## Additional checks
+
+The generated Rust oracle compares one million key files against the
+unchanged private Rust parse function and one million redactions against
+the original public scrub. It composes quote pairs, duplicate and empty
+values, export prefixes, whitespace, controls and Unicode. No real key
+material is used. K request tests exercise permission masks, cancellation,
+bad input, error formatting and the publication boundary. All 40 faults
+in the keys mutation sample were refused.
+
+A separate compiled adapter copy can return early from each method in
+oracle/early.tsv. Its inactive control must match every reference vector.
+One return is activated per process. A changed vector or a failed Rust
+assertion rejects the fault. The check records the individual outcomes.
+This checks the listed entry points. Other adapter branches may still
+escape. The generated inputs sample the named operations only.
+
+## Archived replay
+
+I ran the check on Linux x86-64 from a git archive with Rust 1.100.1
+and Laser 2f0700f0. The standalone build passed with RUST_TREE unset.
+I did not test a macOS host. The benchmark reports peak child RSS in
+KiB, including any larger footprint before exec. It uses Python resource
+usage and normalizes the macOS byte count.
+
+The native comparison matched 1,000,000 key files and 1,000,000
+redactions. The whitespace check matched all 1,112,064 Unicode scalars.
+The guard tests exercise the maximum u32 count and its successor.
+The check caught all 17 attempted early returns after the control
+reproduced the reference. A separate generated C test unit recorded
+entry into all 71 application functions. Entry counts cannot establish
+that every branch ran.
+
+The key-file generator mixes export prefixes, quoted values, empty
+fields, controls and Unicode whitespace. The redaction comparison uses
+the original Rust scrub function on the same strings.
+
 ## Results at the pin
 
-The three native arms and Wasm each passed 68 tests. All 13 seeded
-mutations failed parity. The adapter matched 68 reference vectors.
-The main K unit has 622 sites approved by Lean and 340 residual sites.
-Including Markdown, the integrated library has 2062 approved sites and
-4490 residual sites. This total includes the application.
+The three native arms and Wasm each passed 91 tests. All 13 seeded
+mutations failed parity. The adapter matched 88 reference vectors.
+The main K unit has 660 sites approved by Lean and 355 residual sites.
+Including Markdown, the integrated library has 2112 approved sites and
+4559 residual sites. This total includes the application.
 
-In pairs 1 through 9 the Rust median was 12,469 ns per batch
-and the K median was 407,722 ns. The median paired K/Rust
-ratio was 30.91, with observed range 28.68 to 38.86. The joint peak
-was 2,336 KiB. Timings include FFI and shared-machine noise. This small
+In pairs 1 through 9 the Rust median was 14,562 ns per batch
+and the K median was 467,652 ns. The median paired K/Rust
+ratio was 32.07, with observed range 31.64 to 202.63. The joint peak
+was 10,752 KiB. Timings include FFI and shared-machine noise. This small
 sample has no independent noise control or per-arm memory breakdown.
 K was slower. Shipping Rust remains in place.
+
+## Sampled mutations
+
+The private boundary suite passed 9 more tests on all three native arms
+and on Wasm. Its results are separate in evidence.json.
+
+The original kmutate logs in oracle/kmutate cover 7 K files. Of 144
+sampled changes, 135 were refused immediately, 9 survived and
+0 timed out. The expanded checks rejected 7 on replay. See
+oracle/rechecked.tsv for the individual outcomes. The remaining 2
+changes preserve behavior for the reasons in mutation-survivors.tsv.
+These are samples. They cannot establish full branch coverage.

@@ -1,9 +1,37 @@
 # exact-game-core history
 
-This is the history group's interface contract. The ledger records implemented
-portions. The names below include pending work. Use the root base join, then
-the groups in PLAN order, then this group's join. Run `./check.sh` with
-the environment in PORTING.md, or `./check.sh bench` for paired timings.
+The complete example runs its closed Scene in K. The three source
+modules have partial ports. The public mapping lists both implemented
+operations and intended integration points. See [coverage.csv](coverage.csv)
+for the scope of each claim.
+
+## What runs today
+
+| Path | K implementation | Remaining integration |
+|---|---|---|
+| physics | Complete clock and canonical hash for unit arguments and empty registration. | None for this example. |
+| checkpoints | Generation and reference table, capture, open, trace window, fork, restore, provenance, admission and ordered teardown. | Bind each payload provider to the retained roots and run its actual capability, install and drop operations. |
+| sim | Construction over an admitted state, loan and poison transitions, empty steps, pause folding, advance phases, edit and rebuild boundaries, confirmation, delivery, digest, pending cues and discard. | General game registration, typed callbacks, codec, initialization, propagation, frame publication, counters and debug faults. |
+| types | Portable fields, finding and audit layouts, Identity bytes, unique stamps and typed diagnostics. | Rust owns the live reference graphs, generated traits, game-specific shapes and provider error details. |
+| tests | Signed, Uneven, Brittle and Dialed observations plus frontier and delivery cases. | Full replay of every game, saved value, rendering effect and seeded provider fault. |
+
+The native adapter substitutes the complete example and 18 entries
+in the three source modules. K selects the next request during open,
+restore, setup, tick, edit and rebuild. It decides confirmation, pause
+backlog, tick publication, frame selection, delivery policy, poison
+precedence, restore admission, view equivalence, input filtering and
+budget charges. It also issues and compares lifetime stamps and formats
+refusals including all seven argument errors. The host lends the serial
+cell and the content provider supplies its fragment text.
+
+The general game still runs Rust callbacks with real world, input and
+display providers. The K root table, private simulation owner, outbox
+and Identity codec run in the differential suite. The table below
+documents the K owner contract. The Game hooks, registered_name,
+describe, input_work and the functions from counters onward remain
+integration targets. Schema supplies gc_schema_name and
+gc_schema_description. It needs the closed game's names, accepted
+layouts and immutable argument and event shape handles.
 
 ## State ownership
 
@@ -79,5 +107,62 @@ the environment in PORTING.md, or `./check.sh bench` for paired timings.
 | enum `Refused` &nbsp; Content (0), PressLimit (player, action), InputBeforeNow (at, now), RestoreConfirmed (checkpoint, confirmed), RestoreOtherHistory, RestoreOtherRecording, ConfirmAhead (through, now), DeliveryOtherHistory, Arguments (0) · impl Clone, Debug, Display, Eq, Error, PartialEq, StructuralPartialEq | `GcRefused` | history | src/sim/types.rs#114 |
 | `physics_baseline::run` | `gc_physics_baseline` | history | examples/physics_baseline.rs |
 
-The empty Scene runs in K, including its hash. The initial Rust vector
-harness is 12 lines. The example itself is read unchanged from the pin.
+## Reproduction
+
+Run from this directory with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+CARGO_TARGET_DIR and RUST_TREE as in PORTING.md. Provide the compiler
+commit via K_PIN and the Exact3 commit via EXACT3_PIN or the coordinator
+pin files under KPORT. Use the pinned Rust toolchain, Node, Python 3,
+Bash and the Bun version from the reference packageManager. The
+adapter uses the installed versioned Bun directory if present.
+For a fresh checkout the driver can use EXACT3_BASE as the reference,
+a temporary Cargo output directory and a cache beneath it. Explicit
+RUST_TREE, CARGO_TARGET_DIR and LASER_CACHE_DIR take precedence.
+
+The Signed observations check the canonical argument's emitted sign
+and digest. NaN inputs use the data codec's NaN class, with no
+comparison of platform NaN payloads. Signed zeros stay distinct.
+Other results, including refusal text, must match exactly.
+
+- `./check.sh` verifies and builds release code with Lean for native64
+  and wasm32. It reharvests against the unmodified release crate,
+  compares committed vectors byte for byte, runs laser test, calls
+  the production Wasm ABI and the Wasm replay, compares a million
+  generated inputs per codec or formatting entry, refuses the fixed
+  mutations and runs both Cargo suites. A separate scenario compares
+  the native adapter with the original Rust fixture. The scratch ABI
+  records each completed call. Skipping any binding must change the
+  observed output or fail the scenario. The two Cargo suites use the
+  production ABI without instrumentation. A separate executable check
+  rejects a compiled bypass of the example. Only success writes the group
+  evidence. The first output line locates logs under CARGO_TARGET_DIR.
+- `./check.sh build` needs no Rust tree. `./check.sh replay` uses
+  frozen cases. `./check.sh record` refreshes the vectors deliberately.
+  `./check.sh differential` stops before the adapter and writes a
+  separate receipt in its build directory. Use `./check.sh edges` for
+  the supplemental signed and bool fixtures, or `./check.sh record-edges`
+  to refresh only those vectors. The default check verifies both sets.
+- `MUTATION_COUNT=5 bash oracle/mutate.sh checkpoints.lsrk sim.lsrk delivery.lsrk types.lsrk control.lsrk physics.lsrk`
+  samples each implementation with kmutate seed 1. Inspect the TSV
+  files in CARGO_TARGET_DIR. The regular check also runs targeted
+  regressions including faults found through this sampling.
+- Run the full mutation pass on the complete example with
+  `HISTORY_CORE="$(cd .. && pwd -P)" kmutate physics.lsrk --root . --max 1000 --seed 1 --out "$CARGO_TARGET_DIR/physics.tsv" --run 'python3 oracle/physics_mutation.py'`.
+- `./check.sh bench` prints raw paired samples for 128 fresh Scenes.
+
+The local manifest order is the unchanged game/data/wire.lsrk,
+physics, control, types, checkpoints, sim and delivery. The root join supplies the shared prelude and providers
+once. Standalone replay selects whole declarations from the base,
+Delivery, Events and Queue manifests. See [NOTES.md](NOTES.md) for the
+session and release protocol.
+
+## Scaffolding
+
+The Rust recorder has 153 lines plus 76 for the interruption probe,
+39 for edge fixtures and 89 for seeded comparisons. The timing harness
+has 54 lines. The adapter has 279 lines of Rust including the shared
+scenario, 256 of Python and 50 of shell. The remaining oracle drivers
+and tests have 592 lines of K, 361 of Python, 30 of JavaScript and
+29 of shell including check.sh. These counts exclude generated code,
+the unchanged Rust fixtures and the negative probes under repro.
+None of the scaffolding contributes to the port total.

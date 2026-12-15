@@ -1,0 +1,165 @@
+fn p2_row_key(rows: Slice[u32], k: u32) -> P2RowKey:
+	return P2RowKey(a: rows[k], b: rows[k+1], bucket: rows[k+2], low: rows[k+3], lowgen: rows[k+4], high: rows[k+5], highgen: rows[k+6], part0: rows[k+7], part1: rows[k+8], joint: rows[k+9], entity: rows[k+10], generation: rows[k+11])
+
+fn p2_root(edit roots: Slice[u32], id: u32) -> u32:
+	facets fuel
+	var i=id
+	while i!=roots[i]:
+		let parent=roots[i]
+		roots[i]=roots[parent]
+		i=roots[i]
+	return i
+
+fn p2_islands(edges, dynamic: Slice[u32], stride: u32, edit roots: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<edges.len/stride:
+		let a=edges[i*stride]
+		let b=edges[i*stride+1]
+		if a>=dynamic.len or b>=dynamic.len: return false
+		if dynamic[a]!=0 and dynamic[b]!=0:
+			let x=p2_root(edit roots:, id: a)
+			let y=p2_root(edit roots:, id: b)
+			if x<y: roots[y]=x
+			else: roots[x]=y
+	return true
+
+// Prepare the ordered permutation and the four-wide groups of an admitted
+// solve. The scratch slices are exclusive, disjoint loans for the call.
+// A group occupies six words: length, pack number (or MAX), then four
+// row slots. Do not inspect a slot at or beyond length.
+fn p2_flush(edit groups: Slice[u32], plan: P2Plan, open: P2Open) -> P2Plan:
+	var next=plan
+	let offset=next.groups*6
+	groups[offset]=open.count
+	if open.count==1: groups[offset+1]=0xffffffff
+	else:
+		groups[offset+1]=next.packs
+		next.packs=next.packs+1
+	groups[offset+2]=open.a
+	groups[offset+3]=open.b
+	groups[offset+4]=open.c
+	groups[offset+5]=open.d
+	next.groups=next.groups+1
+	return next
+
+fn p2_singleton(id: u32) -> P2Open:
+	return P2Open(count: 1, a: id, b: 0, c: 0, d: 0)
+
+fn p2_group_rows(plan: P2Plan, count: u32, rows, batches: Slice[u32], edit groups: Slice[u32]) -> P2Plan:
+	facets fuel
+	let base=count+3
+	var result=plan
+	for i in 0..<batches[0]:
+		var open=P2Open(count: 0, a: 0, b: 0, c: 0, d: 0)
+		let end=batches[base+i+1]
+		for j in batches[base+i]..<end:
+			let id=batches[3+j]
+			if rows[id*12+9]!=0:
+				result=p2_flush(edit groups:, plan: result, open: p2_singleton(id))
+				continue
+			if open.count==0: open.a=id
+			if open.count==1: open.b=id
+			if open.count==2: open.c=id
+			if open.count==3: open.d=id
+			open.count=open.count+1
+			if open.count==4:
+				result=p2_flush(edit groups:, plan: result, open:)
+				open=P2Open(count: 0, a: 0, b: 0, c: 0, d: 0)
+		if open.count!=0: result=p2_flush(edit groups:, plan: result, open:)
+	return result
+
+// Input row: endpoints, signed bucket bits, six ManifoldKey words in
+// declaration order, joint-present flag, joint index and generation.
+pub fn p2_schedule(rows, sweeps, dynamic: Slice[u32], room: u64, forced, rolls: bool, edit roots: Slice[u32], edit keys: Slice[u32], edit aux: Slice[u32], edit scratch: Slice[u32], edit batches: Slice[u32], edit sequence: Slice[u32], edit groups: Slice[u32]) -> P2Plan:
+	facets fuel
+	var plan=P2Plan(status: 0, charge: 0, wide: false, groups: 0, packs: 0, visits: 0)
+	let n=rows.len/12
+	let bodies=roots.len
+	if rows.len%12!=0 or sweeps.len%2!=0 or dynamic.len!=bodies:
+		plan.status=1
+		return plan
+	for i in 0..<bodies: roots[i]=i
+	if not p2_islands(edges: rows, dynamic:, stride: 12, edit roots:) or not p2_islands(edges: sweeps, dynamic:, stride: 2, edit roots:):
+		plan.status=1
+		return plan
+	for i in 0..<bodies:
+		let id=p2_root(edit roots:, id: i)
+		roots[i]=id
+	if n==0: return plan
+	if keys.len<rows.len or aux.len<rows.len or sequence.len<n:
+		plan.status=2
+		return plan
+	var low: u32=0xffffffff
+	var high: u32=0
+	var single=true
+	for i in 0..<n:
+		let k=i*12
+		let key=p2_row_key(rows:, k:)
+		let a=key.a
+		let b=key.b
+		if a>=bodies or b>=bodies:
+			plan.status=1
+			return plan
+		var island=roots[b]
+		if dynamic[a]!=0: island=roots[a]
+		if island>=bodies:
+			plan.status=1
+			return plan
+		if i>0 and island!=keys[0]: single=false
+		let bucket=key.bucket^0x80000000
+		if bucket<low: low=bucket
+		if bucket>high: high=bucket
+		keys[k]=island
+		keys[k+1]=key.joint
+		keys[k+2]=bucket
+		keys[k+3]=key.low
+		keys[k+4]=key.lowgen
+		keys[k+5]=key.high
+		keys[k+6]=key.highgen
+		keys[k+7]=key.part0
+		keys[k+8]=key.part1
+		keys[k+9]=key.entity
+		keys[k+10]=key.generation
+		keys[k+11]=i
+	let span=as_u64(high)-as_u64(low)+1
+	let used=pc_counting_bytes(span:, bodies: as_u64(bodies), rows: as_u64(n), islands: not single)
+	let contact=rows[rows.len-3]==0
+	if contact and span<=4096 and used<=room:
+		plan.charge=used
+		var bins=as_u32(span)
+		if not single and bodies>bins: bins=bodies
+		if scratch.len<bins:
+			plan.status=2
+			return plan
+		// Stable counting by bucket, then island if necessary. The input
+		// order of equal bucket rows is already the manifold key order.
+		for i in 0..<n: aux[i]=keys[i*12+2]-low
+		if not pc_counting_sort_indices(keys: aux.take(n), src: rows.take(0), edit counts: scratch.take_mut(as_u32(span)), edit dst: sequence):
+			plan.status=1
+			return plan
+		if not single:
+			for i in 0..<n:
+				aux[i]=keys[i*12]
+				keys[i]=sequence[i]
+			if not pc_counting_sort_indices(keys: aux.take(n), src: keys.take(n), edit counts: scratch.take_mut(bodies), edit dst: sequence):
+				plan.status=1
+				return plan
+	else:
+		if not pc_merge_rows(edit data: keys, edit tmp: aux, n:, width: 12, key: 12):
+			plan.status=2
+			return plan
+		for i in 0..<n: sequence[i]=keys[i*12+11]
+	if forced or rolls or p2_wide_bytes(rows: n, bodies:)>room-plan.charge: return plan
+	if groups.len/6<n:
+		plan.status=2
+		return plan
+	for i in 0..<n:
+		let id=sequence[i]
+		keys[i*3]=id
+		keys[i*3+1]=rows[id*12]
+		keys[i*3+2]=rows[id*12+1]
+	plan.status=pc_colour(seed: false, bodies:, count: n, rows: keys, edit tmp: scratch, edit dst: batches)
+	if plan.status!=0: return plan
+	plan.wide=true
+	plan.visits=as_u64(batches[1])|(as_u64(batches[2])<<32)
+	return p2_group_rows(plan:, count: n, rows:, batches:, edit groups:)

@@ -60,6 +60,11 @@ fn diagnostics(s: &str, dst: &mut Vec<u8>) {
     }
 }
 fn main() {
+    intervals();
+    branches();
+    matches();
+    statements();
+    nodes();
     signatures();
     literals();
     file_close();
@@ -930,4 +935,230 @@ fn signatures() {
     }
     std::fs::write("signatures.bin", out).unwrap();
     println!("{count} signature vectors");
+}
+
+fn nodes() {
+    let mut out = vec![];
+    let mut count = 0;
+    let mut seen = std::collections::BTreeSet::new();
+    let mut cases = vec![
+        "", ":", ":disabled", ": if", "1", "3ms", "\"s\"", "true=2", "children",
+        "children x", "children if", "children\nnext", "children=", "name = 1",
+        "apple.icon=1", "web.a=2", "android.name=3", "windows.value=x", "linux.key=1",
+        "provide", "provide value", "provide 0", "provide=value", "empty", "?", "@header",
+        "@rows:\n  empty\n", "/- empty", "with style():\n  empty\n",
+        "if true:\n  empty\n", "when false:\n  empty\n", "for x in xs key=x.id:\n  empty\n",
+        "each x in xs key=x.id:\n  empty\n", "match x:\n  case some(y):\n    empty\n  case none:\n    empty\n",
+        "else", "case", "else=1", "map()", "filter(x)", "xs.map()", "xs.filter()",
+        "xs.forEach()", "X.map", "apple.map=3", "column", "A()", "Zed()", "a", "z",
+        "_node", "map", "filter", "provideX", "with", "forEach", "A=1", "1.5",
+    ];
+    let mut seed = 0xac31_u32;
+    let mut generated = Vec::new();
+    for _ in 0..24 {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let name = format!("item{seed}");
+        generated.push(match seed % 4 {
+            0 => format!("{name}=true"),
+            1 => format!("{name}.filter("),
+            2 => format!("provide {name}"),
+            _ => format!("X{name}()"),
+        });
+    }
+    cases.extend(generated.iter().map(String::as_str));
+    for (src, depth) in cases.into_iter().map(|s| (s, 0)).chain([
+        ("children", 255), ("children", 256), ("apple.a=x", 256), ("?", 257),
+        ("else", 255), ("provide", 255), ("Box()", 255),
+    ]) {
+        let (continued, end, result) = parser::node_capture(src, depth);
+        text(&mut out, src);
+        put(&mut out, depth);
+        put(&mut out, continued as usize);
+        match result {
+            Ok(request) => {
+                seen.insert(request);
+                put(&mut out, request);
+                if request == 3 { put(&mut out, end); }
+            }
+            Err(e) => {
+                put(&mut out, 0);
+                put(&mut out, end);
+                text(&mut out, e.id);
+                arg_span(&mut out, e.span);
+                text(&mut out, &e.message);
+            }
+        }
+        count += 1;
+    }
+    assert!(seen.into_iter().eq(1..=13));
+    std::fs::write("nodes.bin", out).unwrap();
+    println!("{count} node vectors");
+}
+
+fn statements() {
+    let mut cases = vec![
+        "", "0", "true", "none", "a", "a;", "a }", "a 1", "x.y()", "two-part.go()",
+        "two-part.go", "two-part.", "two-part.if", "two-part.x y", "x = 1", "x=2; y=1",
+        "x = 2 }", "x = 3 4", "run()", "run(5)", "run() other", "let x=4", "let x 4",
+        "send a=source()", "send a=source(1)", "send a 3", "send if=source()",
+        "if true:\n  x = 1\n", "match x:\n  case some(y):\n    z = 2\n  case none:\n    z = 3\n",
+        "more x;", "refresh a }", "retry r other", "write = 1", "write()", "let if = 1",
+    ].into_iter().map(|s| (s.to_string(),0)).collect::<Vec<_>>();
+    for word in ["let","send","refresh","retry","more"] {
+        for tail in ["", "()", "=1", " if", " x", " 5", ";", " extra = 1"] {
+            cases.push((format!("{word}{tail}"),0));
+        }
+    }
+    for depth in [62, 63, 64, 65] {
+        for s in ["let x=1","refresh name","a","foo-bar.call()"] {
+            cases.push((s.into(),depth));
+        }
+    }
+    let mut seed = 7981_u32;
+    for _ in 0..24 {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let keyword = ["let","retry","send","more","refresh","post"][seed as usize % 6];
+        let tail = ["", "()", " = 1", " bad"][(seed >> 7) as usize % 4];
+        cases.push((format!("{keyword}{seed}{tail}"),0));
+    }
+    let mut out = vec![];
+    let mut seen = std::collections::BTreeSet::new();
+    for (src,depth) in &cases {
+        let (end, result) = parser::statement_capture(src, *depth);
+        text(&mut out, src);
+        put(&mut out, *depth);
+        put(&mut out, end);
+        match result {
+            Ok((tag,name,span)) => {
+                seen.insert(tag);
+                text(&mut out, "");
+                put(&mut out, tag);
+                text(&mut out, &name);
+                arg_span(&mut out, span);
+            }
+            Err(e) => {
+                text(&mut out, e.id);
+                text(&mut out, &e.message);
+                arg_span(&mut out, e.span);
+            }
+        }
+    }
+    assert!(seen.into_iter().eq(0..=8));
+    std::fs::write("statements.bin", out).unwrap();
+    println!("{} statement vectors", cases.len());
+}
+
+fn branches() {
+    let mut cases = vec![
+        "if x:", "if x", "if x {", "if x other", "if x:\n  /- a=1\n",
+        "if x:\n  a=1\n  b=2\n", "if x:\n  a=1\n  /- b=2\n",
+        "if x:\n  a=1\nelse:\n  b=1\n  c=3\n",
+    ].into_iter().map(|s| (s.to_string(),0)).collect::<Vec<_>>();
+    for middle in ["", "elif y:\n  b=2\n", "elif y:\n  b=2\nelif z:\n  c=3\n"] {
+        for tail in [
+            "", "after()", "else", "else:", "else {\n", "else if y:", "else when z:",
+            "else x", "else:\n  y=1\n", "else\n  q=2\n", "elif z:", "elif z {",
+            "/- else:\n  x=1\n", "/- else", "/- else if z:\n  x=1\n",
+            "/- else {\n", "/- notElse\n", "else:\n  /- z=1\n",
+        ] {
+            cases.push((format!("if x:\n  a=1\n{middle}{tail}"),0));
+        }
+    }
+    for depth in [60,61,62,63,64] {
+        for tail in ["","elif y:\n  b=2\n","elif y:\n  b=2\nelif z:\n  c=3\n",
+                     "else:\n  x=2\n","/- else:\n  z=3\n"] {
+            cases.push((format!("if x:\n  a=1\n{tail}"),depth));
+        }
+    }
+    let mut out = vec![];
+    for (src,depth) in &cases {
+        let (end, disabled, result) = parser::branch_capture(src, *depth);
+        text(&mut out, src);
+        for n in [*depth, end, disabled] { put(&mut out,n); }
+        match result {
+            Ok(rows) => {
+                text(&mut out,"");
+                put(&mut out,rows.len());
+                for row in rows {
+                    for n in row { put(&mut out,n); }
+                }
+            }
+            Err(e) => {
+                text(&mut out,e.id);
+                text(&mut out,&e.message);
+                arg_span(&mut out,e.span);
+            }
+        }
+    }
+    println!("{} branch vectors",cases.len());
+    std::fs::write("branches.bin",out).unwrap();
+}
+
+fn matches() {
+    let mut cases = vec![];
+    for suffix in ["", ":", " x", " {", ":\n  case", ":\n  case bad",
+                   ":\n  /- case Red:", ":\n  /- case some(x):", ":\n  /- none:",
+                   ":\n  case 1", ":\n  case some", ":\n  some(",
+                   ":\n  some(x", ":\n  some()", ":\n  some(if)",
+                   ":\n  some(x):\n    /- a=1\n  none:"] {
+        cases.push((format!("match x{suffix}"), 0));
+    }
+    for arm in ["some(v)", "none", "Active", "_", "\"a\""] {
+        for tail in ["",":"," {"," other",":\n    a=1\n",":\n    a=1\n    b=2\n"] {
+            cases.push((format!("match x:\n  case {arm}{tail}"), 0));
+        }
+    }
+    for (a,b) in [("some(v)","none"),("none","some(w)"),("some(a)","some(b)"),
+                  ("none","none"),("Blue","Red"),("Red","_"),("none","bad"),
+                  ("some(x)","42"),("\"up\"","\"down\"")] {
+        for (prefix,mid) in [("",""), ("case ","case "),("/- case ","case "),("case ","/- ")] {
+            cases.push((format!("match x:\n  {prefix}{a}:\n    a=1\n  {mid}{b}:\n    b=2\n"),0));
+        }
+    }
+    for depth in [62,63,64] {
+        for arms in ["some(x):\n    a=1\n  none:", "none:\n  some(x):", "A:\n    a=1\n"] {
+            cases.push((format!("match x:\n  {arms}\n"),depth));
+        }
+    }
+    let mut out = vec![];
+    for (src, depth) in &cases {
+        let (multi,end,disabled,binder,result) = parser::match_capture(src,*depth);
+        text(&mut out, src);
+        for n in [*depth, multi as usize, end, disabled, binder] { put(&mut out,n); }
+        match result {
+            Ok((name,rows)) => {
+                text(&mut out,"");
+                text(&mut out,&name);
+                for n in rows { put(&mut out,n); }
+            }
+            Err(e) => {
+                text(&mut out,e.id);
+                text(&mut out,&e.message);
+                arg_span(&mut out,e.span);
+            }
+        }
+    }
+    println!("{} match vectors",cases.len());
+    std::fs::write("matches.bin",out).unwrap();
+}
+
+fn intervals() {
+    let mut out = vec![];
+    let mut total = 0;
+    let mut emitted = 0;
+    for src in ["", " ", "\n\n", "a", "a b", "a:\n  b\nc\n", "x(\n  1,\n  2\n)",
+        " /- b", "/- a:\n  b=1\n", "a\n  b\n    c\n", "#fff", "// comment\nx",
+        "a;\nb", "  x:\n    y:\n      z", "\"a\"   \"b\"", "foo.µ(x)"] {
+        let (raw,rows) = parser::interval_capture(src);
+        put(&mut out,raw.len());
+        for word in raw { put(&mut out, word as usize); }
+        total += rows.len();
+        put(&mut out,rows.len());
+        for row in rows {
+            if row[4]!=u32::MAX { emitted+=1; }
+            for n in row { put(&mut out, n as usize); }
+        }
+    }
+    println!("{total} interval vectors, {emitted} emitted");
+    std::fs::write("intervals.bin",out).unwrap();
 }

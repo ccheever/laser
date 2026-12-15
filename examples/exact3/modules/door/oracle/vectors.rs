@@ -417,6 +417,7 @@ fn views() {
     let mut snapshots = PublishedSnapshots::default();
     snapshots.publish("p", "x", json!(77));
     step(47, &[1, 99, 77], 0);
+    step(49, &[], snapshots.snapshot_map().len() as u64);
     snapshots.freeze_turn();
     step(48, &[], 0);
     snapshots.freeze_turn();
@@ -429,6 +430,7 @@ fn views() {
     for i in [3, 4, 5] {
         snapshots.publish("p", "n", json!(i));
         step(47, &[1, 2, i], 0);
+        step(49, &[], snapshots.snapshot_map().len() as u64);
         step(
             49,
             &[1, 2],

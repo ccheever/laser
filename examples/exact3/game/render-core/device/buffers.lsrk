@@ -1,0 +1,27 @@
+// Three words per declaration. Stages are vertex 1, fragment 2, both 3.
+// Core bindings consume five vertex and one fragment slots.
+@export_abi
+pub fn rc_frame_declare(rows: Slice[u64], binding: u32, bytes: u64, stages: u32) -> bool:
+	facets no_gc, fuel
+	if binding==0 or bytes==0 or bytes%4!=0 or rows.len%3!=0: return false
+	var v: u32=5
+	var f: u32=1
+	for i in 0..<rows.len/3:
+		if rows[3*i]==as_u64(binding): return false
+		let stage=rows[3*i+2]
+		if stage!=2: v+=1
+		if stage!=1: f+=1
+	if stages!=2: v+=1
+	if stages!=1: f+=1
+	return v<=8 and f<=8
+
+@export_abi
+pub fn rc_frame_data_write(rows: Slice[u64], binding: u32, offset,length: u64) -> u32:
+	facets no_gc, fuel
+	if offset%4!=0 or length%4!=0 or rows.len%3!=0: return 0
+	for i in 0..<rows.len/3:
+		if rows[i*3]==as_u64(binding):
+			let n=rows[i*3+1]
+			if offset>n or length>n-offset: return 0
+			return i+1
+	return 0

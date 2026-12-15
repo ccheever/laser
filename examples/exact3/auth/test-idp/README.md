@@ -28,12 +28,17 @@ with the issuer. Keep it with one private 20-word header initialized by
 id_config and one growable byte loan. Serialize access under the provider
 lock. Preserve the used bytes on growth. id_space sizes the arena, response
 and scratch loans. id_respond returns -1 on insufficient space before
-processing, -2 for invalid input and -3 for the invalid status slice that panics in the original.
+processing, -2 for invalid input, -3 for the invalid status slice and
+-4 for an unrepresentable access deadline. The last two restore Rust
+panics at the adapter boundary.
 Other returns give the length to publish.
 The header carries response status and kind in words 15 and 16. The host
 supplies monotonic nanoseconds and 64 random bytes or an empty slice on
 entropy failure. Bits 11 and 12 of the request flags are reserved for the
 private Rust test adapter's direct token call and maintenance scan.
+Bit 13 reports a failed checked addition on the host clock. The host
+also retains the listener, accept loop, threads, mutexes and waits.
+For that reason src/lib.rs is partial.
 
 Use a fresh ten-word u32 cursor per connection and extend the same input
 prefix by at most the requested length. id_read returns 0 for complete,
@@ -46,9 +51,11 @@ The host rejects configurations and storage requests outside the K
 index range before allocation. The command-line integration check
 exercises five errors and a successful ephemeral loopback launch.
 
+See [the audit response](AUDIT-RESPONSE.md) for the regression cases.
+
 ## Portable checks
 
-Set LASER to a compiler built in its Git checkout, LASER_LEAN_CHECK
+Set LASER to the compiler, K_PIN or LASER_PIN to its commit, LASER_LEAN_CHECK
 to its Lean checker, LASER_CACHE_DIR and CARGO_TARGET_DIR to writable
 build directories and RUST_TREE to the pinned Exact3 source. For a
 source export without Git metadata supply EXACT3_PIN. Select the pinned
@@ -64,7 +71,7 @@ be on PATH. Run these from the crate directory.
 * `env -u RUST_TREE ./check.sh replay` runs every committed case
   with the native K runner, including the additional private checks.
   For each local implementation file use
-  `kmutate FILE.lsrk --root . --run './check.sh replay'`.
+  `kmutate FILE.lsrk --seed 17 --root . --run './check.sh replay'`.
 * `./check.sh bench` runs eight alternating timing pairs. The peak RSS
   covers the single process running both implementations.
 
@@ -79,9 +86,9 @@ The fixed seeds run by `./check.sh` are separate from that sample.
 
 ## Scaffolding
 
-The Rust generator is 685 lines, the committed vectors
-915 lines, the private K tests 409 lines and the Rust benchmark
-34 lines. The runner uses 237 lines of Python, 11 lines of Node
+The Rust generator is 703 lines, the committed vectors
+1414 lines, the private K tests 581 lines and the Rust benchmark
+34 lines. The runner uses 235 lines of Python, 11 lines of Node
 and 5 shell lines. The Rust adapter, build and client sources total
-577 lines. This includes 148 test-only bridge lines. The CLI client
+586 lines. This includes 148 test-only bridge lines. The CLI client
 adds 24 Python lines. Generated ABI files stay in the build directory.

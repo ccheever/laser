@@ -25,6 +25,11 @@ The [group ledger](coverage.csv) distinguishes implemented behavior from the tar
 
 ## Ownership and limits
 
+The source rows list the K files reached through the integrated
+adapter. The standalone World and batch functions in `world.lsrk`
+and `batch.lsrk` have separate replay evidence at rung 2. They
+are additional entry points for the combined K build.
+
 Tree has two consumers. In the joined World specialization,
 `gc_tree_change` reserves moved and break capacity before splicing the
 links or committing a Transform. Status 9 requests a bigger loan or the
@@ -36,26 +41,48 @@ descendants before their parent. Caller storage is reusable. The step
 consumes sorted sets and reserves scratch before writing. A failed
 reservation leaves the uncommitted prefix disposable.
 
-The integrated caller is the Rust World with the real generic store.
+The second consumer is the Rust World with the real generic store.
 The [adapter](oracle/adapter) passes typed observations into K at run
-time, including each ancestor decision, iteration step, dirty word,
-root placement, link patch, frame composition and validation. It maps
-the resulting effects to typed component operations. K decides work,
-ordering and stopping conditions. Rust still owns the generic store,
-borrows, revision streams, presentation sink, actual vector allocation,
-and the driver loops in the step, frame walk, rebuild and change feeds.
-It retains the original old-step comparison under cfg(test). The
-standalone K World currently covers the empty and Transform bundles.
-The integration receipt only applies to the operations used by that
-adapter. The pure K World and batch specialization have differential
-evidence. Packed f32 words canonicalize NaNs. Live pose output uses
-an f32 loan to preserve arithmetic results.
+time and applies the returned effects. K holds the operation, progress,
+charge, growth request and next index. It chooses the order of work
+and publication. Each completed request resumes the K driver. A caller
+that stops before publication discards its candidate and its loans.
+
+| Request | K decision | Rust effect |
+|---|---|---|
+| gc_tree_scan, gc_tree_placement | Stop at the last relevant page, request masks by word, advance both merge positions, charge, place or remove | Lend marked Transform words and masks, observe life and membership, publish the requested component |
+| gc_tree_presence, gc_read_poses_marked | Stop or resolve an index and emit the presence bit | Pull the typed revision stream and resolve the current generation |
+| gc_tree_tick | Probe, release early, sort, collect, merge, reduce, walk, charge, write, place and release | Execute each request with the simulation's scratch loans and column handles |
+| gc_tree_report | Select serial, reduction, subtree order and report position | Resolve live handles and pass each report to presentation |
+| gc_tree_restore | Select the sink and roots, complete walks before publication, recompose if requested | Query Links, stage rows and insert the requested typed values |
+| gc_tree_feed, gc_tree_chain | Select revision streams, reduce roots, follow parents and fold transforms root first | Supply marked indices and requested parent or local values |
+
+On load, dead-link masks distinguish a forged all-ones handle from
+absence while an earlier row checks a neighbor. If a saved owner is
+missing, K returns rule 7 before checking the relation and the adapter
+raises the original store-invariant panic. The normal store admits only
+live owners. The u32 ABI checks scalar counts and loan lengths before
+entry. A larger loan cannot cross this interface in a single call.
+
+The generic store owns column iteration, component lifetimes, publication,
+revisions and borrows. Rust lends growable memory, converts entity and
+pose records and supplies the presentation sink. The old-step comparison
+remains under cfg(test). K's standalone World specialization covers empty
+and Transform bundles. It owns companion storage on caller loans.
+The complete integrated port still depends on the other groups for those
+typed World and store services in an all-K application.
+
+For differential floating point comparisons, any two NaNs agree.
+Every other value, including signed zero, must have identical bits.
+Packed World words canonicalize NaNs. Live pose output uses an f32 loan
+so that the unchanged Rust tests can examine the arithmetic result.
 
 ## Reproduction
 
 Use the environment in [PORTING](../../../PORTING.md) and the pinned
-game workspace as RUST_TREE's game directory. The script prints a new
-work directory under CARGO_TARGET_DIR. Python, Node, the pinned Rust
+Exact3 tree as RUST_TREE. Its game subdirectory is the workspace.
+K_PIN and EXACT3_PIN supply the compiler and reference commits. The
+script prints a new work directory under CARGO_TARGET_DIR. Python, Node, the pinned Rust
 toolchain, a populated offline registry and the workspace version of
 Bun are needed for the full check.
 
@@ -65,8 +92,15 @@ Bun are needed for the full check.
 * `./check.sh` regenerates the vectors, checks the committed bytes,
   compares the complete hierarchy test list in both runs and exercises
   the native library via the unchanged core and camera tests. It writes
-  [evidence.json](evidence.json) after success. The separate hierarchy
-  run includes normally ignored cases and overlaps the core count.
+  evidence.json in the printed work directory after success. The
+  [committed receipt](evidence.json) is a snapshot of a successful run.
+  The separate hierarchy run includes normally ignored cases and
+  overlaps the core count.
+  The check also generates one million single-row and one million
+  multi-run inputs, comparing result, error, reader progress and work.
+  It compares public reads and all 17 load vectors against both crates.
+  Each ABI entry needs a successful call and a separate test that skips it. The
+  receipt distinguishes a changed result from a missing call.
 * `./check.sh replay` stops after writing replay.json in the printed
   work directory. It omits the integration overlay and leaves the
   checked-in receipt alone.
@@ -80,4 +114,34 @@ Bun are needed for the full check.
   This invokes kmutate on each implementation with seed 1 and eight
   edits per file. The private type projection and unchanged upstream
   index are excluded. Results go to WORK. The ordinary check reproduces
-  the formerly surviving changes using the recorded lines.
+  the formerly surviving changes from the first two sweeps and the
+  extra boundary tests described in the research notes.
+
+## Size and evidence
+
+The 15 rows in the ledger cover 4,870 Rust lines by `wc -l`. The four source files
+account for 1,390 lines.
+All 11 test files have replays. Three of them require separate vectors
+for computations that bypass hierarchy code in the integrated tests.
+
+The following counts use physical lines, including comments and blanks.
+Only the top-level implementation is Tree's production code. The adapter,
+oracle, checks and unchanged dependency snapshots earn no coverage.
+
+| Files | Lines |
+|---|---:|
+| Tree K including the private index declaration | 1,516 |
+| Vendored game/data and game/math snapshots | 1,395 |
+| Rust harness and benchmark in oracle | 583 |
+| Private K probes and vector drivers in oracle | 782 |
+| Python, Node and shell harness including check.sh | 508 |
+| Rust transport and generic store drivers in oracle/adapter | 828 |
+| Python overlay and integration runner in oracle/adapter | 453 |
+
+[Research](research.md) records the cases, mutation sample, failures
+and limits of the timing comparison. The raw sample in
+[oracle/sample.tsv](oracle/sample.tsv) predates the initial private
+probes. [oracle/sample3.tsv](oracle/sample3.tsv) records the compiler update sweep. The
+[latest sample](oracle/audit.tsv) retains only two equivalent edits,
+listed in
+[mutation-survivors.tsv](mutation-survivors.tsv).

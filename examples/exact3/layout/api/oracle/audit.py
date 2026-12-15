@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import re
 import tempfile
+import sys
 
 from run import OUT, build, join, run
 
@@ -30,5 +31,29 @@ def audit():
         run("node","oracle/check.mjs",wasm,*files,"--private")
 
 
+def session_audit():
+    # Build from the kmutate copy. Using an earlier combined.lsrk would
+    # silently discard the seeded fault in a session service.
+    from groups import SESSION, assignments, production
+    from projection import projections
+    from session import private_names, focused
+    paths=[s for g in assignments() if g!="core" for s in production(g)]
+    pairs,batches,cases=projections()
+    source,tests=focused(join(paths+list(SESSION)),
+                         Path("oracle/projection.lsrk").read_text()+"\n"+cases)
+    assert pairs and len(tests)==len(private_names())+batches
+    assert set(private_names())<=set(tests)
+    with tempfile.TemporaryDirectory(dir=OUT) as tmp:
+        path=Path(tmp)/"session.lsrk"
+        path.write_text(source)
+        wasm=path.with_suffix(".wasm")
+        build(path,"wasm32",["-o",wasm])
+        run("node","oracle/session.mjs",wasm,*tests)
+
+
 if __name__=="__main__":
-    audit()
+    if sys.argv[1:]==["session"]:
+        session_audit()
+    else:
+        assert not sys.argv[1:]
+        audit()

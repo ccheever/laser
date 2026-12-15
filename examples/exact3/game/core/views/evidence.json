@@ -1,23 +1,231 @@
 {
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "binary_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
+  "binary_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "archive_sha256": "21a4ce3ff3d63848ebdab5b91e980fceaebb4de5c496d942e238eec8d248cfa1",
+  "joined_sha256": "708814309a6b565d49e4ac0212e0f1ea00065d4193dd4248abf495073f0c6ea1",
   "rung1": {
-    "command": "laser verify views.lsrk --lean --target=TARGET --json + laser build --lean --release",
+    "command": "laser verify views.lsrk --lean --target=TARGET --json + laser build views.lsrk --lean --release --target=TARGET",
     "native64": {
-      "approved": 312,
-      "residual": 248
+      "approved": 389,
+      "residual": 274
     },
     "wasm32": {
-      "approved": 312,
-      "residual": 248
+      "approved": 389,
+      "residual": 274
     }
   },
   "rung2": {
-    "command": "cargo build --offline --locked --release -p exact-game-core, record, cmp, laser test tests.lsrk",
-    "vectors": 716,
-    "tests": 38
+    "command": "cargo build --offline --locked --release -p exact-game-core, record, cmp, laser test tests.lsrk, laser build replay.lsrk --lean --release --target=wasm32, node oracle/wasm.mjs, oracle/bytes.sh",
+    "vectors": 811,
+    "kinds": {
+      "around": 107,
+      "audit": 85,
+      "batch": 30,
+      "boundary": 6,
+      "branch": 2,
+      "chase": 1,
+      "edited": 2,
+      "future": 10,
+      "ids": 1,
+      "init": 3,
+      "install": 4,
+      "lens": 425,
+      "machine": 1,
+      "overlay": 12,
+      "pixels": 80,
+      "proof": 7,
+      "resize": 2,
+      "retry": 1,
+      "rewind": 4,
+      "rig": 26,
+      "rollback": 2
+    },
+    "vector_sha256": "cfd4eb933b4264433e96f4c82dc4ad43d1ba947fb46e2d4736e1edc0afa500a3",
+    "native_sanitized_pilot": 148,
+    "wasm32": 148,
+    "mutations_refused": 52,
+    "generated_per_entry": {
+      "anchor_store": 1000000,
+      "anchor_find": 1000000,
+      "same_save": 1000000,
+      "ordered_instance": 1000000,
+      "look_name": 1000000
+    },
+    "regular_tests": 96
+  },
+  "rung3": {
+    "core": {
+      "command": "cargo test --offline --locked -p exact-game-core",
+      "suites": 10,
+      "passed": 887,
+      "ignored": 19
+    },
+    "dependent": {
+      "command": "cargo test --offline --locked -p exact-game-camera",
+      "suites": 14,
+      "passed": 147,
+      "ignored": 0
+    },
+    "cases_by_module": {
+      "sim::present_reset": 2,
+      "sim::present_transaction": 10,
+      "view::tests": 49,
+      "view::reframing_tests": 4,
+      "lens_validation": 1,
+      "render": 15,
+      "rig::taped": 4,
+      "rig::untaped": 4,
+      "rig_fixes::taped": 12,
+      "rig_fixes::untaped": 12,
+      "view_machine": 3,
+      "view_resize": 2
+    },
+    "command": "laser build combined.lsrk --lean --release --target=native64 --emit-abi combined --static-lib libcombined.a",
+    "archive_sha256": "e3758d6af7a6d8b45f2afa11d81e391cc04d22cf043c1f9e777b63289312ea77",
+    "joined_sha256": "a603b8f2a90644836d7cfeabe86bc650c3a12669522b86b1c7b8f93cb90b1a14",
+    "approved": 1955,
+    "residual": 1442,
+    "bypasses_refused": [
+      "gc_sim_advance_around",
+      "gc_sim_present",
+      "gc_views_anchor_find",
+      "gc_views_anchor_store",
+      "gc_views_attachment",
+      "gc_views_display",
+      "gc_views_extent",
+      "gc_views_findings",
+      "gc_views_identity_slot",
+      "gc_views_install",
+      "gc_views_lens",
+      "gc_views_look_name",
+      "gc_views_ordinal",
+      "gc_views_pixels",
+      "gc_views_predecessor",
+      "gc_views_projection",
+      "gc_views_readers",
+      "gc_views_recover",
+      "gc_views_restore",
+      "gc_views_same_save",
+      "gc_views_scene",
+      "gc_views_transfer",
+      "gc_views_visit",
+      "gc_tree_tick",
+      "gc_tree_report"
+    ],
+    "render_calls": {
+      "a_reader_called_after_each_present_sees_a_break_once_at_the_tick_it_happened": [
+        "gc_sim_present",
+        "gc_tree_tick",
+        "gc_tree_report"
+      ],
+      "seeded_a_reader_called_after_the_last_present_alone_is_refused": [
+        "gc_sim_present",
+        "gc_tree_tick",
+        "gc_tree_report"
+      ],
+      "a_consumer_reads_the_looks_a_present_changed_at_two_sizes": [
+        "gc_sim_present",
+        "gc_tree_tick",
+        "gc_tree_report"
+      ],
+      "seeded_a_present_that_logs_the_looks_it_kept_is_refused": [
+        "gc_sim_present",
+        "gc_tree_tick",
+        "gc_tree_report"
+      ],
+      "a_row_is_read_with_its_value_before_for_an_entity_and_for_an_instance": [
+        "gc_sim_present",
+        "gc_tree_tick",
+        "gc_tree_report"
+      ],
+      "a_world_pose_follows_its_transform_and_costs_the_rows_a_tick_wrote": [
+        "gc_tree_tick",
+        "gc_tree_report"
+      ],
+      "seeded_a_step_that_propagates_every_pose_is_refused": [
+        "gc_tree_tick",
+        "gc_tree_report"
+      ],
+      "a_view_reads_its_camera_with_the_value_before_and_saves_none_of_it": [
+        "gc_views_anchor_find",
+        "gc_views_attachment",
+        "gc_views_display",
+        "gc_views_lens",
+        "gc_views_predecessor",
+        "gc_views_recover",
+        "gc_views_visit",
+        "gc_tree_tick",
+        "gc_tree_report"
+      ],
+      "seeded_a_camera_that_keeps_no_value_before_is_refused": [
+        "gc_views_attachment",
+        "gc_views_display",
+        "gc_views_lens",
+        "gc_views_predecessor",
+        "gc_views_recover",
+        "gc_views_visit",
+        "gc_tree_tick",
+        "gc_tree_report"
+      ],
+      "a_scope_over_a_derived_component_reruns_when_that_alone_changed_at_two_sizes": [
+        "gc_sim_present",
+        "gc_tree_tick",
+        "gc_tree_report"
+      ],
+      "seeded_a_present_that_skips_derived_marks_or_reruns_every_scope_is_refused": [
+        "gc_sim_present",
+        "gc_tree_tick",
+        "gc_tree_report"
+      ],
+      "a_reader_runs_a_view_after_each_present_and_its_camera_follows_a_moving_entity": [
+        "gc_sim_present",
+        "gc_views_attachment",
+        "gc_views_display",
+        "gc_views_lens",
+        "gc_views_predecessor",
+        "gc_views_recover",
+        "gc_views_visit",
+        "gc_tree_tick",
+        "gc_tree_report"
+      ],
+      "a_view_keeps_the_id_its_host_gave_it": [
+        "gc_views_attachment",
+        "gc_views_display",
+        "gc_views_identity_slot",
+        "gc_views_lens",
+        "gc_views_predecessor",
+        "gc_views_recover",
+        "gc_views_visit",
+        "gc_tree_tick",
+        "gc_tree_report"
+      ],
+      "a_view_states_its_size_in_pixels_rounded_to_the_nearest": [
+        "gc_views_pixels"
+      ],
+      "the_marked_rows_of_a_component_are_the_written_and_the_removed_at_two_sizes": [
+        "gc_tree_tick",
+        "gc_tree_report"
+      ]
+    },
+    "bun": "1.4.5",
+    "files": [
+      "game/core/src/around.rs",
+      "game/core/src/sim/presentation.rs",
+      "game/core/src/tests/present_reset.rs",
+      "game/core/src/tests/present_transaction.rs",
+      "game/core/src/tests/rig.rs",
+      "game/core/src/view.rs",
+      "game/core/tests/lens_validation.rs",
+      "game/core/tests/render.rs",
+      "game/core/tests/rig.rs",
+      "game/core/tests/rig/rig.rs",
+      "game/core/tests/rig/rig_fixes.rs",
+      "game/core/tests/rig_fixes.rs",
+      "game/core/tests/view_machine.rs",
+      "game/core/tests/view_resize.rs"
+    ]
   }
 }

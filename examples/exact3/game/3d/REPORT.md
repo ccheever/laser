@@ -1,0 +1,160 @@
+# Game 3D lead results
+
+The mixed game workspace replaces values and directional shadows.
+The lead also owns the active clusters group (22 files, 3,386 lines).
+The frozen layout and 13-way assignment cover 142 files. The two
+implemented groups have 13 files and 2,963 of 37,373 physical Rust
+lines. The root ledger holds values. The sun ledger holds the other
+seven paths. The cluster ledger records one completed source and two in progress.
+Each Rust file appears in one assignment.
+
+| Highest rung reached | Files | Rust lines | Scope |
+|---|---:|---:|---|
+| No evidence in this lane | 126 | 33,523 | 32 sources, 86 tests and eight examples in other groups |
+| 1 only | 1 | 422 | Partial lamp registration and validation |
+| 2 only | 1 | 406 | Current part of clusters.rs |
+| 3, integrated | 14 | 3,022 | Seven complete source files (1,414), seven replayed test files (1,608) |
+| 4 | 0 | 0 | Reserved for the coordinator |
+
+## Verification
+
+The compiler and Exact3 pins, toolchain, host and command exits are in
+evidence.json. All build output is in scratch. No reference source,
+shipping code or compiler was edited.
+
+* The 142 paths, file counts, 13 groups, dependency order, single-writer
+  rule, three coverage ledgers, 263 vendor checksums and frozen schema passed
+  validation. The 91 record tests read all 502 fields on native optimized,
+  sanitizer and Pilot builds. The independent multi-file test also passed
+  on all three builds and Wasm. A separate build with RUST_TREE set
+  to an absent directory produced both libraries and ran the graph.
+* Lean verified the library for native64 and wasm32. Each has 578 approved
+  sites and 239 residual checks. The three-arm differential passed 30
+  values batches over 1,189 rows and 43 sun batches over 272 rows.
+  The clusters gate added 29 batches over 301 rows. Node ran all 102
+  batches on Wasm.
+* The gate refused 21 directed values edits and 21 edits each for sun and clusters. The
+  independent sweeps refused 199 of 200 values edits and 155 of 155
+  sun edits. The one equivalent
+  case is in mutation-survivors.tsv. No final trial timed out.
+* The native shader comparison covered 16 shaders at six output lengths
+  each. The integrated release run passed 232 3D tests with 31 ignored
+  and five sky tests with none ignored. All eight test programs finished.
+  The additional wire example compared all 325 ordinary records and 15
+  declaration rows with stock and checked 258 evolution cases.
+* All 39 development tests in the five sun modules returned through K.
+  Of those, 31 reached the sun functions and eight used the values layer
+  alone. The full development and release probes recorded 810 and 79 fit
+  calls respectively. Every matrix word and publication decision matched
+  stock. The combined release and targeted debug run independently
+  rechecked 161 live fit calls. The two direct consumers of the receiver shader passed four
+  terrain and four foliage tests in release.
+* The differential used a million generated inputs per reader, including
+  invalid UTF-8, malformed flags, missing shader anchors and partial
+  fields. A separate million-camera probe matched all inputs, including
+  15,626 near-plane refusals. All 74 lead binding bypasses failed their
+  Rust comparisons.
+* For 8,192 three-cascade fits the median was 1.670 ms for Rust and
+  2.642 ms for K. Peak RSS was 2,113,536 bytes each. The repeat Rust
+  measurement varied by 49%. Raw results are in sun/oracle/bench.json.
+* Stock release passed 232 3D and three mesh-gen tests with 31 ignored
+  in 3D. The sky suite is the dependent used for the adapter.
+* The named benchmark recorded 11 pairs, two warmups and three separate
+  process memory readings. Median time for 256 shader calls was 9.765 ms
+  Rust and 69.608 ms K. Peak RSS was 2,129,920 and 2,113,536 bytes
+  respectively. Machine noise was high. Retain the shipping implementation.
+
+## Failures and recovery
+
+* The stock development test `every_test_file_is_registered` failed.
+  The exact Bun diagnostic and the 317-pass, one-failure suite line are
+  in BLOCKERS.md. The adapter development run finished all eight programs
+  with 354 passes, one failure and 44 ignores. Its sole failure reproduced
+  the stock Bun diagnostic exactly. No installation or filtering was done.
+* The default SDK produced `ld64.lld: error: could not load TAPI file`
+  and `unknown target arm64e.x1-macos`. SDK 26 resolved the link.
+  `xcrun` alone reported `SDK "macosx26" cannot be located`. The
+  first package probe reported `awk: nonterminated character class`,
+  then matched two paths. The final receipt query selects one installed
+  SDK. The same native tests pass with it.
+* The first scratch adapter failed with
+  `error[E0432]: unresolved import f32`. A typed from_bits helper fixed
+  the conversion. The first cross-file write attempt gave LSR0203.
+  BLOCKERS.md contains the reproducer and joined-source boundary.
+* While adding the wire fixture, the interim suite reported
+  `[LSR0102] unknown K function g3_test_wire`. The full reader replay
+  and seeded mutations now pass. Earlier mutation misses and one stopped
+  non-advancing mutant are described in research.md and BLOCKERS.md.
+* The first repository gate printed
+  `LLP references and metadata: spawnSync python3 ETIMEDOUT` and
+  `Gate exceeded its 60-second budget.` All four prescribed commands
+  passed separately. Caps inspected seven categories, 22/22 regression
+  tests passed, issue format passed, and ref-check found zero errors or
+  unchecked references in 1,640 references and 271 LLP documents.
+  The subsequent complete `npm run check` retry passed in 54.01 seconds.
+
+* The branch-wide whitespace check reports
+  `vendor/game/math/types.lsrk:74: new blank line at EOF.` The file
+  compares byte-identical with its provider. The brief requires unchanged
+  vendor copies. The check excluding vendor passes.
+
+* The first sun adapter had five E0599 diagnostics. Rigid and moving
+  solids have separate method implementations. The adapter now uses
+  typed callbacks for both. The first combined mutation run stopped at
+  `assert code.count(old)==1` because the baked guard appeared three
+  times. Matching the return expression identifies the intended site.
+* The first named-call probe failed with
+  `FileNotFoundError: test-entries.tsv`. The instrumenter stopped at the
+  closing brace of the generated unsafe call. It now checks coverage
+  of the generated wrappers before Cargo runs. A second development
+  probe matched the complete set of 39 test names.
+* CPU fitting initially rejected a fourth cascade. Rust computed three
+  matrices and used all four split boundaries. The new CPU guard and
+  ten boundary vectors preserve this while the renderer keeps its limit.
+* The subsequent repository check passed in 12.04 seconds, including
+  22 regression cases, 271 LLP documents and 1,641 references.
+
+## Local lights
+
+The first native spotlight call failed with `expected G3Spot, found
+&G3Spot`. The generated interface passes this small record by value.
+The corrected release run passed 232 3D and five sky tests. The combined
+gate now passes for this addition. The first 301 stock rows cover
+illuminance, projection, light packing and cell ranking. The larger
+32-batch standalone replay passed 15 frames, refusal cases and one
+stable distance sort. It rejected all 32 directed K mutations.
+Every frame compares binding, offset, length, every data word and all
+seven work counts. A directed grid fault that inserts a weak candidate
+at slot 14 escaped the original ranking fixture. The weak late
+arrival now fails the mutation. Split-only updates and 10 refusal cases
+exercise the preflight. Two further frames cover a camera translation
+and exactly 15 candidates. The refreshed grid sweep refused 39 of 40
+edits. The equivalent edit visits an empty old box. The projection
+and illuminance sweeps each refused 37 of 40, with six equivalent
+cases in clusters/mutation-survivors.tsv.
+
+The separate integration with the grid adapter passed release and all
+41 development cluster tests. Of these, 38 entered the grid, one
+reached K values only and two ran their own arithmetic. Independent
+Rust replay matched 3,524 frames, 403 selections, 75,130 ordered
+writes and 66,728,720 bytes. The joined check with this new adapter
+is in progress. The ledger conservatively holds grid credit at rung
+2 pending that receipt.
+
+Lamp validation matches 126 stock batches on Wasm. The integrated
+probe will also run the original hook tests and both ignored cluster
+cases in isolation. The first batch harness needed an explicit iterator
+lifetime (E0700). A short writable slice needed take_mut (LSR0105).
+The separate native fault probe rejected early returns in all 87
+current lead bindings.
+
+## Remaining work
+
+Ten ready groups remain open. The lead is porting retained lamp rows,
+per-view state and frame orchestration. The other groups’ path lists, owners,
+prerequisites and K entry points are in GROUPS.tsv, PLAN.md and README.md.
+Their code and test adapters have not landed here. Integrate them in
+provider order before claiming any whole-crate rung. The separate
+development failure also requires the project's pinned Bun runtime.
+See BLOCKERS.md for the toolchain constraints and research.md for the
+limits of the release experiment.

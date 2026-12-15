@@ -30,13 +30,18 @@ fn codec(src: &[u8], decode: bool) {
         _ => panic!(),
     };
     row.push(err);
-    row.extend((src.len() as u32).to_le_bytes());
+    row.extend((u32::try_from(src.len()).unwrap()).to_le_bytes());
     row.extend(src);
     row.extend(data);
     emit("codec", &row);
 }
 
 fn main() {
+    round_vectors();
+    let limits = [DEFAULT_MAX_STEP_BUDGET, MAX_STOP_DEPTH as u64, MAX_CHECKPOINTS as u64,
+        MAX_EVENTS_RETAINED as u64, MAX_JSON_LINE_BYTES as u64, MAX_JSON_DEPTH as u64,
+        MAX_GESTURE_ID_BYTES as u64, MAX_RETIRED_GESTURES as u64, MAX_LOOK_OWNERS_REPORTED as u64];
+    emit("limits", &limits.into_iter().flat_map(u64::to_le_bytes).collect::<Vec<_>>());
     pixel::run();
     json::run();
     messages::run();
@@ -107,9 +112,9 @@ fn looks() {
     let mut snap: LookSnapshot = include!(concat!(env!("WORK"), "/snapshot.rs"));
     selection::run(snap.clone());
     let targets: Vec<_> = snap.seen.iter().map(|s| s.owner.clone()).collect();
-    for mode in 0..7 {
+    for mode in 0..10 {
         for target in std::iter::once(None).chain(targets.iter().map(Some)) {
-            let cap = [128, 1, 0, 4, 10, 9, 10][mode];
+            let cap = [128, 1, 0, 4, 10, 9, 10, 10, 10, 10][mode];
             let (rows, truncated) = match target {
                 Some(t) => (
                     original::resolve_owner_actionability(&snap, t)
@@ -120,7 +125,7 @@ fn looks() {
                 None => original::group_owner_actionability(&snap, cap),
             };
             let src = wire::pack(&snap, if target.is_some() { 1 } else { cap }, target);
-            let mut row = (src.len() as u32).to_le_bytes().to_vec();
+            let mut row = (u32::try_from(src.len()).unwrap()).to_le_bytes().to_vec();
             row.extend(src);
             row.extend((truncated as u32).to_le_bytes());
             for v in rows {
@@ -133,7 +138,7 @@ fn looks() {
                 for x in v.rect_px.into_iter().chain(v.action_point_px.unwrap_or_default()) {
                     row.extend(x.to_le_bytes());
                 }
-                row.extend((v.occluded_by.len() as u32).to_le_bytes());
+                row.extend((u32::try_from(v.occluded_by.len()).unwrap()).to_le_bytes());
                 let mut covers = snap.seen.iter().flat_map(|s| &s.occluded_by).enumerate();
                 for pair in v.occluded_by {
                     row.extend((covers.find(|(_, p)| **p == pair).unwrap().0 as u32).to_le_bytes());
@@ -162,6 +167,15 @@ fn looks() {
             4 => {
                 snap.seen[0].rect_px = [f32::INFINITY, 1., 2., 3.];
                 snap.seen[0].visible_point_px = None;
+            }
+            5 => snap.seen[2].rect_px = [-7., -6., -4., -3.],
+            6 => {
+                snap.seen[0].rect_px = [-0.0, -0.0, 6., 4.];
+                snap.seen[1].rect_px = [0.0, 0.0, 4., 6.];
+            }
+            7 => {
+                snap.seen[0].rect_px = [0.0, 0.0, 0.0, -0.0];
+                snap.seen[1].rect_px = [-0.0, -0.0, -0.0, 0.0];
             }
             _ => snap.seen.clear(),
         }
@@ -195,7 +209,7 @@ mod game {
     pub fn gestures() {
         for flags in 0u32..16 {
             for hz in [0.0, 60.0, 1.0e120] {
-                for ms in [-1.0, 100.0] {
+                for ms in [-1.0, 0.0, 0.01, 100.0] {
                     let mut row = flags.to_le_bytes().to_vec();
                     let from = [100., 100.];
                     let pair = [600., 0.];
@@ -209,6 +223,15 @@ mod game {
                     );
                     row.extend(hz.to_le_bytes());
                     row.extend(ms.to_le_bytes());
+                    if let Err(PlaytestError::InvalidScale(msg)|PlaytestError::InvalidJson(msg))=&result{
+                        let code=match msg.as_bytes()[..3] {
+                            [b't',..]=>1, [b'd',..]=>3, [b'f',..]=>5,
+                            _ if msg.contains("steps")=>2,_=>4,
+                        };
+                        let mut v=vec![code];
+                        v.extend(msg.as_bytes());
+                        super::emit("flick_reason",&v);
+                    }
                     match result {
                         Ok(([x, y], n)) => {
                             row.push(0);
@@ -233,12 +256,13 @@ mod game {
                 }
             }
         }
-        for kind in [0u32, 4, 5, 6] {
+        for kind in [0u32, 1, 2, 3, 4, 5, 6] {
             for release in [true, false] {
                 for (n, h, x, z, w) in [
                     (4u64, 0u64, 10f32, 1f32, 100u32),
                     (4, 2, 50., 2., 200),
                     (1, 0, -0.0078125, 1., 16),
+                    (1, 0, 16777216., 1., 16),
                     (1, 0, 1., f32::NAN, 16),
                     (2, 0, f32::INFINITY, 1., 1),
                     (0, 0, 2., 2., 16),
@@ -249,12 +273,12 @@ mod game {
                 ] {
                     let mut s = new_session();
                     let a = [x, 10.];
-                    let b = if kind == 6 { a } else { [50., 50.] };
+                    let b = if kind == 6 { a } else if x==16777216. { [f32::from_bits(0x3bffffff), 50.] } else { [50., 50.] };
                     let size = [w, 100];
                     let p = Player(0);
                     let v = ViewId(0);
                     let r = match kind {
-                        0 => s.pointer(p, v, PointerPhase::Down, x, 10., size, z),
+                        0..=3 => s.pointer(p, v, [PointerPhase::Down, PointerPhase::Move, PointerPhase::Up, PointerPhase::Cancel][kind as usize], x, 10., size, z),
                         4 => s.flick_leased(p, v, a, b, n, release, size, z, None),
                         5 => s.detent_drag_leased(p, v, a, b, n, h, release, size, z, None),
                         _ => s.longpress_leased(p, v, a, n, release, size, z, None),
@@ -323,3 +347,18 @@ mod render {
     include!("adapter/render.rs");
 }
 mod pixel;
+
+fn round_vectors() {
+    for x in [
+        0.0_f64, -0.0, 0.49, -0.49, 0.5, -0.5, 1.5, -1.5, 2.5, -2.5,
+        0.5_f64.next_down(), 0.5_f64.next_up(), 1.5_f64.next_down(), 1.5_f64.next_up(),
+        2147483647.5, -2147483648.5, 4294967295.5, 4503599627370495.5,
+        4503599627370496.0, f64::from_bits(1), f64::MAX, f64::INFINITY, f64::NEG_INFINITY,
+    ] {
+        let x = std::hint::black_box(x);
+        let mut row = x.to_le_bytes().to_vec();
+        row.extend(libm::round(x).to_le_bytes());
+        row.extend(x.round().to_le_bytes());
+        emit("round", &row);
+    }
+}

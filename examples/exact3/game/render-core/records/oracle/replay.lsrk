@@ -1,0 +1,182 @@
+fn rc_case_record(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,20]=fixed_new()
+	if not rc_record_encode(pose: v.read_u32_le(0),present: v.read_u32_le(4)!=0,payload: v.read_u32_le(8),a: v.read_u32_le(12),b: v.read_u32_le(16),clip: v.read_u32_le(20),edit dst: dst.as_mut_slice()): return false
+	for i in 0..<20:
+		if dst[i]!=v[24+i]: return false
+	return true
+
+fn rc_case_counts(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var pairs: FixedArray[u64,7]=fixed_new()
+	var nodes: FixedArray[u64,42]=fixed_new()
+	let n=v.read_u32_le(0)
+	for i in 0..<n:
+		pairs[i]=(as_u64(v.read_u32_le(12+8*i))<<32)|as_u64(v.read_u32_le(16+8*i))
+	let t=rc_count_index(values: pairs.as_slice().take(n),edit nodes: nodes.as_mut_slice())
+	if t.code!=0: return false
+	for j in 0..<2:
+		let y=rc_count_next(tree: t,nodes: nodes.as_slice(),start: v.read_u32_le(4),end: v.read_u32_le(8),scan: j==1)
+		if y.found!=(v.read_u32_le(12+8*n)!=0): return false
+		if as_u32(y.old>>32)!=v.read_u32_le(16+8*n) or as_u32(y.old)!=v.read_u32_le(20+8*n): return false
+		if j==1 and y.comparisons!=t.comparisons+as_u64(t.len): return false
+	return true
+
+fn rc_case_breaks(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=v.read_u32_le(0)
+	var values: FixedArray[u32,7]=fixed_new()
+	for i in 0..<n: values[i]=v.read_u32_le(12+4*i)
+	return rc_break_search(values: values.as_slice().take(n),index: v.read_u32_le(4),linear: v.read_u32_le(8)!=0)==as_u64(v.read_u32_le(12+4*n))
+
+fn rc_tile_words(v: Slice[u8]) -> RcTile:
+	return RcTile(x: v.read_u32_le(0),y: v.read_u32_le(4),width: v.read_u32_le(8),height: v.read_u32_le(12))
+
+fn rc_case_scissor(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var table: FixedArray[u32,385]=fixed_new()
+	let slot=rc_clip_alloc(edit table: table.as_mut_slice(),rect: rc_tile_words(v))
+	if slot!=as_u64(v.read_u32_le(36)): return false
+	if slot==0: return table[0]==0
+	let a=rc_scissor(table: table.as_slice(),slot: as_u32(slot),bounds: rc_tile_words(v.tail(16)),scale: v.read_u32_le(32))
+	let b=rc_tile_words(v.tail(40))
+	return a.x==b.x and a.y==b.y and a.width==b.width and a.height==b.height
+
+fn rc_case_reuse(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var table: FixedArray[u32,385]=fixed_new()
+	let rect=RcTile(x: 0,y: 0,width: 1,height: 1)
+	for i in 0..<64:
+		if rc_clip_alloc(edit table: table.as_mut_slice(),rect:)!=as_u64(i+1): return false
+	if (rc_clip_alloc(edit table: table.as_mut_slice(),rect:)==65)!=(v.read_u32_le(0)==1): return false
+	for i in 0..<3:
+		var slot: u32=64
+		if i==1: slot=2
+		if i==2: slot=18
+		let id=RcClipId(slot:,owner: 7,renderer: 4,generation: 0)
+		if not rc_clip_change(edit table: table.as_mut_slice(),id:,owner: 7,renderer: 4,drop_slot: true,referenced: false,rect:): return false
+		if rc_clip_valid(table: table.as_slice(),id:,owner: 7,renderer: 4): return false
+	for i in 0..<3:
+		if rc_clip_alloc(edit table: table.as_mut_slice(),rect:)!=v.read_u64_le(4+i*8): return false
+	return true
+
+pub fn test_rc_clip_misuse() -> bool:
+	facets no_gc, fuel
+	var table: FixedArray[u32,385]=fixed_new()
+	var short: FixedArray[u32,384]=fixed_new()
+	var rect=RcTile(x: 0,y: 0,width: 0x40000000,height: 0x40000000)
+	var id=RcClipId(slot: 1,owner: 1,renderer: 7,generation: 0)
+	if rc_clip_alloc(edit table: short.as_mut_slice(),rect:)!=0: return false
+	if rc_clip_alloc(edit table: table.as_mut_slice(),rect:)!=1: return false
+	if not rc_clip_valid(table: table.as_slice(),id:,owner: 1,renderer: 7): return false
+	if rc_clip_valid(table: table.as_slice(),id:,owner: 2,renderer: 7): return false
+	if rc_clip_valid(table: table.as_slice(),id:,owner: 1,renderer: 8): return false
+	if rc_clip_valid(table: short.as_slice(),id:,owner: 1,renderer: 7): return false
+	if rc_clip_refs(edit table: table.as_mut_slice(),old: 0,next: 1,before: 0,after: 1)!=2 or table[384]!=1: return false
+	if rc_clip_refs(edit table: table.as_mut_slice(),old: 1,next: 1,before: 2,after: 2)!=0x200000002 or table[384]!=1: return false
+	if rc_clip_change(edit table: table.as_mut_slice(),id:,owner: 1,renderer: 7,drop_slot: true,referenced: true,rect:): return false
+	if rc_clip_refs(edit table: table.as_mut_slice(),old: 1,next: 0,before: 2,after: 0)!=0x100000000 or table[384]!=0: return false
+	rect.width=0xbf800000
+	if rc_clip_change(edit table: table.as_mut_slice(),id:,owner: 1,renderer: 7,drop_slot: false,referenced: false,rect:): return false
+	if table[4]!=0x40000000: return false
+	rect.width=0
+	if not rc_clip_change(edit table: table.as_mut_slice(),id:,owner: 1,renderer: 7,drop_slot: false,referenced: false,rect:): return false
+	if table[4]!=0: return false
+	id.slot=0
+	if rc_clip_valid(table: table.as_slice(),id:,owner: 1,renderer: 7): return false
+	id.slot=65
+	if rc_clip_valid(table: table.as_slice(),id:,owner: 1,renderer: 7): return false
+	id.slot=1
+	id.generation=0xffffffff
+	if rc_clip_change(edit table: table.as_mut_slice(),id:,owner: 1,renderer: 7,drop_slot: true,referenced: false,rect:): return false
+	table[1]=0xffffffff
+	return not rc_clip_change(edit table: table.as_mut_slice(),id:,owner: 1,renderer: 7,drop_slot: true,referenced: false,rect:)
+
+pub fn test_rc_record_edges() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,19]=fixed_new()
+	if rc_record_encode(pose: 0,present: false,payload: 0,a: 0,b: 0,clip: 0,edit dst: buf.as_mut_slice()): return false
+	if not rc_payload_named(generation: 2,n: 3,held: 2,len: 3): return false
+	if rc_payload_named(generation: 2,n: 0,held: 2,len: 0) or rc_payload_named(generation: 1,n: 3,held: 2,len: 3) or rc_payload_named(generation: 2,n: 4,held: 2,len: 3): return false
+	if rc_next_generation(0xffffffff)!=0x100000000 or rc_next_generation(0)!=1: return false
+	if rc_record_set(exists: true,same: true,force: false,tracked: true,old: 1,sort: 1)!=2: return false
+	if rc_record_set(exists: true,same: true,force: true,tracked: false,old: 1,sort: 1)!=3: return false
+	if rc_record_set(exists: false,same: true,force: false,tracked: true,old: 1,sort: 1)!=5: return false
+	if rc_record_set(exists: true,same: false,force: false,tracked: true,old: 1,sort: 2)!=1: return false
+	if rc_record_order(requested: true,enabled: true,was: true)!=1 or rc_record_order(requested: true,enabled: true,was: false)!=3: return false
+	if rc_record_order(requested: true,enabled: false,was: true)!=2 or rc_record_order(requested: false,enabled: true,was: false)!=0: return false
+	if rc_count_vertices(vertices: 65536,n: 65536)!=0x100000000 or rc_count_vertices(vertices: 1,n: 0xffffffff)!=0xffffffff: return false
+	if rc_count_vertices(vertices: 3,n: 7)!=21 or rc_count_vertices(vertices: 0xffffffff,n: 2)!=0x100000000: return false
+	if rc_count_layout(empty: false,procedural: true,vertices: 0)!=1 or rc_count_layout(empty: true,procedural: false,vertices: 1)!=1: return false
+	if rc_count_layout(empty: true,procedural: true,vertices: 0)!=2 or rc_count_layout(empty: true,procedural: true,vertices: 1)!=0: return false
+	return true
+
+pub fn test_rc_seam_deltas() -> bool:
+	facets no_gc, fuel
+	if rc_seam_edges(told: true,before: false,has: true,prior: true)!=1 or rc_seam_edges(told: false,before: false,has: true,prior: false)!=2: return false
+	if rc_seam_edges(told: false,before: true,has: false,prior: true)!=3 or rc_seam_edges(told: true,before: true,has: true,prior: true)!=0: return false
+	var items: FixedArray[u32,4]=fixed_new()
+	for i in 0..<4:
+		if rc_seam_member(edit values: items.as_mut_slice(),used: i,index: i%3,add: true)!=as_u64(i+1): return false
+	if rc_seam_member(edit values: items.as_mut_slice(),used: 4,index: 3,add: true)!=0x100000000: return false
+	if rc_seam_member(edit values: items.as_mut_slice(),used: 5,index: 3,add: false)!=0x100000000: return false
+	if rc_seam_member(edit values: items.as_mut_slice(),used: 4,index: 0,add: false)!=2: return false
+	if items[0]!=1 or items[1]!=2: return false
+	if not rc_record_in_scope(same: true,sort: 1,lo: 1,hi: 2): return false
+	if rc_record_in_scope(same: false,sort: 1,lo: 1,hi: 2) or rc_record_in_scope(same: true,sort: 2,lo: 1,hi: 2): return false
+	return not rc_record_in_scope(same: true,sort: 1,lo: 2,hi: 3)
+
+pub fn test_rc_after_free() -> bool:
+	facets no_gc, fuel
+	var table: FixedArray[u32,385]=fixed_new()
+	var short: FixedArray[u32,384]=fixed_new()
+	let rect=RcTile(x: 0,y: 0,width: 0x40000000,height: 0x40000000)
+	let bounds=RcTile(x: 0,y: 0,width: 5,height: 5)
+	let id=RcClipId(slot: 1,owner: 0,renderer: 0,generation: 0)
+	if rc_clip_store(edit table: table.as_mut_slice(),p: 379,rect:): return false
+	if rc_clip_store(edit table: short.as_mut_slice(),p: 0,rect:): return false
+	if rc_clip_alloc(edit table: table.as_mut_slice(),rect:)!=1: return false
+	if not rc_clip_change(edit table: table.as_mut_slice(),id:,owner: 0,renderer: 0,drop_slot: true,referenced: false,rect:): return false
+	if rc_scissor(table: table.as_slice(),slot: 1,bounds:,scale: 0x3f800000).width!=0: return false
+	if rc_scissor(table: table.as_slice(),slot: 0,bounds:,scale: 0x3f800000).width!=0: return false
+	if rc_scissor(table: table.as_slice(),slot: 65,bounds:,scale: 0x3f800000).width!=0: return false
+	return rc_scissor(table: short.as_slice(),slot: 1,bounds:,scale: 0x3f800000).width==0
+
+pub fn test_rc_count_loans() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64,18]=fixed_new()
+	var short: FixedArray[u64,12]=fixed_new()
+	var items: FixedArray[u64,4]=fixed_new()
+	items[0]=0x200000003
+	items[1]=0x100000002
+	items[2]=0x300000005
+	items[3]=0x200000007
+	let a=rc_count_index(values: items.as_slice(),edit nodes: short.as_mut_slice())
+	if a.code==0 or a.used!=12 or short[1]!=3: return false
+	let b=rc_count_index(values: items.as_slice(),edit nodes: nodes.as_mut_slice())
+	if b.code!=0 or b.used!=18: return false
+	let y=rc_count_next(tree: b,nodes: nodes.as_slice(),start: 2,end: 3,scan: false)
+	if not y.found or y.old!=0x200000007 or y.comparisons!=b.comparisons+2: return false
+	let z=rc_count_next(tree: b,nodes: nodes.as_slice().take(17),start: 2,end: 3,scan: false)
+	return not z.found and z.comparisons==b.comparisons
+
+fn rc_case_seams(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let old=v.read_u32_le(0)
+	let next=v.read_u32_le(4)
+	var members: FixedArray[u32,3]=fixed_new()
+	members[0]=1
+	members[1]=7
+	var n: u32=2
+	if (old&2)!=0:
+		members[1]=3
+		members[2]=7
+		n=3
+	let d=rc_seam_edges(told: (next&1)!=0,before: (old&1)!=0,has: (next&2)!=0,prior: (old&2)!=0)
+	if (d&1)!=v.read_u32_le(8): return false
+	if (d&2)!=0:
+		n=as_u32(rc_seam_member(edit values: members.as_mut_slice(),used: n,index: 3,add: (next&2)!=0))
+	if n!=v.read_u32_le(12): return false
+	for i in 0..<n:
+		if members[i]!=v.read_u32_le(16+i*4): return false
+	return true

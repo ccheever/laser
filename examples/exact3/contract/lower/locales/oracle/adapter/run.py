@@ -1,16 +1,22 @@
 from pathlib import Path
 from install import install
-import os,json,re,subprocess,shutil,sys
+import os,json,re,subprocess,shutil,sys,fcntl
 work=Path.cwd()
 overlay=work/'exact3'
-if not overlay.exists():
-    shutil.copytree(os.environ['RUST_TREE'],overlay,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+# Keep RUSTFLAGS stable across runs so Cargo reuses the unchanged
+# dependencies. A new overlay and freshly written wrappers force a relink.
+link=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'locales-integration'
+link.mkdir(exist_ok=True)
+lock=(link/'lock').open('a')
+fcntl.flock(lock,fcntl.LOCK_EX)
+for lib in ['liblocales.a','libcl_ffi.rlib']:
+    shutil.copyfile(work/lib,link/lib)
+shutil.copytree(os.environ['RUST_TREE'],overlay,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
 lower=overlay/'contract/lower/src'
-if (lower/'locales_projection.rs').exists():
-    shutil.copytree(Path(os.environ['RUST_TREE'])/'contract/lower/src',lower,dirs_exist_ok=True)
 install(lower)
-flags=f'-L dependency={work} --extern cl_ffi={work}/libcl_ffi.rlib'
-env=dict(os.environ,RUSTFLAGS=flags,RUSTDOCFLAGS=flags,RUST_TEST_THREADS='2',ORIGIN_MODEL_SEED='1245')
+flags='\x1f'.join(['-L',f'dependency={link}','--extern',f'cl_ffi={link}/libcl_ffi.rlib'])
+env=dict(os.environ,CARGO_ENCODED_RUSTFLAGS=flags,CARGO_ENCODED_RUSTDOCFLAGS=flags,
+         RUST_TEST_THREADS='2',ORIGIN_MODEL_SEED='1245')
 checks={}
 def suite(name,*args):
     log=work/(name+'.log')

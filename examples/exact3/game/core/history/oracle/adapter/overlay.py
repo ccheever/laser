@@ -45,13 +45,11 @@ section('if through.0 >= self.world.tick', '        Ok(())', '''let r = k::gc_si
         }
         self.confirmed = r.value;
 ''')
-section('if self.is_paused() {\n                break;', '            self.begin();', '''let r = k::gc_history_admit(self.is_paused(), self.fork.is_some(), self.fork.unwrap_or(0)).unwrap();
-            if r.status == 8 { break; }
-            assert!(r.status == 0, "this fork has run the ticks its budget gave it; fork with a larger `ForkBudget::ticks`");
-            self.fork = self.fork.map(|_| r.value);
-''')
-section('if !sim.holding {', '                // After the tick', '''sim.confirmed = k::gc_history_after_tick(sim.holding, sim.confirmed, sim.world.tick).unwrap();
-''')
+section('    fn unpaused_steps(', '    fn step_settings(', Path(__file__).with_name('step.rs').read_text() + '\n')
+section('        if let Some(install) = resources {', '    /// A simulation over a world',
+        Path(__file__).with_name('setup.rs').read_text() + '\n')
+section('        self.changing("`edit`"', '    /// The last tick that can no longer',
+        Path(__file__).with_name('edit.rs').read_text() + '\n')
 section('let last = !go', '                #[cfg(all(test', '''let frame = k::gc_history_frame(n - i, go, ticked, paused, report.is_some()).unwrap();
             let last = frame.last;
             if frame.present {
@@ -80,7 +78,8 @@ p.write_text(s)
 p = src / 'checkpoints.rs'
 s = p.read_text()
 replace('retain(|e| e.1 > through)', 'retain(|e| k::gc_history_keep_input(e.1.0, through.0).unwrap())')
-replace('tick.0 >= self.confirmed', 'k::gc_history_restore_input(tick.0, self.confirmed).unwrap()')
+section('    fn apply(&mut self, state: &State, pages: bool)', '    #[cfg(debug_assertions)]\n    pub(crate) fn order_copy',
+        Path(__file__).with_name('apply.rs').read_text())
 section('if checkpoint.lifetime != self.lifetime', '        let watched', '''let trace = self.trace.borrow();
         let r = k::gc_history_restore_check(checkpoint.lifetime == self.lifetime, trace.active,
             trace.generation as u64, checkpoint.state.recording as u64,
@@ -120,6 +119,16 @@ for test in (root / 'game').rglob('*.rs'):
         assert test.read_bytes() == (reference / test.relative_to(root)).read_bytes()
 p = src / 'sim/types.rs'
 s = p.read_text()
+replace('pub struct Lifetime(Rc<()>);', 'pub struct Lifetime(u64, std::marker::PhantomData<Rc<()>>);')
+replace('Lifetime(Rc::new(()))', '''thread_local! {
+            static SERIAL: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+        }
+        let stamp = crate::history::gc_history_successor(SERIAL.get()).unwrap();
+        assert_ne!(stamp, 0, "lifetime space exhausted");
+        SERIAL.set(stamp);
+        Lifetime(stamp, std::marker::PhantomData)''')
+replace('Rc::ptr_eq(&self.0, &other.0)', 'crate::history::gc_history_equal(self.0, other.0).unwrap()')
+replace('Self::Content(e) => crate::content::display(e, f)', 'Self::Content(e) => render(f, 0, 0, 0, &e.to_string())')
 replace('f.write_str("Lifetime")', 'render(f, 10, 0, 0, "")')
 section('write!(\n            f,\n            "a fork would copy', '\n    }', 'render(f, 9, self.bytes, self.budget, self.capability)')
 section('Self::PressLimit { player, action } =>', '\n        }\n    }', '''Self::PressLimit { player, action } => render(f, 1, player.0 as u64, 0, action),
@@ -129,12 +138,23 @@ section('Self::PressLimit { player, action } =>', '\n        }\n    }', '''Self:
             Self::RestoreOtherRecording => render(f, 5, 0, 0, ""),
             Self::ConfirmAhead { through, now } => render(f, 6, through.0, now.0, ""),
             Self::DeliveryOtherHistory => render(f, 7, 0, 0, ""),
-            Self::Arguments(error) => render(f, 8, 0, 0, &error.to_string()),''')
+            Self::Arguments(error) => match *error {
+                DecodeError::End { at } => render(f, 11, at as u64, 0, ""),
+                DecodeError::Invalid { at, what } => render(f, 12, at as u64, 0, what),
+                DecodeError::UnknownField { ty, tag } => render(f, 13, ty, tag.into(), ""),
+                DecodeError::MissingField { ty, tag } => render(f, 14, ty, tag.into(), ""),
+                DecodeError::UnknownVariant { ty, tag } => render(f, 15, ty, tag.into(), ""),
+                DecodeError::TooLong { capacity, len } => render(f, 16, capacity as u64, len as u64, ""),
+                DecodeError::Reshaped { ty } => render(f, 17, ty, 0, ""),
+            },''')
 p.write_text(s + '''
 fn render(f: &mut fmt::Formatter<'_>, tag: u32, a: u64, b: u64, text: &str) -> fmt::Result {
-    let mut dst = vec![0; text.len() + 256];
+    let mut dst = vec![0; text.len() + 384];
     let len = crate::history::gc_history_display(&mut dst, tag, a, b, text.as_bytes()).unwrap();
     let bytes = dst.get(..len as usize).ok_or(fmt::Error)?;
     f.write_str(std::str::from_utf8(bytes).map_err(|_| fmt::Error)?)
 }
 ''')
+
+from track import instrument
+instrument(work, src)

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+events/development.lsrk	2	1	true	false	refused	2	const GC_DEVELOPMENT_DELIVERY: bool=true
+events/development.lsrk	7	1	false	true	refused	4	if topic.len<10: return false
+events/development.lsrk	7	1	<	<=	refused	3	if topic.len<10: return false
+events/development.lsrk	7	1	topic.len<10	true	refused	3	if topic.len<10: return false
+events/development.lsrk	7	1	topic.len<10	false	refused	3	if topic.len<10: return false
+events/development.lsrk	7	3	10	9	refused	3	if topic.len<10: return false
+events/development.lsrk	8	1	==	!=	refused	3	return topic.read_u64_le(0)==0x65642e7463617865 and topic[8]==118 and topic[9]==47
+events/development.lsrk	8	1	and	or	refused	4	return topic.read_u64_le(0)==0x65642e7463617865 and topic[8]==118 and topic[9]==47
+events/development.lsrk	8	1	==	!=	refused	2	return topic.read_u64_le(0)==0x65642e7463617865 and topic[8]==118 and topic[9]==47
+events/development.lsrk	8	1	and	or	refused	4	return topic.read_u64_le(0)==0x65642e7463617865 and topic[8]==118 and topic[9]==47
+events/development.lsrk	8	1	==	!=	refused	5	return topic.read_u64_le(0)==0x65642e7463617865 and topic[8]==118 and topic[9]==47
+events/development.lsrk	8	3	118	117	refused	4	return topic.read_u64_le(0)==0x65642e7463617865 and topic[8]==118 and topic[9]==47
+events/development.lsrk	8	3	9	10	refused	2	return topic.read_u64_le(0)==0x65642e7463617865 and topic[8]==118 and topic[9]==47
+events/development.lsrk	8	3	0	1	refused	3	return topic.read_u64_le(0)==0x65642e7463617865 and topic[8]==118 and topic[9]==47
+events/development.lsrk	8	3	8	9	refused	4	return topic.read_u64_le(0)==0x65642e7463617865 and topic[8]==118 and topic[9]==47
+events/development.lsrk	12	1	and	or	refused	3	return tag==5 and gc_development_topic_reserved(topic)
+events/development.lsrk	12	1	==	!=	refused	4	return tag==5 and gc_development_topic_reserved(topic)
+events/development.lsrk	16	1	not gc_development_reserved(tag:, topic:)	true	refused	3	if not gc_development_reserved(tag:, topic:): return 0
+events/development.lsrk	16	1	not	(removed)	refused	4	if not gc_development_reserved(tag:, topic:): return 0
+events/development.lsrk	16	1	not gc_development_reserved(tag:, topic:)	false	refused	3	if not gc_development_reserved(tag:, topic:): return 0
+events/development.lsrk	17	1	delivery	false	refused	4	if delivery: return 760
+events/development.lsrk	17	1	delivery	true	refused	4	if delivery: return 760
+events/development.lsrk	22	1	code==760	true	refused	3	if code==760:
+events/development.lsrk	22	1	code==760	false	refused	4	if code==760:
+events/development.lsrk	22	1	==	!=	refused	3	if code==760:
+events/development.lsrk	23	1	delivery	false	refused	4	if delivery: return gd_copy(edit dst:, at: 0, src: b"E0760")
+events/development.lsrk	23	1	delivery	true	refused	3	if delivery: return gd_copy(edit dst:, at: 0, src: b"E0760")
+events/development.lsrk	23	3	0	1	refused	4	if delivery: return gd_copy(edit dst:, at: 0, src: b"E0760")
+events/development.lsrk	24	3	0	1	refused	5	return gd_copy(edit dst:, at: 0, src: b"E0760: a delivery refuses development commands; use a development build")
+events/development.lsrk	25	1	==	!=	refused	4	if code==761:
+events/development.lsrk	25	1	code==761	true	refused	4	if code==761:
+events/development.lsrk	25	1	code==761	false	refused	4	if code==761:
+events/development.lsrk	25	3	761	760	refused	5	if code==761:
+events/development.lsrk	25	3	761	762	refused	4	if code==761:
+events/development.lsrk	26	1	delivery	true	refused	4	if delivery: return gd_copy(edit dst:, at: 0, src: b"E0761")
+events/development.lsrk	26	1	delivery	false	refused	3	if delivery: return gd_copy(edit dst:, at: 0, src: b"E0761")
+events/development.lsrk	27	3	0	1	refused	4	return gd_copy(edit dst:, at: 0, src: b"E0761: development commands cannot be recorded until capsules mark them; stop recording first")
+events/development.lsrk	32	1	and	or	refused	4	if pending and delivery: return 760
+events/development.lsrk	32	1	pending and delivery	false	refused	3	if pending and delivery: return 760
+events/development.lsrk	32	1	pending and delivery	true	refused	3	if pending and delivery: return 760

@@ -293,3 +293,65 @@ expectation and the two iOS checks described above. All 20 test files
 matched the reference and all 27 vector files matched their recorded
 SHA-256 digests. The additional Kotlin layout failure on the earlier
 adapter is resolved. No test was removed.
+
+## Retained entry relations
+
+The retained index now uses a single ordered triple buffer in K. The
+first call consumes changes and records exactly which visits need a
+row lookup. The second consumes replies and emits external set changes.
+This supersedes the earlier entry_delta limitation. The Rust recorder
+compiles the original private index with a read-only key dump and an
+instrumented row lookup. Its 44 transitions include shared node IDs,
+equal stack orders, a maximum visit, unplaced rows, selected stacks,
+pending tops, changes across modal groups and the seeded stale top.
+The two builds produced different keys as expected. All key words and
+lookup orders agreed with K. Four seeded mutations changed the maximum
+visit boundary, selected modal range, top replacement and last-reference
+removal. All failed the new replay. A plain local for each quotient
+loop bound cleared two Lean cutpoint failures. Moves inside the ordered
+buffer and the adapter's staging copy remain linear in the retained size.
+
+## Independent fault sample
+
+I used kmutate on the 28 authored implementation modules. Each pass
+sampled four faults per selected file with seed 1 and one worker per
+file. The first run used two workers across files and the next runs
+used one. I retested affected files as guards and tests changed.
+The candidate set includes conditions inside tests. Its indices can
+therefore change when a test is added. I also replayed the original
+surviving changes against the new tests.
+
+The combined sample in mutation-sample.tsv has 130 distinct changes
+including three new changes on the updated version guard module. Of
+these, 102 failed immediately. Another 24 failed with the added tests.
+Three changes inside fixed tests and one equivalent length comparison
+remain in mutation-survivors.tsv with reasons. The line numbers refer
+to each sampled revision and the source column disambiguates edits.
+A refusal here includes a failed compilation or a trap. The fixed
+mutations in check.sh have their own stricter failure checks.
+
+Two first attempts to repeat a mutation substituted the first matching
+line in place of the second. Both copies now have a boundary check and
+both corresponding changes fail. Checking only the first matching line
+can miss a guard with the same spelling in a second function.
+
+## Update 3 results
+
+The new check read both pins and the compiler hash from its environment
+and queried rustc in the reference workspace. It compared 2,981 records
+in 28 groups with the committed bytes. All 67 native three-arm checks,
+64 Wasm exports, 105 fixed mutations and 19 early-return probes passed.
+The native and Wasm joins each certified 1,706 of 2,892 sites with Lean.
+Both production artifacts matched a second build with RUST_TREE unset.
+The direct comparison now includes 44 retained index transitions,
+1,000,022 reorder inputs, 2,000,600 role queries, every Unicode scalar
+for whitespace, and one million cases per raw and base64 decoder for
+EXGL, shadow and motion. The Android EXGL reader used in the replay
+matches the checked-in 6,327-byte source. The Swift driver did not run.
+
+The retained navigation adapter passed the unchanged growth, refusal,
+split-column, modal and unbound-tab checks. The complete integration
+command still returned 101 with 180 passes, five failures and five
+ignored tests. The two Switch assertions and the painted pixel test
+also failed on stock Rust. Both iOS checks need the absent target.
+The evidence preserves all five failures and grants no integrated rung.

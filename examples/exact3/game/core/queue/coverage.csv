@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/core/src/input_recording.rs,137,src,partial,1,queue/input_recording.lsrk queue/owner.lsrk,Lease state and pending policy. Adapter integration under test.
-game/core/src/queued_tests.rs,95,test,untouched,0,,Interface mapped
-game/core/src/sim/inputs.rs,196,src,partial,1,queue/inputs.lsrk queue/log.lsrk,Admission and log. Rust materializes opaque game values and pending events.
-game/core/tests/development.rs,192,test,untouched,0,,Interface mapped
-game/core/tests/held.rs,215,test,untouched,0,,Interface mapped
-game/core/tests/input_current.rs,277,test,untouched,0,,Interface mapped
-game/core/tests/queued.rs,95,test,untouched,0,,Interface mapped
+game/core/src/input_recording.rs,137,src,complete,3,queue/input_recording.lsrk queue/owner.lsrk,K guard initialization and lease transitions plus capsule policy. History supplies physical root pins.
+game/core/src/queued_tests.rs,95,test,replayed,3,queue/oracle/replay.lsrk,Recording and restore cursors including seeded faults
+game/core/src/sim/inputs.rs,196,src,complete,3,queue/inputs.lsrk queue/log.lsrk queue/owner.lsrk,K admission and checked framing plus handle order and paged trace. Game and Content providers supply opaque values and completions.
+game/core/tests/development.rs,192,test,replayed,3,queue/oracle/replay.lsrk,Development reservations and late replay
+game/core/tests/held.rs,215,test,replayed,3,queue/oracle/replay.lsrk,Move replacement including two contact slots
+game/core/tests/input_current.rs,277,test,replayed,3,queue/oracle/replay.lsrk,Argument bytes and pause including normalized and shape paths
+game/core/tests/queued.rs,95,test,replayed,3,queue/oracle/replay.lsrk,Queue order and recorder identity

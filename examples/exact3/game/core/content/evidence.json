@@ -1,22 +1,329 @@
 {
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "rung1": {
     "command": "laser verify --lean and laser build --lean --release",
     "native64": {
-      "approved": 637,
-      "residual": 454
+      "approved": 1996,
+      "residual": 1600
     },
     "wasm32": {
-      "approved": 637,
-      "residual": 454
+      "approved": 1996,
+      "residual": 1600
     }
   },
   "rung2": {
     "command": "cargo build --offline --locked -p exact-game-core, rustc oracle/reference.rs, laser test cases.lsrk and mutant.lsrk",
-    "passed": 405,
-    "wasm_calls": 105,
-    "mutations": 52
+    "passed": 449,
+    "wasm_calls": 108,
+    "mutations": 115,
+    "delivery_wasm_calls": 68,
+    "native_decimal_calls": 16384,
+    "isolated_bounds_checks": 4,
+    "isolated_bounds_mutations": 5,
+    "additional_commands": [
+      "node oracle/wasm.mjs",
+      "node oracle/delivery.mjs",
+      "rustc --edition 2021 -O -Lnative=$TMPDIR -lstatic=content oracle/decimal.rs && ./decimal",
+      "rustc oracle/codecs.rs against the unmodified exact-game-core rlib",
+      "oracle/generated.sh against the unmodified exact-game-core rlib",
+      "laser test bounds0.lsrk through bounds5.lsrk"
+    ],
+    "generated_seed": "81d0da7391fc309b",
+    "generated": {
+      "command_value": {
+        "total": 1000000,
+        "accepted": 467613,
+        "refused": 532387
+      },
+      "look_read": {
+        "total": 1000000,
+        "accepted": 566843,
+        "refused": 433157
+      },
+      "look_decode": {
+        "total": 1000000,
+        "accepted": 265864,
+        "refused": 734136
+      },
+      "codec": {
+        "total": 1000000,
+        "accepted": 626789,
+        "refused": 373211
+      },
+      "declared": {
+        "total": 1000000,
+        "accepted": 500269,
+        "refused": 499731
+      }
+    }
+  },
+  "rung3": {
+    "targeted_dependent": {
+      "command": "cargo test --offline --locked -p exact-game-scene-text --lib --test development --test look_part -- --test-threads=2",
+      "results": {
+        "passed": 27,
+        "ignored": 0,
+        "failed": 0
+      },
+      "runtime_calls": {
+        "gc_authoring_description_commands": [
+          "a_numeric_wrapper_keeps_its_command_extent",
+          "an_extent_on_an_incomparable_command_field_refuses_the_description",
+          "declaration_generates_controls_and_checker_encodes_or_refuses_fields",
+          "development::command_defaults::a_default_outside_its_command_extent_refuses_the_description",
+          "development::command_defaults::a_nested_default_outside_its_command_extent_refuses_an_import",
+          "development::command_defaults::defaulted_command_payload_is_checked_before_it_is_queued"
+        ],
+        "gc_authoring_description_check_command_extents": [
+          "a_numeric_wrapper_keeps_its_command_extent",
+          "an_extent_on_an_incomparable_command_field_refuses_the_description",
+          "declaration_generates_controls_and_checker_encodes_or_refuses_fields",
+          "development::command_defaults::a_default_outside_its_command_extent_refuses_the_description",
+          "development::command_defaults::a_nested_default_outside_its_command_extent_refuses_an_import",
+          "development::command_defaults::defaulted_command_payload_is_checked_before_it_is_queued"
+        ],
+        "gc_authoring_description_check_command_value": [
+          "a_numeric_wrapper_keeps_its_command_extent",
+          "declaration_generates_controls_and_checker_encodes_or_refuses_fields",
+          "development::command_defaults::defaulted_command_payload_is_checked_before_it_is_queued"
+        ],
+        "gc_content_command_text": [
+          "a_numeric_wrapper_keeps_its_command_extent",
+          "declaration_generates_controls_and_checker_encodes_or_refuses_fields",
+          "development::command_defaults::a_default_outside_its_command_extent_refuses_the_description",
+          "development::command_defaults::a_nested_default_outside_its_command_extent_refuses_an_import",
+          "development::command_defaults::defaulted_command_payload_is_checked_before_it_is_queued"
+        ],
+        "gc_content_part_unpack": [
+          "a_bare_declaration_refuses_a_key_even_when_the_text_bakes_it",
+          "a_host_replaces_the_key_it_decoded",
+          "every_declared_look_identity_is_checked_even_without_written_rows",
+          "every_row_decodes_once_at_eight_and_sixty_four_rows",
+          "looks_bake_apart_and_decode_without_a_world_or_resolve",
+          "seeded_malformed_parts_are_refused_before_installation"
+        ]
+      }
+    },
+    "command": "cargo test --offline --locked -p <package> -- --test-threads=2",
+    "negative_control": "python3 oracle/adapter/skip.py",
+    "detected_skips": [
+      "*",
+      "gc_authoring_description_check_command_value",
+      "gc_content_command_text",
+      "gc_authoring_description_unchecked",
+      "gc_content_setup_request",
+      "gc_content_part_unpack",
+      "gc_content_read_request",
+      "gc_content_hash"
+    ],
+    "cargo_bindings": [
+      "gc_authoring_describe",
+      "gc_authoring_description_check_command_extents",
+      "gc_authoring_description_check_command_value",
+      "gc_authoring_description_commands",
+      "gc_authoring_description_digest",
+      "gc_authoring_description_export",
+      "gc_authoring_description_unchecked",
+      "gc_authoring_look_bake",
+      "gc_authoring_look_bake_description",
+      "gc_authoring_look_bake_new",
+      "gc_content_add_seeded",
+      "gc_content_canonical",
+      "gc_content_charge",
+      "gc_content_check_bytes",
+      "gc_content_check_source",
+      "gc_content_command_text",
+      "gc_content_describe_request",
+      "gc_content_digest_matches",
+      "gc_content_each",
+      "gc_content_enqueue",
+      "gc_content_find",
+      "gc_content_gate",
+      "gc_content_hash",
+      "gc_content_install",
+      "gc_content_lookup_hook",
+      "gc_content_node_index",
+      "gc_content_part_header",
+      "gc_content_part_pack",
+      "gc_content_part_unpack",
+      "gc_content_pending",
+      "gc_content_position",
+      "gc_content_provider",
+      "gc_content_read_complete",
+      "gc_content_read_request",
+      "gc_content_reader",
+      "gc_content_readers",
+      "gc_content_reuse",
+      "gc_content_setup_request",
+      "gc_content_sort",
+      "gc_content_tool_rows",
+      "gc_global_out_look_row",
+      "gc_look_part_digest",
+      "gc_look_rows_work",
+      "gc_out_look_row",
+      "gc_registration_computed",
+      "gc_registration_content_seeded",
+      "gc_registration_supplied",
+      "gc_sim_lend_look_rows",
+      "gc_view_tick_look_row"
+    ],
+    "harness_bindings": [
+      "gc_authoring_describe",
+      "gc_authoring_description_check_command_extents",
+      "gc_authoring_description_check_command_value",
+      "gc_authoring_description_digest",
+      "gc_authoring_description_export",
+      "gc_authoring_description_numeric_kind",
+      "gc_authoring_description_unchecked",
+      "gc_authoring_look_bake",
+      "gc_authoring_look_bake_description",
+      "gc_authoring_look_bake_new",
+      "gc_content_add_seeded",
+      "gc_content_canonical",
+      "gc_content_charge",
+      "gc_content_check_bytes",
+      "gc_content_check_source",
+      "gc_content_command_text",
+      "gc_content_describe_request",
+      "gc_content_digest_matches",
+      "gc_content_each",
+      "gc_content_enqueue",
+      "gc_content_find",
+      "gc_content_gate",
+      "gc_content_hash",
+      "gc_content_install",
+      "gc_content_lookup_hook",
+      "gc_content_node_index",
+      "gc_content_part_header",
+      "gc_content_part_pack",
+      "gc_content_part_unpack",
+      "gc_content_pending",
+      "gc_content_position",
+      "gc_content_provider",
+      "gc_content_read_complete",
+      "gc_content_read_request",
+      "gc_content_reader",
+      "gc_content_readers",
+      "gc_content_reuse",
+      "gc_content_setup_request",
+      "gc_content_sort",
+      "gc_content_tool_rows",
+      "gc_global_out_look_row",
+      "gc_look_part_digest",
+      "gc_look_rows_work",
+      "gc_out_look_row",
+      "gc_registration_computed",
+      "gc_registration_supplied",
+      "gc_sim_lend_look_rows"
+    ],
+    "packages": {
+      "exact-game-core": {
+        "passed": 887,
+        "ignored": 19,
+        "failed": 0
+      },
+      "exact-game-scene": {
+        "passed": 127,
+        "ignored": 2,
+        "failed": 0
+      }
+    },
+    "assigned_tests": {
+      "game/core/tests/content.rs": 19,
+      "game/core/tests/content_initialisers.rs": 27,
+      "game/core/tests/look_bake.rs": 4,
+      "game/core/tests/look_rows.rs": 5
+    },
+    "runtime_trace": {
+      "game/core/tests/content.rs": {
+        "reached_k": 18,
+        "no_observed_call": [
+          "a_game_without_content_runs_no_setup_when_a_checkpoint_opens"
+        ],
+        "first_call": {
+          "checkpoints_forks_and_restores_share_the_sealed_content": "gc_registration_computed",
+          "checkpoint_open_work_is_independent_of_content_size": "gc_registration_computed",
+          "seeded_open_that_rebuilds_content_is_refused": "gc_registration_computed",
+          "a_save_rebuilds_content_from_the_arguments_that_sealed_it": "gc_registration_computed",
+          "seeded_load_that_uses_current_arguments_is_refused": "gc_registration_computed",
+          "a_resource_changed_between_content_and_saved_is_refused_both_ways": "gc_registration_computed",
+          "a_duplicate_content_id_is_refused_in_the_header": "gc_registration_computed",
+          "a_nonempty_content_section_is_refused_in_the_header": "gc_registration_computed",
+          "a_count_larger_than_the_header_can_hold_is_refused_by_its_bound": "gc_registration_computed",
+          "ten_thousand_seeded_header_mutations_load_the_same_world_or_refuse": "gc_registration_computed",
+          "a_megabyte_of_content_adds_less_than_one_kibibyte_to_a_save": "gc_registration_computed",
+          "seeded_content_bytes_in_a_save_are_refused": "gc_registration_computed",
+          "a_load_names_changed_content_and_both_digests": "gc_registration_computed",
+          "seeded_load_that_skips_the_digest_is_refused": "gc_registration_computed",
+          "two_runs_with_content_agree_tick_by_tick": "gc_registration_computed",
+          "content_is_set_once_and_is_immutable": "gc_registration_computed",
+          "a_ticks_hash_work_does_not_grow_with_content_size": "gc_registration_computed",
+          "seeded_rehash_of_content_is_refused": "gc_registration_computed"
+        }
+      },
+      "game/core/tests/content_initialisers.rs": {
+        "reached_k": 27,
+        "no_observed_call": [],
+        "first_call": {
+          "content_initialisers::supplied_start_load_and_early_refusals": "gc_content_hash",
+          "content_initialisers::edits_admit_at_their_tick_and_invalidate_read_tracked_presentation": "gc_content_hash",
+          "content_initialisers::restore_and_open_preserve_both_content_and_pending_edits": "gc_content_hash",
+          "content_initialisers::seeded_skip_restore_is_refused": "gc_content_hash",
+          "content_initialisers::pending_edits_load_and_edited_content_never_runs_setup": "gc_content_hash",
+          "content_initialisers::seeded_scratch_setup_is_refused": "gc_content_hash",
+          "content_initialisers::admission_and_restore_touch_no_content_bytes_at_eightfold_sizes": "gc_content_hash",
+          "content_initialisers::seeded_admission_decode_is_refused": "gc_content_hash",
+          "content_initialisers::seeded_restore_resolve_is_refused": "gc_content_hash",
+          "content_initialisers::computed_makers_use_sealed_arguments_and_load_and_open_skip_setup": "gc_registration_computed",
+          "content_initialisers::a_maker_of_another_argument_type_is_refused_before_setup": "gc_registration_computed",
+          "content_initialisers::a_computed_edit_is_refused_and_admitting_it_breaks_the_next_load": "gc_content_hash",
+          "content_initialisers::noncanonical::decodable_but_noncanonical_source_bytes_are_refused": "gc_content_hash",
+          "content_initialisers::a_resolver_that_changes_encoded_content_is_refused_at_every_entry": "gc_content_hash",
+          "content_initialisers::a_resolver_refuses_by_name_before_writing_at_every_entry": "gc_content_hash",
+          "content_initialisers::seeded_trusting_a_resolvers_encoding_is_refused": "gc_content_hash",
+          "content_initialisers::seeded_continuation_with_an_unchecked_resource_is_refused": "gc_content_hash",
+          "content_initialisers::resolver_registration_exposes_rate_and_supplied_ids_only": "gc_registration_computed",
+          "content_initialisers::refused_starts_and_loads_construct_no_world": "gc_content_hash",
+          "content_initialisers::seeded_world_before_resolution_is_refused": "gc_content_hash",
+          "content_initialisers::metadata_checks_refuse_wrong_rate_and_computed_ids": "gc_registration_computed",
+          "content_initialisers::repeated_pending_content_is_resolved_once_per_digest": "gc_content_hash",
+          "content_initialisers::seeded_repeated_decodes_exceed_the_content_bound": "gc_content_hash",
+          "content_initialisers::accepted_content_above_the_old_load_budget_loads": "gc_content_hash",
+          "content_initialisers::content_at_the_ceiling_refuses_an_edit_without_changing_the_save": "gc_content_hash",
+          "content_initialisers::seeded_unbounded_content_door_is_refused": "gc_content_hash",
+          "content_initialisers::shared_digest::several_resources_count_the_same_source_bytes_once": "gc_content_hash"
+        }
+      },
+      "game/core/tests/look_bake.rs": {
+        "reached_k": 4,
+        "no_observed_call": [],
+        "first_call": {
+          "look_bake::two_games_with_the_same_type_and_key_draw_their_own_rows": "gc_content_node_index",
+          "look_bake::an_undeclared_written_key_is_a_typed_refusal_before_publication": "gc_content_install",
+          "look_bake::finalized_assets_use_the_same_description_at_export_and_session_creation": "gc_content_node_index",
+          "look_bake::seeded_asset_omitted_from_export_is_refused_at_session_creation": "gc_content_node_index"
+        }
+      },
+      "game/core/tests/look_rows.rs": {
+        "reached_k": 5,
+        "no_observed_call": [],
+        "first_call": {
+          "look_rows::one_changed_reader_and_no_row_walk_at_rest": "gc_content_install",
+          "look_rows::seeded_all_readers_and_steady_search_are_refused": "gc_content_install",
+          "look_rows::restore_retains_the_latest_session_rows_and_checkpoint_bytes": "gc_content_install",
+          "look_rows::forks_and_opened_checkpoints_share_rows_without_pending_changes": "gc_content_install",
+          "look_rows::colliding_value_keys_refuse_before_replacing_a_row": "gc_content_install"
+        }
+      }
+    },
+    "adapter_vector_rows": 418,
+    "scope": "Runtime calls for the subsets documented in README.md. Other game core owners and generic callbacks remain Rust."
+  },
+  "sha256": {
+    "vectors": "4258782efcda9ebfdce528e28366ee692156c9fcacc9a8d14a8bb744c527c6f9",
+    "content.lsrk": "64454e50d1b78762b85045accba1065ced037071ae2a08371735d348c850b4ac"
   }
 }

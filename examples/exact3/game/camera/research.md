@@ -1,15 +1,228 @@
 # Camera port observations
 
-The safe rectangle slice uses the first three view pairs from check_frame,
+The initial safe rectangle slice used the first three view pairs from check_frame,
 32 seeded pairs and 42 boundary and refusal cases. All 77 agreed on three
 builds. Changing right inset subtraction to addition failed on all three.
 The first check reported unknown gd_utf8 in game math's shader helpers.
 The unchanged game-data text provider resolved it. Game math supplies its
-own deterministic elementary functions. Core supplies frozen record layouts
-but its views join currently provides only pixels. Camera will need a local
-bridge for lenses, poses, shots, world equality and generic collection.
+own deterministic elementary functions. At the first checkpoint core supplied frozen
+records. Its lens validator arrived at the integration merge and replaced
+the temporary check.
 
 The test and build join nested records in source order. The integer-only
 record import trial cannot import GcRect or GMQuat. The scalar and slice ABI
 lets the same K run natively and on wasm32. The rectangle needs no heap.
-The integrated timing workload will use the common script once all rigs run.
+
+Follow replayed 40 ticks from the Stage fixture and seven extreme scales
+from bounds. Substituting focus smoothing for velocity smoothing failed on
+call 68 in all three builds. Motion and scratch space use a fixed 200-word
+state. Requests borrow it across each world read. Raw float fields are
+encoded as words to avoid a target-dependent ABI. Component admission is a
+core operation.
+
+Orbit and Frame replayed Stage points, aim and clearance. Substituting full
+reach for clearance and increasing fit padding both failed. The first Lean
+run failed the cutpoint check for cam_fit and cam_outside and their callers.
+Naming points.len/3 before each loop fixed it. Points are a flat borrowed
+xyz sequence. The adapter retains the storage between matching samples.
+
+The three wrappers schedule child effects in K. The Director scan keeps
+only the live and departing shots as it advances every child. K stores
+interrupted Blend state in a new child slot, asking the host to move
+the boxed objects. Test-only hooks can deliberately share copies.
+The first complete pass matched 478 rows in native, sanitizer, Pilot
+and wasm32, rejected seven faults and passed 147 camera and 261 session
+tests. The first release digest timing was slower through the adapter.
+Both paths used the same Rust script and validated 0x3855fe3868e4e617.
+I replaced forkpty in the timing harness because its inherited Python
+process peak obscured memory use.
+
+The separate observer links the unmodified crate, then the adapter. It
+compares per-test ordered calls and shots. Send has no runtime input. Two
+clamp tests use only game-data. The first run disagreed on the sign of
+three NaNs in seeded_raw_follow. Only NaN outputs are normalized, as
+specified by the shared floating rule. The next run caught an extra
+1,200 bytes in Rust's seeded shared-motion case. K now pulls only Motion
+fields and pushes builder changes to the fault's test mutex. All 109
+nonempty integration traces then agreed. The merged core views port
+now supplies lens validation directly.
+
+Both digest examples now use a standalone K driver for the fixed Stage world.
+It computes the targets, aim, clearance, trauma and view geometry from tick,
+runs the rigs, and hashes shot fields with the unchanged game-data SipHash.
+All 13 prefixes matched Rust natively and in Node wasm32. Prefixes through
+two ticks also ran in Pilot and the forced-check build. The full script
+was exercised only by compiled code. No code generated from a Rust
+trace participates in the standalone build.
+
+## Ownership and dependencies after integration
+
+I checked the copies against core/types.lsrk, core/views/lens.lsrk,
+the math functions and types, math/shaders/definitions.lsrk and the
+math port's own vendor/game-data digest and text files. The latter two
+are the standalone snapshot at cbfeab835. I kept the transitive snapshot
+used by math. No shared types were edited. The original uses game math
+functions for trigonometry, rounding and powers. No platform libm calls
+had to be replaced.
+
+The remaining camera-local representations are CamLens (tag, size,
+near and shift), CamTick (the geometry and time inputs plus a comparison
+with the prior world), CamShot and CamState. These are private working
+records and wire codecs. Core’s frozen layouts are unchanged. The frame
+and shake queries use cam_collect as a growable buffer over a host loan.
+It requests growth in words, stores admitted positions without converting
+their bits and refuses counts beyond the u32 slice ABI. The request protocol
+is synchronous. It needs no facility for retrying calls to a device.
+
+The original world and arbitrary trait implementations are still Rust
+in the integration. A trait object could itself be another K-backed rig.
+The adapter forwards the exact world read, clone, child operation or
+clearance call K requests. It holds the opaque callback and entity
+handles, lends writable storage, maps constants to the exact Rust panic
+templates and delivers typed arguments. K owns selecting the failure,
+argument identity and raw numeric values. Only two Lens variants exist
+at the pin. A future non-exhaustive variant would need a new encoding.
+The game workspace and all its tests are disposable copies under the
+target directory. The oracle tree and the shipping workspace stay intact.
+
+## Review of failure paths
+
+Differential rows include cut, absent target, empty view and frame,
+cold and warm projections, projections with changed world identity,
+clipped and mixed lenses, non-finite clearance and aim, the pitch poles,
+limits in both orders, half-lives either side of 64, one-bit increments,
+signed zeros, callback ordering and large ticks. Errors compare the code
+and the selected output window. The fixture catches a Rust rejection and
+checks its diagnostic before recording the corresponding status. The
+private tests probe short slices and partial replies, cache validity,
+retention, exact edge inclusion and the difference between clearing a
+requested orbit segment and a longer retained arm. I also ran the two
+internal frame and refusal tests with typed delivery enabled.
+
+The diagnostic text initially omitted the value of an invalid lens and
+the effective bounds of a NaN clamp. The refusal now includes the rejected
+float field or both limits after applying extents. A short-buffer probe
+failed with LSR1003 because the same slice was borrowed twice. I separated
+the two loans. A writable tail for the printer gave LSR0105. Formatting
+into 16 fixed bytes before inserting them into the final buffer worked.
+
+## Audit rerun
+
+The updated check writes all new results under the directory it prints.
+A fresh archive ran the full comparison with the lane variables removed.
+I compared SHA-256 and modification times of every camera file before
+and after execution. The standalone build also ran with RUST_TREE unset.
+I tested Linux x86-64. The Darwin branch uses a dylib with an rpath and
+a library search path for mutation substitution. I could not run macOS.
+
+The fixed vectors now include ordered failures for invalid size, safe
+origin and dimensions, invalid offset and up, tilted and perspective
+bounds, pitch poles, min and max limits, frequency, FOV and near plane.
+They include a valid low word paired with a nonzero high word for
+director lookup and selection. A near plane of f32::MAX with a wide FOV
+forces a non-finite frame fit. Replaying the same fixtures through the
+adapter compares all 108 panic messages byte for byte. The two seeded
+numeric comparisons found no difference in 1,262,144 inputs each,
+including 147,424 rectangle and 19,921 rotation refusals. Camera reads
+typed parameters and ECS values. It has no public byte or text decoder
+and uses no serialization derive.
+
+A Cartesian product of signed zeros and extreme inputs exposed a result
+the random stream missed. With a width of -0.0 and zero insets, the
+reference returned width bits 0 while the adapter returned 2147483648.
+The game math maximum keeps its first argument on a tie. I moved the
+positive zero to that position for both rectangle dimensions. The origin
+still preserves signed zeros supplied by the caller. The committed replay
+covers all 64 choices of zero sign across six inputs. Reversing the
+width arguments again is a separate seeded fault.
+
+The entry probe first compares an unaltered reference and replacement.
+It then skips each binding and each rig step independently in scratch.
+A skipped rectangle can turn a panic into success, so the probe records
+both outcomes. A crashed probe never counts as detecting a skip. All
+12 injections changed the transcript. A separate clang profile of the
+example and test programs reached all 94 first-party functions, including
+the private pose helper. The profile checks function entry only.
+
+## Interpretation
+
+The 139 nonempty recordings cover 23,680,612 bytes of calls and replies
+across the external tests and internal projection cases. These are
+observations of the test-facing API. They exclude the full ECS world. The Rust
+harness reruns the original fixtures for each subject. Only the compact ABI vectors are replayed in
+Pilot. The observer separately checks complete native traces against the
+stock binary and then against the checked-in manifest. Hook side effects
+are also checked by the unmodified tests. A compile-only Send assertion
+and two tests of game-data clamps have no camera calls. The two example
+rows are conservative rung 2 claims. The tests and the dependent run on
+native, while the wasm module runs independently in Node.
+
+## Mutation results
+
+The default check rejects 15 specific changes with failing K assertions.
+These cover publication and refusal, the state codec, configuration limits,
+query batching, consuming projections, the standalone script, inset
+subtraction, signed zero, look-ahead, sweep clearance, fit padding, trauma, source
+stepping and director interruption.
+
+I also ran kmutate on every first-party implementation file with seed 1
+and up to eight faults per file. The reference build uses the same K join
+with private probes, a checked development ABI and clang with contraction
+off. A candidate has to agree on the probes, committed rows and prefixes,
+then run the recorded native tests with its library dynamically substituted.
+The sample is bounded and prioritizes conditions. It is not exhaustive.
+
+The first sample exposed missing checks for typed fields, motion copied
+by the seeded sharing hook, repeated trauma samples, empty frames, cold
+child projections and switching between fixed and live sources. A later
+pass found short-buffer and edge cases, the step sweep after shortening
+an arm, and the maximum trauma reader. I added checks and repeated the
+affected files. Extreme aspect ratio on an unbounded rig, a seeded cut in
+the dead zone and changing an offset after despawn then caught three more
+Follow changes. The final per-file results are in oracle/audit.tsv.
+After the signed-zero repair I repeated the math sample and compared
+the new mutator report with the initial one. Only the elapsed seconds
+differed. Each sampled file matched the final source byte for byte.
+The audit checks sampled lines and source before writing its report. The types file had no eligible sites.
+
+Of 104 changes, 103 were refused and one survived. The survivor is
+documented in mutation-survivors.tsv. In the exact game math implementation,
+the absolute sine of acos(-1) is 1.5099580e-7. The next f32 toward zero
+gives 3.4538109e-4. At the positive 0.9995 cutoff it is 0.03161956.
+Thus the change from <= to < at 1e-6 cannot affect the spherical
+interpolation branch. The audit checks the exact file, line and mutation
+against this single exception. Any other survivor or timeout fails.
+
+## Timing and memory
+
+`./check.sh bench` built the pinned release example twice, once against
+the stock crate and once against the adapter and static K library. Both
+use the same Rust scene, the same tick count and the same output hashing.
+A separate invocation of the native K printer establishes the digest.
+The small C launcher records monotonic elapsed time around fork, exec
+and wait4. It reads the child high-water mark with wait4. Every invocation,
+including warmup, returned 0x3855fe3868e4e617. See benchmark.json for
+the raw alternating pairs and toolchain.
+
+| Seven measured pairs | Median elapsed | Median peak RSS |
+|---|---:|---:|
+| Rust | 11.186 ms | 2,490,368 bytes |
+| K with Rust adapter | 43.510 ms | 2,621,440 bytes |
+
+The median elapsed time through the adapter was 3.89 times the Rust
+median. Individual pairs varied considerably, from 8.60 to 38.13 ms
+for Rust and 30.82 to 150.50 ms through the adapter. Peak RSS increased by 128 KiB. These are whole-process readings
+on a shared host with other checks running. Startup, the game simulation,
+every transition through the ABI and the allocator are included.
+The 200-word load and save per request and allocating a fresh collection
+for a changed sample are plausible costs. I did not isolate them. The
+samples do not measure performance of a fully K-hosted game.
+
+## Final checks
+
+Lean approved 1,023 of 1,610 sites on each target. The remaining 587
+keep their checks. The compact replay has 142 rectangle rows, 683 rig
+calls and completions, 23 tests across three builds and 825 wasm32 rows.
+Thirteen prefixes and the complete printed and exported digest agree.
+All 147 camera tests, including both doctests, and 261 dependent session
+tests passed. The two additional typed-delivery checks are reruns.

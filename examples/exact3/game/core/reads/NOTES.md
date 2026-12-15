@@ -66,3 +66,11 @@ gc_read_tree_effect with the operation, bit index, Links and WorldPose
 slots, context and entity. Visit bits 0 through 6 in order. A zero target
 is inert. Apply other targets as in gc_read_acquire with earliest=false.
 On Full retry the same bit. Tree supplies the mask and owns traversal.
+
+## For the lead
+
+The authoritative group ledger uses wc -l, totaling 1,563 lines.
+The parent aggregate at aa1a78cb3 still shows the previous partial
+read.rs entry. Please regenerate the derived table with oracle/ledger.py
+after merging. The parent inventory uses PLAN.md and preserves its
+assignment counts. No change to the shared K types is needed.

@@ -1,15 +1,22 @@
 #!/bin/bash
+# Keep the compiler inputs outside the tree copied by kmutate.
 set -euo pipefail
-export PRELUDE="$TMPDIR/prelude.lsrk"
-mkdir -p "$TMPDIR/mutation"
-cp -r oracle "$TMPDIR/mutation"
+export PRELUDE="$(mktemp "$TMPDIR/prelude.XXXXXXXX")"
 for file in "$@"; do
+    export MUTANT="$file"
+    n=${VIEWS_MAX:-40}
     cat ../types.lsrk > "$PRELUDE"
-    if [[ $file == audit.lsrk ]]; then cat ../world/vendor/game/store/{types,base/column_stats}.lsrk >> "$PRELUDE"; fi
-    cp "$file" "$TMPDIR/mutation/"
-    echo "$file" > "$TMPDIR/mutation/join"
-    sed -n "/^fn gc_views_replay_${file%.lsrk}(/,/^$/p" oracle/replay.lsrk > "$TMPDIR/mutation/oracle/replay.lsrk"
-    if [[ $file == around.lsrk ]]; then sed -n '/^pub fn test_gc_views_around_bad_cursor/,/^$/p' oracle/replay.lsrk >> "$TMPDIR/mutation/oracle/replay.lsrk"; fi
-    grep "^${file%.lsrk} " oracle/vectors > "$TMPDIR/mutation/oracle/vectors"
-    kmutate "$TMPDIR/mutation/$file" --root "$TMPDIR/mutation" --run 'bash -c "source $LANE_ROOT/lane-env.sh && source oracle/test.sh"' --out "$TMPDIR/$file.tsv" --timeout 40 --jobs 2 || test $? = 1
+    case "$file" in
+        around.lsrk)
+            n=200
+            sed -n '/^record GcHistoryFrame:/,/^[[:space:]]*return GcHistoryFrame(/p' ../history/control.lsrk >> "$PRELUDE"
+            ;;
+        audit.lsrk) cat ../world/vendor/game/store/{types,base/column_stats}.lsrk >> "$PRELUDE";;
+        lens.lsrk|pixels.lsrk) ;;
+        *)
+            while IFS= read -r part; do cat "../$part"; done < deps > "$PRELUDE"
+            ;;
+    esac
+    kmutate "$file" --root "$PWD" --max "$n" --run 'bash -c "if [[ -n \$MUTATION_ENV ]]; then source \$MUTATION_ENV; fi; source oracle/mutant.sh"' --out "$TMPDIR/$file.tsv" --timeout 120 --jobs 1 || test $? = 1
+    test -s "$TMPDIR/$file.tsv"
 done

@@ -1,0 +1,126 @@
+{
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "records": {
+    "records": 97,
+    "fields": 646,
+    "native": 97,
+    "wasm": 97,
+    "commands": [
+      "laser test records.lsrk",
+      "laser build records.lsrk --release --lean --target=wasm32 -o records.wasm",
+      "node oracle/wasm.js records.wasm 97"
+    ]
+  },
+  "joined": {
+    "groups": [
+      "controls",
+      "selection"
+    ],
+    "order": [
+      "vendor/base/fields.lsrk",
+      "vendor/base/cursor.lsrk",
+      "controls/append.lsrk",
+      "controls/gesture_hooks.lsrk",
+      "controls/control_hooks.lsrk",
+      "vendor/plan/types.lsrk",
+      "vendor/plan/generated/constants.lsrk",
+      "vendor/plan/schema/wire.lsrk",
+      "vendor/plan/schema/rows.lsrk",
+      "vendor/plan/generated/typed.lsrk",
+      "controls/plan.lsrk",
+      "vendor/base/text.lsrk",
+      "vendor/base/radix.lsrk",
+      "vendor/base/ascii.lsrk",
+      "vendor/plan/entry.lsrk",
+      "vendor/plan/reader.lsrk",
+      "vendor/plan/code/layout.lsrk",
+      "vendor/plan/code/decode.lsrk",
+      "vendor/plan/code/unsettled.lsrk",
+      "selection/queries.lsrk",
+      "selection/fields.lsrk",
+      "selection/literals.lsrk",
+      "selection/editor.lsrk",
+      "selection/properties.lsrk",
+      "vendor/kernel/schema/common.lsrk",
+      "vendor/kernel/schema/control.lsrk",
+      "vendor/engine/core_plan/sites/clock.lsrk",
+      "vendor/engine/core_plan/sites/facts.lsrk",
+      "vendor/engine/core_plan/sites/sites.lsrk",
+      "selection/native.lsrk",
+      "selection/hit.lsrk",
+      "selection/roots.lsrk"
+    ],
+    "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
+    "sha256": "85eca7f62ba6e7b0eb9c040a0f94e2c86fb8ab7b55c1890d0cccf5f9ffddd0a3",
+    "approved": 1406,
+    "residual": 313
+  },
+  "linked": [
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 selection:: build::swift_hooks::",
+      "exit": 0,
+      "suites": 1,
+      "passed": 125,
+      "failed": 0,
+      "ignored": 6,
+      "measured": 0,
+      "filtered": 337
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-macos --lib -- --test-threads=1",
+      "exit": 0,
+      "suites": 1,
+      "passed": 13,
+      "failed": 0,
+      "ignored": 1,
+      "measured": 0,
+      "filtered": 0
+    }
+  ],
+  "selection_probe": {
+    "command": "cargo build --offline --locked -p exact-apple-tool --example at_field_probe --message-format=json",
+    "observed_calls": {
+      "selection_field_insets": 254,
+      "selection_content_insets": 254,
+      "selection_textarea": 254,
+      "selection_growing_textarea": 254,
+      "selection_field_policy": 254,
+      "selection_secure_field_text": 254,
+      "selection_field_handles": 1016,
+      "selection_field_submit": 254,
+      "selection_field_completion": 254,
+      "selection_required_inputs": 254,
+      "selection_literal_string": 926,
+      "selection_reports": 254,
+      "selection_native_property": 1016,
+      "selection_heading": 254,
+      "selection_test_identifiers": 254,
+      "selection_autofocus": 254,
+      "selection_drag_links": 254,
+      "selection_drag_assets": 254,
+      "selection_spring_links": 254,
+      "selection_hrefs": 254,
+      "selection_viewport": 254,
+      "selection_navigation_chrome": 254,
+      "selection_local_drops": 254,
+      "selection_keyboard_geometry": 254,
+      "selection_native": 2958,
+      "selection_image_control_hit": 98,
+      "selection_control_kind": 72,
+      "selection_image_roots": 16
+    },
+    "bypasses_refused": 28
+  },
+  "checks": {
+    "controls": {
+      "command": "python3 -B oracle/check.py",
+      "exit": 0
+    },
+    "selection": {
+      "command": "selection/check.sh",
+      "exit": 0
+    }
+  },
+  "failures": []
+}

@@ -3,33 +3,152 @@
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "pins": {
     "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe"
+    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede"
   },
-  "laser_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
-  "source_sha256": "1f18d061cb56b45361091730cbc28189b1f414671d21affa90e5a3b9772a431f",
+  "laser_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "source_sha256": "1475924c65e5e0583f9e7556e2bd2f157d5a61f36056f7e90b6cb1cefcc5e1e1",
   "rung1": {
     "commands": [
       "laser verify sites.lsrk --lean",
       "laser build sites.lsrk --release --lean --static-lib libsites.a --emit-abi abi"
     ],
-    "approved": 290,
-    "residual": 142
+    "approved": 553,
+    "residual": 272
   },
   "rung2": {
     "commands": [
-      "cargo test --locked --offline -p contract-lower --lib sites_vectors::harvest_sites -- --nocapture",
+      "cargo test --locked --offline -p contract-lower --lib sites_vectors:: -- --nocapture --test-threads=1",
       "laser test parity.lsrk",
-      "laser test faultN.lsrk"
+      "laser test faults.lsrk"
     ],
-    "wasm_tests": 2,
+    "wasm_tests": 39,
     "wasm_commands": [
-      "laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_sites_region_0 --wasm-export laser_test_cl_sites_region_8",
-      "node oracle/wasm.js 2"
+      "laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_sites_invalid --wasm-export laser_test_cl_sites_declaration_limits --wasm-export laser_test_cl_sites_index --wasm-export laser_test_cl_sites_pending --wasm-export laser_test_cl_sites_result_tree --wasm-export laser_test_cl_sites_choice_capacity --wasm-export laser_test_cl_sites_arm_limits --wasm-export laser_test_cl_sites_rebase_non_numeric --wasm-export laser_test_cl_sites_failure_order --wasm-export laser_test_cl_sites_gap_projection --wasm-export laser_test_cl_sites_competition --wasm-export laser_test_cl_sites_arms_0 --wasm-export laser_test_cl_sites_arms_8 --wasm-export laser_test_cl_sites_arms_16 --wasm-export laser_test_cl_sites_arms_24 --wasm-export laser_test_cl_sites_arms_32 --wasm-export laser_test_cl_sites_arms_40 --wasm-export laser_test_cl_sites_arms_48 --wasm-export laser_test_cl_sites_arms_56 --wasm-export laser_test_cl_sites_arms_64 --wasm-export laser_test_cl_sites_ranges_0 --wasm-export laser_test_cl_sites_painted_0 --wasm-export laser_test_cl_sites_evaluator_0 --wasm-export laser_test_cl_sites_lazy_0 --wasm-export laser_test_cl_sites_lazy_8 --wasm-export laser_test_cl_sites_choices_0 --wasm-export laser_test_cl_sites_capture_0 --wasm-export laser_test_cl_sites_capture_8 --wasm-export laser_test_cl_sites_origin_0 --wasm-export laser_test_cl_sites_owner_0 --wasm-export laser_test_cl_sites_body_0 --wasm-export laser_test_cl_sites_styles_0 --wasm-export laser_test_cl_sites_node_0 --wasm-export laser_test_cl_sites_declared_0 --wasm-export laser_test_cl_sites_requests_0 --wasm-export laser_test_cl_sites_requests_8 --wasm-export laser_test_cl_sites_bindings_0 --wasm-export laser_test_cl_sites_region_0 --wasm-export laser_test_cl_sites_region_8",
+      "node oracle/wasm.js 39"
     ],
-    "tests": 2,
+    "tests": 39,
     "vectors": {
-      "region": 12
+      "arms": 66,
+      "ranges": 4,
+      "painted": 5,
+      "evaluator": 6,
+      "lazy": 10,
+      "choices": 1,
+      "capture": 10,
+      "origin": 6,
+      "owner": 4,
+      "body": 3,
+      "styles": 4,
+      "node": 4,
+      "declared": 1,
+      "requests": 12,
+      "bindings": 4,
+      "region": 14
     },
-    "mutations_refused": 2
+    "mutations_refused": 57,
+    "kmutate": {
+      "command": "python3 -B oracle/mutate.py",
+      "seed": 1243,
+      "maximum_per_file": 8,
+      "results": {
+        "regions.lsrk": {
+          "refused": 7,
+          "survived": 1
+        },
+        "sites.lsrk": {
+          "refused": 8,
+          "survived": 0
+        },
+        "choices.lsrk": {
+          "refused": 7,
+          "survived": 1
+        },
+        "arms.lsrk": {
+          "refused": 8,
+          "survived": 0
+        }
+      },
+      "explanations": "mutation-survivors.tsv"
+    },
+    "generated": {
+      "seed": 1243,
+      "origin_and_declaration_cases": 1000000,
+      "written": 338118,
+      "invalid_utf8": 31232,
+      "bytecode_cases": 1000000,
+      "accepted": 316308
+    }
+  },
+  "rung3": {
+    "probes": {
+      "compiled_vectors": 10,
+      "build": "cargo test --offline --locked -p contract-lower --lib --no-run --message-format=json",
+      "test": "--exact sites_vectors::harvest_sites --nocapture",
+      "calls": [
+        "cl_capture_sites_from",
+        "cl_capture_sites_is_mapped",
+        "cl_origin_label",
+        "cl_origin_written",
+        "cl_selection_choose",
+        "cl_selection_guard",
+        "cl_selection_index",
+        "cl_selection_lookup",
+        "cl_selection_needs_index",
+        "cl_selection_program",
+        "cl_selection_range",
+        "cl_selection_record",
+        "cl_selection_row",
+        "cl_selection_step",
+        "cl_selection_unwritten",
+        "cl_sites_capture",
+        "cl_sites_captures_callers",
+        "cl_sites_check_regions",
+        "cl_sites_declared",
+        "cl_sites_literal_request",
+        "cl_sites_record",
+        "cl_sites_record_bindings",
+        "cl_sites_region",
+        "cl_sites_shared_body",
+        "cl_sites_style_rows"
+      ],
+      "bypasses_refused": 25,
+      "trace_only": []
+    },
+    "adapter": "oracle/adapter/run.py",
+    "suites": {
+      "contract-lower": {
+        "command": "cargo test --offline --locked --no-fail-fast -p contract-lower",
+        "passed": 205,
+        "failed": 0,
+        "ignored": 3,
+        "reached": [
+          "cl_capture_sites_is_mapped",
+          "cl_selection_program"
+        ]
+      },
+      "operand_limits": {
+        "command": "operand_limits --ignored --test-threads=1",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0
+      },
+      "exact-engine-origin": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-engine-origin",
+        "passed": 177,
+        "failed": 0,
+        "ignored": 2,
+        "reached": [
+          "cl_capture_sites_is_mapped",
+          "cl_selection_program"
+        ]
+      },
+      "origin_model": {
+        "command": "ORIGIN_MODEL_SEED=1243 origin_model --ignored --test-threads=1",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    "tests": 387
   }
 }

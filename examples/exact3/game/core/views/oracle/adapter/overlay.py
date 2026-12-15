@@ -1,20 +1,23 @@
 """Install generated binding and replace production bodies only in scratch."""
 from pathlib import Path
-import os, shutil
+import os
 here=Path(__file__).resolve().parent
 reference=Path(os.environ['RUST_TREE'])
 dest=Path(os.environ['TMPDIR'])/'integrated'
-shutil.copytree(reference,dest,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
 src=dest/'game/core/src'
-with (src/'lib.rs').open('a') as f:
-    f.write('''
-#[allow(unsafe_code, unused_imports, dead_code)]
-mod kv {
-    #[link(name="views", kind="static")]
-    extern "C" {}
-    include!(env!("VIEWS_ABI"));
+lib=src/'lib.rs'
+adapter=lib.read_text()
+# Use the same archive for Tree and Views. Shared Data and Store
+# exports appear exactly once.
+assert adapter.startswith((reference/'game/core/src/lib.rs').read_text())
+adapter=adapter.replace('name = "tree"', 'name = "combined"').replace('env!("TREE_ABI")','env!("VIEWS_ABI")')
+lib.write_text(adapter+"""
+#[doc(hidden)]
+pub mod kv {
+    pub use crate::tree_abi::*;
+    include!(env!("VIEWS_TRACK"));
 }
-''')
+""")
 
 def replace(text,start,end,body):
     i=text.index(start)
@@ -35,11 +38,35 @@ p.write_text(method(p.read_text(),'pub fn advance_around(', 'around.rs'))
 p=src/'sim/presentation.rs'
 s=method(p.read_text(),'pub fn copy_audit(', 'audit.rs')
 s=replace(s,'    pub fn present(', "    /// Runs the game's `view`", (here/'present.rs').read_text())
+s=replace(s,"    /// Runs the game's `view`","    /// The looks `present` declared.",(here/'visit.rs').read_text())
 p.write_text(s)
 p=src/'view.rs'
 s=method(p.read_text(),'pub fn validate(', 'lens.rs')
 s=sub(s,'(points * self.scale + 0.5) as u32','crate::kv::gc_views_pixels(points,self.scale).unwrap()')
-s=sub(s,'if !supported {','if !crate::kv::gc_views_scene(true,supported).unwrap() {')
+s=sub(s,'linear_scene: Option<SceneCheck>,','linear_scene: bool,')
+s=sub(s,'type SceneCheck = fn(bool, fn() -> !);','')
+s=replace(s,'        self.linear_scene = Some(', '        self\n    }', '        self.linear_scene=true;\n')
+s=sub(s,'self.linear_scene.is_some()', 'self.linear_scene')
+s=sub(s,'if let Some(check) = self.linear_scene {\n            check(supported, refuse);',
+      'if !crate::kv::gc_views_scene(self.linear_scene,supported).unwrap(){refuse();')
+s=sub(s,'pub fn id(&self) -> ViewId {\n        self.id','pub fn id(&self) -> ViewId {\n        ViewId(crate::kv::gc_views_identity_slot(self.id.0).unwrap())')
+s=sub(s,'anchors: Vec<(String, Rect)>,','anchors: Vec<u32>, anchor_names: Vec<u8>,')
+s=method(s,'pub fn with_anchor(', 'anchors.rs')
+s=method(s,'pub fn anchor(', 'lookup.rs')
+s=sub(s,'if from.save() != to.save() {','''let source=from.save();
+        let target=to.save();
+        // Lend bounded ranges, including any unmatched tail. K checks
+        // both byte equality and length for every pair.
+        let mut a=source.chunks(65536);
+        let mut b=target.chunks(65536);
+        let same=loop {
+            let pair=(a.next(),b.next());
+            if !crate::kv::gc_views_same_save(pair.0.unwrap_or_default(),pair.1.unwrap_or_default()).unwrap() {
+                break false;
+            }
+            if pair.0.is_none() { break true; }
+        };
+        if !same {''')
 for dim,a,b in [('width','left','right'),('height','top','bottom')]:
     s=sub(s,f'(s.{dim} - i.{a} - i.{b}).max(0.0)',f'crate::kv::gc_views_extent(s.{dim},i.{a},i.{b}).unwrap()')
 s=replace(s,'        if !unchecked {\n            if kept.id', '        kept.configured = Some(sim.tick());','''
@@ -56,7 +83,7 @@ s=replace(s,'        if !unchecked {\n            if kept.id', '        kept.con
             }
         }
 ''')
-s=replace(s,'        if self.lifetime.as_ref() != Some(from.lifetime())','        if from.save() != to.save()', '''
+s=replace(s,'        if self.lifetime.as_ref() != Some(from.lifetime())','        let source=from.save();', '''
         #[cfg(all(test, debug_assertions))]
         let unchecked=self.unchecked_transfer;
         #[cfg(not(all(test, debug_assertions)))]
@@ -105,6 +132,12 @@ s=replace(s,'        if let Some(camera) = camera {','        self.view.kept.con
             _=>unreachable!(),
         }
 ''')
+s=sub(s,"if !kept.rig.as_mut().is_some_and(|r| r.any().is::<T>()) {","""let install=crate::kv::gc_views_install(kept.rig.is_some(),
+            kept.rig.as_mut().is_some_and(|r|r.any().is::<T>())).unwrap();
+        if install!=0 {""")
+s=sub(s,"kept.cut |= kept.rig.is_some();","kept.cut |= install==2;")
+s=sub(s,"self.ordered.wrapping_add(1)","crate::kv::gc_views_ordinal(self.ordered).unwrap()")
+s=sub(s,"std::mem::replace(&mut self.unfinished, true) && !keeps","crate::kv::gc_views_recover(std::mem::replace(&mut self.unfinished,true),keeps).unwrap()")
 assert s.split('mod reframing_tests {')[1]==p.read_text().split('mod reframing_tests {')[1]
 p.write_text(s)
 for file in (dest/'game').rglob('*.rs'):

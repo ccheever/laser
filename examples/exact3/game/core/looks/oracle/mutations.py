@@ -16,10 +16,10 @@ spec={
         ('s[at+2]=value','s[at+2]=value+1'),
         ('s[3]=s[3]+charge','s[3]=s[3]+charge+1'),
         ('if s[4]==1:', 'if s[4]==8:'),
-        ('charge=charge+as_u64(remaining)','charge=charge+0'),
+        ('s[3]=s[3]+as_u64(remaining)','s[3]=s[3]+0'),
         ('or not gd_utf8(name)','or false'),
         ('s[2]=s[2]+h.cost','s[2]=s[2]+0'),
-        ('if h.cost>18446744073709551615-s[2]: return 4','if h.cost>18446744073709551615-s[2]: return 1'),
+        ('if h.cost>18446744073709551615-s[2]:','if false:'),
     ]),
     'limit':('limit',[
         ('magnitude>9007199254740991','magnitude>=9007199254740991'),
@@ -35,7 +35,8 @@ spec.update({
         ('if bits!=0: delta=delta+1','if bits==0: delta=delta+1'),
         ('delta>18446744073709551615-start','delta>=18446744073709551615-start'),
         ('full: precise','full: false'),('if fault==2 and ticks==0','if fault==4 and ticks==0'),
-        ('target:, ticks:, fault: 0','target:, ticks: 0, fault: 0'),('if not finite and fault!=3','if not finite and fault==3')
+        ('target:, ticks:, fault: 0','target:, ticks: 0, fault: 0'),('if not finite and fault!=3','if not finite and fault==3'),
+        ('return gc_sampling_exact_colour(a: value, b: goal, t:)','return goal')
     ]),
     'rows':('hints',[
         ('if row.born!=change.born','if row.born==change.born'),
@@ -56,7 +57,7 @@ spec.update({
         ('a.emptied!=b.emptied','false')
     ]),
     'publish':('projection',[
-        ('v.born=data[pos*8+3]','v.born=p.serial'),('v.born=p.serial','v.born=1'),
+        ('result.born=data[result.slot*stride+offset]','result.born=serial'),('result.born=serial','result.born=1'),
         ('if requested!=published','if requested==published'),
         ('since=serial-2','since=serial-1'),
         ('value: as_u64(slot)','value: as_u64(slot+1)'),
@@ -97,4 +98,19 @@ def mutate(laser,work,replay):
                 raise ValueError((file,old,msg[-1000:]))
             refused[file].append([old,new])
             print('refused',file,n,flush=True)
+    # Diagnostic and delayed-claim seeds are part of the specialized scene.
+    refused['incremental']=[]
+    for n,(old,new) in enumerate([('if checked and delta>', 'if not checked and delta>'),
+                                  ('if seed: edits[6]=s.serial+1', 'if seed: edits[6]=s.epoch')]):
+        scene=(here/'incremental.lsrk').read_text()
+        assert old in scene
+        scene=scene.replace(old,new)+'\n'+'\n'.join(re.findall(r'^pub fn test_gc_looks_scene_incremental_.*\n\t.*',replay,re.M))
+        path=work/'mutant.lsrk'
+        path.write_text((work/'replay_lib.lsrk').read_text()+(here/'row_tests.lsrk').read_text()+scene)
+        p=subprocess.run([laser,'test',path.name],cwd=work,text=True,capture_output=True)
+        msg=p.stdout+p.stderr
+        (work/f'incremental{n}.log').write_text(msg)
+        assert p.returncode and 'FAIL test_gc_looks_scene_' in msg and '3-arm parity' in msg,msg[-800:]
+        refused['incremental'].append([old,new])
+        print('refused incremental',n,flush=True)
     return refused

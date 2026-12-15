@@ -1,16 +1,31 @@
 """One isolated build per run. Only the scratch workspace gets the adapter."""
 import hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
+from runtime import instrument, observe, controls, hits
 
 here=Path.cwd()
 cfg=json.loads(Path("oracle/config.json").read_text())
 package="exact-game-"+cfg["name"]
+if "CARGO_TARGET_DIR" not in os.environ:
+    scratch=Path(tempfile.mkdtemp(prefix="exact3-"))
+    os.environ["CARGO_TARGET_DIR"]=str(scratch/"target")
 target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+os.environ.setdefault("LASER_CACHE_DIR",str(target.parent/"laser-cache"))
 target.mkdir(parents=True,exist_ok=True)
 work=Path(tempfile.mkdtemp(dir=target.parent,prefix=cfg["name"]+"-"))
 print(work,flush=True)
 os.environ["TMPDIR"]=str(work)
-tree=Path(os.environ.get("RUST_TREE") or Path(os.environ["LANE_ROOT"])/"rust").resolve()
+if sys.argv[1:] not in ([],["bench"],["--k-only"]):
+    sys.exit("usage: ./check.sh [bench|--k-only]")
+if not __debug__: sys.exit("assertions are required")
+only=sys.argv[1:]==["--k-only"]
+if only:
+    tree=work
+elif "RUST_TREE" in os.environ:
+    tree=Path(os.environ["RUST_TREE"]).resolve()
+else:
+    tree=work/"reference"
+    shutil.copytree(os.environ["EXACT3_BASE"],tree,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
 game=tree/"game"
 laser=os.environ["LASER"]
 bench=sys.argv[1:]==["bench"]
@@ -18,7 +33,7 @@ pin=Path(os.environ.get("LASER_PIN_FILE",Path(os.environ.get("KPORT","."))/"comp
 info=dict(package=package,
           compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
           host=platform.platform(),rungs={},commands=[])
-if (here/"oracle/audio.py").exists() and sys.platform=="linux":
+if not only and (here/"oracle/audio.py").exists() and sys.platform=="linux":
     from audio import audio
     audio(target.parent/"alsa")
 
@@ -34,7 +49,7 @@ def run(*args,cwd=work,allow=False):
     (work/f'{len(info["commands"])}.log').write_text(r.stdout)
     info["commands"].append(dict(command=label,code=r.returncode))
     if r.returncode and not allow:
-        print(label,r.stdout[-3000:],flush=True)
+        print(label,r.stdout if args[0]=="./generated" else r.stdout[-3000:],flush=True)
         sys.exit(1)
     return r
 
@@ -46,7 +61,11 @@ def revisions():
     else:
         info["compiler_pin"]=run("git","rev-parse","HEAD",cwd=Path(laser).resolve().parents[2]).stdout.strip()
     assert re.fullmatch("[0-9a-f]{40}",info["compiler_pin"])
+    if pin.exists():
+        assert run("cat",pin).stdout.strip()==info["compiler_pin"]
     info["rustc"]=run("rustc","--version",cwd=game).stdout.strip()
+    version=os.environ.get("RUSTUP_TOOLCHAIN")
+    if version: assert info["rustc"].split()[1]==version.split("-")[0]
     reference=Path(os.environ.get("KPORT","."))/"exact3-pin"
     info["exact3_pin"]=(run("cat",reference).stdout.strip() if reference.exists()
                         else os.environ.get("EXACT3_PIN") or run("git","rev-parse","HEAD",cwd=tree).stdout.strip())
@@ -66,7 +85,7 @@ def build():
         lean[t]=dict(approved=n,residual=v["lean_total_sites"]-n)
     run(laser,"build","port.lsrk","--release","--lean","--emit-abi","abi")
     run("clang","-O3","-std=c11","-ffp-contract=off","-c","abi/port.c","-o","port.o")
-    run(shutil.which("llvm-ar") or "ar","rcs","libport.a","port.o")
+    run("llvm-ar" if shutil.which("llvm-ar") else "ar","rcs","libport.a","port.o")
     run(laser,"build","port.lsrk","--release","--lean","--target=wasm32","-o","port.wasm")
     info["rungs"][1]=lean
     os.environ["PORT_ABI"]=str(work/"abi/port.rs")
@@ -89,14 +108,31 @@ def oracle():
     names=[package]+cfg["libs"]
     flags=["--release"] if bench else []
     result=run("cargo","build","--message-format=json","--offline","--locked",*flags,*sum((["-p",p] for p in names),[]),cwd=game)
-    lib=target/("release" if bench else "debug")
+    artifacts={}
+    for line in result.stdout.splitlines():
+        if line.startswith("{"):
+            message=json.loads(line)
+            if message.get("reason")=="compiler-artifact":
+                for filename in message["filenames"]:
+                    if filename.endswith(".rlib"):
+                        artifacts[message["target"]["name"]]=filename
     dirs={Path(f).resolve().parent for line in result.stdout.splitlines() if line.startswith("{")
           for f in json.loads(line).get("filenames",[])}
     args=["rustc","--edition=2021"]+["-Ldependency="+str(d) for d in sorted(dirs)]
     for p in names:
         name=p.replace("-","_")
-        args+=["--extern",name+"="+str(lib/f"lib{name}.rlib")]
+        args+=["--extern",name+"="+artifacts[name]]
     os.environ["GAME_SRC"]=str(game)
+    if not bench and (here/"oracle/generated.rs").exists():
+        # Preserve the platform module for native Apple builds of the probe.
+        shutil.copytree(here/"oracle/adapter", work/"adapter")
+        shutil.copyfile(game/"os-text/src/apple_ffi.rs",work/"adapter/apple_ffi.rs")
+        shutil.copyfile(here/"oracle/generated.rs",work/"generated.rs")
+        run(*args,work/"generated.rs","-O","-C","debug-assertions=yes","-C","overflow-checks=yes",
+            "-C","link-arg="+str(work/"port.o"),"-o",work/"generated",cwd=game)
+        info["generated"]=json.loads(run("./generated").stdout)
+        assert info["generated"] and min(info["generated"].values())>=1000000
+        print("Generated comparisons:",info["generated"],flush=True)
     if bench:
         args+=["-O","-C","overflow-checks=yes","-C","link-arg="+str(work/"port.o")]
     run(*args,here/"oracle"/("bench.rs" if bench else "vectors.rs"),"-o",work/"record",cwd=game)
@@ -116,7 +152,7 @@ def replay(code):
     (work/"suite.lsrk").write_text(tests)
     msg=run(laser,"test","suite.lsrk").stdout
     assert f"{len(groups)}/{len(groups)} passed" in msg,msg
-    run(laser,"build","suite.lsrk","--release","--lean","--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o","suite.wasm")
+    run(laser,"build","suite.lsrk","--release","--lean","--target=wasm32","--wasm-ld-arg","-zstack-size=1048576","-o","suite.wasm")
     run("node",here/"oracle/wasm.mjs",*["laser_test_"+t for t in groups])
     killed=[]
     for line in Path("oracle/mutations.tsv").read_text().splitlines():
@@ -129,8 +165,13 @@ def replay(code):
     info["rungs"][2]=dict(vectors=groups,three_arm=len(groups),wasm=len(groups),rejected=killed,
         sha256=hashlib.sha256(data.encode()).hexdigest())
 
-def cargo_tests(root,pkg):
+binaries={}
+def cargo_tests(root,pkg,trace=False):
     r=run("cargo","test","--no-fail-fast","--offline","--locked","-p",pkg,cwd=root,allow=True)
+    if trace:
+        observe(r.stdout, root/(cfg["dir"] if pkg==package else cfg["dependent_dir"]), binaries)
+    else:
+        assert not hits(r.stdout), "the Rust control called K"
     counts=re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored;",r.stdout)
     result=dict(zip(["passed","failed","ignored"],[sum(map(int,col)) for col in zip(*counts)]))
     if r.returncode or not counts:
@@ -139,9 +180,10 @@ def cargo_tests(root,pkg):
     return result
 
 def integrated():
+    info["platform_skips"]=([] if sys.platform=="darwin" else ["CoreText and CoreGraphics Apple-only tests"])
     info["stock"]=cargo_tests(game,package)
     info["stock_dependent"]=cargo_tests(game,cfg["dependent"])
-    if not Path("oracle/adapter/lib.rs").exists(): return
+    instrument(work,cfg["entries"])
     root=work/"copy"
     shutil.copytree(tree,root,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
     crate=root/"game"/cfg["dir"]
@@ -149,21 +191,37 @@ def integrated():
     shutil.copytree(here/"oracle/adapter",src,dirs_exist_ok=True)
     (crate/"build.rs").write_text('fn main(){println!("cargo:rustc-link-search=native={}",env!("PORT_DIR"));println!("cargo:rustc-link-lib=static=port");}')
     os.environ["PORT_DIR"]=str(work)
-    info["rungs"][3]={pkg:cargo_tests(root/"game",pkg) for pkg in (package,cfg["dependent"])}
+    info["rungs"][3]={pkg:cargo_tests(root/"game",pkg,True) for pkg in (package,cfg["dependent"])}
+    for label,pkg in [("stock",package),("stock_dependent",cfg["dependent"])]:
+        for key in ("passed","failed","ignored"):
+            assert info[label][key]==info["rungs"][3][pkg][key],(label,key)
+    info["integration_calls"]=sorted(binaries)
+    probe=here/"oracle/extra.rs"
+    if probe.exists():
+        shutil.copyfile(probe,crate/"tests/port_extra.rs")
+        result=run("cargo","test","--offline","--locked","-p",package,"--test","port_extra",cwd=root/"game")
+        observe(result.stdout,crate,binaries)
+        info["supplemental_calls"]=sorted(set(binaries)-set(info["integration_calls"]))
+    info["refused_skips"]=controls(run,cfg["entries"],binaries)
+    print("Refused skipped K calls:",len(info["refused_skips"]),flush=True)
 
 def measure():
     rows=["pair,engine,ns,checksum,peak_rss_kib"]
     for i in range(6):
         checks=[]
         for side in (["Rust","K"] if i%2 else ["K","Rust"]):
-            line=run("/usr/bin/time","-f","%M","./record",side).stdout
+            line=run("python3","-B",here/"oracle/rss.py","./record",side).stdout
             ns,h,rss=line.split()
             rows.append(f"{i},{side},{ns},{h},{rss}")
             checks.append(h)
         assert checks[0]==checks[1]
     print("\n".join(rows))
-    Path("oracle/bench.csv").write_text("\n".join(rows)+"\n")
+    (work/"bench.csv").write_text("\n".join(rows)+"\n")
 
+if only:
+    build()
+    print(json.dumps(info["rungs"]))
+    sys.exit(0)
 revisions()
 source=build()
 oracle()
@@ -176,5 +234,5 @@ else:
     if pin.exists():
         assert run("cat",pin).stdout.strip()==info["compiler_pin"], "compiler changed during build"
     assert info["compiler_sha256"]==hashlib.sha256(Path(laser).read_bytes()).hexdigest()
-    Path("evidence.json").write_text(json.dumps(info,indent=2)+"\n")
+    (work/"evidence.json").write_text(json.dumps(info,indent=2)+"\n")
     sys.exit(int("error" in info["stock"] or "error" in info["stock_dependent"] or any("error" in v for v in info["rungs"].get(3,{}).values())))

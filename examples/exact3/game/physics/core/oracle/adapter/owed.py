@@ -43,12 +43,12 @@ def overlay(src):
             1=>Err(DecodeError::End{at}),
             n=>Err(DecodeError::Invalid{at,what:["","","a bool","a count within the bytes","a physics layout version this reader knows"][n as usize]}),
         }''')
-    args='std::mem::size_of::<Self>() as u32,self.edited.len() as u32,self.targeted.len() as u32'
+    args='u32::try_from(std::mem::size_of::<Self>()).unwrap(),u32::try_from(self.edited.len()).unwrap(),u32::try_from(self.targeted.len()).unwrap()'
     code=replace(code,'pub fn retained(',f'crate::ffi::pc_retained({args}).unwrap()')
     code=replace(code,'fn checkpoint_cost(','''let v=&self.owed;
-        exact_game_core::Cost::Bytes($crate::pc_abi::pc_checkpoint_cost(std::mem::size_of::<$crate::Owed>() as u32,v.fresh,v.edited.len() as u32,v.targeted.len() as u32).unwrap())''')
+        exact_game_core::Cost::Bytes($crate::pc_abi::pc_checkpoint_cost(u32::try_from(std::mem::size_of::<$crate::Owed>()).unwrap(),v.fresh,u32::try_from(v.edited.len()).unwrap(),u32::try_from(v.targeted.len()).unwrap()).unwrap())''')
     code=replace(code,'fn save(','''let v=&self.owed;
-        let mut data=vec![0;$crate::pc_abi::pc_owed_space(v.fresh,v.edited.len() as u32,v.targeted.len() as u32).unwrap() as usize];
+        let mut data=vec![0;$crate::pc_abi::pc_owed_space(v.fresh,u32::try_from(v.edited.len()).unwrap(),u32::try_from(v.targeted.len()).unwrap()).unwrap() as usize];
         let n=$crate::pc_abi::pc_save(v.fresh,&v.edited,&v.targeted,&mut data).unwrap();
         w.raw(&data[..n as usize]);''')
     code=replace(code,'fn settle_unopened(','''
@@ -84,7 +84,7 @@ def overlay(src):
         }''')
     code=replace(code,'fn checkpoint(','''
         let v=&self.owed;
-        match $crate::pc_abi::pc_owed_space(v.fresh,v.edited.len() as u32,v.targeted.len() as u32).unwrap(){
+        match $crate::pc_abi::pc_owed_space(v.fresh,u32::try_from(v.edited.len()).unwrap(),u32::try_from(v.targeted.len()).unwrap()).unwrap(){
             0=>Box::new(()), _=>Box::new(v.clone())
         }''')
     code=replace(code,'fn restore(','''

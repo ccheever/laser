@@ -22,9 +22,15 @@ def groups():
         table = csv.DictReader(stream, delimiter="\t")
         assert table.fieldnames == ["group", "paths", "needs", "ready", "state"]
         entries = list(table)
-    # The lead carries core and as-yet unclaimed paths. Retire a pending
-    # row when the corresponding writer publishes its own ledger.
-    ledger = []
+    # Only the lead's own claims belong in the root coverage file.
+    # Keep unstarted work visible even without the reference tree.
+    lead = {p for g in entries if g["state"]=="lead" or g["group"]=="core"
+            for p in g["paths"].split(",")}
+    with Path("pending.csv").open() as stream:
+        ledger = list(csv.DictReader(stream))
+    for row in ledger:
+        assert row["rust_path"] not in lead and row["rung"]=="0"
+        assert row["status"]=="untouched" and not row["k_paths"]
     for g in [None, *entries]:
         if g:
             assert re.fullmatch("[a-z0-9_]+", g["group"])
@@ -37,6 +43,8 @@ def groups():
             for row in table:
                 if g:
                     assert row["rust_path"] in g["paths"].split(","), (path,row["rust_path"])
+                else:
+                    assert row["rust_path"] in lead, (path,row["rust_path"])
                 ledger.append(row)
     assert len(ledger) == 110, f"expected 110 coverage rows, found {len(ledger)}"
     paths = {r["rust_path"]: int(r["rust_lines"]) for r in ledger}
@@ -67,7 +75,8 @@ def records():
     declarations = re.findall(r'^pub record (\w+):\n((?:\t.*\n)+)', schema, re.M)
     names = [name for name,_ in declarations]
     assert len(names) == len(set(names)) == schema.count("pub record ") > 0
-    probe = ['from "types.lsrk" import '+', '.join(names)]
+    header = 'from "types.lsrk" import '+', '.join(names)
+    provider, probe, functions = [header], [header], []
     count = 0
     for name,body in declarations:
         fields = re.findall(r'\t(\w+): (\w+)',body)
@@ -75,12 +84,20 @@ def records():
         args = ', '.join(f'{key}: {i+1}' for i,(key,_) in enumerate(fields))
         checks = ' and '.join(f'r.{key}=={i+1}' for i,(key,_) in enumerate(fields))
         count += len(fields)
-        probe.append(f'@export_abi\npub fn test_fh_import_{name.lower()}() -> bool:\n\tlet r={name}({args})\n\treturn {checks}\n')
+        new, valid = "new_"+name.lower(), "valid_"+name.lower()
+        functions.extend([new, valid])
+        provider.append(f'pub fn {new}() -> {name}:\n\treturn {name}({args})')
+        provider.append(f'pub fn {valid}(r: {name}) -> bool:\n\treturn {checks}')
+        probe.append(f'@export_abi\npub fn test_fh_import_{name.lower()}() -> bool:\n'
+                     f'\tlet r={new}()\n\treturn {checks} and {valid}({name}({args}))\n')
+    (work/"provider.lsrk").write_text("\n".join(provider)+"\n")
+    probe.insert(1,'from "provider.lsrk" import '+', '.join(functions))
+    run.run("joined",run.laser,"check","types.lsrk",cwd=work)
     (work/"records.lsrk").write_text("\n".join(probe))
     result = json.loads(run.run("joined",run.laser,"test","records.lsrk","--json",cwd=work))
     assert result["ok"] and result["passed"] == len(names)
     assert set(result["arms"]) == {"native-o3","native-asan-ubsan","pilot"}
-    info.update(imported=len(names),fields=count,arms=result['arms'])
+    info.update(imported=len(names),fields=count,arms=result['arms'],record_calls=len(functions))
     return names
 
 

@@ -8,10 +8,10 @@ def source():
     code='\n'.join(Path(name+'.lsrk').read_text() for name in Path('order').read_text().split())
     replay,_,_=embed(Path('oracle/vectors.txt').read_text())
     tests='\n'.join([Path('session.lsrk').read_text(),
-        header_tests(Path('oracle/simple.txt').read_text().splitlines()),diagnostic_tests(),replay])
+        header_tests(Path('oracle/simple.txt').read_text().splitlines()),diagnostic_tests(),replay,Path('oracle/edges.lsrk').read_text()])
     driver=['pub fn labi_trial() -> u32:', '\tfacets no_gc, fuel']
     cases=re.findall(r'^pub fn (test_labi_\w+)\(\) -> (bool|u32):',tests,re.M)
-    assert len(cases)>=26
+    assert cases and len(cases)==len(re.findall(r'^pub fn test_',tests,re.M))
     for i,(name,kind) in enumerate(cases,1):
         clause=f'not {name}()' if kind=='bool' else f'{name}()!=0'
         driver.append(f'\tif {clause}: return {i}')
@@ -28,6 +28,13 @@ if __name__=='__main__':
         result=run(laser,'run','test.lsrk','--entry','labi_trial')
         if result!='0':
             sys.exit('vector group failed: '+result[:240])
+        if 'header' in sys.argv:
+            header='\n'.join(Path(x+'.lsrk').read_text() for x in ['types','header'])
+            (work/'header.lsrk').write_text(header)
+            run(laser,'build','header.lsrk','--lean','--release','--emit-abi','header','--static-lib','libheader.a')
+            run('rustc','--edition=2021',str(Path('oracle/boundary.rs').resolve()),'-L','.', '-l','static=header','-o','bounds',
+                env=dict(os.environ,LABI_HEADER=str(work/'header/header.rs')))
+            run(work/'bounds')
         if 'owner' in sys.argv:
             state='\n'.join(Path(x+'.lsrk').read_text() for x in ['types','session','owner'])
             (work/'state.lsrk').write_text(state)

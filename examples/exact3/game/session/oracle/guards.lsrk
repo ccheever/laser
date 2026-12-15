@@ -426,3 +426,66 @@ pub fn test_gs_colour_guards() -> bool:
 		if i<5 and size!=0: return false
 		if i==5 and size!=29: return false
 	return true
+
+pub fn test_gs_settings_limits() -> bool:
+	if gs_settings_capacity(bytes: 0, count: 0)!=18: return false
+	if gs_settings_capacity(bytes: 4294967277, count: 0)!=4294967295: return false
+	if gs_settings_capacity(bytes: 4294967278, count: 0)!=0: return false
+	if gs_settings_capacity(bytes: 4294967296, count: 0)!=0: return false
+	if gs_settings_capacity(bytes: 7, count: 429496727)!=4294967295: return false
+	if gs_settings_capacity(bytes: 8, count: 429496727)!=0: return false
+	if gs_settings_capacity(bytes: 0, count: 429496728)!=0: return false
+	if gs_settings_capacity(bytes: 0, count: 4294967296)!=0: return false
+	let h=gs_settings_header(b"EXACT3PS\x01\x00\x00\x00\x00\x00")
+	if gs_binding_result(header: h, refused: true)!=0: return false
+	let bad=gs_settings_header(b"EXACT3PS\x01\x01")
+	return gs_binding_result(header: bad, refused: true)==2
+
+pub fn test_gs_size_edges() -> bool:
+	let one: f32=1.0
+	if gs_side(points: 0.0, scale: one, truncate: true)!=0: return false
+	if gs_side(points: 0.75, scale: one, truncate: true)!=0: return false
+	if gs_side(points: 1.0, scale: one, truncate: true)!=1: return false
+	if gs_side(points: 4294967296.0, scale: one, truncate: true)!=4294967295: return false
+	if gs_side(points: 4294967040.0, scale: one, truncate: true)!=4294967040: return false
+	return gs_side(points: f32_from_bits(2139095040), scale: one, truncate: true)==4294967295
+
+pub fn test_gs_example_buffers() -> bool:
+	var level=GsLevel(elapsed: 99, position: 11, phase: 1)
+	var msgs: FixedArray[u64, 2]=fixed_new()
+	var splits: FixedArray[u64, 1]=fixed_new()
+	if gs_tick(edit level:, messages: msgs.as_slice().take(1), edit splits: splits.as_mut_slice())!=4294967295: return false
+	msgs[0]=7
+	if gs_tick(edit level:, messages: msgs.as_slice(), edit splits: splits.as_mut_slice())!=0: return false
+	return level.elapsed==99 and level.position==11 and level.phase==1
+
+pub fn test_gs_size_components() -> bool:
+	let one: f32=1.0
+	let max=f32_from_bits(2139095039)
+	let inf=f32_from_bits(2139095040)
+	if not gs_size(w: max, h: max, scale: max): return false
+	if gs_size(w: inf, h: one, scale: one): return false
+	if gs_size(w: one, h: 0.0, scale: one): return false
+	if gs_size(w: one, h: one, scale: inf): return false
+	if gs_size(w: one, h: one, scale: f32_from_bits(2143289344)): return false
+	if gs_side(points: -2.0, scale: one, truncate: true)!=0: return false
+	return gs_pixels(w: -1.0, h: -2.0, scale: -1.0)==0
+
+pub fn test_gs_example_first_step() -> bool:
+	var level=GsLevel(elapsed: 7, position: 0, phase: 0)
+	var msgs: FixedArray[u64, 2]=fixed_new()
+	var splits: FixedArray[u64, 1]=fixed_new()
+	if gs_tick(edit level:, messages: msgs.as_slice().take(0), edit splits: splits.as_mut_slice())!=0: return false
+	return level.elapsed==7 and level.position==1
+
+pub fn test_gs_arrival_unrelated_caps() -> bool:
+	if gs_encodings(caps: 1)!=1: return false
+	if gs_encodings(caps: 33)!=7: return false
+	return gs_encodings(caps: 65)==9
+
+pub fn test_gs_settings_empty_slot() -> bool:
+	var row: FixedArray[u64, 2]=fixed_new()
+	row[0]=99
+	if gs_set_volume(edit rows: row.as_mut_slice().take_mut(0), n: 0, bus: 0, level: 1000)!=GS_VOLUME_FULL: return false
+	if gs_set_volume(edit rows: row.as_mut_slice().take_mut(0), n: 0, bus: 0, level: 1001)!=GS_VOLUME_ERROR: return false
+	return row[0]==99

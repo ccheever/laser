@@ -1,0 +1,429 @@
+#![allow(dead_code, unused_imports)]
+extern crate exact_collection_host as stock;
+mod schema {
+    include!(env!("SCHEMA"));
+}
+mod original {
+    include!(env!("SOURCE"));
+    pub fn custom(
+        schema: &exact_collection_api::Descriptor<'_>,
+        bytes: &[u8],
+    ) -> crate::queue::Applied<Answer> {
+        Source::open(crate::store())
+            .unwrap()
+            .apply_with_schema(schema, 17, bytes, false, &mut false)
+    }
+}
+mod original_view {
+    include!(env!("VIEW"));
+}
+mod k {
+    include!(env!("K_SOURCE"));
+}
+#[path = "adapter/queue.rs"]
+mod queue;
+mod source {
+    include!("adapter/source.rs");
+    pub fn custom(
+        schema: &exact_collection_api::Descriptor<'_>,
+        bytes: &[u8],
+    ) -> crate::queue::Applied<Answer> {
+        Source::open(crate::store())
+            .unwrap()
+            .apply_with_schema(schema, 17, bytes, false, &mut false)
+    }
+}
+#[path = "adapter/view.rs"]
+mod view;
+use exact_collection_api::*;
+use exact_store_api::StoreDirectory;
+use exact_store_memory::{Directories, Memory};
+use queue::Applied;
+
+impl original::SourceStore for Memory {
+    fn take_commit(&self) -> original::Commit {
+        original::Commit::None
+    }
+}
+impl source::SourceStore for Memory {
+    fn take_commit(&self) -> source::Commit {
+        source::Commit::None
+    }
+}
+fn store() -> Memory {
+    Directories::default().open("q".as_ref(), 1).unwrap()
+}
+
+fn next(x: &mut u64) -> u64 {
+    *x ^= *x << 13;
+    *x ^= *x >> 7;
+    *x ^= *x << 17;
+    *x
+}
+
+fn frame<T: Record>(v: T, b: &mut Vec<u8>) {
+    b.extend([1, T::TAG]);
+    v.write(b).unwrap();
+}
+
+fn generate(op: u8, i: u32, rng: &mut u64, b: &mut Vec<u8>) {
+    b.clear();
+    let x = next(rng);
+    let id = if x & 7 == 0 { x as u32 } else { 1 };
+    let number = if x & 3 == 0 { x } else { 1 };
+    let key = || {
+        vec![match (x >> 8) & 15 {
+            0 => Value::Null,
+            1 => Value::Text(format!("\0{}\n\u{10ffff}", x)),
+            2 => Value::Boolean(x & 8 == 0),
+            3 => Value::Signed(x as i64),
+            4 => Value::Bytes(x.to_be_bytes().to_vec()),
+            5 => Value::Number(f64::from_bits(x & 0xffefffffffffffff)),
+            _ => Value::Unsigned(number),
+        }]
+    };
+    let position = || Position {
+        order: key(),
+        key: key(),
+    };
+    let cut = || match (x >> 12) & 7 {
+        1 => Cut::Before(position()),
+        2 => Cut::After(position()),
+        3 => Cut::High,
+        _ => Cut::Low,
+    };
+    let prefix = || if x & 16 == 0 { vec![] } else { key() };
+    let span = || Span {
+        prefix: prefix(),
+        lo: cut(),
+        hi: Cut::High,
+    };
+    let ticket = || Ticket {
+        grant: 17,
+        source: 1,
+        collection: id,
+        span: span(),
+        captured_seq: x & 1,
+        nonce: number,
+    };
+    if matches!(op, 0 | 1 | 4 | 5) {
+        id.write(b).unwrap();
+    }
+    if (8..=12).contains(&op) {
+        number.write(b).unwrap();
+    }
+    match op {
+        0 | 9 | 11 => (),
+        1 => key().write(b).unwrap(),
+        2 => {
+            let mut fields = key();
+            fields.push(Value::Bytes(x.to_le_bytes().to_vec()));
+            let row = Row {
+                shape: 1,
+                version: 1,
+                fields,
+            };
+            let edit = match (x >> 16) & 7 {
+                1 => DeltaEdit::Remove(key()),
+                2 => DeltaEdit::Replace(Page {
+                    ticket: ticket(),
+                    served_position: None,
+                    rows: vec![row],
+                }),
+                3 => DeltaEdit::Mark(Mark {
+                    span: span(),
+                    coverage: Coverage::Loaded,
+                }),
+                _ => DeltaEdit::Put(row),
+            };
+            let state = if x & 32 == 0 {
+                SourceState::Keep
+            } else {
+                SourceState::Advance(Advance {
+                    expected: vec![],
+                    next: x.to_le_bytes().to_vec(),
+                })
+            };
+            let deltas = if x & 64 == 0 {
+                vec![]
+            } else {
+                vec![Delta {
+                    collection: id,
+                    edit,
+                }]
+            };
+            frame(
+                Batch {
+                    source: 1,
+                    seq: number,
+                    state,
+                    durability: Durability::Strict,
+                    deltas,
+                },
+                b,
+            )
+        }
+        4 => {
+            prefix().write(b).unwrap();
+            cut().write(b).unwrap();
+            (x & 2 == 0).write(b).unwrap();
+        }
+        5 => span().write(b).unwrap(),
+        6 => frame(ticket(), b),
+        7 | 8 | 12 => {
+            let anchor = match (x >> 16) & 7 {
+                1 => Anchor::End,
+                2 => Anchor::At(Located {
+                    identity: Identity {
+                        collection: id,
+                        key: key(),
+                    },
+                    position: position(),
+                }),
+                _ => Anchor::Start,
+            };
+            frame(
+                Demand {
+                    collection: id,
+                    prefix: prefix(),
+                    anchor,
+                    before: (x & 3) as u32,
+                    after: 2,
+                    velocity_rows_per_second: f64::from_bits(x & 0xffefffffffffffff),
+                },
+                b,
+            )
+        }
+        10 => number.write(b).unwrap(),
+        _ => unreachable!(),
+    }
+    let n = next(rng) as usize;
+    let pos = n % b.len();
+    match i % 16 {
+        0 => b.clear(),
+        1 => b.truncate(pos),
+        2 => b.push(x as u8),
+        3 => b[pos] ^= 1 << (x % 8),
+        4 => b[pos] = (i / 16) as u8,
+        5 => b[0] = (i / 16) as u8,
+        6 => b[1] = (i / 16) as u8,
+        7 => b[pos..].fill(255),
+        8 => b[pos..].fill(0),
+        9 => b.extend([0xf0, 0x80, 0x80, 0xff]),
+        10 => {
+            b.clear();
+            for _ in 0..n % 64 {
+                b.push(next(rng) as u8);
+            }
+        }
+        11 if op == 1 => {
+            b.truncate(4);
+            b.extend([0, 0, 0, 1, 5, 0, 0, 0, 1, x as u8]);
+        }
+        _ => (),
+    }
+}
+
+fn applied(a: Applied<source::Answer>) -> (u8, Option<source::Answer>, Option<usize>) {
+    match a {
+        Applied::Deferred => (0, None, None),
+        Applied::Busy(r) => (1, Some(r), None),
+        Applied::Answer { reply, packet } => (2, Some(reply), packet),
+    }
+}
+
+fn lifecycle() {
+    let mut rust = original::Source::open(store()).unwrap();
+    let mut port = source::Source::open(store()).unwrap();
+    let mut a = original_view::ViewPort::default();
+    let mut b = view::ViewPort::default();
+    let mut d = Vec::new();
+    frame(
+        Demand {
+            collection: 1,
+            prefix: vec![],
+            anchor: Anchor::Start,
+            before: 1,
+            after: 2,
+            velocity_rows_per_second: 0.0,
+        },
+        &mut d,
+    );
+    for grant in [17, 18] {
+        let old = a.read(rust.engine(), grant, 7, &d);
+        assert!(old.is_ok());
+        assert_eq!(old, b.read(port.engine(), grant, 7, &d));
+        assert_eq!(a.lease(), b.lease());
+        rust.end_grant(grant);
+        port.end_grant(grant);
+    }
+    assert_eq!(rust.reclaim(), port.reclaim());
+    let batch = exact_store_api::Batch::default();
+    let p = original::batch_price(&batch, &std::cell::Cell::default()).unwrap();
+    let q = source::batch_price(&batch, &std::cell::Cell::default()).unwrap();
+    assert_eq!((p.record, p.packet), (q.record, q.packet));
+}
+
+fn direct_reads(compare: bool) {
+    let mut rust = original::Source::open(store()).unwrap();
+    let mut port = source::Source::open(store()).unwrap();
+    let mut a = original_view::ViewPort::default();
+    let mut b = view::ViewPort::default();
+    let mut coverage = 1u32.to_be_bytes().to_vec();
+    Vec::<Value>::new().write(&mut coverage).unwrap();
+    Cut::Low.write(&mut coverage).unwrap();
+    true.write(&mut coverage).unwrap();
+    let span = Span {
+        prefix: vec![],
+        lo: Cut::Low,
+        hi: Cut::High,
+    };
+    let mut begin = 1u32.to_be_bytes().to_vec();
+    span.write(&mut begin).unwrap();
+    let ticket = rust.begin_page(17, &begin).unwrap();
+    let batch = encode(
+        &schema::SCHEMA,
+        &Batch {
+            source: 1,
+            seq: 1,
+            state: SourceState::Keep,
+            durability: Durability::Strict,
+            deltas: vec![],
+        },
+    )
+    .unwrap();
+    let mut failed = 0;
+    for (op, data) in [
+        (4, vec![]),
+        (4, coverage),
+        (5, vec![]),
+        (5, begin),
+        (6, ticket),
+        (2, batch),
+        (15, vec![]),
+        (15, vec![0; 8]),
+    ] {
+        let view = op == 15;
+        let err = if view {
+            a.read(rust.engine(), 1, op, &data).unwrap_err()
+        } else {
+            rust.read(op, &data).unwrap_err()
+        };
+        println!("[{view},{op},{data:?},{err:?}]");
+        if compare {
+            let got = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                if view {
+                    b.read(port.engine(), 1, op, &data).err()
+                } else {
+                    port.read(op, &data).err()
+                }
+            }));
+            if got.as_ref().ok() != Some(&Some(err)) {
+                eprintln!("direct {op} {data:?}: expected {err:?}, got {got:?}");
+                failed += 1;
+            }
+        }
+    }
+    assert_eq!(failed, 0, "direct read mismatches");
+}
+
+fn descriptor_case() {
+    let c = &schema::SCHEMA.collections[0];
+    let collections = [Collection {
+        id: c.id,
+        holding: Holding::Windowed,
+        shape: c.shape,
+        version: c.version,
+        fields: &c.fields[..1],
+        primary: c.primary,
+        order: c.order,
+        prefix_len: 0,
+    }];
+    let schema = Descriptor {
+        collections: &collections,
+        sources: schema::SCHEMA.sources,
+    };
+    schema.validate().unwrap();
+    let mut bytes = Vec::new();
+    frame(
+        Batch {
+            source: 1,
+            seq: 1,
+            state: SourceState::Keep,
+            durability: Durability::Strict,
+            deltas: vec![Delta {
+                collection: 1,
+                edit: DeltaEdit::Remove(vec![Value::Unsigned(1)]),
+            }],
+        },
+        &mut bytes,
+    );
+    assert_eq!(
+        applied(original::custom(&schema, &bytes)),
+        applied(source::custom(&schema, &bytes)),
+        "one unsigned field"
+    );
+}
+
+fn main() {
+    descriptor_case();
+    match std::env::args().nth(1).as_deref() {
+        Some("--read-vectors") => return direct_reads(false),
+        Some("--direct") => return direct_reads(true),
+        _ => (),
+    }
+    lifecycle();
+    let rounds: u32 = std::env::args().nth(1).unwrap().parse().unwrap();
+    let mut rng = 0x5ca1ab1e_519d1ff0;
+    let mut bytes = Vec::new();
+    let mut counts = [0u32; 13];
+    let mut rust = original::Source::open(store()).unwrap();
+    let mut port = source::Source::open(store()).unwrap();
+    let mut a = original_view::ViewPort::default();
+    let mut b = view::ViewPort::default();
+    for i in 0..rounds {
+        if i % 1024 == 1023 {
+            rust = original::Source::open(store()).unwrap();
+            port = source::Source::open(store()).unwrap();
+            a = original_view::ViewPort::default();
+            b = view::ViewPort::default();
+        }
+        for op in [0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12] {
+            generate(op, i, &mut rng, &mut bytes);
+            let d = &bytes[..];
+            macro_rules! compare {
+                ($x:expr,$y:expr) => {
+                    assert_eq!($x, $y, "round {i} op {op} input {d:?}")
+                };
+            }
+            match op {
+                0 | 1 => compare!(rust.read(op, d), port.read(op, d)),
+                2 => {
+                    let (mut l, mut r) = (false, false);
+                    compare!(
+                        applied(rust.apply(17, d, i & 1 == 0, &mut l)),
+                        applied(port.apply(17, d, i & 1 == 0, &mut r))
+                    );
+                    compare!(l, r);
+                }
+                4 => compare!(rust.coverage(d), port.coverage(d)),
+                5 => compare!(rust.begin_page(17, d), port.begin_page(17, d)),
+                6 => compare!(rust.cancel_page(17, d), port.cancel_page(17, d)),
+                _ => {
+                    compare!(
+                        a.read(rust.engine(), 17, op, d),
+                        b.read(port.engine(), 17, op, d)
+                    );
+                    compare!(a.lease(), b.lease());
+                }
+            }
+            counts[op as usize] += 1;
+        }
+        assert_eq!(
+            a.take(rust.engine()),
+            b.take(port.engine()),
+            "take at round {i}"
+        );
+    }
+    println!("{counts:?}");
+}

@@ -255,3 +255,91 @@ pub fn cp_clocks_effect(op: u64, step: u32, role: bool) -> u32:
 		if step==1: return 7
 		if step==2 and role: return 8
 	return 0
+
+// Counts are in u64 words, bytes and u64 effect words. A zero-write
+// request also gives the lengths to keep after compaction.
+@export_abi
+pub fn cp_clocks_layout(rows: Slice[u64], writes: u64, edit sizes: Slice[u32]) -> u32:
+	if sizes.len!=3 or rows.len==0 or rows[0]>as_u64(cp_clocks_capacity(rows)): return 2
+	// Repeated writes cannot create additional live slots. Allow a full
+	// generation of incoming ids alongside the unpruned old snapshot.
+	var incoming: u64=65536
+	if writes<incoming: incoming=writes
+	if rows[0]>65536: return 2
+	let n=as_u32(rows[0]+incoming)
+	sizes[0]=1+CP_CLOCKS_WORDS*n
+	sizes[1]=CP_CLOCKS_BYTES*n
+	sizes[2]=1+6*n
+	return 0
+
+// A reverse walk leaves the unvisited prefix stable on erase. The
+// outstanding id must still be at the requested index on completion.
+@export_abi
+pub fn cp_clocks_prune(edit rows: Slice[u64], edit bytes: Slice[u8], edit cursor: Slice[u64], live: bool) -> u32:
+	if cursor.len!=3 or not cp_clocks_store(rows:, bytes:): return 2
+	var end=rows[0]
+	if cursor[0]!=0:
+		if cursor[0]!=1 or cursor[1]>=end: return 2
+		end=cursor[1]
+		let idx=as_u32(end)
+		if rows[1+CP_CLOCKS_WORDS*idx]!=cursor[2]: return 2
+		if not live:
+			let _=cp_clocks_erase(edit rows:, edit bytes:, index: idx)
+	if end==0:
+		cursor[0]=2
+		return 0
+	cursor[0]=1
+	cursor[1]=end-1
+	cursor[2]=rows[1+CP_CLOCKS_WORDS*as_u32(end-1)]
+	return 1
+
+// Cursor words are effect, substep, slot, text start, text end. Query
+// the optional role only after the core accepts both presentation writes.
+// Return 9 for a role query, 10 for refusal, 11 to publish a changed turn.
+@export_abi
+pub fn cp_clocks_advance(rows, effects: Slice[u64], edit cursor: Slice[u64], role, failed: bool) -> u32:
+	facets fuel
+	if failed or cursor.len!=5 or effects.len==0 or rows.len==0: return 10
+	if effects[0]>as_u64((effects.len-1)/3) or cursor[0]>effects[0] or cursor[1]>3: return 10
+	if rows[0]>as_u64(cp_clocks_capacity(rows)): return 10
+	while cursor[0]<effects[0]:
+		let at=1+3*as_u32(cursor[0])
+		let op=effects[at+1]
+		if op==0 or op>4: return 10
+		cursor[2]=effects[at]
+		if cursor[1]==2 and op>=3:
+			cursor[1]=3
+			return 9
+		var step=as_u32(cursor[1])
+		if step==3: step=2
+		let cmd=cp_clocks_effect(op:, step:, role:)
+		if cmd==2 or cmd==4:
+			let idx=effects[at+2]
+			if idx>=rows[0]: return 10
+			let p=1+CP_CLOCKS_WORDS*as_u32(idx)
+			if rows[p]!=cursor[2]: return 10
+			var start=idx*320
+			var length=rows[p+8]
+			if cmd==2:
+				start=start+64
+				length=rows[p+9]
+				if length>256: return 10
+			else:
+				if length>64: return 10
+			cursor[3]=start
+			cursor[4]=start+length
+		if cmd==0 or step==2 or op<=2:
+			cursor[0]=cursor[0]+1
+			cursor[1]=0
+		else: cursor[1]=cursor[1]+1
+		if cmd!=0: return cmd
+	if effects[0]!=0: return 11
+	return 0
+
+// A turn can mention many retired generations. Only live ids may
+// consume new storage. Pruning also covers implicit ancestor removals.
+@export_abi
+pub fn cp_live_times_observe(edit rows: Slice[u64], edit bytes: Slice[u8], id: u64, live: bool, op: u32, present: bool, bits: u64, text: Slice[u8]) -> u32:
+	if not live:
+		return cp_live_times_write(edit rows:, edit bytes:, id:, op: 3, present: false, bits: 0, text: b"")
+	return cp_live_times_write(edit rows:, edit bytes:, id:, op:, present:, bits:, text:)

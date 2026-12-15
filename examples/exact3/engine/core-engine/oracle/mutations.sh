@@ -8,11 +8,13 @@ export RUST_TREE="${RUST_TREE:-${LANE_ROOT:?}/rust}"
 export TMPDIR="$CARGO_TARGET_DIR/core-engine/mutations"
 mkdir -p "$TMPDIR"
 if [[ $# == 0 ]]; then
-    set -- linear inset packing stacking_absent sides border stacking lib lifecycle queue launch run revision
+    set -- channel linear inset packing stacking_absent catalogue build_errors sides border diagnostics index stacking lib lifecycle session queue launch run revision product measure
 fi
 for name in "$@"; do
     dir=paint
-    if [[ -f engine/$name.lsrk ]]; then
+    if [[ $name == channel ]]; then
+        dir=oracle/srgb
+    elif [[ -f engine/$name.lsrk ]]; then
         dir=engine
     fi
     result="$TMPDIR/$name.tsv"

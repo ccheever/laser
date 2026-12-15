@@ -34,9 +34,9 @@ fn word(w: &[u8], i: usize) -> usize {
     u32::from_le_bytes(w[4 * i..4 * i + 4].try_into().unwrap()) as usize
 }
 fn dispatch(op: u32, s: &str) -> Fields {
-    let mut size = 8192 + 128 * s.len();
+    let mut size = (8192 + 128 * super::width(s.len()) as usize).min(1 << 20);
     loop {
-        let mut w = vec![0; size * 4];
+        let mut w = vec![0; super::width(size * 4) as usize];
         match md::md_request(op, 0, u32::MAX, s.as_bytes(), b"", b"", b"", 0, &mut w).unwrap() {
             0 => {
                 return Fields(
@@ -104,22 +104,6 @@ pub fn segments(s: &str) -> Vec<(u8, String, String)> {
             _ => unreachable!(),
         };
         v.push((tag, x.to_owned(), y))
-    }
-    v
-}
-pub fn links(s: &str) -> Vec<(String, String)> {
-    let mut d = dispatch(7, s);
-    let mut v = vec![];
-    while !d.end() {
-        let text = d.text();
-        for _ in 0..8 {
-            d.n();
-        }
-        let href = d.text();
-        d.n();
-        d.n();
-        assert!(d.end());
-        v.push((text, href))
     }
     v
 }

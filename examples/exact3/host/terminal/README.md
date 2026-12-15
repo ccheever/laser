@@ -4,7 +4,7 @@ This is the intended interface. [Coverage](coverage.csv) distinguishes implement
 
 Use the supplied toolchain environment with `RUST_TREE` pointing at a disposable pinned Exact3 tree. Run `./check.sh` or `./check.sh bench`. Build products live under `CARGO_TARGET_DIR`.
 
-## Contract
+## Proposed interface and ownership
 
 Each module below corresponds to its public namespace. Root and host re-exports alias their defining rows. Method sets map in order using the indicated K prefix and the same snake case suffix. Types use the Term prefix, with the same fields or tags in the order shown. Host requests return to the driver for completion. Field accessors borrow the owner's state. Slices expire on return. Use u32 indices, u64 byte counts, checked capacities and status results. Publish a successful prefix only on normal return. Discard unpublished output on a trap and treat its cost as unknown.
 
@@ -114,3 +114,63 @@ Each module below corresponds to its public namespace. Root and host re-exports 
 | FixtureHttp HttpHandler.fetch, unit HttpHandler.fetch and CallHandler.call | term_handlers_fetch, term_handlers_call | Fixture or refusal |
 | Default, Clone, Copy, Debug, Eq, PartialEq, Hash, From CarryReport | Term value construction, copy, inspection, comparison, hash and report projection | Value owner |
 | unit InteractiveDriver | term_unix defaults | Driver |
+
+## First slice
+
+The raster entry accepts an unsigned mask and returns a Unicode scalar. The K implementation chooses the two exceptional half blocks and adjusts the indices around them. Rust still certifies and runs the full pixel rasterizer. The oracle and adapter are scaffolding. See the accounting below.
+
+## Implemented boundaries
+
+See coverage.csv for the work retained in Rust per module. The K names are in files with the module's stem, with the cell scales in lib.lsrk. Public enum payloads cross the ABI as scalar tags and ordered slice offsets. The host owns backing buffers and remains responsible for projection to Rust types.
+
+* Color uses 0xRRGGBB and 0x1000000 for absence. The depth is a bit count. The parameter writer needs 17 bytes and reports an invalid destination with u32::MAX.
+* Pointer queries return one-based indices into the original paint arrays. Bit 30 denotes a run and bit 31 a click outside the active layer. Zero means no hit. Invalid array lengths return u32::MAX.
+* Surface transitions use nine u64 words. Each call executes under the store lock. The frame token instructs the adapter to keep, drop or replace the Arc. The counter delta is published atomically. Rebinding a still visible surface keeps its generation across a reload.
+* The decoder owns the streaming parser state in 23 u32 words. K returns one event and the next byte index. The adapter projects payloads and supplies bounded scratch space for paste bytes. Invalid and uncommon VTE streams need more differential testing.
+* The wrap iterator consumes validated UTF-8 and a parallel grapheme boundary and width stream. K segments graphemes, computes natural widths and chooses display glyphs. Unicode data is committed with the implementation. The output is a prefix of start, end and width triples. Discard on refusal.
+* The image reader asks for the header before requesting any body bytes. The eviction heap selects unmounted sources by tick and lexical order. Rust holds the byte buffers and projects sorted path keys.
+* The grid renderer takes a 24-byte descriptor for each cell and contiguous text and URL payloads. It validates each range, compares URL contents across grids, backs up to a wide character's lead cell, and emits complete absolute or relative updates. The prior-frame flag distinguishes a present zero-column grid from a missing grid. The high result word carries the relative cursor row. Discard the output on u64::MAX.
+* The field layout publishes one row, column, width and glyph tag per stop. Tags select the original grapheme, a mask, an empty break or a space. The final stop represents the caret after the last grapheme. The hit map carries only positions and indices.
+* The image writer encodes 3,072-byte inputs into at most 4,096 Base64 bytes per step. K writes Kitty continuation flags or the iTerm envelope. Rust allocates the destination. Pixel fitting returns both a target cell rectangle and four double-precision source coordinates.
+* Unix readiness uses the platform's input, output, hangup and error masks. The result distinguishes final data from closure on the wake descriptor. Rust still polls and owns all file descriptors.
+
+
+## What runs
+
+Only the portions in [coverage.csv](coverage.csv) are implemented. The table above also describes planned types and responsibilities. Rust still owns product linkage, the engine, retained session and grid data, synchronized surfaces, PNG decoding, VT emulation, scene traversal and the certified raster kernel. K selects the next settlement request, publication generation and revision action. The host supplies each result. K also controls the Ibex request sequence, but the original tests do not invoke the VM. The Ibex feature run proves build compatibility only for that path.
+
+The adapter is generated from [oracle/adapter](oracle/adapter) in a scratch copy of the pinned Rust tree. Tests are unchanged. The only substitutions computed at build time are COLUMN and ROW, the two Rust constants in lib.rs. The call trace in [evidence.json](evidence.json) lists successful direct returns by test. Internal K calls, including the color parameter writer, are covered by replay and callers. The default suite does not exercise every entry. Key parsing, surface parsing, image protocol output, OSC parsing and several error cases have direct differential checks. The Unix driver has sequence tests without live TTY manipulation.
+
+A call lends its buffers until return. The adapter checks counts and offsets at entry. Unbounded policy ceilings such as maximum rows saturate at the largest representable buffer. Packed return values split into tag and payload. Link insertion preserves the Rust u16 wrap at 65,536, while a repeated lookup at that index returns a distinct overflow result that becomes the Rust test-profile panic. The generated comparison checks both outcomes against the original method. Frame validation distinguishes overflow, empty pixels and insufficient bytes in that order, including public error strings.
+
+## Verification
+
+Set LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN and the pinned RUSTUP_TOOLCHAIN. For comparisons set RUST_TREE to the reference root. Use CARGO_TARGET_DIR outside the checkout and a fresh target directory when changing reference pins. Supply a writable LASER_CACHE_DIR or let the script create one. Cargo uses locked offline dependencies. Native compilation needs Clang, and the Wasm check uses wasm-ld and Node. On hosts missing a matching versioned linker name, the script looks for the driver on PATH and in the Rust toolchain.
+
+The check writes products to `$CARGO_TARGET_DIR/terminal-check`. The committed evidence and samples are copies made after successful runs. Commands leave the tracked files unchanged.
+
+| Command | Result |
+| --- | --- |
+| `./check.sh build` | Verify with Lean and emit the ABI and archive without a Rust source tree |
+| `./check.sh replay` | Run the committed vectors on optimized native code, ASan/UBSan and Pilot without a Rust source tree |
+| `./check.sh` | Run the stock suite, verify width data and vectors, compare generated cases, run native and Wasm replay, integrated suites, bypass controls and semantic faults, then write evidence.json |
+| `./check.sh generated` | Compare generated cases alone after building the archive |
+| `./check.sh harvest` or `./check.sh width` | Regenerate vectors.txt or data.lsrk in scratch for review |
+| `./check.sh bench` | Write bench.csv and, on Linux, memory.csv in scratch |
+
+The supplementary kmutate campaign uses the committed replay and the transitive call graph for each module. Run it from this directory with TMPDIR set to writable scratch.
+
+```bash
+for file in *.lsrk; do
+    kmutate "$file" --root . --timeout 30 \
+        --run "python3 -B oracle/fault.py ${file%.lsrk}" \
+        --out "$TMPDIR/${file%.lsrk}.tsv"
+done
+python3 -B oracle/recheck.py oracle/mutation-results.tsv
+```
+
+The raw sample in oracle/mutation-results.tsv predates the extra boundary tests. Recheck repeats missed substitutions on the expanded tests and reports each matching column where the seed location was ambiguous. See oracle/rechecks.tsv and mutation-survivors.tsv. The two constants in lib.lsrk have no kmutate candidates. A targeted change to the cell width is part of the default gate.
+
+## Accounting
+
+The 18 local K implementation files contain 2,089 lines. Vendor sources are separate. The adapter has 284 Rust and 695 Python lines, including the trace and bypass controls. The oracle has 2,147 Rust, 504 Python and 800 K test lines. The shell and Node runners add 33 lines. These figures exclude generated bindings, vector data, reports and manifests.

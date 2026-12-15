@@ -9,21 +9,22 @@ differential uses the pinned Rust crate. The two original test modules
 are byte-identical in the integrated build. Both the reference and the
 adapter are built in a disposable copy with Cargo offline and locked.
 
-The [vector file](oracle/vectors.txt) records 52 stateful cases with
-1,624 steps. Each step carries an operation number, expected result and
+The [vector file](oracle/vectors.txt) records 56 stateful cases with
+1,750 steps. Each step carries an operation number, expected result and
 arguments. The projected rows have local dictionary slots and indices.
 Some expected values check internal row placement, which is more brittle
-and less independent than checking only public results. The 34 portable
+and less independent than checking only public results. The 73 portable
 tests cover five origins, seven paths, eleven URLs and eleven distinct
-error messages. A repeated duplicate-argument reason shares a test.
-All 86 run under native optimization, native ASan/UBSan and Pilot.
+error messages plus 39 fixed diagnostic boundaries. Repeated reasons
+share one test. Thirteen additional K tests inspect private state and ABI
+limits. All 142 run under native optimization, native ASan/UBSan and Pilot.
 Node runs the portable subset in a freestanding Wasm instance.
 
-The Rust harness also compares 109 complete Debug observations, including
+The Rust harness also compares 118 complete Debug observations, including
 nested values, rejection text, clone isolation, duplicate durable keys,
 a failed completion, two predicate registrations after a non-admission
 rule and full traces. Those comparisons run on the native adapter. Its
-entire 1,820-line output must match Rust. The hand-projected differential
+entire 1,960-line output must match Rust. The hand-projected differential
 cases cover representative paths through the original fixtures. Some
 test sequences only run in their exact original form in the integrated
 suite. The 15 door tests include two tests of intentionally defective
@@ -44,7 +45,8 @@ or every dependent's compatibility.
 A line-count check using splitlines() failed on bytes.rs with
 `AssertionError: bytes.rs`. The brief counts the final empty field of
 a newline split. All nine lengths agree by that convention, totaling
-3,991. Ordinary wc -l counts 3,982. Adapter and harness sizes use wc -l.
+3,991. The audit now uses wc -l for every row and for the adapter
+and harness sizes. The nine Rust files total 3,982 lines.
 
 ## Allocation, validation and ordering
 
@@ -92,15 +94,12 @@ Shipping use would need reclamation and a smaller projection surface.
   needed by paths. scope.lsrk implements the door's private parse_origin
   grammar, including the last colon and optional plus sign. The grants
   crate's general URL normalization has different rules.
-* The joined schema K source is built as a second library under a
-  separate symbol prefix. It supplies slice refusal and response
-  predicate evaluation. schema_bridge.lsrk exposes its debug writer.
-  oracle/adapter/rows.rs is the unchanged schema loan adapter. The
-  support table and operation resource projection needed local
-  schema.lsrk and symbols.lsrk. ModuleSchema::validate still runs in
-  the Rust dependency. The stand-in omits support table digests and
-  their construction errors. The schema lane lists support.rs as
-  untouched at this merge.
+* The schema library supplies validation, resource ordering, support
+  digests and evaluation, predicate evaluation and diagnostic escaping.
+  The door bridge assembles trace and validation messages. The build
+  compares the vendored MS_ESCAPE table with the schema lane’s Unicode
+  generator on the pinned Rust compiler. No Unicode case conversion is
+  used here. The owner uses only validation and comparison from base text.
 * Engine API types and grants types are vendored unchanged for reference.
   Durable data uses a row with operation, attempt, recovery, failure kind
   and a blob offset. The frozen engine type contains nested ranges,
@@ -131,9 +130,9 @@ That file is retained byte for byte from the schema lane.
 binding before a stack pop restored Lean certification. A second binding
 was needed before assigning an indexed field. The owner exposes
 synchronous copies, so reference-returning Rust APIs still need a cache.
-Serde traits, direct public-field mutation, const evaluation and generic
-host values remain outside K. Diagnostic strings for the admission trace
-still use Rust Debug. The original owner Debug formatting and thread
+Serde traits, const evaluation and generic host values remain outside K.
+The session imports its four public scalar fields. The replaceable manager
+now has an independent owner. The original owner Debug formatting and thread
 traits have no equivalence claim. Wasm lacks the Arena runtime. The
 native owner and schema verification retain runtime checks at residual
 sites.
@@ -142,9 +141,9 @@ sites.
 
 [Seven pairs](oracle/baseline.json) use a release executable, one warmup
 per arm and alternating order. Each arm asks all five origins one million
-times and checks two million positive results. The medians were 4.307 ms
-Rust and 8.627 ms K. Ranges were 4.260 to 5.898 ms and 8.561 to 12.196 ms.
-Median process peak RSS was 1,536 KiB in both arms. The K arm pays for a
+times and checks two million positive results. The medians were 17.209 ms
+Rust and 30.063 ms K. Ranges were 11.646 to 25.692 ms and 15.056 to 58.759 ms.
+Median peak RSS was 1,536 KiB in Rust and 1,536 KiB in K. The K arm pays for a
 generated ABI call per query. Shared-machine noise and process-wide RSS
 limit precision. This is a scalar baseline. Integrated throughput and
 long-session memory growth are unmeasured.
@@ -182,7 +181,7 @@ eq_at needles, f32 arithmetic, exported Arena parameters, Slice[i64] or
 nonzero arena budgets appeared. The largest explicit array total in one
 function was 1,920 bytes, including in the portable unit. oracle/audit.py
 rechecks these constraints. The build obtains both pins from the pin
-files and the Rust version from rustc. The shell's older K_PIN is stale.
+files and the Rust version from rustc. The driver checks K_PIN against the compiler pin.
 
 The first new-toolchain integration matched 1,838 lines. The handle
 reference cache now projects every field from the stable K slot. The
@@ -211,3 +210,193 @@ delivery code and projects derived equality from K rows. A private test
 covers boundaries in the indexed loan and release protocols. The two
 rung 3 packages passed with 1,925 matching output lines. The default
 40 stream mutations left only the equal-to-MAX saturation edit.
+
+## Schema integration and grant construction
+
+The integration at e1c90be60 supplied the missing K dependencies. I
+vendored the files through support.lsrk in schema build order, the
+matching typed loan adapter and updated grants and engine declarations.
+The support library now checks ModuleSchema, generates digests, evaluates
+declared support and computes effective resources. Every ordered row and
+the lookup index live in K. This retired the local support predicate
+stand-in, resource sorter and Rust validation. The adapter only projects
+typed loans. An invalid schema with multiple errors checks concatenation.
+The K bridge also spells each refusal in the recorded trace. A duplicate
+capability and repeated path and origin grants check set and list behavior.
+The public scalar fields are imported at calls that consume them.
+
+Two development builds failed on the new compiler.
+
+```
+native K build: LSR0102 unknown K function `base_compare`
+LSR0102 unknown K function `base_validate`
+native K build: K line 2572: use a simple index and bind the new field value before assignment
+```
+
+The updated grants K uses base text. Both manifests now include that
+unchanged file. A private test distinguishes equal and unequal UTF-8
+names and invalid byte sequences. The public field sync now loads and
+writes back a whole session row. The second error also stopped three
+unchanged-copy mutation preflights. They were restarted with the corrected
+source. No failed preflight contributes to the counts.
+
+On Rust 1.100.1 the complete projected example matched 1,926 lines,
+including 111 whole-value observations. The runtime adapter cannot
+present CallOrigin::allows_interactive_auth as a Rust const fn. The
+private native owner tests also cover the three copy channels and both
+short and exact spelling and blob loans.
+
+## Replaceable public lease manager
+
+The first runtime adapter embedded the session in the manager. A caller
+could replace that public field and lose pending calls, unrelated state
+and schema rows. The session now borrows the seven persistent tables
+from a separate owner. The adapter transports names, keys and numeric
+fields. K restores edges by lease or waiter ID and removes old rows.
+Temporary coordinator rows travel through their existing channel.
+The regression changes public scalar fields, replaces the manager,
+admits a call and takes the active manager out before querying callback
+authority. Restoring the manager allows normal cancellation. This copy
+protocol trades memory and time for separate ownership. Retired loan
+rows occupy arena space until the owner is dropped.
+
+I stopped a check built from the earlier combined owner during its
+mutation loop after finding the replacement issue. The new driver
+builds the 38 directed mutations as isolated renamed call chains.
+Each copied chain has a positive control before the single edit. The
+original portable and owner tests still run unchanged. A compiler
+diagnostic cannot substitute for a failed test.
+
+An early focused schema mutation build omitted the record declarations
+needed by the number writer. It reported
+
+```
+[LSR0101] unknown type `base_Width`
+[LSR0102] unknown K function `base_Width`
+```
+
+The focused driver now joins the declarations with the transitive
+functions. The full integration always uses the complete schema manifest.
+
+## Supplemental mutation checks
+
+The replay for each kmutate copy uses the committed vectors and targeted
+private tests. An early symbol mutation changed the cursor advance to
+zero on the first empty name and timed out. Moving the empty-name probe
+after the nonempty probes reveals the wrong index first. The rerun
+refused all 32 edits. Other gaps included duplicate admission of an
+already matched capability, wrong grant kind, accepting an empty URL
+authority, reading past an offered batch and conflating an absent
+schema row with explicit refusal. Each now has a boundary case.
+
+The default sample uses seed 1 and at most 40 changes per local
+implementation file. The report counts a nonzero command exit as a
+refusal under kmutate's rules. This may include a build rejection or
+a trapped or nonadvancing program. Only the separate 38 directed tests
+require a compiled test failure for each edit. The message-size survivor
+was checked separately by testing that as_u32(-1) equals 4294967295
+under the Pilot, optimized native build and sanitizer build.
+
+## Compiler update 3 and expanded audit
+
+The compiler moved to 2f0700f0 during the audit. The final native,
+Wasm and Rust differential and the benchmark use that pin. The
+session and schema joins still need private arenas and records shared
+by a large set of internal helpers. The new record imports do not
+make an arena a transferable owner argument. The compiler rejected
+the const and generic serde probes again. The Wasm arena probe still
+reported `<stdin>:1325:24: error: unknown type 'LaserArena'`.
+The diagnostics and source line shares are in [BLOCKERS.md](BLOCKERS.md).
+
+Under the serialization rule the five rows that expose Rust serde
+derives are partial. Earlier checkpoints counted runtime implementations
+alone. The door itself consumes typed buffers and JSON values. It has no
+document-format input for the adapter to parse. The original serde
+traits on public types are still Rust work available to callers. The
+two remaining source rows have no such derives. The negative control
+in [integrate.py](oracle/integrate.py) returns zero in place of the
+shared command dispatch. It must cause test failures in both packages.
+
+[Generated inputs](oracle/generated.rs) use xorshift with seed
+0x5eedcafe and the unmodified Rust SessionGrants API. The release
+example tests one million paths and one million URLs, each against
+the corresponding K decision. It combines schemes, authority delimiters,
+hosts, numeric port edges, controls, roots, Windows drive letters,
+components around the 255 UTF-16 unit limit and traversal segments.
+The comparison covers an empty authority and exact tuple equality
+after direct mutation of an Origin. This matters because the Rust
+constructor folds ASCII case on the parsed URL only. K previously
+folded both operands. Windows grants also use win:C internally
+where gr_path emits C:/. The K path check now compares drive and
+components separately. A million invalid UTF-8 byte sequences exercise
+the three text boundaries. The diagnostic writer agrees byte for byte
+with Rust Debug for every valid Unicode scalar. The generated inputs
+check scope decisions. Fixed observations also check public errors.
+
+The [mutation report](oracle/mutations-report.tsv) covers all 16 local
+implementation files. The current samples use the Update 3 compiler. Each
+line includes the tested implementation digest. There were 595 edits,
+592 refusals, no timeouts in the final samples and three equivalent
+edits documented in [the survivor table](mutation-survivors.tsv).
+The sample does not establish exhaustive mutation or branch coverage.
+
+
+## Independent checkout audit
+
+The driver compares new reference output with the committed fixtures
+and writes only into build storage. The K-only path skips all reference
+discovery. The disposable Rust integration first runs without probes.
+A second pass inserts per-method scopes into the adapter copy. The
+thread-local counter advances after a generated K call returns. A
+method is recorded only if a return occurs during its scope. The check
+discovers the expected names from the public inherent methods in the
+original source and requires every name. This measures reachability.
+The uninstrumented comparisons and the two negative controls check
+results and whether the suites depend on the linked code.
+
+The checked generation trace catches the Rust panic at u64::MAX and
+reads the counter after unwind. A release comparison checks the wrap
+and the following increment. Private tests set the handle and lease
+counts just below u32::MAX. Session mismatch and edge refusal still
+take precedence. Rust-to-K slice conversions are checked by the
+generated bindings. Rust uses checked conversions on returned counts
+and indices. Native owner loans above i32::MAX cannot cross this ABI.
+The tag and field protocol uses u64 for buffer lengths and batch maxima.
+
+The first development run mixed a previously joined store with newly
+added handle and lease tests. The result was `"passed":138,"failed":2`.
+Rejoining all sources passed the expanded suite. Three later lease
+mutants survived until the replay checked the untouched response for
+a missing holder, absence of an epoch snapshot on ordinary release
+and coordinator state after suspension. The first new trace queried
+the coordinator before reading the suspension result and the unchanged
+copy reported `epochs trap=0 mismatch=10`. Reading the response before
+the next dispatch fixed the trace. Both assertions remain.
+
+
+The snapshot projection checks the number of frozen keys in K before
+returning a borrowed map. Borrowed histories use the count from K and
+the stream error query reads the terminal tag. The first reachability
+probe omitted the extracted declarations in a disposable copy and
+failed with `use of undeclared type StreamRefusal`. Running the normal
+adapter installer fixed it. The probe then reached 90 methods. Direct
+registry teardown was missing even though the lease teardown invoked
+its K helper. A new coordinator trace destroys two distinct sessions
+and repeats the first destruction to check idempotence.
+
+Two retired-view mutations also survived. The private test now checks
+that restore still includes a replayable command after retirement and
+that even a stale pending bit cannot reactivate delivery to that target.
+
+Four session edits exposed missing assertions. The private replay now
+checks availability through command 86, activation with only one
+condition missing, a stale parent that must publish no context or
+pending call, and callback authority both with and without retention.
+The precedence sequence goes from grant denial to user activation,
+foreground, stale parent, then successful admission.
+
+A trial timer using os.wait4 reported 21,504 KiB for every process.
+The Python parent's pre-exec footprint inflated the Linux measurement.
+The external timer reported 1,536 KiB on the same binary. The benchmark
+now reads GNU time's KiB value on Linux or the maximum resident set
+size in bytes from BSD time on macOS, converting to KiB.

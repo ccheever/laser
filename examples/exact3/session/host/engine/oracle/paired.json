@@ -14,7 +14,11 @@
     "exact-session-host-conformance": 36
   },
   "sources": {
-    "sa": "6ebf1342e8dc6da98a6f45eeca09ba8e286594ec19bec55d8d2d5a9802a61189",
-    "she": "ff3ac17d9aef7e4169c99524adc61bcabca84a0468877871888fb908c9655fde"
-  }
+    "sa": "6f8d0f641aa1fda2c6bd73abd32bd96889bdb8d2f629d053c3c6f6d2db99fe3c",
+    "she": "a4a72c1369589c65c1f30f9db1ac98d51bd6a8d63ce3778b5b2e050fcb1ed331"
+  },
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062"
 }

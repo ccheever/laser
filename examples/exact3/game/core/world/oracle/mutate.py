@@ -25,7 +25,7 @@ edits = {
     'proof_open': ('kept!=loaded or kept!=opened', 'kept!=loaded'),
     'proof_load': ('kept!=loaded or kept!=opened', 'kept!=opened'),
     'used': ('keys[count]=slots[at]', 'keys[count]=0'),
-    'size': ('store.len<GC_WORLD_HEAD', 'store.len<=GC_WORLD_HEAD'),
+    'size': ('if store.len<GC_WORLD_HEAD: return false\n\tfor i', 'if store.len<=GC_WORLD_HEAD: return false\n\tfor i'),
     'column': ('column!=GC_WORLD_TRANSFORM', 'column==GC_WORLD_TRANSFORM'),
     'count': ('if k>=count:', 'if k>count:'),
     'duplicate': ('if occupied:', 'if not occupied:'),
@@ -54,6 +54,42 @@ edits = {
     'abort': ('let released=gc_staging_cancel(edit store:)', 'let released=false'),
 }
 suite = 'tests'
+if sys.argv[1:] == ['transform']:
+    suite = 'transform_tests'
+    edits = {
+        'insert_during_batch': ('if store[3]!=0: return 3\n\tif not gc_world_alive', 'if false: return 3\n\tif not gc_world_alive'),
+        'insert_stale': ('if not gc_world_alive(store:, entity:): return 0', 'if false: return 0'),
+        'insert_short': ('if row.len!=10: return 2', 'if row.len!=10: return 1'),
+        'insert_word': ('store[slot+3+i]=row[i]', 'store[slot+3+i]=row[0]'),
+        'insert_present': ('store[slot+2]=1', 'store[slot+2]=0'),
+        'get_absent': ('if not gc_world_has(store:, entity:): return 0', 'if not gc_world_alive(store:, entity:): return 0'),
+        'get_short': ('if row.len<10: return 2', 'if row.len<10: return 1'),
+        'get_word': ('row[i]=store[slot+3+i]', 'row[i]=store[slot+3]'),
+        'remove_during_batch': ('if store[3]!=0: return 3\n\tlet status', 'if false: return 3\n\tlet status'),
+        'remove_short': ('if status==1:\n\t\tstore[gc_world_slot', 'if status!=0:\n\t\tstore[gc_world_slot'),
+        'remove_keep': ('store[gc_world_slot(entity.index)+2]=0', 'store[gc_world_slot(entity.index)+2]=1'),
+        'query_start': ('var i=start\n\twhile i<store[1]', 'var i: u32=0\n\twhile i<store[1]'),
+        'query_missing': ('and store[slot+2]!=0:', 'and true:'),
+        'query_generation': ('index: i, generation: store[slot]', 'index: i, generation: 0'),
+    }
+if sys.argv[1:] == ['transform_guard']:
+    suite = 'changes_tests'
+    edits = {
+        'write_batch': ('if store[3]!=0: return gc_guard_refused(4)', 'if false: return gc_guard_refused(4)'),
+        'stale_write': ('if not gc_world_has(store:, entity:): return gc_guard_refused(1)\n\treturn gc_guard_acquire(edit stack:, edit terms:, edit tickets:, row: entity.index, write: true)', 'return gc_guard_acquire(edit stack:, edit terms:, edit tickets:, row: entity.index, write: true)'),
+        'expired': ('if not gc_guard_live(stack:, tickets:, loan:): return 2', 'if false: return 2'),
+        'read_only': ('if gs_stack_get(stack:, slot: loan.slot).mutable==0:', 'if false:'),
+        'row_width': ('if row.len!=10 or marks.len==0', 'if row.len<=10 or marks.len==0'),
+        'mark_width': ('loan.row>=(marks.len-1)/2', 'loan.row>=(marks.len-1)/3'),
+        'equality': ('if same: return 0', 'if same: return 1'),
+        'unconditional': ('if compare:\n\t\tvar same=true', 'if true:\n\t\tvar same=true'),
+        'raw_compare': ('f32_from_bits(store[slot+3+i])!=f32_from_bits(row[i])', 'store[slot+3+i]!=row[i]'),
+        'repeat': ('if marks[at]!=loan.ticket:', 'if true:'),
+        'maximal': ('if marks[0]==0xffffffffffffffff: return 4', 'if marks[0]>=0xfffffffffffffffe: return 4'),
+        'first_ticket': ('marks[at]=loan.ticket', 'marks[at]=0'),
+        'revision': ('marks[at+1]=marks[0]', 'marks[at+1]=0'),
+        'last_lane': ('marks[at+1]=marks[0]\n\tfor i in 0..<10:', 'marks[at+1]=marks[0]\n\tfor i in 0..<9:'),
+    }
 if sys.argv[1:] == ['callbacks']:
     suite = 'callback_tests'
     edits = {
@@ -152,6 +188,48 @@ if sys.argv[1:] == ['directory']:
         'list_checked': ('if base>4294967295-as_u64(index):', 'if false:'),
         'list_index': ('return base+as_u64(index)', 'return base'),
         'list_absent': ('return 4294967296', 'return 4294967297'),
+    }
+if sys.argv[1:] == ['difference']:
+    suite = 'difference_tests'
+    edits = {
+        'alias': ('left==right', 'left!=right'),
+        'dispatch': ('left!=0 and right!=0', 'left!=0 or right!=0'),
+        'absent_pair': ('if left==right:', 'if left!=0 and left==right:'),
+        'mask': ('left==right', 'as_u32(left)==as_u32(right)'),
+        'short': ('if labels.len<13: return 2', 'if labels.len<13: return 1'),
+        'exact': ('labels.len<13', 'labels.len<=13'),
+        'orientation': ('if left==0:', 'if right==0:'),
+        'offset': ('split=6', 'split=7'),
+        'present_end': ('0..<7:', '0..<6:'),
+        'absent_end': ('0..<6:', '0..<5:'),
+    }
+if sys.argv[1:] == ['capabilities']:
+    suite = 'capabilities_test'
+    edits = {
+        'empty': ('if count!=0: action=1', 'if count==0: action=1'),
+        'first': ('slot: 0, action:', 'slot: 1, action:'),
+        'mode': ('search.write=true', 'search.write=false'),
+        'completed': ('search.action!=1 or slot', 'search.action==1 or slot'),
+        'wrong_slot': ('slot!=search.slot:', 'slot<search.slot:'),
+        'match': ('if matches:', 'if not matches:'),
+        'read': ('search.action=2', 'search.action=3'),
+        'write': ('search.action=3', 'search.action=2'),
+        'advance': ('search.slot=slot+1', 'search.slot=slot+0'),
+        'missing': ('search.slot==search.count:', 'search.slot>search.count:'),
+    }
+if sys.argv[1:] == ['entities']:
+    suite = 'entities_test'
+    edits = {
+        'short_world': ('store.len<GC_WORLD_HEAD: return false\n\tlet n=store[1]', 'store.len<=GC_WORLD_HEAD: return false\n\tlet n=store[1]'),
+        'loan_length': ('if n>live.len or', 'if n>=live.len or'),
+        'world_capacity': ('n>gc_world_layout(store.len).capacity', 'n>=gc_world_layout(store.len).capacity'),
+        'live_flag': ('if store[at+1]!=0: word=', 'if store[at+1]==0: word='),
+        'missing_generation': ('word=4294967296+as_u64(store[at])', 'word=4294967296'),
+        'old_snapshot': ('live[i]=0', 'live[i]=1'),
+        'prune_reused': ('live[index]!=4294967296+generation', 'live[index]==0'),
+        'prune_missing': ('index>=live.len or live[index]!=4294967296+generation', 'index<live.len and live[index]!=4294967296+generation'),
+        'entity_key': ('word: as_u32(item.key>>32)', 'word: as_u32(item.key)'),
+        'decode_key': ('key=(key<<32)|as_u64(src.read_u32_le(at))', 'key=as_u64(src.read_u32_le(at))'),
     }
 if sys.argv[1:] == ['proof']:
     suite = 'proof_test'

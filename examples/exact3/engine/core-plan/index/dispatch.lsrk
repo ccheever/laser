@@ -63,13 +63,15 @@ fn cp_index_query(edit s: CpIndexState, nodes: Arena[CpIndexNode], bytes: Arena[
 		let total=cp_size_index_total_height(edit s:, nodes:)
 		msg[0]=f64_to_bits(cp_index_max(total:, trailing: f64_from_bits(s.trailing), leading: f64_from_bits(s.leading), viewport: f64_from_bits(msg[0])))
 		return 0
-	if op==18:
+	if op==18 or op==49:
 		msg[0]=0
 		if i<s.length:
 			let row=cp_index_leaf(edit s:, nodes:, i:)
+			if row.measured==s.epoch: s.entries+=cp_index_row_charge(s:, i:)
 			if cp_index_noise(row:, epoch: s.epoch, size: f64_from_bits(msg[1])):
 				msg[0]=1
 				msg[1]=row.bits
+				if op==49: s.entries+=cp_index_row_charge(s:, i:)
 		return 0
 	if op==19:
 		let max_value=f64_from_bits(msg[0])
@@ -82,6 +84,21 @@ fn cp_index_query(edit s: CpIndexState, nodes: Arena[CpIndexNode], bytes: Arena[
 		let next=as_u32(msg[6])
 		return cp_index_retarget(edit s:, nodes:, edit msg:, next:)
 	if op==32: return cp_size_index_restore_anchor(edit s:, nodes:, edit msg:)
+	if op==50:
+		msg[0]=s.tree_visits
+		msg[1]=s.rebuilds
+		return 0
+	if op==47:
+		msg[0]=s.leading
+		msg[1]=s.trailing
+		msg[2]=s.gap
+		return 0
+	if op==48:
+		msg[0]=0
+		if i<s.length:
+			s.entries+=1
+			msg[0]=1
+		return 0
 	if op==36:
 		msg[0]=as_u64(s.active_bytes)
 		msg[1]=as_u64(s.length)
@@ -101,6 +118,7 @@ fn cp_index_step(edit s: CpIndexState, edit saved: CpIndexState, edit nodes: Are
 	if op==1: return cp_index_arm(edit s:, edit saved:)
 	if op==2: return cp_index_disarm(edit s:, edit nodes:, edit bytes:, edit undo:)
 	if op==3: return cp_index_rollback(edit s:, saved:, edit nodes:, edit bytes:, edit undo:)
+	if op==42: return cp_index_replace(edit s:, edit nodes:, edit bytes:, key_data: key, ends:, indexed: true, edit msg:)
 	if op==4: return cp_size_index_replace_keys(edit s:, edit nodes:, edit bytes:, key_data: key, ends:, edit msg:)
 	if op==5 or op==6: return cp_index_push(edit s:, edit nodes:, edit bytes:, edit undo:, key:, front: op==6)
 	if op==7 or op==8: return cp_index_pop(edit s:, edit nodes:, edit bytes:, edit undo:, front: op==8, edit msg:)
@@ -154,3 +172,18 @@ fn cp_index_message(edit s: CpIndexState, edit saved: CpIndexState, edit nodes: 
 	if op==13 or op==15 or op==16 or op==33: msg[8]=s.visits
 	msg[9]=s.entries
 	return status
+
+// The native owner enforces the same exclusive-write rule as a K
+// caller borrowing the source arenas for the duration of a preview.
+fn cp_index_host(edit s: CpIndexState, edit saved: CpIndexState, edit nodes: Arena[CpIndexNode], edit bytes: Arena[u8], edit undo: Arena[CpIndexUndo], edit ranges: Arena[u64], edit pool: CpPreviewPool, edit view: Arena[CpIndexPreview], op: u32, key: Slice[u8], ends: Slice[u32], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg.len!=10: return 8
+	msg[9]=0
+	if op>=43 and op<=46:
+		s.entries=0
+		let status=cp_preview_request(edit s:, nodes:, edit pool:, edit view:, op:, edit msg:)
+		msg[9]=s.entries
+		return status
+	if pool.live!=0:
+		if op<=9 or (op>=20 and op<=26) or op==29 or op==42: return 8
+	return cp_index_message(edit s:, edit saved:, edit nodes:, edit bytes:, edit undo:, edit ranges:, op:, key:, ends:, edit msg:)

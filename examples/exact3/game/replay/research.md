@@ -605,7 +605,7 @@ decisions, exact record bounds, invalid labels and unsigned fields,
 claim storage requests, tiny output buffers, inactive probing and example
 limits. Checking only a policy refusal missed an unexpected store on an
 unclaimed update. Observing the request and argument length rejected it.
-In the [rerun](oracle/independent.tsv), 356 changes were rejected. Four
+In the rerun at 3225178a8, 356 changes were rejected. Four
 [equivalent changes](mutation-survivors.tsv) survived. No timeout was
 counted. These are 40 trials per completed implementation file. The tool
 accepts any unsuccessful process as a rejection. The regular three-arm
@@ -663,3 +663,145 @@ replayed rows have integrated evidence. Six partial source rows depend
 on a real simulator. All six provider name checks still reported
 LSR0102 at the merged revision. The offline repository checks passed
 22 tests, issue format and 1,522 references in 271 LLP documents.
+
+## Independent audit preparation at 57ddbe47c
+
+The merge did not supply the six missing game/core providers. The
+first rerun used 378c10b8. The silent findings for replay matched
+the audit's own deliberately bad input. The production join has no
+arithmetic with an untyped f32 literal. No platform math was needed.
+
+The latest verification counts Rust source lines by newline bytes,
+as wc -l does. The previous split counted the empty string after each
+final newline. This reduces the total by 34 to 10,469. Test files with
+any unobserved case remain at zero. The inventory records each ABI
+call observed in the integrated profiles or example by source file.
+An entry without a direct trace can be an internal K call or a helper
+exercised only by differential tests. Direct observation of one export
+does not prove the other operations in the same module ran. The row
+notes and interface table specify the division of work with Rust.
+
+### Guard and mutation coverage
+
+[The sample](oracle/independent.tsv) covers all 15 implementation files.
+types.lsrk only declares records. Each run seeded 40 changes against
+a successful clean control. Of 600 changes, 596 were rejected, four
+were equivalent and none timed out. The four survivors are the already
+handled kind 5 in cause, the empty read at the end of a history buffer,
+an unused return field during recording attachment and a redundant
+end-of-buffer check in text. The [explanations](mutation-survivors.tsv)
+include equivalent mutations from earlier samples too. The tool counts
+any failing run as a rejection. The separately seeded controls require
+a failing assertion in the specified test batch.
+
+New observations cover admission and refusal order, sparse checkpoint
+publication, recording progress and overflow, claim shapes, rollback
+windows, seek to the current tick, exact space for a hex byte, CRLF and
+the final unterminated line. Width conversion now calls gr_length before
+handing host counts to K. A control using as_u64 on the maximum integer
+failed with LSR0105, integer literal 18446744073709551615 does not fit
+u32. A typed u64 local fixed the control. Each of the 119 refusal rows
+has declaration, rendering and receipt comparisons. These finite tests
+do not prove all combinations of simultaneous faults.
+
+### Generated reads
+
+The first generated binary run failed at input 4 of seed 812c34febeef5678.
+Both implementations returned E0901. Rust reported E0121 with offset
+926 and the argument "a length within the bytes". K reported E0120
+with offset 1092. A complete length word that exceeds the remaining
+data is invalid at the word itself. Only a truncated length word should
+give end of input in that comparison. gr_next now returns that distinction
+to the bridge. The envelope batch checks both offsets and the targeted
+mutation collapses the two causes again. The first archive after the
+guard changes was stopped when this issue was found. A fresh archive
+includes the correction and the generated reader comparison.
+
+The harness links the unmodified library and the overlay against the
+same Cargo artifacts. It mutates real recordings, re-seals binary parts,
+varies flags, lengths, order and tags, and composes text lines from
+headers, tick records, player frames, escapes, integer limits, control
+characters and Unicode. Invalid UTF-8 can enter the binary interface or
+escaped fields. The public text interface takes a Rust str. Success
+comparisons include the decoded graph because encode can return preserved
+original bytes. Refusal comparisons include the nested Fragment and
+Display. The hidden debug entry that intentionally trusts corrupt counts
+is a negative control in the original Rust tests.
+
+## Queue integration at 9a723f226
+
+The hourly merge published gc_sim_check_capsule_inputs and
+gc_sim_record_capsule_inputs. The 20 copied K files match their
+providers byte for byte. gr_pending_gate now submits the canonical
+pending queue for the core check before the frame or saved-state
+checks. Development recording and delivery retain their separate
+diagnostics. The lease controls exercise a valid new generation, a busy
+guard, exhausted generations and a reserved message preceding both.
+The first draft of those controls accidentally replaced the QUEUE
+substring in three constant names. The log batch failed with LSR0001,
+expected a closing parenthesis. Restoring the names fixed the controls.
+
+The new core operation takes a pending slice, an active bit and a
+generation. These are private to the running Rust simulator. The K
+lease tests can supply all three, but the integrated recorder still
+needs the real trace guard and the lifetime of its simulation. The
+recorder reduction therefore checks gc_sim_lifetime. The earlier
+missing name gc_sim_record_capsule_inputs is now resolved. All six
+current reductions still diagnose LSR0102.
+
+The pinned environment changed to 2f0700f0 during the preparation.
+The no-source and full builds use that compiler. The extra provider
+bodies raise the counts to 1,692 approved sites and 1,014 residual
+checks on each target. The standalone production join matches the
+archive's full join. The previous benchmark remains dated to its
+original compiler.
+
+The first run of the early-return check stopped at the required entry
+list with AssertionError on gr_claim_field. This helper now runs inside
+gr_claim_select, the call that also checks the record shape. The list
+now names that entry and requires gr_binary_gate, gr_history_cut,
+gr_window_valid and gr_record_interval as well. All 168 injected early
+returns failed the selected tests with the corrected list. The next
+archive was stopped during debug compilation to pick up the new queue
+provider. This produced a nonzero Cargo exit. The following clean run
+also requires the new gr_pending_gate call.
+
+The new capsule export changed the population sampled by kmutate.
+The next capsule sample missed a hash or emitted flag inconsistent
+with the tick interval, a missing end anchor and a short topic error
+buffer. Seven assertions now distinguish those cases and valid
+neighbors. The verification run with the earlier assertions was
+superseded after native parity. All tests run from the updated join.
+
+## Integrated run from 814c90f41
+
+The Linux x86-64 run started with a Git archive, empty Cargo target
+and compiler cache directories, the disposable Rust reference and
+unset lane variables. All 107 crate files had identical hashes after
+check.sh returned. The evidence file is copied from its output directory.
+macOS arm64 was not available. The independent mutation sample for
+capsule rejected all 40 faults after the seven additional assertions.
+
+The compiler was 2f0700f0 and rustc was 1.100.1. All 1,643 vectors
+in 57 families matched the Rust oracle. The 69 batches passed on
+optimized native, ASan/UBSan, Pilot and Node Wasm. All 120 targeted
+mutations failed in their named batches. The generated comparison
+accepted 114,293 binary inputs and 35,376 text inputs out of one
+million each. All successes, refusals and both binary size probes
+agreed with Rust. The example passed ten malformed cases, the legacy
+recording, four limits and the complete Unicode whitespace check.
+
+All 21 test and fixture files matched the originals. Release passed
+101 replay and 61 scenario tests. Debug passed 147 and 68. The extra
+two-contact library run passed 99. For each of 166 replay entries
+and three example entries, the selected passing case failed when the
+binding returned the injected error before calling K. Of 142 original
+test names, 140 entered replay K beyond the two excluded helpers.
+The two previously described Rust-only cases remain at zero. The
+coverage inventory is unchanged at 23 files on rung 3, six on rung 2
+and five on rung 0. The crate remains partial.
+
+The offline repository check passed 22 caps tests, issue format and
+1,637 references in 271 LLP documents. The six provider reductions
+were checked again at 9a723f226. The next integration work depends
+on the missing simulator operations described above.

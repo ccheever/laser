@@ -1,107 +1,126 @@
-# Contract lower parameters
+# Contract lowering parameters
 
-The five assigned Rust files total 3,721 physical lines. Each has a
-partial K replacement. No complete source or standalone test file
-is claimed. The lead's newline-split count is 3,726. See coverage.csv
-for the five source rows and README.md for the interface and ownership.
+All five assigned Rust files have partial replacements. No complete file
+or standalone test file is claimed. The group covers 3,721 physical
+source lines by the assignment's count. The counts below include all
+lines in each affected file, including inline tests. They do not measure
+the number of lines already replaced.
 
-## Checks
+## Highest rung with passing tests
 
-* The production module builds with the pinned compiler and Lean.
-  Of 1,777 sites 1,072 were certified. The 705 residual checks remain.
-* All 534 reference vectors agree across 84 tests on native optimized,
-  ASan/UBSan and Pilot. All 84 pass in Wasm. Its joined test module has
-  1,753 certified and 788 residual sites. The 37 behavior mutations
-  failed the tests. The separate kmutate sample rejected 51 of 52
-  changes. See mutation-survivors.tsv for the redundant private guard.
-* The generated ABI adapter ran 205 contract-lower tests successfully
-  with 3 ignored and all 25 exact-core-eval tests successfully. Traces
-  show 27 lower entry points across the five files. The evaluator
-  reached component identities, token construction and fallback warnings.
-* The unchanged lead aggregation failed on 13 locations outside params.
-  In scratch, including the ten dependency files listed in NOTES.md
-  produced a verified 76-file static library. The shared files are unchanged.
-* The optimized naming benchmark has nine pairs. Median times per
-  20,000 calls were 4.147 ms Rust and 4.540 ms K. Peak process RSS
-  was 2,128 KiB for the two arms together. See baseline.txt.
+| Rung | Files | Physical lines | Operations reached by the passing dependent |
+|---|---:|---:|---|
+| 3 | 3 | 3,006 | params.rs identities and tokens, params/rewrite.rs source classification and owner grouping, var_tokens.rs fallback warning |
+| 2 | 2 | 715 | motion.rs and scale.rs have differential evidence and calls from contract-lower |
+| 0, 1 and 4 | 0 | 0 | None |
 
-## Remaining work by file
+The standalone check on Update 3 exited 1. The required suites passed.
+The extra contract CLI returned 101. The comparison to the previously
+recorded pinned Rust control found zero differing reported test outcomes.
+No suppression or updated limit was applied.
 
-* params.rs needs the checked Forma design, package merge, token layout
-  and fold probes, plus materialization of diagnostic maps and spans.
-* params/rewrite.rs needs the syntax and component visitor, ownership
-  graph, scope policy and publication of the rewritten tree.
-* motion.rs needs the merged fold and mutable expression, argument,
-  keyframe and style visits that create and publish motion sites.
-* var_tokens.rs needs checked row kinds and roles, syntax traversal,
-  carried spans, file caching and final row deletion and diagnostics.
-* scale.rs needs the kernel expression and shadow codecs, column
-  refusal checks and the declaration list in the lowering context.
+## Evidence
 
-See the lane BLOCKERS.md for producer paths and the quotient and editable
-parameter examples. The readiness claims apply to synchronous projections.
-Rust owns the full lowering job and unported operations. The separate
-integration and reference failures below remain open.
+* evidence.json records both pins, the executable digest, the Rust
+  toolchain, source and replay hashes, commands, per-family counts,
+  per-process traces and observed failures. The production static
+  library retained 793 checks and certified 1,248 of 2,041 sites.
+* All 534 fixed Rust vectors in 24 families matched. All 92 tests
+  passed on optimized native code, ASan/UBSan and Pilot. All 92 passed
+  on Wasm. The Wasm suite certified 1,998 of 2,876 sites and retained
+  878 checks. All 37 targeted behavior mutations failed their tests.
+* The seeded run matched on 45 comparison groups over one million
+  iterations, including error strings and invalid byte probes. The
+  full Unicode whitespace comparison passed on 1,112,064 scalars.
+  Every one of the 46 generated binding bypasses was caught.
+* The unchanged contract-lower suite passed 205 with 3 ignored.
+  Its post-call receipts cover 30 K entry points. All 25 exact-core-eval
+  tests passed with 5 K entry points observed. Grouping and source
+  classification now have receipts in both suites.
+* The lead's 142-file assembly verified and built after adding the
+  shared numeric dependency paths to this group's base.txt. It certified
+  7,570 of 13,024 sites with 5,454 checks retained. The earlier assembly
+  had omitted three numeric files. No lead or shared source was edited.
+* The new nine-pair benchmark in baseline.txt measures only token naming.
+  Median per 20,000 names was 3.199 ms in Rust and 2.303 ms through K.
+  Combined peak RSS was 2,128 KiB. The checksum matched every time.
 
-## Failures and recovery
+The separate kmutate sample used seed 1245 and four faults per group
+implementation file. Of 64 mutations, 63 were refused and none timed out.
+The tool returned 1 for the single survivor at text.lsrk line 36. The
+private lookup's malformed-pair branch cannot fire after table validation.
+See mutation-survivors.tsv and oracle/kmutate.tsv. All six initially
+surviving changes in the newly extended files were caught on retry by
+additional tests. This is a sample, with no claim of exhaustive mutation
+coverage. The repository check passed all seven budget categories, 22
+regression tests, issue format and reference validation.
 
-* The first link reported E0463 for contract_lower, then the Apple
-  linker reported "Not an int attribute". Adding Cargo dependency
-  directories and matching workspace thin LTO fixed the standalone link.
-  The locked dependency fetch and earlier scanner results are recorded
-  in research.md.
-* The first CLI scrub check used 145.63825 ms of the allowed 100 ms.
-  Restricting trace I/O to once per site and process fixed that check.
-  The initial unindexed adapter failed the 1,500-line design time budget
-  and the 5,000-line case did not finish before an abort. A gallery path
-  check failed under a temporary directory containing target. The K
-  resolver now builds an index and fixtures use the control's directory.
-* The first entry and expansion build reported "Lean cutpoint check
-  failed. Function not proved." Local loop bounds now verify. Two
-  intermediate mutations picked up an unresolved K function, and the
-  new resolver initially failed the Rust missing documentation lint.
-  The final build uses a frozen replay template and documented methods.
-  More intermediate output and the exact minimal example are in
-  research.md and the lane BLOCKERS.md.
-* The Notes instruction check failed at 34,174,854 and 34,341,581 in
-  earlier attempts. The latest adapter measured 34,220,438 versus
-  33,864,402 for the pinned Rust control. Both exceed 33,762,858.
+## Additional CLI failure
 
-## CLI control and adapter
+Both runs reported 1,793 passes, 83 failures and 1 ignored test. The
+integration target aborted on stack overflow, so these counts exclude
+any unreported cases. Both runs ended with the same six failing targets.
+The CLI reached 44 generated K entries. See oracle/cli-current.json
+for the paired names and statuses. The adapter took 34,655,176 Notes
+instructions, 790,774 more than the Rust control and 892,318 above the
+ceiling. This is a measured overhead even though the control also failed.
 
-`./check.sh` exited 1 after the extra CLI's Cargo exit 101. The two
-required lower and evaluator suites passed. The broad command was
-`cargo test --offline --locked -p contract --no-fail-fast` with two
-test threads in each tree. The integration executable aborted with
-`fatal runtime error: stack overflow, aborting` in both. The numbers
-below count observed results only. No aborted remainder is counted.
+```
+fatal runtime error: stack overflow, aborting
+error: 6 targets failed:
+    `-p contract --test compile_cost`
+    `-p contract --test it`
+    `-p contract --test llp1248_wave1`
+    `-p contract --test pages`
+    `-p contract --test ported`
+    `-p contract --test vnext`
+integration exit 101, 0 failed mutation checks
+```
 
-| Run | Passed | Failed | Ignored |
-|---|---:|---:|---:|
-| Pinned Rust | 1,793 | 83 | 1 |
-| K adapter | 1,792 | 84 | 1 |
-| Focused Rust | 126 | 3 | 0 |
-| Focused K adapter | 126 | 3 | 0 |
+The earlier supplemental focus and explore-engine results remain in
+research.md and oracle/supplement.json. They are historical and do
+not support the current coverage claims.
 
-The two broad runs failed compile_cost, it, llp1248_wave1, pages,
-ported and vnext. All 83 Rust failures were also seen on the adapter.
-The only extra failure was preflight's
-`regressions::distinct_plans_contend_for_each_shared_bundle_file`.
-At regressions.rs line 837, `lock.try_lock().unwrap()` reported
-`called Result::unwrap() on an Err value: "WouldBlock"`.
-All three large indexed parameter cases and the gallery case passed
-on the new adapter.
+## Supplemental exact-session failure
 
-The 129 focused CLI cases have identical outcomes. Both runs failed
-the no-design message assertion at forma_var.rs line 149. The pinned
-test looks for "forma import css" and the actual fallback diagnostic
-omits that phrase. Both failed the motion_feel preference test with
-`left: Null` and `right: true` and the reduced-motion update test
-with ``reduced: the app chose `none` ``. The two comparison JSON files
-in oracle list exact names and results. The lane retains the original
-stdout and stderr under scratch/reference-cli, scratch/reference-focus,
-scratch/target/cl_params/contract.log and scratch/target/cl_params/focus.log.
+A separate exact-session run through the adapter returned 101.
+It observed 24 generated K entry points. It reported 427 unique passes,
+16 failures and 76 ignores by target and name. The tally kept
+in oracle/session.json counts a nested pass and failure twice. The
+library portion matched the separate pinned Rust library control on
+all 290 outcomes, including 8 failures. Five of those failures report
+a missing playwright-core module. The full pinned Rust control also
+returned 101 and matched all 519 distinct outcomes and six failed
+targets. See oracle/session-lib-comparison.json and
+oracle/session-comparison.json. Neither control emitted K receipts.
 
-The complete preflight target passed all 77 tests on an immediate rerun
-using the same overlay, two test threads and unchanged assertions. The
-initial lock error is retained above and in oracle/cli-comparison.json.
+```
+error: 6 targets failed:
+    `-p exact-session --lib`
+    `-p exact-session --test fixtures`
+    `-p exact-session --test hosts_cli`
+    `-p exact-session --test notes_cli`
+    `-p exact-session --test origin_module`
+    `-p exact-session --test record_cli`
+```
+
+## Remaining dependencies
+
+BLOCKERS.md gives the inclusive ranges used to estimate the affected
+share of each file. Its five K reproducers passed together on all three
+engines. Each describes the limit of the data available at that point
+in the pipeline. None is a compiler failure.
+
+| Rust file | Capability needed to finish | Share affected |
+|---|---|---:|
+| params.rs | Checked Forma alias and override folds | 39.2% |
+| params/rewrite.rs | Mutable component view with checked expansion ownership | 68.2% |
+| motion.rs | Merged and checked timing tokens applied to the view | 51.8% |
+| scale.rs | Per-column kernel expression evaluation and shadow codec | 41.1% |
+| var_tokens.rs | Source spans and original literal ownership after expansion | 51.3% |
+
+The lead table still repeats all five group paths. NOTES.md asks the
+lead to remove those duplicate rows under the single-writer rule.
+The group table itself contains exactly one row per assigned path.
+The next integration step is to connect the checked producers named
+above and replay their actual view and design generations.

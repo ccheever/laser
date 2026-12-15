@@ -7,7 +7,20 @@ pub fn plan_codec_probe(data: Slice[u8], low, high: u64, mode: u32, entry: Slice
 	var tables: Arena[PlanTable]=arena_new(0)
 	var cells: Arena[u64]=arena_new(0)
 	let admitted=PlanMask(low:, high:)
-	let error=plan_decode_admitted(data:, admitted:, mode:, entry:, lent:, edit view:, edit spans:, edit tables:, edit cells:, edit scratch:)
+	var labels: Arena[u8]=arena_new(0)
+	var text: Arena[u8]=arena_new(0)
+	var payload: Arena[u8]=arena_new(0)
+	var program: Arena[u8]=arena_new(0)
+	var session=PlanSession(last: 0)
+	var pool=plan_strings_new(edit session:)
+	var error=plan_error(tag: 0, x: 0, y: 0)
+	if lent:
+		error=plan_decode_static(data:, admitted:, mode:, entry:, edit view:, edit pool:, edit spans:, edit tables:, edit cells:, edit scratch:)
+	else:
+		error=plan_decode(data:, admitted:, mode:, entry:, edit view:, edit pool:, edit spans:, edit tables:, edit cells:, edit labels:, edit text:, edit bytes: payload, edit code: program, edit scratch:)
+	if pool.count!=spans.len or pool.pooled!=spans.len: return PLAN_INVALID
+	for i in 0..<spans.len:
+		if spans.at(i).lent!=lent: return PLAN_INVALID
 	result[0]=as_u64(error.table)
 	result[1]=as_u64(error.row)
 	result[2]=as_u64(error.field)
@@ -20,15 +33,31 @@ pub fn plan_codec_probe(data: Slice[u8], low, high: u64, mode: u32, entry: Slice
 	result[8]=as_u64(cause.value)
 	if error.tag!=0:
 		if spans.len!=0 or tables.len!=0 or cells.len!=0: return PLAN_INVALID
+		if labels.len!=0 or text.len!=0 or payload.len!=0 or program.len!=0: return PLAN_INVALID
 		return error.tag
 	if tables.len!=PLAN_TABLE_COUNT: return PLAN_INVALID
 	for i in 0..<tables.len:
 		let t=tables.at(i)
 		if t.lent!=(lent and (i==PLAN_TABLE_NODES or i==PLAN_TABLE_BINDINGS)): return PLAN_INVALID
+		let source=t.source
+		if not t.lent and (source.offset!=0 or source.len!=0): return PLAN_INVALID
+		if t.lent and (source.len!=t.rows*t.wire_size or source.offset>data.len or source.len>data.len-source.offset): return PLAN_INVALID
 	let code=view.code
 	let bytes=view.bytes
 	var dst: Arena[u8]=arena_new(0)
-	if not plan_encode(header: view.header, tables:, cells:, data:, spans:, text: data, bytes: data.tail(bytes.offset).take(bytes.len), code: data.tail(code.offset).take(code.len), edit dst:): return PLAN_INVALID
+	if lent:
+		if not plan_encode(header: view.header, tables:, cells:, data:, spans:, text: data, bytes: data.tail(bytes.offset).take(bytes.len), code: data.tail(code.offset).take(code.len), edit dst:): return PLAN_INVALID
+	else:
+		// Pass an empty table loan. Any accidental read of the input
+		// would trap instead of being hidden by byte-for-byte equality.
+		var words: FixedArray[u8,2048]=fixed_new()
+		var made: FixedArray[u8,2048]=fixed_new()
+		var ops: FixedArray[u8,2048]=fixed_new()
+		var loan=plan_codec_empty_header()
+		if not plan_codec_owned_text(header: view.header, labels:, text:, edit dst: words.as_mut_slice(), edit loan:): return PLAN_INVALID
+		if not plan_codec_loan(src: payload, edit dst: made.as_mut_slice()): return PLAN_INVALID
+		if not plan_codec_loan(src: program, edit dst: ops.as_mut_slice()): return PLAN_INVALID
+		if not plan_encode(header: loan, tables:, cells:, data: b"", spans:, text: words.as_slice(), bytes: made.as_slice().take(bytes.len), code: ops.as_slice().take(code.len), edit dst:): return PLAN_INVALID
 	result[9]=as_u64(dst.len)
 	if dst.len!=data.len: return PLAN_INVALID
 	for i in 0..<data.len:

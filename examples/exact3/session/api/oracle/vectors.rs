@@ -200,11 +200,76 @@ fn more() {
         unmounted: vec![mount.clone()],
     };
     display(41, 4, &turn);
+    wire::<Answer>(85, 37, r#"{"style_set":{"Ok":["x"]}}"#);
+    wire::<Answer>(
+        86,
+        37,
+        r#"{"style_set":{"Err":{"message":"no","target":false}}}"#,
+    );
+    wire::<Input>(
+        87,
+        55,
+        r#"{"studio":{"tick":{"wait_ms":18446744073709551615}}}"#,
+    );
+    wire::<Input>(
+        88,
+        55,
+        r#"{"studio":{"declare":[{"host":"web","name":"s","url":"u","prefix":[],"reads":[],"fixture":[],"cached":{"preview":{"url":"/","seen":[{"style":{"test_id":"a","value":"red","property":"fg"}}]},"design":"ok"}}]}}"#,
+    );
+    wire::<Request>(
+        89,
+        10,
+        r#"{"seq":5,"op":{"studio":{"op":"read","bounds":{"live":8,"refreshes":2}}}}"#,
+    );
+    let sample = serde_json::to_string(&turn).unwrap();
+    wire::<Recorded>(70, 54, &sample);
+    wire::<Recorded>(
+        71,
+        54,
+        &sample.replace("\"arrival\":1.0", "\"arrival\":-1.0"),
+    );
+    wire::<Recorded>(
+        72,
+        54,
+        &sample.replace(
+            "\"arrival\":1.0",
+            r#""arrival":{"observed_ms":2,"ingress_ms":1}"#,
+        ),
+    );
+    wire::<EditPlace>(73, 52, r#"{"was":"red","file":"a","start":0,"end":3}"#);
+    wire::<EditPlace>(74, 52, r#"{"file":null,"was":"red","start":0,"end":3}"#);
+    wire::<Input>(75, 55, r#"{"studio":"read"}"#);
+    wire::<Input>(
+        76,
+        55,
+        r#"{"studio":{"input":{"input":{"type":{"text":"y","test_id":"x"}},"scenario":"s"}}}"#,
+    );
+    wire::<Input>(77, 55, r#"{"studio":{"tick":{"wait_ms":-1}}}"#);
+    let declaration = r#"{"studio":{"declare":[{"host":"web","name":"s","url":"u","prefix":["back"],"reads":[{"texts":"a"}],"fixture":[{"method":"g","url":"u","reply":{"response":{"status":65535,"body":"b"}}}]}]}}"#;
+    wire::<Input>(78, 55, declaration);
+    wire::<Input>(79, 55, &declaration.replace("65535", "65536"));
+    let build = r#"{"build":{"target":"ios","steps":[{"status":"reused","name":"link","inputs":[{"file":"p","range":[1,2,3,4]}]}],"key":"k","publication":{"bundle_bytes":4,"executable_bytes":2,"cache_key":"c","selection":{"b":"v","a":"x"}}}}"#;
+    wire::<Why>(80, 74, build);
+    wire::<Why>(81, 74, &build.replace("[1,2,3,4]", "[1,2,3]"));
+    wire::<Why>(82, 74, &build.replace(r#""v""#, "false"));
+    wire::<Why>(83, 74, &build.replace("reused", "rebuild"));
+    wire::<Why>(84, 74, &build.replace("1,2,3,4", "1,2,3,4294967296"));
     let by = Cited::of(&turn);
     display(42, 5, &by);
     println!("pub fn test_cite() -> bool:\n\tvar buf: FixedArray[u8, 256]=fixed_new()\n\tlet n=sa_cite(s: {}, edit dst: buf.as_mut_slice())\n\treturn n=={} and buf.as_slice().eq_at(0, {})\n",lit(serde_json::to_vec(&turn).unwrap()),serde_json::to_vec(&by).unwrap().len(),lit(serde_json::to_vec(&by).unwrap()));
     turn.input = Input::Edit { token: "a".into() };
     display(43, 4, &turn);
+    turn.input =
+        serde_json::from_str::<Input>(r#"{"style":{"target":"x","property":"fg","value":null}}"#)
+            .unwrap();
+    display(44, 4, &turn);
+    turn.input = serde_json::from_str::<Input>(r#"{"studio":"read"}"#).unwrap();
+    display(45, 4, &turn);
+    turn.input = Input::Back;
+    turn.mounted.clear();
+    turn.unmounted.clear();
+    turn.arrival = serde_json::from_str(r#"{"ingress_ms":1.25,"observed_ms":2.5}"#).unwrap();
+    display(46, 4, &turn);
     for i in 0..5 {
         let mut cite = by.clone();
         if i == 4 {

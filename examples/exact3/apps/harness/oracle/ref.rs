@@ -1,4 +1,12 @@
 fn main() {
+    let mut handler = HarnessData::new(Options::offline(None));
+    for src in ["session", "", "bogus"] {
+        let error = handler.call(src, &[]).err().unwrap_or_default();
+        println!(
+            "ha_selectcase(src: b\"{src}\",expected: b\"{}\")",
+            bytes(&error)
+        );
+    }
     key_edges();
     examples();
     extra();
@@ -123,6 +131,12 @@ fn examples() {
             let Value::Record(r) = data.call("session", &input).unwrap() else {
                 panic!()
             };
+            if i == 0 {
+                assert!(data
+                    .entry_models()
+                    .iter()
+                    .any(|(kind, model)| kind == "assistant" && model == "mock"));
+            }
             steps.push_str(&format!("{seq}\\x00{kind}\\x00{a}\\x00{arg}\\x00"));
             let Value::List(q) = &r[12] else { panic!() };
             let Value::Record(approval) = &r[8] else {
@@ -282,7 +296,7 @@ fn completions() {
             b.push(3);
             for field in [block.id, block.kind, block.lang, block.body] {
                 b.push(1);
-                b.extend((field.len() as u32).to_le_bytes());
+                b.extend((u32::try_from(field.len()).unwrap()).to_le_bytes());
                 b.extend(field.as_bytes());
             }
             b.push(0)
@@ -338,7 +352,7 @@ fn key_edges() {
         let mut b = vec![];
         for secret in &keys {
             b.push(1);
-            b.extend((secret.len() as u32).to_le_bytes());
+            b.extend((u32::try_from(secret.len()).unwrap()).to_le_bytes());
             b.extend(secret.as_bytes());
         }
         let encoded = b.iter().map(|x| format!("\\x{x:02x}")).collect::<String>();

@@ -12,7 +12,13 @@ pub struct Fixture<'a> {
 }
 
 pub fn check<G: Game>(fixtures: &[Fixture<'_>], source: Option<&Content>) -> Result<(), String> {
-    let mut state = vec![0; 5 + 2 * fixtures.len()];
+    let words = fixtures
+        .len()
+        .checked_mul(2)
+        .and_then(|n| n.checked_add(5))
+        .filter(|&n| u32::try_from(n).is_ok())
+        .ok_or("too many kept fixtures")?;
+    let mut state = vec![0; words];
     let mut registration = None;
     let mut ids = None;
     let mut plain = None;
@@ -37,20 +43,31 @@ pub fn check<G: Game>(fixtures: &[Fixture<'_>], source: Option<&Content>) -> Res
         };
         match request {
             0 => a = fixtures.len() as u64,
-            1 | 12 => match Sim::identity_of(if request == 1 {
-                fixture().save
-            } else {
-                &resaved
-            }) {
-                Ok(id) => {
-                    a = id.logic;
-                    b = id.content;
-                }
-                Err(e) => {
+            1 | 12 => {
+                let bytes = if request == 1 {
+                    fixture().save
+                } else {
+                    &resaved
+                };
+                let head = k::gc_saves_head(&bytes[..bytes.len().min(28)]).unwrap();
+                a = head.logic;
+                b = head.content;
+                if head.code != 0 {
+                    use exact_game_core::{data::DecodeError, LoadError};
                     status = 1;
-                    error = e.to_string();
+                    error = match head.code {
+                        1 => LoadError::NotASave,
+                        2 => LoadError::Version {
+                            saved: head.version,
+                        },
+                        3 => LoadError::Decode(DecodeError::End {
+                            at: head.at as usize,
+                        }),
+                        _ => unreachable!(),
+                    }
+                    .to_string();
                 }
-            },
+            }
             2 => {
                 let reg = registration.get_or_insert_with(G::registration);
                 let iter = ids.get_or_insert_with(|| {
@@ -159,7 +176,12 @@ pub fn check<G: Game>(fixtures: &[Fixture<'_>], source: Option<&Content>) -> Res
             .into_bytes(),
             _ => Vec::new(),
         };
-        let mut dst = vec![0; detail.len() + 160];
+        let bytes = detail
+            .len()
+            .checked_add(160)
+            .filter(|&n| u32::try_from(n).is_ok())
+            .ok_or("save diagnostic exceeds the byte loan")?;
+        let mut dst = vec![0; bytes];
         let n = k::gsc_message(request, &detail, a, b, &mut dst).unwrap();
         assert!(n > 0);
         dst.truncate(n as usize);

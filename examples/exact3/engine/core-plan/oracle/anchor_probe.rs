@@ -1,0 +1,387 @@
+// Exercise the Rust error-return boundary against the stock probe's
+// observed anchor words. The index keeps both keys on either error.
+extern crate alloc;
+include!("adapter/index.rs");
+
+fn main() {
+    let mut index = SizeIndex::new(f64::MAX).unwrap();
+    index.replace_keys(vec![Rc::from("one")], None).unwrap();
+    let token = index.measurement_token_at(0).unwrap();
+    assert!(index.set_measured_height_at(0, token, 1.).unwrap());
+    index
+        .splice_keys(1, 1, vec![(Rc::from("two"), None)])
+        .unwrap();
+    let original = index.capture_anchor(0.5, 1., false).unwrap();
+    let mut cases = 0;
+    for line in include_str!("vectors.tsv").lines() {
+        if !line.starts_with("trace\trefused_splice\t4\t") {
+            continue;
+        }
+        let row: Vec<_> = line.split('\t').collect();
+        if row[6] == "0" {
+            continue;
+        }
+        let mut anchor = original.clone();
+        let data: Vec<u8> = row[3]
+            .as_bytes()
+            .chunks_exact(2)
+            .map(|pair| u8::from_str_radix(core::str::from_utf8(pair).unwrap(), 16).unwrap())
+            .collect();
+        let mut start = 0;
+        let keys = row[4]
+            .split(',')
+            .map(|s| {
+                let end = s.parse().unwrap();
+                let key = Rc::from(core::str::from_utf8(&data[start..end]).unwrap());
+                start = end;
+                key
+            })
+            .collect();
+        let before = work::entries();
+        let err = index.replace_keys(keys, Some(&mut anchor)).unwrap_err();
+        let mut observed = anchor.0[..6].to_vec();
+        observed.push(work::entries() - before);
+        let expected: Vec<u64> = row[7].split(',').map(|v| v.parse().unwrap()).collect();
+        assert_eq!(observed, expected);
+        match (row[6], err) {
+            ("5", IndexError::ExtentOverflow) => (),
+            ("3", IndexError::DuplicateKey(key)) => assert_eq!(key, "two"),
+            pair => panic!("{pair:?}"),
+        }
+        assert_eq!(index.key(0), Some("one"));
+        assert_eq!(index.key(1), Some("two"));
+        cases += 1;
+    }
+    assert!(cases > 0);
+    println!("{cases} refused replacements matched");
+    println!("{} interleaved previews matched", replay_previews());
+    let methods = [
+        "measure",
+        "preview",
+        "spread_work",
+        "spread_overflow",
+        "accessors",
+    ]
+    .map(replay_membership);
+    assert!(methods.iter().all(|n| *n != 0));
+    println!(
+        "{} measurement and geometry operations matched",
+        methods.iter().sum::<usize>()
+    );
+    let membership = [
+        "indexed",
+        "indexed_overflow",
+        "refused_ends",
+        "refused_growth",
+    ]
+    .map(replay_membership);
+    assert!(membership.iter().all(|n| *n != 0));
+    println!(
+        "{} membership operations matched",
+        membership.iter().sum::<usize>()
+    );
+}
+
+fn numbers(text: &str) -> Vec<u64> {
+    text.split(',')
+        .filter(|v| !v.is_empty() && *v != "-")
+        .map(|v| v.parse().unwrap())
+        .collect()
+}
+
+fn keys(bytes: &[u8], ends: &[u64], stride: usize) -> Vec<Rc<str>> {
+    let mut start = 0;
+    ends.iter()
+        .step_by(stride)
+        .map(|&v| {
+            let end = v as usize;
+            let key = Rc::from(core::str::from_utf8(&bytes[start..end]).unwrap());
+            start = end;
+            key
+        })
+        .collect()
+}
+
+// Use the public wrapper for edits and key views. The full K replay
+// additionally checks the private tree and per-query traversal costs.
+fn replay_membership(trace: &str) -> usize {
+    let prefix = format!("trace\t{trace}\t");
+    let mut lines = include_str!("vectors.tsv")
+        .lines()
+        .filter(|line| line.starts_with(&prefix));
+    let launch = lines.next().unwrap();
+    let mut index = SizeIndex::new(f64::from_bits(
+        numbers(launch.split('\t').nth(5).unwrap())[0],
+    ))
+    .unwrap();
+    let mut cases = 0;
+    let mut segments = vec![];
+    for line in lines {
+        let row: Vec<_> = line.split('\t').collect();
+        let data: Vec<u8> = row[3]
+            .as_bytes()
+            .chunks_exact(2)
+            .map(|pair| u8::from_str_radix(core::str::from_utf8(pair).unwrap(), 16).unwrap())
+            .collect();
+        let ends = numbers(row[4]);
+        let args = numbers(row[5]);
+        let expected = numbers(row[7]);
+        let before = work::entries();
+        let result = match row[2] {
+            "1" => Ok(index.arm()),
+            "3" => Ok(index.rollback()),
+            "4" => index.replace_keys(keys(&data, &ends, 1), None),
+            "5" => index.push_back(Rc::from(core::str::from_utf8(&data).unwrap())),
+            "6" => index.push_front(Rc::from(core::str::from_utf8(&data).unwrap())),
+            "7" => index.pop_back().map(|b| assert_eq!(b as u64, expected[0])),
+            "8" => index.pop_front().map(|b| assert_eq!(b as u64, expected[0])),
+            "9" => {
+                let moves = keys(&data, &ends, 2)
+                    .into_iter()
+                    .zip(ends.chunks_exact(2).map(|pair| position(pair[1])))
+                    .collect();
+                index.splice_keys(args[0] as usize, args[1] as usize, moves)
+            }
+            "10" => Ok(assert_eq!(index.len() as u64, expected[0])),
+            "20" => index
+                .set_measured_height_at(
+                    args[0] as usize,
+                    MeasurementToken {
+                        epoch: args[1],
+                        generation: args[2],
+                    },
+                    f64::from_bits(args[3]),
+                )
+                .map(|b| assert_eq!(b as u64, expected[0])),
+            "26" => index.resize(
+                f64::from_bits(args[0]),
+                f64::from_bits(args[1]),
+                &ends.iter().map(|&p| p as usize).collect::<Vec<_>>(),
+            ),
+            "36" => {
+                let order = keys(&data, &ends, 1);
+                assert_eq!(order.len(), index.len());
+                assert_eq!(index.order().as_ref(), order);
+                for (i, key) in order.iter().enumerate() {
+                    assert_eq!(index.key(i), Some(key.as_ref()));
+                }
+                Ok(())
+            }
+            "42" => {
+                let mut order = vec![Rc::from(""); ends.len() / 2];
+                let mut map = std::collections::HashMap::new();
+                for (key, pair) in keys(&data, &ends, 2).into_iter().zip(ends.chunks_exact(2)) {
+                    order[pair[1] as usize] = key.clone();
+                    map.insert(key, pair[1] as usize);
+                }
+                index.replace_keys_indexed(order, map)
+            }
+            "11" => Ok(assert_eq!(
+                index.position(core::str::from_utf8(&data).unwrap()),
+                position(expected[0])
+            )),
+            "12" => {
+                let i = args[0] as usize;
+                assert_eq!(index.height(i).map(f64::to_bits), expected.get(1).copied());
+                if expected[0] == 1 {
+                    assert_eq!(
+                        index.measurement_token_at(i),
+                        Some(MeasurementToken {
+                            epoch: expected[2],
+                            generation: expected[3]
+                        })
+                    );
+                    assert_eq!(index.is_measured_at(i), expected[2] == expected[4]);
+                    assert_eq!(index.shared_key(i).unwrap().len() as u64, expected[5]);
+                }
+                Ok(())
+            }
+            "13" => {
+                let prefix = index.prefix(args[0] as usize);
+                assert_eq!(prefix.is_some() as u64, expected[0]);
+                if let Some(size) = prefix {
+                    assert_eq!(size.to_bits(), expected[1]);
+                }
+                Ok(())
+            }
+            "14" => Ok(assert_eq!(
+                [
+                    index.total_height(),
+                    index.leading(),
+                    index.trailing(),
+                    index.scroll_extent(),
+                    index.item_gap()
+                ]
+                .map(f64::to_bits),
+                expected[..5]
+            )),
+            "15" => Ok(assert_eq!(
+                index.range_measured(args[0] as usize..args[1] as usize) as u64,
+                expected[0]
+            )),
+            "18" => {
+                let i = args[0] as usize;
+                let size = f64::from_bits(args[1]);
+                assert_eq!(index.noise_at(i, size) as u64, expected[0]);
+                assert_eq!(index.denoised(i, size).to_bits(), expected[1]);
+                Ok(())
+            }
+            "19" => Ok(assert_eq!(
+                index.padded_extent_definitely_fits(f64::from_bits(args[0])) as u64,
+                expected[0]
+            )),
+            "21" => index.invalidate_all(),
+            "22" => index
+                .invalidate_row(core::str::from_utf8(&data).unwrap())
+                .map(|tok| assert_eq!([tok.epoch, tok.generation], expected[..2])),
+            "23" => Ok(index.set_leading(f64::from_bits(args[0]))),
+            "24" => Ok(index.set_trailing(f64::from_bits(args[0]))),
+            "25" => {
+                index.spread_estimates(args[0] as usize..args[1] as usize, f64::from_bits(args[2]))
+            }
+            "27" => {
+                let mut preview = index.preview_heights();
+                for (&p, bytes) in ends.iter().zip(data.chunks_exact(8)) {
+                    preview.set_height(p as usize, f64::from_le_bytes(bytes.try_into().unwrap()));
+                }
+                assert_eq!(preview.total_height().to_bits(), expected[0]);
+                Ok(())
+            }
+            "28" => {
+                let key = core::str::from_utf8(&data).unwrap();
+                let tok = index.measurement_token(key);
+                assert_eq!(tok.is_some() as u64, expected[0]);
+                if let Some(t) = tok {
+                    assert_eq!(
+                        [t.epoch, t.generation, index.is_measured(key) as u64],
+                        expected[1..4]
+                    );
+                }
+                Ok(())
+            }
+            "29" => index
+                .set_measured_height(
+                    core::str::from_utf8(&data).unwrap(),
+                    MeasurementToken {
+                        epoch: args[1],
+                        generation: args[2],
+                    },
+                    f64::from_bits(args[3]),
+                )
+                .map(|ok| assert_eq!(ok as u64, expected[0])),
+            "33" => {
+                let pins = [args[4], args[5]].map(|at| position(at).and_then(|i| index.key(i)));
+                assert_eq!([args[2], args[3]], [args[1]; 2]);
+                let window = index
+                    .window(f64::from_bits(args[0]), f64::from_bits(args[1]), pins)
+                    .unwrap();
+                assert_eq!(window.offset.to_bits(), expected[0]);
+                assert_eq!(window.visible, range(expected[1]));
+                assert_eq!(window.overscan, range(expected[2]));
+                assert_eq!(window.segments.len() as u64, expected[3]);
+                segments = window.segments;
+                Ok(())
+            }
+            "34" => Ok(assert_eq!(segments[args[0] as usize], range(expected[0]))),
+            "35" | "50" => continue,
+            "47" => Ok(assert_eq!(
+                [index.leading(), index.trailing(), index.item_gap()].map(f64::to_bits),
+                expected[..3]
+            )),
+            "48" => Ok(assert_eq!(
+                index.shared_key(args[0] as usize).is_some() as u64,
+                expected[0]
+            )),
+            "49" => Ok(assert_eq!(
+                index
+                    .denoised(args[0] as usize, f64::from_bits(args[1]))
+                    .to_bits(),
+                expected[1]
+            )),
+
+            op => panic!("missing wrapper for {op}"),
+        };
+        match (row[6], result) {
+            ("0", Ok(()))
+            | ("1", Err(IndexError::InvalidHeight))
+            | ("5", Err(IndexError::ExtentOverflow)) => (),
+            ("4", Err(IndexError::UnknownKey(key))) => assert_eq!(key, "lost"),
+            ("3", Err(IndexError::DuplicateKey(key))) => assert_eq!(key, "tail"),
+            pair => panic!("{pair:?} on {line}"),
+        }
+        if matches!(
+            row[2],
+            "3" | "4"
+                | "5"
+                | "6"
+                | "7"
+                | "8"
+                | "9"
+                | "11"
+                | "13"
+                | "15"
+                | "20"
+                | "22"
+                | "25"
+                | "26"
+                | "27"
+                | "29"
+                | "42"
+                | "47"
+                | "48"
+                | "49"
+        ) {
+            assert_eq!(
+                work::entries() - before,
+                *expected.last().unwrap(),
+                "{line}"
+            );
+        }
+        cases += 1;
+    }
+    cases
+}
+
+fn replay_previews() -> usize {
+    let mut lines = include_str!("vectors.tsv")
+        .lines()
+        .filter(|line| line.starts_with("trace\tparallel_previews\t"))
+        .map(|line| line.split('\t').collect::<Vec<_>>());
+    let launch = lines.next().unwrap();
+    let mut index = SizeIndex::new(f64::from_bits(numbers(launch[5])[0])).unwrap();
+    let replace = lines.next().unwrap();
+    let data: Vec<u8> = replace[3]
+        .as_bytes()
+        .chunks_exact(2)
+        .map(|pair| u8::from_str_radix(core::str::from_utf8(pair).unwrap(), 16).unwrap())
+        .collect();
+    index
+        .replace_keys(keys(&data, &numbers(replace[4]), 1), None)
+        .unwrap();
+    let mut views = [index.preview_heights(), index.preview_heights()];
+    let mut cases = 0;
+    for row in lines {
+        let args = numbers(row[5]);
+        let id = row[2].parse::<usize>().unwrap() - 38;
+        let before = work::entries();
+        views[id].set_height(args[0] as usize, f64::from_bits(args[1]));
+        let observed = [
+            views[0].total_height().to_bits(),
+            views[1].total_height().to_bits(),
+            index.total_height().to_bits(),
+            work::entries() - before,
+        ];
+        assert_eq!(observed.as_slice(), numbers(row[7]));
+        cases += 1;
+    }
+    drop(views);
+    assert!(cases > 0);
+    // New previews must see the unchanged tree even after slot reuse.
+    let mut again = index.preview_heights();
+    assert_eq!(again.total_height(), index.total_height());
+    again.set_height(0, 0.);
+    drop(again);
+    index.push_back(Rc::from("new")).unwrap();
+    assert!(index.pop_back().unwrap());
+    cases
+}

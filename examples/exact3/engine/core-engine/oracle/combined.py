@@ -1,5 +1,6 @@
 """Build the merged production graph, and run landed checks on private copies."""
 import csv
+import fcntl
 import hashlib
 import json
 import os
@@ -11,7 +12,9 @@ import subprocess
 import sys
 import traceback
 import records
+import base_vendor
 import carrier
+import ce_providers
 
 
 def manifest():
@@ -46,6 +49,13 @@ def assemble(groups, order):
     base = Path.cwd()
 
     def add(path):
+        # Select one provider across the independently versioned manifests.
+        # The root audit checks all original copies before assembly.
+        name = base_vendor.relative(path)
+        if name is not None:
+            current = Path('vendor/base/006') / name
+            if current.is_file():
+                path = current
         path = path.resolve()
         assert path.is_relative_to(base) and path.suffix == '.lsrk', path
         relative = str(path.relative_to(base))
@@ -83,8 +93,8 @@ def assemble(groups, order):
                 symbols[name] = relative
         order.append(relative)
         chunks.append('\n'.join(body) + '\n')
-    for path in ('vendor/kernel/schema/types', 'vendor/base/004/text', 'vendor/kernel/schema/common',
-                 'vendor/base/004/fields', 'vendor/base/004/radix', 'vendor/base/004/number',
+    for path in ('vendor/kernel/schema/types', 'vendor/base/006/text', 'vendor/kernel/schema/common',
+                 'vendor/base/006/fields', 'vendor/base/006/radix', 'vendor/base/006/number', 'vendor/base/006/pull',
                  'vendor/kernel/schema/numbers', 'vendor/kernel/schema/build/json',
                  'vendor/kernel/schema/node', 'vendor/kernel/schema/paint_order'):
         add(Path(path + '.lsrk'))
@@ -95,12 +105,6 @@ def assemble(groups, order):
             continue
         files = inputs(root)
         for path in files:
-            if path == Path('windows/../vendor/base/002/text.lsrk'):
-                # Use the same version as the group's own standalone check.
-                path = root / 'vendor/base/text.lsrk'
-            if path == Path('fields/integration/whitespace.lsrk'):
-                assert path.read_text().strip() in Path('vendor/base/004/text.lsrk').read_text()
-                continue
             if path == Path('native/integration/short.lsrk'):
                 assert path.read_text().strip() in Path('vendor/kernel/schema/common.lsrk').read_text().splitlines()
                 continue
@@ -108,9 +112,30 @@ def assemble(groups, order):
                 add(path)
             elif path.resolve() != base / 'types.lsrk':
                 production.append(path)
+    # Independent lanes also request subsets. Include the two cross-group
+    # loans even when their owning group was omitted from that request.
+    selected = {group['group'] for group in groups}
+    if 'paint' in selected and 'native' not in selected:
+        add(Path('native/vendor/schema/rom.lsrk'))
+        add(Path('native/vendor/schema/rows.lsrk'))
+    if 'engine' in selected and 'windows' not in selected:
+        production.insert(0, Path('windows/bounds.lsrk'))
+    # Fields selects individual functions and the active Unicode table.
+    # Run its own assembly in a separate interpreter to keep the group's
+    # join.py distinct from the lead module of the same name.
+    if 'fields' in selected and Path('fields/join.list').exists() and 'scene_utf8' not in symbols:
+        body = subprocess.check_output([sys.executable, '-B', '../oracle/dependencies.py'],
+                                       cwd='fields', text=True)
+        append('fields/oracle/join.py (shared providers)', body.splitlines())
+    append('vendor/engine/core-plan/bytecode/scan.lsrk (with providers)',
+           ce_providers.bytecode('\n'.join(chunks)).splitlines())
+    append('vendor/engine/core-plan/sites/panels.lsrk (cp_tabs)', ce_providers.panel_tabs().splitlines())
     add(Path('types.lsrk'))
     for path in production:
         add(path)
+    if 'engine' in selected:
+        append('vendor/engine/core-route/declarations.lsrk (with location)',
+               ce_providers.canonical('\n'.join(chunks)).splitlines())
     for path, name in imports:
         if name not in symbols:
             raise ValueError(f'{path} imports missing {name}')
@@ -138,10 +163,14 @@ def group_checks(c, groups, result):
         env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1')
         if os.getenv('LANE_ROOT'):
             env['BASH_ENV'] = str(Path(os.environ['LANE_ROOT']) / 'lane-env.sh')
-        print('Checking', name, flush=True)
-        with log.open('w') as stream:
+        # Group launchers choose their own fixed subdirectories under
+        # CARGO_TARGET_DIR. Two differently named root runs can collide.
+        lockfile = c.target / 'core-engine' / (name + '.lock')
+        with lockfile.open('a') as lock, log.open('w') as stream:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            print('Checking', name, flush=True)
             run = subprocess.run(cmd, cwd=path / name, stdout=stream, stderr=subprocess.STDOUT,
-                                 env=env)
+                                 env=env, pass_fds=(lock.fileno(),))
         info = dict(command=f'cd {name} && bash check.sh', exit=run.returncode, passed=run.returncode == 0)
         if evidence.is_file():
             try:

@@ -7,7 +7,7 @@ build_only=sys.argv[1:]==['build']
 rust = Path(os.environ['RUST_TREE']).resolve() if not build_only else None
 target = Path(os.environ['CARGO_TARGET_DIR']).resolve()
 work = target / ('app-' + pkg)
-work.mkdir(exist_ok=True)
+work.mkdir(parents=True,exist_ok=True)
 laser = os.environ['LASER']
 bench = 'bench' in sys.argv
 e = dict(compiler=None,
@@ -15,7 +15,7 @@ e = dict(compiler=None,
          host=platform.platform(),rungs={'1':[], '2':[], '3':[]})
 def save():
     if not bench and not build_only:
-        Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
+        (work/'evidence.json').write_text(json.dumps(e,indent=2)+'\n')
 def run(level,*cmd,cwd=work,refuse=False):
     cmd=list(map(str,cmd))
     p=subprocess.run(cmd,cwd=cwd,text=True,capture_output=True)
@@ -39,11 +39,17 @@ def audit(s):
     return len(names)
 
 if not build_only:
-    e['compiler']=subprocess.check_output(['git','-C',Path(laser).resolve().parent,'rev-parse','HEAD'],text=True).strip()
-    e['compiler_command']='git -C $(dirname $(realpath "$LASER")) rev-parse HEAD'
+    e['compiler']=os.environ.get('LASER_PIN') or os.environ['K_PIN']
+    e['compiler_command']='LASER_PIN or K_PIN from the compiler environment'
+    if not re.fullmatch('[a-f0-9]{40}',e['compiler']): raise SystemExit('invalid compiler pin')
+    source=Path(laser).resolve().parent
+    if (source.parent.parent/'.git').exists():
+        head=subprocess.check_output(['git','-C',source,'rev-parse','HEAD'],text=True).strip()
+        if e['compiler']!=head: raise SystemExit('compiler checkout disagrees with pin')
+        e['compiler_checkout']=head
     e['rustc']=run(2,'rustc','--version',cwd=rust).strip()
     if not e['rustc'].startswith('rustc 1.100.1 '): raise SystemExit(e['rustc'])
-base=Path('vendor/base/002/text.lsrk').read_text()
+base=Path('vendor/base/006/text.lsrk').read_text()
 body='\n'.join(Path(x+'.lsrk').read_text() for x in Path('order').read_text().split())
 src=base+'\n'+body
 e['declarations']=audit(src)
@@ -72,7 +78,7 @@ for a in artifacts:
     for f in a.get('filenames',[]):
         if f.endswith(('.rlib','.so','.dylib')):
             (depdir/Path(f).name).symlink_to(f)
-os.environ['RUSTUP_TOOLCHAIN']=subprocess.check_output(['rustup','show','active-toolchain'],cwd=rust,text=True).split()[0]
+
 def compile_rs(path,dest,crates,*args):
     cmd=['rustc','--edition=2021','-O',path,'-L', 'dependency='+str(depdir),'-o',dest,*args]
     for c in crates: cmd+=['--extern',c+'='+libs[c]]
@@ -80,18 +86,56 @@ def compile_rs(path,dest,crates,*args):
 deps=[pkg.replace('-','_')]+(['exact_data_seam'] if name=='data' else [])
 deps+=['caltrain_math_oracle']
 refdeps=deps.copy()
+if not bench:
+    compile_rs(root/'oracle/limits.rs','limits',[],'--test')
+    run(2,'./limits')
 compile_rs(root/'oracle/platform.rs','platform_math',deps)
 e['platform_math']={}
 for row in run(2,'./platform_math').splitlines():
     fn,n,d,max_ulp=row.split()
     e['platform_math'][fn]=dict(samples=int(n),different=int(d),max_ulp=int(max_ulp))
-compile_rs(root/'oracle/ref.rs','reference',deps)
+# Run the pinned query code with the portable distance oracle, so even
+# an exact nearest-neighbor tie has a host-independent answer. Original
+# platform math is measured above and stock tests are compiled unchanged.
+source=rust/'apps/caltrain/data/src'
+portable=work/'portable_query'
+portable.mkdir(exist_ok=True)
+for mod in ['map.rs','widget.rs']: shutil.copyfile(source/mod,portable/mod)
+code=(source/'lib.rs').read_text()
+a=code.index('{',code.index('pub fn distance_m('))
+z=code.index('\n}',a)
+(portable/'lib.rs').write_text(code[:a+1]+'\n    caltrain_math_oracle::distance(a, b)'+code[z:])
+stock=libs['caltrain_data']
+oracle_lib=portable/'libcaltrain_data.rlib'
+compile_rs(portable/'lib.rs',oracle_lib,['caltrain_math_oracle','exact_data_seam'],
+           '--crate-type=rlib','--crate-name','caltrain_data')
+libs['caltrain_data']=str(oracle_lib)
+compile_rs(root/'oracle/ref.rs','reference',deps,'-L',portable)
+libs['caltrain_data']=stock
 vectors=run(2,'./reference')
-Path('oracle/vectors.txt').write_text(vectors)
+(work/'vectors.txt').write_text(vectors)
+if Path('oracle/vectors.txt').read_text() != vectors:
+    import difflib
+    raise SystemExit('reference changed, inspect '+str(work/'vectors.txt')+'\n'+
+        ''.join(difflib.unified_diff(Path('oracle/vectors.txt').read_text().splitlines(True),vectors.splitlines(True)))[:1600])
 if bench:
     compile_rs(root/'oracle/bench.rs','bench',deps,'-L','.','-lstatic=app')
-    print(run(2,'./bench'))
+    # Measure only the benchmark child, independently of Cargo or the compiler.
+    probe = '''
+import resource, subprocess, sys
+subprocess.run(['./bench'],check=True)
+rss=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
+print('VmHWM:',rss//1024 if sys.platform=='darwin' else rss,'KiB')
+'''
+    print(run(2,'python3','-c',probe))
     sys.exit()
+libs['caltrain_data']=str(oracle_lib)
+compile_rs(root/'oracle/generated.rs','generated',deps,'-L',portable,'-L','.','-lstatic=app')
+libs['caltrain_data']=stock
+generated=run(2,'./generated')
+e['generated']=generated.strip()
+if int(generated.split()[1])<1_000_000: raise SystemExit(generated)
+save()
 test='\npub fn test_vectors() -> bool:\n'
 for i,line in enumerate(vectors.splitlines()):
     if i<2: test+='\tif not ('+line+'): return false\n'
@@ -103,7 +147,7 @@ audit(src+test)
 (work/'tests.lsrk').write_text(src+test)
 result=run(2,laser,'test','tests.lsrk')
 e['parity_tests']=int(re.search(r'(\d+)/\d+ passed',result).group(1))
-run(2,laser,'build','tests.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576')
+run(2,laser,'build','tests.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=1048576')
 wasm=run(2,'node',root/'oracle/wasm.js')
 if 'matched '+str(e['parity_tests'])+' Wasm tests' not in wasm: raise SystemExit(wasm)
 for line in Path('oracle/mutations').read_text().splitlines():
@@ -149,4 +193,38 @@ if actual!=vectors:
     import difflib
     raise SystemExit(''.join(difflib.unified_diff(vectors.splitlines(True),actual.splitlines(True)))[:1600])
 e['adapter_vectors']=len(actual.splitlines())
+save()
+
+# Compile one separate adapter with dormant early returns. The non-fault
+# replay must still agree. Activate one return at a time, before K runs.
+fault_dir=work/'early'
+if fault_dir.exists(): shutil.rmtree(fault_dir)
+shutil.copytree(root/'oracle/adapter', fault_dir)
+early=Path('oracle/early.tsv').read_text().splitlines()
+for spec in early:
+    file,method,value=spec.split('\t')
+    path=fault_dir/file
+    code=path.read_text()
+    start=code.index('impl HarnessData {') if name=='harness' and method=='new' else 0
+    pos=code.index('{', code.index('fn '+method+'(',start))+1
+    method=file+'::'+method
+    fault='if std::env::var("ORACLE_RETURN").as_deref()==Ok("'+method+'"){return '+value+';}'
+    path.write_text(code[:pos]+fault+code[pos:])
+crate=pkg.replace('-','_')
+actual_deps=['exact_data_seam'] if name=='data' else deps
+out=fault_dir/('lib'+crate+'.rlib')
+compile_rs(fault_dir/'lib.rs',out,actual_deps,'--crate-name',crate,'--crate-type=rlib',*link)
+libs[crate]=str(out)
+compile_rs(root/'oracle/ref.rs','early_replay',refdeps,'-L','.','--cfg','through_k')
+e['early_returns']=[]
+for spec in ['']+early:
+    env=os.environ.copy()
+    env.pop('ORACLE_RETURN',None)
+    if spec: env['ORACLE_RETURN']='::'.join(spec.split('\t')[:2])
+    result=subprocess.run(['./early_replay'],cwd=work,env=env,capture_output=True,text=True,timeout=120)
+    equal=result.returncode==0 and result.stdout==vectors
+    if equal==bool(spec):
+        raise SystemExit('unexpected adapter result '+spec+'\n'+result.stderr[-500:])
+    if spec: e['early_returns'].append(dict(method=env['ORACLE_RETURN'],exit=result.returncode,matched=equal))
+print('rejected',len(e['early_returns']),'adapter early returns')
 save()

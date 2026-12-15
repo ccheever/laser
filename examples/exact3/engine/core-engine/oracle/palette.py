@@ -69,6 +69,11 @@ def replay(c, src, text):
                         tests += f"\tif ce_literal_id({params})!=1: return false\n"
         tests += "\treturn true\n"
     entry = c.replay('palette', src, tests, [
+        ('node order', 'let start=nodes[2*i]', 'let start=0'),
+        ('binding cursor', 'cursor[1]=j+1', 'cursor[1]=j'),
+        ('binding field', 'style:field>=65536', 'style:field<65536'),
+        ('label index', 'as_u32(requested-1)', 'as_u32(requested)'),
+        ('diagnostic kind', 'if tag!=0: return tag+1', 'if tag!=0: return tag'),
         ('invalid tag', 'if code>4 or code==0: return false', 'if false: return false'),
         ('one parent', 'if src.len<12 or src.len%6!=0 or src[2]==0', 'if src.len<=12 or src.len%6!=0 or src[2]==0'),
         ('absent fill', 'var fill=false', 'var fill=true'),
@@ -82,7 +87,7 @@ def replay(c, src, text):
         ('tint diagnostic', 'if not scene: return 3', 'if not scene: return 2'),
         ('whitespace', 'raw.eq_at(trim.a,b"color(")', 'raw.eq_at(0,b"color(")'),
         ('development property', 'if id==47: return 1', 'if id==47: return 2'),
-        ('string lookup', 'as_u64(code.read_u32_le(1))+1', 'as_u64(code.read_u32_le(1))+2'),
+        ('string lookup', 'return literal[2]+1', 'return literal[2]+2'),
     ])
     entry.update(vectors=len(rows), kinds={kind:sum(r[0] == kind for r in rows)
                  for kind in sorted(set(r[0] for r in rows))})

@@ -1,10 +1,11 @@
 # Engine group integration
 
-The frozen types.lsrk has 68 declarations. Both native consumers can
-import every one. Use the published layouts directly. For a test with
-sibling imports, copy the declarations unchanged to scratch beside the
-consumers. The compiler rejects whole record parameters and results
-between files. Use the fields or a slot handle for native imports.
+The frozen types.lsrk has 68 declarations. The 2f0700f0 compiler
+accepts every layout as a parameter and result in a sibling module,
+including builds with explicit native64 and wasm32 targets. Import the
+records directly from a single unchanged copy beside the consumers.
+Keep all names and layouts. Keep private helpers and internal vendor
+calls in the scratch join. See PLAN.md and oracle/records.py.
 
 Each group's check.sh runs from its directory with RUST_TREE, LASER,
 LASER_LEAN_CHECK, CARGO_TARGET_DIR and LASER_CACHE_DIR. Keep the test
@@ -169,3 +170,133 @@ posted samples. Preserve this function in the production graph until
 the corresponding common core routine is available. The admission
 result does not replace viewport's conversion to constraints. No layout
 change is needed.
+
+## Integration at 9a723f226
+
+### fields
+
+The list now delegates provider selection to the lead again. Keep the
+004 digest, native words and sites clock in the list. The lead runs
+fields/oracle/join.py in its own interpreter for the remaining providers,
+including integration/unicode.lsrk. The old 57ddbe47c whitespace issue
+is resolved. The four fields rows occur only in fields/coverage.csv.
+
+### state
+
+Keep the CePostedInputs, CeClockArm, CeEvalSpan and ce_state_utf8
+conventions from 57ddbe47c. The lead supplies the core-eval and
+core-regions dependencies to the disposable adapter, removes the optional
+feature reference and applies the ring grant substitutions. The fields
+selection reads the group list, so its digest occurs once. The root
+ledger has no repeated state paths.
+
+### windows, native and snapshot
+
+The R6 changes requested by all three groups are in place. The root
+ledger has only paint rows. The inventory includes each of the 116
+paths once. Keep the group ledgers and the existing shared layouts.
+The lead resolves the former window text path against windows/vendor
+and shares the schema image and row helpers from native/vendor/schema.
+
+### state clock floor
+
+The expanded clock_floor bridge failed with
+`error[E0277]: &InputQueue is not an iterator` at
+`engine/core-engine/src/clock_arm.rs:217:21`. The lead now uses
+self.queue.iter() in the combined adapter. It follows ce_queue_at
+through wraparound. Keep the current standalone bridge and shared types.
+
+### native, fields and state subset builds
+
+The lead reproduced `AttributeError: module 'join' has no attribute
+'bytecode'` when the caller had already imported a group join.py.
+The provider selector now has its own module. No changes are needed
+in group drivers. A build including paint without native loads the
+schema image and its row functions. An engine subset without windows
+loads windows/bounds.lsrk. The fields selection runs only for subsets
+that include fields. Use the existing combined.assemble interface.
+
+### state worker replay at 9a723f226
+
+The new state differential passed 7, 150, 44, 81 and 39 tests per
+arm. The first worker run from the root check failed at
+`engine/worker/src/tests/shutdown.rs:96:41`, with 40 passed and one
+failed. The message in
+`tests::shutdown::queued_payload_destruction_leaves_terminal_mailbox_readable`
+was `mailbox read waits for a queued destructor: Timeout`.
+Repeating the unmodified command against the same adapter passed 41/41.
+Please retain the original timeout and report any recurrence. No
+timeout increase or declaration change is requested.
+
+## All groups at aa1a78cb3
+
+The only group change was to fields reporting and mutation results.
+The five requests still apply with the existing decisions. Each group
+retains its own ledger. The lead supplies base 004 and the windows text
+snapshot as described above. The new core-route declaration provider
+checks for identical location helpers before reusing them. Both the
+native and fields assemblers produced identical sources in all three
+configurations (native subset, fields subset and full graph).
+
+## windows at aa1a78cb3
+
+The combined runner reproduced E0063 at
+engine/core-link/tests/fixtures/body.expr:1:1, missing Links.clipboard.
+The stock contract target gives the same error. Keep this failure
+visible until the source pin changes. No change to your adapter or
+tests is requested. Your other targets passed, including 41 worker
+tests, 248 engine tests and the replay of 372 adapter records.
+
+## fields at aa1a78cb3
+
+The combined runner repeated 217 tests per arm including Wasm across
+nine suites and rejected 32 targeted changes. The worker passed 41
+tests. The engine library passed 89 with four ignored. The separate
+integration targets passed 159 with two ignored. The stock contract
+build and adapted engine build returned 101 with E0063 at the external
+body.expr fixture. No change requested in fields.
+
+## Base 006 refresh at aa1a78cb3
+
+WORKAROUNDS.md R13 now requires the newest base snapshot. The root
+compares every vendored base source against the published versions.
+The following older files are still exact copies of earlier snapshots.
+Please refresh these in your group, fix joins to match and rerun your
+checks. See base/ADOPT.md for changes to strict hex and text. The lead
+will supply one 006 provider for each base operation in the root build.
+
+### state
+
+Update vendor/base/004/text.lsrk and the paths in combined_check.py.
+The windows compatibility entry should resolve to base 006.
+
+### windows
+
+Update vendor/base/text.lsrk. Replace the missing ../vendor/base/002/text.lsrk
+entry in join.list with your local vendor/base/text.lsrk.
+
+### native
+
+Update vendor/base/{text,number,radix}.lsrk. Check that callers of
+base_hex4 and base_unhex need no leading plus, or use strict decoding.
+
+### fields
+
+Refresh vendor/base/004/{codec,digest,number,text}.lsrk. The active 005
+text already matches 006. The lead supplies 006 digest in the joined graph.
+
+### snapshot
+
+Refresh vendor/base/005/json.lsrk along with the strict radix dependency
+if used. The existing text file already matches 006.
+
+## native oracle at aa1a78cb3
+
+The combined run confirmed the stock reference failure in your report.
+With exact_native and exact_typography the oracle target passed 12
+tests and failed three. semantics/difftest/src/mirror.rs:176:35
+tried to insert at 278848, 3670016 and 1094713344 in an empty vector.
+The tests were a_direct_action_matches_lean_after_commit_and_after_refusal,
+programs_match_ledger and seeded_observation. Lake was available here.
+Keep the stock comparison and report the mirror error separately from
+the missing clipboard field. No changes to the pinned Rust tree.

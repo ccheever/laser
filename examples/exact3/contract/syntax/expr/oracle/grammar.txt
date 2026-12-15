@@ -1,0 +1,151 @@
+0 1
+0 "abc"
+0 true
+0 false
+0 none
+0 some(a + b)
+0 (1 + 2) * 3 / 4 % 5
+0 3 - 1 - 2
+0 a <= 2 && b >= 3 || a != b
+0 !a || x == y
+0 c ? a : b ? 4 : 5
+0 x ?? y ?? z
+0 x?.a?.b ?? 0
+0 x is Ok
+0 x is Failed
+0 x is Pending
+0 x is Idle
+0 xs.filter(x => x > 0).length
+0 xs.map((v, i) => v + i)
+0 xs.prepend(1, 8)
+0 xs.append(3)
+0 xs.toggle(1, 8)
+0 xs.every(x => true)
+0 xs.some(x => false)
+0 xs.find(x => x)
+0 x.isSome()
+0 x.isNone()
+0 f(x=1, apple.y=none, z,)
+0 f(() => a.b)
+0 ?
+0 [1, /- ?, 3,]
+0 [/- x?.a, y?.b]
+0 x with { a: 2, b: f(1) }
+0 e with { /- x: 1, y: 2 }
+0 Enum.Variant(2)
+0 A.B
+0 parseId<User, number>(42)
+0 parseId<User>(x)
+0 match x { case some(y) => y, case none => 0 }
+0 match x { case E.A(a, _) => a, case _ => 0 }
+0 match x { /- case A => 0, case "a" | "b" => 1, else => 2 }
+0 match x:\n  A: 1\n  _: 0
+0 match x:\n  some(a): a\n  none: 0
+0 50%
+0 5%2
+0 -14.5px
+0 - -1
+0 1.5rem
+0 `hello`
+0 `é${  (1 + 2)}ok${x}`
+0 `a${`b${x}`}`
+0 `\u{e9}\${x}`
+0 `${}`
+0 `${x y}`
+0 `\z`
+0 --x
+0 x++
+0 a[1]
+0 a === b
+0 a !== b
+0 x and y
+0 x or y
+0 not x
+0 a /- b
+0 /- x
+0 some(x,y)
+0 a.b(1)
+0 [..x]
+0 [x y]
+0 x with {}
+0 x with {a}
+0 x with {a=2}
+0 x with {a:1 b:2}
+0 x with {/- a:1}
+0 true()
+0 case
+0 fn
+0 f(a:1)
+0 f(x => text x)
+0 f(1
+0 x.
+0 1 +
+0 {
+0 x ? 2\n: 1
+0 x.isSome(1)
+0 xs.prepend()
+0 xs.append(1,8)
+0 xs.toggle(1,n)
+0 xs.toggle(1,0)
+0 xs.prepend(1,1.5)
+0 xs.every()
+0 parseId<X, nope>(x)
+0 match x {case A => 1 /- case B => 2}
+0 match x {case A => 1; }
+0 match x:\n  some(a): 1
+0 match x:\n  A: 1\n  A: 2
+0 match x:\n  none: 0\n  none: 1
+0 match x:\nnext
+1 _
+1 V
+1 Q.V(a, b, _, _,)
+1 "x" | "y"
+1 "x" | "x"
+1 "x" | nope
+1 V(a,a)
+1 Q.bad
+1 A(
+1 A(x b)
+2 Id<User>
+2 Id<User, string>
+2 Id<T,number>
+2 Id<X, bool>
+2 Id<>
+2 Id<true>
+3 2s
+3 300ms
+3 50%
+3 8px
+3 now + 5
+4 x =>
+4 () =>
+4 (a,b,) =>
+4 (a,if) =>
+5 x => x
+5 (x,y) => x + y
+5 () => a b
+5 (x,) => ?
+5 x => x,
+5 (if) => 0
+0 `a${1+2}b${x}`
+0 `a${x y}`
+0 [1, /- ?, 3]
+0 [1, /- (2+), 3]
+0 length(items)
+0 length()
+0 trim(s)
+0 trim()
+0 [/- trim(x), length(xs)]
+0 x.trim()
+0 `hello ${trim(s)}`
+0 ``
+0 `${#}`
+0 `${1.2.3}`
+0 `${a + }`
+0 `${x y}${#}`
+0 1% -2
+0 1% +2
+0 1 % 2
+0 1%2
+0 -0.0px
+0 f(1,/- x,)

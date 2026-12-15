@@ -2,6 +2,20 @@ use super::{parse, Parser};
 use crate::{clock::field, emit};
 use exact_game_playtest::{FactValue, PlaytestError::InvalidJson, StopOn};
 
+fn refusal(code: u8, message: &str) {
+    let mut row = vec![code];
+    field(
+        &mut row,
+        match code {
+            40 => b"bad",
+            130 => b"item",
+            _ => b"",
+        },
+    );
+    row.extend(message.as_bytes());
+    emit("reason", &row);
+}
+
 pub fn run() {
     for s in [
         "true",
@@ -33,7 +47,9 @@ pub fn run() {
         }
         emit("read", &row);
     }
-    for s in ["", "AA", "ab01ff", "+A", "A", "Z1", "é", "AéA", "++", "10+f"] {
+    for s in [
+        "", "AA", "ab01ff", "+A", "A", "Z1", "é", "AéA", "++", "10+f",
+    ] {
         let mut row = vec![];
         field(&mut row, s.as_bytes());
         match parse::hex_decode(s) {
@@ -93,7 +109,8 @@ pub fn run() {
                     128
                 } else {
                     130
-                }
+                };
+                refusal(if d[0] == 3 { 66 } else { d[0] as u8 }, &m);
             }
             _ => panic!(),
         }
@@ -125,6 +142,7 @@ pub fn run() {
                 .iter()
                 .position(|k| m.starts_with(k))
                 .unwrap() as u64;
+                refusal(43 + d[3] as u8, &m);
             }
             _ => panic!(),
         }
@@ -146,6 +164,7 @@ pub fn run() {
         r#"{"fact_changed":"k"}"#,
         r#"{"any":[{"ticks":3}]}"#,
         r#"{"any":false}"#,
+        r#"{"fact_threshold":null}"#,
         r#"{"fact_threshold":{}}"#,
         r#"{"fact_threshold":{"key":1}}"#,
         r#"{"fact_threshold":{"key":"x"}}"#,
@@ -211,6 +230,7 @@ pub fn run() {
                     "any",
                 ];
                 d[0] = 7 + codes.iter().position(|s| m.starts_with(s)).unwrap() as u64;
+                refusal(24 + d[0] as u8, &m);
             }
             _ => panic!(),
         }

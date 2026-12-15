@@ -31,3 +31,45 @@ fn scene_resolve(rows: Slice[u32], revision: u64, node, generation: u32) -> u32:
 	let flags=rows[slot+2]
 	if (flags&3)==0 or (flags&16)!=0: return 24
 	return 0
+
+// Coverage always propagates. A modal boundary stops authored
+// inheritance only after the boundary's own flag has been checked.
+@export_abi
+fn scene_inert(nodes: Slice[u32], entries: Slice[u64], effects: Slice[u32], id: u32) -> u32:
+	facets no_gc, fuel
+	let n=entries.len/5
+	if entries.len%5!=0 or effects.len<n or nodes.len<8 or nodes[5]>(nodes.len-8)/8: return 25
+	var inherits=true
+	var at=scene_item(rows: nodes, id:)
+	var steps: u32=0
+	while at!=0:
+		if steps>=nodes[5]: return 18
+		var modal=false
+		for j in 0..<n:
+			if as_u32(entries[5*j+1])!=nodes[at]: continue
+			if effects[j]==1: return 1
+			if effects[j]==2: modal=true
+		if inherits and (nodes[at+2]&131072)!=0: return 1
+		if modal: inherits=false
+		if nodes[at+5]==0: break
+		at=scene_item(rows: nodes, id: nodes[at+3])
+		steps+=1
+	return 0
+
+// Entry-aware targets use the same published slots as scene_inert.
+// A stale revision or generation takes priority over navigation state.
+// Native chrome, effect and explicit Covered rows require the full reader.
+@export_abi
+fn scene_resolve_entries(rows: Slice[u32], entries: Slice[u64], effects: Slice[u32], revision: u64, node, generation: u32) -> u32:
+	facets no_gc, fuel
+	if rows.len<8 or rows[5]>(rows.len-8)/8: return 25
+	if revision>scene_held_version(rows): return 21
+	let slot=scene_item(rows:, id: node)
+	if slot==0: return 22
+	if rows[slot+1]!=generation: return 11
+	let blocked=scene_inert(nodes: rows, entries:, effects:, id: node)
+	if blocked==1: return 23
+	if blocked!=0: return blocked
+	let flags=rows[slot+2]
+	if (flags&3)==0 or (flags&16)!=0: return 24
+	return 0

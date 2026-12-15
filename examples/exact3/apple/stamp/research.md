@@ -1,7 +1,57 @@
 # Apple stamp port study
 
-## Manifest impact
+## Ownership
 
-The pinned schema fits a u16 byte-offset index. K keeps one byte of impact and the original key at each offset, probes by binary search and exports the ordered constants for the Rust interface. Base snapshot 005 supplies byte comparison. No per-lookup heap or persistent state is needed. The consumer still owns its serde types. The directory and layout graph examples informed the ownership split. No code from them was needed.
+The port covers 11 implementation files to varying degrees. The three completed modules are gesture, fs_confined and manifest_impact. The coverage rows describe the retained Rust in the other eight. Calls into a mixed adapter establish only the behavior exercised in K. The committed join builds without an Exact3 checkout. Rust source is needed to harvest, compare and run Cargo integration.
 
-The first replay used the unmodified manifest module and its build script in isolation while Cargo compiled the full graph. All 372 comparisons passed. A zero-return mutation failed 22 tests. An initial mutation sweep found missing short-buffer checks in the tests and one equivalent branch. Added exact-fit, one-short, unknown-scope and out-of-range probes. The initial nonadvancing search mutant required stopping its Node worker. The replay now runs under a VM timeout.
+The first slice compared 372 manifest lookups and exports with Rust. A zero-return mutant failed 22 tests. The pinned key strings fit u16 byte offsets. Each entry stores one impact byte beside its key. A binary search over borrowed slices needs no per-lookup heap. Build-time K now indexes both schema objects with base 006, checks the Apple subset, hashes admission.in and emits Rust constant declarations. The gate compares 5,688 bytes with Cargo output. The K lookup snapshot is separately checked against Rust. ManifestImpact uses a generic Rust serializer and visitor to transport tokens and diagnostics. K supplies the variant names, discriminants and lookups. Direct K JSON probes also accept the single-member unit-variant form. A zero tag denotes refusal for that private reader.
+
+For Unix file work K issues requests for prefix inspection, metadata, no-follow reads, writes and directory walks. Rust holds the OS handles, path storage and iteration stack. Stable index merging keeps equal names in input order. K checks the copy policy before descent, chooses executable bits and formats failures with host error text. Publication is separate. Its K loop requests staging, locks, prior-output checks, permission copying and atomic rename. Rust decodes the previous product and owns TempDir cleanup on drop. The stamp loop selects seven phases, failure and cleanup in K. The phase bodies still contain Rust record assembly, upstream library calls, signing and callback execution.
+
+K drives host verification, including the order of pin, hash and ledger checks. It chooses classification and plist properties on supplied rows, writes manifest reasons and XML, evaluates module containment and computes the grant set. Privacy uses repeated minimum selection over small sets to keep scratch linear. The Rust contract compiler, typed manifest projection, native scene queries, image processing, font discovery and ledger decoding remain. The vector driver passes plan tapes from Rust lower_plan to vendored K. K lowers templates, chooses names, rejects collisions, writes diagnostics and determines retries. The three malformed template fixtures also call the vector crate directly. Those calls are observed and their errors replayed through K.
+
+## Dependencies and representation
+
+The merge at b56cd7393 brought in base 006, core-link font stacks and clipboard policy and module-schema containment. The join includes selected declarations from the unchanged base, kernel/schema, plan/kernel-helpers, plan/semantics, engine/core-plan, engine/core-link, modules/schema, toolchain/api and vector sources. The vector snapshot includes SVG and math. All 80 copied files matched upstream byte for byte. The separate base snapshot marker identifies the revision.
+
+The local wire record is a byte tag, a little-endian u32 length and borrowed bytes. AstWriter counts output even on a short loan. The driver discards unpublished storage on failure. A plan is projected to indices and rows. For gesture datasets the adapter supplies instruction positions, opcodes, operands and auxiliary words to the core-plan K interpreter. Upstream presentation queries still supply planar rotation and carries. Local stand-ins include a reorder-group wire ID, two u64 mask halves, byte spans for host and plan records, Unix path components, XML escaping and dotted version checks. No substitute contract compiler or image codec is claimed.
+
+The adapter still uses serde derives on SdkTarget, Flavor, StepPhase, StepEvent, NativeReason, ClassifiedHost, PlanClassification, the host and surface records, CohortStamp, StampedProduct and the external BuildRecord. Generic JSON objects alone cannot preserve all typed duplicate-field errors, required members or declaration order. Schema generation compares refusal classes for malformed input. The private harness uses the pinned read_impacts and emit_table functions after checking prerequisites. It does not compare panic text. These limits keep build, host, lib, classification, publication and stamp partial. The two other partial rows need the missing contract host projection and vector plan producer.
+
+## Compiler and authoring
+
+The join rejects duplicate declarations and laser check rejects unresolved calls. Runtime byte equality uses base_compare after checking lengths. Short prefixes once trapped on a five-byte input. The replay now includes those boundaries. The port uses no local Slice[i64] or arena budget assumptions. Wasm runs with a 1 MiB stack. No local decimal f32 arithmetic is needed. Vector representations retain raw words. The harness compares byte encodings and uses no numerical NaN equality.
+
+The first catalogue loop failed a Lean cutpoint check. Binding cast loop ends to locals worked. An error span borrowed from dst conflicted with a subsequent write. Ending the read in ast_product_reason before copying removed the conflict. The sort uses explicit multiplication and assignment. The first nonadvancing search fault required stopping its worker. The Wasm runner now bounds execution in Node and in its caller.
+
+## Evidence
+
+
+The replay contains 1,211 comparisons and 43 private tests. Predicates are grouped into tests of at most twelve. The resulting 151 tests ran under optimized native, forced-check ASan/UBSan, Pilot and Wasm. Both library targets were verified with Lean. Each target had 1,886 approved and 1,291 residual sites. These are safety checks under entry assumptions. Residual sites retain runtime checks.
+
+The 164 normalized records include all 21 original cases, 89 classifications, 20 stamp attempts, four catalogue queries and additional observations for impact, clipboard, filesystem, SVG and branch probes. The comparison preserves callback order, status and receipts. It normalizes temporary roots and elapsed time and does not attempt power-loss recovery. A successful predicate on a supplied reason count alone cannot establish the reason strings. The adapter trace and the generated private reader comparison also exercise actual manifest reasons.
+
+The seeded generator ran 25 groups of one million inputs and checked Rust debug output for all 1,112,064 Unicode scalar values. The 26,112,064 comparisons include malformed bytes, escaped strings, deeply nested arrays, duplicate properties, Unix paths, style and host decisions, font stacks, clipboard grants and vector shapes. Some groups compare public outputs and errors. Others compare a private tag or a projected field. A single source document may contribute to several groups. The [evidence](evidence.json) records the seed and group sizes.
+
+The Cargo tests ran offline and locked. All 18 stamp tests and three template icon tests passed unchanged. The dependent Apple Tool text_styles target passed 13 and ignored seven upstream. It calls uikit_style_refusals. The overlay adds a local ABI package to a scratch copy and keeps unported Rust bodies visible. The test observer records a witness only after the native call returns. The gate withheld 72 runtime calls individually on their observed inputs and three calls separately during constant generation. Each negative run must fail and name the withheld function. This verifies that the path is live. The comparison against Rust checks the returned behavior.
+
+An earlier concurrent Apple Tool library trial was stopped after it launched nested Cargo builds. The serial retry on the intermediate adapter passed 410 tests, ignored 17 and failed two. Both failures reproduced in an unmodified Rust control. The wrapper passed --print to /usr/bin/env and the proxy measured 23,066 Swift lines against 23,000. The [failure log](oracle/dependent-failures.txt) contains both outputs. The control ran only the two failed tests. The final gate runs the stamp suites and text_styles. The full library result predates the later changes.
+
+## Mutations
+
+The default gate rejects one isolated fault in each of 13 K implementation files. The [independent sweep](oracle/mutations.tsv) records 40 sampled changes for each completed file. Each unchanged copy passed first. Gesture and fs_confined rejected all 40 each. Manifest impact rejected 39. The one survivor changes the empty decoded string branch. Its tag is zero either way. See [equivalence notes](mutation-survivors.tsv) for that and six earlier survivors. Reproduce the sweep in the configured build environment using these commands.
+
+```sh
+for module in fs_confined gesture manifest_impact
+do
+    AST_ONLY="$module" kmutate "$module.lsrk" --root . --run './check.sh fault' --out "$CARGO_TARGET_DIR/$module.tsv"
+done
+```
+
+Earlier sweeps exposed missing cases for invalid UTF-8, duplicate IDs, exact-fit writes, privacy grants, nested roles and short frames. In the later fs_confined sweep removing the sort workspace guard originally survived. Short and malformed loan probes now reject that change. Eleven vector mutations led to additional malformed-template, retry, status and capacity probes. Replaying each changed occurrence rejected those faults. Sampling leaves untested changes possible.
+
+## Baseline and limits
+
+The optimized manifest lookup workload uses the pinned keys, seeded edits, unknown spellings and refusal cases. Each arm ran 645,000 calls per sample with seven alternating pairs. The checksum was 1,100,000 throughout. Median times were 105.61 ms for Rust and 88.13 ms for K. All 14 processes reported 17,212 KiB peak RSS. [Raw samples](baseline.json) vary with shared-host load. The process includes both implementations and the measured K loop crosses the ABI. This result applies only to lookup.
+
+The ABI requires every lent byte slice and index count to fit u32. The allocation limit, OS-dependent diagnostics, full typed deserialization, unwind behavior and out-of-memory recovery remain outside the results. The check has run on Linux. Apple-host execution is unverified.

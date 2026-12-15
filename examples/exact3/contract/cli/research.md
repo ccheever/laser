@@ -3,8 +3,8 @@
 ## Scope and dependencies
 
 The render group consumes base UTF-8 scalar decoding, validation,
-comparison, whitespace and decimal output. After the merge at 57ddbe47c
-the vendor tree includes 616 K sources from the 21 direct Exact3
+comparison, whitespace and decimal output. After the merge at 9a723f226
+the vendor tree includes 718 K sources from the 21 direct Exact3
 dependencies, with their published schemas unchanged. None of those
 21 crates is needed by these two files. No local Exact3 stand-in is
 needed. The K render build uses [base snapshot 005](vendor/base/)
@@ -150,8 +150,8 @@ passes that path to rustdoc as well as rustc.
 Three front-end issues affected the shared interface. A duplicate
 CliRow passed a standalone check and failed on import. The store
 header now uses CliStoreRow. The C backend rejected the field name
-inline, so CliAppParams uses inline_bit. Importing a function that
-takes CliSpan still fails with LSR0203. The public calls take scalar
+inline, so CliAppParams uses inline_bit. On the initial pin, importing a function that
+took CliSpan failed with LSR0203. The public calls take scalar
 coordinates and form a checked view locally. Shared record imports
 let excerpt, cap and diff avoid a native source join.
 
@@ -201,7 +201,7 @@ publication, symbol and flag handling. Only the renderer inputs were
 captured here. Both test files remain at rung 0 pending edits, session,
 driver, command and their dependencies. The other 368 paths are
 assigned in [GROUPS.tsv](GROUPS.tsv) to 47 coordinator groups. Those
-implementations are absent at 57ddbe47c. Their rows stay at rung 0.
+implementations are absent at 9a723f226. Their rows stay at rung 0.
 
 The first 003 comparison passed 2,272 Contract cases on stock and
 2,273 with K. There were 119 and 118 failures respectively and 4
@@ -293,7 +293,7 @@ in base/text. No render file uses a platform math function.
 
 I compiled the same benchmark driver against a separate copy of the
 release archive and generated binding from this run. The nine [raw
-pairs](oracle/bench.csv) had medians of 16.054 ms for Rust and 108.080 ms
+pairs](oracle/bench-005-378c.csv) had medians of 16.054 ms for Rust and 108.080 ms
 for K, a ratio of 6.73. The Rust allocator counts stayed at 28,000 calls
 for 9,998,000 bytes and 2,000 for 426,000 bytes respectively. Shared-host
 load was high. These wall-clock samples cannot isolate the effect of
@@ -311,3 +311,154 @@ The freestanding Wasm binary grew from 16,874 bytes with 004 to
 tables used for trimming. The joined build had 376 approved and 357
 residual sites. All 178 vectors matched on Wasm. The full scalar sweep,
 65,025 short document pairs and 19,600 path pairs matched Rust on native.
+
+## Compiler 2f0700f0
+
+A compiler rollout during the first 005 mutation run invalidated that
+run. I stopped it before integration and started again on the current
+pin. The earlier Wasm measurement used 378c10b8. On 2f0700f0 the binary
+is 58,298 bytes. Lean counts, native test counts and the Wasm comparison
+were unchanged. The new [release samples](oracle/bench.csv) gave
+14.214 ms Rust and 63.935 ms K (4.50 times as long). The allocator
+recorded the same cumulative requests. This run used the same
+driver with the new release library and its generated ABI binding.
+
+The standalone duplicate type check now fails at the declaration.
+The cast in a loop range and the indexed loop invariant both check.
+A small call importing both the record and the function taking it
+passed all three arms. A C keyword in a record field still produced
+a Clang error in the test build. The existing inline_bit field and
+frozen wire layout stay unchanged.
+
+The check consumes Cargo's artifact list from the actual JSON build
+messages. Each targeted mutation gets a separate scratch directory.
+A stopped run can no longer leave a fault in an implementation used by
+another check. The native sweep also compiles separate copies of the
+Rust adapters. Each of five probes compares the adapter with the
+original Rust. A control checks the ordinary path. Selecting a fault
+returns an empty result from just one entry point. The probe must
+report that entry's mismatch. The integration copy receives no fault
+code. The first probe build used a PathBuf where CompileError takes a
+boxed path. I fixed the conversion in the driver and reran the native
+sweep stage with the unchanged release libraries.
+
+### Mutation and bypass results on 2f0700f0
+
+Every targeted change produced a failed three-arm case. The unmodified
+adapter control passed. All five early returns produced the mismatch
+named by the probe. The automatic sampler used seed 1 and a limit of
+40 per implementation. The targeted and sampled sets overlap.
+
+| Module | Targeted refusals | Sampled refusals | Equivalent | Timeouts |
+|---|---:|---:|---:|---:|
+| excerpt | 20 | 35 | 5 | 0 |
+| cap | 17 | 39 | 1 | 0 |
+| diff | 25 | 40 | 0 | 0 |
+| Total | 62 | 114 | 6 | 0 |
+
+All six equivalent changes match the exact file, line and substitution
+in [mutation-survivors.tsv](mutation-survivors.tsv). The private writer
+preflights the entire result and leaves room for at least one caret.
+The two clamp assignments write the existing value at equality. The
+window's 46-column subtraction at equality gives the existing start
+of zero. The last cap path iteration finds both paths exhausted.
+
+### Final comparison on 2f0700f0
+
+| Suite | Passed | Failed | Ignored |
+|---|---:|---:|---:|
+| Contract stock | 2,274 | 117 | 4 |
+| Contract with two K-backed modules | 2,274 | 117 | 4 |
+| exact-agent-mcp stock | 19 | 0 | 0 |
+| exact-agent-mcp with the adapter | 19 | 0 | 0 |
+
+All 117 failure names matched. Both arms passed the 5 inline tests,
+8 direct fmt tests, 2 direct unsaved tests and 18 imported fmt cases.
+The initial 116 stock failures recurred. The additional case was
+tests/it/forma_rows_check.rs:478, with 11.759725 ms on stock and
+13.65599 ms with the adapter against a 10 ms budget. There were 109
+failures in it, 1 in llp1248_wave1, 1 in pages, 2 in ported and 4 in
+vnext. Both Cargo commands exited 101. The [evidence](evidence.json)
+includes the failed probe compilation under prior_attempts and the
+successful sweep retry in rung 2. It retains both failed Cargo steps.
+The failing suite and the remaining unported groups prevent rung 3.
+
+## Group handoff and generated input checks
+
+Each GROUPS.tsv row has a directory with a local coverage table. A table
+alone reserves no work. The state in GROUPS.tsv is authoritative. The
+root check enumerates the available check scripts and propagates failures.
+The render check retains the original oracle under the crate root.
+
+In addition to the exhaustive small sets the native sweep now feeds one
+million seeded cases to each of cli_unified, cli_quoted, cli_excerpt and
+cli_cap_diagnostics. It varies line breaks, controls, multibyte delimiters,
+clipping around 140 scalars, empty and missing files, arbitrary path bytes,
+dot and parent components, malformed disk input and column endpoints. The
+first trial of seed a32b11e8 matched all cases, including 683,479 malformed
+UTF-8 inputs. Rust str parameters have no malformed UTF-8 domain. Those
+bytes are checked separately at the K boundary and as failed disk decoding.
+
+An SDK test deliberately unsets both checkout variables. Cargo's former
+test target directory sat outside the temporary checkout, so its binary
+correctly failed to find a checkout in both test arms. The test target
+now lives inside the scratch checkout. The tests still run unchanged.
+
+## Paths progress
+
+The Unix SDK machine addresses both real and mocked host completions. A
+nonadvancing delimiter mutant hit 180 s. Bounding the iteration by input
+length and doing the same for the lossy formatter eliminated two timeout
+cases. New vectors cover exact capacities, a forged parent cursor,
+terminal resumption and valid multibyte names before the end of the
+display path. Both root.lsrk and workspace_policy.lsrk refused 40/40
+sampled changes on the rerun. Ordered transcript replay passed 67 SDK and
+133 policy tests. The initial policy replay had 47/133 passing. An eq_at
+call with too few bytes in the message caused a bounds trap. I added
+a remaining-length check. One million generated cases then matched for
+each group of readers. No malformed UTF-8 is passed as a Rust str.
+
+The real Directory comparison initially found an unhandled status 15 in
+the adapter for an outside static-data read. The correction passed 8,404
+comparisons. The first read protocol replay failed test_cli_read_charge_15
+because its inactive-policy case expected the active root. Checking the
+supplied root when there is no policy restored 155/155. The walk replay
+passed 84/84. The synthetic host sweep agreed on a million operations
+per entry, including 952,157 read errors and 417,079 truncated walks.
+These results exercise the CLI policy. The dependency itself still runs
+in Rust in the real host comparison.
+
+### SDK and workspace audit follow-up
+
+The new allocation and protocol cases cover exact input loans, directory
+frame growth, replay after termination, empty subdirectories, non-UTF-8
+components, and heap order on an unsorted set. A first scratch test for
+an active read resumed with a zeroed active flag and failed. Initializing
+the flag as in a real read corrected that fixture. The second audit kept
+three read and four walk mutants. One read mutation lost the guard on
+malformed UTF-8 before conversion to a length. I added a check that a
+rejected request has no published relative path length. Equivalences are
+in paths/mutation-survivors.tsv.
+
+The six original exports-map cases and 136 further boundary cases matched
+across the three K builds, with one additional protocol test. The native
+reader matched 1,315,315 JSON inputs including 315,315 refusals. The
+Value adapter matched one million parsed inputs for each operation and
+caught five separate bypasses. The pull reader, radix, number and JSON
+sources are the unchanged root modules of base snapshot 006.
+
+A scratch metadata-only Rust invocation with a hand-selected search path
+failed before the suite. It lacked included reference files, libc and a
+consistent set of serde artifacts. Only Cargo builds with the original
+lockfile are used for integration evidence.
+
+### Stock and render with the executable inside the checkout
+
+The original suite passed 2,276 Contract tests, failed 115 and ignored
+4. The render integration passed 2,275, failed 116 and ignored 4. Both
+passed 19 exact-agent-mcp cases. Both sdk_root cases passed on each
+side. The additional failure was the 10 ms Forma write limit with a
+best sample of 13.255608 ms. The same test had failed on both sides
+in a previous run. It remains a failure. The [group evidence](render/evidence.json)
+records the comparison. This run used snapshot 005 for the three render
+modules before adoption of 006 for strict JSON escapes.

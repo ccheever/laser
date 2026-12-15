@@ -151,11 +151,13 @@ impl LiveTimes {
     ) -> Result<(Self, bool), CoreFault> {
         let datetime = PropId::Datetime as u16;
         let format = PropId::TimeFormat as u16;
-        let mut cap = self.rows[0] as usize;
-        turn.for_each_time_write(datetime, format, |_, _| cap += 1);
-        let mut rows = vec![0; 1 + 13 * cap];
-        let mut bytes = vec![0; 320 * cap];
-        let mut effects = vec![0; 1 + 6 * cap];
+        let mut writes = 0u64;
+        turn.for_each_time_write(datetime, format, |_, _| writes += 1);
+        let mut sizes = [0; 3];
+        dispatch(k::cp_clocks_layout(&self.rows, writes, &mut sizes))?;
+        let mut rows = vec![0; sizes[0] as usize];
+        let mut bytes = vec![0; sizes[1] as usize];
+        let mut effects = vec![0; sizes[2] as usize];
         dispatch(k::cp_live_times_begin(
             &self.rows,
             &self.bytes,
@@ -173,10 +175,11 @@ impl LiveTimes {
                 TimeWrite::Datetime(v) => (1, v.is_some(), v.unwrap_or_default().to_bits(), ""),
                 TimeWrite::Format(s) => (2, s.is_some(), 0, s.unwrap_or_default()),
             };
-            result = dispatch(k::cp_live_times_write(
+            result = dispatch(k::cp_live_times_observe(
                 &mut rows,
                 &mut bytes,
                 bits(id),
+                turn.is_live(id),
                 op,
                 has,
                 raw,
@@ -184,18 +187,13 @@ impl LiveTimes {
             ));
         });
         result?;
-        for i in (0..rows[0] as usize).rev() {
-            let id = rows[1 + 13 * i];
-            if !turn.is_live(slot(id)) {
-                dispatch(k::cp_live_times_write(
-                    &mut rows,
-                    &mut bytes,
-                    id,
-                    3,
-                    false,
-                    0,
-                    &[],
-                ))?;
+        let mut prune = [0; 3];
+        let mut live = false;
+        loop {
+            match k::cp_clocks_prune(&mut rows, &mut bytes, &mut prune, live).unwrap() {
+                0 => break,
+                1 => live = turn.is_live(slot(prune[2])),
+                _ => return Err(CoreFault::InvalidPlan),
             }
         }
         let (meta, key) = context(
@@ -215,31 +213,37 @@ impl LiveTimes {
             ctx.utc_offset,
             changed,
         ))?;
-        for effect in effects[1..].chunks_exact(3).take(effects[0] as usize) {
-            let id = slot(effect[0]);
-            let i = effect[2] as usize;
-            let load = |offset: usize, field: usize| {
-                let start = i * 320 + offset;
-                let end = start + rows[1 + i * 13 + field] as usize;
-                core::str::from_utf8(&bytes[start..end]).unwrap()
-            };
-            for step in 0..3 {
-                match k::cp_clocks_effect(effect[1], step, names.role(id).is_some()).unwrap() {
-                    0 => break,
-                    1 => turn.set_text_reservation(id, None)?,
-                    2 => turn.set_text_reservation(id, Some(load(64, 9)))?,
-                    3 => turn.text_present(id, true)?,
-                    4 => turn.set_text(id, load(0, 8))?,
-                    5 => names.show(id, true)?,
-                    6 => turn.set_text(id, "")?,
-                    7 => turn.text_present(id, false)?,
-                    8 => names.show(id, false)?,
-                    _ => return Err(CoreFault::InvalidPlan),
+        let mut cursor = [0; 5];
+        let mut role = false;
+        let mut result = Ok(());
+        let mutated = loop {
+            let cmd =
+                k::cp_clocks_advance(&rows, &effects, &mut cursor, role, result.is_err()).unwrap();
+            let id = slot(cursor[2]);
+            let text =
+                || core::str::from_utf8(&bytes[cursor[3] as usize..cursor[4] as usize]).unwrap();
+            result = match cmd {
+                0 => break false,
+                1 => turn.set_text_reservation(id, None),
+                2 => turn.set_text_reservation(id, Some(text())),
+                3 => turn.text_present(id, true),
+                4 => turn.set_text(id, text()),
+                5 => names.show(id, true),
+                6 => turn.set_text(id, ""),
+                7 => turn.text_present(id, false),
+                8 => names.show(id, false),
+                9 => {
+                    role = names.role(id).is_some();
+                    Ok(())
                 }
+                10 => return Err(result.err().unwrap_or(CoreFault::InvalidPlan)),
+                11 => break true,
+                _ => return Err(CoreFault::InvalidPlan),
             }
-        }
-        rows.truncate(1 + 13 * rows[0] as usize);
-        bytes.truncate(320 * rows[0] as usize);
+        };
+        dispatch(k::cp_clocks_layout(&rows, 0, &mut sizes))?;
+        rows.truncate(sizes[0] as usize);
+        bytes.truncate(sizes[1] as usize);
         Ok((
             Self {
                 context: ctx.clone(),
@@ -248,7 +252,7 @@ impl LiveTimes {
                 rows,
                 bytes,
             },
-            effects[0] != 0,
+            mutated,
         ))
     }
 }

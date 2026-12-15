@@ -14,13 +14,25 @@ the order is interface availability, with mutually recursive productions
 resolved in the final join. Use work stacks for recursive descent where
 K disallows recursion. No placeholder behavior counts toward coverage.
 
-The compiler experiment in oracle/imports.py accepted 100 of the
-123 shared records with exactly their current fields. Twenty boolean
-and three nested records failed, as did a public sum. Both explicit
-targets reject an importing entry point, and imported functions
-cannot take or return a record. Retain the single physical declaration
-of each shared type and run the fixed join with ./check.sh build.
-A group can use the import probe for flat-record native experiments.
+With compiler 2f0700f0 the production build uses two modules.
+Run ./check.sh build to generate graph.lsrk and syntax_fields.lsrk
+under the printed scratch directory. The latter holds the 100 of
+123 records that passed oracle/imports.py unchanged. The graph imports
+only referenced records, since importing an unused declaration fails
+LSR0202. A three-module experiment passed both record arguments and
+results, including native64 and wasm32 builds. Twenty records with
+boolean fields and three with nested fields still need local
+declarations. Sum imports fail LSR0203. Keep these declarations and
+the consuming functions together in graph.lsrk.
+
+A group can run python3 ../oracle/join.py "$work" lex tree from
+its directory, replacing tree with its prerequisites and its own
+group in plan order. Compile graph.lsrk from that output directory.
+Use the generated joined.lsrk for self-contained tests, mutations
+and tools that depend on the single-module ABI name or log format.
+Both forms come from the same unmodified shared.lsrk. The combined
+build checks both forms for equal Lean counts and the full check
+replays the Rust lexical corpus through both Wasm binaries.
 
 ## Representation and ownership
 
@@ -91,6 +103,83 @@ names and layouts stay fixed. Groups can select lex plus their own
 directory with oracle/join.py. Use a prefix specific to the group
 for private names. Send shared
 schema requests in the group's NOTES.md under “For the lead”.
+
+## Document builder and parser side tables
+
+At the boundary between two grammar owners use these named arguments.
+Keep source bytes and decoded token text separate from the output buf.
+
+```text
+edit p: CsParser, tokens: Slice[u32], text: Slice[u8],
+edit t: CsTree, edit rows: Slice[u32], edit cells: Slice[u64],
+edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32],
+edit buf: Slice[u8], edit side: Slice[u32], edit logs: u32,
+edit events: Slice[u32], edit msg: Slice[u8]
+```
+
+Append any production-specific arguments or scratch loans by name.
+For a child that already has a private state record, copy t and logs
+into that record before the call and take its updated lengths on
+success. Use local variables for edited record fields. The expression
+owner already carries these as x.tree and x.logs. Retain the current
+group-specific entry points for standalone checks. A suspended parent
+takes CsResult(status: 0, value: child row ID) on success. Never
+publish a token index as an AST row. The parent owns any token-indexed
+staging rows until it has resolved every child.
+
+Use cs_tree_new once per document. The disjoint live prefixes are
+rows[0..4*t.doc.rows], cells[0..t.doc.cells], ranges[0..2*t.ranges],
+kinds[0..t.ranges], edges[0..t.doc.edges] and buf[0..t.doc.bytes].
+Use cs_tree_text with text bound to buf, cs_tree_list with ids and
+cs_tree_put with kind, tag and a separate u64 payload in field order.
+All return CS_NONE on refusal. Save t, p and logs before building a
+child. Restore unpublished allocation counters on refusal. Preserve
+grammar progress and completed events on a syntax error as directed
+by the production. Discard the whole attempt on a trap.
+
+Tuple and map entries are ordinary rows, tag zero. Use the complete
+[type table](tree/schema.lsrk) at IDs 172 through 201. For example
+172 is (text range, Span row), 173 is (Span row, Span row), 182
+is (text range, statement-list range), 184 is (text range, Expr row,
+Span row) and 197 is (text range, text range). Build each child
+first, then the entry, then a list of entry IDs in order. An absent
+optional handle is CS_NONE. A present empty list has a real range.
+Only the file owner calls cs_tree_publish on a complete File row.
+
+Use four u32 words per side record. The caller owns logs, the number
+of initialized records, independently of p.names and the other
+per-kind counts. Token IDs are absolute within the current loan.
+The following tags apply to the cursor map log. Keep a separate
+four-word expression log with its own length in x.logs.
+
+| Kind | Word 1 | Word 2 | Word 3 | Count in p |
+| --- | --- | --- | --- | --- |
+| 0 expression | one-based occurrence | first token | last token inclusive | expression_ranges |
+| 1 typed hole | token | 0 | 0 | names |
+| 2 name | owner token | name token | 0 | names |
+| 3 retired else | else token | 0 | 0 | retired and edits |
+| 4 source | owner token | source token | 0 | names |
+| 5 extent | owner token | first token | last token inclusive | names |
+| 6 margin | owner token | first token | last token inclusive | margin_ranges |
+
+In expr, tags 0, 1 and 3 have the same meaning as above. Expression
+tag 2 identifies a method token. Tag 4 gives a free call token, an
+argument list ID and the end position. Tag 5 gives an owner token,
+a binder token and zero. Resolve it as a cursor name insertion with
+tag 2. Capture the current in_block bit before returning to the
+parent. Never concatenate these two logs without translation.
+
+Append after checking logs < side.len/4. Parentheses may widen a
+pending expression range. When building NameSpans, resolve token IDs
+to spans, apply insertions in encounter order with the last value
+for a repeated map key, then emit the maps in key order. Dedicated
+cursor loans remain separate. CST events use p.cst rows of four words,
+hidden uses p.hidden keyword/name pairs, retired holds keyword IDs,
+edits holds start token, end token and replacement text ID. The
+five-word free and method call inputs are in cursor/resolution.lsrk.
+Preserve existing error and edit loans when dispatching siblings.
+For disabled items use a separate side loan and discard its lengths
+with the saved cursor. Keep token progress and the shared CST events.
 
 ## Work in dependency order
 
@@ -342,3 +431,26 @@ Join suite entry and full app, semantics and repository round trips. Check lexer
 - `tests/llp1248_slate.rs`
 - `tests/llp1254_ergonomics.rs`
 - `tests/llp1259_ergonomics.rs`
+
+## Landed parser interfaces at aa1a78cb3
+
+Follow the production manifests for lex, tree, members, walk, cursor,
+expr, decl and view, with cursor/assembly.lsrk last. The normalized
+inventory covers 93 paths. Walk and expr have delivered all their
+assigned rows with current-pin evidence. Their adapters run separately.
+
+Keep the original token count after cs_ex_expand, even with fragment
+streams past EOF. Use cs_p_expr with the same CsParser and CsEx when
+appending to a live builder. Reserve cs_ex_parse for a new generation.
+cs_ex_next uses 32 words plus one word per token for each pending
+production. Resolve child handles before cs_ex_commit.
+
+A declaration request at status 402 holds its own construction loan.
+Cache each child reply as operation, start token, end token and handle,
+then any projection. Pass that immutable prefix when replaying the
+parent. Resolve the private list and row links before publication.
+For cs_view_step keep a separate 32-word frame for each nested request,
+initialize word 10 to CS_NONE and resume at the child's first unread
+token. Drop failed frames. Keep the closing brace progress guard
+when requesting indented literal lines. Refer to the three group
+READMEs for the complete layouts and operation numbers.

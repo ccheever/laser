@@ -1,0 +1,2 @@
+file	line	was	became	equivalence
+layout/lines.lsrk	106	>	>=	Only zero free space differs. Normal and Stretch map to FX_START so fx_before returns zero. Both prefixes of zero are zero too. Neither line height nor position changes.

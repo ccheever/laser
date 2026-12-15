@@ -7,6 +7,7 @@ import re
 import shutil
 import subprocess
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 schema = Path('shared.lsrk')
@@ -54,22 +55,33 @@ def imports(run, laser, work):
     records = re.findall(r'^pub record (\w+):\n((?:\t.*\n)+)', schema.read_text(), re.M)
     assert len(records) == 30
     code = ['from "shared.lsrk" import ' + ', '.join(n for n,_ in records)]
+    echoes = code.copy()
+    code.append('from "echo.lsrk" import ' + ', '.join('echo_'+n for n,_ in records))
     count = 0
     for name, block in records:
+        echoes.extend([f'pub fn echo_{name}(v: {name}) -> {name}:','\treturn v'])
         fields = re.findall(r'^\t(\w+): (u8|u32|u64|i32|i64)$', block, re.M)
         assert len(fields) == len(block.splitlines()), name
         count += len(fields)
         args = [(f, -i if t.startswith('i') else i) for i,(f,t) in enumerate(fields,1)]
         code.append('pub fn test_gd_import_'+name+'() -> bool:')
-        code.append('\tlet x='+name+'('+', '.join(f'{k}: {v}' for k,v in args)+')')
+        code.append('\tlet x=echo_'+name+'('+name+'('+', '.join(f'{k}: {v}' for k,v in args)+'))')
         code.extend(f'\tif x.{k}!={v}: return false' for k,v in args)
         code.append('\treturn true')
+    (work/'echo.lsrk').write_text('\n'.join(echoes)+'\n')
+    code.extend(['@export_abi','pub fn gd_grid_imports() -> u32:'])
+    code.extend('\tif not test_gd_import_'+n+'(): return 0' for n,_ in records)
+    code.append('\treturn '+str(len(records)))
     src = work/'records.lsrk'
     src.write_text('\n'.join(code)+'\n')
     proof = json.loads(run(laser,'test',src,'--json'))
     assert proof['ok'] and proof['passed'] == len(records)
+    module=work/'records.wasm'
+    run(laser,'build',src,'--target=wasm32','--lean','--release','-o',module)
+    imported=int(run('node','oracle/imports.js',module))
+    assert imported==len(records)
     print('Imported',len(records),'records and read',count,'fields',flush=True)
-    return dict(records=len(records),fields=count,arms=proof['arms'],sha256=freeze)
+    return dict(records=len(records),fields=count,arms=proof['arms'],wasm=imported,sha256=freeze)
 
 def sources(groups):
     files = []
@@ -84,14 +96,14 @@ def sources(groups):
                     files.append(file)
         else:
             files.extend(sorted(f for f in group.glob('*.lsrk') if f.name!='owner.lsrk'))
-        if group.name in ('geometry','place','tracks','sizing','support'):
+        if group.name in ('geometry','place','tracks','sizing','lanes','support','lane_updates'):
             expected={p for p in group.glob('*.lsrk') if p.name!='owner.lsrk'}
             assert expected=={p for p in files if p.parent==group},group
     assert len(set(files))==len(files), 'duplicate path in a SOURCES file'
     return files
 
 def audit_join(text):
-    # The pinned compiler can silently return zero for missing calls.
+    # Keep the early declaration check that caught missing calls on the original pin.
     # Strip comments and byte strings before collecting grid and dependency calls.
     code=re.sub(r'//[^\n]*|b?"(?:\\.|[^"\\])*"', '', text)
     declarations=Counter(re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const|owner) +(\w+)",code))
@@ -117,6 +129,11 @@ def production(groups, names, distribution=True):
     audit_join(text)
     return text
 
+def update_source():
+    code=production([Path('geometry')],schema.read_text(),distribution=False)
+    code+='\n'+Path('lanes/packing.lsrk').read_text()+'\n'+Path('lanes/rules.lsrk').read_text()
+    return code.replace('@export_abi\n','')+'\n'+'\n'.join(p.read_text() for p in sources([Path('lane_updates')]))
+
 def joined(run, laser, work, groups, names):
     src=work/"joined.lsrk"
     src.write_text(production(groups,names))
@@ -139,12 +156,6 @@ def group_directory(group, work):
     shutil.copytree('vendor/layout',stage/'vendor/layout')
     (stage/group.name/'evidence.json').unlink(missing_ok=True)
     if group.name=='sizing':
-        script=(group/'oracle/check.py').read_text()
-        if 'lengths/percentage.lsrk' in script and 'lengths/core_power.lsrk' not in script:
-            lengths=stage/'vendor/layout/api/lengths'
-            percent=lengths/'percentage.lsrk'
-            percent.write_bytes((lengths/'core_power.lsrk').read_bytes()+b'\n'+percent.read_bytes())
-            print('Staging core_power before percentage for', group, flush=True)
         (stage/'tracks').mkdir()
         for src in track_inputs():
             shutil.copyfile(src,stage/src)
@@ -164,31 +175,52 @@ def summary(group, artifact, staged):
     return info
 
 def checks(groups,work,details=None):
-    results = {}
-    for group in groups:
-        script = group/'check.sh'
-        if script.exists():
-            print('Running',script,flush=True)
-            directory=group_directory(group,work)
-            env=os.environ.copy()
-            if directory!=group:
-                # Tracks writes beside its sources. Sizing writes under its target.
-                # Isolate Cargo fingerprints and read only this run's evidence.
-                target=work/('cargo-'+group.name)
-                env['CARGO_TARGET_DIR']=str(target)
-                if env.get('GRID_COMPILER_COMMIT'):
-                    env['LASER_COMMIT']=env['GRID_COMPILER_COMMIT']
-            results[str(group)] = subprocess.run(['bash','./check.sh'],cwd=directory,env=env).returncode
-            if not results[str(group)] and details is not None:
-                artifact=directory/'evidence.json'
-                if directory!=group:
-                    outputs=list(target.glob('*/evidence.json'))
-                    if artifact.exists(): outputs.append(artifact)
-                    (artifact,)=outputs
-                details[str(group)]=summary(group,artifact,directory!=group)
-        else:
+    # The production archive already built in dependency order. Independent
+    # replays write to disjoint directories. Collect them in manifest order.
+    def run_group(group):
+        script=group/'check.sh'
+        if not script.exists():
             print('Awaiting',script,flush=True)
+            return None, None
+        print('Running',script,flush=True)
+        directory=group_directory(group,work)
+        env=os.environ.copy()
+        if directory!=group:
+            target=work/('cargo-'+group.name)
+            env['CARGO_TARGET_DIR']=str(target)
+            if env.get('GRID_COMPILER_COMMIT'):
+                env['LASER_COMMIT']=env['GRID_COMPILER_COMMIT']
+        status=subprocess.run(['bash','./check.sh'],cwd=directory,env=env).returncode
+        if status or details is None:
+            return status, None
+        artifact=directory/'evidence.json'
+        if directory!=group:
+            # Tracks writes beside its sources. Sizing writes under its target.
+            outputs=list(target.glob('*/evidence.json'))
+            if artifact.exists(): outputs.append(artifact)
+            (artifact,)=outputs
+        return status,summary(group,artifact,directory!=group)
+
+    workers=int(os.environ.get('GRID_CHECK_JOBS','1'))
+    assert workers in (1,2)
+    results={}
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        for group,(status,report) in zip(groups,pool.map(run_group,groups)):
+            if status is not None: results[str(group)]=status
+            if report is not None: details[str(group)]=report
     return results
+
+def provider_sources():
+    """Return the same three units for the build and evidence audit."""
+    track=production([Path('tracks')],schema.read_text(),distribution=False)
+    owner=track.replace('@export_abi\n','').replace('pub fn ','fn ')+'\n'+Path('tracks/owner.lsrk').read_text()
+    sizing=[Path('vendor/layout/unit/'+name+'.lsrk') for name in ('types','lib')]
+    sizing+=[schema,*track_inputs(),*sources([Path('sizing')]),Path('sizing/owner.lsrk')]
+    return {
+        'tracks': (track, None),
+        'session': (owner, 'GdTrackSession'),
+        'sizing': ('\n'.join(p.read_text() for p in sizing), 'GdSizing'),
+    }
 
 def provider_libraries(run, laser, work, abi):
     """Build the adapter-facing libraries without editing staffed directories."""
@@ -210,10 +242,5 @@ def provider_libraries(run, laser, work, abi):
         return dict(approved=approved,residual=total-approved,
                     sha256=hashlib.sha256(src.read_bytes()).hexdigest())
 
-    track=production([Path('tracks')],schema.read_text(),distribution=False)
-    owner=track.replace('@export_abi\n','').replace('pub fn ','fn ')+'\n'+Path('tracks/owner.lsrk').read_text()
-    sizing=[Path('vendor/layout/unit/'+name+'.lsrk') for name in ('types','lib')]
-    sizing+=[schema,*track_inputs(),*sources([Path('sizing')]),Path('sizing/owner.lsrk')]
-    return dict(tracks=library('tracks',track),
-                session=library('session',owner,'GdTrackSession'),
-                sizing=library('sizing','\n'.join(p.read_text() for p in sizing),'GdSizing'))
+    return {name:library(name, text, owner)
+            for name, (text, owner) in provider_sources().items()}

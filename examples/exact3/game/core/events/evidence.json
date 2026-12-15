@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "crate": "exact-game-core",
   "entry": "./check.sh",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
@@ -19,12 +19,12 @@
         "laser build events.lsrk --lean --release --target=wasm32 -o events.wasm"
       ],
       "native64": {
-        "approved": 828,
-        "residual": 525
+        "approved": 854,
+        "residual": 543
       },
       "wasm32": {
-        "approved": 828,
-        "residual": 525
+        "approved": 854,
+        "residual": 543
       }
     },
     "2": {
@@ -53,13 +53,61 @@
         "passed": 40
       },
       "kinds_and_anchors": 28,
+      "kmutate": {
+        "command": "kmutate FILE.lsrk --root .. --run 'python3 events/oracle/mutate.py FILE'",
+        "files": {
+          "commands": {
+            "refused": 39,
+            "seeded": 40,
+            "survived": 1
+          },
+          "contacts": {
+            "refused": 40,
+            "seeded": 40,
+            "survived": 0
+          },
+          "development": {
+            "refused": 40,
+            "seeded": 40,
+            "survived": 0
+          },
+          "state": {
+            "refused": 40,
+            "seeded": 40,
+            "survived": 0
+          },
+          "wire": {
+            "refused": 40,
+            "seeded": 40,
+            "survived": 0
+          }
+        },
+        "seed": 1,
+        "source_sha256": {
+          "commands": "cc961dcd9d79e3aefe0fe24f20d645ae56024dbfee694b9b6aef6624340e5980",
+          "contacts": "5936915e8e834d601fe647e3c50676b27a35f1438e3e377d8213514fbc4b9bf6",
+          "development": "db3333d68832bd5aa2729d60bd0cff9cde39e25fed1762a5d9e194cbb697cc73",
+          "state": "f1c573b739dae5d0703cfece5863131d1961bc0cf39f1af4a40ef710c5df42a6",
+          "wire": "c9654ea3137287a87bfac3de91e9423585d5a359f64ab30fa55a31d1b28767b7"
+        },
+        "survivors": [
+          {
+            "became": "1",
+            "file": "commands.lsrk",
+            "line": "52",
+            "reason": "gc_events_blob returns false only with r.error set. gc_events_result then returns the error and zero length before reading written.",
+            "was": "0"
+          }
+        ],
+        "timed_out": 0
+      },
       "native_admissions": 967,
       "private_harness": {
         "failed": 0,
         "ignored": 0,
         "passed": 1
       },
-      "private_sha256": "af1f78536cdc20a3b0a780c0efeed58d61792cf5084595a4a6500039fd374d88",
+      "private_sha256": "501cf1dfc2372586d78846f21cdbbee38dbdfc27fdd68c546e726211857e649f",
       "private_vectors": {
         "refused": [
           "backwards",
@@ -111,8 +159,8 @@
         "message",
         "stable"
       ],
-      "replay_sha256": "6658eca04843a1a38c29225635c7b48c500bfdec5220e338419a35e34002859b",
-      "tests": 1036,
+      "replay_sha256": "64f928924322ddc09554cf43a92a4c557f6c4e7f6decc068fc25e47229dca273",
+      "tests": 1052,
       "topics": 76,
       "topics_harness": {
         "failed": 0,
@@ -120,8 +168,12 @@
         "passed": 8
       },
       "total_mutations": 38,
-      "total_tests": 1099,
+      "total_tests": 1115,
       "trace_sha256": "6aa6bb38a07d9a3a28a0e045a499756ceab8401118cff8a26280db351f49630c",
+      "vector_sha256": {
+        "admissions.lsrk": "dc281a6ab603c51657688698055b122cb977edd06f86848e824ec8c23d446ab0",
+        "vectors.lsrk": "b1d5ec405717e07e0ad916a2257d3c2fc11f8a9c978be42ec76ed5f3241ee5cc"
+      },
       "wasm_admissions": 967
     },
     "3": {
@@ -156,8 +208,8 @@
       },
       "inline_input_tests": 3,
       "scope": {
-        "game/core/src/development.rs": "K topic and capsule policy plus command framing. Generic application Data remains Rust",
-        "game/core/src/input.rs": "K admission and queries plus save validation and hash framing. Rust retains Vec loans and typed Data",
+        "game/core/src/development.rs": "K handles topic and capsule policy plus typed field encoding and ordered command selection. Game supplies its Data declaration",
+        "game/core/src/input.rs": "K admits and indexes events and edits packed moves. Rust lends growable Vecs between calls and materializes typed Data",
         "game/core/src/input/contacts.rs": "K legacy and optional contact storage plus transitions",
         "game/core/tests/development_delivery.rs": "Reserved prefix and release refusals",
         "game/core/tests/input.rs": "Tick inputs including order and pause",
@@ -172,5 +224,5 @@
     }
   },
   "shared_sha256": "749d98737019b5cf8abe3594bc7f9a91b5434ad51f88e913b339f4ec2a8b942f",
-  "source_sha256": "8b1326df4acbb5c88bb17bec5e982dce82eeb3076415d0ab0443a87d2326afc1"
+  "source_sha256": "096d3632705b46d92c2be3acf4e3d101cf30c80bc32fb8b33ce29aad07105485"
 }

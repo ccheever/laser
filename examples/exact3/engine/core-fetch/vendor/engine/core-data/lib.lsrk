@@ -4,9 +4,9 @@ const CD_STAND_IN_VALUES: u64=4096
 const CD_NONE: u32=4294967295
 
 @export_abi
-pub fn cd_cell(slots, resources, resource, ordinal, part: u32) -> u32:
-	if part<4: return slots+resource*4+part
-	return slots+resources*4+ordinal*CD_PAGE_CELLS+(part-4)
+pub fn cd_cell(slots, resources, resource, ordinal, part: u32) -> u64:
+	if part<4: return as_u64(slots)+as_u64(resource)*4+as_u64(part)
+	return as_u64(slots)+as_u64(resources)*4+as_u64(ordinal)*as_u64(CD_PAGE_CELLS)+as_u64(part-4)
 
 @export_abi
 pub fn cd_paginated(sends, calls, members: bool) -> u32:

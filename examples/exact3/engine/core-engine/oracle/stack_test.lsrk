@@ -33,6 +33,10 @@ fn test_ce_store_limits() -> bool:
 	facets fuel
 	var rows: FixedArray[u64,13]=fixed_new()
 	var dst: FixedArray[u64,3]=fixed_new()
+	// Empty storage only guarantees the count word. No spare key is readable.
+	if ce_stack_get(rows:rows.as_slice().take(1),id:0)!=18446744073709551615: return false
+	if ce_stack_put(edit rows:rows.as_mut_slice().take_mut(1),id:0,value:1,erase:false)!=9: return false
+	if rows[0]!=0: return false
 	if ce_stack_put(edit rows:rows.as_mut_slice().take_mut(0),id:5,value:11,erase:false)!=9: return false
 	if ce_stack_put(edit rows:rows.as_mut_slice().take_mut(3),id:5,value:11,erase:false)!=0: return false
 	if ce_stack_put(edit rows:rows.as_mut_slice().take_mut(3),id:3,value:7,erase:false)!=13: return false
@@ -84,3 +88,18 @@ fn test_ce_stack_binding_kinds() -> bool:
 	if ce_can_change(declaration:1,style:false,id:45,code:b"\x01\x01\x28"): return false
 	if ce_can_change(declaration:1,style:true,id:31,code:b"\x02\x01\x00\x00\x00\x28"): return false
 	return ce_can_change(declaration:1,style:false,id:217,code:b"\x01\x00\x10")
+
+@export_abi
+fn test_ce_binding_spans() -> bool:
+	facets fuel
+	let code=b"\xff\x01\x00\x28\x01\x00\x10"
+	let two=b"\x30\x00\x01\x00\x01\x00\x00\x00\x03\x00\x00\x00\x2d\x00\x00\x00\x04\x00\x00\x00\x03\x00\x00\x00"
+	if ce_stack_bindings(declaration:0,bindings:two,code:)!=1: return false
+	if ce_stack_bindings(declaration:0,bindings:two.take(12),code:)!=0: return false
+	if ce_stack_bindings(declaration:SC_NONE,bindings:two,code:)!=0: return false
+	if ce_stack_bindings(declaration:0,bindings:two.take(23),code:)!=SC_NONE: return false
+	if ce_stack_bindings(declaration:0,bindings:two,code:code.take(6))!=SC_NONE: return false
+	if ce_stack_bindings(declaration:0,bindings:two,code:b"")!=SC_NONE: return false
+	let bad=b"\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	if ce_stack_bindings(declaration:0,bindings:bad,code:)!=SC_NONE: return false
+	return ce_stack_bindings(declaration:0,bindings:b"",code:)==0

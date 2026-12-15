@@ -1,6 +1,6 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "source_sha256": "6c5e700077d102cafed9e353f61bd1f8d651fd76c891d56a823327e58a1ef9e0",
@@ -239,7 +239,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "858c6f71ba8f2289b3b8b360d9493da24992886fe7cec6a5d44e622785a94203",
+      "archive_sha256": "71d5e28c639933fb19a0541bb100bfa9136df03d561fb741ee32f11a0992ba40",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -255,13 +255,13 @@
       "cases": {
         "view": [
           "confirmation_tests::both_interpolation_inputs_are_validated_before_projection",
+          "confirmation_tests::both_zero_signs_across_lens_kinds_and_phases",
           "confirmation_tests::seeded_signed_zero_is_refused",
           "confirmation_tests::seeded_skipped_input_validation_is_refused",
           "tests::lens_shift_interpolates_without_parallax",
           "tests::seeded_shift_as_world_offset_is_refused",
           "zero_shift_tests::seeded_zero_addition_is_refused",
-          "zero_shift_tests::zero_shift_preserves_projection_bits_including_negative_zero",
-          "confirmation_tests::both_zero_signs_across_lens_kinds_and_phases"
+          "zero_shift_tests::zero_shift_preserves_projection_bits_including_negative_zero"
         ],
         "rig": [
           "rig_and_hand_cuts_reach_every_report_phase",
@@ -294,8 +294,7 @@
           "typed_receipt_is_a_code_followed_by_exact_tagged_arguments"
         ]
       },
-      "command": "oracle/adapter/overlay.py integrate via schedule runner",
-      "note": "Pre-mirror join. K mirror verified separately at rung 2 pending combined check."
+      "command": "./check.sh at render-core root"
     }
   }
 }

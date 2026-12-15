@@ -47,7 +47,7 @@ The full hierarchy filter passed 88 tests including five hourly cases
 with those calls routed through K. Other groups still own store access,
 query hazards, observation recording, poison handling and presentation.
 
-The [raw samples](oracle/bench.csv) include a Rust ABI call per K cursor
+The samples include a Rust ABI call per K cursor
 operation and the real Rust Store on both arms. With optimized builds
 and 200,000 mixed-direction cursors, the separate medians were 68.47 ms
 for Rust and 101.95 ms for K at 378c10b8. The earlier baseline at
@@ -160,3 +160,339 @@ are exercised in the integrated Rust tests. They are not fully transcribed
 into standalone Pilot vectors. The case manifest verifies that both
 runners execute the same cases. It cannot certify every path that a
 particular Rust test takes through the overlay.
+
+## Mutation sweep
+
+The initial [sample](oracle/sample.tsv) took eight edits per implementation
+file with kmutate seed 1. Of 72 attempts, 42 were refused, 29 survived
+and one timed out. The first seven files used a 90 second timeout.
+The sweep finished with error.lsrk and the updated batch.lsrk at 180
+seconds. The earlier batch trial was superseded by the Pose count change.
+
+```
+validate.lsrk 56 < <= timeout 90 while lo<hi:
+```
+
+With a missing smaller id and equal bounds, mid equals hi. Reassigning
+hi to mid cannot make progress under the changed condition. The timeout
+is excluded from the refusal count. The other results include two
+[equivalent edits](mutation-survivors.tsv). One replaces true with
+itself and one falls through to a zero-iteration walk on a missing root.
+
+The remaining 27 changes are now repeated by the normal check. New
+private probes cover the dependency masks, reciprocal climbs, memo
+capacity, placement cursor progress, frame transport, fault flags,
+empty loans, invalid diagnostics and the root-only break. For the last
+case a single remaining report slot must suffice and the child's epoch
+must stay unchanged. These checks complement the 55 targeted edits.
+Each variant gets its own copy of the changed function and its
+transitive callers. A successful rejection requires a named failing
+test in the completed three-arm report. This sample leaves untested
+mutations possible, especially across the generic store boundary.
+
+## Earlier harness failures
+
+Initial standalone rustc attempts reported `error[E0463]: can't find
+crate for exact_game_core` and `environment variable CARGO_PKG_NAME
+not defined at compile time`. The driver now uses Cargo's dependency
+directories and supplies the package and manifest environment.
+An exploratory run of a combined test driver produced the following
+diagnostic.
+
+```
+laser: run.lsrk: Lean certify gate failed on `program` (1061 residual site(s)): function 419 failed Lean cutpoint check, function 449 failed Lean cutpoint check, function 450 failed Lean cutpoint check, function 451 failed Lean cutpoint check
+```
+
+The checked join for Lean is the production library on both targets.
+The test drivers are exercised by laser test. No certification of the
+test drivers is claimed.
+
+## Provenance and verification
+
+The game/data index and types match ee08d0ae8 byte for byte. The later
+comparator merge adds a separate operation that Tree does not use.
+The six game/math snapshots match 57ddbe47c. The upstream blank last
+line of game/math/types.lsrk is preserved, so an integration-branch
+diff with whitespace checks reports that line.
+
+At 57ddbe47c with the Tree edits, the production build verified on
+native64 and wasm32 with 1,559 approved and 1,165 residual sites on
+each target. The combined 118-source core join also built on each
+target, with 4,301 approved and 3,714 residual sites. Node replayed
+261 cases against the Wasm export. All 51 K tests passed under
+optimized native, sanitizers with forced checks and Pilot.
+
+The latest replay and integration ran separately to allow the expanded
+private tests to proceed during the Rust suites. The entry points were
+`./check.sh replay` and `python3 oracle/adapter/run.py` in a separate
+production build directory. The receipt writer compares the production
+source, generated bindings and static library byte for byte, checks the
+vector and test digests and requires matching case counts. The default
+`./check.sh` runs both phases in one directory.
+
+The unmodified reference supplied 90 passing case names. Replay
+matched 261 cursor steps, 14 saved relations, ten messages, 31
+interpolations, two registrations, three source inspections and 60
+state transitions. In the seeded run 116 test variants failed across
+82 distinct changes. The other 310 tests in that run passed. Every
+unmodified test passed and every changed implementation caused at
+least one named failure. This includes all 27 non-equivalent survivors.
+
+The overlay passed 887 core tests with 19 ignored and 147 camera
+tests with none ignored. The separate hierarchy suite passed 88 of
+88 with ignored cases enabled. It overlaps the core suite. Both
+internal tests passed and the ordered comparison of sorted case names
+matched all 90 reference entries. Camera exercises reparenting in
+tests/bounds.rs. The byte comparison between the two builds passed.
+
+## Compiler update 3
+
+The merged base at 9a723f226 has the compiler at 2f0700f0. The join
+scan found no duplicate definitions or missing project calls. The
+Tree implementation uses no eq_at, Slice[i64] or arena_new. Its two
+decimal f32 literals are assignments of the matrix discriminator.
+The largest Tree local is the 256-byte diagnostic buffer. The shared
+World digest has a separate 14,640-word local. It fits the Wasm frame
+check and is outside the tree call graph. Production and test joins
+pass the compiler's missing-name check. The dependency table for the
+math callbacks selects only reachable names.
+
+Update 3 supports imported record arguments and results. The shared
+pose and frame types still require nested floating-point fields.
+The core build contract also requires the group manifest join.
+No duplication of frozen declarations was introduced.
+
+### Reader progress
+
+The [generator](oracle/generate.rs) takes the original Links declaration
+and relation body from the reference. The reference derives its own Data
+implementation. The candidate is the same relation adapter installed in
+the overlay. It calls K to parse runs, flags and entity words. No Rust
+derive supplies answers for the candidate decoder. The comparison also
+checks reader position on errors and the original work counter.
+
+The first malformed single-row input produced the following discrepancy.
+
+```
+trial 0 entry 0 tags [0, 1, 2, 3, 4]
+expected Err(Invalid { at: 14, what: "a bool" }) at 15 work 0
+got Err(Invalid { at: 14, what: "a bool" }) at 12 work 0
+```
+
+The adapter now consumes the K progress before returning an error.
+K reads the two u32s of a handle separately, clears presence on
+replacement of a duplicate field, and preserves the offset of a
+partially read run header. The generator permutes tags, adds unknown
+or repeated tags, removes required fields, cuts runs and row payloads,
+varies presence bytes across all 256 values and uses high-index runs.
+The upstream store still enforces legal ordering and nonoverflowing
+live ranges before relation decoding. The generator keeps allocation
+counts small and uses a separate loan test for the u32 limit.
+
+| Input family | Accepted | Refused |
+|---|---:|---:|
+| Single-row decode | 590,363 | 409,637 |
+| Relation | 413,166 | 586,834 |
+
+### Driver coverage
+
+The generic caller now resumes K operations for word selection,
+placement, presence lookup, propagation, break publication, frame
+folding, scratch growth, changed subtrees and all three rebuilds.
+The typed effects still need the store, including the column revision
+iterator and the presentation queue. These remain external owners.
+The Rust fixture runner never changes a test file.
+
+The first instrumented build reported `error[E0425]: cannot find
+function tree_skip in this scope` and the same for tree_hit. The
+generated functions are in the ffi module. The scratch instrumentation
+now calls the helpers in its parent. The first wide suite reached 44
+entries. The probe additionally exercises current poses and marked
+presence. Its first scratch version assumed detaching a child alone
+would yield a removal and failed on the reference.
+
+```
+assertion failed: changes.iter().any(|(_, present)| !*present)
+```
+
+Transform fallback keeps the pose present. The probe retains that
+detachment and also removes a Transform and despawns a different leaf.
+It compares the entire ordered output and keeps both assertions.
+
+### Mutation sample
+
+The second sweep took eight edits per implementation on compiler
+2f0700f0. It refused 62 and accepted ten, with no timeouts. Two were
+the same equivalent edits as before. Eight new regressions test the
+high run endpoint, two distinct roots, excess sort space, an exhausted
+union input, unchanged membership, both missing-matrix branches and the
+last exact doubling. The ordinary replay now exercises 102 distinct
+seeded changes, including 35 non-equivalent survivors across both
+samples. There were 150 named test failures across 526 variants.
+All 61 original tests passed in all three arms. Both targets passed
+verification and release builds with 1,604 approved and 1,182 residual
+sites. The combined 140-source join had 4,893 approved and 4,107 residual
+sites per target.
+
+### Testing the adapter boundary
+
+The first instrumented run passed the three suites but then the call
+coverage assertion failed.
+
+```
+AssertionError: ['gc_read_poses_marked', 'gc_tree_presence']
+```
+
+The public-read program now compares the original and adapted game
+on a forest and on a parentless CopyParentless fault, including the
+derived bytes written. It uses the same pinned fixture declarations.
+The positive run needs a successful call to every name in
+[entries.txt](oracle/adapter/entries.txt). An early return cannot emit a
+success marker. The scratch wrapper records the marker only after the
+generated ABI status check. Negative runs have separate directories.
+
+The first choice of witnesses exposed 30 of 47 skipped entries in the
+observed behavior. Choosing more specific tests, including the internal
+read-routing case, exposed 45. The two remaining calls are reset and
+resume. Their correct results already have all fields zero. Returning
+a default record is observationally identical and only the missing
+successful invocation distinguishes it. The receipt gives the exact
+case and detector for each entry. Each positive test runs again before
+the bypass is attempted. A skipped case, a compilation error, a crash
+of the suite process or a timeout cannot substitute for a named test
+failure.
+
+The earlier root-only break, sparse merge, pose and load comparisons
+still run. Negative malformed loans and the upper index boundary are
+private K tests. A smoke invocation of the bypass runner from a scratch
+directory without its integrated workspace reported
+`FileNotFoundError: [Errno 2] No such file or directory`. The runner
+requires the scratch game directory and executables from the positive
+run. The default check supplies them.
+
+### Updated benchmark
+
+The [seven raw pairs](oracle/bench.csv) on compiler 2f0700f0 measure
+200,000 mixed cursors on the same Forest(1000). The Rust median was
+83.46 ms. K took 98.02 ms, about 17 percent longer. Both median peak
+resident sizes were 2,304 KiB. Every paired checksum matched. The
+samples are noisy, so this measures one shared-machine run and the
+per-call ABI cost is included. A trial measuring child resource use
+directly with Python wait4 reported an identical 23,040 KiB in all
+14 runs. This included the Python launcher's high-water mark. The
+final check uses the system time executable in both arms and converts
+its peak memory units to KiB.
+
+The final integrated check with the read probe passed all 88 hierarchy
+cases with ignored tests enabled, both internal cases, 887 default core
+tests with 19 ignored and 147 camera tests. The hierarchy cases overlap
+the default run. All 90 names matched the reference. The probe matched
+26 lines from stock Rust. All 47 expected ABI entries produced a call
+record. The final bypass stage ran against the same compiled test
+executables and rejected all 47 independent early returns.
+
+The ledger uses wc -l and counts 1,390 source lines assigned to Tree.
+The 3,480 test lines are replay coverage. Three Rust files include
+cases that do not exercise a Tree body in the integrated program.
+The separate three-arm callback, registration and source-inspection
+vectors remain their highest whole-file evidence.
+
+## Clean checkout audit
+
+The original brief counted the terminal empty string of each file.
+Counting newlines with `wc -l` removes one line per row. The maintained
+Tree ledger has 15 rows and 4,870 lines. The lead generates the parent
+aggregate from the group ledgers.
+
+### A forged handle changes the first refusal
+
+Load validates owners in entity order. Row zero may inspect row one
+before row one checks the liveness of its own links. The packed value
+for an absent link is also the bit representation of a forged handle
+with both halves set to the maximum. The decoder retained this
+distinction. The neighbor check lost it. On three new saves the
+old native library against unmodified Rust printed
+
+```text
+Rust entity 1 rule 1 vs K entity 0 rule 4
+Rust entity 0 rule 3 vs K entity 1 rule 1
+Rust entity 0 rule 3 vs K entity 1 rule 1
+```
+
+The first save gives a later parent a dead first link. Rust sees a
+nonempty list and then reports the dead link. The other saves give the
+first child a dead predecessor or the last child a dead successor. Rust
+reports a bad end at the parent first. The K check now reads the dead
+mask alongside each neighbor field. All 17 load vectors run through
+both the three-arm replay and the integrated save and load probe.
+
+The private check also tests conflicting parent refusals, cumulative
+run overflow, the last representable count, and a missing saved owner
+ahead of a dead link. A normal load cannot pass a missing owner through
+Store admission. The K check still returns that invariant violation
+and the adapter restores the Rust panic message.
+
+### Mutation sweep after the fix
+
+The [audit sweep](oracle/audit.tsv) used seed 1 and eight changes per
+implementation file. The unchanged programs had to pass before the
+mutations ran. The final samples refused 70 changes and accepted two,
+with no timeouts. The two equivalent batch edits have explanations in
+[mutation-survivors.tsv](mutation-survivors.tsv).
+
+I repeated the validator and root samples after adding these tests.
+
+* Forcing the dense loan guard false accepted a misaligned row or
+  short mark array. Both cases now require rule 6 before reading.
+* Forcing the query fault true changed the work charge on an ordinary
+  load. A dead-link test checks both totals, 11 and 20.
+* A sort length test covered excess space. The sampled line contains
+  two instances of `or`. Replacing the second one with `and` escaped
+  the original replay. An incomplete pair or short scratch must leave
+  the first pair untouched. The test checks a sentinel before and after.
+
+The early archive runs were stopped as I corrected the neighbor check,
+added the missing-owner invariant and covered the two validator faults.
+Their results are excluded from the runtime totals. The separate
+Rust-free build of the final production join passed for both targets
+with 1,613 of 2,806 sites approved each. The combined 170-file join
+passed native64 and wasm32 with 5,947 of 10,813 sites approved each.
+
+### Archive replay and timing
+
+The [seven new pairs](oracle/bench-audit.csv) came from the archived
+check script. All checksums matched. On this shared Linux x86-64 host
+Rust took 63.72 ms and K took 75.04 ms at the median, 17.8 percent
+longer. Both median peak resident sizes were 2,304 KiB.
+
+After extending the sort tests, the clean archive replay passed 66
+tests in the three arms. It refused 110 seeded changes. Each change
+had a named failure, with 175 failing cases in the aggregate mutant
+run and no failures among the original tests. Node checked 261
+cursor inputs on Wasm. Both million-input decoder comparisons
+reproduced the exact acceptance and refusal counts above. Across
+the 30,193 archived files, SHA-256 manifests before and after the
+replay were identical.
+
+### Integrated archive check
+
+The full command ran in a git archive of 6df119d02. It passed the
+88-case hierarchy suite with ignored cases enabled, 887 default core
+tests with 19 ignored and 147 camera tests. Both internal cases passed.
+All 90 hierarchy names matched the reference. The hierarchy cases
+overlap the default run. The public probe matched 43 lines including
+the additional load checks. The SHA-256 manifest of all 30,193 files
+in the archive was unchanged.
+
+That run refused 109 seeded changes. The expanded replay from an archive
+of d9865c723 added the second sort disjunction and refused all 110. I
+used `python3 oracle/evidence.py REPLAY INTEGRATED` with the two printed
+work directories. It required byte-identical K joins, generated Rust
+bindings and native libraries, verified fixture and replay hashes, and
+repeated the 47 bypasses against the same executables. The integrated
+results matched the full run exactly. Of 47 skipped calls, 45 changed
+observable results. The reset and resume checks detected the missing
+call as described above. The receipt is written in INTEGRATED and
+copied here after the check. The current default command includes
+the expanded sort test. This run used Linux x86-64. macOS arm64 was
+unavailable for execution.

@@ -39,37 +39,43 @@ fn fits(n: usize, verbs: bool) -> bool {
     u64::try_from(n).is_ok_and(|n| dash_k::dash_fits(n, verbs).unwrap())
 }
 
+// Keep individual loans small. This is a batch size, never a limit on
+// the number of items. In particular, do not trust or act on size_hint.
+const BATCH: usize = 4096;
+
 pub fn accept(input: impl Iterator<Item = f64>) -> Option<(Session, u32)> {
-    if !fits(input.size_hint().0, false) {
-        return None;
-    }
-    let mut bits = Vec::new();
-    for x in input {
-        if bits.len() == i32::MAX as usize {
-            return None;
-        }
-        bits.push(x.to_bits());
-    }
     let mut unit = Session::new(1).unwrap();
     unit.create(0).unwrap();
-    let code = unit
-        .accept(0, &bits)
-        .unwrap();
+    let mut bits = Vec::new();
+    let mut available = true;
+    for x in input {
+        if available {
+            if bits.len() == BATCH {
+                available = unit.feed(0, &bits).unwrap();
+                bits.clear();
+            }
+            bits.push(x.to_bits());
+        }
+    }
+    if !available {
+        return None;
+    }
+    let code = unit.accept(0, &bits).unwrap();
     if std::env::var_os("DASH_TRACE").is_some() {
         eprintln!("DashUnit.accept returned {code}");
     }
     Some((unit, code))
 }
 
-fn encode(p: &Path, t: Transform) -> Option<Vec<u64>> {
-    if !fits(p.verbs().len(), true) {
+fn encode(verbs: &[PathVerb], t: Transform) -> Option<Vec<u64>> {
+    if !fits(verbs.len(), true) {
         return None;
     }
     let mut src = vec![0; 14];
     src[0] = 1;
     src[7..13].copy_from_slice(&t.0.map(|x| f64::from(x).to_bits()));
-    src[13] = u64::try_from(p.verbs().len()).unwrap();
-    for verb in p.verbs() {
+    src[13] = u64::try_from(verbs.len()).unwrap();
+    for verb in verbs {
         let z = [0.; 2];
         let (tag, a, b, c) = match *verb {
             PathVerb::Move(a) => (0, a, z, z),
@@ -104,11 +110,20 @@ fn finish(
     match status {
         1 => return Err(Refusal::Transitions),
         2 => return Err(Refusal::Exhausted),
-        0 => {}
+        0 | 5 => {}
         _ => panic!("invalid K request"),
     }
-    let mut words = vec![0; u.size(0).unwrap() as usize];
-    assert!(u.read(0, &mut words).unwrap());
+    let n = usize::try_from(u.size(0).unwrap()).map_err(|_| Refusal::Exhausted)?;
+    let mut words = vec![0; n];
+    if status == 5 || n > BATCH {
+        let mut offset = 0u64;
+        for chunk in words.chunks_mut(BATCH) {
+            assert!(u.read_part(0, offset, chunk).unwrap());
+            offset += u64::try_from(chunk.len()).unwrap();
+        }
+    } else {
+        assert!(u.read(0, &mut words).unwrap());
+    }
     let mut cut = Centreline::default();
     assert_eq!(&words[..2], &[0, trace[0]]);
     let mut rest = &words[2..];
@@ -132,7 +147,21 @@ fn finish(
     Ok(cut)
 }
 pub fn stroke(u: &mut Session, s: &Stroke, m: &mut Meter) -> Result<Centreline, Refusal> {
-    let mut q = encode(s.path, s.matrix).ok_or(Refusal::Exhausted)?;
+    let verbs = s.path.verbs();
+    let count = u32::try_from(verbs.len()).map_err(|_| Refusal::Exhausted)?;
+    let mut q = if verbs.len() > BATCH {
+        for part in verbs.chunks(BATCH) {
+            let loan = encode(part, s.matrix).ok_or(Refusal::Exhausted)?;
+            if !u.stage(0, &loan).unwrap() {
+                return Err(Refusal::Exhausted);
+            }
+        }
+        let mut header = encode(&[], s.matrix).ok_or(Refusal::Exhausted)?;
+        header[13] = u64::from(count);
+        header
+    } else {
+        encode(verbs, s.matrix).ok_or(Refusal::Exhausted)?
+    };
     q[1] = m.left.0 as u64;
     q[2..4].copy_from_slice(&s.shift.map(f64::to_bits));
     q[4] = s.rectangle as u64;
@@ -320,10 +349,16 @@ mod private {
             m,
             &mut [0; 2],
             [0.; 2],
-            &encode(c.0, t).ok_or(Exhausted)?,
+            &encode(c.0.verbs(), t).ok_or(Exhausted)?,
         )?))
     }
-    pub fn append(c: &mut Measured, measured: [Point; 4], p: Piece, tol: f32, m: &mut Meter) -> Result<bool, Exhausted> {
+    pub fn append(
+        c: &mut Measured,
+        measured: [Point; 4],
+        p: Piece,
+        tol: f32,
+        m: &mut Meter,
+    ) -> Result<bool, Exhausted> {
         let mut args = encode_piece(p);
         args.push(tol.to_bits());
         args.extend(measured.into_iter().flatten().map(f32::to_bits));

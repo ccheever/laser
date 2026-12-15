@@ -2,6 +2,8 @@
 use contract_lower::tags::Tag;
 use contract_syntax::{Attr, Expr, Span};
 use exact_kernel_style::StyleId;
+mod edits;
+mod budget_cases;
 mod error;
 use error::{LowerError, err};
 mod attrs;
@@ -20,7 +22,7 @@ mod decorations {
     include!("decorations.rs");
 }
 mod tags {
-    pub use contract_lower::tags::rows;
+    pub use contract_lower::tags::{rows,tag};
     include!("paragraph.rs");
 }
 include!("shorthands.rs");
@@ -76,12 +78,26 @@ fn field(tag: &str, entries: &[(&str, Expr)]) {
 }
 mod side_cases { include!("sides.rs"); }
 mod states;
+mod cx {
+    pub type LowerCx = std::collections::BTreeMap<String, (exact_forma::Kind, Vec<String>)>;
+}
+use exact_plan::{BindingKind,BindingsRow,Code};
+include!("binding_helpers.rs");
+mod binding_cases;
+mod stack_cases;
+mod named_cases;
+mod face_cases;
 mod tokens;
 use tokens::theme;
 fn main() {
     side_cases::run();
     tokens::run();
+    face_cases::run();
+    named_cases::run();
+    stack_cases::run();
+    binding_cases::run();
     states::run();
+    budget_cases::run();
     let at = Span::default();
     let text = |s: &str| Expr::Str(s.into(), at);
     let dynamic = Expr::Ident("v".into(), at);

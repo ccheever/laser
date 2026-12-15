@@ -1,3 +1,842 @@
+classify	ast_reason_match(tag: 1,scope: 2,part: 0,key: b"plan9",value: b"",expected: b"unknown_manifest_key")
+classify	ast_reason_match(tag: 1,scope: 2,part: 1,key: b"plan9",value: b"",expected: b"unclassified key `host.plan9` fails closed")
+classify	ast_reason_match(tag: 1,scope: 2,part: 2,key: b"plan9",value: b"",expected: b"/host/plan9")
+classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_reason_match(tag: 4,scope: 0,part: 0,key: b"ios",value: b"A",expected: b"ota_store_requires_native_binary")
+classify	ast_reason_match(tag: 4,scope: 0,part: 1,key: b"ios",value: b"A",expected: b"deploy.store.ios = \x22A\x22 links the OTA store (LLP 1172.014 E1)")
+classify	ast_reason_match(tag: 4,scope: 0,part: 2,key: b"ios",value: b"A",expected: b"/deploy/store/ios")
+classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_reason_match(tag: 6,scope: 0,part: 0,key: b"link",value: b"",expected: b"sqlite_unlinked")
+classify	ast_reason_match(tag: 6,scope: 0,part: 1,key: b"link",value: b"",expected: b"`link` requests `sqlite`, excluded from prebuilt hosts (rules/DEFERRED.md)")
+classify	ast_reason_match(tag: 6,scope: 0,part: 2,key: b"link",value: b"",expected: b"/link")
+classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_reason_match(tag: 2,scope: 3,part: 0,key: b"infoPlist",value: b"",expected: b"raw_plist_or_entitlements_refused")
+classify	ast_reason_match(tag: 2,scope: 3,part: 1,key: b"infoPlist",value: b"",expected: b"raw `host.ios.infoPlist` dictionaries are refused")
+classify	ast_reason_match(tag: 2,scope: 3,part: 2,key: b"infoPlist",value: b"",expected: b"/host/ios/infoPlist")
+classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_reason_match(tag: 2,scope: 3,part: 0,key: b"entitlements",value: b"",expected: b"raw_plist_or_entitlements_refused")
+classify	ast_reason_match(tag: 2,scope: 3,part: 1,key: b"entitlements",value: b"",expected: b"raw `host.ios.entitlements` dictionaries are refused")
+classify	ast_reason_match(tag: 2,scope: 3,part: 2,key: b"entitlements",value: b"",expected: b"/host/ios/entitlements")
+classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_reason_match(tag: 5,scope: 0,part: 0,key: b"typescript",value: b"",expected: b"ibex_runtime_unlinked")
+classify	ast_reason_match(tag: 5,scope: 0,part: 1,key: b"typescript",value: b"",expected: b"`typescript` requires runtime/ibex3 in host surface_set (LLP 1208)")
+classify	ast_reason_match(tag: 5,scope: 0,part: 2,key: b"typescript",value: b"",expected: b"/typescript")
+classify	ast_classify(dev: true, reasons: 1)==false
+gesture	ast_bridge(nodes: b"\x00\x00", events: b"", bindings: b"\x01\x1f\x00\x01\x0e\x00\x00\xdb\x00\x00\x00\x00")==false
+gesture	ast_bridge(nodes: b"\x01\x00", events: b"", bindings: b"\x01\x1f\x00\x01\x0e\x00\x00\xdb\x00\x00\x00\x00")==true
+classify	ast_classify(dev: true, reasons: 0)==true
+stamp	ast_step(state: 4,ok: true,signer: false)==6
+publication	ast_prior(bundle: b"Test.app",cohort: true)
+publication	ast_owned(name: b"Test.app",bundle: b"Test.app")
+publication	ast_owned(name: b"build-record.json",bundle: b"Test.app")
+publication	ast_owned(name: b"entitlements.plist",bundle: b"Test.app")
+publication	ast_owned(name: b"exact-cohort.json",bundle: b"Test.app")
+publication	ast_owned(name: b"product.json",bundle: b"Test.app")
+classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_classify(dev: true, reasons: 0)==true
+stamp	ast_step(state: 4,ok: true,signer: false)==6
+publication	ast_prior(bundle: b"Test.app",cohort: true)
+publication	ast_owned(name: b"Test.app",bundle: b"Test.app")
+publication	ast_owned(name: b"build-record.json",bundle: b"Test.app")
+publication	ast_owned(name: b"entitlements.plist",bundle: b"Test.app")
+publication	ast_owned(name: b"exact-cohort.json",bundle: b"Test.app")
+publication	ast_owned(name: b"product.json",bundle: b"Test.app")
+classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_classify(dev: true, reasons: 0)==true
+classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_classify(dev: true, reasons: 2)==false
+classify	ast_classify(dev: true, reasons: 0)==true
+classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_classify(dev: true, reasons: 2)==false
+classify	ast_classify(dev: true, reasons: 0)==true
+classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_classify(dev: true, reasons: 0)==true
+classify	ast_classify(dev: false, reasons: 1)==false
+stamp	ast_step(state: 4,ok: true,signer: false)==6
+publication	ast_prior(bundle: b"Hello.app",cohort: true)
+publication	ast_owned(name: b"Hello.app",bundle: b"Hello.app")
+publication	ast_owned(name: b"build-record.json",bundle: b"Hello.app")
+publication	ast_owned(name: b"entitlements.plist",bundle: b"Hello.app")
+publication	ast_owned(name: b"exact-cohort.json",bundle: b"Hello.app")
+publication	ast_owned(name: b"product.json",bundle: b"Hello.app")
+info	ast_info_matches(data: b"\x01\x0f\x00\x00\x00com.example.amp\x02\x05\x00\x00\x00Hello\x03\x15\x00\x00\x00Alder & Spindle <Dev>\x04\x0f\x00\x00\x00Alder & Spindle\x05\x01\x00\x00\x001\x06\x03\x00\x00\x001.0\x09\x04\x00\x00\x0016.0\x0c\x06\x00\x00\x00exact3", family: b"\x01\x02", flags: 0, expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22><dict>\x0a<key>CFBundleIdentifier</key><string>com.example.amp</string>\x0a<key>CFBundleExecutable</key><string>Hello</string>\x0a<key>CFBundleName</key><string>Alder &amp; Spindle &lt;Dev&gt;</string><key>CFBundleDisplayName</key><string>Alder &amp; Spindle</string><key>CFBundlePackageType</key><string>APPL</string>\x0a<key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1.0</string>\x0a<key>MinimumOSVersion</key><string>16.0</string><key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>\x0a<key>UILaunchScreen</key><dict/>\x0a<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLSchemes</key><array><string>exact3</string></array></dict></array>\x0a<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/>\x0a<key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>\x0a<key>UISceneConfigurationName</key><string>Exact</string><key>UISceneClassName</key><string>UIWindowScene</string>\x0a<key>UISceneDelegateClassName</key><string>ExactHello.SceneDelegate</string></dict></array></dict></dict>\x0a</dict></plist>\x0a")
+info	ast_info_matches(data: b"\x01\x13\x00\x00\x00com.example.gallery\x02\x05\x00\x00\x00Hello\x03\x07\x00\x00\x00Gallery\x05\x01\x00\x00\x001\x06\x03\x00\x00\x001.0\x09\x04\x00\x00\x0016.0\x0c\x06\x00\x00\x00exact3", family: b"\x01\x02", flags: 0, expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22><dict>\x0a<key>CFBundleIdentifier</key><string>com.example.gallery</string>\x0a<key>CFBundleExecutable</key><string>Hello</string>\x0a<key>CFBundleName</key><string>Gallery</string><key>CFBundlePackageType</key><string>APPL</string>\x0a<key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1.0</string>\x0a<key>MinimumOSVersion</key><string>16.0</string><key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>\x0a<key>UILaunchScreen</key><dict/>\x0a<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLSchemes</key><array><string>exact3</string></array></dict></array>\x0a<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/>\x0a<key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>\x0a<key>UISceneConfigurationName</key><string>Exact</string><key>UISceneClassName</key><string>UIWindowScene</string>\x0a<key>UISceneDelegateClassName</key><string>ExactHello.SceneDelegate</string></dict></array></dict></dict>\x0a</dict></plist>\x0a")
+info	ast_info_matches(data: b"\x01\x13\x00\x00\x00com.example.gallery\x02\x05\x00\x00\x00Hello\x03\x07\x00\x00\x00Gallery\x05\x01\x00\x00\x001\x06\x03\x00\x00\x001.0\x09\x04\x00\x00\x0016.0\x0c\x06\x00\x00\x00exact3", family: b"\x01\x02", flags: 1, expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22><dict>\x0a<key>CFBundleIdentifier</key><string>com.example.gallery</string>\x0a<key>CFBundleExecutable</key><string>Hello</string>\x0a<key>CFBundleName</key><string>Gallery</string><key>CFBundlePackageType</key><string>APPL</string>\x0a<key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1.0</string>\x0a<key>MinimumOSVersion</key><string>16.0</string><key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>\x0a<key>UILaunchScreen</key><dict/><key>UIStatusBarHidden</key><true/><key>UIViewControllerBasedStatusBarAppearance</key><false/>\x0a<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLSchemes</key><array><string>exact3</string></array></dict></array>\x0a<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/>\x0a<key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>\x0a<key>UISceneConfigurationName</key><string>Exact</string><key>UISceneClassName</key><string>UIWindowScene</string>\x0a<key>UISceneDelegateClassName</key><string>ExactHello.SceneDelegate</string></dict></array></dict></dict>\x0a</dict></plist>\x0a")
+info	ast_info_matches(data: b"\x01\x13\x00\x00\x00com.example.gallery\x02\x05\x00\x00\x00Hello\x03\x07\x00\x00\x00Gallery\x05\x01\x00\x00\x001\x06\x03\x00\x00\x001.0\x09\x04\x00\x00\x0016.0\x0c\x06\x00\x00\x00exact3", family: b"\x01\x02", flags: 0, expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22><dict>\x0a<key>CFBundleIdentifier</key><string>com.example.gallery</string>\x0a<key>CFBundleExecutable</key><string>Hello</string>\x0a<key>CFBundleName</key><string>Gallery</string><key>CFBundlePackageType</key><string>APPL</string>\x0a<key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1.0</string>\x0a<key>MinimumOSVersion</key><string>16.0</string><key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>\x0a<key>UILaunchScreen</key><dict/>\x0a<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLSchemes</key><array><string>exact3</string></array></dict></array>\x0a<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/>\x0a<key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>\x0a<key>UISceneConfigurationName</key><string>Exact</string><key>UISceneClassName</key><string>UIWindowScene</string>\x0a<key>UISceneDelegateClassName</key><string>ExactHello.SceneDelegate</string></dict></array></dict></dict>\x0a</dict></plist>\x0a")
+info	ast_info_matches(data: b"\x01\x12\x00\x00\x00com.example.rotate\x02\x05\x00\x00\x00Hello\x03\x06\x00\x00\x00Rotate\x05\x01\x00\x00\x001\x06\x03\x00\x00\x001.0\x09\x04\x00\x00\x0016.0\x0c\x06\x00\x00\x00exact3\x13\x1e\x00\x00\x00UIInterfaceOrientationPortrait\x13(\x00\x00\x00UIInterfaceOrientationPortraitUpsideDown\x13#\x00\x00\x00UIInterfaceOrientationLandscapeLeft\x13$\x00\x00\x00UIInterfaceOrientationLandscapeRight", family: b"\x01\x02", flags: 0, expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22><dict>\x0a<key>CFBundleIdentifier</key><string>com.example.rotate</string>\x0a<key>CFBundleExecutable</key><string>Hello</string>\x0a<key>CFBundleName</key><string>Rotate</string><key>CFBundlePackageType</key><string>APPL</string>\x0a<key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1.0</string>\x0a<key>MinimumOSVersion</key><string>16.0</string><key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>\x0a<key>UILaunchScreen</key><dict/>\x0a<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLSchemes</key><array><string>exact3</string></array></dict></array>\x0a<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/>\x0a<key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>\x0a<key>UISceneConfigurationName</key><string>Exact</string><key>UISceneClassName</key><string>UIWindowScene</string>\x0a<key>UISceneDelegateClassName</key><string>ExactHello.SceneDelegate</string></dict></array></dict></dict>\x0a<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationPortraitUpsideDown</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>\x0a</dict></plist>\x0a")
+info	ast_info_matches(data: b"\x01\x12\x00\x00\x00com.example.rotate\x02\x05\x00\x00\x00Hello\x03\x06\x00\x00\x00Rotate\x05\x01\x00\x00\x001\x06\x03\x00\x00\x001.0\x09\x04\x00\x00\x0016.0\x0c\x06\x00\x00\x00exact3\x13\x1e\x00\x00\x00UIInterfaceOrientationPortrait\x13(\x00\x00\x00UIInterfaceOrientationPortraitUpsideDown\x13#\x00\x00\x00UIInterfaceOrientationLandscapeLeft\x13$\x00\x00\x00UIInterfaceOrientationLandscapeRight", family: b"\x01", flags: 0, expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22><dict>\x0a<key>CFBundleIdentifier</key><string>com.example.rotate</string>\x0a<key>CFBundleExecutable</key><string>Hello</string>\x0a<key>CFBundleName</key><string>Rotate</string><key>CFBundlePackageType</key><string>APPL</string>\x0a<key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1.0</string>\x0a<key>MinimumOSVersion</key><string>16.0</string><key>UIDeviceFamily</key><array><integer>1</integer></array>\x0a<key>UILaunchScreen</key><dict/>\x0a<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLSchemes</key><array><string>exact3</string></array></dict></array>\x0a<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/>\x0a<key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>\x0a<key>UISceneConfigurationName</key><string>Exact</string><key>UISceneClassName</key><string>UIWindowScene</string>\x0a<key>UISceneDelegateClassName</key><string>ExactHello.SceneDelegate</string></dict></array></dict></dict>\x0a<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationPortraitUpsideDown</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>\x0a</dict></plist>\x0a")
+info	ast_info_matches(data: b"\x01\x12\x00\x00\x00com.example.rotate\x02\x05\x00\x00\x00Hello\x03\x06\x00\x00\x00Rotate\x05\x01\x00\x00\x001\x06\x03\x00\x00\x001.0\x09\x04\x00\x00\x0016.0\x0c\x06\x00\x00\x00exact3\x13\x1e\x00\x00\x00UIInterfaceOrientationPortrait", family: b"\x01\x02", flags: 0, expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22><dict>\x0a<key>CFBundleIdentifier</key><string>com.example.rotate</string>\x0a<key>CFBundleExecutable</key><string>Hello</string>\x0a<key>CFBundleName</key><string>Rotate</string><key>CFBundlePackageType</key><string>APPL</string>\x0a<key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1.0</string>\x0a<key>MinimumOSVersion</key><string>16.0</string><key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>\x0a<key>UILaunchScreen</key><dict/>\x0a<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLSchemes</key><array><string>exact3</string></array></dict></array>\x0a<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/>\x0a<key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>\x0a<key>UISceneConfigurationName</key><string>Exact</string><key>UISceneClassName</key><string>UIWindowScene</string>\x0a<key>UISceneDelegateClassName</key><string>ExactHello.SceneDelegate</string></dict></array></dict></dict>\x0a<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string></array>\x0a<key>UISupportedInterfaceOrientations~ipad</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationPortraitUpsideDown</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>\x0a</dict></plist>\x0a")
+info	ast_info_matches(data: b"\x01\x12\x00\x00\x00com.example.rotate\x02\x05\x00\x00\x00Hello\x03\x06\x00\x00\x00Rotate\x05\x01\x00\x00\x001\x06\x03\x00\x00\x001.0\x09\x04\x00\x00\x0016.0\x0c\x06\x00\x00\x00exact3\x13\x1e\x00\x00\x00UIInterfaceOrientationPortrait", family: b"\x01", flags: 0, expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22><dict>\x0a<key>CFBundleIdentifier</key><string>com.example.rotate</string>\x0a<key>CFBundleExecutable</key><string>Hello</string>\x0a<key>CFBundleName</key><string>Rotate</string><key>CFBundlePackageType</key><string>APPL</string>\x0a<key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1.0</string>\x0a<key>MinimumOSVersion</key><string>16.0</string><key>UIDeviceFamily</key><array><integer>1</integer></array>\x0a<key>UILaunchScreen</key><dict/>\x0a<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLSchemes</key><array><string>exact3</string></array></dict></array>\x0a<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/>\x0a<key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>\x0a<key>UISceneConfigurationName</key><string>Exact</string><key>UISceneClassName</key><string>UIWindowScene</string>\x0a<key>UISceneDelegateClassName</key><string>ExactHello.SceneDelegate</string></dict></array></dict></dict>\x0a<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string></array>\x0a</dict></plist>\x0a")
+info	ast_info_matches(data: b"\x01\x12\x00\x00\x00com.example.rotate\x02\x05\x00\x00\x00Hello\x03\x06\x00\x00\x00Rotate\x05\x01\x00\x00\x001\x06\x03\x00\x00\x001.0\x09\x04\x00\x00\x0016.0\x0c\x06\x00\x00\x00exact3\x13\x1e\x00\x00\x00UIInterfaceOrientationPortrait\x13(\x00\x00\x00UIInterfaceOrientationPortraitUpsideDown", family: b"\x01\x02", flags: 0, expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22><dict>\x0a<key>CFBundleIdentifier</key><string>com.example.rotate</string>\x0a<key>CFBundleExecutable</key><string>Hello</string>\x0a<key>CFBundleName</key><string>Rotate</string><key>CFBundlePackageType</key><string>APPL</string>\x0a<key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1.0</string>\x0a<key>MinimumOSVersion</key><string>16.0</string><key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>\x0a<key>UILaunchScreen</key><dict/>\x0a<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLSchemes</key><array><string>exact3</string></array></dict></array>\x0a<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/>\x0a<key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>\x0a<key>UISceneConfigurationName</key><string>Exact</string><key>UISceneClassName</key><string>UIWindowScene</string>\x0a<key>UISceneDelegateClassName</key><string>ExactHello.SceneDelegate</string></dict></array></dict></dict>\x0a<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationPortraitUpsideDown</string></array>\x0a<key>UISupportedInterfaceOrientations~ipad</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationPortraitUpsideDown</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>\x0a</dict></plist>\x0a")
+info	ast_info_matches(data: b"\x01\x12\x00\x00\x00com.example.rotate\x02\x05\x00\x00\x00Hello\x03\x06\x00\x00\x00Rotate\x05\x01\x00\x00\x001\x06\x03\x00\x00\x001.0\x09\x04\x00\x00\x0016.0\x0c\x06\x00\x00\x00exact3\x13\x1e\x00\x00\x00UIInterfaceOrientationPortrait\x13(\x00\x00\x00UIInterfaceOrientationPortraitUpsideDown", family: b"\x01", flags: 0, expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22><dict>\x0a<key>CFBundleIdentifier</key><string>com.example.rotate</string>\x0a<key>CFBundleExecutable</key><string>Hello</string>\x0a<key>CFBundleName</key><string>Rotate</string><key>CFBundlePackageType</key><string>APPL</string>\x0a<key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1.0</string>\x0a<key>MinimumOSVersion</key><string>16.0</string><key>UIDeviceFamily</key><array><integer>1</integer></array>\x0a<key>UILaunchScreen</key><dict/>\x0a<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLSchemes</key><array><string>exact3</string></array></dict></array>\x0a<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/>\x0a<key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>\x0a<key>UISceneConfigurationName</key><string>Exact</string><key>UISceneClassName</key><string>UIWindowScene</string>\x0a<key>UISceneDelegateClassName</key><string>ExactHello.SceneDelegate</string></dict></array></dict></dict>\x0a<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationPortraitUpsideDown</string></array>\x0a</dict></plist>\x0a")
+info	ast_info_matches(data: b"\x01\x12\x00\x00\x00com.example.rotate\x02\x05\x00\x00\x00Hello\x03\x06\x00\x00\x00Rotate\x05\x01\x00\x00\x001\x06\x03\x00\x00\x001.0\x09\x04\x00\x00\x0016.0\x0c\x06\x00\x00\x00exact3\x13#\x00\x00\x00UIInterfaceOrientationLandscapeLeft\x13$\x00\x00\x00UIInterfaceOrientationLandscapeRight", family: b"\x01\x02", flags: 0, expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22><dict>\x0a<key>CFBundleIdentifier</key><string>com.example.rotate</string>\x0a<key>CFBundleExecutable</key><string>Hello</string>\x0a<key>CFBundleName</key><string>Rotate</string><key>CFBundlePackageType</key><string>APPL</string>\x0a<key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1.0</string>\x0a<key>MinimumOSVersion</key><string>16.0</string><key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>\x0a<key>UILaunchScreen</key><dict/>\x0a<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLSchemes</key><array><string>exact3</string></array></dict></array>\x0a<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/>\x0a<key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>\x0a<key>UISceneConfigurationName</key><string>Exact</string><key>UISceneClassName</key><string>UIWindowScene</string>\x0a<key>UISceneDelegateClassName</key><string>ExactHello.SceneDelegate</string></dict></array></dict></dict>\x0a<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>\x0a<key>UISupportedInterfaceOrientations~ipad</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationPortraitUpsideDown</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>\x0a</dict></plist>\x0a")
+info	ast_info_matches(data: b"\x01\x12\x00\x00\x00com.example.rotate\x02\x05\x00\x00\x00Hello\x03\x06\x00\x00\x00Rotate\x05\x01\x00\x00\x001\x06\x03\x00\x00\x001.0\x09\x04\x00\x00\x0016.0\x0c\x06\x00\x00\x00exact3\x13#\x00\x00\x00UIInterfaceOrientationLandscapeLeft\x13$\x00\x00\x00UIInterfaceOrientationLandscapeRight", family: b"\x01", flags: 0, expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22><dict>\x0a<key>CFBundleIdentifier</key><string>com.example.rotate</string>\x0a<key>CFBundleExecutable</key><string>Hello</string>\x0a<key>CFBundleName</key><string>Rotate</string><key>CFBundlePackageType</key><string>APPL</string>\x0a<key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1.0</string>\x0a<key>MinimumOSVersion</key><string>16.0</string><key>UIDeviceFamily</key><array><integer>1</integer></array>\x0a<key>UILaunchScreen</key><dict/>\x0a<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLSchemes</key><array><string>exact3</string></array></dict></array>\x0a<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/>\x0a<key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>\x0a<key>UISceneConfigurationName</key><string>Exact</string><key>UISceneClassName</key><string>UIWindowScene</string>\x0a<key>UISceneDelegateClassName</key><string>ExactHello.SceneDelegate</string></dict></array></dict></dict>\x0a<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>\x0a</dict></plist>\x0a")
+info	ast_info_matches(data: b"\x01\x12\x00\x00\x00com.example.rotate\x02\x05\x00\x00\x00Hello\x03\x06\x00\x00\x00Rotate\x05\x01\x00\x00\x001\x06\x03\x00\x00\x001.0\x09\x04\x00\x00\x0016.0\x0c\x06\x00\x00\x00exact3\x13\x1e\x00\x00\x00UIInterfaceOrientationPortrait", family: b"\x01\x02", flags: 0, expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22><dict>\x0a<key>CFBundleIdentifier</key><string>com.example.rotate</string>\x0a<key>CFBundleExecutable</key><string>Hello</string>\x0a<key>CFBundleName</key><string>Rotate</string><key>CFBundlePackageType</key><string>APPL</string>\x0a<key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1.0</string>\x0a<key>MinimumOSVersion</key><string>16.0</string><key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>\x0a<key>UILaunchScreen</key><dict/>\x0a<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLSchemes</key><array><string>exact3</string></array></dict></array>\x0a<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/>\x0a<key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>\x0a<key>UISceneConfigurationName</key><string>Exact</string><key>UISceneClassName</key><string>UIWindowScene</string>\x0a<key>UISceneDelegateClassName</key><string>ExactHello.SceneDelegate</string></dict></array></dict></dict>\x0a<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string></array>\x0a<key>UISupportedInterfaceOrientations~ipad</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationPortraitUpsideDown</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>\x0a</dict></plist>\x0a")
+info	ast_info_matches(data: b"\x01\x12\x00\x00\x00com.example.rotate\x02\x05\x00\x00\x00Hello\x03\x06\x00\x00\x00Rotate\x05\x01\x00\x00\x001\x06\x03\x00\x00\x001.0\x09\x04\x00\x00\x0016.0\x0c\x06\x00\x00\x00exact3\x13\x1e\x00\x00\x00UIInterfaceOrientationPortrait", family: b"\x01", flags: 0, expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22><dict>\x0a<key>CFBundleIdentifier</key><string>com.example.rotate</string>\x0a<key>CFBundleExecutable</key><string>Hello</string>\x0a<key>CFBundleName</key><string>Rotate</string><key>CFBundlePackageType</key><string>APPL</string>\x0a<key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1.0</string>\x0a<key>MinimumOSVersion</key><string>16.0</string><key>UIDeviceFamily</key><array><integer>1</integer></array>\x0a<key>UILaunchScreen</key><dict/>\x0a<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLSchemes</key><array><string>exact3</string></array></dict></array>\x0a<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/>\x0a<key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>\x0a<key>UISceneConfigurationName</key><string>Exact</string><key>UISceneClassName</key><string>UIWindowScene</string>\x0a<key>UISceneDelegateClassName</key><string>ExactHello.SceneDelegate</string></dict></array></dict></dict>\x0a<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string></array>\x0a</dict></plist>\x0a")
+info	ast_info_matches(data: b"\x01\x12\x00\x00\x00com.example.rotate\x02\x05\x00\x00\x00Hello\x03\x06\x00\x00\x00Rotate\x05\x01\x00\x00\x001\x06\x03\x00\x00\x001.0\x09\x04\x00\x00\x0016.0\x0c\x06\x00\x00\x00exact3\x13(\x00\x00\x00UIInterfaceOrientationPortraitUpsideDown", family: b"\x01\x02", flags: 0, expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22><dict>\x0a<key>CFBundleIdentifier</key><string>com.example.rotate</string>\x0a<key>CFBundleExecutable</key><string>Hello</string>\x0a<key>CFBundleName</key><string>Rotate</string><key>CFBundlePackageType</key><string>APPL</string>\x0a<key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1.0</string>\x0a<key>MinimumOSVersion</key><string>16.0</string><key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>\x0a<key>UILaunchScreen</key><dict/>\x0a<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLSchemes</key><array><string>exact3</string></array></dict></array>\x0a<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/>\x0a<key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>\x0a<key>UISceneConfigurationName</key><string>Exact</string><key>UISceneClassName</key><string>UIWindowScene</string>\x0a<key>UISceneDelegateClassName</key><string>ExactHello.SceneDelegate</string></dict></array></dict></dict>\x0a<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortraitUpsideDown</string></array>\x0a<key>UISupportedInterfaceOrientations~ipad</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationPortraitUpsideDown</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>\x0a</dict></plist>\x0a")
+info	ast_info_matches(data: b"\x01\x12\x00\x00\x00com.example.rotate\x02\x05\x00\x00\x00Hello\x03\x06\x00\x00\x00Rotate\x05\x01\x00\x00\x001\x06\x03\x00\x00\x001.0\x09\x04\x00\x00\x0016.0\x0c\x06\x00\x00\x00exact3\x13(\x00\x00\x00UIInterfaceOrientationPortraitUpsideDown", family: b"\x01", flags: 0, expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22><dict>\x0a<key>CFBundleIdentifier</key><string>com.example.rotate</string>\x0a<key>CFBundleExecutable</key><string>Hello</string>\x0a<key>CFBundleName</key><string>Rotate</string><key>CFBundlePackageType</key><string>APPL</string>\x0a<key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1.0</string>\x0a<key>MinimumOSVersion</key><string>16.0</string><key>UIDeviceFamily</key><array><integer>1</integer></array>\x0a<key>UILaunchScreen</key><dict/>\x0a<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLSchemes</key><array><string>exact3</string></array></dict></array>\x0a<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/>\x0a<key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>\x0a<key>UISceneConfigurationName</key><string>Exact</string><key>UISceneClassName</key><string>UIWindowScene</string>\x0a<key>UISceneDelegateClassName</key><string>ExactHello.SceneDelegate</string></dict></array></dict></dict>\x0a<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortraitUpsideDown</string></array>\x0a</dict></plist>\x0a")
+info	ast_info_matches(data: b"\x01\x12\x00\x00\x00com.example.rotate\x02\x05\x00\x00\x00Hello\x03\x06\x00\x00\x00Rotate\x05\x01\x00\x00\x001\x06\x03\x00\x00\x001.0\x09\x04\x00\x00\x0016.0\x0c\x06\x00\x00\x00exact3\x13#\x00\x00\x00UIInterfaceOrientationLandscapeLeft", family: b"\x01\x02", flags: 0, expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22><dict>\x0a<key>CFBundleIdentifier</key><string>com.example.rotate</string>\x0a<key>CFBundleExecutable</key><string>Hello</string>\x0a<key>CFBundleName</key><string>Rotate</string><key>CFBundlePackageType</key><string>APPL</string>\x0a<key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1.0</string>\x0a<key>MinimumOSVersion</key><string>16.0</string><key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>\x0a<key>UILaunchScreen</key><dict/>\x0a<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLSchemes</key><array><string>exact3</string></array></dict></array>\x0a<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/>\x0a<key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>\x0a<key>UISceneConfigurationName</key><string>Exact</string><key>UISceneClassName</key><string>UIWindowScene</string>\x0a<key>UISceneDelegateClassName</key><string>ExactHello.SceneDelegate</string></dict></array></dict></dict>\x0a<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationLandscapeLeft</string></array>\x0a<key>UISupportedInterfaceOrientations~ipad</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationPortraitUpsideDown</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>\x0a</dict></plist>\x0a")
+info	ast_info_matches(data: b"\x01\x12\x00\x00\x00com.example.rotate\x02\x05\x00\x00\x00Hello\x03\x06\x00\x00\x00Rotate\x05\x01\x00\x00\x001\x06\x03\x00\x00\x001.0\x09\x04\x00\x00\x0016.0\x0c\x06\x00\x00\x00exact3\x13#\x00\x00\x00UIInterfaceOrientationLandscapeLeft", family: b"\x01", flags: 0, expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22><dict>\x0a<key>CFBundleIdentifier</key><string>com.example.rotate</string>\x0a<key>CFBundleExecutable</key><string>Hello</string>\x0a<key>CFBundleName</key><string>Rotate</string><key>CFBundlePackageType</key><string>APPL</string>\x0a<key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1.0</string>\x0a<key>MinimumOSVersion</key><string>16.0</string><key>UIDeviceFamily</key><array><integer>1</integer></array>\x0a<key>UILaunchScreen</key><dict/>\x0a<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLSchemes</key><array><string>exact3</string></array></dict></array>\x0a<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/>\x0a<key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>\x0a<key>UISceneConfigurationName</key><string>Exact</string><key>UISceneClassName</key><string>UIWindowScene</string>\x0a<key>UISceneDelegateClassName</key><string>ExactHello.SceneDelegate</string></dict></array></dict></dict>\x0a<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationLandscapeLeft</string></array>\x0a</dict></plist>\x0a")
+info	ast_info_matches(data: b"\x01\x12\x00\x00\x00com.example.rotate\x02\x05\x00\x00\x00Hello\x03\x06\x00\x00\x00Rotate\x05\x01\x00\x00\x001\x06\x03\x00\x00\x001.0\x09\x04\x00\x00\x0016.0\x0c\x06\x00\x00\x00exact3\x13$\x00\x00\x00UIInterfaceOrientationLandscapeRight", family: b"\x01\x02", flags: 0, expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22><dict>\x0a<key>CFBundleIdentifier</key><string>com.example.rotate</string>\x0a<key>CFBundleExecutable</key><string>Hello</string>\x0a<key>CFBundleName</key><string>Rotate</string><key>CFBundlePackageType</key><string>APPL</string>\x0a<key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1.0</string>\x0a<key>MinimumOSVersion</key><string>16.0</string><key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>\x0a<key>UILaunchScreen</key><dict/>\x0a<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLSchemes</key><array><string>exact3</string></array></dict></array>\x0a<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/>\x0a<key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>\x0a<key>UISceneConfigurationName</key><string>Exact</string><key>UISceneClassName</key><string>UIWindowScene</string>\x0a<key>UISceneDelegateClassName</key><string>ExactHello.SceneDelegate</string></dict></array></dict></dict>\x0a<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationLandscapeRight</string></array>\x0a<key>UISupportedInterfaceOrientations~ipad</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationPortraitUpsideDown</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>\x0a</dict></plist>\x0a")
+info	ast_info_matches(data: b"\x01\x12\x00\x00\x00com.example.rotate\x02\x05\x00\x00\x00Hello\x03\x06\x00\x00\x00Rotate\x05\x01\x00\x00\x001\x06\x03\x00\x00\x001.0\x09\x04\x00\x00\x0016.0\x0c\x06\x00\x00\x00exact3\x13$\x00\x00\x00UIInterfaceOrientationLandscapeRight", family: b"\x01", flags: 0, expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22><dict>\x0a<key>CFBundleIdentifier</key><string>com.example.rotate</string>\x0a<key>CFBundleExecutable</key><string>Hello</string>\x0a<key>CFBundleName</key><string>Rotate</string><key>CFBundlePackageType</key><string>APPL</string>\x0a<key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1.0</string>\x0a<key>MinimumOSVersion</key><string>16.0</string><key>UIDeviceFamily</key><array><integer>1</integer></array>\x0a<key>UILaunchScreen</key><dict/>\x0a<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLSchemes</key><array><string>exact3</string></array></dict></array>\x0a<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/>\x0a<key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>\x0a<key>UISceneConfigurationName</key><string>Exact</string><key>UISceneClassName</key><string>UIWindowScene</string>\x0a<key>UISceneDelegateClassName</key><string>ExactHello.SceneDelegate</string></dict></array></dict></dict>\x0a<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationLandscapeRight</string></array>\x0a</dict></plist>\x0a")
+info	ast_info_matches(data: b"\x01\x12\x00\x00\x00com.example.rotate\x02\x05\x00\x00\x00Hello\x03\x06\x00\x00\x00Rotate\x05\x01\x00\x00\x001\x06\x03\x00\x00\x001.0\x09\x04\x00\x00\x0016.0\x0c\x06\x00\x00\x00exact3", family: b"\x01\x02", flags: 0, expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22><dict>\x0a<key>CFBundleIdentifier</key><string>com.example.rotate</string>\x0a<key>CFBundleExecutable</key><string>Hello</string>\x0a<key>CFBundleName</key><string>Rotate</string><key>CFBundlePackageType</key><string>APPL</string>\x0a<key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1.0</string>\x0a<key>MinimumOSVersion</key><string>16.0</string><key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>\x0a<key>UILaunchScreen</key><dict/>\x0a<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLSchemes</key><array><string>exact3</string></array></dict></array>\x0a<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/>\x0a<key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>\x0a<key>UISceneConfigurationName</key><string>Exact</string><key>UISceneClassName</key><string>UIWindowScene</string>\x0a<key>UISceneDelegateClassName</key><string>ExactHello.SceneDelegate</string></dict></array></dict></dict>\x0a</dict></plist>\x0a")
+plist	ast_minimum(kind: 0, requested: b"", has_floor: false, floor: b"")==3
+plist	ast_minimum(kind: 0, requested: b"", has_floor: true, floor: b"16.6")==2
+plist	ast_minimum(kind: 1, requested: b"16.10", has_floor: true, floor: b"16.6")==1
+plist	ast_minimum(kind: 1, requested: b"16.10", has_floor: true, floor: b"17.0")==6
+plist	ast_minimum(kind: 2, requested: b"", has_floor: false, floor: b"")==4
+stamp	ast_step(state: 4,ok: true,signer: false)==6
+publication	ast_prior(bundle: b"Test.app",cohort: true)
+publication	ast_owned(name: b"Test.app",bundle: b"Test.app")
+publication	ast_owned(name: b"build-record.json",bundle: b"Test.app")
+publication	ast_owned(name: b"entitlements.plist",bundle: b"Test.app")
+publication	ast_owned(name: b"exact-cohort.json",bundle: b"Test.app")
+publication	ast_owned(name: b"product.json",bundle: b"Test.app")
+stamp	ast_step(state: 4,ok: true,signer: true)==5
+publication	ast_prior(bundle: b"Test.app",cohort: true)
+publication	ast_owned(name: b"Test.app",bundle: b"Test.app")
+publication	ast_owned(name: b"build-record.json",bundle: b"Test.app")
+publication	ast_owned(name: b"entitlements.plist",bundle: b"Test.app")
+publication	ast_owned(name: b"exact-cohort.json",bundle: b"Test.app")
+publication	ast_owned(name: b"product.json",bundle: b"Test.app")
+stamp	ast_step(state: 4,ok: true,signer: false)==6
+publication	ast_prior(bundle: b"AlderSpindle.app",cohort: true)
+publication	ast_owned(name: b"AlderSpindle.app",bundle: b"AlderSpindle.app")
+publication	ast_owned(name: b"build-record.json",bundle: b"AlderSpindle.app")
+publication	ast_owned(name: b"entitlements.plist",bundle: b"AlderSpindle.app")
+publication	ast_owned(name: b"exact-cohort.json",bundle: b"AlderSpindle.app")
+publication	ast_owned(name: b"product.json",bundle: b"AlderSpindle.app")
+stamp	ast_step(state: 4,ok: true,signer: false)==6
+publication	ast_prior(bundle: b"AlderSpindle.app",cohort: true)
+publication	ast_owned(name: b"AlderSpindle.app",bundle: b"AlderSpindle.app")
+publication	ast_owned(name: b"build-record.json",bundle: b"AlderSpindle.app")
+publication	ast_owned(name: b"entitlements.plist",bundle: b"AlderSpindle.app")
+publication	ast_owned(name: b"exact-cohort.json",bundle: b"AlderSpindle.app")
+publication	ast_owned(name: b"product.json",bundle: b"AlderSpindle.app")
+classify	ast_classify(dev: true, reasons: 0)==true
+classify	ast_classify(dev: true, reasons: 0)==true
+classify	ast_classify(dev: true, reasons: 0)==true
+classify	ast_classify(dev: true, reasons: 0)==true
+classify	ast_classify(dev: true, reasons: 0)==true
+classify	ast_classify(dev: true, reasons: 0)==true
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"apple",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"apple",value: b"",expected: b"`apple` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"apple",value: b"",expected: b"/apple")
+classify	ast_classify(dev: true, reasons: 2)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"apple",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"apple",value: b"",expected: b"`apple` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"apple",value: b"",expected: b"/apple")
+classify	ast_classify(dev: true, reasons: 2)==false
+classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_classify(dev: true, reasons: 0)==true
+classify	ast_classify(dev: true, reasons: 0)==true
+classify	ast_classify(dev: true, reasons: 0)==true
+classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_classify(dev: true, reasons: 0)==true
+classify	ast_classify(dev: true, reasons: 0)==true
+classify	ast_classify(dev: true, reasons: 0)==true
+classify	ast_classify(dev: true, reasons: 0)==true
+classify	ast_classify(dev: true, reasons: 0)==true
+classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_classify(dev: true, reasons: 0)==true
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"data",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"data",value: b"",expected: b"`data` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"data",value: b"",expected: b"/data")
+classify	ast_reason_match(tag: 4,scope: 0,part: 0,key: b"ios",value: b"A",expected: b"ota_store_requires_native_binary")
+classify	ast_reason_match(tag: 4,scope: 0,part: 1,key: b"ios",value: b"A",expected: b"deploy.store.ios = \x22A\x22 links the OTA store (LLP 1172.014 E1)")
+classify	ast_reason_match(tag: 4,scope: 0,part: 2,key: b"ios",value: b"A",expected: b"/deploy/store/ios")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"live_activities",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"live_activities",value: b"",expected: b"`live_activities` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"live_activities",value: b"",expected: b"/live_activities")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"rust",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"rust",value: b"",expected: b"`rust` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"rust",value: b"",expected: b"/rust")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"watch",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"watch",value: b"",expected: b"`watch` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"watch",value: b"",expected: b"/watch")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"widgets",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"widgets",value: b"",expected: b"`widgets` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"widgets",value: b"",expected: b"/widgets")
+classify	ast_classify(dev: true, reasons: 9)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"data",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"data",value: b"",expected: b"`data` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"data",value: b"",expected: b"/data")
+classify	ast_reason_match(tag: 4,scope: 0,part: 0,key: b"ios",value: b"A",expected: b"ota_store_requires_native_binary")
+classify	ast_reason_match(tag: 4,scope: 0,part: 1,key: b"ios",value: b"A",expected: b"deploy.store.ios = \x22A\x22 links the OTA store (LLP 1172.014 E1)")
+classify	ast_reason_match(tag: 4,scope: 0,part: 2,key: b"ios",value: b"A",expected: b"/deploy/store/ios")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"live_activities",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"live_activities",value: b"",expected: b"`live_activities` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"live_activities",value: b"",expected: b"/live_activities")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"rust",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"rust",value: b"",expected: b"`rust` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"rust",value: b"",expected: b"/rust")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"watch",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"watch",value: b"",expected: b"`watch` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"watch",value: b"",expected: b"/watch")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"widgets",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"widgets",value: b"",expected: b"`widgets` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"widgets",value: b"",expected: b"/widgets")
+classify	ast_classify(dev: true, reasons: 8)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"worlds",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"worlds",value: b"",expected: b"`worlds` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"worlds",value: b"",expected: b"/worlds")
+classify	ast_classify(dev: true, reasons: 2)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"worlds",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"worlds",value: b"",expected: b"`worlds` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"worlds",value: b"",expected: b"/worlds")
+classify	ast_classify(dev: true, reasons: 2)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"data",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"data",value: b"",expected: b"`data` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"data",value: b"",expected: b"/data")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"hatches",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"hatches",value: b"",expected: b"`hatches` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"hatches",value: b"",expected: b"/hatches")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"rust",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"rust",value: b"",expected: b"`rust` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"rust",value: b"",expected: b"/rust")
+classify	ast_classify(dev: true, reasons: 15)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"data",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"data",value: b"",expected: b"`data` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"data",value: b"",expected: b"/data")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"hatches",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"hatches",value: b"",expected: b"`hatches` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"hatches",value: b"",expected: b"/hatches")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"rust",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"rust",value: b"",expected: b"`rust` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"rust",value: b"",expected: b"/rust")
+classify	ast_classify(dev: true, reasons: 13)==false
+classify	ast_classify(dev: true, reasons: 4)==false
+classify	ast_classify(dev: true, reasons: 2)==false
+classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_classify(dev: true, reasons: 0)==true
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"apple",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"apple",value: b"",expected: b"`apple` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"apple",value: b"",expected: b"/apple")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"grants",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"grants",value: b"",expected: b"`grants` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"grants",value: b"",expected: b"/grants")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"packages",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"packages",value: b"",expected: b"`packages` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"packages",value: b"",expected: b"/packages")
+classify	ast_classify(dev: true, reasons: 13)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"apple",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"apple",value: b"",expected: b"`apple` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"apple",value: b"",expected: b"/apple")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"grants",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"grants",value: b"",expected: b"`grants` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"grants",value: b"",expected: b"/grants")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"packages",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"packages",value: b"",expected: b"`packages` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"packages",value: b"",expected: b"/packages")
+classify	ast_classify(dev: true, reasons: 10)==false
+classify	ast_classify(dev: true, reasons: 0)==true
+classify	ast_classify(dev: true, reasons: 0)==true
+classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_classify(dev: true, reasons: 0)==true
+classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"auth",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"auth",value: b"",expected: b"`auth` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"auth",value: b"",expected: b"/auth")
+classify	ast_classify(dev: true, reasons: 2)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"auth",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"auth",value: b"",expected: b"`auth` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"auth",value: b"",expected: b"/auth")
+classify	ast_classify(dev: true, reasons: 2)==false
+classify	ast_classify(dev: true, reasons: 0)==true
+classify	ast_classify(dev: true, reasons: 0)==true
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"apple",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"apple",value: b"",expected: b"`apple` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"apple",value: b"",expected: b"/apple")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"worlds",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"worlds",value: b"",expected: b"`worlds` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"worlds",value: b"",expected: b"/worlds")
+classify	ast_classify(dev: true, reasons: 4)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"apple",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"apple",value: b"",expected: b"`apple` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"apple",value: b"",expected: b"/apple")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"worlds",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"worlds",value: b"",expected: b"`worlds` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"worlds",value: b"",expected: b"/worlds")
+classify	ast_classify(dev: true, reasons: 3)==false
+classify	ast_classify(dev: true, reasons: 0)==true
+classify	ast_classify(dev: true, reasons: 0)==true
+classify	ast_classify(dev: true, reasons: 2)==false
+classify	ast_classify(dev: true, reasons: 2)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"packages",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"packages",value: b"",expected: b"`packages` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"packages",value: b"",expected: b"/packages")
+classify	ast_classify(dev: true, reasons: 15)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"packages",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"packages",value: b"",expected: b"`packages` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"packages",value: b"",expected: b"/packages")
+classify	ast_classify(dev: true, reasons: 12)==false
+classify	ast_classify(dev: true, reasons: 0)==true
+classify	ast_classify(dev: true, reasons: 0)==true
+classify	ast_classify(dev: true, reasons: 2)==false
+classify	ast_classify(dev: true, reasons: 2)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"worlds",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"worlds",value: b"",expected: b"`worlds` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"worlds",value: b"",expected: b"/worlds")
+classify	ast_classify(dev: true, reasons: 2)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"worlds",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"worlds",value: b"",expected: b"`worlds` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"worlds",value: b"",expected: b"/worlds")
+classify	ast_classify(dev: true, reasons: 2)==false
+classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_classify(dev: true, reasons: 0)==true
+vectors	ast_draw_matches(words: b"\x00\x00\x00\x00\x22\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00 A\x00\x00 A\xff\xff\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80?\x03\x00\x00\x00\xff\x00\x00\x00\xff\x00\x00\x00\x00\x00\x80?\x00\x00\x00\x00\x03\x00\x00\x00\xff\x00\x00\x00\xff\x00\x00\x00\x00\x00\x00@\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80@\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80?\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00 A\x00\x00 A",errors: b"",status: 0,expected: b"\x01\x00\x00\x00\x00\x00\x00\x00B\x00\x00\x00\x01\x05\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00 A\x00\x00 A\xff\xff\x01\x08\x02\xff\x00\x00\x00\x02\xff\x00\x00\x00\x00\x00\x00@\x00\x00\x00\x00\x80@\x02\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00 A\x00\x00 A")
+vectors	ast_icon(sf: b"",svg: b"shape.svg",path: b"evenodd:M0 0h7v6H0ZM1 1h4v4H1Z;M8 0h1v2H8Z")==2
+vectors	ast_needed(nodes: b"\x00\x02\x02",templates: b"\x02")==true
+vectors	ast_shape_matches(bounds: b"-2 -1 12 8",paths: b"M0 0h7v6H0ZM1 1h4v4H1Z;M8 0h1v2H8Z",even: true,ok: true,expected: b"\x01\x05\x02\x00\x00\x00\x00\x00\x00\xc0\x00\x00\x80\xbf\x00\x00@A\x00\x00\x00A\xff\xff\x01\x04\x01\x0a\x00\x00\x01\x01\x01\x03\x00\x01\x01\x01\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xe0@\x00\x00\x00\x00\x00\x00\xe0@\x00\x00\xc0@\x00\x00\x00\x00\x00\x00\xc0@\x00\x00\x80?\x00\x00\x80?\x00\x00\xa0@\x00\x00\x80?\x00\x00\xa0@\x00\x00\xa0@\x00\x00\x80?\x00\x00\xa0@\xff\xff\x01\x04\x01\x05\x00\x00\x01\x01\x01\x03\x00\x00\x00A\x00\x00\x00\x00\x00\x00\x10A\x00\x00\x00\x00\x00\x00\x10A\x00\x00\x00@\x00\x00\x00A\x00\x00\x00@")
+vectors	ast_bake_matches(sites: b"\x00\x00\x00\x00",data: b"\x01\x09\x00\x00\x00shape.svg\x02*\x00\x00\x00evenodd:M0 0h7v6H0ZM1 1h4v4H1Z;M8 0h1v2H8Z\x03\x0a\x00\x00\x00-2 -1 12 8\x04\x00\x00\x00\x00",status: 0,expected: b"\x00\x00\x00\x00\x01\x00\x00\x00\x09\x00\x00\x00shape.svg\x93\x00\x00\x00\x01\x05\x02\x00\x00\x00\x00\x00\x00\xc0\x00\x00\x80\xbf\x00\x00@A\x00\x00\x00A\xff\xff\x01\x04\x01\x0a\x00\x00\x01\x01\x01\x03\x00\x01\x01\x01\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xe0@\x00\x00\x00\x00\x00\x00\xe0@\x00\x00\xc0@\x00\x00\x00\x00\x00\x00\xc0@\x00\x00\x80?\x00\x00\x80?\x00\x00\xa0@\x00\x00\x80?\x00\x00\xa0@\x00\x00\xa0@\x00\x00\x80?\x00\x00\xa0@\xff\xff\x01\x04\x01\x05\x00\x00\x01\x01\x01\x03\x00\x00\x00A\x00\x00\x00\x00\x00\x00\x10A\x00\x00\x00\x00\x00\x00\x10A\x00\x00\x00@\x00\x00\x00A\x00\x00\x00@")
+vectors	ast_catalogue_matches(sites: b"\x00\x00\x00\x00",pairs: b"\x09\x00\x00\x00shape.svg\x93\x00\x00\x00\x01\x05\x02\x00\x00\x00\x00\x00\x00\xc0\x00\x00\x80\xbf\x00\x00@A\x00\x00\x00A\xff\xff\x01\x04\x01\x0a\x00\x00\x01\x01\x01\x03\x00\x01\x01\x01\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xe0@\x00\x00\x00\x00\x00\x00\xe0@\x00\x00\xc0@\x00\x00\x00\x00\x00\x00\xc0@\x00\x00\x80?\x00\x00\x80?\x00\x00\xa0@\x00\x00\x80?\x00\x00\xa0@\x00\x00\xa0@\x00\x00\x80?\x00\x00\xa0@\xff\xff\x01\x04\x01\x05\x00\x00\x01\x01\x01\x03\x00\x00\x00A\x00\x00\x00\x00\x00\x00\x10A\x00\x00\x00\x00\x00\x00\x10A\x00\x00\x00@\x00\x00\x00A\x00\x00\x00@",expected: b"\x00\x00\x00\x00\x01\x00\x00\x00\x09\x00\x00\x00shape.svg\x93\x00\x00\x00\x01\x05\x02\x00\x00\x00\x00\x00\x00\xc0\x00\x00\x80\xbf\x00\x00@A\x00\x00\x00A\xff\xff\x01\x04\x01\x0a\x00\x00\x01\x01\x01\x03\x00\x01\x01\x01\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xe0@\x00\x00\x00\x00\x00\x00\xe0@\x00\x00\xc0@\x00\x00\x00\x00\x00\x00\xc0@\x00\x00\x80?\x00\x00\x80?\x00\x00\xa0@\x00\x00\x80?\x00\x00\xa0@\x00\x00\xa0@\x00\x00\x80?\x00\x00\xa0@\xff\xff\x01\x04\x01\x05\x00\x00\x01\x01\x01\x03\x00\x00\x00A\x00\x00\x00\x00\x00\x00\x10A\x00\x00\x00\x00\x00\x00\x10A\x00\x00\x00@\x00\x00\x00A\x00\x00\x00@")
+vectors	ast_icon(sf: b"heart.fill",svg: b"shape.svg",path: b"evenodd:M0 0h7v6H0ZM1 1h4v4H1Z;M8 0h1v2H8Z")==0
+vectors	ast_needed(nodes: b"\x00\x02\x02",templates: b"\x00")==false
+vectors	ast_bake_matches(sites: b"\x00\x00\x00\x00",data: b"\x01\x09\x00\x00\x00shape.svg\x02*\x00\x00\x00evenodd:M0 0h7v6H0ZM1 1h4v4H1Z;M8 0h1v2H8Z\x03\x0a\x00\x00\x00-2 -1 12 8\x04\x0a\x00\x00\x00heart.fill",status: 0,expected: b"\x00\x00\x00\x00")
+vectors	ast_catalogue_matches(sites: b"\x00\x00\x00\x00",pairs: b"",expected: b"\x00\x00\x00\x00")
+vectors	ast_shape_matches(bounds: b"0 0 0 2",paths: b"M0 0Z",even: false,ok: false,expected: b"invalid template viewBox")
+vectors	ast_shape_matches(bounds: b"0 0 1 1",paths: b"M0 0L3",even: false,ok: false,expected: b"invalid template path")
+vectors	ast_shape_matches(bounds: b"0 0 1 1",paths: b"M0 0Z;",even: false,ok: false,expected: b"invalid template path")
+lib	ast_sdk(b"device")==1
+lib	ast_sdk(b"IPHONEOS")==1
+lib	ast_sdk(b"iOS")==1
+lib	ast_sdk(b"Simulator")==2
+lib	ast_sdk(b"sim")==2
+lib	ast_sdk(b"iPhoneSimulator")==2
+lib	ast_sdk(b"")==0
+lib	ast_sdk(b"unknown")==0
+lib	ast_sdk(b"d\xc3\xa9vice")==0
+lib	ast_sdk(b"ios ")==0
+lib	ast_sdk(b"sIm")==2
+host_manifest	ast_style(b"Web")==1
+host_manifest	ast_style(b"IOS")==2
+host_manifest	ast_style(b"mac")==3
+host_manifest	ast_style(b"NeUTRAL")==4
+host_manifest	ast_style(b"material")==5
+host_manifest	ast_style(b"Terminal")==6
+host_manifest	ast_style(b"ios ")==0
+host_manifest	ast_style(b"")==0
+host_manifest	ast_style(b"hello")==0
+host_manifest	ast_style(b"macos")==0
+lib	ast_bytes_match(op: 5, data: b"", expected: b"device")
+lib	ast_bytes_match(op: 7, data: b"", expected: b"ios-dev-host")
+lib	ast_bytes_match(op: 9, data: b"", expected: b"aarch64-apple-ios")
+host_manifest	ast_select(ids: b"\x0a\x00\x00\x00dev-device\x0a\x00\x00\x00dev-device",simulator: false)==0
+host_manifest	ast_target(target: b"aarch64-apple-ios",simulator: false)==true
+host_manifest	ast_target(target: b"aarch64-apple-ios-sim",simulator: false)==false
+host_manifest	ast_target(target: b"unknown",simulator: false)==false
+host_manifest	ast_select(ids: b"\x08\x00\x00\x00fallback\x0a\x00\x00\x00dev-device\x0a\x00\x00\x00dev-device",simulator: false)==1
+host_manifest	ast_target(target: b"aarch64-apple-ios",simulator: false)==true
+host_manifest	ast_target(target: b"aarch64-apple-ios-sim",simulator: false)==false
+host_manifest	ast_target(target: b"unknown",simulator: false)==false
+host_manifest	ast_select(ids: b"\x08\x00\x00\x00fallback",simulator: false)==0
+host_manifest	ast_target(target: b"aarch64-apple-ios",simulator: false)==true
+host_manifest	ast_target(target: b"aarch64-apple-ios-sim",simulator: false)==false
+host_manifest	ast_target(target: b"unknown",simulator: false)==false
+host_manifest	ast_select(ids: b"",simulator: false)==-1
+host_manifest	ast_target(target: b"aarch64-apple-ios",simulator: false)==true
+host_manifest	ast_target(target: b"aarch64-apple-ios-sim",simulator: false)==false
+host_manifest	ast_target(target: b"unknown",simulator: false)==false
+lib	ast_bytes_match(op: 6, data: b"", expected: b"simulator")
+lib	ast_bytes_match(op: 8, data: b"", expected: b"ios-sim-host")
+lib	ast_bytes_match(op: 10, data: b"", expected: b"aarch64-apple-ios-sim")
+host_manifest	ast_select(ids: b"\x07\x00\x00\x00dev-sim\x07\x00\x00\x00dev-sim",simulator: true)==0
+host_manifest	ast_target(target: b"aarch64-apple-ios",simulator: true)==false
+host_manifest	ast_target(target: b"aarch64-apple-ios-sim",simulator: true)==true
+host_manifest	ast_target(target: b"unknown",simulator: true)==false
+host_manifest	ast_select(ids: b"\x08\x00\x00\x00fallback\x07\x00\x00\x00dev-sim\x07\x00\x00\x00dev-sim",simulator: true)==1
+host_manifest	ast_target(target: b"aarch64-apple-ios",simulator: true)==false
+host_manifest	ast_target(target: b"aarch64-apple-ios-sim",simulator: true)==true
+host_manifest	ast_target(target: b"unknown",simulator: true)==false
+host_manifest	ast_select(ids: b"\x08\x00\x00\x00fallback",simulator: true)==0
+host_manifest	ast_target(target: b"aarch64-apple-ios",simulator: true)==false
+host_manifest	ast_target(target: b"aarch64-apple-ios-sim",simulator: true)==true
+host_manifest	ast_target(target: b"unknown",simulator: true)==false
+host_manifest	ast_select(ids: b"",simulator: true)==-1
+host_manifest	ast_target(target: b"aarch64-apple-ios",simulator: true)==false
+host_manifest	ast_target(target: b"aarch64-apple-ios-sim",simulator: true)==true
+host_manifest	ast_target(target: b"unknown",simulator: true)==false
+lib	ast_bytes_match(op: 11, data: b"", expected: b"development")
+lib	ast_bytes_match(op: 12, data: b"", expected: b"release")
+lib	ast_bytes_match(op: 13, data: b"", expected: b"build.step")
+lib	ast_event(false)==0
+lib	ast_event(true)==7
+host_manifest	ast_bytes_match(op: 2, data: b"", expected: b"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
+host_manifest	ast_bytes_match(op: 2, data: b"\x00", expected: b"6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d")
+host_manifest	ast_bytes_match(op: 2, data: b"\x00\xc1", expected: b"1e6ec1d51d6843b10db10c6efd8260b6ea1cd1f140642c9de593b7b237468713")
+host_manifest	ast_bytes_match(op: 2, data: b"\x00\xc1\x82C\x04\xc5\x86G\x08\xc9\x8aK\x0c\xcd\x8eO\x10\xd1\x92S\x14\xd5\x96W\x18\xd9\x9a[\x1c\xdd\x9e", expected: b"b380ac0cc4973245fc043a1ea81de5f8e642a0d52009ee68002d2dce9df6441c")
+host_manifest	ast_bytes_match(op: 2, data: b"\x00\xc1\x82C\x04\xc5\x86G\x08\xc9\x8aK\x0c\xcd\x8eO\x10\xd1\x92S\x14\xd5\x96W\x18\xd9\x9a[\x1c\xdd\x9e_ \xe1\xa2c$\xe5\xa6g(\xe9\xaak,\xed\xaeo0\xf1\xb2s4\xf5\xb6", expected: b"e3cb67645471dba24c7dac655cd2475e53af0cdb4bc20cf5f61d7b6eb9a58ff1")
+host_manifest	ast_bytes_match(op: 2, data: b"\x00\xc1\x82C\x04\xc5\x86G\x08\xc9\x8aK\x0c\xcd\x8eO\x10\xd1\x92S\x14\xd5\x96W\x18\xd9\x9a[\x1c\xdd\x9e_ \xe1\xa2c$\xe5\xa6g(\xe9\xaak,\xed\xaeo0\xf1\xb2s4\xf5\xb6w", expected: b"3df26c9d96588a0b7d9240ba5e0ee74dc6c663a887b40ebf935f83f3417fe7f1")
+host_manifest	ast_bytes_match(op: 2, data: b"\x00\xc1\x82C\x04\xc5\x86G\x08\xc9\x8aK\x0c\xcd\x8eO\x10\xd1\x92S\x14\xd5\x96W\x18\xd9\x9a[\x1c\xdd\x9e_ \xe1\xa2c$\xe5\xa6g(\xe9\xaak,\xed\xaeo0\xf1\xb2s4\xf5\xb6w8\xf9\xba{<\xfd\xbe", expected: b"a338dc708918fac0537440cb0432e7b434cc9214b0bc667e44ad8b53c12b81d7")
+host_manifest	ast_bytes_match(op: 2, data: b"\x00\xc1\x82C\x04\xc5\x86G\x08\xc9\x8aK\x0c\xcd\x8eO\x10\xd1\x92S\x14\xd5\x96W\x18\xd9\x9a[\x1c\xdd\x9e_ \xe1\xa2c$\xe5\xa6g(\xe9\xaak,\xed\xaeo0\xf1\xb2s4\xf5\xb6w8\xf9\xba{<\xfd\xbe\x7f", expected: b"1b22c0cc396e0c64ac767318ab69ac9687b760ef9c07428479ed2b4549d2e4df")
+host_manifest	ast_bytes_match(op: 2, data: b"\x00\xc1\x82C\x04\xc5\x86G\x08\xc9\x8aK\x0c\xcd\x8eO\x10\xd1\x92S\x14\xd5\x96W\x18\xd9\x9a[\x1c\xdd\x9e_ \xe1\xa2c$\xe5\xa6g(\xe9\xaak,\xed\xaeo0\xf1\xb2s4\xf5\xb6w8\xf9\xba{<\xfd\xbe\x7f@", expected: b"25795ae2ea008db8bf8c3ad2905a0eea92233bd42f76befafbe0062f1e5cb9f1")
+host_manifest	ast_bytes_match(op: 2, data: b"\x00\xc1\x82C\x04\xc5\x86G\x08\xc9\x8aK\x0c\xcd\x8eO\x10\xd1\x92S\x14\xd5\x96W\x18\xd9\x9a[\x1c\xdd\x9e_ \xe1\xa2c$\xe5\xa6g(\xe9\xaak,\xed\xaeo0\xf1\xb2s4\xf5\xb6w8\xf9\xba{<\xfd\xbe\x7f@\x01\xc2\x83D\x05\xc6\x87H\x09\xca\x8bL\x0d\xce\x8fP\x11\xd2\x93T\x15\xd6\x97X\x19\xda\x9b\x5c\x1d\xde\x9f`!\xe2\xa3d%\xe6\xa7h)\xea\xabl-\xee\xafp1\xf2\xb3t5\xf6\xb7", expected: b"b280e50614ae43a07e31c83b340ccc0edd6d467cd622c1e476917469180822fd")
+host_manifest	ast_bytes_match(op: 2, data: b"\x00\xc1\x82C\x04\xc5\x86G\x08\xc9\x8aK\x0c\xcd\x8eO\x10\xd1\x92S\x14\xd5\x96W\x18\xd9\x9a[\x1c\xdd\x9e_ \xe1\xa2c$\xe5\xa6g(\xe9\xaak,\xed\xaeo0\xf1\xb2s4\xf5\xb6w8\xf9\xba{<\xfd\xbe\x7f@\x01\xc2\x83D\x05\xc6\x87H\x09\xca\x8bL\x0d\xce\x8fP\x11\xd2\x93T\x15\xd6\x97X\x19\xda\x9b\x5c\x1d\xde\x9f`!\xe2\xa3d%\xe6\xa7h)\xea\xabl-\xee\xafp1\xf2\xb3t5\xf6\xb7x9\xfa\xbb|=\xfe", expected: b"fc7f139d403a60d1070c59b4cfcab526eb56ced691ef49b1a9c150fe5036f5c5")
+host_manifest	ast_bytes_match(op: 2, data: b"\x00\xc1\x82C\x04\xc5\x86G\x08\xc9\x8aK\x0c\xcd\x8eO\x10\xd1\x92S\x14\xd5\x96W\x18\xd9\x9a[\x1c\xdd\x9e_ \xe1\xa2c$\xe5\xa6g(\xe9\xaak,\xed\xaeo0\xf1\xb2s4\xf5\xb6w8\xf9\xba{<\xfd\xbe\x7f@\x01\xc2\x83D\x05\xc6\x87H\x09\xca\x8bL\x0d\xce\x8fP\x11\xd2\x93T\x15\xd6\x97X\x19\xda\x9b\x5c\x1d\xde\x9f`!\xe2\xa3d%\xe6\xa7h)\xea\xabl-\xee\xafp1\xf2\xb3t5\xf6\xb7x9\xfa\xbb|=\xfe\xbf", expected: b"098037ca4cfdf51cbd096c14d52e3825807ad503ad5ecf8d74b6c664d161b434")
+host_manifest	ast_bytes_match(op: 2, data: b"\x00\xc1\x82C\x04\xc5\x86G\x08\xc9\x8aK\x0c\xcd\x8eO\x10\xd1\x92S\x14\xd5\x96W\x18\xd9\x9a[\x1c\xdd\x9e_ \xe1\xa2c$\xe5\xa6g(\xe9\xaak,\xed\xaeo0\xf1\xb2s4\xf5\xb6w8\xf9\xba{<\xfd\xbe\x7f@\x01\xc2\x83D\x05\xc6\x87H\x09\xca\x8bL\x0d\xce\x8fP\x11\xd2\x93T\x15\xd6\x97X\x19\xda\x9b\x5c\x1d\xde\x9f`!\xe2\xa3d%\xe6\xa7h)\xea\xabl-\xee\xafp1\xf2\xb3t5\xf6\xb7x9\xfa\xbb|=\xfe\xbf\x80", expected: b"8069b23a461ac7576ab52790ea04d4f1454759a120bf1d4e7af0ca41126cac89")
+plist	ast_id(b"")==false
+plist	ast_version(b"")==false
+plist	ast_bytes_match(op: 0, data: b"", expected: b"")
+plist	ast_bytes_match(op: 1, data: b"", expected: b"ExactApp")
+plist	ast_id(b"_")==false
+plist	ast_version(b"_")==false
+plist	ast_bytes_match(op: 0, data: b"_", expected: b"_")
+plist	ast_bytes_match(op: 1, data: b"_", expected: b"_")
+plist	ast_id(b"-")==false
+plist	ast_version(b"-")==false
+plist	ast_bytes_match(op: 0, data: b"-", expected: b"-")
+plist	ast_bytes_match(op: 1, data: b"-", expected: b"-")
+plist	ast_id(b"..")==false
+plist	ast_version(b"..")==false
+plist	ast_bytes_match(op: 0, data: b"..", expected: b"..")
+plist	ast_bytes_match(op: 1, data: b"..", expected: b"ExactApp")
+plist	ast_id(b"a.")==false
+plist	ast_version(b"a.")==false
+plist	ast_bytes_match(op: 0, data: b"a.", expected: b"a.")
+plist	ast_bytes_match(op: 1, data: b"a.", expected: b"a")
+plist	ast_id(b".a")==false
+plist	ast_version(b".a")==false
+plist	ast_bytes_match(op: 0, data: b".a", expected: b".a")
+plist	ast_bytes_match(op: 1, data: b".a", expected: b"a")
+plist	ast_id(b"a..b")==false
+plist	ast_version(b"a..b")==false
+plist	ast_bytes_match(op: 0, data: b"a..b", expected: b"a..b")
+plist	ast_bytes_match(op: 1, data: b"a..b", expected: b"ab")
+plist	ast_id(b"singlelabel")==false
+plist	ast_version(b"singlelabel")==false
+plist	ast_bytes_match(op: 0, data: b"singlelabel", expected: b"singlelabel")
+plist	ast_bytes_match(op: 1, data: b"singlelabel", expected: b"singlelabel")
+plist	ast_id(b"com.example.my-app")==true
+plist	ast_version(b"com.example.my-app")==false
+plist	ast_bytes_match(op: 0, data: b"com.example.my-app", expected: b"com.example.my-app")
+plist	ast_bytes_match(op: 1, data: b"com.example.my-app", expected: b"comexamplemy-app")
+plist	ast_id(b"com.example.bad id")==false
+plist	ast_version(b"com.example.bad id")==false
+plist	ast_bytes_match(op: 0, data: b"com.example.bad id", expected: b"com.example.bad id")
+plist	ast_bytes_match(op: 1, data: b"com.example.bad id", expected: b"comexamplebadid")
+plist	ast_id(b"0.9._.Z")==true
+plist	ast_version(b"0.9._.Z")==false
+plist	ast_bytes_match(op: 0, data: b"0.9._.Z", expected: b"0.9._.Z")
+plist	ast_bytes_match(op: 1, data: b"0.9._.Z", expected: b"09_Z")
+plist	ast_id(b"a.b")==true
+plist	ast_version(b"a.b")==false
+plist	ast_bytes_match(op: 0, data: b"a.b", expected: b"a.b")
+plist	ast_bytes_match(op: 1, data: b"a.b", expected: b"ab")
+plist	ast_id(b"a...b")==false
+plist	ast_version(b"a...b")==false
+plist	ast_bytes_match(op: 0, data: b"a...b", expected: b"a...b")
+plist	ast_bytes_match(op: 1, data: b"a...b", expected: b"ab")
+plist	ast_id(b"-._")==true
+plist	ast_version(b"-._")==false
+plist	ast_bytes_match(op: 0, data: b"-._", expected: b"-._")
+plist	ast_bytes_match(op: 1, data: b"-._", expected: b"-_")
+plist	ast_id(b"com.\xc3\xa9")==false
+plist	ast_version(b"com.\xc3\xa9")==false
+plist	ast_bytes_match(op: 0, data: b"com.\xc3\xa9", expected: b"com.\xc3\xa9")
+plist	ast_bytes_match(op: 1, data: b"com.\xc3\xa9", expected: b"com")
+plist	ast_id(b"1a")==false
+plist	ast_version(b"1a")==false
+plist	ast_bytes_match(op: 0, data: b"1a", expected: b"1a")
+plist	ast_bytes_match(op: 1, data: b"1a", expected: b"1a")
+plist	ast_id(b"1")==false
+plist	ast_version(b"1")==true
+plist	ast_bytes_match(op: 0, data: b"1", expected: b"1")
+plist	ast_bytes_match(op: 1, data: b"1", expected: b"1")
+plist	ast_id(b"1.2")==true
+plist	ast_version(b"1.2")==true
+plist	ast_bytes_match(op: 0, data: b"1.2", expected: b"1.2")
+plist	ast_bytes_match(op: 1, data: b"1.2", expected: b"12")
+plist	ast_id(b"1.2.3")==true
+plist	ast_version(b"1.2.3")==true
+plist	ast_bytes_match(op: 0, data: b"1.2.3", expected: b"1.2.3")
+plist	ast_bytes_match(op: 1, data: b"1.2.3", expected: b"123")
+plist	ast_id(b"1.2.3.4")==true
+plist	ast_version(b"1.2.3.4")==false
+plist	ast_bytes_match(op: 0, data: b"1.2.3.4", expected: b"1.2.3.4")
+plist	ast_bytes_match(op: 1, data: b"1.2.3.4", expected: b"1234")
+plist	ast_id(b"000.00.0")==true
+plist	ast_version(b"000.00.0")==true
+plist	ast_bytes_match(op: 0, data: b"000.00.0", expected: b"000.00.0")
+plist	ast_bytes_match(op: 1, data: b"000.00.0", expected: b"000000")
+plist	ast_id(b"1.2.")==false
+plist	ast_version(b"1.2.")==false
+plist	ast_bytes_match(op: 0, data: b"1.2.", expected: b"1.2.")
+plist	ast_bytes_match(op: 1, data: b"1.2.", expected: b"12")
+plist	ast_id(b"0")==false
+plist	ast_version(b"0")==true
+plist	ast_bytes_match(op: 0, data: b"0", expected: b"0")
+plist	ast_bytes_match(op: 1, data: b"0", expected: b"0")
+plist	ast_id(b"9")==false
+plist	ast_version(b"9")==true
+plist	ast_bytes_match(op: 0, data: b"9", expected: b"9")
+plist	ast_bytes_match(op: 1, data: b"9", expected: b"9")
+plist	ast_id(b"a")==false
+plist	ast_version(b"a")==false
+plist	ast_bytes_match(op: 0, data: b"a", expected: b"a")
+plist	ast_bytes_match(op: 1, data: b"a", expected: b"a")
+plist	ast_id(b"A & B <C> \x22D\x22 'E'")==false
+plist	ast_version(b"A & B <C> \x22D\x22 'E'")==false
+plist	ast_bytes_match(op: 0, data: b"A & B <C> \x22D\x22 'E'", expected: b"A &amp; B &lt;C&gt; &quot;D&quot; &apos;E&apos;")
+plist	ast_bytes_match(op: 1, data: b"A & B <C> \x22D\x22 'E'", expected: b"ABCDE")
+plist	ast_id(b"Alder & Spindle")==false
+plist	ast_version(b"Alder & Spindle")==false
+plist	ast_bytes_match(op: 0, data: b"Alder & Spindle", expected: b"Alder &amp; Spindle")
+plist	ast_bytes_match(op: 1, data: b"Alder & Spindle", expected: b"AlderSpindle")
+plist	ast_id(b".\xf0\x9f\x9a\x80")==false
+plist	ast_version(b".\xf0\x9f\x9a\x80")==false
+plist	ast_bytes_match(op: 0, data: b".\xf0\x9f\x9a\x80", expected: b".\xf0\x9f\x9a\x80")
+plist	ast_bytes_match(op: 1, data: b".\xf0\x9f\x9a\x80", expected: b"ExactApp")
+plist	ast_id(b"\x00")==false
+plist	ast_version(b"\x00")==false
+plist	ast_bytes_match(op: 0, data: b"\x00", expected: b"\x00")
+plist	ast_bytes_match(op: 1, data: b"\x00", expected: b"ExactApp")
+plist	ast_id(b"&amp;")==false
+plist	ast_version(b"&amp;")==false
+plist	ast_bytes_match(op: 0, data: b"&amp;", expected: b"&amp;amp;")
+plist	ast_bytes_match(op: 1, data: b"&amp;", expected: b"amp")
+plist	ast_id(b"&<>\x22'")==false
+plist	ast_version(b"&<>\x22'")==false
+plist	ast_bytes_match(op: 0, data: b"&<>\x22'", expected: b"&amp;&lt;&gt;&quot;&apos;")
+plist	ast_bytes_match(op: 1, data: b"&<>\x22'", expected: b"ExactApp")
+plist	ast_id(b"a.\x00")==false
+plist	ast_id(b"a.\x01")==false
+plist	ast_id(b"a.\x02")==false
+plist	ast_id(b"a.\x03")==false
+plist	ast_id(b"a.\x04")==false
+plist	ast_id(b"a.\x05")==false
+plist	ast_id(b"a.\x06")==false
+plist	ast_id(b"a.\x07")==false
+plist	ast_id(b"a.\x08")==false
+plist	ast_id(b"a.\x09")==false
+plist	ast_id(b"a.\x0a")==false
+plist	ast_id(b"a.\x0b")==false
+plist	ast_id(b"a.\x0c")==false
+plist	ast_id(b"a.\x0d")==false
+plist	ast_id(b"a.\x0e")==false
+plist	ast_id(b"a.\x0f")==false
+plist	ast_id(b"a.\x10")==false
+plist	ast_id(b"a.\x11")==false
+plist	ast_id(b"a.\x12")==false
+plist	ast_id(b"a.\x13")==false
+plist	ast_id(b"a.\x14")==false
+plist	ast_id(b"a.\x15")==false
+plist	ast_id(b"a.\x16")==false
+plist	ast_id(b"a.\x17")==false
+plist	ast_id(b"a.\x18")==false
+plist	ast_id(b"a.\x19")==false
+plist	ast_id(b"a.\x1a")==false
+plist	ast_id(b"a.\x1b")==false
+plist	ast_id(b"a.\x1c")==false
+plist	ast_id(b"a.\x1d")==false
+plist	ast_id(b"a.\x1e")==false
+plist	ast_id(b"a.\x1f")==false
+plist	ast_id(b"a. ")==false
+plist	ast_id(b"a.!")==false
+plist	ast_id(b"a.\x22")==false
+plist	ast_id(b"a.#")==false
+plist	ast_id(b"a.$")==false
+plist	ast_id(b"a.%")==false
+plist	ast_id(b"a.&")==false
+plist	ast_id(b"a.'")==false
+plist	ast_id(b"a.(")==false
+plist	ast_id(b"a.)")==false
+plist	ast_id(b"a.*")==false
+plist	ast_id(b"a.+")==false
+plist	ast_id(b"a.,")==false
+plist	ast_id(b"a.-")==true
+plist	ast_id(b"a..")==false
+plist	ast_id(b"a./")==false
+plist	ast_id(b"a.0")==true
+plist	ast_id(b"a.1")==true
+plist	ast_id(b"a.2")==true
+plist	ast_id(b"a.3")==true
+plist	ast_id(b"a.4")==true
+plist	ast_id(b"a.5")==true
+plist	ast_id(b"a.6")==true
+plist	ast_id(b"a.7")==true
+plist	ast_id(b"a.8")==true
+plist	ast_id(b"a.9")==true
+plist	ast_id(b"a.:")==false
+plist	ast_id(b"a.;")==false
+plist	ast_id(b"a.<")==false
+plist	ast_id(b"a.=")==false
+plist	ast_id(b"a.>")==false
+plist	ast_id(b"a.?")==false
+plist	ast_id(b"a.@")==false
+plist	ast_id(b"a.A")==true
+plist	ast_id(b"a.B")==true
+plist	ast_id(b"a.C")==true
+plist	ast_id(b"a.D")==true
+plist	ast_id(b"a.E")==true
+plist	ast_id(b"a.F")==true
+plist	ast_id(b"a.G")==true
+plist	ast_id(b"a.H")==true
+plist	ast_id(b"a.I")==true
+plist	ast_id(b"a.J")==true
+plist	ast_id(b"a.K")==true
+plist	ast_id(b"a.L")==true
+plist	ast_id(b"a.M")==true
+plist	ast_id(b"a.N")==true
+plist	ast_id(b"a.O")==true
+plist	ast_id(b"a.P")==true
+plist	ast_id(b"a.Q")==true
+plist	ast_id(b"a.R")==true
+plist	ast_id(b"a.S")==true
+plist	ast_id(b"a.T")==true
+plist	ast_id(b"a.U")==true
+plist	ast_id(b"a.V")==true
+plist	ast_id(b"a.W")==true
+plist	ast_id(b"a.X")==true
+plist	ast_id(b"a.Y")==true
+plist	ast_id(b"a.Z")==true
+plist	ast_id(b"a.[")==false
+plist	ast_id(b"a.\x5c")==false
+plist	ast_id(b"a.]")==false
+plist	ast_id(b"a.^")==false
+plist	ast_id(b"a._")==true
+plist	ast_id(b"a.`")==false
+plist	ast_id(b"a.a")==true
+plist	ast_id(b"a.b")==true
+plist	ast_id(b"a.c")==true
+plist	ast_id(b"a.d")==true
+plist	ast_id(b"a.e")==true
+plist	ast_id(b"a.f")==true
+plist	ast_id(b"a.g")==true
+plist	ast_id(b"a.h")==true
+plist	ast_id(b"a.i")==true
+plist	ast_id(b"a.j")==true
+plist	ast_id(b"a.k")==true
+plist	ast_id(b"a.l")==true
+plist	ast_id(b"a.m")==true
+plist	ast_id(b"a.n")==true
+plist	ast_id(b"a.o")==true
+plist	ast_id(b"a.p")==true
+plist	ast_id(b"a.q")==true
+plist	ast_id(b"a.r")==true
+plist	ast_id(b"a.s")==true
+plist	ast_id(b"a.t")==true
+plist	ast_id(b"a.u")==true
+plist	ast_id(b"a.v")==true
+plist	ast_id(b"a.w")==true
+plist	ast_id(b"a.x")==true
+plist	ast_id(b"a.y")==true
+plist	ast_id(b"a.z")==true
+plist	ast_id(b"a.{")==false
+plist	ast_id(b"a.|")==false
+plist	ast_id(b"a.}")==false
+plist	ast_id(b"a.~")==false
+plist	ast_id(b"a.\x7f")==false
+plist	ast_preferences(b"")==0
+plist	ast_preferences(b"any")==15
+plist	ast_preferences(b"natural")==1
+plist	ast_preferences(b"portrait")==3
+plist	ast_preferences(b"portrait-primary")==1
+plist	ast_preferences(b"portrait-secondary")==2
+plist	ast_preferences(b"landscape")==12
+plist	ast_preferences(b"landscape-primary")==4
+plist	ast_preferences(b"landscape-secondary")==8
+plist	ast_preferences(b"other")==0
+plist	ast_minimum(kind: 1, requested: b"16", has_floor: true, floor: b"16.0.1")==6
+plist	ast_minimum(kind: 1, requested: b"16.0.1", has_floor: true, floor: b"16")==1
+plist	ast_minimum(kind: 1, requested: b"17.0", has_floor: true, floor: b"17.0")==1
+plist	ast_minimum(kind: 1, requested: b"1.2.3", has_floor: true, floor: b"1.2.4")==6
+plist	ast_minimum(kind: 1, requested: b"4294967296", has_floor: true, floor: b"1")==6
+plist	ast_minimum(kind: 1, requested: b"4294967295", has_floor: true, floor: b"1")==1
+plist	ast_minimum(kind: 1, requested: b"1", has_floor: true, floor: b"+2")==6
+plist	ast_minimum(kind: 1, requested: b"3", has_floor: true, floor: b"a")==1
+plist	ast_minimum(kind: 1, requested: b"12", has_floor: true, floor: b"12.0.0.4")==1
+plist	ast_minimum(kind: 1, requested: b"1.2.3.4", has_floor: true, floor: b"1")==5
+info	ast_info_matches(data: b"\x01\x03\x00\x00\x00x.y\x02\x05\x00\x00\x00Hello\x03\x03\x00\x00\x00A<&\x04\x02\x00\x00\x00\xc3\xa9\x05\x01\x00\x00\x001\x06\x03\x00\x00\x001.0\x07\x01\x00\x00\x00X\x08\x02\x00\x00\x00Y&\x07\x02\x00\x00\x00<>\x09\x04\x00\x00\x0016.0\x0c\x06\x00\x00\x00exact3", family: b"\x00\x01\x02\x0a\xff", flags: 8, expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22><dict>\x0a<key>CFBundleIdentifier</key><string>x.y</string>\x0a<key>CFBundleExecutable</key><string>Hello</string>\x0a<key>CFBundleName</key><string>A&lt;&amp;</string><key>CFBundleDisplayName</key><string>\xc3\xa9</string><key>CFBundlePackageType</key><string>APPL</string>\x0a<key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1.0</string>\x0a<key>INAlternativeAppNames</key><array><dict><key>INAlternativeAppName</key><string>X</string><key>INAlternativeAppNamePronunciationHint</key><string>Y&amp;</string></dict><dict><key>INAlternativeAppName</key><string>&lt;&gt;</string></dict></array>\x0a<key>MinimumOSVersion</key><string>16.0</string><key>UIDeviceFamily</key><array><integer>0</integer><integer>1</integer><integer>2</integer><integer>10</integer><integer>255</integer></array>\x0a<key>UILaunchScreen</key><dict/>\x0a<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLSchemes</key><array><string>exact3</string></array></dict></array>\x0a<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/>\x0a<key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>\x0a<key>UISceneConfigurationName</key><string>Exact</string><key>UISceneClassName</key><string>UIWindowScene</string>\x0a<key>UISceneDelegateClassName</key><string>ExactHello.SceneDelegate</string></dict></array></dict></dict>\x0a<key>NSAppTransportSecurity</key><dict><key>NSAllowsArbitraryLoads</key><true/></dict></dict></plist>\x0a")
+info	ast_info_matches(data: b"\x01\x03\x00\x00\x00x.y\x02\x05\x00\x00\x00Hello\x03\x03\x00\x00\x00A<&\x04\x02\x00\x00\x00\xc3\xa9\x05\x01\x00\x00\x001\x06\x03\x00\x00\x001.0\x07\x01\x00\x00\x00X\x08\x02\x00\x00\x00Y&\x07\x02\x00\x00\x00<>\x09\x04\x00\x00\x0016.0\x0b\x04\x00\x00\x00auth\x0c\x06\x00\x00\x00exact3\x0d\x13\x00\x00\x00iphonesimulator18.0\x0e\x07\x00\x00\x0022A3362\x0f\x0f\x00\x00\x00iphonesimulator\x10\x04\x00\x00\x0018.0\x11\x04\x00\x00\x001600\x12\x07\x00\x00\x0016A242d\x14\x04\x00\x00\x00Dark\x15\x03\x00\x00\x00cat\x16\x05\x00\x00\x00query\x17\x08\x00\x00\x00Icon.png\x18\x07\x00\x00\x00Foo.ttf\x18\x07\x00\x00\x00a<b.otf\x19\x03\x00\x00\x00a&b\x1a\x04\x00\x00\x00Key&\x1b\x05\x00\x00\x00Value", family: b"\x00\x01\x02\x0a\xff", flags: 63, expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22><dict>\x0a<key>CFBundleIdentifier</key><string>x.y</string>\x0a<key>CFBundleExecutable</key><string>Hello</string>\x0a<key>CFBundleName</key><string>A&lt;&amp;</string><key>CFBundleDisplayName</key><string>\xc3\xa9</string><key>CFBundlePackageType</key><string>APPL</string>\x0a<key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1.0</string>\x0a<key>INAlternativeAppNames</key><array><dict><key>INAlternativeAppName</key><string>X</string><key>INAlternativeAppNamePronunciationHint</key><string>Y&amp;</string></dict><dict><key>INAlternativeAppName</key><string>&lt;&gt;</string></dict></array>\x0a<key>MinimumOSVersion</key><string>16.0</string><key>UIDeviceFamily</key><array><integer>0</integer><integer>1</integer><integer>2</integer><integer>10</integer><integer>255</integer></array>\x0a<key>UILaunchScreen</key><dict/><key>UIStatusBarHidden</key><true/><key>UIViewControllerBasedStatusBarAppearance</key><false/>\x0a<key>ExactAuthenticationSchemes</key><array><string>auth</string></array>\x0a<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLSchemes</key><array><string>exact3</string></array></dict></array>\x0a<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><true/>\x0a<key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>\x0a<key>UISceneConfigurationName</key><string>Exact</string><key>UISceneClassName</key><string>UIWindowScene</string>\x0a<key>UISceneDelegateClassName</key><string>ExactHello.SceneDelegate</string></dict></array></dict></dict>\x0a<key>LSRequiresIPhoneOS</key><true/>\x0a<key>DTSDKName</key><string>iphonesimulator18.0</string><key>DTSDKBuild</key><string>22A3362</string><key>DTPlatformName</key><string>iphonesimulator</string><key>DTPlatformVersion</key><string>18.0</string><key>DTXcode</key><string>1600</string><key>DTXcodeBuild</key><string>16A242d</string>\x0a<key>UIUserInterfaceStyle</key><string>Dark</string>\x0a<key>LSApplicationCategoryType</key><string>cat</string>\x0a<key>LSApplicationQueriesSchemes</key><array><string>query</string></array>\x0a<key>UIAppFonts</key><array><string>Foo.ttf</string><string>a&lt;b.otf</string></array>\x0a<key>CFBundleIcons</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconFiles</key><array><string>Icon.png</string></array></dict></dict>\x0a<key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/><key>NSAllowsArbitraryLoads</key><true/></dict><key>NSLocalNetworkUsageDescription</key><string>a&amp;b</string><key>Key&amp;</key><string>Value</string><key>CADisableMinimumFrameDurationOnPhone</key><true/><key>LSSupportsGameMode</key><true/></dict></plist>\x0a")
+info	ast_info_matches(data: b"\x01\x03\x00\x00\x00x.y\x02\x05\x00\x00\x00Hello\x03\x03\x00\x00\x00A<&\x04\x02\x00\x00\x00\xc3\xa9\x05\x01\x00\x00\x001\x06\x03\x00\x00\x001.0\x07\x01\x00\x00\x00X\x08\x02\x00\x00\x00Y&\x07\x02\x00\x00\x00<>\x09\x04\x00\x00\x0016.0\x0b\x04\x00\x00\x00auth\x0c\x06\x00\x00\x00exact3\x0d\x13\x00\x00\x00iphonesimulator18.0\x0e\x07\x00\x00\x0022A3362\x0f\x0f\x00\x00\x00iphonesimulator\x10\x04\x00\x00\x0018.0\x11\x04\x00\x00\x001600\x12\x07\x00\x00\x0016A242d\x13\x01\x00\x00\x00X\x14\x04\x00\x00\x00Dark\x15\x03\x00\x00\x00cat\x16\x05\x00\x00\x00query\x17\x08\x00\x00\x00Icon.png\x18\x07\x00\x00\x00Foo.ttf\x18\x07\x00\x00\x00a<b.otf\x19\x03\x00\x00\x00a&b\x1a\x04\x00\x00\x00Key&\x1b\x05\x00\x00\x00Value", family: b"\x00\x01\x02\x0a\xff", flags: 63, expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22><dict>\x0a<key>CFBundleIdentifier</key><string>x.y</string>\x0a<key>CFBundleExecutable</key><string>Hello</string>\x0a<key>CFBundleName</key><string>A&lt;&amp;</string><key>CFBundleDisplayName</key><string>\xc3\xa9</string><key>CFBundlePackageType</key><string>APPL</string>\x0a<key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1.0</string>\x0a<key>INAlternativeAppNames</key><array><dict><key>INAlternativeAppName</key><string>X</string><key>INAlternativeAppNamePronunciationHint</key><string>Y&amp;</string></dict><dict><key>INAlternativeAppName</key><string>&lt;&gt;</string></dict></array>\x0a<key>MinimumOSVersion</key><string>16.0</string><key>UIDeviceFamily</key><array><integer>0</integer><integer>1</integer><integer>2</integer><integer>10</integer><integer>255</integer></array>\x0a<key>UILaunchScreen</key><dict/><key>UIStatusBarHidden</key><true/><key>UIViewControllerBasedStatusBarAppearance</key><false/>\x0a<key>ExactAuthenticationSchemes</key><array><string>auth</string></array>\x0a<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLSchemes</key><array><string>exact3</string></array></dict></array>\x0a<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><true/>\x0a<key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>\x0a<key>UISceneConfigurationName</key><string>Exact</string><key>UISceneClassName</key><string>UIWindowScene</string>\x0a<key>UISceneDelegateClassName</key><string>ExactHello.SceneDelegate</string></dict></array></dict></dict>\x0a<key>LSRequiresIPhoneOS</key><true/>\x0a<key>DTSDKName</key><string>iphonesimulator18.0</string><key>DTSDKBuild</key><string>22A3362</string><key>DTPlatformName</key><string>iphonesimulator</string><key>DTPlatformVersion</key><string>18.0</string><key>DTXcode</key><string>1600</string><key>DTXcodeBuild</key><string>16A242d</string>\x0a<key>UISupportedInterfaceOrientations</key><array><string>X</string></array>\x0a<key>UISupportedInterfaceOrientations~ipad</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationPortraitUpsideDown</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>\x0a<key>UIUserInterfaceStyle</key><string>Dark</string>\x0a<key>LSApplicationCategoryType</key><string>cat</string>\x0a<key>LSApplicationQueriesSchemes</key><array><string>query</string></array>\x0a<key>UIAppFonts</key><array><string>Foo.ttf</string><string>a&lt;b.otf</string></array>\x0a<key>CFBundleIcons</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconFiles</key><array><string>Icon.png</string></array></dict></dict>\x0a<key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/><key>NSAllowsArbitraryLoads</key><true/></dict><key>NSLocalNetworkUsageDescription</key><string>a&amp;b</string><key>Key&amp;</key><string>Value</string><key>CADisableMinimumFrameDurationOnPhone</key><true/><key>LSSupportsGameMode</key><true/></dict></plist>\x0a")
+info	ast_info_matches(data: b"\x01\x03\x00\x00\x00x.y\x02\x05\x00\x00\x00Hello\x03\x03\x00\x00\x00A<&\x04\x02\x00\x00\x00\xc3\xa9\x05\x01\x00\x00\x001\x06\x03\x00\x00\x001.0\x07\x01\x00\x00\x00X\x08\x02\x00\x00\x00Y&\x07\x02\x00\x00\x00<>\x09\x04\x00\x00\x0016.0\x0b\x04\x00\x00\x00auth\x0c\x06\x00\x00\x00exact3\x0d\x13\x00\x00\x00iphonesimulator18.0\x0e\x07\x00\x00\x0022A3362\x0f\x0f\x00\x00\x00iphonesimulator\x10\x04\x00\x00\x0018.0\x11\x04\x00\x00\x001600\x12\x07\x00\x00\x0016A242d\x13\x01\x00\x00\x00X\x13\x01\x00\x00\x00X\x14\x04\x00\x00\x00Dark\x15\x03\x00\x00\x00cat\x16\x05\x00\x00\x00query\x17\x08\x00\x00\x00Icon.png\x18\x07\x00\x00\x00Foo.ttf\x18\x07\x00\x00\x00a<b.otf\x19\x03\x00\x00\x00a&b\x1a\x04\x00\x00\x00Key&\x1b\x05\x00\x00\x00Value", family: b"\x00\x01\x02\x0a\xff", flags: 63, expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22><dict>\x0a<key>CFBundleIdentifier</key><string>x.y</string>\x0a<key>CFBundleExecutable</key><string>Hello</string>\x0a<key>CFBundleName</key><string>A&lt;&amp;</string><key>CFBundleDisplayName</key><string>\xc3\xa9</string><key>CFBundlePackageType</key><string>APPL</string>\x0a<key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1.0</string>\x0a<key>INAlternativeAppNames</key><array><dict><key>INAlternativeAppName</key><string>X</string><key>INAlternativeAppNamePronunciationHint</key><string>Y&amp;</string></dict><dict><key>INAlternativeAppName</key><string>&lt;&gt;</string></dict></array>\x0a<key>MinimumOSVersion</key><string>16.0</string><key>UIDeviceFamily</key><array><integer>0</integer><integer>1</integer><integer>2</integer><integer>10</integer><integer>255</integer></array>\x0a<key>UILaunchScreen</key><dict/><key>UIStatusBarHidden</key><true/><key>UIViewControllerBasedStatusBarAppearance</key><false/>\x0a<key>ExactAuthenticationSchemes</key><array><string>auth</string></array>\x0a<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLSchemes</key><array><string>exact3</string></array></dict></array>\x0a<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><true/>\x0a<key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>\x0a<key>UISceneConfigurationName</key><string>Exact</string><key>UISceneClassName</key><string>UIWindowScene</string>\x0a<key>UISceneDelegateClassName</key><string>ExactHello.SceneDelegate</string></dict></array></dict></dict>\x0a<key>LSRequiresIPhoneOS</key><true/>\x0a<key>DTSDKName</key><string>iphonesimulator18.0</string><key>DTSDKBuild</key><string>22A3362</string><key>DTPlatformName</key><string>iphonesimulator</string><key>DTPlatformVersion</key><string>18.0</string><key>DTXcode</key><string>1600</string><key>DTXcodeBuild</key><string>16A242d</string>\x0a<key>UISupportedInterfaceOrientations</key><array><string>X</string><string>X</string></array>\x0a<key>UISupportedInterfaceOrientations~ipad</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationPortraitUpsideDown</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>\x0a<key>UIUserInterfaceStyle</key><string>Dark</string>\x0a<key>LSApplicationCategoryType</key><string>cat</string>\x0a<key>LSApplicationQueriesSchemes</key><array><string>query</string></array>\x0a<key>UIAppFonts</key><array><string>Foo.ttf</string><string>a&lt;b.otf</string></array>\x0a<key>CFBundleIcons</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconFiles</key><array><string>Icon.png</string></array></dict></dict>\x0a<key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/><key>NSAllowsArbitraryLoads</key><true/></dict><key>NSLocalNetworkUsageDescription</key><string>a&amp;b</string><key>Key&amp;</key><string>Value</string><key>CADisableMinimumFrameDurationOnPhone</key><true/><key>LSSupportsGameMode</key><true/></dict></plist>\x0a")
+info	ast_info_matches(data: b"\x01\x03\x00\x00\x00x.y\x02\x05\x00\x00\x00Hello\x03\x03\x00\x00\x00A<&\x04\x02\x00\x00\x00\xc3\xa9\x05\x01\x00\x00\x001\x06\x03\x00\x00\x001.0\x07\x01\x00\x00\x00X\x08\x02\x00\x00\x00Y&\x07\x02\x00\x00\x00<>\x09\x04\x00\x00\x0016.0\x0b\x04\x00\x00\x00auth\x0c\x06\x00\x00\x00exact3\x0d\x13\x00\x00\x00iphonesimulator18.0\x0e\x07\x00\x00\x0022A3362\x0f\x0f\x00\x00\x00iphonesimulator\x10\x04\x00\x00\x0018.0\x11\x04\x00\x00\x001600\x12\x07\x00\x00\x0016A242d\x13\x01\x00\x00\x00X\x13\x01\x00\x00\x00X\x13\x01\x00\x00\x00X\x14\x04\x00\x00\x00Dark\x15\x03\x00\x00\x00cat\x16\x05\x00\x00\x00query\x17\x08\x00\x00\x00Icon.png\x18\x07\x00\x00\x00Foo.ttf\x18\x07\x00\x00\x00a<b.otf\x19\x03\x00\x00\x00a&b\x1a\x04\x00\x00\x00Key&\x1b\x05\x00\x00\x00Value", family: b"\x00\x01\x02\x0a\xff", flags: 63, expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22><dict>\x0a<key>CFBundleIdentifier</key><string>x.y</string>\x0a<key>CFBundleExecutable</key><string>Hello</string>\x0a<key>CFBundleName</key><string>A&lt;&amp;</string><key>CFBundleDisplayName</key><string>\xc3\xa9</string><key>CFBundlePackageType</key><string>APPL</string>\x0a<key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1.0</string>\x0a<key>INAlternativeAppNames</key><array><dict><key>INAlternativeAppName</key><string>X</string><key>INAlternativeAppNamePronunciationHint</key><string>Y&amp;</string></dict><dict><key>INAlternativeAppName</key><string>&lt;&gt;</string></dict></array>\x0a<key>MinimumOSVersion</key><string>16.0</string><key>UIDeviceFamily</key><array><integer>0</integer><integer>1</integer><integer>2</integer><integer>10</integer><integer>255</integer></array>\x0a<key>UILaunchScreen</key><dict/><key>UIStatusBarHidden</key><true/><key>UIViewControllerBasedStatusBarAppearance</key><false/>\x0a<key>ExactAuthenticationSchemes</key><array><string>auth</string></array>\x0a<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLSchemes</key><array><string>exact3</string></array></dict></array>\x0a<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><true/>\x0a<key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>\x0a<key>UISceneConfigurationName</key><string>Exact</string><key>UISceneClassName</key><string>UIWindowScene</string>\x0a<key>UISceneDelegateClassName</key><string>ExactHello.SceneDelegate</string></dict></array></dict></dict>\x0a<key>LSRequiresIPhoneOS</key><true/>\x0a<key>DTSDKName</key><string>iphonesimulator18.0</string><key>DTSDKBuild</key><string>22A3362</string><key>DTPlatformName</key><string>iphonesimulator</string><key>DTPlatformVersion</key><string>18.0</string><key>DTXcode</key><string>1600</string><key>DTXcodeBuild</key><string>16A242d</string>\x0a<key>UISupportedInterfaceOrientations</key><array><string>X</string><string>X</string><string>X</string></array>\x0a<key>UISupportedInterfaceOrientations~ipad</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationPortraitUpsideDown</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>\x0a<key>UIUserInterfaceStyle</key><string>Dark</string>\x0a<key>LSApplicationCategoryType</key><string>cat</string>\x0a<key>LSApplicationQueriesSchemes</key><array><string>query</string></array>\x0a<key>UIAppFonts</key><array><string>Foo.ttf</string><string>a&lt;b.otf</string></array>\x0a<key>CFBundleIcons</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconFiles</key><array><string>Icon.png</string></array></dict></dict>\x0a<key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/><key>NSAllowsArbitraryLoads</key><true/></dict><key>NSLocalNetworkUsageDescription</key><string>a&amp;b</string><key>Key&amp;</key><string>Value</string><key>CADisableMinimumFrameDurationOnPhone</key><true/><key>LSSupportsGameMode</key><true/></dict></plist>\x0a")
+info	ast_info_matches(data: b"\x01\x03\x00\x00\x00x.y\x02\x05\x00\x00\x00Hello\x03\x03\x00\x00\x00A<&\x04\x02\x00\x00\x00\xc3\xa9\x05\x01\x00\x00\x001\x06\x03\x00\x00\x001.0\x07\x01\x00\x00\x00X\x08\x02\x00\x00\x00Y&\x07\x02\x00\x00\x00<>\x09\x04\x00\x00\x0016.0\x0b\x04\x00\x00\x00auth\x0c\x06\x00\x00\x00exact3\x0d\x13\x00\x00\x00iphonesimulator18.0\x0e\x07\x00\x00\x0022A3362\x0f\x0f\x00\x00\x00iphonesimulator\x10\x04\x00\x00\x0018.0\x11\x04\x00\x00\x001600\x12\x07\x00\x00\x0016A242d\x13\x01\x00\x00\x00X\x13\x01\x00\x00\x00X\x13\x01\x00\x00\x00X\x13\x01\x00\x00\x00X\x14\x04\x00\x00\x00Dark\x15\x03\x00\x00\x00cat\x16\x05\x00\x00\x00query\x17\x08\x00\x00\x00Icon.png\x18\x07\x00\x00\x00Foo.ttf\x18\x07\x00\x00\x00a<b.otf\x19\x03\x00\x00\x00a&b\x1a\x04\x00\x00\x00Key&\x1b\x05\x00\x00\x00Value", family: b"\x00\x01\x02\x0a\xff", flags: 63, expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22><dict>\x0a<key>CFBundleIdentifier</key><string>x.y</string>\x0a<key>CFBundleExecutable</key><string>Hello</string>\x0a<key>CFBundleName</key><string>A&lt;&amp;</string><key>CFBundleDisplayName</key><string>\xc3\xa9</string><key>CFBundlePackageType</key><string>APPL</string>\x0a<key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1.0</string>\x0a<key>INAlternativeAppNames</key><array><dict><key>INAlternativeAppName</key><string>X</string><key>INAlternativeAppNamePronunciationHint</key><string>Y&amp;</string></dict><dict><key>INAlternativeAppName</key><string>&lt;&gt;</string></dict></array>\x0a<key>MinimumOSVersion</key><string>16.0</string><key>UIDeviceFamily</key><array><integer>0</integer><integer>1</integer><integer>2</integer><integer>10</integer><integer>255</integer></array>\x0a<key>UILaunchScreen</key><dict/><key>UIStatusBarHidden</key><true/><key>UIViewControllerBasedStatusBarAppearance</key><false/>\x0a<key>ExactAuthenticationSchemes</key><array><string>auth</string></array>\x0a<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLSchemes</key><array><string>exact3</string></array></dict></array>\x0a<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><true/>\x0a<key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>\x0a<key>UISceneConfigurationName</key><string>Exact</string><key>UISceneClassName</key><string>UIWindowScene</string>\x0a<key>UISceneDelegateClassName</key><string>ExactHello.SceneDelegate</string></dict></array></dict></dict>\x0a<key>LSRequiresIPhoneOS</key><true/>\x0a<key>DTSDKName</key><string>iphonesimulator18.0</string><key>DTSDKBuild</key><string>22A3362</string><key>DTPlatformName</key><string>iphonesimulator</string><key>DTPlatformVersion</key><string>18.0</string><key>DTXcode</key><string>1600</string><key>DTXcodeBuild</key><string>16A242d</string>\x0a<key>UISupportedInterfaceOrientations</key><array><string>X</string><string>X</string><string>X</string><string>X</string></array>\x0a<key>UIUserInterfaceStyle</key><string>Dark</string>\x0a<key>LSApplicationCategoryType</key><string>cat</string>\x0a<key>LSApplicationQueriesSchemes</key><array><string>query</string></array>\x0a<key>UIAppFonts</key><array><string>Foo.ttf</string><string>a&lt;b.otf</string></array>\x0a<key>CFBundleIcons</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconFiles</key><array><string>Icon.png</string></array></dict></dict>\x0a<key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/><key>NSAllowsArbitraryLoads</key><true/></dict><key>NSLocalNetworkUsageDescription</key><string>a&amp;b</string><key>Key&amp;</key><string>Value</string><key>CADisableMinimumFrameDurationOnPhone</key><true/><key>LSSupportsGameMode</key><true/></dict></plist>\x0a")
+info	ast_info_matches(data: b"\x01\x03\x00\x00\x00x.y\x02\x05\x00\x00\x00Hello\x03\x03\x00\x00\x00A<&\x04\x02\x00\x00\x00\xc3\xa9\x05\x01\x00\x00\x001\x06\x03\x00\x00\x001.0\x07\x01\x00\x00\x00X\x08\x02\x00\x00\x00Y&\x07\x02\x00\x00\x00<>\x09\x04\x00\x00\x0016.0\x0b\x04\x00\x00\x00auth\x0c\x06\x00\x00\x00exact3\x0d\x13\x00\x00\x00iphonesimulator18.0\x0e\x07\x00\x00\x0022A3362\x0f\x0f\x00\x00\x00iphonesimulator\x10\x04\x00\x00\x0018.0\x11\x04\x00\x00\x001600\x12\x07\x00\x00\x0016A242d\x13\x01\x00\x00\x00X\x13\x01\x00\x00\x00X\x13\x01\x00\x00\x00X\x13\x01\x00\x00\x00X\x13\x01\x00\x00\x00X\x14\x04\x00\x00\x00Dark\x15\x03\x00\x00\x00cat\x16\x05\x00\x00\x00query\x17\x08\x00\x00\x00Icon.png\x18\x07\x00\x00\x00Foo.ttf\x18\x07\x00\x00\x00a<b.otf\x19\x03\x00\x00\x00a&b\x1a\x04\x00\x00\x00Key&\x1b\x05\x00\x00\x00Value", family: b"\x00\x01\x02\x0a\xff", flags: 63, expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22><dict>\x0a<key>CFBundleIdentifier</key><string>x.y</string>\x0a<key>CFBundleExecutable</key><string>Hello</string>\x0a<key>CFBundleName</key><string>A&lt;&amp;</string><key>CFBundleDisplayName</key><string>\xc3\xa9</string><key>CFBundlePackageType</key><string>APPL</string>\x0a<key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1.0</string>\x0a<key>INAlternativeAppNames</key><array><dict><key>INAlternativeAppName</key><string>X</string><key>INAlternativeAppNamePronunciationHint</key><string>Y&amp;</string></dict><dict><key>INAlternativeAppName</key><string>&lt;&gt;</string></dict></array>\x0a<key>MinimumOSVersion</key><string>16.0</string><key>UIDeviceFamily</key><array><integer>0</integer><integer>1</integer><integer>2</integer><integer>10</integer><integer>255</integer></array>\x0a<key>UILaunchScreen</key><dict/><key>UIStatusBarHidden</key><true/><key>UIViewControllerBasedStatusBarAppearance</key><false/>\x0a<key>ExactAuthenticationSchemes</key><array><string>auth</string></array>\x0a<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLSchemes</key><array><string>exact3</string></array></dict></array>\x0a<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><true/>\x0a<key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>\x0a<key>UISceneConfigurationName</key><string>Exact</string><key>UISceneClassName</key><string>UIWindowScene</string>\x0a<key>UISceneDelegateClassName</key><string>ExactHello.SceneDelegate</string></dict></array></dict></dict>\x0a<key>LSRequiresIPhoneOS</key><true/>\x0a<key>DTSDKName</key><string>iphonesimulator18.0</string><key>DTSDKBuild</key><string>22A3362</string><key>DTPlatformName</key><string>iphonesimulator</string><key>DTPlatformVersion</key><string>18.0</string><key>DTXcode</key><string>1600</string><key>DTXcodeBuild</key><string>16A242d</string>\x0a<key>UISupportedInterfaceOrientations</key><array><string>X</string><string>X</string><string>X</string><string>X</string><string>X</string></array>\x0a<key>UIUserInterfaceStyle</key><string>Dark</string>\x0a<key>LSApplicationCategoryType</key><string>cat</string>\x0a<key>LSApplicationQueriesSchemes</key><array><string>query</string></array>\x0a<key>UIAppFonts</key><array><string>Foo.ttf</string><string>a&lt;b.otf</string></array>\x0a<key>CFBundleIcons</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconFiles</key><array><string>Icon.png</string></array></dict></dict>\x0a<key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/><key>NSAllowsArbitraryLoads</key><true/></dict><key>NSLocalNetworkUsageDescription</key><string>a&amp;b</string><key>Key&amp;</key><string>Value</string><key>CADisableMinimumFrameDurationOnPhone</key><true/><key>LSSupportsGameMode</key><true/></dict></plist>\x0a")
+info	ast_bytes_match(op: 3, data: b"", expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22>\x0a<dict>\x0a</dict>\x0a</plist>\x0a")
+info	ast_bytes_match(op: 3, data: b"\x01\x02\x00\x00\x00a<\x01\x02\x00\x00\x00b>", expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22>\x0a<dict>\x0a  <key>com.apple.developer.associated-domains</key>\x0a  <array>\x0a    <string>a&lt;</string>\x0a    <string>b&gt;</string>\x0a  </array>\x0a</dict>\x0a</plist>\x0a")
+info	ast_bytes_match(op: 3, data: b"\x02\x01\x00\x00\x00&", expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22>\x0a<dict>\x0a  <key>keychain-access-groups</key>\x0a  <array>\x0a    <string>&amp;</string>\x0a  </array>\x0a</dict>\x0a</plist>\x0a")
+info	ast_bytes_match(op: 3, data: b"\x01\x02\x00\x00\x00a<\x01\x02\x00\x00\x00b>\x02\x01\x00\x00\x00&", expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22>\x0a<dict>\x0a  <key>com.apple.developer.associated-domains</key>\x0a  <array>\x0a    <string>a&lt;</string>\x0a    <string>b&gt;</string>\x0a  </array>\x0a  <key>keychain-access-groups</key>\x0a  <array>\x0a    <string>&amp;</string>\x0a  </array>\x0a</dict>\x0a</plist>\x0a")
+info	ast_bytes_match(op: 4, data: b"", expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22>\x0a<dict>\x0a  <key>get-task-allow</key>\x0a  <true/>\x0a</dict>\x0a</plist>\x0a")
+info	ast_bytes_match(op: 4, data: b"\x01\x02\x00\x00\x00a<\x01\x02\x00\x00\x00b>", expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22>\x0a<dict>\x0a  <key>get-task-allow</key>\x0a  <true/>\x0a  <key>com.apple.developer.associated-domains</key>\x0a  <array>\x0a    <string>a&lt;</string>\x0a    <string>b&gt;</string>\x0a  </array>\x0a</dict>\x0a</plist>\x0a")
+info	ast_bytes_match(op: 4, data: b"\x02\x01\x00\x00\x00&", expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22>\x0a<dict>\x0a  <key>get-task-allow</key>\x0a  <true/>\x0a  <key>keychain-access-groups</key>\x0a  <array>\x0a    <string>&amp;</string>\x0a  </array>\x0a</dict>\x0a</plist>\x0a")
+info	ast_bytes_match(op: 4, data: b"\x01\x02\x00\x00\x00a<\x01\x02\x00\x00\x00b>\x02\x01\x00\x00\x00&", expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22>\x0a<dict>\x0a  <key>get-task-allow</key>\x0a  <true/>\x0a  <key>com.apple.developer.associated-domains</key>\x0a  <array>\x0a    <string>a&lt;</string>\x0a    <string>b&gt;</string>\x0a  </array>\x0a  <key>keychain-access-groups</key>\x0a  <array>\x0a    <string>&amp;</string>\x0a  </array>\x0a</dict>\x0a</plist>\x0a")
+host_manifest	ast_host_matches(id: 0,sim: false,expected: b"iphoneos18.0")
+host_manifest	ast_host_matches(id: 1,sim: false,expected: b"22A3362")
+host_manifest	ast_host_matches(id: 2,sim: false,expected: b"iphoneos")
+host_manifest	ast_host_matches(id: 3,sim: false,expected: b"18.0")
+host_manifest	ast_host_matches(id: 4,sim: false,expected: b"17.0")
+host_manifest	ast_host_matches(id: 5,sim: false,expected: b"1600")
+host_manifest	ast_host_matches(id: 6,sim: false,expected: b"16A242d")
+host_manifest	ast_host_matches(id: 7,sim: false,expected: b"dev-device")
+host_manifest	ast_host_matches(id: 8,sim: false,expected: b"core")
+host_manifest	ast_host_matches(id: 9,sim: false,expected: b"4204034edcae1d25a9ec30d50d06d5f47fc71c646dded35877589eb7068969af")
+host_manifest	ast_host_matches(id: 10,sim: false,expected: b"apple/dev-device/Hello.app")
+host_manifest	ast_host_matches(id: 11,sim: false,expected: b"Hello")
+host_manifest	ast_host_matches(id: 12,sim: false,expected: b"web")
+host_manifest	ast_host_matches(id: 13,sim: false,expected: b"development")
+host_manifest	ast_host_matches(id: 14,sim: false,expected: b"0000000000000000000000000000000000000000")
+host_manifest	ast_host_matches(id: 15,sim: false,expected: b"0000000000000000000000000000000000000000000000000000000000000000")
+host_manifest	ast_host_matches(id: 16,sim: false,expected: b"apple/manifest.json")
+host_manifest	ast_host_matches(id: 0,sim: true,expected: b"iphonesimulator18.0")
+host_manifest	ast_host_matches(id: 1,sim: true,expected: b"22A3362")
+host_manifest	ast_host_matches(id: 2,sim: true,expected: b"iphonesimulator")
+host_manifest	ast_host_matches(id: 3,sim: true,expected: b"18.0")
+host_manifest	ast_host_matches(id: 4,sim: true,expected: b"17.0")
+host_manifest	ast_host_matches(id: 5,sim: true,expected: b"1600")
+host_manifest	ast_host_matches(id: 6,sim: true,expected: b"16A242d")
+host_manifest	ast_host_matches(id: 7,sim: true,expected: b"dev-sim")
+host_manifest	ast_host_matches(id: 8,sim: true,expected: b"interim")
+host_manifest	ast_host_matches(id: 9,sim: true,expected: b"")
+host_manifest	ast_host_matches(id: 10,sim: true,expected: b"apple/dev-sim/Hello.app")
+host_manifest	ast_host_matches(id: 11,sim: true,expected: b"Hello")
+host_manifest	ast_host_matches(id: 12,sim: true,expected: b"web")
+host_manifest	ast_host_matches(id: 13,sim: true,expected: b"development")
+host_manifest	ast_host_matches(id: 14,sim: true,expected: b"0000000000000000000000000000000000000000")
+host_manifest	ast_host_matches(id: 15,sim: true,expected: b"0000000000000000000000000000000000000000000000000000000000000000")
+host_manifest	ast_host_matches(id: 16,sim: true,expected: b"apple/manifest.json")
+host_manifest	ast_mask_matches(low: 0,high: 0,expected: b"00000000000000000000000000000000")
+host_manifest	ast_mask_matches(low: 1,high: 0,expected: b"00000000000000000000000000000001")
+host_manifest	ast_mask_matches(low: 45047,high: 0,expected: b"0000000000000000000000000000aff7")
+host_manifest	ast_mask_matches(low: 0,high: 1,expected: b"00000000000000010000000000000000")
+host_manifest	ast_mask_matches(low: 0,high: 9223372036854775808,expected: b"80000000000000000000000000000000")
+host_manifest	ast_mask_matches(low: 18446744073709551615,high: 18446744073709551615,expected: b"ffffffffffffffffffffffffffffffff")
+host_manifest	ast_mask_matches(low: 1152921504606846975,high: 0,expected: b"00000000000000000fffffffffffffff")
+lib	ast_error_matches(code: b"stamp.io",message: b"",expected: b"stamp.io: ")
+lib	ast_error_matches(code: b"stamp.refuse",message: b"x: y \xf0\x9f\x9a\x80",expected: b"stamp.refuse: x: y \xf0\x9f\x9a\x80")
+lib	ast_error_matches(code: b"",message: b"",expected: b": ")
+lib	ast_diagnostic(code: 1,s: b"",extra: b"",expected: b"unknown iOS sdk \x22\x22; use `device` or `simulator`")
+lib	ast_diagnostic(code: 2,s: b"",extra: b"",expected: b"unknown host style_column \x22\x22")
+lib	ast_diagnostic(code: 3,s: b"",extra: b"",expected: b"invalid CFBundleIdentifier \x22\x22; use reverse-DNS ASCII labels")
+lib	ast_diagnostic(code: 4,s: b"",extra: b"field",expected: b"invalid field \x22\x22; expected 1 to 3 dot-separated numeric components")
+lib	ast_diagnostic(code: 1,s: b"x",extra: b"",expected: b"unknown iOS sdk \x22x\x22; use `device` or `simulator`")
+lib	ast_diagnostic(code: 2,s: b"x",extra: b"",expected: b"unknown host style_column \x22x\x22")
+lib	ast_diagnostic(code: 3,s: b"x",extra: b"",expected: b"invalid CFBundleIdentifier \x22x\x22; use reverse-DNS ASCII labels")
+lib	ast_diagnostic(code: 4,s: b"x",extra: b"field",expected: b"invalid field \x22x\x22; expected 1 to 3 dot-separated numeric components")
+lib	ast_diagnostic(code: 1,s: b"@AZ[",extra: b"",expected: b"unknown iOS sdk \x22@az[\x22; use `device` or `simulator`")
+lib	ast_diagnostic(code: 2,s: b"@AZ[",extra: b"",expected: b"unknown host style_column \x22@az[\x22")
+lib	ast_diagnostic(code: 3,s: b"@AZ[",extra: b"",expected: b"invalid CFBundleIdentifier \x22@AZ[\x22; use reverse-DNS ASCII labels")
+lib	ast_diagnostic(code: 4,s: b"@AZ[",extra: b"field",expected: b"invalid field \x22@AZ[\x22; expected 1 to 3 dot-separated numeric components")
+lib	ast_diagnostic(code: 1,s: b"ABC\xcc\x81\xce\xb4\xf0\x9f\x92\x8e",extra: b"",expected: b"unknown iOS sdk \x22abc\x5cu{301}\xce\xb4\xf0\x9f\x92\x8e\x22; use `device` or `simulator`")
+lib	ast_diagnostic(code: 2,s: b"ABC\xcc\x81\xce\xb4\xf0\x9f\x92\x8e",extra: b"",expected: b"unknown host style_column \x22abc\x5cu{301}\xce\xb4\xf0\x9f\x92\x8e\x22")
+lib	ast_diagnostic(code: 3,s: b"ABC\xcc\x81\xce\xb4\xf0\x9f\x92\x8e",extra: b"",expected: b"invalid CFBundleIdentifier \x22ABC\x5cu{301}\xce\xb4\xf0\x9f\x92\x8e\x22; use reverse-DNS ASCII labels")
+lib	ast_diagnostic(code: 4,s: b"ABC\xcc\x81\xce\xb4\xf0\x9f\x92\x8e",extra: b"field",expected: b"invalid field \x22ABC\x5cu{301}\xce\xb4\xf0\x9f\x92\x8e\x22; expected 1 to 3 dot-separated numeric components")
+lib	ast_diagnostic(code: 1,s: b"\x00\x0d\x0a\x09\x5c\x22'",extra: b"",expected: b"unknown iOS sdk \x22\x5c0\x5cr\x5cn\x5ct\x5c\x5c\x5c\x22'\x22; use `device` or `simulator`")
+lib	ast_diagnostic(code: 2,s: b"\x00\x0d\x0a\x09\x5c\x22'",extra: b"",expected: b"unknown host style_column \x22\x5c0\x5cr\x5cn\x5ct\x5c\x5c\x5c\x22'\x22")
+lib	ast_diagnostic(code: 3,s: b"\x00\x0d\x0a\x09\x5c\x22'",extra: b"",expected: b"invalid CFBundleIdentifier \x22\x5c0\x5cr\x5cn\x5ct\x5c\x5c\x5c\x22'\x22; use reverse-DNS ASCII labels")
+lib	ast_diagnostic(code: 4,s: b"\x00\x0d\x0a\x09\x5c\x22'",extra: b"field",expected: b"invalid field \x22\x5c0\x5cr\x5cn\x5ct\x5c\x5c\x5c\x22'\x22; expected 1 to 3 dot-separated numeric components")
+lib	ast_diagnostic(code: 1,s: b"a\x01\x7f\xe2\x81\xa0",extra: b"",expected: b"unknown iOS sdk \x22a\x5cu{1}\x5cu{7f}\x5cu{2060}\x22; use `device` or `simulator`")
+lib	ast_diagnostic(code: 2,s: b"a\x01\x7f\xe2\x81\xa0",extra: b"",expected: b"unknown host style_column \x22a\x5cu{1}\x5cu{7f}\x5cu{2060}\x22")
+lib	ast_diagnostic(code: 3,s: b"a\x01\x7f\xe2\x81\xa0",extra: b"",expected: b"invalid CFBundleIdentifier \x22a\x5cu{1}\x5cu{7f}\x5cu{2060}\x22; use reverse-DNS ASCII labels")
+lib	ast_diagnostic(code: 4,s: b"a\x01\x7f\xe2\x81\xa0",extra: b"field",expected: b"invalid field \x22a\x5cu{1}\x5cu{7f}\x5cu{2060}\x22; expected 1 to 3 dot-separated numeric components")
+lib	ast_clip_match(required: true,manifest: b"{}",code: 3)
+lib	ast_clip_match(required: true,manifest: b"{\x22grants\x22:[\x22clipboard.write\x22]}",code: 1)
+lib	ast_clip_match(required: true,manifest: b"{\x22grants\x22:[null,[\x22clipboard.write\x22]]}",code: 3)
+lib	ast_clip_match(required: false,manifest: b"{}",code: 0)
+lib	ast_clip_match(required: false,manifest: b"{\x22grants\x22:[\x22clipboard.write\x22]}",code: 0)
+lib	ast_clip_match(required: false,manifest: b"{\x22grants\x22:[null,[\x22clipboard.write\x22]]}",code: 0)
+fs_confined	ast_clean_matches(s: b"",n: -2,expected: b"")
+fs_confined	ast_clean_matches(s: b"/",n: -1,expected: b"")
+fs_confined	ast_clean_matches(s: b"//x",n: -1,expected: b"")
+fs_confined	ast_clean_matches(s: b"./",n: -2,expected: b"")
+fs_confined	ast_clean_matches(s: b"..",n: -1,expected: b"")
+fs_confined	ast_clean_matches(s: b"../a",n: -1,expected: b"")
+fs_confined	ast_clean_matches(s: b"x/../y",n: -1,expected: b"")
+fs_confined	ast_clean_matches(s: b"x/./y",n: 3,expected: b"x/y")
+fs_confined	ast_clean_matches(s: b"x//y",n: 3,expected: b"x/y")
+fs_confined	ast_clean_matches(s: b"assets/fonts",n: 12,expected: b"assets/fonts")
+fs_confined	ast_clean_matches(s: b"assets/fonts/Local.ttf",n: 22,expected: b"assets/fonts/Local.ttf")
+fs_confined	ast_clean_matches(s: b"a//",n: 1,expected: b"a")
+fs_confined	ast_clean_matches(s: b"/...",n: -1,expected: b"")
+fs_confined	ast_clean_matches(s: b"a/..",n: -1,expected: b"")
+fs_confined	ast_clean_matches(s: b"...",n: 3,expected: b"...")
+fs_confined	ast_clean_matches(s: b"a/.",n: 1,expected: b"a")
+fs_confined	ast_clean_matches(s: b"a",n: 1,expected: b"a")
+fs_confined	ast_clean_matches(s: b"abc/def",n: 7,expected: b"abc/def")
+fs_confined	ast_clean_matches(s: b"./foo/./bar",n: 7,expected: b"foo/bar")
+fs_confined	ast_clean_matches(s: b"b\x5cc",n: 3,expected: b"b\x5cc")
+fs_confined	ast_clean_matches(s: b"\xf0\x9f\x9a\x80/\xc3\xa9",n: 7,expected: b"\xf0\x9f\x9a\x80/\xc3\xa9")
+fs_confined	ast_clean_matches(s: b"a\x00b",n: 3,expected: b"a\x00b")
+fs_confined	ast_clean_matches(s: b"A/..x/..a",n: 9,expected: b"A/..x/..a")
+fs_confined	ast_write(link: false,executable: true)==493
+fs_confined	ast_write(link: false,executable: false)==420
+fs_confined	ast_read(link: false,regular: true)==0
+fs_confined	ast_read(link: false,regular: false)==2
+host_manifest	ast_validate(schema: 1,version: 7,expected: 7,contract_ok: true,kernel: b"53d84c4c883593c1",wanted: b"53d84c4c883593c1",empty: false)==0
+host_manifest	ast_validate(schema: 2,version: 7,expected: 7,contract_ok: true,kernel: b"53d84c4c883593c1",wanted: b"53d84c4c883593c1",empty: false)==1
+host_manifest	ast_validate(schema: 1,version: 8,expected: 7,contract_ok: true,kernel: b"53d84c4c883593c1",wanted: b"53d84c4c883593c1",empty: false)==2
+host_manifest	ast_validate(schema: 1,version: 7,expected: 7,contract_ok: false,kernel: b"53d84c4c883593c1",wanted: b"53d84c4c883593c1",empty: false)==3
+host_manifest	ast_validate(schema: 1,version: 7,expected: 7,contract_ok: true,kernel: b"",wanted: b"53d84c4c883593c1",empty: false)==4
+host_manifest	ast_validate(schema: 1,version: 7,expected: 7,contract_ok: true,kernel: b"53d84c4c883593c1",wanted: b"53d84c4c883593c1",empty: true)==5
+host_manifest	ast_template(flavor: b"development",column: b"web",engine: b"core",digest: b"4204034edcae1d25a9ec30d50d06d5f47fc71c646dded35877589eb7068969af")==0
+host_manifest	ast_template(flavor: b"release",column: b"bad",engine: b"core",digest: b"")==1
+host_manifest	ast_template(flavor: b"development",column: b"bad",engine: b"core",digest: b"")==2
+host_manifest	ast_template(flavor: b"development",column: b"ios",engine: b"core",digest: b"")==3
+host_manifest	ast_template(flavor: b"development",column: b"web",engine: b"interim",digest: b"")==0
+host_manifest	ast_admit(mask: b"",low: 1342177328,high: 0)==-2
+host_manifest	ast_admit(mask: b"+",low: 1342177328,high: 0)==-2
+host_manifest	ast_admit(mask: b"f",low: 1342177328,high: 0)==4
+host_manifest	ast_admit(mask: b"0xff",low: 1342177328,high: 0)==-2
+host_manifest	ast_admit(mask: b"z",low: 1342177328,high: 0)==-2
+host_manifest	ast_admit(mask: b"0",low: 1342177328,high: 0)==4
+host_manifest	ast_admit(mask: b"FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF",low: 1342177328,high: 0)==-1
+host_manifest	ast_admit(mask: b"+FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF",low: 1342177328,high: 0)==-1
+host_manifest	ast_admit(mask: b"100000000000000000000000000000000",low: 1342177328,high: 0)==-2
+host_manifest	ast_admit(mask: b"0FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF",low: 1342177328,high: 0)==-1
+host_manifest	ast_admit(mask: b"0000ff",low: 1342177328,high: 0)==28
+host_manifest	ast_admit(mask: b"1",low: 1342177328,high: 0)==4
+host_manifest	ast_admit(mask: b"10",low: 1342177328,high: 0)==5
+fs_confined	ast_message_match(code: 96,path: b"$ROOT/source/_CodeSignature",expected: b"prebuilt host template contains forbidden `_CodeSignature` at `$ROOT/source/_CodeSignature`")
+fs_confined	ast_message_match(code: 91,path: b"$ROOT/source/link",expected: b"symlink refused at `$ROOT/source/link`")
+fs_confined	ast_message_match(code: 91,path: b"$ROOT/source/link",expected: b"symlink refused at `$ROOT/source/link`")
+fs_confined	ast_message_match(code: 91,path: b"$ROOT/source/link",expected: b"symlink refused at `$ROOT/source/link`")
+fs_confined	ast_message_match(code: 92,path: b"$ROOT/source",expected: b"expected regular file at `$ROOT/source`")
+fs_confined	ast_message_match(code: 93,path: b"$ROOT/source/link",expected: b"refusing to write through symlink `$ROOT/source/link`")
+fs_confined	ast_message_match(code: 95,path: b"$ROOT/source/link",expected: b"expected real directory at `$ROOT/source/link`")
+fs_confined	ast_message_match(code: 97,path: b"b/..",expected: b"unsafe relative component in `b/..`")
+fs_confined	ast_message_match(code: 98,path: b"/a",expected: b"path `/a` escapes its root directory")
+fs_confined	ast_message_match(code: 99,path: b"./",expected: b"path `./` names no file")
+privacy	ast_privacy_matches(data: b"",expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22>\x0a<dict>\x0a<key>NSPrivacyTracking</key>\x0a<false/>\x0a<key>NSPrivacyTrackingDomains</key>\x0a<array/>\x0a<key>NSPrivacyCollectedDataTypes</key>\x0a<array/>\x0a<key>NSPrivacyAccessedAPITypes</key>\x0a<array>\x0a  </array>\x0a</dict>\x0a</plist>\x0a")
+privacy	ast_privacy_matches(data: b"\x02\x03\x00\x00\x00Z\x22&\x03\x01\x00\x00\x002\x03\x01\x00\x00\x00<\x03\x01\x00\x00\x001\x03\x01\x00\x00\x00<\x02)\x00\x00\x00NSPrivacyAccessedAPICategoryFileTimestamp\x03\x01\x00\x00\x00X\x03\x06\x00\x00\x00C617.1\x02\x00\x00\x00\x00\x02\x03\x00\x00\x00Z\x22&\x03\x01\x00\x00\x001\x03\x01\x00\x00\x00a\x03\x00\x00\x00\x00",expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22>\x0a<dict>\x0a  <key>NSPrivacyTracking</key>\x0a  <false/>\x0a  <key>NSPrivacyTrackingDomains</key>\x0a  <array/>\x0a  <key>NSPrivacyCollectedDataTypes</key>\x0a  <array/>\x0a  <key>NSPrivacyAccessedAPITypes</key>\x0a  <array>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string></string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a      </array>\x0a    </dict>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string>NSPrivacyAccessedAPICategoryFileTimestamp</string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a        <string>C617.1</string>\x0a        <string>X</string>\x0a      </array>\x0a    </dict>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string>Z&quot;&amp;</string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a        <string></string>\x0a        <string>1</string>\x0a        <string>2</string>\x0a        <string>&lt;</string>\x0a        <string>a</string>\x0a      </array>\x0a    </dict>\x0a  </array>\x0a</dict>\x0a</plist>\x0a")
+privacy	ast_privacy_matches(data: b"\x01\x0f\x00\x00\x00storage.persist",expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22>\x0a<dict>\x0a  <key>NSPrivacyTracking</key>\x0a  <false/>\x0a  <key>NSPrivacyTrackingDomains</key>\x0a  <array/>\x0a  <key>NSPrivacyCollectedDataTypes</key>\x0a  <array/>\x0a  <key>NSPrivacyAccessedAPITypes</key>\x0a  <array>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string>NSPrivacyAccessedAPICategoryFileTimestamp</string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a        <string>C617.1</string>\x0a      </array>\x0a    </dict>\x0a  </array>\x0a</dict>\x0a</plist>\x0a")
+privacy	ast_privacy_matches(data: b"\x01\x0f\x00\x00\x00storage.persist\x02\x03\x00\x00\x00Z\x22&\x03\x01\x00\x00\x002\x03\x01\x00\x00\x00<\x03\x01\x00\x00\x001\x03\x01\x00\x00\x00<\x02)\x00\x00\x00NSPrivacyAccessedAPICategoryFileTimestamp\x03\x01\x00\x00\x00X\x03\x06\x00\x00\x00C617.1\x02\x00\x00\x00\x00\x02\x03\x00\x00\x00Z\x22&\x03\x01\x00\x00\x001\x03\x01\x00\x00\x00a\x03\x00\x00\x00\x00",expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22>\x0a<dict>\x0a  <key>NSPrivacyTracking</key>\x0a  <false/>\x0a  <key>NSPrivacyTrackingDomains</key>\x0a  <array/>\x0a  <key>NSPrivacyCollectedDataTypes</key>\x0a  <array/>\x0a  <key>NSPrivacyAccessedAPITypes</key>\x0a  <array>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string></string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a      </array>\x0a    </dict>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string>NSPrivacyAccessedAPICategoryFileTimestamp</string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a        <string>C617.1</string>\x0a        <string>X</string>\x0a      </array>\x0a    </dict>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string>Z&quot;&amp;</string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a        <string></string>\x0a        <string>1</string>\x0a        <string>2</string>\x0a        <string>&lt;</string>\x0a        <string>a</string>\x0a      </array>\x0a    </dict>\x0a  </array>\x0a</dict>\x0a</plist>\x0a")
+privacy	ast_privacy_matches(data: b"\x01\x05\x00\x00\x00auth.",expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22>\x0a<dict>\x0a  <key>NSPrivacyTracking</key>\x0a  <false/>\x0a  <key>NSPrivacyTrackingDomains</key>\x0a  <array/>\x0a  <key>NSPrivacyCollectedDataTypes</key>\x0a  <array/>\x0a  <key>NSPrivacyAccessedAPITypes</key>\x0a  <array>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string>NSPrivacyAccessedAPICategoryUserDefaults</string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a        <string>CA92.1</string>\x0a      </array>\x0a    </dict>\x0a  </array>\x0a</dict>\x0a</plist>\x0a")
+privacy	ast_privacy_matches(data: b"\x01\x05\x00\x00\x00auth.\x02\x03\x00\x00\x00Z\x22&\x03\x01\x00\x00\x002\x03\x01\x00\x00\x00<\x03\x01\x00\x00\x001\x03\x01\x00\x00\x00<\x02)\x00\x00\x00NSPrivacyAccessedAPICategoryFileTimestamp\x03\x01\x00\x00\x00X\x03\x06\x00\x00\x00C617.1\x02\x00\x00\x00\x00\x02\x03\x00\x00\x00Z\x22&\x03\x01\x00\x00\x001\x03\x01\x00\x00\x00a\x03\x00\x00\x00\x00",expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22>\x0a<dict>\x0a  <key>NSPrivacyTracking</key>\x0a  <false/>\x0a  <key>NSPrivacyTrackingDomains</key>\x0a  <array/>\x0a  <key>NSPrivacyCollectedDataTypes</key>\x0a  <array/>\x0a  <key>NSPrivacyAccessedAPITypes</key>\x0a  <array>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string></string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a      </array>\x0a    </dict>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string>NSPrivacyAccessedAPICategoryFileTimestamp</string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a        <string>C617.1</string>\x0a        <string>X</string>\x0a      </array>\x0a    </dict>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string>NSPrivacyAccessedAPICategoryUserDefaults</string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a        <string>CA92.1</string>\x0a      </array>\x0a    </dict>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string>Z&quot;&amp;</string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a        <string></string>\x0a        <string>1</string>\x0a        <string>2</string>\x0a        <string>&lt;</string>\x0a        <string>a</string>\x0a      </array>\x0a    </dict>\x0a  </array>\x0a</dict>\x0a</plist>\x0a")
+privacy	ast_privacy_matches(data: b"\x01\x0b\x00\x00\x00secret.keep\x01\x04\x00\x00\x00fs.a\x01\x0b\x00\x00\x00secret.keep",expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22>\x0a<dict>\x0a  <key>NSPrivacyTracking</key>\x0a  <false/>\x0a  <key>NSPrivacyTrackingDomains</key>\x0a  <array/>\x0a  <key>NSPrivacyCollectedDataTypes</key>\x0a  <array/>\x0a  <key>NSPrivacyAccessedAPITypes</key>\x0a  <array>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string>NSPrivacyAccessedAPICategoryFileTimestamp</string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a        <string>C617.1</string>\x0a      </array>\x0a    </dict>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string>NSPrivacyAccessedAPICategoryUserDefaults</string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a        <string>CA92.1</string>\x0a      </array>\x0a    </dict>\x0a  </array>\x0a</dict>\x0a</plist>\x0a")
+privacy	ast_privacy_matches(data: b"\x01\x0b\x00\x00\x00secret.keep\x01\x04\x00\x00\x00fs.a\x01\x0b\x00\x00\x00secret.keep\x02\x03\x00\x00\x00Z\x22&\x03\x01\x00\x00\x002\x03\x01\x00\x00\x00<\x03\x01\x00\x00\x001\x03\x01\x00\x00\x00<\x02)\x00\x00\x00NSPrivacyAccessedAPICategoryFileTimestamp\x03\x01\x00\x00\x00X\x03\x06\x00\x00\x00C617.1\x02\x00\x00\x00\x00\x02\x03\x00\x00\x00Z\x22&\x03\x01\x00\x00\x001\x03\x01\x00\x00\x00a\x03\x00\x00\x00\x00",expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22>\x0a<dict>\x0a  <key>NSPrivacyTracking</key>\x0a  <false/>\x0a  <key>NSPrivacyTrackingDomains</key>\x0a  <array/>\x0a  <key>NSPrivacyCollectedDataTypes</key>\x0a  <array/>\x0a  <key>NSPrivacyAccessedAPITypes</key>\x0a  <array>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string></string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a      </array>\x0a    </dict>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string>NSPrivacyAccessedAPICategoryFileTimestamp</string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a        <string>C617.1</string>\x0a        <string>X</string>\x0a      </array>\x0a    </dict>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string>NSPrivacyAccessedAPICategoryUserDefaults</string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a        <string>CA92.1</string>\x0a      </array>\x0a    </dict>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string>Z&quot;&amp;</string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a        <string></string>\x0a        <string>1</string>\x0a        <string>2</string>\x0a        <string>&lt;</string>\x0a        <string>a</string>\x0a      </array>\x0a    </dict>\x0a  </array>\x0a</dict>\x0a</plist>\x0a")
+privacy	ast_privacy_matches(data: b"\x01\x07\x00\x00\x00storage\x01\x0b\x00\x00\x00net.fetch x",expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22>\x0a<dict>\x0a<key>NSPrivacyTracking</key>\x0a<false/>\x0a<key>NSPrivacyTrackingDomains</key>\x0a<array/>\x0a<key>NSPrivacyCollectedDataTypes</key>\x0a<array/>\x0a<key>NSPrivacyAccessedAPITypes</key>\x0a<array>\x0a  </array>\x0a</dict>\x0a</plist>\x0a")
+privacy	ast_privacy_matches(data: b"\x01\x07\x00\x00\x00storage\x01\x0b\x00\x00\x00net.fetch x\x02\x03\x00\x00\x00Z\x22&\x03\x01\x00\x00\x002\x03\x01\x00\x00\x00<\x03\x01\x00\x00\x001\x03\x01\x00\x00\x00<\x02)\x00\x00\x00NSPrivacyAccessedAPICategoryFileTimestamp\x03\x01\x00\x00\x00X\x03\x06\x00\x00\x00C617.1\x02\x00\x00\x00\x00\x02\x03\x00\x00\x00Z\x22&\x03\x01\x00\x00\x001\x03\x01\x00\x00\x00a\x03\x00\x00\x00\x00",expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22>\x0a<dict>\x0a  <key>NSPrivacyTracking</key>\x0a  <false/>\x0a  <key>NSPrivacyTrackingDomains</key>\x0a  <array/>\x0a  <key>NSPrivacyCollectedDataTypes</key>\x0a  <array/>\x0a  <key>NSPrivacyAccessedAPITypes</key>\x0a  <array>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string></string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a      </array>\x0a    </dict>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string>NSPrivacyAccessedAPICategoryFileTimestamp</string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a        <string>C617.1</string>\x0a        <string>X</string>\x0a      </array>\x0a    </dict>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string>Z&quot;&amp;</string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a        <string></string>\x0a        <string>1</string>\x0a        <string>2</string>\x0a        <string>&lt;</string>\x0a        <string>a</string>\x0a      </array>\x0a    </dict>\x0a  </array>\x0a</dict>\x0a</plist>\x0a")
+privacy	ast_grants_match(data: b"",slots: b"",c: false,expected: b"")
+build	ast_schema(s: b"{\x22properties\x22:{\x22$schema\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22android\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22app\x22:{\x22properties\x22:{\x22buildNumber\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22command\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22id\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22name\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22origin\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22version\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22}},\x22x-ios-impact\x22:\x22scoped\x22},\x22apple\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22audio_session\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22auth\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22background_color\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22before_build\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22brand\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22categories\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22color_scheme_dark\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22commands\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22config\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22data\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22deploy\x22:{\x22x-ios-impact\x22:\x22stamp-payload\x22},\x22description\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22dev\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22display\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22display_override\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22env\x22:{\x22x-ios-impact\x22:\x22stamp-payload\x22},\x22event_streams\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22file_handlers\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22forma\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22frame_health\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22grants\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22hatches\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22host\x22:{\x22properties\x22:{\x22android\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22ios\x22:{\x22properties\x22:{\x22alternativeNames\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22appClip\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22appTransportSecurity\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22associatedDomains\x22:{\x22x-ios-impact\x22:\x22stamp-entitlements\x22},\x22backgroundModes\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22buildNumber\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22deviceFamily\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22entitlements\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22gameMode\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22icon\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22infoPlist\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22launchImage\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22localNetworking\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22minimumOS\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22resources\x22:{\x22x-ios-impact\x22:\x22stamp-payload\x22},\x22statusBarHidden\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22urlSchemes\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22webBrowser\x22:{\x22x-ios-impact\x22:\x22native-binary\x22}},\x22x-ios-impact\x22:\x22scoped\x22},\x22linux\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22macos\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22tvos\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22watchos\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22windows\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22}},\x22x-ios-impact\x22:\x22scoped\x22},\x22icons\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22id\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22implementations\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22install\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22intents\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22lang\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22launch\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22launch_handler\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22link\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22live_activities\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22moduleConfig\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22modules\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22name\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22open_url\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22orientation\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22packages\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22permissions\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22preload\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22privacy_policy\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22protocol_handlers\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22purchases\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22rust\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22server\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22share_target\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22short_name\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22shortcuts\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22start_url\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22strings\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22theme_color\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22toolchain\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22toolchainRelease\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22toolchainTrustMigrated\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22toolchainVerifiedRelease\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22typescript\x22:{\x22x-ios-impact\x22:\x22stamp-payload\x22},\x22userInterfaceStyle\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22verify\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22watch\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22web\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_closure_limit\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_drawers\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_entries\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_host\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_live_markdown\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_previews\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_settings\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_shortcuts\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_tooltips\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_worlds\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22widgets\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22worlds\x22:{\x22x-ios-impact\x22:\x22native-binary\x22}}}",apple: false)==0
+build	ast_schema(s: b"{\x22properties\x22:{\x22apple\x22:{},\x22worlds\x22:{}}}",apple: true)==0
+build	ast_schema(s: b"{\x22properties\x22:{\x22$schema\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22android\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22app\x22:{\x22properties\x22:{\x22command\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22id\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22name\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22origin\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22version\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22}},\x22x-ios-impact\x22:\x22scoped\x22},\x22apple\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22audio_session\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22auth\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22background_color\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22before_build\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22brand\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22categories\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22color_scheme_dark\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22commands\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22config\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22data\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22deploy\x22:{\x22x-ios-impact\x22:\x22stamp-payload\x22},\x22description\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22dev\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22display\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22display_override\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22env\x22:{\x22x-ios-impact\x22:\x22stamp-payload\x22},\x22event_streams\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22file_handlers\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22forma\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22frame_health\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22grants\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22hatches\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22host\x22:{\x22properties\x22:{\x22android\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22ios\x22:{\x22properties\x22:{\x22alternativeNames\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22appClip\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22appTransportSecurity\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22associatedDomains\x22:{\x22x-ios-impact\x22:\x22stamp-entitlements\x22},\x22backgroundModes\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22buildNumber\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22deviceFamily\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22entitlements\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22gameMode\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22icon\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22infoPlist\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22launchImage\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22localNetworking\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22minimumOS\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22resources\x22:{\x22x-ios-impact\x22:\x22stamp-payload\x22},\x22statusBarHidden\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22urlSchemes\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22webBrowser\x22:{\x22x-ios-impact\x22:\x22native-binary\x22}},\x22x-ios-impact\x22:\x22scoped\x22},\x22linux\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22macos\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22tvos\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22watchos\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22windows\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22}},\x22x-ios-impact\x22:\x22scoped\x22},\x22icons\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22id\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22implementations\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22install\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22intents\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22lang\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22launch\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22launch_handler\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22link\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22live_activities\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22moduleConfig\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22modules\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22name\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22open_url\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22orientation\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22packages\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22permissions\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22preload\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22privacy_policy\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22protocol_handlers\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22purchases\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22rust\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22server\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22share_target\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22short_name\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22shortcuts\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22start_url\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22strings\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22theme_color\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22toolchain\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22toolchainRelease\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22toolchainTrustMigrated\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22toolchainVerifiedRelease\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22typescript\x22:{\x22x-ios-impact\x22:\x22stamp-payload\x22},\x22userInterfaceStyle\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22verify\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22watch\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22web\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_closure_limit\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_drawers\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_entries\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_host\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_live_markdown\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_previews\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_settings\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_shortcuts\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_tooltips\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_worlds\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22widgets\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22worlds\x22:{\x22x-ios-impact\x22:\x22native-binary\x22}}}",apple: false)==7
+build	ast_schema(s: b"{\x22properties\x22:{\x22$schema\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22android\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22app\x22:{\x22properties\x22:{\x22buildNumber\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22command\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22id\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22name\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22origin\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22version\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22}},\x22x-ios-impact\x22:\x22scoped\x22},\x22apple\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22audio_session\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22auth\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22background_color\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22before_build\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22brand\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22categories\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22color_scheme_dark\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22commands\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22config\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22data\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22deploy\x22:{\x22x-ios-impact\x22:\x22stamp-payload\x22},\x22description\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22dev\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22display\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22display_override\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22env\x22:{\x22x-ios-impact\x22:\x22stamp-payload\x22},\x22event_streams\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22file_handlers\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22forma\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22frame_health\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22grants\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22hatches\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22host\x22:{\x22properties\x22:{\x22android\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22ios\x22:{\x22properties\x22:{\x22appClip\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22appTransportSecurity\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22associatedDomains\x22:{\x22x-ios-impact\x22:\x22stamp-entitlements\x22},\x22backgroundModes\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22buildNumber\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22deviceFamily\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22entitlements\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22gameMode\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22icon\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22infoPlist\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22launchImage\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22localNetworking\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22minimumOS\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22resources\x22:{\x22x-ios-impact\x22:\x22stamp-payload\x22},\x22statusBarHidden\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22urlSchemes\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22webBrowser\x22:{\x22x-ios-impact\x22:\x22native-binary\x22}},\x22x-ios-impact\x22:\x22scoped\x22},\x22linux\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22macos\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22tvos\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22watchos\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22windows\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22}},\x22x-ios-impact\x22:\x22scoped\x22},\x22icons\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22id\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22implementations\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22install\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22intents\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22lang\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22launch\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22launch_handler\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22link\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22live_activities\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22moduleConfig\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22modules\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22name\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22open_url\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22orientation\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22packages\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22permissions\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22preload\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22privacy_policy\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22protocol_handlers\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22purchases\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22rust\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22server\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22share_target\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22short_name\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22shortcuts\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22start_url\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22strings\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22theme_color\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22toolchain\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22toolchainRelease\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22toolchainTrustMigrated\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22toolchainVerifiedRelease\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22typescript\x22:{\x22x-ios-impact\x22:\x22stamp-payload\x22},\x22userInterfaceStyle\x22:{\x22x-ios-impact\x22:\x22stamp-plist\x22},\x22verify\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22watch\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22web\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_closure_limit\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_drawers\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_entries\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_host\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_live_markdown\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_previews\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_settings\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_shortcuts\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_tooltips\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22web_worlds\x22:{\x22x-ios-impact\x22:\x22metadata-only\x22},\x22widgets\x22:{\x22x-ios-impact\x22:\x22native-binary\x22},\x22worlds\x22:{\x22x-ios-impact\x22:\x22native-binary\x22}}}",apple: false)==7
+manifest_impact	ast_impact_roundtrip(index: 0, data: b"\x22stamp-plist\x22")
+manifest_impact	ast_impact_roundtrip(index: 1, data: b"\x22stamp-entitlements\x22")
+manifest_impact	ast_impact_roundtrip(index: 2, data: b"\x22stamp-payload\x22")
+manifest_impact	ast_impact_roundtrip(index: 3, data: b"\x22native-binary\x22")
+manifest_impact	ast_impact_roundtrip(index: 4, data: b"\x22metadata-only\x22")
+manifest_impact	ast_impact_roundtrip(index: 5, data: b"\x22scoped\x22")
+manifest_impact	ast_impact_decode(b"\x22sc\x5cu006fp ed\x22")==0
+manifest_impact	ast_impact_decode(b"\x22sc\x5cu006fped\x22")==6
+manifest_impact	ast_impact_decode(b"{\x22scoped\x22:null}")==6
+manifest_impact	ast_impact_decode(b"{\x22scoped\x22:null,\x22x\x22:0}")==0
+manifest_impact	ast_impact_decode(b"\x22native-binary\x22 0")==0
+manifest_impact	ast_impact_decode(b"{}")==0
+manifest_impact	ast_impact_decode(b"null")==0
+manifest_impact	ast_impact_decode(b"\x22\xff\x22")==0
+manifest_impact	ast_impact_decode(b"{\x22scoped\x22:1}")==0
+manifest_impact	ast_impact_decode(b"\x22stamp-entitlementsx\x22")==0
+manifest_impact	ast_impact_decode(b"\x22scoped\x22x")==0
 manifest_impact	ast_table_matches(scope: 0, i: 0, tag: 5, name: b"$schema")
 manifest_impact	ast_table_matches(scope: 0, i: 1, tag: 5, name: b"android")
 manifest_impact	ast_table_matches(scope: 0, i: 2, tag: 6, name: b"app")

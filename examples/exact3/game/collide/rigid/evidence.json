@@ -1,11 +1,11 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-  "laser_sha256": "f7255f63706ab6f36b2b89a572a665fe35470f26abfb0b158b1f0ac2d4438fe4",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "laser_sha256": "dc941a81eda9457d607fd26b09c17b9ed6f8fa3f76ffaf48cf6b2be40d891a9c",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "commands": [
     {
-      "command": "cat $KPORT/compiler-pin",
+      "command": "printenv K_PIN",
       "cwd": "$S",
       "exit": 0
     },
@@ -35,7 +35,7 @@
       "exit": 0
     },
     {
-      "command": "cargo build --offline --locked --release -p exact-game-rigid-source -p exact-game-core -p exact-game-tiles -p exact-game-collide",
+      "command": "cargo build --offline --locked --message-format=json --target-dir $TARGET --release -p exact-game-rigid-source -p exact-game-core -p exact-game-tiles -p exact-game-collide",
       "cwd": "$GAME",
       "exit": 0
     },
@@ -50,22 +50,22 @@
       "exit": 0
     },
     {
-      "command": "cargo build --offline --locked --target-dir $TARGET -p exact-game-core -p exact-game-tiles -p exact-game-rigid-source",
+      "command": "cargo build --offline --locked --message-format=json --target-dir $TARGET -p exact-game-core -p exact-game-tiles -p exact-game-rigid-source",
       "cwd": "$GAME",
       "exit": 0
     },
     {
-      "command": "rustc --test --edition=2021 -Copt-level=2 -Cdebug-assertions=yes -Coverflow-checks=yes -L dependency=$TARGET/debug/deps -L dependency=$TARGET/debug/build/exact-game-2d/9773291e0ea46c08/out -L dependency=$TARGET/debug/build/exact-game-asset/e32bd4aa6a51f51e/out -L dependency=$TARGET/debug/build/exact-game-collide/1b2fd890131b5dd8/out -L dependency=$TARGET/debug/build/exact-game-core/ac0ad97f241cbc8a/out -L dependency=$TARGET/debug/build/exact-game-data/98b7cc5ec4d69bf4/out -L dependency=$TARGET/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$TARGET/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -L dependency=$TARGET/debug/build/exact-game-fx/8584689f2a2ca2bb/out -L dependency=$TARGET/debug/build/exact-game-math/ef7363aedb21ead9/out -L dependency=$TARGET/debug/build/exact-game-render-core/d35737d8e0a124c3/out -L dependency=$TARGET/debug/build/exact-game-rigid-source/fd3212be7d1dbfa6/out -L dependency=$TARGET/debug/build/exact-game-spatial/dc5e281873d9a96f/out -L dependency=$TARGET/debug/build/exact-game-store/6235fc066400dbc6/out -L dependency=$TARGET/debug/build/exact-game-tiles/a9531a2e307fcf5b/out -L dependency=$TARGET/debug/build/exact-gpu-device/af806a0bd37ed58b/out -L dependency=$TARGET/debug/build/exact-gpu-manifest/b15000607170c872/out -L dependency=$TARGET/debug/build/libm/100a30c001581d04/out -L dependency=$TARGET/debug/build/libm/28c864a4b8580fc5/out -L dependency=$TARGET/debug/build/libm/eadc1bf10bc6a458/out -L dependency=$TARGET/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$TARGET/debug/build/proc-macro2/c4b674e645a47fad/out -L dependency=$TARGET/debug/build/proc-macro2/c631255ac631e5b8/out -L dependency=$TARGET/debug/build/quote/593aeb0d141d794d/out -L dependency=$TARGET/debug/build/quote/5d0491ce451299ca/out -L dependency=$TARGET/debug/build/quote/c9df73a18fe6785e/out -L dependency=$TARGET/debug/build/syn/d2a738e1aec60f77/out -L dependency=$TARGET/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_core=$TARGET/debug/libexact_game_core.rlib --extern exact_game_tiles=$TARGET/debug/libexact_game_tiles.rlib --extern exact_game_rigid_source=$TARGET/debug/libexact_game_rigid_source.rlib $DIR/oracle/refusals.rs -o $S/trace/rust_refusals",
+      "command": "rustc --test --edition=2021 -Copt-level=2 -Cdebug-assertions=yes -Coverflow-checks=yes -L dependency=$TARGET/debug -L dependency=$TARGET/debug/build/exact-game-2d/9773291e0ea46c08/out -L dependency=$TARGET/debug/build/exact-game-asset/e32bd4aa6a51f51e/out -L dependency=$TARGET/debug/build/exact-game-collide/1b2fd890131b5dd8/out -L dependency=$TARGET/debug/build/exact-game-core/ac0ad97f241cbc8a/out -L dependency=$TARGET/debug/build/exact-game-data/98b7cc5ec4d69bf4/out -L dependency=$TARGET/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$TARGET/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -L dependency=$TARGET/debug/build/exact-game-fx/8584689f2a2ca2bb/out -L dependency=$TARGET/debug/build/exact-game-math/ef7363aedb21ead9/out -L dependency=$TARGET/debug/build/exact-game-render-core/d35737d8e0a124c3/out -L dependency=$TARGET/debug/build/exact-game-rigid-source/fd3212be7d1dbfa6/out -L dependency=$TARGET/debug/build/exact-game-spatial/dc5e281873d9a96f/out -L dependency=$TARGET/debug/build/exact-game-store/6235fc066400dbc6/out -L dependency=$TARGET/debug/build/exact-game-tiles/a9531a2e307fcf5b/out -L dependency=$TARGET/debug/build/exact-gpu-device/af806a0bd37ed58b/out -L dependency=$TARGET/debug/build/exact-gpu-manifest/b15000607170c872/out -L dependency=$TARGET/debug/build/libm/100a30c001581d04/out -L dependency=$TARGET/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$TARGET/debug/build/quote/5d0491ce451299ca/out -L dependency=$TARGET/debug/build/syn/d2a738e1aec60f77/out -L dependency=$TARGET/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_core=$TARGET/debug/libexact_game_core.rlib --extern exact_game_tiles=$TARGET/debug/libexact_game_tiles.rlib --extern exact_game_rigid_source=$TARGET/debug/libexact_game_rigid_source.rlib $DIR/oracle/refusals.rs -o $S/trace/rust_refusals",
       "cwd": "$GAME",
       "exit": 0
     },
     {
-      "command": "$S/trace/rust_refusals --test-threads=1",
+      "command": "$S/trace/rust_refusals --test-threads=1 --show-output",
       "cwd": "$S",
       "exit": 0
     },
     {
-      "command": "rustc --test --edition=2021 -Copt-level=2 -Cdebug-assertions=yes -Coverflow-checks=yes -L dependency=$TARGET/debug/deps -L dependency=$TARGET/debug/build/exact-game-2d/9773291e0ea46c08/out -L dependency=$TARGET/debug/build/exact-game-asset/e32bd4aa6a51f51e/out -L dependency=$TARGET/debug/build/exact-game-collide/1b2fd890131b5dd8/out -L dependency=$TARGET/debug/build/exact-game-core/ac0ad97f241cbc8a/out -L dependency=$TARGET/debug/build/exact-game-data/98b7cc5ec4d69bf4/out -L dependency=$TARGET/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$TARGET/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -L dependency=$TARGET/debug/build/exact-game-fx/8584689f2a2ca2bb/out -L dependency=$TARGET/debug/build/exact-game-math/ef7363aedb21ead9/out -L dependency=$TARGET/debug/build/exact-game-render-core/d35737d8e0a124c3/out -L dependency=$TARGET/debug/build/exact-game-rigid-source/fd3212be7d1dbfa6/out -L dependency=$TARGET/debug/build/exact-game-spatial/dc5e281873d9a96f/out -L dependency=$TARGET/debug/build/exact-game-store/6235fc066400dbc6/out -L dependency=$TARGET/debug/build/exact-game-tiles/a9531a2e307fcf5b/out -L dependency=$TARGET/debug/build/exact-gpu-device/af806a0bd37ed58b/out -L dependency=$TARGET/debug/build/exact-gpu-manifest/b15000607170c872/out -L dependency=$TARGET/debug/build/libm/100a30c001581d04/out -L dependency=$TARGET/debug/build/libm/28c864a4b8580fc5/out -L dependency=$TARGET/debug/build/libm/eadc1bf10bc6a458/out -L dependency=$TARGET/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$TARGET/debug/build/proc-macro2/c4b674e645a47fad/out -L dependency=$TARGET/debug/build/proc-macro2/c631255ac631e5b8/out -L dependency=$TARGET/debug/build/quote/593aeb0d141d794d/out -L dependency=$TARGET/debug/build/quote/5d0491ce451299ca/out -L dependency=$TARGET/debug/build/quote/c9df73a18fe6785e/out -L dependency=$TARGET/debug/build/syn/d2a738e1aec60f77/out -L dependency=$TARGET/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_core=$TARGET/debug/libexact_game_core.rlib --extern exact_game_tiles=$TARGET/debug/libexact_game_tiles.rlib --extern exact_game_rigid_source=$TARGET/debug/libexact_game_rigid_source.rlib $S/trace/digest.rs -o $S/trace/rust_digest",
+      "command": "rustc --test --edition=2021 -Copt-level=2 -Cdebug-assertions=yes -Coverflow-checks=yes -L dependency=$TARGET/debug -L dependency=$TARGET/debug/build/exact-game-2d/9773291e0ea46c08/out -L dependency=$TARGET/debug/build/exact-game-asset/e32bd4aa6a51f51e/out -L dependency=$TARGET/debug/build/exact-game-collide/1b2fd890131b5dd8/out -L dependency=$TARGET/debug/build/exact-game-core/ac0ad97f241cbc8a/out -L dependency=$TARGET/debug/build/exact-game-data/98b7cc5ec4d69bf4/out -L dependency=$TARGET/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$TARGET/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -L dependency=$TARGET/debug/build/exact-game-fx/8584689f2a2ca2bb/out -L dependency=$TARGET/debug/build/exact-game-math/ef7363aedb21ead9/out -L dependency=$TARGET/debug/build/exact-game-render-core/d35737d8e0a124c3/out -L dependency=$TARGET/debug/build/exact-game-rigid-source/fd3212be7d1dbfa6/out -L dependency=$TARGET/debug/build/exact-game-spatial/dc5e281873d9a96f/out -L dependency=$TARGET/debug/build/exact-game-store/6235fc066400dbc6/out -L dependency=$TARGET/debug/build/exact-game-tiles/a9531a2e307fcf5b/out -L dependency=$TARGET/debug/build/exact-gpu-device/af806a0bd37ed58b/out -L dependency=$TARGET/debug/build/exact-gpu-manifest/b15000607170c872/out -L dependency=$TARGET/debug/build/libm/100a30c001581d04/out -L dependency=$TARGET/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$TARGET/debug/build/quote/5d0491ce451299ca/out -L dependency=$TARGET/debug/build/syn/d2a738e1aec60f77/out -L dependency=$TARGET/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_core=$TARGET/debug/libexact_game_core.rlib --extern exact_game_tiles=$TARGET/debug/libexact_game_tiles.rlib --extern exact_game_rigid_source=$TARGET/debug/libexact_game_rigid_source.rlib $S/trace/digest.rs -o $S/trace/rust_digest",
       "cwd": "$GAME",
       "exit": 0
     },
@@ -75,7 +75,7 @@
       "exit": 0
     },
     {
-      "command": "rustc --test --edition=2021 -Copt-level=2 -Cdebug-assertions=yes -Coverflow-checks=yes -L dependency=$TARGET/debug/deps -L dependency=$TARGET/debug/build/exact-game-2d/9773291e0ea46c08/out -L dependency=$TARGET/debug/build/exact-game-asset/e32bd4aa6a51f51e/out -L dependency=$TARGET/debug/build/exact-game-collide/1b2fd890131b5dd8/out -L dependency=$TARGET/debug/build/exact-game-core/ac0ad97f241cbc8a/out -L dependency=$TARGET/debug/build/exact-game-data/98b7cc5ec4d69bf4/out -L dependency=$TARGET/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$TARGET/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -L dependency=$TARGET/debug/build/exact-game-fx/8584689f2a2ca2bb/out -L dependency=$TARGET/debug/build/exact-game-math/ef7363aedb21ead9/out -L dependency=$TARGET/debug/build/exact-game-render-core/d35737d8e0a124c3/out -L dependency=$TARGET/debug/build/exact-game-rigid-source/fd3212be7d1dbfa6/out -L dependency=$TARGET/debug/build/exact-game-spatial/dc5e281873d9a96f/out -L dependency=$TARGET/debug/build/exact-game-store/6235fc066400dbc6/out -L dependency=$TARGET/debug/build/exact-game-tiles/a9531a2e307fcf5b/out -L dependency=$TARGET/debug/build/exact-gpu-device/af806a0bd37ed58b/out -L dependency=$TARGET/debug/build/exact-gpu-manifest/b15000607170c872/out -L dependency=$TARGET/debug/build/libm/100a30c001581d04/out -L dependency=$TARGET/debug/build/libm/28c864a4b8580fc5/out -L dependency=$TARGET/debug/build/libm/eadc1bf10bc6a458/out -L dependency=$TARGET/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$TARGET/debug/build/proc-macro2/c4b674e645a47fad/out -L dependency=$TARGET/debug/build/proc-macro2/c631255ac631e5b8/out -L dependency=$TARGET/debug/build/quote/593aeb0d141d794d/out -L dependency=$TARGET/debug/build/quote/5d0491ce451299ca/out -L dependency=$TARGET/debug/build/quote/c9df73a18fe6785e/out -L dependency=$TARGET/debug/build/syn/d2a738e1aec60f77/out -L dependency=$TARGET/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_core=$TARGET/debug/libexact_game_core.rlib --extern exact_game_tiles=$TARGET/debug/libexact_game_tiles.rlib --extern exact_game_rigid_source=$TARGET/debug/libexact_game_rigid_source.rlib $S/trace/heights.rs -o $S/trace/rust_heights",
+      "command": "rustc --test --edition=2021 -Copt-level=2 -Cdebug-assertions=yes -Coverflow-checks=yes -L dependency=$TARGET/debug -L dependency=$TARGET/debug/build/exact-game-2d/9773291e0ea46c08/out -L dependency=$TARGET/debug/build/exact-game-asset/e32bd4aa6a51f51e/out -L dependency=$TARGET/debug/build/exact-game-collide/1b2fd890131b5dd8/out -L dependency=$TARGET/debug/build/exact-game-core/ac0ad97f241cbc8a/out -L dependency=$TARGET/debug/build/exact-game-data/98b7cc5ec4d69bf4/out -L dependency=$TARGET/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$TARGET/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -L dependency=$TARGET/debug/build/exact-game-fx/8584689f2a2ca2bb/out -L dependency=$TARGET/debug/build/exact-game-math/ef7363aedb21ead9/out -L dependency=$TARGET/debug/build/exact-game-render-core/d35737d8e0a124c3/out -L dependency=$TARGET/debug/build/exact-game-rigid-source/fd3212be7d1dbfa6/out -L dependency=$TARGET/debug/build/exact-game-spatial/dc5e281873d9a96f/out -L dependency=$TARGET/debug/build/exact-game-store/6235fc066400dbc6/out -L dependency=$TARGET/debug/build/exact-game-tiles/a9531a2e307fcf5b/out -L dependency=$TARGET/debug/build/exact-gpu-device/af806a0bd37ed58b/out -L dependency=$TARGET/debug/build/exact-gpu-manifest/b15000607170c872/out -L dependency=$TARGET/debug/build/libm/100a30c001581d04/out -L dependency=$TARGET/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$TARGET/debug/build/quote/5d0491ce451299ca/out -L dependency=$TARGET/debug/build/syn/d2a738e1aec60f77/out -L dependency=$TARGET/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_core=$TARGET/debug/libexact_game_core.rlib --extern exact_game_tiles=$TARGET/debug/libexact_game_tiles.rlib --extern exact_game_rigid_source=$TARGET/debug/libexact_game_rigid_source.rlib $S/trace/heights.rs -o $S/trace/rust_heights",
       "cwd": "$GAME",
       "exit": 0
     },
@@ -85,7 +85,7 @@
       "exit": 0
     },
     {
-      "command": "rustc --test --edition=2021 -Copt-level=2 -Cdebug-assertions=yes -Coverflow-checks=yes -L dependency=$TARGET/debug/deps -L dependency=$TARGET/debug/build/exact-game-2d/9773291e0ea46c08/out -L dependency=$TARGET/debug/build/exact-game-asset/e32bd4aa6a51f51e/out -L dependency=$TARGET/debug/build/exact-game-collide/1b2fd890131b5dd8/out -L dependency=$TARGET/debug/build/exact-game-core/ac0ad97f241cbc8a/out -L dependency=$TARGET/debug/build/exact-game-data/98b7cc5ec4d69bf4/out -L dependency=$TARGET/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$TARGET/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -L dependency=$TARGET/debug/build/exact-game-fx/8584689f2a2ca2bb/out -L dependency=$TARGET/debug/build/exact-game-math/ef7363aedb21ead9/out -L dependency=$TARGET/debug/build/exact-game-render-core/d35737d8e0a124c3/out -L dependency=$TARGET/debug/build/exact-game-rigid-source/fd3212be7d1dbfa6/out -L dependency=$TARGET/debug/build/exact-game-spatial/dc5e281873d9a96f/out -L dependency=$TARGET/debug/build/exact-game-store/6235fc066400dbc6/out -L dependency=$TARGET/debug/build/exact-game-tiles/a9531a2e307fcf5b/out -L dependency=$TARGET/debug/build/exact-gpu-device/af806a0bd37ed58b/out -L dependency=$TARGET/debug/build/exact-gpu-manifest/b15000607170c872/out -L dependency=$TARGET/debug/build/libm/100a30c001581d04/out -L dependency=$TARGET/debug/build/libm/28c864a4b8580fc5/out -L dependency=$TARGET/debug/build/libm/eadc1bf10bc6a458/out -L dependency=$TARGET/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$TARGET/debug/build/proc-macro2/c4b674e645a47fad/out -L dependency=$TARGET/debug/build/proc-macro2/c631255ac631e5b8/out -L dependency=$TARGET/debug/build/quote/593aeb0d141d794d/out -L dependency=$TARGET/debug/build/quote/5d0491ce451299ca/out -L dependency=$TARGET/debug/build/quote/c9df73a18fe6785e/out -L dependency=$TARGET/debug/build/syn/d2a738e1aec60f77/out -L dependency=$TARGET/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_core=$TARGET/debug/libexact_game_core.rlib --extern exact_game_tiles=$TARGET/debug/libexact_game_tiles.rlib --extern exact_game_rigid_source=$TARGET/debug/libexact_game_rigid_source.rlib $S/trace/motion.rs -o $S/trace/rust_motion",
+      "command": "rustc --test --edition=2021 -Copt-level=2 -Cdebug-assertions=yes -Coverflow-checks=yes -L dependency=$TARGET/debug -L dependency=$TARGET/debug/build/exact-game-2d/9773291e0ea46c08/out -L dependency=$TARGET/debug/build/exact-game-asset/e32bd4aa6a51f51e/out -L dependency=$TARGET/debug/build/exact-game-collide/1b2fd890131b5dd8/out -L dependency=$TARGET/debug/build/exact-game-core/ac0ad97f241cbc8a/out -L dependency=$TARGET/debug/build/exact-game-data/98b7cc5ec4d69bf4/out -L dependency=$TARGET/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$TARGET/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -L dependency=$TARGET/debug/build/exact-game-fx/8584689f2a2ca2bb/out -L dependency=$TARGET/debug/build/exact-game-math/ef7363aedb21ead9/out -L dependency=$TARGET/debug/build/exact-game-render-core/d35737d8e0a124c3/out -L dependency=$TARGET/debug/build/exact-game-rigid-source/fd3212be7d1dbfa6/out -L dependency=$TARGET/debug/build/exact-game-spatial/dc5e281873d9a96f/out -L dependency=$TARGET/debug/build/exact-game-store/6235fc066400dbc6/out -L dependency=$TARGET/debug/build/exact-game-tiles/a9531a2e307fcf5b/out -L dependency=$TARGET/debug/build/exact-gpu-device/af806a0bd37ed58b/out -L dependency=$TARGET/debug/build/exact-gpu-manifest/b15000607170c872/out -L dependency=$TARGET/debug/build/libm/100a30c001581d04/out -L dependency=$TARGET/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$TARGET/debug/build/quote/5d0491ce451299ca/out -L dependency=$TARGET/debug/build/syn/d2a738e1aec60f77/out -L dependency=$TARGET/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_core=$TARGET/debug/libexact_game_core.rlib --extern exact_game_tiles=$TARGET/debug/libexact_game_tiles.rlib --extern exact_game_rigid_source=$TARGET/debug/libexact_game_rigid_source.rlib $S/trace/motion.rs -o $S/trace/rust_motion",
       "cwd": "$GAME",
       "exit": 0
     },
@@ -95,7 +95,7 @@
       "exit": 0
     },
     {
-      "command": "rustc --test --edition=2021 -Copt-level=2 -Cdebug-assertions=yes -Coverflow-checks=yes -L dependency=$TARGET/debug/deps -L dependency=$TARGET/debug/build/exact-game-2d/9773291e0ea46c08/out -L dependency=$TARGET/debug/build/exact-game-asset/e32bd4aa6a51f51e/out -L dependency=$TARGET/debug/build/exact-game-collide/1b2fd890131b5dd8/out -L dependency=$TARGET/debug/build/exact-game-core/ac0ad97f241cbc8a/out -L dependency=$TARGET/debug/build/exact-game-data/98b7cc5ec4d69bf4/out -L dependency=$TARGET/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$TARGET/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -L dependency=$TARGET/debug/build/exact-game-fx/8584689f2a2ca2bb/out -L dependency=$TARGET/debug/build/exact-game-math/ef7363aedb21ead9/out -L dependency=$TARGET/debug/build/exact-game-render-core/d35737d8e0a124c3/out -L dependency=$TARGET/debug/build/exact-game-rigid-source/fd3212be7d1dbfa6/out -L dependency=$TARGET/debug/build/exact-game-spatial/dc5e281873d9a96f/out -L dependency=$TARGET/debug/build/exact-game-store/6235fc066400dbc6/out -L dependency=$TARGET/debug/build/exact-game-tiles/a9531a2e307fcf5b/out -L dependency=$TARGET/debug/build/exact-gpu-device/af806a0bd37ed58b/out -L dependency=$TARGET/debug/build/exact-gpu-manifest/b15000607170c872/out -L dependency=$TARGET/debug/build/libm/100a30c001581d04/out -L dependency=$TARGET/debug/build/libm/28c864a4b8580fc5/out -L dependency=$TARGET/debug/build/libm/eadc1bf10bc6a458/out -L dependency=$TARGET/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$TARGET/debug/build/proc-macro2/c4b674e645a47fad/out -L dependency=$TARGET/debug/build/proc-macro2/c631255ac631e5b8/out -L dependency=$TARGET/debug/build/quote/593aeb0d141d794d/out -L dependency=$TARGET/debug/build/quote/5d0491ce451299ca/out -L dependency=$TARGET/debug/build/quote/c9df73a18fe6785e/out -L dependency=$TARGET/debug/build/syn/d2a738e1aec60f77/out -L dependency=$TARGET/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_core=$TARGET/debug/libexact_game_core.rlib --extern exact_game_tiles=$TARGET/debug/libexact_game_tiles.rlib --extern exact_game_rigid_source=$TARGET/debug/libexact_game_rigid_source.rlib $S/trace/tile_faces.rs -o $S/trace/rust_tile_faces",
+      "command": "rustc --test --edition=2021 -Copt-level=2 -Cdebug-assertions=yes -Coverflow-checks=yes -L dependency=$TARGET/debug -L dependency=$TARGET/debug/build/exact-game-2d/9773291e0ea46c08/out -L dependency=$TARGET/debug/build/exact-game-asset/e32bd4aa6a51f51e/out -L dependency=$TARGET/debug/build/exact-game-collide/1b2fd890131b5dd8/out -L dependency=$TARGET/debug/build/exact-game-core/ac0ad97f241cbc8a/out -L dependency=$TARGET/debug/build/exact-game-data/98b7cc5ec4d69bf4/out -L dependency=$TARGET/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$TARGET/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -L dependency=$TARGET/debug/build/exact-game-fx/8584689f2a2ca2bb/out -L dependency=$TARGET/debug/build/exact-game-math/ef7363aedb21ead9/out -L dependency=$TARGET/debug/build/exact-game-render-core/d35737d8e0a124c3/out -L dependency=$TARGET/debug/build/exact-game-rigid-source/fd3212be7d1dbfa6/out -L dependency=$TARGET/debug/build/exact-game-spatial/dc5e281873d9a96f/out -L dependency=$TARGET/debug/build/exact-game-store/6235fc066400dbc6/out -L dependency=$TARGET/debug/build/exact-game-tiles/a9531a2e307fcf5b/out -L dependency=$TARGET/debug/build/exact-gpu-device/af806a0bd37ed58b/out -L dependency=$TARGET/debug/build/exact-gpu-manifest/b15000607170c872/out -L dependency=$TARGET/debug/build/libm/100a30c001581d04/out -L dependency=$TARGET/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$TARGET/debug/build/quote/5d0491ce451299ca/out -L dependency=$TARGET/debug/build/syn/d2a738e1aec60f77/out -L dependency=$TARGET/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_core=$TARGET/debug/libexact_game_core.rlib --extern exact_game_tiles=$TARGET/debug/libexact_game_tiles.rlib --extern exact_game_rigid_source=$TARGET/debug/libexact_game_rigid_source.rlib $S/trace/tile_faces.rs -o $S/trace/rust_tile_faces",
       "cwd": "$GAME",
       "exit": 0
     },
@@ -105,7 +105,7 @@
       "exit": 0
     },
     {
-      "command": "rustc --test --edition=2021 -Copt-level=2 -Cdebug-assertions=yes -Coverflow-checks=yes -L dependency=$TARGET/debug/deps -L dependency=$TARGET/debug/build/exact-game-2d/9773291e0ea46c08/out -L dependency=$TARGET/debug/build/exact-game-asset/e32bd4aa6a51f51e/out -L dependency=$TARGET/debug/build/exact-game-collide/1b2fd890131b5dd8/out -L dependency=$TARGET/debug/build/exact-game-core/ac0ad97f241cbc8a/out -L dependency=$TARGET/debug/build/exact-game-data/98b7cc5ec4d69bf4/out -L dependency=$TARGET/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$TARGET/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -L dependency=$TARGET/debug/build/exact-game-fx/8584689f2a2ca2bb/out -L dependency=$TARGET/debug/build/exact-game-math/ef7363aedb21ead9/out -L dependency=$TARGET/debug/build/exact-game-render-core/d35737d8e0a124c3/out -L dependency=$TARGET/debug/build/exact-game-rigid-source/fd3212be7d1dbfa6/out -L dependency=$TARGET/debug/build/exact-game-spatial/dc5e281873d9a96f/out -L dependency=$TARGET/debug/build/exact-game-store/6235fc066400dbc6/out -L dependency=$TARGET/debug/build/exact-game-tiles/a9531a2e307fcf5b/out -L dependency=$TARGET/debug/build/exact-gpu-device/af806a0bd37ed58b/out -L dependency=$TARGET/debug/build/exact-gpu-manifest/b15000607170c872/out -L dependency=$TARGET/debug/build/libm/100a30c001581d04/out -L dependency=$TARGET/debug/build/libm/28c864a4b8580fc5/out -L dependency=$TARGET/debug/build/libm/eadc1bf10bc6a458/out -L dependency=$TARGET/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$TARGET/debug/build/proc-macro2/c4b674e645a47fad/out -L dependency=$TARGET/debug/build/proc-macro2/c631255ac631e5b8/out -L dependency=$TARGET/debug/build/quote/593aeb0d141d794d/out -L dependency=$TARGET/debug/build/quote/5d0491ce451299ca/out -L dependency=$TARGET/debug/build/quote/c9df73a18fe6785e/out -L dependency=$TARGET/debug/build/syn/d2a738e1aec60f77/out -L dependency=$TARGET/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_core=$TARGET/debug/libexact_game_core.rlib --extern exact_game_tiles=$TARGET/debug/libexact_game_tiles.rlib --extern exact_game_rigid_source=$TARGET/debug/libexact_game_rigid_source.rlib $S/trace/tiles.rs -o $S/trace/rust_tiles",
+      "command": "rustc --test --edition=2021 -Copt-level=2 -Cdebug-assertions=yes -Coverflow-checks=yes -L dependency=$TARGET/debug -L dependency=$TARGET/debug/build/exact-game-2d/9773291e0ea46c08/out -L dependency=$TARGET/debug/build/exact-game-asset/e32bd4aa6a51f51e/out -L dependency=$TARGET/debug/build/exact-game-collide/1b2fd890131b5dd8/out -L dependency=$TARGET/debug/build/exact-game-core/ac0ad97f241cbc8a/out -L dependency=$TARGET/debug/build/exact-game-data/98b7cc5ec4d69bf4/out -L dependency=$TARGET/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$TARGET/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -L dependency=$TARGET/debug/build/exact-game-fx/8584689f2a2ca2bb/out -L dependency=$TARGET/debug/build/exact-game-math/ef7363aedb21ead9/out -L dependency=$TARGET/debug/build/exact-game-render-core/d35737d8e0a124c3/out -L dependency=$TARGET/debug/build/exact-game-rigid-source/fd3212be7d1dbfa6/out -L dependency=$TARGET/debug/build/exact-game-spatial/dc5e281873d9a96f/out -L dependency=$TARGET/debug/build/exact-game-store/6235fc066400dbc6/out -L dependency=$TARGET/debug/build/exact-game-tiles/a9531a2e307fcf5b/out -L dependency=$TARGET/debug/build/exact-gpu-device/af806a0bd37ed58b/out -L dependency=$TARGET/debug/build/exact-gpu-manifest/b15000607170c872/out -L dependency=$TARGET/debug/build/libm/100a30c001581d04/out -L dependency=$TARGET/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$TARGET/debug/build/quote/5d0491ce451299ca/out -L dependency=$TARGET/debug/build/syn/d2a738e1aec60f77/out -L dependency=$TARGET/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_core=$TARGET/debug/libexact_game_core.rlib --extern exact_game_tiles=$TARGET/debug/libexact_game_tiles.rlib --extern exact_game_rigid_source=$TARGET/debug/libexact_game_rigid_source.rlib $S/trace/tiles.rs -o $S/trace/rust_tiles",
       "cwd": "$GAME",
       "exit": 0
     },
@@ -115,22 +115,22 @@
       "exit": 0
     },
     {
-      "command": "cargo build --offline --locked --target-dir $S/target -p exact-game-core -p exact-game-tiles -p exact-game-rigid-source",
+      "command": "cargo build --offline --locked --message-format=json --target-dir $S/target -p exact-game-core -p exact-game-tiles -p exact-game-rigid-source",
       "cwd": "$S/overlay/game",
       "exit": 0
     },
     {
-      "command": "rustc --test --edition=2021 -Copt-level=2 -Cdebug-assertions=yes -Coverflow-checks=yes -L dependency=$S/target/debug/deps -L dependency=$S/target/debug/build/exact-game-2d/e860f5769faa3c39/out -L dependency=$S/target/debug/build/exact-game-asset/fc31c9e27d4e3ea8/out -L dependency=$S/target/debug/build/exact-game-collide/1b2fd890131b5dd8/out -L dependency=$S/target/debug/build/exact-game-core/ac0ad97f241cbc8a/out -L dependency=$S/target/debug/build/exact-game-data/98b7cc5ec4d69bf4/out -L dependency=$S/target/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$S/target/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -L dependency=$S/target/debug/build/exact-game-fx/d03d555eaa60eb43/out -L dependency=$S/target/debug/build/exact-game-math/ef7363aedb21ead9/out -L dependency=$S/target/debug/build/exact-game-physics-core/f17dd57d8e3eb266/out -L dependency=$S/target/debug/build/exact-game-physics-sources/13a48cc9f43c844f/out -L dependency=$S/target/debug/build/exact-game-physics-sources/898f1aae95e88108/out -L dependency=$S/target/debug/build/exact-game-physics-sources/d9e97fe22411c2b0/out -L dependency=$S/target/debug/build/exact-game-render-core/aaba0a007f2ce293/out -L dependency=$S/target/debug/build/exact-game-rigid-source/09b441c2e8ce89ec/out -L dependency=$S/target/debug/build/exact-game-rigid-source/131fde8a38039c2e/out -L dependency=$S/target/debug/build/exact-game-rigid-source/1e75ab9c75a706af/out -L dependency=$S/target/debug/build/exact-game-rigid-source/2388a17732065c0e/out -L dependency=$S/target/debug/build/exact-game-rigid-source/2ae13c42f1dbca3a/out -L dependency=$S/target/debug/build/exact-game-rigid-source/2efed6501f717fc7/out -L dependency=$S/target/debug/build/exact-game-rigid-source/659d667bd7801753/out -L dependency=$S/target/debug/build/exact-game-rigid-source/8704e3f5fac94c39/out -L dependency=$S/target/debug/build/exact-game-rigid-source/8db317a3caf400eb/out -L dependency=$S/target/debug/build/exact-game-rigid-source/cef1655b6aa33bc8/out -L dependency=$S/target/debug/build/exact-game-rigid-source/ed05e576f92beac4/out -L dependency=$S/target/debug/build/exact-game-rigid-source/f7d2bd4a7bab0677/out -L dependency=$S/target/debug/build/exact-game-spatial/dc5e281873d9a96f/out -L dependency=$S/target/debug/build/exact-game-store/6235fc066400dbc6/out -L dependency=$S/target/debug/build/exact-game-tiles/9204f0dfb3af0eed/out -L dependency=$S/target/debug/build/exact-gpu-device/a7af944d187e16b6/out -L dependency=$S/target/debug/build/exact-gpu-manifest/378607792523a22e/out -L dependency=$S/target/debug/build/libm/100a30c001581d04/out -L dependency=$S/target/debug/build/libm/28c864a4b8580fc5/out -L dependency=$S/target/debug/build/libm/eadc1bf10bc6a458/out -L dependency=$S/target/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$S/target/debug/build/proc-macro2/c4b674e645a47fad/out -L dependency=$S/target/debug/build/proc-macro2/c631255ac631e5b8/out -L dependency=$S/target/debug/build/quote/593aeb0d141d794d/out -L dependency=$S/target/debug/build/quote/5d0491ce451299ca/out -L dependency=$S/target/debug/build/quote/c9df73a18fe6785e/out -L dependency=$S/target/debug/build/syn/d2a738e1aec60f77/out -L dependency=$S/target/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_core=$S/target/debug/libexact_game_core.rlib --extern exact_game_tiles=$S/target/debug/libexact_game_tiles.rlib --extern exact_game_rigid_source=$S/target/debug/libexact_game_rigid_source.rlib $DIR/oracle/refusals.rs -o $S/trace/k_refusals",
+      "command": "rustc --test --edition=2021 -Copt-level=2 -Cdebug-assertions=yes -Coverflow-checks=yes -L dependency=$S/target/debug -L dependency=$S/target/debug/build/exact-game-2d/fae5ca902b6e41a3/out -L dependency=$S/target/debug/build/exact-game-asset/351ea46e712ebf43/out -L dependency=$S/target/debug/build/exact-game-collide/1b2fd890131b5dd8/out -L dependency=$S/target/debug/build/exact-game-core/ac0ad97f241cbc8a/out -L dependency=$S/target/debug/build/exact-game-data/98b7cc5ec4d69bf4/out -L dependency=$S/target/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$S/target/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -L dependency=$S/target/debug/build/exact-game-fx/2c94595bb2dbe9e0/out -L dependency=$S/target/debug/build/exact-game-math/ef7363aedb21ead9/out -L dependency=$S/target/debug/build/exact-game-render-core/0b23789db9497c87/out -L dependency=$S/target/debug/build/exact-game-rigid-source/027edc4816b82ced/out -L dependency=$S/target/debug/build/exact-game-spatial/dc5e281873d9a96f/out -L dependency=$S/target/debug/build/exact-game-store/6235fc066400dbc6/out -L dependency=$S/target/debug/build/exact-game-tiles/d663a0abea078007/out -L dependency=$S/target/debug/build/exact-gpu-device/c98849797a392374/out -L dependency=$S/target/debug/build/exact-gpu-manifest/0e0ca4039ab7b6b4/out -L dependency=$S/target/debug/build/libm/100a30c001581d04/out -L dependency=$S/target/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$S/target/debug/build/quote/5d0491ce451299ca/out -L dependency=$S/target/debug/build/syn/d2a738e1aec60f77/out -L dependency=$S/target/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_core=$S/target/debug/libexact_game_core.rlib --extern exact_game_tiles=$S/target/debug/libexact_game_tiles.rlib --extern exact_game_rigid_source=$S/target/debug/libexact_game_rigid_source.rlib $DIR/oracle/refusals.rs -o $S/trace/k_refusals",
       "cwd": "$GAME",
       "exit": 0
     },
     {
-      "command": "$S/trace/k_refusals --test-threads=1",
+      "command": "$S/trace/k_refusals --test-threads=1 --show-output",
       "cwd": "$S",
       "exit": 0
     },
     {
-      "command": "rustc --test --edition=2021 -Copt-level=2 -Cdebug-assertions=yes -Coverflow-checks=yes -L dependency=$S/target/debug/deps -L dependency=$S/target/debug/build/exact-game-2d/e860f5769faa3c39/out -L dependency=$S/target/debug/build/exact-game-asset/fc31c9e27d4e3ea8/out -L dependency=$S/target/debug/build/exact-game-collide/1b2fd890131b5dd8/out -L dependency=$S/target/debug/build/exact-game-core/ac0ad97f241cbc8a/out -L dependency=$S/target/debug/build/exact-game-data/98b7cc5ec4d69bf4/out -L dependency=$S/target/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$S/target/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -L dependency=$S/target/debug/build/exact-game-fx/d03d555eaa60eb43/out -L dependency=$S/target/debug/build/exact-game-math/ef7363aedb21ead9/out -L dependency=$S/target/debug/build/exact-game-physics-core/f17dd57d8e3eb266/out -L dependency=$S/target/debug/build/exact-game-physics-sources/13a48cc9f43c844f/out -L dependency=$S/target/debug/build/exact-game-physics-sources/898f1aae95e88108/out -L dependency=$S/target/debug/build/exact-game-physics-sources/d9e97fe22411c2b0/out -L dependency=$S/target/debug/build/exact-game-render-core/aaba0a007f2ce293/out -L dependency=$S/target/debug/build/exact-game-rigid-source/09b441c2e8ce89ec/out -L dependency=$S/target/debug/build/exact-game-rigid-source/131fde8a38039c2e/out -L dependency=$S/target/debug/build/exact-game-rigid-source/1e75ab9c75a706af/out -L dependency=$S/target/debug/build/exact-game-rigid-source/2388a17732065c0e/out -L dependency=$S/target/debug/build/exact-game-rigid-source/2ae13c42f1dbca3a/out -L dependency=$S/target/debug/build/exact-game-rigid-source/2efed6501f717fc7/out -L dependency=$S/target/debug/build/exact-game-rigid-source/659d667bd7801753/out -L dependency=$S/target/debug/build/exact-game-rigid-source/8704e3f5fac94c39/out -L dependency=$S/target/debug/build/exact-game-rigid-source/8db317a3caf400eb/out -L dependency=$S/target/debug/build/exact-game-rigid-source/cef1655b6aa33bc8/out -L dependency=$S/target/debug/build/exact-game-rigid-source/ed05e576f92beac4/out -L dependency=$S/target/debug/build/exact-game-rigid-source/f7d2bd4a7bab0677/out -L dependency=$S/target/debug/build/exact-game-spatial/dc5e281873d9a96f/out -L dependency=$S/target/debug/build/exact-game-store/6235fc066400dbc6/out -L dependency=$S/target/debug/build/exact-game-tiles/9204f0dfb3af0eed/out -L dependency=$S/target/debug/build/exact-gpu-device/a7af944d187e16b6/out -L dependency=$S/target/debug/build/exact-gpu-manifest/378607792523a22e/out -L dependency=$S/target/debug/build/libm/100a30c001581d04/out -L dependency=$S/target/debug/build/libm/28c864a4b8580fc5/out -L dependency=$S/target/debug/build/libm/eadc1bf10bc6a458/out -L dependency=$S/target/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$S/target/debug/build/proc-macro2/c4b674e645a47fad/out -L dependency=$S/target/debug/build/proc-macro2/c631255ac631e5b8/out -L dependency=$S/target/debug/build/quote/593aeb0d141d794d/out -L dependency=$S/target/debug/build/quote/5d0491ce451299ca/out -L dependency=$S/target/debug/build/quote/c9df73a18fe6785e/out -L dependency=$S/target/debug/build/syn/d2a738e1aec60f77/out -L dependency=$S/target/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_core=$S/target/debug/libexact_game_core.rlib --extern exact_game_tiles=$S/target/debug/libexact_game_tiles.rlib --extern exact_game_rigid_source=$S/target/debug/libexact_game_rigid_source.rlib $S/trace/digest.rs -o $S/trace/k_digest",
+      "command": "rustc --test --edition=2021 -Copt-level=2 -Cdebug-assertions=yes -Coverflow-checks=yes -L dependency=$S/target/debug -L dependency=$S/target/debug/build/exact-game-2d/fae5ca902b6e41a3/out -L dependency=$S/target/debug/build/exact-game-asset/351ea46e712ebf43/out -L dependency=$S/target/debug/build/exact-game-collide/1b2fd890131b5dd8/out -L dependency=$S/target/debug/build/exact-game-core/ac0ad97f241cbc8a/out -L dependency=$S/target/debug/build/exact-game-data/98b7cc5ec4d69bf4/out -L dependency=$S/target/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$S/target/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -L dependency=$S/target/debug/build/exact-game-fx/2c94595bb2dbe9e0/out -L dependency=$S/target/debug/build/exact-game-math/ef7363aedb21ead9/out -L dependency=$S/target/debug/build/exact-game-render-core/0b23789db9497c87/out -L dependency=$S/target/debug/build/exact-game-rigid-source/027edc4816b82ced/out -L dependency=$S/target/debug/build/exact-game-spatial/dc5e281873d9a96f/out -L dependency=$S/target/debug/build/exact-game-store/6235fc066400dbc6/out -L dependency=$S/target/debug/build/exact-game-tiles/d663a0abea078007/out -L dependency=$S/target/debug/build/exact-gpu-device/c98849797a392374/out -L dependency=$S/target/debug/build/exact-gpu-manifest/0e0ca4039ab7b6b4/out -L dependency=$S/target/debug/build/libm/100a30c001581d04/out -L dependency=$S/target/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$S/target/debug/build/quote/5d0491ce451299ca/out -L dependency=$S/target/debug/build/syn/d2a738e1aec60f77/out -L dependency=$S/target/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_core=$S/target/debug/libexact_game_core.rlib --extern exact_game_tiles=$S/target/debug/libexact_game_tiles.rlib --extern exact_game_rigid_source=$S/target/debug/libexact_game_rigid_source.rlib $S/trace/digest.rs -o $S/trace/k_digest",
       "cwd": "$GAME",
       "exit": 0
     },
@@ -140,7 +140,7 @@
       "exit": 0
     },
     {
-      "command": "rustc --test --edition=2021 -Copt-level=2 -Cdebug-assertions=yes -Coverflow-checks=yes -L dependency=$S/target/debug/deps -L dependency=$S/target/debug/build/exact-game-2d/e860f5769faa3c39/out -L dependency=$S/target/debug/build/exact-game-asset/fc31c9e27d4e3ea8/out -L dependency=$S/target/debug/build/exact-game-collide/1b2fd890131b5dd8/out -L dependency=$S/target/debug/build/exact-game-core/ac0ad97f241cbc8a/out -L dependency=$S/target/debug/build/exact-game-data/98b7cc5ec4d69bf4/out -L dependency=$S/target/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$S/target/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -L dependency=$S/target/debug/build/exact-game-fx/d03d555eaa60eb43/out -L dependency=$S/target/debug/build/exact-game-math/ef7363aedb21ead9/out -L dependency=$S/target/debug/build/exact-game-physics-core/f17dd57d8e3eb266/out -L dependency=$S/target/debug/build/exact-game-physics-sources/13a48cc9f43c844f/out -L dependency=$S/target/debug/build/exact-game-physics-sources/898f1aae95e88108/out -L dependency=$S/target/debug/build/exact-game-physics-sources/d9e97fe22411c2b0/out -L dependency=$S/target/debug/build/exact-game-render-core/aaba0a007f2ce293/out -L dependency=$S/target/debug/build/exact-game-rigid-source/09b441c2e8ce89ec/out -L dependency=$S/target/debug/build/exact-game-rigid-source/131fde8a38039c2e/out -L dependency=$S/target/debug/build/exact-game-rigid-source/1e75ab9c75a706af/out -L dependency=$S/target/debug/build/exact-game-rigid-source/2388a17732065c0e/out -L dependency=$S/target/debug/build/exact-game-rigid-source/2ae13c42f1dbca3a/out -L dependency=$S/target/debug/build/exact-game-rigid-source/2efed6501f717fc7/out -L dependency=$S/target/debug/build/exact-game-rigid-source/659d667bd7801753/out -L dependency=$S/target/debug/build/exact-game-rigid-source/8704e3f5fac94c39/out -L dependency=$S/target/debug/build/exact-game-rigid-source/8db317a3caf400eb/out -L dependency=$S/target/debug/build/exact-game-rigid-source/cef1655b6aa33bc8/out -L dependency=$S/target/debug/build/exact-game-rigid-source/ed05e576f92beac4/out -L dependency=$S/target/debug/build/exact-game-rigid-source/f7d2bd4a7bab0677/out -L dependency=$S/target/debug/build/exact-game-spatial/dc5e281873d9a96f/out -L dependency=$S/target/debug/build/exact-game-store/6235fc066400dbc6/out -L dependency=$S/target/debug/build/exact-game-tiles/9204f0dfb3af0eed/out -L dependency=$S/target/debug/build/exact-gpu-device/a7af944d187e16b6/out -L dependency=$S/target/debug/build/exact-gpu-manifest/378607792523a22e/out -L dependency=$S/target/debug/build/libm/100a30c001581d04/out -L dependency=$S/target/debug/build/libm/28c864a4b8580fc5/out -L dependency=$S/target/debug/build/libm/eadc1bf10bc6a458/out -L dependency=$S/target/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$S/target/debug/build/proc-macro2/c4b674e645a47fad/out -L dependency=$S/target/debug/build/proc-macro2/c631255ac631e5b8/out -L dependency=$S/target/debug/build/quote/593aeb0d141d794d/out -L dependency=$S/target/debug/build/quote/5d0491ce451299ca/out -L dependency=$S/target/debug/build/quote/c9df73a18fe6785e/out -L dependency=$S/target/debug/build/syn/d2a738e1aec60f77/out -L dependency=$S/target/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_core=$S/target/debug/libexact_game_core.rlib --extern exact_game_tiles=$S/target/debug/libexact_game_tiles.rlib --extern exact_game_rigid_source=$S/target/debug/libexact_game_rigid_source.rlib $S/trace/heights.rs -o $S/trace/k_heights",
+      "command": "rustc --test --edition=2021 -Copt-level=2 -Cdebug-assertions=yes -Coverflow-checks=yes -L dependency=$S/target/debug -L dependency=$S/target/debug/build/exact-game-2d/fae5ca902b6e41a3/out -L dependency=$S/target/debug/build/exact-game-asset/351ea46e712ebf43/out -L dependency=$S/target/debug/build/exact-game-collide/1b2fd890131b5dd8/out -L dependency=$S/target/debug/build/exact-game-core/ac0ad97f241cbc8a/out -L dependency=$S/target/debug/build/exact-game-data/98b7cc5ec4d69bf4/out -L dependency=$S/target/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$S/target/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -L dependency=$S/target/debug/build/exact-game-fx/2c94595bb2dbe9e0/out -L dependency=$S/target/debug/build/exact-game-math/ef7363aedb21ead9/out -L dependency=$S/target/debug/build/exact-game-render-core/0b23789db9497c87/out -L dependency=$S/target/debug/build/exact-game-rigid-source/027edc4816b82ced/out -L dependency=$S/target/debug/build/exact-game-spatial/dc5e281873d9a96f/out -L dependency=$S/target/debug/build/exact-game-store/6235fc066400dbc6/out -L dependency=$S/target/debug/build/exact-game-tiles/d663a0abea078007/out -L dependency=$S/target/debug/build/exact-gpu-device/c98849797a392374/out -L dependency=$S/target/debug/build/exact-gpu-manifest/0e0ca4039ab7b6b4/out -L dependency=$S/target/debug/build/libm/100a30c001581d04/out -L dependency=$S/target/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$S/target/debug/build/quote/5d0491ce451299ca/out -L dependency=$S/target/debug/build/syn/d2a738e1aec60f77/out -L dependency=$S/target/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_core=$S/target/debug/libexact_game_core.rlib --extern exact_game_tiles=$S/target/debug/libexact_game_tiles.rlib --extern exact_game_rigid_source=$S/target/debug/libexact_game_rigid_source.rlib $S/trace/heights.rs -o $S/trace/k_heights",
       "cwd": "$GAME",
       "exit": 0
     },
@@ -150,7 +150,7 @@
       "exit": 0
     },
     {
-      "command": "rustc --test --edition=2021 -Copt-level=2 -Cdebug-assertions=yes -Coverflow-checks=yes -L dependency=$S/target/debug/deps -L dependency=$S/target/debug/build/exact-game-2d/e860f5769faa3c39/out -L dependency=$S/target/debug/build/exact-game-asset/fc31c9e27d4e3ea8/out -L dependency=$S/target/debug/build/exact-game-collide/1b2fd890131b5dd8/out -L dependency=$S/target/debug/build/exact-game-core/ac0ad97f241cbc8a/out -L dependency=$S/target/debug/build/exact-game-data/98b7cc5ec4d69bf4/out -L dependency=$S/target/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$S/target/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -L dependency=$S/target/debug/build/exact-game-fx/d03d555eaa60eb43/out -L dependency=$S/target/debug/build/exact-game-math/ef7363aedb21ead9/out -L dependency=$S/target/debug/build/exact-game-physics-core/f17dd57d8e3eb266/out -L dependency=$S/target/debug/build/exact-game-physics-sources/13a48cc9f43c844f/out -L dependency=$S/target/debug/build/exact-game-physics-sources/898f1aae95e88108/out -L dependency=$S/target/debug/build/exact-game-physics-sources/d9e97fe22411c2b0/out -L dependency=$S/target/debug/build/exact-game-render-core/aaba0a007f2ce293/out -L dependency=$S/target/debug/build/exact-game-rigid-source/09b441c2e8ce89ec/out -L dependency=$S/target/debug/build/exact-game-rigid-source/131fde8a38039c2e/out -L dependency=$S/target/debug/build/exact-game-rigid-source/1e75ab9c75a706af/out -L dependency=$S/target/debug/build/exact-game-rigid-source/2388a17732065c0e/out -L dependency=$S/target/debug/build/exact-game-rigid-source/2ae13c42f1dbca3a/out -L dependency=$S/target/debug/build/exact-game-rigid-source/2efed6501f717fc7/out -L dependency=$S/target/debug/build/exact-game-rigid-source/659d667bd7801753/out -L dependency=$S/target/debug/build/exact-game-rigid-source/8704e3f5fac94c39/out -L dependency=$S/target/debug/build/exact-game-rigid-source/8db317a3caf400eb/out -L dependency=$S/target/debug/build/exact-game-rigid-source/cef1655b6aa33bc8/out -L dependency=$S/target/debug/build/exact-game-rigid-source/ed05e576f92beac4/out -L dependency=$S/target/debug/build/exact-game-rigid-source/f7d2bd4a7bab0677/out -L dependency=$S/target/debug/build/exact-game-spatial/dc5e281873d9a96f/out -L dependency=$S/target/debug/build/exact-game-store/6235fc066400dbc6/out -L dependency=$S/target/debug/build/exact-game-tiles/9204f0dfb3af0eed/out -L dependency=$S/target/debug/build/exact-gpu-device/a7af944d187e16b6/out -L dependency=$S/target/debug/build/exact-gpu-manifest/378607792523a22e/out -L dependency=$S/target/debug/build/libm/100a30c001581d04/out -L dependency=$S/target/debug/build/libm/28c864a4b8580fc5/out -L dependency=$S/target/debug/build/libm/eadc1bf10bc6a458/out -L dependency=$S/target/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$S/target/debug/build/proc-macro2/c4b674e645a47fad/out -L dependency=$S/target/debug/build/proc-macro2/c631255ac631e5b8/out -L dependency=$S/target/debug/build/quote/593aeb0d141d794d/out -L dependency=$S/target/debug/build/quote/5d0491ce451299ca/out -L dependency=$S/target/debug/build/quote/c9df73a18fe6785e/out -L dependency=$S/target/debug/build/syn/d2a738e1aec60f77/out -L dependency=$S/target/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_core=$S/target/debug/libexact_game_core.rlib --extern exact_game_tiles=$S/target/debug/libexact_game_tiles.rlib --extern exact_game_rigid_source=$S/target/debug/libexact_game_rigid_source.rlib $S/trace/motion.rs -o $S/trace/k_motion",
+      "command": "rustc --test --edition=2021 -Copt-level=2 -Cdebug-assertions=yes -Coverflow-checks=yes -L dependency=$S/target/debug -L dependency=$S/target/debug/build/exact-game-2d/fae5ca902b6e41a3/out -L dependency=$S/target/debug/build/exact-game-asset/351ea46e712ebf43/out -L dependency=$S/target/debug/build/exact-game-collide/1b2fd890131b5dd8/out -L dependency=$S/target/debug/build/exact-game-core/ac0ad97f241cbc8a/out -L dependency=$S/target/debug/build/exact-game-data/98b7cc5ec4d69bf4/out -L dependency=$S/target/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$S/target/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -L dependency=$S/target/debug/build/exact-game-fx/2c94595bb2dbe9e0/out -L dependency=$S/target/debug/build/exact-game-math/ef7363aedb21ead9/out -L dependency=$S/target/debug/build/exact-game-render-core/0b23789db9497c87/out -L dependency=$S/target/debug/build/exact-game-rigid-source/027edc4816b82ced/out -L dependency=$S/target/debug/build/exact-game-spatial/dc5e281873d9a96f/out -L dependency=$S/target/debug/build/exact-game-store/6235fc066400dbc6/out -L dependency=$S/target/debug/build/exact-game-tiles/d663a0abea078007/out -L dependency=$S/target/debug/build/exact-gpu-device/c98849797a392374/out -L dependency=$S/target/debug/build/exact-gpu-manifest/0e0ca4039ab7b6b4/out -L dependency=$S/target/debug/build/libm/100a30c001581d04/out -L dependency=$S/target/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$S/target/debug/build/quote/5d0491ce451299ca/out -L dependency=$S/target/debug/build/syn/d2a738e1aec60f77/out -L dependency=$S/target/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_core=$S/target/debug/libexact_game_core.rlib --extern exact_game_tiles=$S/target/debug/libexact_game_tiles.rlib --extern exact_game_rigid_source=$S/target/debug/libexact_game_rigid_source.rlib $S/trace/motion.rs -o $S/trace/k_motion",
       "cwd": "$GAME",
       "exit": 0
     },
@@ -160,7 +160,7 @@
       "exit": 0
     },
     {
-      "command": "rustc --test --edition=2021 -Copt-level=2 -Cdebug-assertions=yes -Coverflow-checks=yes -L dependency=$S/target/debug/deps -L dependency=$S/target/debug/build/exact-game-2d/e860f5769faa3c39/out -L dependency=$S/target/debug/build/exact-game-asset/fc31c9e27d4e3ea8/out -L dependency=$S/target/debug/build/exact-game-collide/1b2fd890131b5dd8/out -L dependency=$S/target/debug/build/exact-game-core/ac0ad97f241cbc8a/out -L dependency=$S/target/debug/build/exact-game-data/98b7cc5ec4d69bf4/out -L dependency=$S/target/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$S/target/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -L dependency=$S/target/debug/build/exact-game-fx/d03d555eaa60eb43/out -L dependency=$S/target/debug/build/exact-game-math/ef7363aedb21ead9/out -L dependency=$S/target/debug/build/exact-game-physics-core/f17dd57d8e3eb266/out -L dependency=$S/target/debug/build/exact-game-physics-sources/13a48cc9f43c844f/out -L dependency=$S/target/debug/build/exact-game-physics-sources/898f1aae95e88108/out -L dependency=$S/target/debug/build/exact-game-physics-sources/d9e97fe22411c2b0/out -L dependency=$S/target/debug/build/exact-game-render-core/aaba0a007f2ce293/out -L dependency=$S/target/debug/build/exact-game-rigid-source/09b441c2e8ce89ec/out -L dependency=$S/target/debug/build/exact-game-rigid-source/131fde8a38039c2e/out -L dependency=$S/target/debug/build/exact-game-rigid-source/1e75ab9c75a706af/out -L dependency=$S/target/debug/build/exact-game-rigid-source/2388a17732065c0e/out -L dependency=$S/target/debug/build/exact-game-rigid-source/2ae13c42f1dbca3a/out -L dependency=$S/target/debug/build/exact-game-rigid-source/2efed6501f717fc7/out -L dependency=$S/target/debug/build/exact-game-rigid-source/659d667bd7801753/out -L dependency=$S/target/debug/build/exact-game-rigid-source/8704e3f5fac94c39/out -L dependency=$S/target/debug/build/exact-game-rigid-source/8db317a3caf400eb/out -L dependency=$S/target/debug/build/exact-game-rigid-source/cef1655b6aa33bc8/out -L dependency=$S/target/debug/build/exact-game-rigid-source/ed05e576f92beac4/out -L dependency=$S/target/debug/build/exact-game-rigid-source/f7d2bd4a7bab0677/out -L dependency=$S/target/debug/build/exact-game-spatial/dc5e281873d9a96f/out -L dependency=$S/target/debug/build/exact-game-store/6235fc066400dbc6/out -L dependency=$S/target/debug/build/exact-game-tiles/9204f0dfb3af0eed/out -L dependency=$S/target/debug/build/exact-gpu-device/a7af944d187e16b6/out -L dependency=$S/target/debug/build/exact-gpu-manifest/378607792523a22e/out -L dependency=$S/target/debug/build/libm/100a30c001581d04/out -L dependency=$S/target/debug/build/libm/28c864a4b8580fc5/out -L dependency=$S/target/debug/build/libm/eadc1bf10bc6a458/out -L dependency=$S/target/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$S/target/debug/build/proc-macro2/c4b674e645a47fad/out -L dependency=$S/target/debug/build/proc-macro2/c631255ac631e5b8/out -L dependency=$S/target/debug/build/quote/593aeb0d141d794d/out -L dependency=$S/target/debug/build/quote/5d0491ce451299ca/out -L dependency=$S/target/debug/build/quote/c9df73a18fe6785e/out -L dependency=$S/target/debug/build/syn/d2a738e1aec60f77/out -L dependency=$S/target/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_core=$S/target/debug/libexact_game_core.rlib --extern exact_game_tiles=$S/target/debug/libexact_game_tiles.rlib --extern exact_game_rigid_source=$S/target/debug/libexact_game_rigid_source.rlib $S/trace/tile_faces.rs -o $S/trace/k_tile_faces",
+      "command": "rustc --test --edition=2021 -Copt-level=2 -Cdebug-assertions=yes -Coverflow-checks=yes -L dependency=$S/target/debug -L dependency=$S/target/debug/build/exact-game-2d/fae5ca902b6e41a3/out -L dependency=$S/target/debug/build/exact-game-asset/351ea46e712ebf43/out -L dependency=$S/target/debug/build/exact-game-collide/1b2fd890131b5dd8/out -L dependency=$S/target/debug/build/exact-game-core/ac0ad97f241cbc8a/out -L dependency=$S/target/debug/build/exact-game-data/98b7cc5ec4d69bf4/out -L dependency=$S/target/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$S/target/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -L dependency=$S/target/debug/build/exact-game-fx/2c94595bb2dbe9e0/out -L dependency=$S/target/debug/build/exact-game-math/ef7363aedb21ead9/out -L dependency=$S/target/debug/build/exact-game-render-core/0b23789db9497c87/out -L dependency=$S/target/debug/build/exact-game-rigid-source/027edc4816b82ced/out -L dependency=$S/target/debug/build/exact-game-spatial/dc5e281873d9a96f/out -L dependency=$S/target/debug/build/exact-game-store/6235fc066400dbc6/out -L dependency=$S/target/debug/build/exact-game-tiles/d663a0abea078007/out -L dependency=$S/target/debug/build/exact-gpu-device/c98849797a392374/out -L dependency=$S/target/debug/build/exact-gpu-manifest/0e0ca4039ab7b6b4/out -L dependency=$S/target/debug/build/libm/100a30c001581d04/out -L dependency=$S/target/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$S/target/debug/build/quote/5d0491ce451299ca/out -L dependency=$S/target/debug/build/syn/d2a738e1aec60f77/out -L dependency=$S/target/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_core=$S/target/debug/libexact_game_core.rlib --extern exact_game_tiles=$S/target/debug/libexact_game_tiles.rlib --extern exact_game_rigid_source=$S/target/debug/libexact_game_rigid_source.rlib $S/trace/tile_faces.rs -o $S/trace/k_tile_faces",
       "cwd": "$GAME",
       "exit": 0
     },
@@ -170,7 +170,7 @@
       "exit": 0
     },
     {
-      "command": "rustc --test --edition=2021 -Copt-level=2 -Cdebug-assertions=yes -Coverflow-checks=yes -L dependency=$S/target/debug/deps -L dependency=$S/target/debug/build/exact-game-2d/e860f5769faa3c39/out -L dependency=$S/target/debug/build/exact-game-asset/fc31c9e27d4e3ea8/out -L dependency=$S/target/debug/build/exact-game-collide/1b2fd890131b5dd8/out -L dependency=$S/target/debug/build/exact-game-core/ac0ad97f241cbc8a/out -L dependency=$S/target/debug/build/exact-game-data/98b7cc5ec4d69bf4/out -L dependency=$S/target/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$S/target/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -L dependency=$S/target/debug/build/exact-game-fx/d03d555eaa60eb43/out -L dependency=$S/target/debug/build/exact-game-math/ef7363aedb21ead9/out -L dependency=$S/target/debug/build/exact-game-physics-core/f17dd57d8e3eb266/out -L dependency=$S/target/debug/build/exact-game-physics-sources/13a48cc9f43c844f/out -L dependency=$S/target/debug/build/exact-game-physics-sources/898f1aae95e88108/out -L dependency=$S/target/debug/build/exact-game-physics-sources/d9e97fe22411c2b0/out -L dependency=$S/target/debug/build/exact-game-render-core/aaba0a007f2ce293/out -L dependency=$S/target/debug/build/exact-game-rigid-source/09b441c2e8ce89ec/out -L dependency=$S/target/debug/build/exact-game-rigid-source/131fde8a38039c2e/out -L dependency=$S/target/debug/build/exact-game-rigid-source/1e75ab9c75a706af/out -L dependency=$S/target/debug/build/exact-game-rigid-source/2388a17732065c0e/out -L dependency=$S/target/debug/build/exact-game-rigid-source/2ae13c42f1dbca3a/out -L dependency=$S/target/debug/build/exact-game-rigid-source/2efed6501f717fc7/out -L dependency=$S/target/debug/build/exact-game-rigid-source/659d667bd7801753/out -L dependency=$S/target/debug/build/exact-game-rigid-source/8704e3f5fac94c39/out -L dependency=$S/target/debug/build/exact-game-rigid-source/8db317a3caf400eb/out -L dependency=$S/target/debug/build/exact-game-rigid-source/cef1655b6aa33bc8/out -L dependency=$S/target/debug/build/exact-game-rigid-source/ed05e576f92beac4/out -L dependency=$S/target/debug/build/exact-game-rigid-source/f7d2bd4a7bab0677/out -L dependency=$S/target/debug/build/exact-game-spatial/dc5e281873d9a96f/out -L dependency=$S/target/debug/build/exact-game-store/6235fc066400dbc6/out -L dependency=$S/target/debug/build/exact-game-tiles/9204f0dfb3af0eed/out -L dependency=$S/target/debug/build/exact-gpu-device/a7af944d187e16b6/out -L dependency=$S/target/debug/build/exact-gpu-manifest/378607792523a22e/out -L dependency=$S/target/debug/build/libm/100a30c001581d04/out -L dependency=$S/target/debug/build/libm/28c864a4b8580fc5/out -L dependency=$S/target/debug/build/libm/eadc1bf10bc6a458/out -L dependency=$S/target/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$S/target/debug/build/proc-macro2/c4b674e645a47fad/out -L dependency=$S/target/debug/build/proc-macro2/c631255ac631e5b8/out -L dependency=$S/target/debug/build/quote/593aeb0d141d794d/out -L dependency=$S/target/debug/build/quote/5d0491ce451299ca/out -L dependency=$S/target/debug/build/quote/c9df73a18fe6785e/out -L dependency=$S/target/debug/build/syn/d2a738e1aec60f77/out -L dependency=$S/target/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_core=$S/target/debug/libexact_game_core.rlib --extern exact_game_tiles=$S/target/debug/libexact_game_tiles.rlib --extern exact_game_rigid_source=$S/target/debug/libexact_game_rigid_source.rlib $S/trace/tiles.rs -o $S/trace/k_tiles",
+      "command": "rustc --test --edition=2021 -Copt-level=2 -Cdebug-assertions=yes -Coverflow-checks=yes -L dependency=$S/target/debug -L dependency=$S/target/debug/build/exact-game-2d/fae5ca902b6e41a3/out -L dependency=$S/target/debug/build/exact-game-asset/351ea46e712ebf43/out -L dependency=$S/target/debug/build/exact-game-collide/1b2fd890131b5dd8/out -L dependency=$S/target/debug/build/exact-game-core/ac0ad97f241cbc8a/out -L dependency=$S/target/debug/build/exact-game-data/98b7cc5ec4d69bf4/out -L dependency=$S/target/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$S/target/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -L dependency=$S/target/debug/build/exact-game-fx/2c94595bb2dbe9e0/out -L dependency=$S/target/debug/build/exact-game-math/ef7363aedb21ead9/out -L dependency=$S/target/debug/build/exact-game-render-core/0b23789db9497c87/out -L dependency=$S/target/debug/build/exact-game-rigid-source/027edc4816b82ced/out -L dependency=$S/target/debug/build/exact-game-spatial/dc5e281873d9a96f/out -L dependency=$S/target/debug/build/exact-game-store/6235fc066400dbc6/out -L dependency=$S/target/debug/build/exact-game-tiles/d663a0abea078007/out -L dependency=$S/target/debug/build/exact-gpu-device/c98849797a392374/out -L dependency=$S/target/debug/build/exact-gpu-manifest/0e0ca4039ab7b6b4/out -L dependency=$S/target/debug/build/libm/100a30c001581d04/out -L dependency=$S/target/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$S/target/debug/build/quote/5d0491ce451299ca/out -L dependency=$S/target/debug/build/syn/d2a738e1aec60f77/out -L dependency=$S/target/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_core=$S/target/debug/libexact_game_core.rlib --extern exact_game_tiles=$S/target/debug/libexact_game_tiles.rlib --extern exact_game_rigid_source=$S/target/debug/libexact_game_rigid_source.rlib $S/trace/tiles.rs -o $S/trace/k_tiles",
       "cwd": "$GAME",
       "exit": 0
     },
@@ -180,7 +180,7 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 -Copt-level=3 -Coverflow-checks=yes $DIR/oracle/example.rs -L dependency=$TARGET/release/deps -L dependency=$TARGET/release/build/exact-game-2d/b257273008c2c547/out -L dependency=$TARGET/release/build/exact-game-asset/666dec069a6b989b/out -L dependency=$TARGET/release/build/exact-game-collide/7d33beea306d388f/out -L dependency=$TARGET/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=$TARGET/release/build/exact-game-data/7ff239ea2c6dc76b/out -L dependency=$TARGET/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=$TARGET/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=$TARGET/release/build/exact-game-fx/15191bb5aafb354a/out -L dependency=$TARGET/release/build/exact-game-math/9311b495a087c338/out -L dependency=$TARGET/release/build/exact-game-render-core/b32898178859f031/out -L dependency=$TARGET/release/build/exact-game-rigid-source/56ab439ccb6dbcc0/out -L dependency=$TARGET/release/build/exact-game-rigid-source/d4f9f0537b4dbc66/out -L dependency=$TARGET/release/build/exact-game-spatial/bbcd1b0691988dca/out -L dependency=$TARGET/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=$TARGET/release/build/exact-game-tiles/2d3728f04b1a321e/out -L dependency=$TARGET/release/build/exact-gpu-device/321bbbe14368f538/out -L dependency=$TARGET/release/build/exact-gpu-manifest/13a71e8c249e9f1c/out -L dependency=$TARGET/release/build/libm/1cd494e18e871a5c/out -L dependency=$TARGET/release/build/libm/5f366310a1b03a0b/out -L dependency=$TARGET/release/build/libm/ab0e9ab7e86efd08/out -L dependency=$TARGET/release/build/proc-macro2/c887f48275524516/out -L dependency=$TARGET/release/build/proc-macro2/eb8c2313f7dd91cc/out -L dependency=$TARGET/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=$TARGET/release/build/quote/1b6a69ad02386021/out -L dependency=$TARGET/release/build/quote/2b60b84eead63e0e/out -L dependency=$TARGET/release/build/quote/77982e4f52efaa00/out -L dependency=$TARGET/release/build/syn/ff4818cc1a0f3e56/out -L dependency=$TARGET/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_rigid_source=$TARGET/release/libexact_game_rigid_source.rlib --extern exact_game_core=$TARGET/release/libexact_game_core.rlib --extern exact_game_tiles=$TARGET/release/libexact_game_tiles.rlib --extern exact_game_collide=$TARGET/release/libexact_game_collide.rlib -Clink-arg=$S/rigid.o -Clink-arg=-lm -o $S/example",
+      "command": "rustc --edition=2021 -Copt-level=3 -Coverflow-checks=yes $DIR/oracle/example.rs -L dependency=$TARGET/release -L dependency=$TARGET/release/build/exact-game-2d/b257273008c2c547/out -L dependency=$TARGET/release/build/exact-game-asset/666dec069a6b989b/out -L dependency=$TARGET/release/build/exact-game-collide/7d33beea306d388f/out -L dependency=$TARGET/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=$TARGET/release/build/exact-game-data/7ff239ea2c6dc76b/out -L dependency=$TARGET/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=$TARGET/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=$TARGET/release/build/exact-game-fx/15191bb5aafb354a/out -L dependency=$TARGET/release/build/exact-game-math/9311b495a087c338/out -L dependency=$TARGET/release/build/exact-game-render-core/b32898178859f031/out -L dependency=$TARGET/release/build/exact-game-rigid-source/56ab439ccb6dbcc0/out -L dependency=$TARGET/release/build/exact-game-spatial/bbcd1b0691988dca/out -L dependency=$TARGET/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=$TARGET/release/build/exact-game-tiles/2d3728f04b1a321e/out -L dependency=$TARGET/release/build/exact-gpu-device/321bbbe14368f538/out -L dependency=$TARGET/release/build/exact-gpu-manifest/13a71e8c249e9f1c/out -L dependency=$TARGET/release/build/libm/5f366310a1b03a0b/out -L dependency=$TARGET/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=$TARGET/release/build/quote/1b6a69ad02386021/out -L dependency=$TARGET/release/build/syn/ff4818cc1a0f3e56/out -L dependency=$TARGET/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_rigid_source=$TARGET/release/libexact_game_rigid_source.rlib --extern exact_game_core=$TARGET/release/libexact_game_core.rlib --extern exact_game_tiles=$TARGET/release/libexact_game_tiles.rlib --extern exact_game_collide=$TARGET/release/libexact_game_collide.rlib -Clink-arg=$S/rigid.o -Clink-arg=-lm -o $S/example",
       "cwd": "$GAME",
       "exit": 0
     },
@@ -195,8 +195,23 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 -Copt-level=3 -Coverflow-checks=yes $S/vectors.rs -L dependency=$TARGET/release/deps -L dependency=$TARGET/release/build/exact-game-2d/b257273008c2c547/out -L dependency=$TARGET/release/build/exact-game-asset/666dec069a6b989b/out -L dependency=$TARGET/release/build/exact-game-collide/7d33beea306d388f/out -L dependency=$TARGET/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=$TARGET/release/build/exact-game-data/7ff239ea2c6dc76b/out -L dependency=$TARGET/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=$TARGET/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=$TARGET/release/build/exact-game-fx/15191bb5aafb354a/out -L dependency=$TARGET/release/build/exact-game-math/9311b495a087c338/out -L dependency=$TARGET/release/build/exact-game-render-core/b32898178859f031/out -L dependency=$TARGET/release/build/exact-game-rigid-source/56ab439ccb6dbcc0/out -L dependency=$TARGET/release/build/exact-game-rigid-source/d4f9f0537b4dbc66/out -L dependency=$TARGET/release/build/exact-game-spatial/bbcd1b0691988dca/out -L dependency=$TARGET/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=$TARGET/release/build/exact-game-tiles/2d3728f04b1a321e/out -L dependency=$TARGET/release/build/exact-gpu-device/321bbbe14368f538/out -L dependency=$TARGET/release/build/exact-gpu-manifest/13a71e8c249e9f1c/out -L dependency=$TARGET/release/build/libm/1cd494e18e871a5c/out -L dependency=$TARGET/release/build/libm/5f366310a1b03a0b/out -L dependency=$TARGET/release/build/libm/ab0e9ab7e86efd08/out -L dependency=$TARGET/release/build/proc-macro2/c887f48275524516/out -L dependency=$TARGET/release/build/proc-macro2/eb8c2313f7dd91cc/out -L dependency=$TARGET/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=$TARGET/release/build/quote/1b6a69ad02386021/out -L dependency=$TARGET/release/build/quote/2b60b84eead63e0e/out -L dependency=$TARGET/release/build/quote/77982e4f52efaa00/out -L dependency=$TARGET/release/build/syn/ff4818cc1a0f3e56/out -L dependency=$TARGET/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_rigid_source=$TARGET/release/libexact_game_rigid_source.rlib --extern exact_game_core=$TARGET/release/libexact_game_core.rlib --extern exact_game_tiles=$TARGET/release/libexact_game_tiles.rlib --extern exact_game_collide=$TARGET/release/libexact_game_collide.rlib -Clink-arg=$S/rigid.o -Clink-arg=-lm -o $S/vectors",
+      "command": "rustc --edition=2021 -Copt-level=3 -Coverflow-checks=yes $S/vectors.rs -L dependency=$TARGET/release -L dependency=$TARGET/release/build/exact-game-2d/b257273008c2c547/out -L dependency=$TARGET/release/build/exact-game-asset/666dec069a6b989b/out -L dependency=$TARGET/release/build/exact-game-collide/7d33beea306d388f/out -L dependency=$TARGET/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=$TARGET/release/build/exact-game-data/7ff239ea2c6dc76b/out -L dependency=$TARGET/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=$TARGET/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=$TARGET/release/build/exact-game-fx/15191bb5aafb354a/out -L dependency=$TARGET/release/build/exact-game-math/9311b495a087c338/out -L dependency=$TARGET/release/build/exact-game-render-core/b32898178859f031/out -L dependency=$TARGET/release/build/exact-game-rigid-source/56ab439ccb6dbcc0/out -L dependency=$TARGET/release/build/exact-game-spatial/bbcd1b0691988dca/out -L dependency=$TARGET/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=$TARGET/release/build/exact-game-tiles/2d3728f04b1a321e/out -L dependency=$TARGET/release/build/exact-gpu-device/321bbbe14368f538/out -L dependency=$TARGET/release/build/exact-gpu-manifest/13a71e8c249e9f1c/out -L dependency=$TARGET/release/build/libm/5f366310a1b03a0b/out -L dependency=$TARGET/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=$TARGET/release/build/quote/1b6a69ad02386021/out -L dependency=$TARGET/release/build/syn/ff4818cc1a0f3e56/out -L dependency=$TARGET/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_rigid_source=$TARGET/release/libexact_game_rigid_source.rlib --extern exact_game_core=$TARGET/release/libexact_game_core.rlib --extern exact_game_tiles=$TARGET/release/libexact_game_tiles.rlib --extern exact_game_collide=$TARGET/release/libexact_game_collide.rlib -Clink-arg=$S/rigid.o -Clink-arg=-lm -o $S/vectors",
       "cwd": "$GAME",
+      "exit": 0
+    },
+    {
+      "command": "cargo build --offline --locked --message-format=json --target-dir $TARGET -p exact-game-rigid-source -p exact-game-core -p exact-game-tiles -p exact-game-collide",
+      "cwd": "$GAME",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Cdebug-assertions=yes -Coverflow-checks=yes $DIR/oracle/levels.rs -L dependency=$TARGET/debug -L dependency=$TARGET/debug/build/exact-game-2d/9773291e0ea46c08/out -L dependency=$TARGET/debug/build/exact-game-asset/e32bd4aa6a51f51e/out -L dependency=$TARGET/debug/build/exact-game-collide/1b2fd890131b5dd8/out -L dependency=$TARGET/debug/build/exact-game-core/ac0ad97f241cbc8a/out -L dependency=$TARGET/debug/build/exact-game-data/98b7cc5ec4d69bf4/out -L dependency=$TARGET/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$TARGET/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -L dependency=$TARGET/debug/build/exact-game-fx/8584689f2a2ca2bb/out -L dependency=$TARGET/debug/build/exact-game-math/ef7363aedb21ead9/out -L dependency=$TARGET/debug/build/exact-game-render-core/d35737d8e0a124c3/out -L dependency=$TARGET/debug/build/exact-game-rigid-source/fd3212be7d1dbfa6/out -L dependency=$TARGET/debug/build/exact-game-spatial/dc5e281873d9a96f/out -L dependency=$TARGET/debug/build/exact-game-store/6235fc066400dbc6/out -L dependency=$TARGET/debug/build/exact-game-tiles/a9531a2e307fcf5b/out -L dependency=$TARGET/debug/build/exact-gpu-device/af806a0bd37ed58b/out -L dependency=$TARGET/debug/build/exact-gpu-manifest/b15000607170c872/out -L dependency=$TARGET/debug/build/libm/100a30c001581d04/out -L dependency=$TARGET/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$TARGET/debug/build/quote/5d0491ce451299ca/out -L dependency=$TARGET/debug/build/syn/d2a738e1aec60f77/out -L dependency=$TARGET/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_rigid_source=$TARGET/debug/libexact_game_rigid_source.rlib --extern exact_game_core=$TARGET/debug/libexact_game_core.rlib --extern exact_game_tiles=$TARGET/debug/libexact_game_tiles.rlib --extern exact_game_collide=$TARGET/debug/libexact_game_collide.rlib -o $S/levels",
+      "cwd": "$GAME",
+      "exit": 0
+    },
+    {
+      "command": "$S/levels",
+      "cwd": "$S",
       "exit": 0
     },
     {
@@ -430,44 +445,69 @@
       "exit": 1
     },
     {
-      "command": "bash oracle/sweep.sh 12 cells.lsrk digest.lsrk errors.lsrk exact.lsrk heights.lsrk journal.lsrk lib.lsrk limits.lsrk motion.lsrk part.lsrk patch.lsrk revision.lsrk round.lsrk tally.lsrk tiles.lsrk types.lsrk window.lsrk",
-      "cwd": "$DIR",
+      "command": "$LASER test $S/suite.lsrk --json",
+      "cwd": "$S",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --json",
+      "cwd": "$S",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --json",
+      "cwd": "$S",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --json",
+      "cwd": "$S",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --json",
+      "cwd": "$S",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --json",
+      "cwd": "$S",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --json",
+      "cwd": "$S",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --json",
+      "cwd": "$S",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --json",
+      "cwd": "$S",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --json",
+      "cwd": "$S",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --json",
+      "cwd": "$S",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --json",
+      "cwd": "$S",
+      "exit": 1
+    },
+    {
+      "command": "cargo test --offline --locked --target-dir $TARGET -p exact-game-rigid-source -p exact-game-physics-sources --no-fail-fast",
+      "cwd": "$GAME",
       "exit": 0
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --json",
-      "cwd": "$S",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --json",
-      "cwd": "$S",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --json",
-      "cwd": "$S",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --json",
-      "cwd": "$S",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --json",
-      "cwd": "$S",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --json",
-      "cwd": "$S",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --json",
-      "cwd": "$S",
-      "exit": 1
     },
     {
       "command": "cargo test --offline --locked --target-dir $S/target -p exact-game-rigid-source -p exact-game-physics-sources --no-fail-fast",
@@ -475,21 +515,36 @@
       "exit": 0
     },
     {
+      "command": "cargo test --offline --locked --release --target-dir $TARGET -p exact-game-rigid-source -p exact-game-physics-sources --no-fail-fast",
+      "cwd": "$GAME",
+      "exit": 0
+    },
+    {
       "command": "cargo test --offline --locked --release --target-dir $S/target -p exact-game-rigid-source -p exact-game-physics-sources --no-fail-fast",
       "cwd": "$S/overlay/game",
       "exit": 0
+    },
+    {
+      "command": "bash oracle/sweep.sh 40 cells.lsrk digest.lsrk errors.lsrk exact.lsrk heights.lsrk journal.lsrk lib.lsrk limits.lsrk motion.lsrk part.lsrk patch.lsrk revision.lsrk round.lsrk tally.lsrk tiles.lsrk types.lsrk window.lsrk",
+      "cwd": "$DIR",
+      "exit": 0
+    },
+    {
+      "command": "python3 $DIR/oracle/skip.py",
+      "cwd": "$S",
+      "exit": 0
     }
   ],
-  "source_sha256": "e96a63a483009e6add6cc8c9a1059660a4356412f5fcb8eca479884ce1123d59",
+  "source_sha256": "d7e46e2faedb57f3cbc0df01fa21b00dae666189c4ec1123a394d811468258b5",
   "native64": {
-    "lean_approved_sites": 1675,
-    "lean_total_sites": 2566,
-    "residual": 891
+    "lean_approved_sites": 1695,
+    "lean_total_sites": 2664,
+    "residual": 969
   },
   "wasm32": {
-    "lean_approved_sites": 1675,
-    "lean_total_sites": 2566,
-    "residual": 891
+    "lean_approved_sites": 1695,
+    "lean_total_sites": 2664,
+    "residual": 969
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "coverage": {
@@ -498,8 +553,56 @@
     "replayed": 7
   },
   "refusals": {
-    "rust": 6,
-    "k": 6
+    "rust": 9,
+    "k": 9
+  },
+  "disjoint_list_ns": {
+    "rust": {
+      "1250": [
+        449125,
+        409833,
+        447209,
+        407667,
+        406042
+      ],
+      "2500": [
+        894458,
+        833000,
+        809458,
+        903500,
+        884583
+      ],
+      "5000": [
+        1737833,
+        1696625,
+        1877958,
+        1669208,
+        1689250
+      ]
+    },
+    "k": {
+      "1250": [
+        575959,
+        562541,
+        569000,
+        562584,
+        562125
+      ],
+      "2500": [
+        1191417,
+        1354291,
+        1145375,
+        1152792,
+        1142167
+      ],
+      "5000": [
+        2163459,
+        2185167,
+        2197917,
+        2136917,
+        2017500
+      ]
+    }
   },
   "trace": {
     "cases": 107,
@@ -509,18 +612,18 @@
     "matched": true
   },
   "native_example": "0x40daebf9e7dd8a75",
-  "vectors": 3888,
-  "groups": 62,
+  "vectors": 3922,
+  "groups": 63,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "three_arm_passed": 63,
+  "three_arm_passed": 64,
   "wasm_example": "0x40daebf9e7dd8a75",
-  "wasm_passed": 3888,
+  "wasm_passed": 3922,
   "runtime": {
-    "functions": 134,
+    "functions": 140,
     "missed": []
   },
   "mutations": [
@@ -530,9 +633,9 @@
       5
     ],
     [
-      "a.e+rg_width(a)>128",
-      "a.e+rg_width(a)>127",
-      10
+      "as_i64(a.e)+as_i64(rg_width(a))>128",
+      "as_i64(a.e)+as_i64(rg_width(a))>127",
+      9
     ],
     [
       "rg_mix(rg_mix(co_part_as_cell(p))^value)",
@@ -542,12 +645,12 @@
     [
       "return rg_next(r)",
       "return r",
-      8
+      9
     ],
     [
       "0x200000000000000|u",
       "0x300000000000000|u",
-      3
+      4
     ],
     [
       "w<8192 and h<8192",
@@ -567,7 +670,7 @@
     [
       "needed>available",
       "needed>=available",
-      4
+      3
     ],
     [
       "overflow!=0 or needed>available",
@@ -582,42 +685,42 @@
     [
       "len-1.0)<=0.0001",
       "len-1.0)>0.0001",
-      8
+      9
     ],
     [
       "pad=far*(1.0-",
       "pad=far*(0.0-",
-      7
+      8
     ],
     [
       "down: descent<0.0",
       "down: descent>0.0",
-      1
+      2
     ],
     [
       "if not shown: id=RG_FACE",
       "if not shown: id=0",
-      1
+      2
     ],
     [
       "var back=2-2*other",
       "var back=1-1*other",
-      1
+      2
     ],
     [
       "if turn==2:",
       "if turn==0:",
-      1
+      2
     ],
     [
       "d: one)!=0",
       "d: one)==0",
-      1
+      2
     ],
     [
       "if one: exposed=0",
       "if one: exposed=1",
-      1
+      2
     ],
     [
       "if v<=prev: return false",
@@ -637,17 +740,17 @@
     [
       "if not rg_finite(grid[i]):",
       "if not rg_finite(grid[i]) or i==2:",
-      3
+      4
     ],
     [
       "rg_f(grid[3])>0.0",
       "rg_f(grid[3])>=0.0",
-      3
+      2
     ],
     [
       "last>=rg_f(word)",
       "last>rg_f(word)",
-      1
+      2
     ],
     [
       "base: u64=44",
@@ -717,7 +820,7 @@
     [
       "0xcbf29ce484222325",
       "0xcbf29ce484222324",
-      1
+      2
     ],
     [
       "if a[14]==0 and not unchecked",
@@ -725,9 +828,9 @@
       3
     ],
     [
-      "if not found or p<best:",
-      "if not found or p>best:",
-      2
+      "if as_i64(rg_x(event))>x: break",
+      "if as_i64(rg_x(event))<x: break",
+      3
     ],
     [
       "pending>RG_MAX-since",
@@ -753,6 +856,31 @@
       "if used>limit: return 2",
       "if used>limit: return 0",
       1
+    ],
+    [
+      "lo=rg_low(a: lo,b: v)",
+      "lo=rg_low(a: lo,b: lo)",
+      4
+    ],
+    [
+      "hi=rg_high(a: hi,b: v)",
+      "hi=rg_high(a: hi,b: hi)",
+      4
+    ],
+    [
+      "b[8]=rg_low(a: b[8],b: now)",
+      "b[8]=rg_low(a: b[8],b: b[8])",
+      3
+    ],
+    [
+      "b[9]=rg_high(a: b[9],b: now)",
+      "b[9]=rg_high(a: b[9],b: b[9])",
+      3
+    ],
+    [
+      "as_i64(a.e)+as_i64(rg_width(a))",
+      "as_i64(a.e+rg_width(a))",
+      1
     ]
   ],
   "integration": {
@@ -767,39 +895,52 @@
   },
   "kmutate": {
     "cells.lsrk": {
-      "refused": 11,
+      "refused": 38,
       "equivalent": [
         [
           "cells.lsrk",
-          "75",
-          "<",
-          "<="
+          "88",
+          ">",
+          ">="
+        ],
+        [
+          "cells.lsrk",
+          "149",
+          "s[7]==2",
+          "false"
         ]
       ],
       "timeout": []
     },
     "digest.lsrk": {
-      "refused": 12,
+      "refused": 40,
       "equivalent": [],
       "timeout": []
     },
     "errors.lsrk": {
-      "refused": 12,
-      "equivalent": [],
+      "refused": 39,
+      "equivalent": [
+        [
+          "errors.lsrk",
+          "9",
+          "false",
+          "true"
+        ]
+      ],
       "timeout": []
     },
     "exact.lsrk": {
-      "refused": 12,
+      "refused": 40,
       "equivalent": [],
       "timeout": []
     },
     "heights.lsrk": {
-      "refused": 12,
+      "refused": 40,
       "equivalent": [],
       "timeout": []
     },
     "journal.lsrk": {
-      "refused": 11,
+      "refused": 39,
       "equivalent": [
         [
           "journal.lsrk",
@@ -811,47 +952,67 @@
       "timeout": []
     },
     "lib.lsrk": {
-      "refused": 12,
+      "refused": 40,
       "equivalent": [],
       "timeout": []
     },
     "limits.lsrk": {
-      "refused": 12,
+      "refused": 40,
       "equivalent": [],
       "timeout": []
     },
     "motion.lsrk": {
-      "refused": 12,
+      "refused": 40,
       "equivalent": [],
       "timeout": []
     },
     "part.lsrk": {
-      "refused": 12,
+      "refused": 40,
       "equivalent": [],
       "timeout": []
     },
     "patch.lsrk": {
-      "refused": 12,
+      "refused": 40,
       "equivalent": [],
       "timeout": []
     },
     "revision.lsrk": {
-      "refused": 12,
-      "equivalent": [],
+      "refused": 39,
+      "equivalent": [
+        [
+          "revision.lsrk",
+          "154",
+          "<",
+          "<="
+        ]
+      ],
       "timeout": []
     },
     "round.lsrk": {
-      "refused": 12,
-      "equivalent": [],
+      "refused": 38,
+      "equivalent": [
+        [
+          "round.lsrk",
+          "10",
+          "<",
+          "<="
+        ],
+        [
+          "round.lsrk",
+          "10",
+          "0x80000000",
+          "0x80000001"
+        ]
+      ],
       "timeout": []
     },
     "tally.lsrk": {
-      "refused": 12,
+      "refused": 16,
       "equivalent": [],
       "timeout": []
     },
     "tiles.lsrk": {
-      "refused": 11,
+      "refused": 39,
       "equivalent": [
         [
           "tiles.lsrk",
@@ -868,9 +1029,175 @@
       "timeout": []
     },
     "window.lsrk": {
-      "refused": 12,
+      "refused": 40,
       "equivalent": [],
       "timeout": []
     }
+  },
+  "bypasses": {
+    "co_part_as_cell": [
+      "exact_game_rigid_source",
+      3
+    ],
+    "rg_accept": [
+      "tiles",
+      16
+    ],
+    "rg_budget": [
+      "tiles",
+      30
+    ],
+    "rg_cell": [
+      "digest",
+      1
+    ],
+    "rg_cells": [
+      "exact_game_rigid_source",
+      2
+    ],
+    "rg_changed": [
+      "tiles",
+      6
+    ],
+    "rg_charge": [
+      "tiles",
+      5
+    ],
+    "rg_chunk": [
+      "tiles",
+      14
+    ],
+    "rg_compare": [
+      "exact_game_rigid_source",
+      1
+    ],
+    "rg_dirty": [
+      "tiles",
+      7
+    ],
+    "rg_dyadic": [
+      "exact_game_rigid_source",
+      2
+    ],
+    "rg_error": [
+      "heights",
+      1
+    ],
+    "rg_extent": [
+      "tiles",
+      1
+    ],
+    "rg_finish": [
+      "tiles",
+      8
+    ],
+    "rg_flags": [
+      "exact_game_rigid_source",
+      2
+    ],
+    "rg_height": [
+      "digest",
+      2
+    ],
+    "rg_inside": [
+      "digest",
+      1
+    ],
+    "rg_list": [
+      "tiles",
+      4
+    ],
+    "rg_mark": [
+      "exact_game_rigid_source",
+      1
+    ],
+    "rg_meets": [
+      "tiles",
+      1
+    ],
+    "rg_merged": [
+      "exact_game_rigid_source",
+      3
+    ],
+    "rg_motion": [
+      "motion",
+      12
+    ],
+    "rg_moved": [
+      "tiles",
+      1
+    ],
+    "rg_neighbour": [
+      "tiles",
+      12
+    ],
+    "rg_observe": [
+      "tiles",
+      30
+    ],
+    "rg_part": [
+      "tiles",
+      4
+    ],
+    "rg_patch": [
+      "exact_game_rigid_source",
+      2
+    ],
+    "rg_patch_tile": [
+      "exact_game_rigid_source",
+      1
+    ],
+    "rg_planar": [
+      "tiles",
+      1
+    ],
+    "rg_prove": [
+      "tiles",
+      2
+    ],
+    "rg_represent": [
+      "tiles",
+      1
+    ],
+    "rg_revise": [
+      "tiles",
+      15
+    ],
+    "rg_room": [
+      "exact_game_rigid_source",
+      3
+    ],
+    "rg_sample": [
+      "digest",
+      2
+    ],
+    "rg_seed": [
+      "exact_game_rigid_source",
+      2
+    ],
+    "rg_settle": [
+      "tiles",
+      3
+    ],
+    "rg_supports": [
+      "tile_faces",
+      2
+    ],
+    "rg_tile": [
+      "tiles",
+      12
+    ],
+    "rg_unique": [
+      "tiles",
+      16
+    ],
+    "rg_version": [
+      "tiles",
+      34
+    ],
+    "rg_window": [
+      "tiles",
+      5
+    ]
   }
 }

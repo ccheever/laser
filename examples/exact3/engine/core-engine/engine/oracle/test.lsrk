@@ -6,6 +6,9 @@ fn ce_life_trace(data: Slice[u8]) -> bool:
 	view[0]=1134559232
 	view[1]=1131413504
 	view[2]=1098907648
+	var log: FixedArray[u64,256]=fixed_new()
+	var row: FixedArray[u64,3]=fixed_new()
+	var cursor: u32=0
 	let n=data.len/48
 	for i in 0..<n:
 		let at=48*i
@@ -19,6 +22,12 @@ fn ce_life_trace(data: Slice[u8]) -> bool:
 		if op<=1:
 			let status=ce_lifecycle_post_session_activity(edit q:q.as_mut_slice(),activity:op)
 			if (status&255)!=expected or (status>>8)!=logged: return false
+			if logged!=0:
+				let turn=as_u64(data.read_u32_le(at+44))
+				if ce_session_append(edit log:log.as_mut_slice(),turn:,tag:op,payload:row.as_slice().take(0))!=0: return false
+				let next=ce_session_next(log:log.as_slice(),cursor:,edit row:row.as_mut_slice())
+				if next!=cursor+2 or row[0]!=as_u64(expected) or row[1]!=turn or row[2]!=as_u64(op): return false
+				cursor=next
 		else if op==2:
 			let status=ce_lifecycle_post_viewport(edit q:q.as_mut_slice(),pending:before,width:,height:1133903872,font:1098907648)
 			if status!=expected: return false
@@ -92,14 +101,14 @@ fn test_ce_life_wakes() -> bool:
 
 @export_abi
 fn test_ce_engine_policy() -> bool:
-	if ce_post_gate(captured:false,shown:false,native_submit:true,submit:false,nested_submit:false,raw_clock:false)!=0: return false
+	if ce_post_step(prior:1,clock:true,captured:false,shown:false,native_submit:true,submit:false,nested_submit:false,answer:false)!=2: return false
 	if ce_link_mask(properties:15,allow:11,tab_bit:8,plan_tabs:0)!=3: return false
 	if ce_link_mask(properties:1,allow:0,tab_bit:8,plan_tabs:8)!=8: return false
-	if ce_post_gate(captured:true,shown:true,native_submit:false,submit:false,nested_submit:false,raw_clock:true)!=8: return false
-	if ce_post_gate(captured:false,shown:true,native_submit:true,submit:false,nested_submit:true,raw_clock:false)!=3: return false
-	if ce_post_gate(captured:false,shown:false,native_submit:true,submit:true,nested_submit:false,raw_clock:false)!=8: return false
-	if ce_post_gate(captured:false,shown:false,native_submit:false,submit:false,nested_submit:false,raw_clock:true)!=5: return false
-	if ce_post_gate(captured:false,shown:false,native_submit:false,submit:true,nested_submit:false,raw_clock:false)!=0: return false
+	if ce_post_step(prior:1,clock:true,captured:true,shown:true,native_submit:false,submit:false,nested_submit:false,answer:true)!=8: return false
+	if ce_post_step(prior:1,clock:true,captured:false,shown:true,native_submit:true,submit:false,nested_submit:true,answer:false)!=3: return false
+	if ce_post_step(prior:1,clock:true,captured:false,shown:false,native_submit:true,submit:true,nested_submit:false,answer:false)!=8: return false
+	if ce_post_step(prior:2,clock:true,captured:false,shown:false,native_submit:false,submit:false,nested_submit:false,answer:true)!=5: return false
+	if ce_post_step(prior:1,clock:true,captured:false,shown:false,native_submit:false,submit:true,nested_submit:false,answer:false)!=2: return false
 	if ce_back_dropped(blocked:false,routed:true,has_visit:true,want:42,top:42,has_top:true): return false
 	if not ce_back_dropped(blocked:false,routed:true,has_visit:true,want:42,top:42,has_top:false): return false
 	if not ce_back_dropped(blocked:true,routed:false,has_visit:false,want:0,top:0,has_top:false): return false
@@ -307,3 +316,233 @@ fn test_ce_revision_protocol() -> bool:
 				if next!=prior+1: return false
 			else if next!=9: return false
 	return true
+
+@export_abi
+fn test_ce_product_loans() -> bool:
+	if ce_product_loans(data:true,edits:false,routes:true,native:false,linked:true,router:true,viewport:true,uses_data:true)!=15: return false
+	if ce_product_loans(data:false,edits:true,routes:false,native:false,linked:false,router:true,viewport:true,uses_data:true)!=2: return false
+	if ce_product_loans(data:true,edits:false,routes:false,native:false,linked:true,router:false,viewport:false,uses_data:true)!=8: return false
+	if ce_product_loans(data:true,edits:true,routes:true,native:true,linked:true,router:true,viewport:true,uses_data:false)!=5: return false
+	if ce_product_tabs(routes:false,selected:0,properties:0,bit:8,scanned:true,tabs:8)!=0: return false
+	if ce_product_tabs(routes:true,selected:8,properties:0,bit:8,scanned:false,tabs:0)!=1: return false
+	if ce_product_tabs(routes:true,selected:8,properties:8,bit:8,scanned:false,tabs:0)!=0: return false
+	var head: FixedArray[u32,26]=fixed_new()
+	if ce_plan_tabs(edit plan:head.as_mut_slice().take_mut(25))!=SC_NONE: return false
+	if ce_plan_tabs(edit plan:head.as_mut_slice())!=0: return false
+	if head[19]!=26 or head[24]!=SC_NONE: return false
+	for i in 0..<11:
+		if head[2*i]!=0 or head[2*i+1]!=26: return false
+	return ce_test_tabs(b"\x00\x01")==8192
+
+fn ce_test_tabs(flags: Slice[u8]) -> u32:
+	facets fuel
+	var plan: FixedArray[u32,32]=fixed_new()
+	for i in 0..<flags.len: plan[26+i]=as_u32(flags[i])
+	return ce_plan_tabs(edit plan:plan.as_mut_slice().take_mut(26+flags.len))
+
+@export_abi
+fn test_ce_session_growth() -> bool:
+	facets fuel
+	var log: FixedArray[u64,24]=fixed_new()
+	var row: FixedArray[u64,10]=fixed_new()
+	var ticket: FixedArray[u64,1]=fixed_new()
+	ticket[0]=18446744073709551615
+	if ce_session_append(edit log:log.as_mut_slice().take_mut(0),turn:5,tag:2,payload:ticket.as_slice())!=16: return false
+	if ce_session_append(edit log:log.as_mut_slice().take_mut(4),turn:5,tag:2,payload:ticket.as_slice())!=0: return false
+	if ce_session_append(edit log:log.as_mut_slice().take_mut(4),turn:5,tag:0,payload:ticket.as_slice().take(0))!=8: return false
+	if log[0]!=3 or log[3]!=ticket[0]: return false
+	if ce_session_append(edit log:log.as_mut_slice(),turn:5,tag:0,payload:ticket.as_slice().take(0))!=0: return false
+	if ce_session_append(edit log:log.as_mut_slice(),turn:7,tag:3,payload:ticket.as_slice())!=SC_NONE: return false
+	if ce_session_append(edit log:log.as_mut_slice(),turn:7,tag:4,payload:ticket.as_slice())!=SC_NONE: return false
+	if ce_session_next(log:log.as_slice(),cursor:0,edit row:row.as_mut_slice().take_mut(3))!=SC_NONE: return false
+	if row[0]!=0 or log[0]!=5: return false
+	if ce_session_next(log:log.as_slice(),cursor:0,edit row:row.as_mut_slice())!=3: return false
+	if row[0]!=2 or row[1]!=5 or row[2]!=2 or row[3]!=ticket[0]: return false
+	if ce_session_next(log:log.as_slice(),cursor:3,edit row:row.as_mut_slice())!=5: return false
+	if row[0]!=0 or row[1]!=5 or row[2]!=0: return false
+	if ce_session_next(log:log.as_slice(),cursor:5,edit row:row.as_mut_slice())!=0: return false
+	if ce_session_next(log:log.as_slice(),cursor:6,edit row:row.as_mut_slice())!=SC_NONE: return false
+	log[0]=2
+	if ce_session_next(log:log.as_slice(),cursor:0,edit row:row.as_mut_slice())!=SC_NONE: return false
+	log[0]=24
+	return ce_session_append(edit log:log.as_mut_slice(),turn:7,tag:2,payload:ticket.as_slice())==SC_NONE
+
+fn ce_test_wake(session, turn: u64, data: Slice[u8], verdict, count: u32) -> bool:
+	facets fuel
+	var log: FixedArray[u64,10]=fixed_new()
+	var row: FixedArray[u64,10]=fixed_new()
+	var arm: FixedArray[u64,7]=fixed_new()
+	for i in 0..<7: arm[i]=data.read_u64_le(8*i)
+	let status=ce_lifecycle_refuse(session:,incoming:arm[1])
+	if (status&255)!=verdict or (status>>8)!=count: return false
+	if count==0: return true
+	if ce_session_append(edit log:log.as_mut_slice(),turn:,tag:3,payload:arm.as_slice())!=0: return false
+	if ce_session_next(log:log.as_slice(),cursor:0,edit row:row.as_mut_slice())!=9: return false
+	if row[0]!=as_u64(verdict) or row[1]!=turn or row[2]!=3: return false
+	for i in 0..<7:
+		if row[3+i]!=arm[i]: return false
+	return true
+
+// Bits in replies are indexed by the completed request. A terminal
+// action never yields an additional operation even with a true reply.
+fn ce_launch_trace(start, replies: u32, routes, rooted: bool, expect: Slice[u8]) -> bool:
+	facets fuel
+	var prior: u32=0
+	for i in 0..<expect.len:
+		let success=(replies&(1<<prior))!=0
+		prior=ce_launch_next(start:,prior:,routes:,rooted:,success:)
+		if prior!=as_u32(expect[i]): return false
+	return ce_launch_next(start:,prior:,routes:,rooted:,success:true)==0
+
+@export_abi
+fn test_ce_navigate_trace() -> bool:
+	facets fuel
+	if not ce_launch_trace(start:5,replies:0,routes:true,rooted:false,expect:b"\x01\x03\x04\x05"): return false
+	if not ce_launch_trace(start:5,replies:2,routes:true,rooted:false,expect:b"\x01\x02\x04\x05"): return false
+	if not ce_launch_trace(start:5,replies:16,routes:true,rooted:true,expect:b"\x01\x03\x04\x06"): return false
+	return ce_launch_trace(start:5,replies:18,routes:true,rooted:true,expect:b"\x01\x02\x04\x06")
+
+@export_abi
+fn test_ce_boot_trace() -> bool:
+	facets fuel
+	if not ce_launch_trace(start:2,replies:0,routes:false,rooted:true,expect:b"\x07\x09"): return false
+	if not ce_launch_trace(start:4,replies:0,routes:true,rooted:true,expect:b"\x08\x09"): return false
+	if not ce_launch_trace(start:4,replies:128,routes:true,rooted:false,expect:b"\x07\x0a\x0b\x0c"): return false
+	if not ce_launch_trace(start:2,replies:256,routes:true,rooted:true,expect:b"\x08\x0a\x0b\x0c"): return false
+	if not ce_launch_trace(start:2,replies:1152,routes:false,rooted:false,expect:b"\x07\x0a\x0d\x0f\x10\x11"): return false
+	if not ce_launch_trace(start:4,replies:1280,routes:true,rooted:true,expect:b"\x08\x0a\x0d\x0e\x0f\x10\x11"): return false
+	if not ce_launch_trace(start:2,replies:1152,routes:true,rooted:false,expect:b"\x07\x0a\x0d\x0e\x0f\x10\x11"): return false
+	return ce_launch_next(start:3,prior:0,routes:true,rooted:false,success:true)==0
+
+@export_abi
+fn test_ce_life_read_order() -> bool:
+	facets fuel
+	var q: FixedArray[u32,68]=fixed_new()
+	if ce_lifecycle_recount(q.as_slice()): return false
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:false,token:0,pending:8)!=0: return false
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:0,pending:8)!=2: return false
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:2,pending:0)!=0: return false
+	let run=ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:2,pending:3)
+	if (run&7)!=1: return false
+	let ask=ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:run,pending:2)
+	if (ask&7)!=2: return false
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:ask,pending:3)!=3: return false
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:ask,pending:4)!=3: return false
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:ask,pending:0)!=0: return false
+	let next=ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:ask,pending:1)
+	if next!=ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:2,pending:1): return false
+	if ce_lifecycle_post_viewport(edit q:q.as_mut_slice(),pending:0,width:1134559232,height:1131413504,font:1098907648)!=3: return false
+	if not ce_lifecycle_recount(q.as_slice()): return false
+	let vp=ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:0,pending:8)
+	if vp!=9 or ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:vp,pending:0)!=3: return false
+	var view: FixedArray[u32,3]=fixed_new()
+	if ce_lifecycle_next(edit q:q.as_mut_slice(),pending:8,edit viewport:view.as_mut_slice())!=2: return false
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:vp,pending:8)!=2: return false
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:false,token:vp,pending:8)!=0: return false
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:3,pending:1)!=7: return false
+	return ce_lifecycle_drain(q:q.as_slice().take(2),scoped:true,token:0,pending:1)==7
+
+// Mirror a counted CoreLifecycle loan. Each octal digit is a read (1),
+// publisher run (2), posted viewport (3) or direct resize (4).
+fn ce_check_reads(flags, count, expected: u32, order: u64) -> bool:
+	facets fuel
+	var q: FixedArray[u32,68]=fixed_new()
+	if not ce_lifecycle_presented(edit q:q.as_mut_slice(),accepted:true): return false
+	if (flags&1)!=0:
+		if ce_lifecycle_post_viewport(edit q:q.as_mut_slice(),pending:count,width:1134559232,height:1131413504,font:1098907648)!=3: return false
+	if (flags&4)!=0:
+		if ce_lifecycle_post_session_activity(edit q:q.as_mut_slice(),activity:1)!=256: return false
+	if ce_lifecycle_suspended(q.as_slice()): return expected==2 and order==0
+	let direct=(flags&8)!=0
+	var token: u64=0
+	var trace: u64=0
+	var measured: u32=0
+	var remaining=count
+	var verdict: u32=0
+	var viewport: FixedArray[u32,3]=fixed_new()
+	for i in 0..<16:
+		if direct:
+			token=ce_lifecycle_drain(q:q.as_slice(),scoped:(flags&16)!=0,token:,pending:measured)
+			let op=token&7
+			if op==0: return expected==0 and order==trace*8+4
+			if op==3: return expected==verdict and order==trace
+			if op==2:
+				measured=remaining
+				trace=trace*8+1
+				continue
+			if op!=1: return false
+		trace=trace*8+1
+		let before=remaining
+		let next=ce_lifecycle_next(edit q:q.as_mut_slice(),pending:before,edit viewport:viewport.as_mut_slice())
+		if next==2:
+			trace=trace*8+3
+			verdict=0
+		else if next==1:
+			trace=trace*8+2
+			verdict=6
+			if remaining!=0 and (flags&2)==0:
+				remaining-=1
+				verdict=0
+			if ce_lifecycle_recount(q.as_slice()):
+				trace=trace*8+1
+				if not ce_lifecycle_after(edit q:q.as_mut_slice(),before:,after:remaining): return false
+		else: return false
+		if not direct: return expected==verdict and order==trace
+	return false
+
+fn ce_test_measure(mask, width, height: u32, reject: bool, expected: u32) -> bool:
+	facets fuel
+	var rev: u64=4294967300
+	if (mask&2)!=0: rev=0
+	var refused: FixedArray[u64,4]=fixed_new()
+	refused[0]=1
+	refused[1]=4
+	refused[2]=18446744073709551615
+	var n: u32=3
+	if reject:
+		refused[3]=refused[2]
+		refused[2]=rev
+		n=4
+	if not ce_measure_lookup(flight:(mask&1)!=0,refused:refused.as_slice().take(n),revision:rev): return expected==0
+	var seen=rev
+	if (mask&4)!=0: seen+=1
+	var displayed=false
+	var trace: u32=4
+	if ce_measure_revision(revision:rev,shown:seen):
+		trace=trace|8
+		var kind: u32=27
+		var actual: u64=4294967303
+		if (mask&16)!=0: kind+=1
+		if (mask&32)!=0: actual+=1
+		displayed=ce_measure_item(found:(mask&8)==0,kind:,native:27,actual:,wanted:4294967303)
+	let session=(mask&64)==0
+	var action=ce_measure_next(displayed:,session:,width:,height:,applied:false,success:false)
+	if action==3:
+		trace=trace|16
+		action=ce_measure_next(displayed:,session:,width:,height:,applied:true,success:(mask&128)==0)
+	if action==4: return (trace|32|3)==expected
+	return action<3 and (trace|action)==expected
+
+@export_abi
+fn test_ce_session_limits() -> bool:
+	facets fuel
+	if ce_session_room(capacity:4294967295,start:4294967286,size:9)!=SC_NONE: return false
+	if ce_session_room(capacity:4294967295,start:4294967285,size:9)!=0: return false
+	if ce_session_room(capacity:2147483647,start:2147483647,size:2)!=2147483649: return false
+	if ce_session_room(capacity:2147483646,start:2147483646,size:2)!=4294967292: return false
+	if ce_session_room(capacity:4294967293,start:4294967292,size:2)!=4294967294: return false
+	var log: FixedArray[u64,12]=fixed_new()
+	var row: FixedArray[u64,10]=fixed_new()
+	var wake: FixedArray[u64,7]=fixed_new()
+	if ce_session_next(log:log.as_slice().take(0),cursor:0,edit row:row.as_mut_slice())!=0: return false
+	if ce_session_next(log:log.as_slice().take(0),cursor:1,edit row:row.as_mut_slice())!=SC_NONE: return false
+	if ce_session_append(edit log:log.as_mut_slice().take_mut(1),turn:7,tag:3,payload:wake.as_slice())!=10: return false
+	if ce_session_append(edit log:log.as_mut_slice(),turn:7,tag:4,payload:wake.as_slice())!=SC_NONE: return false
+	if log[0]!=0: return false
+	log[0]=1
+	if ce_session_next(log:log.as_slice(),cursor:0,edit row:row.as_mut_slice())!=SC_NONE: return false
+	log[0]=9
+	log[2]=4
+	if ce_session_next(log:log.as_slice(),cursor:0,edit row:row.as_mut_slice())!=SC_NONE: return false
+	log[2]=4294967296
+	return ce_session_next(log:log.as_slice(),cursor:0,edit row:row.as_mut_slice())==SC_NONE

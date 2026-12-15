@@ -8,6 +8,7 @@ import sys
 import tempfile
 
 import run
+from dependencies import VENDOR
 
 # Every payload below comes from the committed Rust outputs. The harness
 # builds from the copy provided by kmutate, including the file it changes.
@@ -15,7 +16,7 @@ CASES = {
     'base/reduce': ('rounded distance walk', 'base/reduce base/work'),
     'base/work': ('counter fault walk', 'base/work base/reduce'),
     'base/present_work': ('present present_tags', 'base/present_work'),
-    'base/component': ('identity entity list', 'base/component'),
+    'base/component': ('identity entity list schema', 'base/component'),
     'base/column_stats': ('stats charges wide equalstats', 'base/column_stats base/page/layout'),
     'base/page/decode': ('address windows', 'base/page/table base/page/decode'),
     'base/page/layout': ('layout generations', 'base/page/layout base/page/table'),
@@ -40,7 +41,7 @@ def portable(source):
     sources = [Path(s+'.lsrk') for s in paths.split()]
     assert Path(source+'.lsrk') in sources
     if required.intersection(('charges', 'entity', 'advice', 'columns', 'roots', 'paged', 'cursor')):
-        sources = [Path('vendor/data')/(s+'.lsrk') for s in ('text','digest','codec','refusal')] + sources
+        sources = VENDOR + sources
     parts = [run.join(['types.lsrk', *sources])]
     for name in ('base/replay', 'page/table', 'page/decode', 'life/replay', 'query/replay',
                  'holds/advice', 'save/replay', 'paged/replay'):
@@ -58,21 +59,22 @@ def portable(source):
 
 
 def native(src, dest):
-    assert src in {'base/page/slab', 'base/page/bounded', 'base/page/owner',
+    assert src in {'base/page/directory', 'base/page/directory_owner', 'base/page/directory_bounded',
+                   'base/page/slab', 'base/page/bounded', 'base/page/owner',
                    'base/ties', 'base/counters', 'base/bounded', 'base/owner',
                    'holds/stack', 'holds/bounded', 'holds/owner'}, src
     from owners import assemble
     from bounded import bounded
     group = 'ties'
     if src.startswith('base/page/'):
-        group = 'page'
+        group = 'slots' if src.startswith('base/page/directory') else 'page'
     if src.startswith('holds/'):
         group = 'holds'
     folder = Path('oracle')/group
     inputs = (folder/'vectors.csv').read_text()
     name, unit, _, _, tests, code, owner = assemble(
         group, inputs, Path('oracle/base/vectors.csv').read_text())
-    if src.endswith('/owner'):
+    if src.endswith(('directory_owner', '/owner')):
         root = dest/(unit+'.lsrk')
         root.write_text(owner)
         subprocess.run([os.environ['LASER'], 'build', root, '--owner', name, '--release',
@@ -83,7 +85,7 @@ def native(src, dest):
                         '-l', 'static=session', '-o', dest/'replay'], check=True)
         subprocess.run([dest/'replay'], check=True)
         return None
-    if src.endswith('/bounded'):
+    if src.endswith(('directory_bounded', '/bounded')):
         code, tests = bounded(group, code, tests)
     return code+'\n'+tests
 
@@ -91,7 +93,14 @@ def native(src, dest):
 def check(file):
     src = Path(file).with_suffix('').as_posix()
     with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as directory:
-        code = portable(src) if src in CASES else native(src, Path(directory))
+        group = Path(file).parts[0]
+        extra = Path(group)/'oracle/sources.txt'
+        if extra.exists() and Path(file).name in extra.read_text().splitlines():
+            from local import program
+            source, replay, _ = program(group)
+            code = source+'\n'+replay
+        else:
+            code = portable(src) if src in CASES else native(src, Path(directory))
         if code is None:
             return
         root = Path(directory)/'check.lsrk'

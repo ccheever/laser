@@ -809,3 +809,132 @@ The remaining 15 groups have published interfaces and no landed
 directories here. The generated methods need their typed row operations,
 storage lifetimes and relative values. Full diagnostic and grammar
 coverage still needs the reexports and unported CSS parsers.
+
+## Update 3 and the environment group
+
+[observed] At 2f0700f0 direct imports in the provider and consumer
+allow typed arguments and results in both backends. A first probe
+still asserted `built["modules"]==3` and raised AssertionError after
+adding the echo module. Four modules now exercise all 125 shared
+records. Sibling staging is still needed for parent-relative paths.
+
+[observed] See environment/research.md for the two failed checks and
+their corrections. The generated parser comparisons cover 15 entries
+and separately one million raw schemas. In the first passing standalone
+run the schema example accepted 165,718 and refused 834,282. Skipping
+each reachable binding individually distinguished 64 entries. This
+extends the previous differential controls to the actual adapter paths.
+The iterator in build_skip.lsrk uses base 005 for unknown values. The
+63/64 ignored-member boundary in the earlier probe now matches.
+
+[observed] The scale-cell version of the depth experiment failed
+earlier than the ignored-field one. At 62 nested arrays Rust returned
+Ok(211712) and K returned None. The new pull reader visits every
+retained token, counts the typed ancestors and validates numbers and
+escapes before compacting. The scale probe now agrees at depths 0,
+61 through 65 and 123 through 128. Both refuse starting at 125.
+The expanded stress run accepted 163,221 schemas and refused 836,779.
+The K failure for {} still lacks Rust's missing-field detail.
+
+[observed] The first 40 mutations of the skipped-member walker
+left nine survivors. The new direct checks probe the exact-sized
+destination, root arrays, preservation of typed fields and container
+selection. Five previously accepted mutations fail. The remaining
+four concern guards after whole-document validation. See
+mutation-survivors.tsv.
+
+[observed] The retained-value sweep initially refused 23 faults,
+timed out twice and accepted 15 changes. Removing the sticky error
+exit causes the two timeouts. Direct probes of the value reader
+check destination length, the input extent, parent depth, scale row
+types, overflow and unchanged scalar contents. These catch twelve
+changes. The other three have explanations in mutation-survivors.tsv.
+The new direct reader probe was added after the first joined run
+harvested its cases. Count it only on subsequent joined runs.
+
+## Combined storage and environment check on 2f0700f0
+
+[observed] The whole check passed with 5,564 storage and 3,804
+environment vectors. All 341 joined tests ran under native O3,
+ASan with UBSan, Pilot and Node Wasm. All 221 storage and 27
+environment changes were refused. Both architectures recorded
+1,781 approved sites and 772 residual sites. The separate layout
+comparison exercised 125 records and 424 fields and its negative
+control failed. The two stock suites and the two integrated suites
+passed 153 style and 30 SVG tests apiece. Each of 64 skipped bindings
+changed output or failed. This run includes the two skipped-member
+tests. It predates the direct retained-reader test added during the
+mutation sweep.
+
+[observed] The joined build had SHA-256
+8e977f52999ac6d5619f128011c14fd2744326f24590f9742a7ef9c1844fc7b6
+in both the full check and the new paired baseline. Nine samples
+after 7,000 warmup calls gave median stock 17,587,875 ns, control
+17,678,917 ns and K through the adapter 12,961,375 ns for 140,000
+position-try parses, CSS writes and drops. The corresponding peak
+RSS medians were 2,310,144, 2,310,144 and 2,260,992 bytes. The paired
+median change was -27.00%. This does not measure the new groups.
+
+## Shapes integration
+
+[observed] The group at 98aeaf07e reproduced 1,183 shape results
+and ran the original corner tests through K. See shapes/research.md
+for the platform math discrepancy, proof failure, reruns and mutation
+inventory. Integration ref aa1a78cb3 introduced base 006. Refresh
+the entire copied snapshot together. Its JSON readers use
+base_hex4_strict so that a sign cannot enter an escape. Its six
+libm sources used by this build and the text table match 005.
+
+[observed] On compiler 2f0700f0 and Rust 1.100.1 the combined
+check at 6ff02d0e5 passed 399 tests on native O3, forced ASan
+and UBSan, Pilot and Node Wasm. There were 10,551 fixed vectors,
+19 million generated comparisons, 221 refused storage mutations
+and 27 each from environment and shapes. Both targets reported
+2,247 approved and 1,001 residual sites. The original and
+integrated suites both passed 153 style and 30 SVG dependent
+tests. All 73 skipped binding calls changed output or failed.
+The assignment table contains a provisional timelines row.
+No timeline code entered this run.
+
+## Timeline integration
+
+[observed] The additional source-only check produced the same
+native archive and Wasm bytes as the timeline build with the Rust
+tree available. See timelines/research.md for the signed-zero
+counterexamples, the seeded change that survived its first replay
+and the added generated probes. The repository check passed 22
+budget tests, issue format and 1,674 references in 271 LLP files.
+
+[decision] Allow two independent negative tests to run at a time
+under KS_FAULT_JOBS=2. The default remains one. All controls run
+before negative tests, and each fault must have a distinct file.
+The runner checks results in input order and still requires every
+negative test to report failures on the standard three-arm run.
+
+[observed] The root check after 98f916448 on 2f0700f0 with
+KS_FAULT_JOBS=2 compared 12,703 vectors and 29 million generated
+inputs. All 491 tests passed on the three native arms and Wasm.
+Storage refused 221 seeded changes, environment and shapes 27
+each and timelines 25. All 85 binding skips changed output or
+failed. The stock and integrated trees each passed 153 style
+and 30 SVG tests. Both production targets had 2,451 approved
+and 1,101 residual sites.
+
+## Colors integration
+
+[observed] The source-only build produced the same native archive
+as the group build. Provider declarations come from the vendored
+color, SVG and num sources. The Rust color dependency uses libm
+0.2.16 directly for conversion. The color library selects all the
+transfer helpers from the provider's own source, without adding
+any local platform math. See colors/research.md for initial build
+failures and mutation outcomes. The repository check passed all
+22 tests, the issue check and 1,674 references in 271 LLP files.
+
+[decision] Retain the Rust mutex, text index, Arc storage and
+thread registration in the overlay. K owns the commands and
+persistent counters, slot generation packing and mark and sweep
+decisions. Rust retains the process availability callback,
+declaration guards and public snapshots. The color visitor can
+classify all row codecs before the remaining row types have K
+owners. Traversing and settling those Rust types stays partial.

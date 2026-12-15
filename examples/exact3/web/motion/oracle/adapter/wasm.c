@@ -1,16 +1,11 @@
-// The wasm32 ABI passes the destination for both limbs as a hidden pointer.
-void __multi3(uint64_t *out, uint64_t a, uint64_t ah, uint64_t b, uint64_t bh) {
-    if (laser_motion_product_low(a, b, out)) __builtin_trap();
-    if (laser_motion_product_high(a, ah, b, bh, out + 1)) __builtin_trap();
-}
-// The four growable loans are separate. Grow only on K's explicit request.
+// The six growable loans are separate. Grow only on K's explicit request.
 // The instance owns the linear memory and releases all blocks on teardown.
 typedef uint64_t U;
 typedef uint32_t I;
 typedef double F;
-static U meta[10], hits[64], events[9216], empty[4];
-static void *loan[4]={empty, empty+1, empty+2, empty+3};
-static I capacity[4];
+static U meta[10], hits[64], empty[6];
+static void *loan[6]={empty, empty+1, empty+2, empty+3, empty+4, empty+5};
+static I capacity[6];
 static U bits(F v){union {F f; U u;} x={.f=v}; return x.u;}
 static F number(U v){union {F f; U u;} x={.u=v}; return x.f;}
 static U send(const U *args){
@@ -19,9 +14,11 @@ static U send(const U *args){
         if(laser_wm_abi((LaserMutSliceU64){loan[0],capacity[0]},
               (LaserMutSliceU64){meta,10},(LaserSliceU64){args,17},
               (LaserMutSliceU8){loan[1],capacity[1]},
-              (LaserMutSliceU64){hits,64},(LaserMutSliceU64){events,9216},
+              (LaserMutSliceU64){hits,64},(LaserMutSliceU64){loan[5],capacity[5]},
               (LaserMutSliceU64){loan[2],capacity[2]},
-              (LaserMutSliceU64){loan[3],capacity[3]},&r)) __builtin_trap();
+              (LaserMutSliceU64){loan[3],capacity[3]},
+              (LaserMutSliceF64){loan[4],capacity[4]},&r)) __builtin_trap();
+        if(args[0]==1 && r==~(U)1) __builtin_trap();
         if(r!=~(U)0) return r;
         I slot=meta[7], width=slot==1 ? 1 : 8;
         U bytes=meta[9]*width;
@@ -66,7 +63,7 @@ EXPORT(void,m_pan_sample)(I v,I first,F x,F y,F ms){SEND(20,v,bits(ms),first,bit
 EXPORT(void,m_pan_release)(I v,F ms){SEND(21,v,bits(ms));}
 EXPORT(void*,m_in_f64)(I len){return SEND(41,len) ? hits : 0;}
 EXPORT(I,m_gp_events)(void){return SEND(43);}
-EXPORT(void*,m_gp_events_out)(void){return events;}
+EXPORT(void*,m_gp_events_out)(void){return loan[5];}
 EXPORT(I,m_gp_register_dsl)(F n,I len){return SEND(31,bits(n),len);}
 EXPORT(I,m_gp_register_swipe)(F n,I dir,F k,F r,I has,F to){return SEND(30,bits(n),0,2,dir,bits(r),bits(k),has,bits(to));}
 EXPORT(I,m_gp_register_detents)(F n,I p,I count,F r){return SEND(30,bits(n),0,1,p,bits(r),count);}

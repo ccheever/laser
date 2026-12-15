@@ -1,13 +1,9 @@
-import os,statistics,subprocess,sys
+from link import libraries
+import os,re,shutil,statistics,sys
 
 def bench(run,src,work,target,rust):
     names=['exact-canvas-painter','exact-canvas-painter-dash','exact-gpu-painter']
-    run(0,'cargo','build','--release','--offline','--locked',*[arg for name in names for arg in ('-p',name)],cwd=rust)
-    out=target/'release'
-    args=['-Ldependency='+str(d) for d in sorted({p.parent for p in out.rglob('*.rlib')})]
-    for name in names:
-        lib=name.replace('-','_')
-        args.extend(['--extern',lib+'='+str(out/('lib'+lib+'.rlib'))])
+    args=libraries(run,rust,names,release=True,rung=0)
     run(0,'rustc','--crate-name=dash_k','--crate-type=rlib','--edition=2021','-Copt-level=3','-Cpanic=abort',src/'oracle/adapter/binding.rs','-L',work,'-lstatic=unit')
     run(0,'rustc','--edition=2024','-Cpanic=abort','-Copt-level=3','-Ccodegen-units=1',
         '--extern','dash_k=libdash_k.rlib','-L',work,*args,src/'oracle/bench.rs','-o','bench')
@@ -16,16 +12,18 @@ def bench(run,src,work,target,rust):
     baseline=None
     samples=[]
     os.environ.pop('DASH_TRACE',None)
+    timer=shutil.which('time',path=os.defpath) or shutil.which('time')
+    os.environ['LC_ALL']='C'
     def sample(mode):
         nonlocal baseline
-        # wait4 returns the peak of this child only. Darwin reports bytes.
-        with subprocess.Popen(['./bench',mode],cwd=work,stdout=subprocess.PIPE,text=True) as child:
-            output=child.stdout.read()
-            _,status,usage=os.wait4(child.pid,0)
-            child.returncode=os.waitstatus_to_exitcode(status)
-            assert child.returncode==0
-        rss=usage.ru_maxrss//1024 if sys.platform=='darwin' else usage.ru_maxrss
-        ns,digest=map(int,output.split())
+        # Avoid counting the Python parent's address space at fork.
+        if sys.platform=='darwin':
+            output=run(0,timer,'-l','./bench',mode)
+            rss=int(re.search(r'(\d+)\s+maximum resident set size',output)[1])//1024
+            ns,digest=map(int,output.splitlines()[0].split())
+        else:
+            output=run(0,timer,'-f','%M','./bench',mode)
+            ns,digest,rss=map(int,output.split())
         if baseline is None: baseline=digest
         assert baseline==digest
         return ns,rss

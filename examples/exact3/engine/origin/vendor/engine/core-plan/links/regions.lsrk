@@ -139,3 +139,55 @@ pub fn cp_links_shape(rows: u32, lists, images, columns, style: bool, id, rule, 
 		if lists and not style and (id==37 or id==215 or id==289 or id==49): return 0
 	if (rows&CP_LINKS_CONTROLS)!=0: return 0
 	return 1
+
+// Return a field tag in core Field order, ordinal, and secondary value.
+// A Property already has a field in the borrowed support table. Tag 8
+// forwards that entry unchanged. No host pointer escapes this call.
+@export_abi
+pub fn cp_links_field(decision, rule, id, payload, extra: u32, written: bool, edit dst: Slice[u32]) -> u32:
+	if dst.len<3 or id>65535 or payload>65535: return 1
+	var tag: u32=8
+	var index=payload
+	var second: u32=0
+	if rule==7 and (decision==3 or decision==6):
+		tag=5
+		if written: second=1
+		if decision==6 and payload>=36 and payload<44:
+			tag=1
+			index=id
+			second=payload
+			if written: second=second|128
+	else if decision==5 and (rule==4 or rule==5):
+		tag=0
+		if rule==4: index=id
+	else if decision==3 and rule==8 and extra<4:
+		tag=7
+		second=extra
+	else if decision==7 and rule==9:
+		tag=6
+		index=10
+	else if decision!=3 or rule!=2:
+		return 1
+	dst[0]=tag
+	dst[1]=index
+	dst[2]=second
+	return 0
+
+// Extend the caller's existing descriptor. Slots 7 and 8 carry the
+// const arguments of the shape and lower dispatch entries. Preserve
+// custom render, tree, interval and kept entries across both edits.
+@export_abi
+pub fn cp_links_region_edit(descriptions, replace_rows: bool, rows: u32, edit link: Slice[u32]) -> u32:
+	if link.len<9: return 1
+	if descriptions: link[5]=0
+	if replace_rows:
+		link[0]=0
+		link[2]=0
+		link[7]=rows
+		link[8]=rows
+	return 0
+
+// The model surface and the product feature are independent inputs.
+@export_abi
+pub fn cp_links_images(surface: Slice[u8], image_nodes: bool) -> bool:
+	return image_nodes or (surface.len==8 and surface.eq_at(0,b"terminal"))

@@ -1,8 +1,9 @@
 """Small committed frames allow a mutation sweep without Cargo or the Rust tree."""
 from pathlib import Path
-import gzip, json, os, re
+import json, os, re
+from fixtures import verify
 
-def save():
+def verify_frames():
     work=Path(os.environ['CARGO_TARGET_DIR'])/'fetch'
     data=(work/'packed.bin').read_bytes()
     pos=0
@@ -13,12 +14,15 @@ def save():
             pos+=4+int.from_bytes(data[pos:pos+4],'little')
         if json.loads(line)['three_arm']: compact.extend(data[start:pos])
     assert pos==len(data)
-    Path('oracle/compact.gz').write_bytes(gzip.compress(compact,mtime=0))
+    verify('oracle/compact.gz',bytes(compact))
     for group in ('url','link','request','paged','failure'):
         file='messages' if group=='failure' else 'three'
         names={'failure':'(?:failure|diagnostic)','paged':'cursor'}.get(group,group)
         cases=re.findall(r'(?m)^@export_abi\npub fn test_fetch_'+names+r'_\d+\(\) -> bool:\n(?:\t[^\n]*\n)+',(work/(file+'.lsrk')).read_text())
         assert cases
-        Path('oracle/km/'+group+'.lsrk').write_text('\n'.join(cases))
+        if group=='request':
+            verify('oracle/km/request_more.lsrk','\n'.join(cases[18:]))
+            cases=cases[:18]
+        verify('oracle/km/'+group+'.lsrk','\n'.join(cases))
 
-if __name__=='__main__': save()
+if __name__=='__main__': verify_frames()

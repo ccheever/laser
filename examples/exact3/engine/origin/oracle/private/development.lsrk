@@ -1,0 +1,42 @@
+@export_abi
+pub fn test_eo_entry_requests() -> bool:
+	if eo_development(op: 1, prev: 0, queued: 2, accepted: true)!=1: return false
+	if eo_development(op: 1, prev: 1, queued: 1, accepted: true)!=1: return false
+	if eo_development(op: 1, prev: 1, queued: 0, accepted: true)!=2: return false
+	if eo_development(op: 2, prev: 0, queued: 1, accepted: true)!=2: return false
+	if eo_development(op: 1, prev: 2, queued: 0, accepted: false)!=3: return false
+	if eo_development(op: 2, prev: 2, queued: 0, accepted: false)!=3: return false
+	if eo_development(op: 3, prev: 2, queued: 0, accepted: true)!=4: return false
+	if eo_development(op: 4, prev: 2, queued: 0, accepted: false)!=4: return false
+	if eo_development(op: 4, prev: 2, queued: 0, accepted: true)!=6: return false
+	if eo_development(op: 4, prev: 6, queued: 0, accepted: true)!=4: return false
+	if eo_development(op: 2, prev: 3, queued: 0, accepted: true)!=4: return false
+	return eo_development(op: 2, prev: 4, queued: 0, accepted: true)==5
+
+@export_abi
+pub fn test_eo_recording_protocol() -> bool:
+	if eo_record(source: false, prev: 0, ok: true)!=1: return false
+	if eo_record(source: true, prev: 1, ok: false)!=9: return false
+	if eo_record(source: true, prev: 1, ok: true)!=2: return false
+	if eo_record(source: true, prev: 2, ok: true)!=4: return false
+	if eo_record(source: false, prev: 2, ok: true)!=3: return false
+	if eo_record(source: false, prev: 3, ok: false)!=7: return false
+	if eo_record(source: false, prev: 7, ok: true)!=8: return false
+	if eo_record(source: true, prev: 4, ok: false)!=8: return false
+	if eo_record(source: true, prev: 4, ok: true)!=5: return false
+	if eo_record(source: true, prev: 5, ok: true)!=6: return false
+	if eo_record(source: true, prev: 6, ok: true)!=8: return false
+	return eo_record(source: true, prev: 8, ok: false)==9
+
+@export_abi
+pub fn test_eo_running_plan_protocol() -> bool:
+	for i in 0..<4:
+		if eo_running(previous: i, ok: true)!=i+1: return false
+		if eo_running(previous: i+1, ok: false)!=5: return false
+	return eo_running(previous: 4, ok: true)==0
+
+@export_abi
+pub fn test_eo_direct_host_access() -> bool:
+	if eo_development(op: 6, prev: 0, queued: 1, accepted: true)!=2: return false
+	if eo_development(op: 6, prev: 2, queued: 1, accepted: true)!=5: return false
+	return eo_development(op: 5, prev: 2, queued: 0, accepted: false)==4

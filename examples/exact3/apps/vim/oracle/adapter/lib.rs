@@ -1,3 +1,5 @@
+mod limits;
+use limits::{low, position, width};
 pub mod buffer;
 /// Build-time generated product links for `apps/vim/terminal.contract`.
 pub mod terminal_links {
@@ -166,7 +168,7 @@ pub struct VimHost {
 
 fn message(code: u32, s: &str, i: usize, n: usize) -> String {
     let mut b = vec![0; s.len() + 96];
-    let len = k::vim_message(code, s.as_bytes(), i as u32, n as u32, &mut b).unwrap();
+    let len = k::vim_message(code, s.as_bytes(), width(i), width(n), &mut b).unwrap();
     assert_ne!(len, u32::MAX);
     b.truncate(len as usize);
     String::from_utf8(b).unwrap()
@@ -240,19 +242,19 @@ impl VimHost {
             self.buffer.lines.len(),
             self.buffer.dirty as usize,
         ]
-        .map(|x| x as u32)
+        .map(width)
     }
     fn size(&mut self, c: usize, r: usize) {
         let s = k::vim_size(c as f64 * 8., r as f64 * 16.).unwrap();
         self.view_cols = (s >> 32) as usize;
-        self.view_rows = s as u32 as usize;
+        self.view_rows = low(s) as usize;
         self.visible()
     }
     fn visible(&mut self) {
         self.top_row = k::vim_top(
-            self.top_row as u32,
-            self.modal.row as u32,
-            self.view_rows as u32,
+            position(self.top_row),
+            position(self.modal.row),
+            width(self.view_rows),
         )
         .unwrap() as usize
     }
@@ -268,8 +270,8 @@ impl VimHost {
         loop {
             let n = k::vim_frame(
                 &self.camera(),
-                &b.hits,
-                &b.d[..b.m[0] as usize],
+                &b.matches(),
+                &b.document(),
                 m.mode.as_bytes(),
                 name.as_bytes(),
                 m.count.as_bytes(),
@@ -282,13 +284,13 @@ impl VimHost {
             if n > 0 {
                 return read(&mut &bytes[..n as usize]);
             }
-            bytes.resize(bytes.len() * 2, 0)
+            bytes.resize(width(bytes.len() * 2) as usize, 0)
         }
     }
     fn ex(&mut self, cmd: &str) {
         let mut arg = [0];
         let b = &mut self.buffer;
-        let action = k::vim_ex(cmd.as_bytes(), b.m[1], b.dirty, &mut arg).unwrap();
+        let action = k::vim_ex(cmd.as_bytes(), width(b.lines.len()), b.dirty, &mut arg).unwrap();
         let p = arg[0] as usize;
         if action == 1 {
             self.modal.row = p;
@@ -330,21 +332,25 @@ impl VimHost {
     }
     fn intent(&mut self, intent: &Value, r: usize, c: usize) {
         let Value::Record(f) = intent else { return };
-        if f.len() < 10 {
+        let op = k::vim_intent(
+            f.first().and_then(Value::as_str).unwrap_or("").as_bytes(),
+            width(f.len()),
+        )
+        .unwrap();
+        if op == 0 {
             return;
         }
-        let op = k::vim_step(f[0].as_str().unwrap_or("").as_bytes()).unwrap();
         let text = f[1].as_str().unwrap_or("");
         let b = &mut self.buffer;
         let pos = match op {
             1..=7 => {
                 let pos = b.call_edit(op, r, c, 0, 0, 0, text);
-                match op {
-                    2 | 6 => (r + 1, 0),
-                    3 => pos,
-                    7 => (r, 0),
-                    _ => return,
+                let p = k::vim_position(op, position(r), position(c), width(pos.0), width(pos.1))
+                    .unwrap();
+                if !matches!(op, 2 | 3 | 6 | 7) {
+                    return;
                 }
+                ((p >> 32) as usize, low(p) as usize)
             }
             8 | 9 => {
                 let [sr, sc, er, ec] = [2, 3, 4, 5]
@@ -400,8 +406,18 @@ impl VimHost {
             Value::Number(self.buffer.lines.len() as f64),
             Value::Number((self.view_rows - 2) as f64),
         ];
-        match self.reducer.call("step", &args, Some(&self.signature)) {
-            Ok(Value::Record(f)) if f.len() >= 3 => {
+        let step = k::vim_reducer(0, 0, true, false).unwrap();
+        let reply = match step {
+            1 => self.reducer.call("step", &args, Some(&self.signature)),
+            _ => return,
+        };
+        let fields = match &reply {
+            Ok(Value::Record(f)) => f.len(),
+            _ => 0,
+        };
+        let action = k::vim_reducer(step, width(fields), reply.is_ok(), false).unwrap();
+        match (action, reply) {
+            (2, Ok(Value::Record(f))) => {
                 if let Some(m) = ModalState::from_value(&f[0]) {
                     self.modal = m
                 }
@@ -414,14 +430,15 @@ impl VimHost {
                     }
                 }
             }
-            Ok(_) => {
+            (3, _) => {
                 self.js_faults += 1;
-                self.message = "[js:runtime] malformed reducer reply".into()
+                self.message = fault(3, "", "")
             }
-            Err(e) => {
+            (4, Err(e)) => {
                 self.js_faults = self.reducer.faults();
-                self.message = format!("{} reducer fault: {e} (buffer preserved)", e.prefix())
+                self.message = fault(4, e.prefix(), &e.to_string())
             }
+            _ => unreachable!(),
         }
         (self.modal.row, self.modal.col) =
             self.buffer
@@ -431,12 +448,12 @@ impl VimHost {
 }
 impl CallHandler for VimHost {
     fn call(&mut self, src: &str, args: &[Value]) -> Result<Value, String> {
-        if src != "frame" {
-            return Err(format!("unknown vim source `{src}`"));
+        if !k::vim_dispatch(src.as_bytes()).unwrap() {
+            return Err(fault(0, "", src));
         }
         if let (Some(Value::Number(w)), Some(Value::Number(h))) = (args.get(2), args.get(3)) {
             let s = k::vim_size(*w, *h).unwrap();
-            self.size((s >> 32) as usize, s as u32 as usize)
+            self.size((s >> 32) as usize, low(s) as usize)
         }
         let seq = args.first().and_then(Value::as_number).unwrap_or(0.) as i64;
         let chord = args.get(1).and_then(Value::as_str).unwrap_or("");
@@ -453,7 +470,7 @@ impl CallHandler for VimHost {
             self.modal.cmd.as_bytes(),
         )
         .unwrap();
-        (v != u64::MAX).then_some(((v >> 32) as usize, v as u32 as usize))
+        (v != u64::MAX).then_some(((v >> 32) as usize, low(v) as usize))
     }
     fn should_quit(&self) -> bool {
         self.quit_requested
@@ -482,4 +499,11 @@ fn slot_bool(fields: &Items, idx: usize) -> Option<bool> {
         Some(Value::Bool(b)) => Some(*b),
         _ => None,
     }
+}
+
+fn fault(status: u32, prefix: &str, reason: &str) -> String {
+    let mut b = vec![0; prefix.len() + reason.len() + 64];
+    let n = k::vim_fault(status, prefix.as_bytes(), reason.as_bytes(), &mut b).unwrap();
+    b.truncate(n as usize);
+    String::from_utf8(b).unwrap()
 }

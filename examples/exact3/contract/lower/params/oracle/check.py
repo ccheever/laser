@@ -22,12 +22,32 @@ def run(label, *args, cwd=None, fail=False):
 
 def rust(name,*flags):
     shutil.copyfile(oracle/(name+'.rs'),work/(name+'.rs'))
-    deps=['-L',f'dependency={target}/release/deps']
-    for d in sorted(target.glob("release/build/*/*/out")):
-        deps.extend(["-L",f"dependency={d}"])
+    deps=[]
+    paths={}
+    dirs=set()
+    for line in (work/'cargo.log').read_text().splitlines():
+        if not line.startswith('{'): continue
+        item=json.loads(line)
+        if item['reason']!='compiler-artifact': continue
+        for file in item['filenames']:
+            if file.endswith(('.so','.dylib','.rlib')):
+                paths[item['target']['name']]=file
+                dirs.add(Path(file).parent)
+    for directory in sorted(dirs):
+        deps.extend(['-L',f'dependency={directory}'])
     for crate in ['contract_lower','contract_syntax','exact_kernel_style','exact_num','exact_forma']:
-        deps.extend(['--extern',f'{crate}={target}/release/lib{crate}.rlib'])
+        deps.extend(['--extern',f'{crate}={paths[crate]}'])
     run(name+'_build','rustc','--edition=2024','-O','-C','panic=abort','-C','lto=thin','-C','embed-bitcode=yes','-C','codegen-units=1',name+'.rs',*deps,*flags,'-o',name)
+
+def run_generated():
+    import skip
+    calls=skip.instrument(work,oracle/'adapter')
+    env['CL_ADAPTER']=str(oracle/'adapter')
+    rust('generated','-L','.', '-l','static=params')
+    refused=skip.check(work,calls)
+    result=run('generated','./generated')
+    print(result,flush=True)
+    return dict(skips_refused=refused,counts=dict((k,int(n)) for k,n in re.findall(r'^(\w+) (\d+)$',result,re.M)))
 
 def lit(s):
     return 'b"'+''.join(chr(b) if 32<=b<127 and b not in (34,92) else f'\\x{b:02x}' for b in bytes.fromhex(s))+'"'
@@ -64,11 +84,15 @@ if __name__=='__main__':
     if mode==['replay']:
         print(parity('parity',source+replay(vectors.read_text())[0]))
         sys.exit()
-    assert mode in [[],['bench'],['harvest']]
-    run('cargo','cargo','build','--offline','--locked','--release','-p','contract-lower',
+    assert mode in [[],['bench'],['harvest'],['generated']]
+    run('cargo','cargo','build','--offline','--locked','--release','--message-format=json','-p','contract-lower',
         '-p','contract-syntax','-p','exact-kernel-style','-p','exact-num','-p','exact-forma',cwd=tree)
     from private import prepare
     prepare(tree,work)
+    if mode==['generated']:
+        run('native',laser,'build','params.lsrk','--release','--lean','--static-lib','libparams.a','--emit-abi','abi')
+        run_generated()
+        sys.exit()
     rust('vectors')
     raw=run('vectors','./vectors')
     if mode==['harvest']:
@@ -76,7 +100,7 @@ if __name__=='__main__':
         sys.exit()
     if raw!=vectors.read_text():sys.exit('Rust vectors changed. Inspect vectors.log')
     evidence=dict(host=platform.platform(),rust=run('rustc','rustc','--version').strip(),
-        laser=(Path(env['KPORT'])/'compiler-pin').read_text().strip() if 'KPORT' in env else run('pin','git','-C',Path(laser).parent,'rev-parse','HEAD').strip(),
+        laser=env['K_PIN'],
         exact3=env.get('EXACT3_PIN') or run('pin','git','-C',tree,'rev-parse','HEAD').strip(),
         source_sha256=digest(source),vectors_sha256=digest(raw))
     evidence['compiler_sha256']=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
@@ -95,10 +119,11 @@ if __name__=='__main__':
         else:
             print(run('bench','/usr/bin/time','-f','peak_rss_kib=%M','./bench'))
         sys.exit()
-    evidence['replay_sha256']=digest((oracle/'replay.lsrk').read_text())
     evidence['rung1']=dict(commands=cmds,approved=approved,residual=total-approved)
     cmds=rust_commands
+    evidence['generated']=run_generated()
     template=(oracle/'replay.lsrk').read_text()
+    evidence['replay_sha256']=digest(template)
     tests,counts=replay(raw,template)
     result=parity('parity',source+tests)
     print(result,flush=True)

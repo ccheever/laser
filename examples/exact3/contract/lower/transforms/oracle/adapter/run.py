@@ -22,7 +22,30 @@ path = "transforms.rs"
     println!("cargo:rustc-link-lib=static=transforms");
 }
 ''')
-shutil.copyfile(work/'abi/transforms.rs',ffi/'transforms.rs')
+# Record the names of ABI functions actually called, once per process.
+def traced(m):
+    if m[1] not in entries: return m[0]
+    return m[0]+"""
+    static BYPASS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if *BYPASS.get_or_init(|| std::env::var("TRANSFORMS_BYPASS").as_deref()==Ok(""" + chr(34) + m[1] + chr(34) + """)) {
+        static HIT: std::sync::Once = std::sync::Once::new();
+        HIT.call_once(|| std::fs::write(std::env::var("TRANSFORMS_HIT").unwrap(), """ + chr(34) + m[1] + chr(34) + """).unwrap());
+        return Ok(Default::default());
+    }
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        use std::io::Write;
+        if let Ok(p)=std::env::var("TRANSFORMS_TRACE") {
+            let mut out=std::fs::OpenOptions::new().append(true).create(true).open(p).unwrap();
+            writeln!(out,"""+'"' + m[1] + '"'+""").unwrap();
+        }
+    });
+"""
+body='\n'.join((here.parents[1]/f).read_text() for f in (here.parents[1]/'sources.txt').read_text().split())
+entries=set(re.findall(r'@export_abi\s+pub fn (cl_\w+)',body))
+(work/'entries.json').write_text(json.dumps(sorted(entries)))
+abi=(work/'abi/transforms.rs').read_text()
+(ffi/'transforms.rs').write_text(re.sub(r'^pub fn (cl_\w+)\(.*?\{', traced, abi,flags=re.M))
 with (lower/'Cargo.toml').open('a') as f:
     f.write('\n[dependencies.cl-ffi]\npath = "cl_ffi"\n')
 lock=dst/'Cargo.lock'
@@ -40,6 +63,8 @@ for path in here.glob('*.rs'):
         impl=path.read_text()
         if path.stem=='native_typed':
             decl=orig[orig.index('/// What marks'):orig.index('pub(crate) fn declared')]
+            marker=re.search(r'CL_EVENT_MARKER: Slice\[u8\]=b("[^"]+")',(here.parents[1]/'native_typed.lsrk').read_text())[1]
+            decl=re.sub(r'EVENT_MARKER: &str = ".*?"', 'EVENT_MARKER: &str = '+marker,decl)
             impl=impl.replace('// DECLARATION',decl)
         target.write_text(impl+'\n'+tests)
         assert target.read_text().endswith(tests)
@@ -47,7 +72,7 @@ for path in here.glob('*.rs'):
         shutil.copyfile(path,target)
 results={}
 env=dict(os.environ,TRANSFORMS_LIB=str(work),RUST_TEST_THREADS='2')
-for name in ['contract-lower','exact-explore-engine']:
+for name in ['contract-lower','exact-engine-origin']:
     cmd=['cargo','test','--offline','--locked','-p',name]
     trace=work/(name+'.trace')
     trace.unlink(missing_ok=True)

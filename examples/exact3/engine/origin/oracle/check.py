@@ -4,18 +4,23 @@ from pathlib import Path
 env = os.environ
 work = Path(env['TMPDIR'])
 laser = env['LASER']
-files = ['types', 'lib', 'links']
+from replay import generate
+files = ['vendor/store/collection-api/vendor/base/text','vendor/store/collection-api/lib','vendor/store/collection-api/digest','types','lib','links','paged','catalog','door','served','hook','development','styled','rows','session','clock','opening']
 src = '\n'.join(Path(f+'.lsrk').read_text() for f in files)
 mode = sys.argv[1] if len(sys.argv)>1 else 'check'
 commands = []
 
-def run(*args, cwd=work, bad=False):
+def run(*args, cwd=work, bad=False, overrides=None):
     cmd = ' '.join(map(str,args)).replace(laser,'$LASER').replace(str(work),'$WORK').replace(str(Path.cwd()),'.').replace(str(Path(env['CARGO_TARGET_DIR'])),'$CARGO_TARGET_DIR')
-    options = dict(env, CCC_OVERRIDE_OPTIONS='x-fuse-ld=lld') if args[:2]==(laser,'test') else env
-    p = subprocess.run(args, env=options, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    options = dict(env, CCC_OVERRIDE_OPTIONS='x-fuse-ld=lld') if args[:2]==(laser,'test') and sys.platform=='darwin' else env
+    p = subprocess.run(args, env=dict(options, **(overrides or {})), cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if args[0]=='rustc' and '-o' in args:
         cmd=re.sub(r'(-Ldependency=\S+ )+',r'[Cargo artifact search paths] ',cmd)
-    commands.append({'command':cmd,'exit':p.returncode})
+    invocation={'command':cmd,'exit':p.returncode}
+    if cwd!=work: invocation['cwd']='$RUST_TREE' if cwd==tree else '$WORK/mirror'
+    if args[:2]==(laser,'test') and sys.platform=='darwin': invocation['CCC_OVERRIDE_OPTIONS']='x-fuse-ld=lld'
+    if overrides: invocation['environment']={k:v.replace(str(work),'$WORK') for k,v in overrides.items()}
+    commands.append(invocation)
     if (p.returncode!=0)!=bad:
         print(cmd,p.stdout[-3000:])
         raise RuntimeError(cmd)
@@ -28,44 +33,15 @@ def rust(file, release=False, extra=()):
     artifacts=[json.loads(line) for line in log.splitlines() if line.startswith('{')]
     libs={r['target']['name']:p for r in artifacts if r['reason']=='compiler-artifact'
           for p in r['filenames'] if p.endswith('.rlib')}
+    if file=='generated':
+        env['EO_ABI']=str(work/'abi/origin.rs')
+        extra=('-O','-L','native=.','-lstatic=origin','--extern','exact_collection_api='+libs['exact_collection_api'])
     run('rustc','--edition=2021',Path('oracle',file+'.rs').resolve(),'-o',file,
         *['-Ldependency='+p for p in sorted({str(Path(f).parent) for r in artifacts if r['reason']=='compiler-artifact' for f in r['filenames']})],
         '--extern','exact_engine_origin='+libs['exact_engine_origin'],*extra)
     return run(work/file,cwd=tree)
 
-def literal(b):
-    return 'b"'+''.join(f'\\x{n:02x}' for n in b)+'"'
-
-def cases(data):
-    fields=bytearray()
-    clocks=bytearray()
-    for row in data.splitlines():
-        tag,x,*v=row.split()
-        if tag=='field':
-            fields.extend(int(x).to_bytes(4,'little'))
-            fields.extend(int(v[0]).to_bytes(4,'little'))
-        elif tag=='clock':
-            a,b,c,n=v
-            clocks.extend([int(x),a=='true',b=='true',c=='true',int(n)])
-        else: raise ValueError(row)
-    return f'''
-@export_abi
-pub fn test_eo_fields() -> bool:
-	let s={literal(fields)}
-	for i in 0..<{len(fields)//8}:
-		if eo_field_number(place: s.read_u32_le(i*8))!=s.read_u32_le(i*8+4): return false
-	return true
-
-@export_abi
-pub fn test_eo_clocks() -> bool:
-	let s={literal(clocks)}
-	for i in 0..<{len(clocks)//5}:
-		let x=i*5
-		let c=eo_from_bits(bits: as_u32(s[x]))
-		if c.wall!=(s[x+1]!=0) or c.elapsed!=(s[x+2]!=0) or c.wake!=(s[x+3]!=0): return false
-		if eo_bits(wall: c.wall, elapsed: c.elapsed, wake: c.wake)!=as_u32(s[x+4]): return false
-	return true
-'''
+from vectors import cases
 
 def replay(source,tests,bad=False):
     (work/'cases.lsrk').write_text(source+tests)
@@ -74,7 +50,7 @@ def replay(source,tests,bad=False):
         assert 'FAIL test_eo_' in log, log[:800]
         return
     ok,total=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
-    assert ok==total==tests.count('pub fn test_'),log[:400]
+    assert ok==total==(source+tests).count('pub fn test_'),log[:400]
     return ok
 
 def library():
@@ -85,13 +61,52 @@ def library():
     return dict(approved=ok,sites=n,residual=left,sha256=hashlib.sha256(src.encode()).hexdigest())
 
 vectors=Path('oracle/vectors.txt')
+trace=Path('oracle/observed.txt').read_text()
+private='\n'.join(p.read_text() for p in sorted(Path('oracle/private').glob('*.lsrk')))
+def wasm_tests(want):
+    log=run(laser,'build','cases.lsrk','--target=wasm32','--release','--lean','-o','cases.wasm')
+    approved,n=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
+    count=int(run('node',Path('oracle/wasm.js').resolve(),'cases.wasm'))
+    assert count==want
+    return dict(approved=approved,sites=n,residual=n-approved,tests=count)
+if mode=='mutate':
+    import audit
+    audit.audit(work/'mutations')
+    sys.exit()
 if mode=='replay':
-    print(replay(src,cases(vectors.read_text())))
+    print('library',library())
+    passed=replay(src,cases(vectors.read_text())+generate(trace)+private)
+    print(passed,wasm_tests(passed))
+    sys.exit()
+from mutations import mutations
+from fault import program
+def seeds():
+    for original,wrong in mutations:
+        module,=[f for f in files if original in Path(f+'.lsrk').read_text()]
+        portion,checks=program(module)
+        assert portion.count(original)==1,original
+        replay(portion.replace(original,wrong),checks,True)
+        print('refused',module,original)
+if mode=='seeds':
+    seeds()
     sys.exit()
 tree=Path(env['RUST_TREE'])
 rustc=run('rustc','--version').strip()
 assert rustc.startswith('rustc 1.100.1 ')
 lean=library()
+def generated():
+    seed,count,invalid,row_errors,schemas=map(int,rust('generated').split())
+    assert count>=1_000_000 and 0<invalid<count and 0<row_errors<count
+    entries=sorted(set(re.findall(r'k::(eo_\w+)\(',Path('oracle/generated.rs').read_text())))
+    # Every exported input byte slice must participate in this comparison.
+    readers={name for name,args in re.findall(r'^pub fn (eo_\w+)\(([^)]*)\)',src,re.M)
+             if re.search(r'(?<!edit )\b\w+: Slice\[u8\]',args)}
+    assert readers<=set(entries),readers-set(entries)
+    return dict(seed=seed,per_entry=count,invalid_utf8=invalid,row_refusals=row_errors,schemas=schemas,
+                entries=entries)
+if mode=='generate':
+    print(generated())
+    sys.exit()
 if mode=='bench':
     original=(tree/'engine/origin/src/lib.rs').read_text()
     field=re.search(r'pub const fn field_number.*?\n}',original,re.S)[0]
@@ -100,17 +115,97 @@ if mode=='bench':
     run('rustc','--edition=2021','-O',Path('oracle/bench.rs').resolve(),'-L','.', '-lstatic=origin','-o','bench')
     print(run(work/'bench'),end='')
     sys.exit()
+if mode=='linked':
+    import linked,shutil,suite,reach,confirm,skip
+    deps=linked.build(run,work,laser)
+    suite.observe.base()
+    linked.install(tree,suite.observe.stage)
+    main=work.parent
+    for name in ['flat','mapped','paged','notebook','projected','reply-body']:
+        shutil.copyfile(main/name,work/name)
+    result=suite.integrate(run)
+    observed=suite.endpoints(run,'integrated')
+    assert observed==[line for line in (main/'observer-endpoints.log').read_text().splitlines() if line.startswith('ORACLE ')]
+    fixtures=suite.fixtures(run)
+    baseline=json.loads((main/'evidence.json').read_text())
+    assert baseline['compiler']==env['LASER_PIN'] and baseline['rustc']==rustc and baseline['rung1']['sha256']==lean['sha256']
+    assert fixtures==baseline['fixtures']
+    ignored=suite.ignored(run)
+    assert ignored==baseline['ignored']
+    record=reach.report(work)
+    ref=(main/'unmodified.log').read_text()
+    comparison=confirm.verify(work,ref,record)
+    skip.require(record,Path('oracle/reach.tsv').read_text(),ref+(work/'ignored.log').read_text()+(work/'integrated-endpoints.log').read_text())
+    faults=skip.probe(work,record,suite.observe.stage)
+    assert set(faults)==set(baseline['rung3']['skipped_call_failures'])
+    (work/'linked.json').write_text(json.dumps(dict(compiler=env['LASER_PIN'],rustc=rustc,
+        exact3=env['EXACT3_PIN'],dependencies=deps,library=lean,cases=comparison,
+        integrated=result,fixtures=fixtures,supplement=observed,ignored=ignored,skipped_call_failures=faults,
+        commands=commands),indent=2)+'\n')
+    print('linked suite',result,len(faults))
+    sys.exit()
+if mode=='integrate':
+    import suite
+    print(suite.integrate(run),suite.endpoints(run,'integrated'),suite.ignored(run))
+    sys.exit()
+differential=generated()
 data=rust('reference')
-if vectors.exists(): assert vectors.read_text()==data
-else: vectors.write_text(data)
-tests=cases(data)
+(work/'vectors.txt').write_text(data)
+assert vectors.read_text()==data
+import suite
+reference=run('cargo','test','--offline','--locked','-p','exact-engine-origin','-p',
+              'exact-engine-origin-development','--all-features','--','--test-threads=1',cwd=tree)
+(work/'unmodified.log').write_text(reference)
+ignored_control=suite.ignored(run,True)
+control,events,expected=suite.harvest(run)
+supplement=suite.endpoints(run,'observer')
+native=suite.endpoints(run,'observer',native=True)
+tests=cases(data)+generate(trace)+private
 passed=replay(src,tests)
-mutations=[('place+1','place+2'),('bits&4','bits&2'),('bits|2','bits|4')]
-for original,wrong in mutations:
-    assert src.count(original)==1
-    replay(src.replace(original,wrong),tests,True)
-evidence=dict(host=platform.platform(),rustc=rustc,compiler=env['LASER_PIN'],exact3=env['EXACT3_PIN'],
-              rung1=lean,rung2=dict(vectors=len(data.splitlines()),passed=passed,mutations=len(mutations)),
-              rung3=None,commands=commands)
-Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
-print(lean,evidence['rung2'])
+lean['wasm_tests']=wasm_tests(passed)
+wasm=run(laser,'build','origin.lsrk','--target=wasm32','--release','--lean','-o','origin.wasm')
+ok,n=map(int,re.search(r'LEAN (\d+)/(\d+)',wasm).groups())
+lean['wasm']=dict(approved=ok,sites=n,residual=n-ok)
+seeds()
+integrated=suite.integrate(run)
+extra=re.findall(r'^test probe::eo_.*? \.\.\. ok$',(work/'observer.log').read_text(),re.M)
+assert extra and dict(integrated,origin=integrated["origin"]+len(extra))==control
+assert supplement==suite.endpoints(run,'integrated')
+assert native==suite.endpoints(run,'integrated',native=True)
+assert expected==suite.fixtures(run)
+ignored=suite.ignored(run)
+assert ignored==ignored_control
+import reach, confirm, skip, csv
+reach_log=reach.report(work)
+reach_path=Path('oracle/reach.tsv')
+skip.require(reach_log,reach_path.read_text(),reference+(work/'ignored.log').read_text()+(work/'integrated-endpoints.log').read_text()+(work/'integrated-native-endpoints.log').read_text())
+negative=skip.probe(work,reach_log,suite.observe.stage)
+direct=set()
+for path in [Path('oracle/adapter.py'),*Path('oracle/adapter').glob('*.rs'),*Path('oracle/adapter').glob('*.py')]:
+    direct.update(re.findall(r'k::(eo_\w+)\(',path.read_text()))
+assert direct==set(negative), (direct-set(negative),set(negative)-direct)
+(work/'reach.tsv').write_text(reach_log)
+with Path('coverage.csv').open() as f:
+    rows=list(csv.DictReader(f))
+assert len({r['rust_path'] for r in rows})==len(rows)
+for r in rows:
+    path=tree/r['rust_path']
+    assert path.read_bytes().count(b'\n')==int(r['rust_lines']),path
+    assert r['kind']!='test' or r['status']!='complete',path
+    if r['kind']=='test':
+        assert path.read_bytes()==(suite.observe.stage/r['rust_path']).read_bytes(),path
+    for unit in r['k_paths'].split(): assert Path(unit).is_file(),unit
+assert set(r['rust_path'] for r in rows)=={
+    str(p.relative_to(tree)) for sub in ('src','tests')
+    for p in (tree/'engine/origin'/sub).rglob('*.rs')}
+finished=[r['rust_path'] for r in rows if r['rung']=='3' and r['status']=='complete']
+comparison=confirm.verify(work,reference,reach_log)
+evidence=dict(generated=differential,unmodified=comparison,successful_call_traces=len(reach_log.splitlines())-1,fixtures=expected,host=platform.platform(),rustc=rustc,compiler=env['LASER_PIN'],exact3=env['EXACT3_PIN'],
+              rung1=lean,rung2=dict(vectors=len(data.splitlines()),events=events,unique=len(trace.splitlines()),observer=control,passed=passed,mutations=mutations),
+              mixed_integration=integrated,ignored=ignored,rung3=dict(files=finished,supplement=supplement,native=native,skipped_call_failures=negative),commands=commands)
+if mode=='all':
+    import audit
+    audit.audit(work/'mutations')
+(work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+print(lean,passed)
+print('evidence',work/'evidence.json')

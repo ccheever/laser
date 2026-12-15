@@ -527,3 +527,132 @@ changes it back to LU_NAN_INPUT. A count of 119 vendored K sources
 includes the new API jobs, observations, transactions, block intrinsic
 and empty geometry helpers. The API text group still lists base 002.
 Flex uses no Unicode case mapping.
+
+## Fast admission
+
+[observed] The [group study](fast/research.md) includes the same driver
+with stock and K dependencies. The matched comparison overlaps parity.
+Shipping Rust wins on the diagnostic workload and on share_edges. The
+cursor is the shared layout API implementation. There is no local tree
+stand-in in this group. The public static names are checked against K.
+
+## Measuring child contributions
+
+[observed] The [measurement experiment](measure/research.md) compares
+the frame under the real Rust API. It spends less time than the original
+frame linked with K item and geometry operations. The shipping stack
+still wins overall. The frame uses a packed view of the API column
+predicate. It checks the display range, replacement flag and raw presence
+of count or width. This is the projection of
+la_box_style_establishes_columns needed by this driver. The job's BoxChildren cursor remains
+an API service. The adapter does not implement a second traversal.
+
+[observed] Compiler update 3 accepts the full native and Wasm production
+joins with 124 shared sources. The API supplied projection, boundary,
+observation and two more transaction modules. They are copied unchanged.
+The full check rebuilds the groups with the pin from the environment.
+
+## Compiler 2f0700f0 paired reruns
+
+[observed] These are ratios of elapsed nanoseconds from the same
+round. Values show the median and the middle ten of 20 rounds.
+The control repeats shipping Rust. The matched denominator uses
+the comparison implementation for the workload described above.
+A dash means only the shipping comparator applies. Peak RSS values
+are process medians in bytes in shipping and linked order.
+
+| Workload and raw pairs | K / shipping | K / matched | Control / shipping | Peak RSS |
+|---|---|---|---|---|
+| [edges](oracle/pin2f0700f0-edges.csv) | 0.847 (0.677–1.056) | 0.747 (0.606–0.961) | 0.830 (0.696–1.082) | 4,120,576 / 4,096,000 |
+| [geo_edge](oracle/pin2f0700f0-geo-edges.csv) | 1.205 (1.094–1.308) | — | 1.040 (0.966–1.102) | 4,128,768 / 4,087,808 |
+| [construct_place](oracle/pin2f0700f0-geo-samples.csv) | 4.447 (4.431–4.810) | — | 0.997 (0.990–0.999) | — |
+| [cross](oracle/pin2f0700f0-geo-samples.csv) | 2.552 (2.332–2.972) | — | 1.001 (0.996–1.446) | — |
+| [source_order](oracle/pin2f0700f0-geo-samples.csv) | 3.471 (3.442–3.762) | — | 1.005 (0.991–1.012) | — |
+| [before](oracle/pin2f0700f0-samples.csv) | 1.547 (1.546–1.549) | 1.566 (1.564–1.568) | 1.001 (1.000–1.004) | — |
+| [freeze](oracle/pin2f0700f0-samples.csv) | 6.945 (6.829–8.808) | 2.046 (2.016–2.235) | 0.997 (0.988–1.001) | — |
+| [freeze64](oracle/pin2f0700f0-samples.csv) | 5.414 (5.077–11.897) | 2.953 (2.894–5.189) | 0.999 (0.993–1.001) | — |
+| [prefix](oracle/pin2f0700f0-samples.csv) | 0.772 (0.757–0.786) | 1.638 (1.637–1.645) | 1.000 (0.998–1.000) | — |
+| [item_edge](item/oracle/pin2f0700f0-item-edges.csv) | 1.533 (1.077–1.784) | — | 0.944 (0.638–1.204) | 4,112,384 / 4,136,960 |
+| [item](item/oracle/pin2f0700f0-item-samples.csv) | 12.182 (12.011–12.231) | 2.694 (2.171–2.775) | 0.995 (0.989–0.999) | — |
+| [fast_edge](fast/oracle/pin2f0700f0-fast-edges.csv) | 1.394 (1.069–1.883) | — | 0.912 (0.774–1.174) | 4,112,384 / 4,186,112 |
+| [diagnose](fast/oracle/pin2f0700f0-fast-samples.csv) | 5.165 (4.698–6.201) | 0.982 (0.936–1.046) | 0.987 (0.960–1.000) | — |
+| [measure_edge](measure/oracle/pin2f0700f0-measure-edges.csv) | 1.759 (1.650–1.916) | — | 0.940 (0.870–1.110) | 4,112,384 / 4,161,536 |
+| [intrinsic](measure/oracle/pin2f0700f0-measure-samples.csv) | 6.272 (6.038–8.533) | 0.703 (0.635–0.828) | 0.986 (0.977–0.998) | — |
+
+[observed] The matched intrinsic driver improves on the control with K
+dependencies. The shipping measurements for item, admission and intrinsic
+still show large gaps. The prefix kernel wins against shipping and loses
+against the matched control. The core example has a large duplicate-Rust
+shift and cannot establish parity. Keep shipping Rust in all cases.
+
+## Saved columns
+
+[observed] The [resume comparison](layout/research.md) exercises the
+draft, child holds, source order and optional tail shortcut. The full
+graph overflow projection is available through API graph values and
+lifetime. The adapter uses the original API cache and child list.
+The 40-fault rerun rejected all changes after adding cursor endpoints,
+the column writing-mode guard and a logical alignment case.
+
+### Line layout through fragment publication
+
+The startup, line, placement and publication checkpoint uses the same
+K dependencies on both sides of a matched comparison, with K resume
+in both. Shipping uses the original crate. The matched arm uses the
+original Rust Layout on the ported prerequisites. In the linked arm
+K controls line formation and packing, placements, scroll state and
+the contents of the published fragment. Rust still dispatches phases
+and supplies collection backing. No claim of an integrated K solver.
+
+`layout/oracle/pre-clamp-drivers.csv` records 20 rotated pairs following
+four warmups, with a second shipping run. Intervals are sorted ratios
+6 through 15 inclusive, a nonparametric 95.9% interval for the median
+under independent pairs. The host is shared. Times include process
+startup. CPU contention and the cost of projecting every field across
+the ABI are part of this baseline.
+
+| Workload | Shipping / matched / K median ms | K / shipping | K / matched | Control / shipping | Shipping / matched / K median peak bytes |
+|---|---|---|---|---|---|
+| 512 frames of 24 items | 4.367 / 10.615 / 10.659 | 2.430 [2.318, 2.495] | 1.001 [0.964, 1.058] | 0.979 [0.870, 1.054] | 2949120 / 3014656 / 3039232 |
+| 12 passes over 177 browser fixtures | 13.301 / 16.799 / 18.823 | 1.450 [1.332, 1.495] | 1.115 [1.079, 1.215] | 1.026 [0.962, 1.067] | 3751936 / 3801088 / 3866624 |
+
+The line checksum was 7929104051823484160 in every arm. Frame sizes
+were 920 / 952 / 952 bytes and Line stayed 112. Line images were
+427696 / 444880 / 444400 bytes and browser images were 932128 /
+983264 / 999728. The noisy line comparison against matched Rust leaves
+parity unresolved. Browser layout regressed against both controls.
+Preserve shipping Rust. Profile field projection, per-call allocation
+and collection storage together after integration. Replacing many small
+calls with a persistent K frame must preserve per-credit progress and
+the exact order of arena transfers.
+
+The startup replay lacked a nonempty prior column with raw text and a
+live hold during cancellation. Both changed the mutation results. A
+borrowed inset failure must leave the child alive, while a donated hold
+on the same failure is released. Both ownership modes are now exercised.
+K checks projected bounds using the vendored scroll implementation.
+Scratch API accessors copy the four private extrema and the debug visit
+delta. An editable tail currently becomes a read-only slice, so the
+writer accepts a mutable slice and an offset. A checked mutable window
+would remove that manual offset from each update.
+
+The publication boundary surfaced a difference hidden by the Rust
+arena. Inserting a scroll box clamps both baselines. The initial K
+result differed on 69 newly observed calls, beginning with -37 versus
+zero at vector 70,377. Moving clamping into K with la_graph_clamp
+restores agreement before the adapter calls the arena. The corrected
+checkpoint passes 73,708 vectors on Wasm and 852 native blocks on
+three arms. All 91 explicit faults were refused. Of 200 further
+seeded changes, 199 were refused. The remaining change compares zero
+free space with >= instead of > under Stretch or Normal. Either
+branch adds zero to the offset and line height.
+
+After correcting publication, the same two comparisons ran again.
+The current 20 pairs are in `layout/oracle/layout-drivers.csv`. Sizes
+and checksums were unchanged. Control variation was larger in the
+second run. Both workloads still regress against shipping Rust.
+
+| Workload | Shipping / matched / K median ms | K / shipping | K / matched | Control / shipping | Shipping / matched / K median peak bytes |
+|---|---|---|---|---|---|
+| Lines | 5.786 / 11.431 / 11.944 | 2.071 [1.675, 2.429] | 1.032 [0.950, 1.079] | 0.920 [0.825, 1.225] | 2965504 / 3014656 / 3031040 |
+| Browser | 16.552 / 19.945 / 22.439 | 1.300 [1.151, 1.530] | 1.148 [1.014, 1.206] | 0.965 [0.882, 1.290] | 3751936 / 3817472 / 3899392 |

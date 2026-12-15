@@ -181,7 +181,7 @@ module has one implementation. Associated types describe handle domains.
 | `CoreEngine as Calls` | `take_calls` | `ce_take_calls` | engine · `lib.rs` |
 | `CoreEngine as Deadlines` | `live_clock`, `deadline`, `armed_deadline`, `post_deadline` | `ce_live_clock`, `ce_deadline`, `ce_armed_deadline`, `ce_post_deadline` | engine · `lib.rs` |
 | `CoreEngine as KeptAnswers` | `open_kept`, `take_kept` | `ce_open_kept`, `ce_take_kept` | engine · `lib.rs` |
-| `Lifecycle` | `select`, `with_publisher`, `session_records`, `engine` | `ce_lifecycle_select`, `ce_lifecycle_with_publisher`, `ce_lifecycle_session_records`, `ce_lifecycle_engine` | engine · `lifecycle.rs` |
+| `Lifecycle` | `select`, `with_publisher`, `session_records`, `engine` | `ce_lifecycle_select`, `ce_lifecycle_with_publisher`, `ce_session_next`, `ce_lifecycle_engine` | engine · `lifecycle.rs` |
 | `Lifecycle` | `engine_mut`, `take_publication` | `ce_lifecycle_engine_mut`, `ce_lifecycle_take_publication` | engine · `lifecycle.rs` |
 | `CoreLifecycle` | `lifecycle_session`, `lifecycle_posted_len`, `lifecycle_clock_selected`, `lifecycle_queued_wake_owner` | `ce_core_lifecycle_lifecycle_session`, `ce_core_lifecycle_lifecycle_posted_len`, `ce_core_lifecycle_lifecycle_clock_selected`, `ce_core_lifecycle_lifecycle_queued_wake_owner` | engine · `lifecycle.rs` |
 | `CoreLifecycle` | `lifecycle_turns_from_mut`, `apply_posted_viewport` | `ce_core_lifecycle_lifecycle_turns_from_mut`, `ce_core_lifecycle_apply_posted_viewport` | engine · `lifecycle.rs` |
@@ -278,6 +278,10 @@ accounting and conversion into the Rust scene container. See
   its successful prefix, and 7 acquires the output directory. Request 6
   advances without an effect. Request 5 finishes and 0 aborts. A missing
   optional variable is a negative completion. Failure stays terminal.
+  On abort call ce_build_failure with the cursor, the debug text of
+  any failed I/O and the unpublished output loan. The image storage
+  can now hold the UTF-8 diagnostic. A rejected render can never
+  supply a file prefix.
 * ce_paint borrows 44 input words and 31 result words. Read bits 0
   and 1 of a successful result for paint and role presence. Values 4
   and 5 refuse colour roles and 6 refuses malformed storage.
@@ -296,23 +300,32 @@ accounting and conversion into the Rust scene container. See
 
 ## Checks
 
-Set KPORT to the pin directory, RUST_TREE to the Exact3 checkout and provide LASER, LASER_LEAN_CHECK,
+Set RUST_TREE to the Exact3 checkout. Provide EXACT3_PIN, K_PIN or
+LASER_PIN for the compiler, LASER, LASER_LEAN_CHECK,
 CARGO_TARGET_DIR and LASER_CACHE_DIR. Run `./check.sh` here for all checks,
 `./check.sh differential` for the vector suite or `./check.sh bench` for
 paired raw samples. The full command exits unsuccessfully on the pinned
 contract fixture's missing Links.clipboard. It verifies the stock failure
 and separately runs a diagnostic with the external fixture regenerated
 in scratch. Each non-benchmark mode writes its own results to evidence.json.
+The root runner snapshots all inputs in scratch to isolate the archive
+and Rust bridges from coordinator merges. If the checkout changes during
+the run, evidence remains in TMPDIR and the check exits unsuccessfully.
+Set CE_CHECK_RUN to a new name to retain a separate tree and logs under
+CARGO_TARGET_DIR/core-engine/runs. Named runs share one Cargo cache
+for the joined Rust adapter. Its lock covers the entire package check.
+The generated build script tracks both static archives as inputs.
+
 The full check copies each landed group to scratch, runs its check, probes
 the shared declarations and builds the production join in manifest
 order. The lead runs paint directly. Group evidence is embedded under
 combined.groups. The bridge uses the joined library. The differential
-mode runs the paint vectors and joined build. Use `engine/check.sh`
+mode runs the paint and URL comparisons and joined build. Use `engine/check.sh`
 for the engine replay alone and `oracle/mutations.sh` for the additional
 sampled mutation audit.
 
-Scaffolding includes 2,273 lines of lead oracle code, 867 lines under
-engine/oracle and 1,676 adapter lines. The lead and engine check.sh scripts add 14 and 10 lines.
+Scaffolding includes 3,192 lines of lead oracle code, 1,529 lines under
+engine/oracle and 2,050 adapter lines. The lead and engine check.sh scripts add 14 and 10 lines.
 Data files and generated bindings are excluded.
 
 The combined graph uses each group's join.list and shares identical
@@ -334,6 +347,6 @@ The colour transfer check generates the 256 binary32 words in Wasm with
 the vendored base 005 libm. It checks every word against the locked
 Rust libm 0.2.16 reference and reports platform powf differences in ULPs.
 The production lookup table has no Rust or libm build dependency.
-Use `./check.sh joined` for the joined archive, paint suites and scratch
+Use `./check.sh joined` for the joined archive, paint and URL suites and scratch
 integration while independent group checks run. The default command
 also runs every landed group check.

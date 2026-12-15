@@ -12,17 +12,20 @@ recognizes the grammar, computes every raw and logical token, decodes
 strings, rounds decimal literals, recovers from malformed lines and
 decides which rows to publish. It owns span operations, typed event
 selection, host command vocabulary and type display on borrowed rows.
-K also owns lossless tree construction from grammar events, raw delimiter
+K also owns event intervals, lossless tree construction, raw delimiter
 grouping, child order and node addresses. The parser cursor handles
 top-level dispatch, recovery, disabled declarations, timelines,
-ungrouped imports, function and action signatures, literal attributes,
-call delimiters, argument names, pending method
+ungrouped imports, function and action signatures, view and statement dispatch and depth,
+conditional chains, match arms, literal attributes,
+call delimiters, name binding and diagnostics, platform and dotted keys,
+argument names, timer repairs, duplicate attribute checks, pending method
 resolution and stable file diagnostic ordering. The [cursor notes](cursor/README.md)
-describe the representation. Grammar event production and most parsing,
+describe the representation. Grammar entry and exit, most parsing,
 expansion, rewriting and source formatting still use Rust.
 The shared base helpers in vendor/base come from snapshot 004. The
-number module imports the fields in a native graph. PLAN.md describes
-the standalone join for native64 and Wasm.
+production graph imports flat integer records from a generated sibling
+module on native64 and Wasm. PLAN.md describes the remaining local
+declarations and the single-file build used for focused tests.
 Shipping Rust is unchanged. The ownership table describes the finished
 design, including groups that have only declarations today.
 
@@ -738,7 +741,8 @@ files in KPORT. Set RUST_TREE to the pinned Exact3 root. From this
 directory run './check.sh'. For a standalone K build use './check.sh build'
 without RUST_TREE. Both commands assemble the production sources from
 GROUPS.tsv in [plan](PLAN.md) order, verify the module with Lean and
-build native64 and wasm32. The full command runs each landed group's
+build native64 and wasm32. The full command tests conditional publication
+and match arms against the checked tree builder, then runs each landed group's
 check, then the original lex suite. See LEAD-NOTES.md for join details.
 
 The check prints a fresh scratch directory first. The pinned compiler,
@@ -765,9 +769,9 @@ cases reached K for lexical work independently of their owner’s test status. R
 of the mixed pipeline. The final Wasm run checks the lexer vectors
 again in Node. Only a successful run writes [evidence.json](evidence.json).
 
-Scaffolding measured with wc -l comprises 1,891 lines in check.sh and
+Scaffolding measured with wc -l comprises 2,755 lines in check.sh and
 the top level of oracle/, plus 265 lines in oracle/adapter/. The cursor
-check and oracle add 3,408 lines, including its adapter. The compiler
+check and oracle add 5,465 lines, including its adapter. The compiler
 emits bindings in scratch. None of these lines count as ported.
 
 Leave CS_SHARD_CACHE unset for a clean audit. During overlapping merge
@@ -807,6 +811,13 @@ kmutate cursor/blocks.lsrk --root . --seed 1 --max 5 --jobs 1 \
   --run 'python3 -B oracle/audit.py cursor'
 ```
 
+The graph exports cs_p_action_line. The [ABI guide](cursor/README.md)
+describes the fresh statement generation. The combined check replays
+the Rust statement capture against Wasm, then checks the native
+binding against every published field, cell, byte, event and log
+entry from that run. Conditional and match samples verify dispatch
+only in this particular comparison.
+
 The full lex corpus remains in the normal check. This audit uses the
 focused cases to keep repeated mutations practical.
 
@@ -816,7 +827,12 @@ The [tree](tree/README.md), [members](members/README.md) and
 [walk](walk/README.md) implementations join before cursor. The first
 includes checked row construction, control queries, spelling and state
 attributes. The second contributes member payloads and queries. The
-third currently checks empty bindings. The root check reconciles each owner's rows with GROUPS.tsv.
+third handles bindings, traversal in both directions and staged
+location edits. After cursor, [expressions](expr/README.md) supply
+pattern parsing, expression rows and child requests. The
+[declaration](decl/README.md) and [view](view/README.md) parsers
+keep separate construction frames. Only document row IDs are shared.
+The root check reconciles each owner's rows with GROUPS.tsv.
 One writer owns each of the 93 paths. A missing group table contributes
 only untouched entries. Coverage in the printed scratch directory uses
 the original lead line counts, including the final empty split. A
@@ -837,8 +853,10 @@ The join warns when a group's ledger mentions an implementation
 missing from its manifest and appends that file in assignment order.
 Only direct production files in that group's own directory qualify.
 
-The [sixth merge results](lead-evidence.json) record the repaired
-standalone join and the individual tree, members and walk runs. The
-first combined attempt failed during tree input capture. The root
-evidence file remains the last successful lexer run, with its own
-pins and narrower scope.
+The [twelfth merge results](lead-evidence.json) cover the standalone
+and imported builds, joint statement checks and independent group
+checks at the revisions listed there. The eighth combined check
+crossed a compiler change and its members fixture failed to compile.
+The isolated cursor check began after the switch. The corrected
+members fixture passed the ninth check. The root evidence file
+remains the last successful lexer run with its own pins and scope.

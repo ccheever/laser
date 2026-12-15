@@ -136,3 +136,11 @@ wide	wide_live	gs_count_float(live)/gs_count_float(capacity)	gs_count_float(as_u
 equalstats	name_length	if left.len!=right.len: return false	if left.len!=right.len: return true
 equalstats	name_bytes	return left.eq_at(0, right)	return true
 equalstats	number_match	if a[i]!=b[i]: return false	if a[i]!=b[i]: return true
+schema	schema_window	names.len<21	names.len<=21
+schema	schema_words	parts.len<11	parts.len<=11
+schema	schema_order	parts[7]=1	parts[7]=0
+schema	schema_name	src: b"generation"	src: b"Generation"
+schema	schema_codec	parts[4]=3	parts[4]=2
+schema	schema_default	parts[5]=0	parts[5]=1
+schema	schema_retired	parts[2]=0	parts[2]=1
+roots	hash_ceil	let chunks=as_u32((as_u64(encoding.len)+7)/8)	let chunks=as_u32((as_u64(encoding.len)+7)/9)

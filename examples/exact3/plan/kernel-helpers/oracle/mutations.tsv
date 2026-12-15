@@ -123,7 +123,7 @@ structure:6	id>=code or q[4*n+id]==0	id>=code or q[4*n+id]!=0
 structure:2	used=kh_le(edit dst:,pos:used,v:q[3*n+id])	used=kh_le(edit dst:,pos:used,v:id)
 shape:5	if cp<127: return cp<32	if cp<127: return false
 paint:5	c>>(28-i*4)	c>>(27-i*3)
-paint:6	field==1: entry=gr_field	field==0: entry=gr_field
+paint:6	j[3]==1: entry=gr_field	j[3]==0: entry=gr_field
 paint:7	n=kh_hex_color(c:color[1]	n=kh_hex_color(c:color[0]
 paint:8	j[parent+2]!=i	j[parent+2]==i
 paint:9	kh_face_color(raw:buf.take(as_u32(result))	kh_face_color(raw:buf.take(0)
@@ -145,3 +145,10 @@ field:3	image,canonical,robots	image,robots,canonical
 frames:1	motion_keyframes_parse(s:,linked:true	motion_keyframes_parse(s:,linked:false
 frames:2	frames[j]=offset	frames[j]=0.0
 frames:5	if not sel.present: return motion_parse_reason(code: 35	if false: return motion_parse_reason(code: 35
+styles:7	if reply==2: return 8	if reply==2: return 6
+map_error:0	if s[at]==91:	if s[at]==90:
+handle:0	if parsed.tag==2: return 4	if parsed.tag==2: return 0
+handle:1	left.tag==2 or right.tag==2	left.tag==2 and right.tag==2
+handle:2	if kh_platform_fallback(s.tail(22).take(s.len-23)): return 5	if kh_platform_fallback(s.tail(22).take(s.len-23)): return 0
+handle:3	b"color(--") and s[s.len-1]==41: return 6	b"color(--") and s[s.len-1]==41: return 4
+handle:4	refused=reply.len==0	refused=false

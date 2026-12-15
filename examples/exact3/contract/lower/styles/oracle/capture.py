@@ -33,6 +33,23 @@ def prepare(work):
              ('pub(crate) fn row_name(', '/// The press row an')]
     (work/'state_rules.rs').write_text(''.join(section('states',*pair) for pair in parts))
     (work/'entry.rs').write_text(section('theme','pub(crate) struct ThemeEntry', "/// The plan's `theme.kind`"))
+    (work/'leaves.rs').write_text(section('theme',"pub(crate) fn leaves<'e>", '/// Whether every string'))
+    token_source=(rust/'type_tokens.rs').read_text()
+    (work/'binding_helpers.rs').write_text(section('lib','pub(crate) const IMPLIED:', 'pub(crate) struct Lowerer'))
+    bindings=section('type_tokens','    pub(super) fn type_font(', "/// A type token's written")
+    (work/'binding_body.rs').write_text('impl Lowerer {\n'+bindings)
+    shutil.copyfile(here/'binding_cases.rs',work/'binding_cases.rs')
+    stack=section('type_tokens','    pub(super) fn theme_stacks(', '    /// `font=` naming type')
+    (work/'stack_body.rs').write_text('impl Lowerer {\n'+stack+'}\n')
+    shutil.copyfile(here/'stack_cases.rs',work/'stack_cases.rs')
+    shutil.copyfile(here/'adapter/stack_input.rs',work/'stack_input.rs')
+    (work/'named_body.rs').write_text(token_source[token_source.index('pub(crate) fn tokens_named('):])
+    shutil.copyfile(here/'adapter/named.rs',work/'named_stream.rs')
+    shutil.copyfile(here/'named_cases.rs',work/'named_cases.rs')
+    (work/'face_types.rs').write_text(section('lib','#[derive(Debug, Clone, PartialEq)]\nstruct DeclaredFont', '/// At most this many refusals'))
+    (work/'face_body.rs').write_text(section('type_tokens','fn bundled_faces(', '/// The tokens of'))
+    shutil.copyfile(here/'adapter/faces.rs',work/'face_data.rs')
+    shutil.copyfile(here/'face_cases.rs',work/'face_cases.rs')
     (work/'type_rows.rs').write_text(section('type_tokens','fn longhands(', 'impl Lowerer'))
     (work/'lengths.rs').write_text(section('atoms/style','fn line_width(', "/// A shorthand's words"))
     (work/'frame_tokens.rs').write_text(section('keyframes','pub(crate) fn tokens(', '#[cfg(test)]'))
@@ -42,6 +59,32 @@ def prepare(work):
     shutil.copyfile(here/'sides.rs',work/'sides.rs')
     shutil.copyfile(here/'templates.rs',work/'templates.rs')
     shutil.copyfile(here/'branches.rs',work/'branches.rs')
+    (work/'literal_functions.rs').write_text(
+        section('shorthands','pub(crate) fn portable_literal(', '/// CSS `text-box-trim`')+
+        section('shorthands','pub(super) fn literals(', "/// CSS's two-value"))
+    shutil.copyfile(here/'adapter/choices.rs',work/'choice_input.rs')
+    (work/'text_box.rs').write_text(section('shorthands','fn text_box(', 'fn decoration('))
+    (work/'timeline.rs').write_text(section('shorthands','fn timeline(', '/// `vertical-align`'))
+    shutil.copyfile(here/'timeline_cases.rs',work/'timeline_cases.rs')
+    (work/'check_text_box.rs').write_text(section('shorthands','pub(crate) fn check_text_box(', '/// Each literal a value'))
+    shutil.copyfile(here/'trim_cases.rs',work/'trim_cases.rs')
+    (work/'columns.rs').write_text(section('shorthands','fn columns(', '/// `font`: a platform'))
+    shutil.copyfile(here/'column_cases.rs',work/'column_cases.rs')
+    (work/'font.rs').write_text(section('shorthands','fn font(', 'const FONT_LONGHANDS'))
+    shutil.copyfile(here/'font_cases.rs',work/'font_cases.rs')
+    (work/'decoration.rs').write_text(section('shorthands','fn decoration(', 'impl Lowerer'))
+    (work/'edits.rs').write_text(section('edits','use contract_syntax::Expr;', '/// The edit that fixes'))
+    shutil.copyfile(here/'decoration_cases.rs',work/'decoration_cases.rs')
+    (work/'state_choices.rs').write_text(section('states','pub(crate) fn metric_in(', '/// `value` as the cases'))
+    shutil.copyfile(here/'state_choice_cases.rs',work/'state_choice_cases.rs')
+    (work/'budget.rs').write_text(section('keyframes','use contract_syntax::{Expr, FnDecl, TemplatePart};', '/// A colour keyframe'))
+    shutil.copyfile(here/'math_cases.rs',work/'math_cases.rs')
+    shutil.copyfile(here/'adapter/fold_graph.rs',work/'fold_graph.rs')
+    shutil.copyfile(here/'fold_cases.rs',work/'fold_cases.rs')
+    shutil.copyfile(rust.parent/'tests/support/fold_cases.rs',work/'family_inputs.rs')
+    shutil.copyfile(here/'budget_cases.rs',work/'budget_cases.rs')
+    shutil.copyfile(here/'box_cases.rs',work/'box_cases.rs')
+    shutil.copyfile(here/'choices.rs',work/'choices.rs')
     shutil.copyfile(here/'computed_cases.rs',work/'computed_cases.rs')
     shutil.copyfile(here/'adapter/computed.rs',work/'computed.rs')
     shutil.copyfile(here/'states.rs',work/'states.rs')
@@ -59,15 +102,20 @@ def prepare(work):
             fixtures.update((left, right))
         fixtures.update(re.findall(r'\b(?:border|outline|text-box(?:-trim)?|column-rule|font|vertical-align|padding|gap|margin)="([^"\n]{0,120})"',text))
     (work/'fixtures.txt').write_text('\n'.join(sorted(fixtures)))
-    paths=[target/'release/deps',*sorted(target.glob('release/build/*/*/out'))]
-    deps=[arg for d in paths for arg in ('-L',f'dependency={d}')]
-    for name in ['contract_lower','contract_syntax','exact_kernel_style','exact_forma','exact_num']:
-        deps.extend(['--extern',f'{name}={target}/release/lib{name}.rlib'])
-    subprocess.run(['rustc','--edition=2024','-O','-C','panic=abort',work/'capture.rs',
-                    *deps,'-o',work/'capture'],cwd=tree,check=True)
+    (work/'short_words.rs').write_text(section('shorthands','fn words(', 'fn border('))
+    compile_driver(work,'capture')
     data=subprocess.check_output([work/'capture'],cwd=work,text=True)
     (work/'answers.tsv').write_text(data)
     return data
+
+
+def compile_driver(work,name,*args):
+    paths=[target/'release/deps',*sorted(target.glob('release/build/*/*/out'))]
+    deps=[arg for d in paths for arg in ('-L',f'dependency={d}')]
+    for crate in ['contract_lower','contract_syntax','exact_kernel_style','exact_forma','exact_num','exact_plan']:
+        deps.extend(['--extern',f'{crate}={target}/release/lib{crate}.rlib'])
+    subprocess.run(['rustc','--edition=2024','-O','-C','panic=abort',work/(name+'.rs'),
+                    *deps,*args,'-o',work/name],cwd=tree,check=True)
 
 
 if __name__=='__main__':

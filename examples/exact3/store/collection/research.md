@@ -445,3 +445,262 @@ The other accepted malformed order keys. An exact single-slot loan
 and byte-by-byte corruption of the order header now reject both.
 The two sampled mutations in each of coverage, reclaim and window_change
 were all refused on the last runs.
+
+## Windows and shared dependencies
+
+The lease harness compiles the original methods over a scripted view
+provider for 64 histories. Scans compare the actual range boundaries,
+directions, limits, failures, generations and ordering for 220 histories.
+Twelve patch cases exercise marked and unmarked completion with edits,
+unavailable fields and held summaries. For run construction the oracle
+uses the original Held, View and side selection fragments. It compares
+three wire images, 128 reuse decisions (including negative zero), and
+96 side targets, lengths and slot traversals. Whole cache transitions
+also run in the integration suites. Isolated requests alone do not
+establish the cost of a long-lived view.
+
+The reader's first 160 scans missed a change from eight suffix bytes
+to two. Added suffix widths three through eight in ten contexts each.
+Two successive sampled trim audits accepted an OR changed to AND, first
+on the overflow guard and then on the length check. The arithmetic guard
+is now independently callable at the u32 and u64 maxima. Added short
+result and overlong input checks. The last sampled runs for lease,
+reader and run refused two faults each. The mutant builder initially
+reported "not enough values to unpack" for a selector crossing two
+function definitions. The selector now ends inside held_size.
+
+The typed loan first failed E0502 borrowing demand.anchor mutably and
+E0373 borrowing counts in a returned iterator. Ending the immutable
+loan before updating the anchor and moving counts into the iterator
+fixed those errors. Store API renaming initially left unknown identifiers
+SA_ENTRY_HEADER_BYTES and SA_MAX_BATCH_BYTES. The caller now uses SAPI
+names. Base snapshot 005 replaces 004. The C in the point key is a
+binary tag. Packet length casts are bounded by the four MiB view and
+256 row limits, and reclamation by the delete group limit.
+
+The first combined window check ended with
+`assert compiler()==start`, `AssertionError`. The shared pin advanced
+during file-host tests. The previous evidence covers only the earlier
+commit. A fresh integrated check is required at 2f0700f0.
+
+## Engine and probe rows
+
+The engine stores K's descriptor index alongside the caller's schema.
+The adapter reuses the collection API descriptor diagnostics. It holds
+typed slots while K requests the head write, prior-token check, page
+staging, extra writes and publication. A temporary batch iterator
+initially failed E0597. Taking its empty flag before dispatch fixes
+the lifetime. Corrupt records installed before startup gave
+`OpenStore(7, DamagedStore)` even after layout installation. A scripted
+Store now returns the malformed get_many reply only on resume. The
+first engine vectors missed a mutation negating local admission. An
+unowned resident descriptor now distinguishes it. Rust E0599 on
+Collection::clone was resolved with the fixture's struct update form.
+The mutation selectors for visibility and live-page protection now
+include their respective preceding guards.
+
+Probe names use a byte loan because returning a static slice produced
+LSR1002. A missed fallback then returned a slice in a u32 function
+(LSR0105). The first adapter replacement captured the schema projector
+instead of the original method, causing E0424 and E0425. The projector
+has its own name now. The harness also needed the Backend declaration
+(E0433). Both sampled engine and probe row faults were refused.
+
+The new pin completed the entire check. For window, engine and probe
+rows the combined run reached 5,516 vectors, 473 deliberate faults,
+102 native parity cases, two native owner tests, 101 Wasm cases and
+665 enabled Rust tests. These numbers exclude 63 ignored tests across
+the four suites. The portable implementation had 3,097 approved and
+2,930 residual sites on each target. Residual checks remain enabled.
+
+## Probe worker, report and driver
+
+The oracle links a scratch file-host example to the same worker and
+driver as the pinned tests. It uses the original request and count_io
+helpers. The published file-host K has no equivalent of these test
+helpers. The two local implementations in probe_store.lsrk fold the
+entries and counters. They are separate from the backend, which stays
+on the host. The base 005 number slice is base_integer up to base_digits.
+The fault runner originally omitted that definition and failed on the
+unchanged copy. The audit now removes any prior result before each run.
+
+The first Wasm link failed with `undefined symbol: __multi3`.
+Two 32-bit halves preserve exact checked products for an arrival
+deadline. Nanoseconds use a power-of-two scale on the high half.
+The bound for a percentile is 100 times a u32 length. Tests now cover
+u64::MAX, overflow in both halves, addition carry and empty output.
+An initial as_u64(4294967296) failed LSR0105 because its operand must
+fit a u32. The scale has an explicit u64 annotation instead.
+
+## Extra release tests
+
+The first ignored allocation_bounds failed at container_cost.rs:470.
+The map needed 15,872 allocations for 128 edits against 13,696. Reserving
+every schema to its exact length reduced this to 12,800, but the positive
+control failed at line 495 with 12,928 and the window used 51,983
+against 48,200. A short initial schema buffer, row reservation, stack
+storage with heap spill for the point projection and reuse of reader
+descriptors and held-row workspaces passed both unmodified tests.
+Intermediate failures were 13,824 and 13,952 in the point case and
+55,519 in the window case. The passing release run gave 13,696 map
+allocations and 46,051 window allocations at each size. The seeded
+fault was refused at 13,824 at both sizes. This is sensitive to Rust's
+allocator and collection growth rules.
+
+The ignored generated_window_hourly and generated_window_moved_anchor_regression
+both failed window_schedules.rs:641, "settled window anchor", on Credit.
+Stock Rust at the pin gave exactly the same answers on both seeds.
+Seed 106 step 59 returned new-27 at 348.75, expected None.
+Seed 135 step 47 returned new-7 at 0.25, expected 0256 at 256.
+Neither test nor oracle has been adjusted. The failures prevent a green
+all-ignored run. Enabled window cases pass on the previous evidence.
+
+## Integrated gate at 2f0700f0
+
+The complete probe gate passed 5,676 Rust vectors, 113 portable parity
+cases including the vendor self-test, two native owner cases, 112 Wasm
+exports and 570 deliberate faults. The extra kmutate pass rejected 56
+of 56 sampled faults across 28 files. The sampling limit was two per
+file. It does not measure exhaustive mutation coverage. One small
+reproducer isolates the remaining __multi3 error to a guarded variable
+product. An unguarded product by a billion linked successfully.
+
+The integrated result was 313 collection, 16 collection-host, 322
+file-host collection, 14 probe and three native mark cases. The CLI
+help check passed. These 668 results include repeated imports of
+acceptance.rs. The declaration inventory instead counts 351 enabled
+and 40 ignored test functions across 78 test and support files. The
+enabled runs leave 64 ignored instances, including a dependent browser
+fixture. All 78 source files were unchanged in the scratch adapter.
+The two release scratch variants had identical engine sources. Their
+only difference was the probe driver slice counter, outside the
+extended storage workloads.
+
+[Fresh paired samples](oracle/pinned-baseline.txt) for one million
+prefixes gave median Rust 3.623 ms, K 4.177 ms, combined peak RSS
+2,064,384 bytes. Ten pairs agreed on checksum 14936260241543366146.
+The workstation was shared. This is a narrow boundary benchmark.
+
+## Freestanding span and pending-write storage
+
+Update 3 still reports `<stdin>:1322:5: error: use of undeclared
+identifier 'LaserArena'` for a one-byte push on Wasm. A fixed array
+of ColSpan hit LSR0102, "FixedArray requires a scalar element type
+and a length". buffers.lsrk uses scalar loans. It shares the original
+ColPrice, charge removal and visit routines. Unlike native arena
+push and rollback, it preflights capacity after locating a merge or
+replacement. The check uses the exact native owner traces. The first
+two tests passed native parity but the Wasm build failed Lean at
+183/467 sites. Separating the write-directory comparison from the
+trace loop let the checker analyze the nested loops. Four tests now
+pass, including growth refusal and retry without a lost entry. The
+portable library has 171 approved and 218 residual sites per target.
+All 18 explicit buffer mutations and the two sampled faults were
+refused. These buffers have rung 2 evidence. The Rust adapter uses
+the native owners at rung 3. The extra code requires maintaining two
+storage representations until freestanding arenas are available.
+
+## Additional release coverage
+
+The rerun of the unmodified ignored crate tests completed with 16
+passes and the two original failures, including all four container
+cost checks and both reading workloads. The release comparison used
+one collections pass on each of files, native and SQLite. All emitted
+page-1000, window-open, window-200, hole and reclaim records. The native
+mark case also passed. The file-host launch initially placed all sync
+series on one worker. I split long reading series into separate filtered
+invocations of the same release test binary. The original binary was
+stopped with SIGTERM after its first ten successes, as it started the
+already running parts_first_sync_readings. Its Cargo invocation therefore
+reported `error: test failed, to rerun pass -p exact-store-file-host
+--test collection`. Only individually completed cases count.
+
+The combined gate added four native parity tests and four Wasm tests,
+with no increase to the number of Rust vectors. Across builds this
+gives 113 + 4 portable parity tests, two native owner tests, 112 + 4
+Wasm exports and 570 + 18 refused deliberate mutations. The five
+enabled Rust suites again passed 668 cases. The separate automatic
+sample now covers 29 implementations, excluding only types.lsrk.
+[Sampled changes](oracle/sampled.tsv) records the two refused mutations
+per file. The probe pair was sampled again after the arithmetic changes.
+
+## Isolated hourly seeds
+
+The combined ignored schedule stops on the first panic. The independent
+driver in oracle/schedules.py includes the original test sources in a
+separate scratch Cargo test and calls each map and SQLite seed in its
+own test. The ranges and count come from generated_window_hourly.
+Neither the unmodified reference tests nor their adapter copies are
+edited. The temporary test is removed on exit. Every seed compares
+its accepted input and publication counts or its exact anchor failure,
+action and step. Both sides had 190 successes and two failures across
+128 map and 64 SQLite seeds. There were no differences. The result and
+failure text are in [hourly.json](oracle/hourly.json). Neither failing
+seed ran past the failed assertion.
+
+## Shared refresh at aa1a78cb3
+
+The merge supplied base snapshot 006 and a collection API update.
+The vendor files match the snapshot and the sibling API K files byte
+for byte. The collection API now calls base_validate after its ASCII
+fast path and takes store bounds and status tags from the shared store
+API. The joined build includes vendor/api/store.lsrk. Local layout,
+origin and point checks use SAPI_MAX_BATCH_BYTES directly. No collection
+protocol uses the newly permissive base hexadecimal parser. The two
+file-host probe test helpers still have no shared replacement.
+
+The supplemental ignored release tests and the isolated hourly seeds
+were launched with the earlier collection API and base 005. Their
+evidence is distinct from the enabled gate and mutation rerun at 006.
+
+The 006 merge passed the complete enabled gate at 2f0700f0. Lean
+approved 3,449 of 6,497 sites on each main target, leaving 3,048
+runtime checks. The earlier counts for the owners and freestanding
+buffer library are unchanged. Every differential vector and mutation
+result matched the previous gate, as did all 668 enabled Rust cases.
+A fresh audit rejected all 58 sampled changes. Repeating the isolated
+hourly schedules at 006 yielded the same hourly.json byte for byte.
+The 005 release sync_parts suite ran all 15 ignored cases, including
+the 512,000-row first-sync, replacement, ageing and scattered runs.
+The file-host hourly sync and both native replay-edge cases passed.
+
+## Standalone build
+
+A fresh scratch directory and a nonexistent RUST_TREE passed
+`./check.sh build` without creating a Rust workspace. The native
+products are the engine, spans and pending-write static archives.
+Node instantiated both freestanding modules with zero imports.
+col.wasm had 623 function exports and buffers.wasm 47. These include
+compiler helpers. The ABI tests use the separate replay builds.
+
+## Final accounting and limits
+
+All 102 inventory rows match the assignment, including the line count
+convention of splitting at newline and counting the final empty field.
+My first reconciliation used splitlines and undercounted each by one.
+The 78 test and helper files compared byte for byte to the pin in
+the oracle, integrated and release workspaces. No fixture is counted
+as a separate test case. All 351 enabled declarations passed. Of 40
+distinct ignored declarations 38 passed, including the three-pass
+first-sync reading. The other two failed against both implementations.
+The file-host comparison adds one harness-free case with three backends.
+The default run leaves duplicate imports and a dependent's isolated
+browser admission fixture ignored.
+
+The 006 release reruns matched the earlier acceptance, cost, reading,
+comparison and native mark results. The 21 supplemental large file-host
+sync cases use the original 005 run. The independent seed replay and
+default gate use 006. Coverage records the native owner integration
+at rung 3 and the alternate freestanding storage at rung 2. The K
+files total 5,765 lines, excluding vendors, drivers and adapter code.
+The adapter is substantial. It preserves typed Rust values, references,
+Store operations and callbacks and translates them to scalar and
+slice commands. The crate has no claim to binary portability of Rust
+handles or to a fully native K host stack.
+
+The 5,676 vectors exercise reusable boundaries and state traces. The
+full Rust scenarios, especially the filesystem workloads, are replayed
+through the integrated adapter. They are not all serialized in the
+portable vector file. The deterministic changes and sampled faults
+cannot establish that every possible injected fault would be detected.
+There is no independent rung 4 review.

@@ -1,4 +1,17 @@
 fn main() {
+    let root = std::path::Path::new("root-test");
+    std::fs::create_dir_all(root.join("llp")).unwrap();
+    assert_eq!(
+        llp_terminal::corpus::discover_default_root(&root.join("deep")),
+        root.join("llp")
+    );
+    let mut reader = LlpReader::starting_at("/books");
+    for src in ["start", "typo", ""] {
+        let mut b = vec![];
+        let v = reader.call(src, &[]).unwrap_or_else(|e| Value::str(&e));
+        encode(&v, &mut b);
+        println!("llp_startcase(src: b\"{src}\",expected: b\"{}\")", esc(&b));
+    }
     fixtures();
     catalog();
     edges();
@@ -197,11 +210,15 @@ fn catalog() {
             encode(&r[j], &mut b);
             esc(&b)
         };
-        let prev = if i == 0 { u32::MAX } else { i as u32 - 1 };
+        let prev = if i == 0 {
+            u32::MAX
+        } else {
+            u32::try_from(i).unwrap() - 1
+        };
         let next = if i + 1 == entries.len() {
             u32::MAX
         } else {
-            i as u32 + 1
+            u32::try_from(i).unwrap() + 1
         };
         assert_eq!(
             r[12].as_str().unwrap(),

@@ -11,7 +11,7 @@ def replace(s,name,body):
 
 def prepare(work,rust):
     tree=work/'overlay'
-    shutil.copytree(rust,tree,symlinks=True)
+    shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
     plan=tree/'plan'
     ffi=tree/'plan-semantics-k'
     ffi.mkdir()
@@ -27,6 +27,8 @@ def prepare(work,rust):
     path.write_text(lock[:at]+'\n "plan-semantics-k",'+lock[at:]+'\n[[package]]\nname = "plan-semantics-k"\nversion = "0.0.1"\n')
     shutil.copy(work/'projection.rs',plan/'src')
     (plan/'src/components.rs').write_text('#![allow(missing_docs)]\n'+(here/'components.rs').read_text())
+    from .publish import install
+    install(plan/'src',work,rust)
     path=plan/'src/lib.rs'
     s=replace(path.read_text(),'is_portable_asset_path','plan_semantics_k::ffi::plan_is_portable_asset_path(source.as_bytes()).unwrap()')
     shutil.copy(here/'validation.rs',plan/'src')
@@ -42,15 +44,15 @@ def prepare(work,rust):
         'list_length_violation':'core::num::NonZeroU32::new(validation::query(self,2,ty.0,length as u64))',
         'pagination':'self.resource_pages.get(validation::query(self,3,resource.0,0) as usize)',
         'persistable':'match validation::query(self,4,ty.0,0){0=>false,1=>true,_=>panic!("invalid type")}',
-        'owner_region':'match validation::query(self,5,slot.owner.map_or(u32::MAX,|a|a.0),0){u32::MAX=>None,4294967294=>panic!("invalid arm"),id=>Some(RegionsId(id))}',
+        'owner_region':'let regions:Vec<_>=self.arms.iter().map(|a|a.region.0).collect(); match plan_semantics_k::ffi::plan_owner_region(&regions,slot.owner.is_some(),slot.owner.map_or(0,|a|a.0)).unwrap(){4294967296=>None,8589934592=>panic!("invalid arm"),id=>Some(RegionsId(u32::try_from(id).unwrap()))}',
         'validate_semantics':'validation::validate(self,None)',
         'validate_mutation_slot':'validation::validate(self,Some(mutation.0))',
     }.items():
         s=replace(s,name,body)
     shutil.copy(here/'edits.rs',plan/'src')
-    s=s.replace('mod validation;', 'mod validation;\nmod edits;')
+    s=s.replace('mod validation;', 'mod validation;\nmod edits;\nmod codec_k;')
     for name,body in {
-        'redecode':'let image=self.encode(); if plan_semantics_k::ffi::plan_semantics_terminal(self.surface.as_bytes()).unwrap(){Plan::decode_terminal(&image)}else{Plan::decode(&image)}',
+        'redecode':'codec_k::redecode(self)',
         'with_design':'edits::design(self,next)',
         'without_compiled_values':'let mut candidate=self.clone(); edits::data(&mut candidate,&[],true); candidate',
         'clear_account_initials':'edits::data(self,sources,false)',
@@ -61,7 +63,7 @@ def prepare(work,rust):
         'view_named':'self.views.get(edits::named(self,1,tag))',
         'module_named':'self.modules.get(edits::named(self,2,name))',
         'fetch_named':'self.fetches.get(edits::named(self,3,name))',
-        'route_hold_slot':'let id=edits::named(self,4,"") as u32; (id!=u32::MAX).then_some(SlotsId(id))',
+        'route_hold_slot':'let slots:Vec<_>=self.route_guards.iter().map(|r|r.hold_slot.map_or(4294967296,|v|u64::from(v.0))).collect();let id=plan_semantics_k::ffi::plan_route_hold_slot(&slots).unwrap(); (id!=4294967296).then(|| SlotsId(u32::try_from(id).unwrap()))',
         'handles_hatch':'edits::lookup(self,5,word,platform.as_bytes(),0,0,0,&mut[],&mut[])==1',
         'resource_each':'let mut ids=[0;2]; let n=edits::lookup(self,6,"",&[],r.each.start,r.each.len,0,&mut ids,&mut[]);assert_ne!(n,4294967294);let [a,b]=ids.map(|v|Code{offset:v as u32,len:(v>>32) as u32});(n==2).then_some((a,b))',
         'view_event_name':'let mut off=[0];let id=edits::lookup(self,7,"",&self.code,handler.args.start,handler.args.len,handler.event as u32,&mut off,&mut[]);assert_ne!(id,4294967294);if id==u32::MAX {return None} self.str(StrId(id)).get(off[0] as usize..)',

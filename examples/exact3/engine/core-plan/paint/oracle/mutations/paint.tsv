@@ -1,11 +1,11 @@
 file	line	class	was	became	result	seconds	source
-paint.lsrk	24	1	or	and	refused	6	if code==5 or code==6:
-paint.lsrk	34	1	sub==2	true	refused	7	if sub==2: tag=7
-paint.lsrk	39	1	code==23	false	refused	7	if code==23:
-paint.lsrk	46	1	==	!=	refused	7	if tag==2 or tag==3: y=b
-paint.lsrk	67	1	point<cap	false	refused	6	if point<cap: return f32_to_bits(f64_to_f32(point))
-paint.lsrk	75	1	relative	false	SURVIVED	6	if relative: point=(point*factor)*size
-paint.lsrk	98	1	or	and	SURVIVED	6	if code>=32 or field>32 or tag>10 or side>=4: return 1
-paint.lsrk	101	1	field==31	false	SURVIVED	6	if field==31: slot=31+side
-paint.lsrk	101	1	field==31	true	refused	8	if field==31: slot=31+side
-paint.lsrk	127	1	or	and	SURVIVED	7	if code==22 or code==27: x=x&255
+paint.lsrk	47	1	==	!=	refused	4	if tag==2 or tag==3: y=b
+paint.lsrk	84	1	op.len<6	false	SURVIVED	4	if op.len<6: return 1
+paint.lsrk	93	1	code==32 and field==45 and tag==2 and side==0	false	refused	4	if code==32 and field==45 and tag==2 and side==0:
+paint.lsrk	99	1	>=	>	SURVIVED	3	if code>=32 or field>32 or tag>10 or side>=4: return 1
+paint.lsrk	115	1	tag==7	false	SURVIVED	5	if tag==7: present=3
+paint.lsrk	127	1	x!=0	true	SURVIVED	3	if x!=0: slot=44
+paint.lsrk	149	1	cp_paint_apply(op:, width:, height:, font:, edit update: change.as_mut_slice())!=0	false	refused	4	if cp_paint_apply(op:, width:, height:, font:, edit update: change.as_mut_slice())!=0: return false
+paint.lsrk	150	1	op[5]==4	true	SURVIVED	3	if op[5]==4:
+paint.lsrk	151	1	false	true	SURVIVED	3	if not cp_paint_set(edit dst:, slot: 40+(op[0]>>8), present: 0, a: 0, b: 0): return false
+paint.lsrk	179	1	i!=5 and a[i]!=b[i]	true	refused	5	if i!=5 and a[i]!=b[i]: return false

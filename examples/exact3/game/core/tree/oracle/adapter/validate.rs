@@ -7,9 +7,20 @@ use exact_game_store::Entity;
 pub(crate) fn relation(w: &World, r: &mut Reader) -> Result<Vec<(u32, Links)>, DecodeError> {
     let size = k::gc_tree_relation(r.rest(), &mut []).unwrap();
     if size.status == 1 {
-        return Err(DecodeError::Invalid {
-            at: r.position(),
-            what: "a relation run",
+        let at = r.position();
+        r.take(size.offset as usize)?;
+        return Err(match size.code {
+            1 => DecodeError::End {
+                at: r.position() + r.rest().len(),
+            },
+            2 => DecodeError::Invalid {
+                at,
+                what: "a count within the bytes",
+            },
+            _ => DecodeError::Invalid {
+                at,
+                what: "a relation run",
+            },
         });
     }
     let mut ids = vec![0; size.count as usize];
@@ -31,6 +42,7 @@ pub(crate) fn relation(w: &World, r: &mut Reader) -> Result<Vec<(u32, Links)>, D
         .unwrap();
         let at = r.position() + decoded.at as usize;
         let tag = decoded.tag;
+        r.take(decoded.pos as usize)?;
         match decoded.code {
             0 => {}
             1 => return Err(DecodeError::End { at }),
@@ -39,7 +51,6 @@ pub(crate) fn relation(w: &World, r: &mut Reader) -> Result<Vec<(u32, Links)>, D
             4 => return Err(DecodeError::MissingField { ty, tag }),
             _ => unreachable!(),
         }
-        r.take(decoded.pos as usize)?;
         let field = |i: usize| (words[5] & (1u64 << i) != 0).then(|| super::unpack(words[i]));
         rows.push((
             id,
@@ -80,6 +91,7 @@ pub(crate) fn check(w: &World, saved: &[(u32, Links)]) -> Result<(), (Entity, Li
         3 => LinkRule::NotAnEnd,
         4 => LinkRule::NotInItsParentsList,
         5 => LinkRule::Cycle,
+        7 => panic!("a load's store holds rows of live entities alone"),
         _ => panic!("invalid hierarchy loan"),
     };
     Err((entity(r.entity).unwrap(), rule))

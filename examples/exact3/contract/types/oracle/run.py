@@ -223,7 +223,12 @@ def check():
     integration = step("rung3")
     integration["bypassed"]=["src/url.rs","src/frame.rs","src/frames.rs"]+[f"src/{m}.rs" for m in EXTRA]
     bindings()
-    integrate(run,rust,root,work,integration)
+    import combined
+    from unittest.mock import patch
+    with patch.dict(os.environ):
+        integrate(run,rust,root,work,integration)
+    with patch.dict(os.environ):
+        combined.check(ctx)
     inputs = [src/f for f in ["url.rs","frame.rs","frames.rs","lib.rs","scope_tests.rs"]]
     inputs.extend(src/(m+".rs") for m in EXTRA)
     inputs.append(rust/"contract/lower/src/fetches.rs")
@@ -270,9 +275,19 @@ def bench():
     ph_check.bench(sys.modules[__name__])
     integrated_bench()
 
-def integrated_bench():
-    from integrate import overlay
-    shadow = overlay(run, rust, root, work)
+def integrated_bench(joined=False):
+    link=["--extern",f"ct_ffi={work}/libct_ffi.rlib"]
+    if joined:
+        import combined
+        ctx=sys.modules[__name__]
+        build_reference()
+        print("Compiler",pin,run("rustc","--version",cwd=rust).strip())
+        assembly.join(ctx)
+        shadow,library=combined.stage(ctx)
+        link=combined.extern(library)
+    else:
+        from integrate import overlay
+        shadow=overlay(run,rust,root,work)
     crates = ["contract-syntax","exact-num","exact-route","exact-plan","exact-stdlib"]
     libs = [c.replace("-","_") for c in crates]
     linked = [arg for c in libs for arg in ("--extern",external(c))]
@@ -280,13 +295,13 @@ def integrated_bench():
     run("rustc","--edition=2021","--crate-type=rlib","--crate-name","adapted_types",
         "-O","-Ccodegen-units=1","-Cpanic=abort","-Cembed-bitcode=yes","-Cdebug-assertions=no",
         shadow/"contract/types/src/lib.rs",*dependencies(),*linked,
-        "--extern",f"ct_ffi={work}/libct_ffi.rlib","-o",lib,cwd=rust)
+        *link,"-o",lib,cwd=rust)
     args=["-Ldependency="+str(work),"--extern",f"adapted_types={lib}",*linked[:2]]
     compile_rust("checker",*args)
-    summarize("checker-actions-32",run("./checker"),64)
+    summarize("joined-checker-actions-32" if joined else "checker-actions-32",run("./checker"),64)
     compile_rust("checker",*args,"--cfg","trace")
     print(run("./checker"),end="")
-    rec_check.bench(sys.modules[__name__],args)
+    if not joined:rec_check.bench(sys.modules[__name__],args)
 
 def summarize(name,samples,count=65536):
     from random import Random
@@ -305,5 +320,6 @@ if __name__=="__main__":
     if sys.argv[1:]==["build"]: build_only()
     elif not os.environ.get("RUST_TREE"): raise SystemExit("set RUST_TREE for differential and integrated tests")
     elif sys.argv[1:]==["bench"]: bench()
+    elif sys.argv[1:]==["bench-joined"]: integrated_bench(True)
     elif len(sys.argv)==1: check()
-    else: raise SystemExit("usage: ./check.sh [bench|build]")
+    else: raise SystemExit("usage: ./check.sh [bench|bench-joined|build]")

@@ -36,6 +36,7 @@ fn check(sites: &Sites, count: usize) {
 
 #[test]
 fn harvest_sites() {
+    selection_vectors::collect();
     maps();
     declaration_vectors();
     for source in [FOUR_ARMS, SELECTIVE_MATCH] {
@@ -53,6 +54,9 @@ fn harvest_sites() {
                     cut.region_spans.remove(2);
                 }
                 check(&cut, n);
+            }
+            for count in [u32::MAX as usize + 1, usize::MAX] {
+                check(&sites, count);
             }
             let mut rng = 1243u32;
             for count in [0, 1, 5, 10, 99, 100, u32::MAX] {
@@ -137,7 +141,9 @@ fn maps() {
             }),
         ),
     ] {
-        let index = origin.written().map_or(NO, |_| path.len() as u32 - 1);
+        let index = origin
+            .written()
+            .map_or(NO, |_| u32::try_from(path.len()).unwrap() - 1);
         println!(
             "VECTOR origin cl_sites_test_origin(path: {}, name: {}, expected: {}, index: {index})",
             bytes(&path),
@@ -187,7 +193,7 @@ fn maps() {
                 .enumerate()
                 .flat_map(|(i, row)| {
                     [
-                        i as u32 + 1,
+                        u32::try_from(i).unwrap() + 1,
                         row.parent.unwrap_or(NO),
                         row.span.map_or(NO, |s| s.line),
                     ]
@@ -206,7 +212,7 @@ fn maps() {
             .enumerate()
             .flat_map(|(i, row)| {
                 [
-                    i as u32 + provided as u32,
+                    u32::try_from(i).unwrap() + provided as u32,
                     row.parent.unwrap_or(NO),
                     row.span.map_or(NO, |s| s.line),
                 ]
@@ -273,11 +279,16 @@ fn declaration_vectors() {
     let mut rows = vec![];
     let mut text = String::new();
     let mut add = |kind: u32, name: &str, span: Span, source: Option<&str>| {
-        rows.extend([kind, text.len() as u32, name.len() as u32, span.line]);
+        rows.extend([
+            kind,
+            u32::try_from(text.len()).unwrap(),
+            u32::try_from(name.len()).unwrap(),
+            span.line,
+        ]);
         text.push_str(name);
         rows.extend([
-            source.map_or(u32::MAX, |_| text.len() as u32),
-            source.map_or(0, |s| s.len() as u32),
+            source.map_or(u32::MAX, |_| u32::try_from(text.len()).unwrap()),
+            source.map_or(0, |s| u32::try_from(s.len()).unwrap()),
             u32::MAX,
         ]);
         text.push_str(source.unwrap_or_default());
@@ -297,9 +308,9 @@ fn declaration_vectors() {
     let mut names = String::new();
     for (kind, list) in [(0, &sites.slots), (3, &sites.resources)] {
         for d in list {
-            let start = names.len() as u32;
+            let start = u32::try_from(names.len()).unwrap();
             names.push_str(&d.name);
-            let stop = names.len() as u32;
+            let stop = u32::try_from(names.len()).unwrap();
             let end = stop - if d.name.ends_with("#else") { 5 } else { 0 };
             expected.extend([
                 kind,
@@ -309,7 +320,7 @@ fn declaration_vectors() {
                 d.instance,
                 d.component
                     .as_ref()
-                    .map_or(u32::MAX, |s| end - s.len() as u32),
+                    .map_or(u32::MAX, |s| end - u32::try_from(s.len()).unwrap()),
                 end,
             ]);
         }
@@ -334,7 +345,7 @@ fn declaration_vectors() {
         .map(|(i, name)| Attr {
             name: name.to_string(),
             value: Expr::None(Span::default()),
-            span: Span::point(i as u32, 1),
+            span: Span::point(u32::try_from(i).unwrap(), 1),
             written: i != 2,
         })
         .collect();
@@ -390,6 +401,26 @@ fn declaration_vectors() {
                     CaptureSites::Publication { omissions: false }
                 },
             );
+            if !handlers {
+                for kind in [BindingKind::Prop, BindingKind::Style] {
+                    let mut row = props[0];
+                    row.kind = kind;
+                    let len = u32::try_from(b.plan().code.len()).unwrap();
+                    for (start, size) in [(len, 0), (len, 1), (u32::MAX, 1)] {
+                        row.expr = exact_plan::Code {
+                            offset: start,
+                            len: size,
+                        };
+                        let mut scratch = s.clone();
+                        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                            scratch.record_bindings(node, b.plan(), &[], &[row], &origins);
+                        }));
+                        let refused = result.is_err();
+                        assert_eq!(refused, kind == BindingKind::Prop && !literal && size != 0);
+                        println!("VECTOR requests (cl_sites_literal_request(kind: {}, literal_props: {literal}, start: {start}, size: {size}, available: {len})==2)=={refused}", kind as u32);
+                    }
+                }
+            }
             s.record_bindings(node, b.plan(), &attrs, &props, &origins);
             let spans = s.binding_spans.unwrap();
             let input: Vec<_> = props

@@ -37,7 +37,7 @@ fn ca_compare_case(op: u32, x, y: Slice[u8], e: u32, edit h: Slice[u64], edit ds
 			v=ca_pair(edit h:, a: 3, b: bits)
 		else:
 			v=as_u32(ca_read_value(edit h:, s: x, edit r:))
-		let p=ca_component(edit h:, v:, limit: CA_MAX_KEY)
+		let p=ca_component(edit h:, v:, limit: as_u32(SAPI_MAX_KEY_BYTES))
 		if h[1]!=as_u64(e): return false
 		if p==0: return e!=0
 		if h[p]!=as_u64(y.len): return false

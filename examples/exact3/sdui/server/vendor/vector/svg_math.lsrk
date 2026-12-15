@@ -1,0 +1,23 @@
+// Bridge the borrowed SVG types to the pinned libm arithmetic.
+const SVG_PI: f64=3.141592653589793
+const SVG_RADIANS: f64=0.017453292519943295
+
+fn svg_sincos(v: f64) -> SvgTrig:
+	let t=base_m_sincos(v)
+	return SvgTrig(s: SvgDD(h: t.y,l: 0.0),c: SvgDD(h: t.x,l: 0.0))
+
+fn svg_tan(x: f64) -> f64:
+	return base_m_tan(x)
+
+fn svg_acos(x: f64) -> f64:
+	if x>1.0: return 0.0
+	if x< -1.0: return SVG_PI
+	return base_m_arc(x:,cosine: true)
+
+@export_abi
+fn svg_rotate(deg: f32) -> SvgAffine:
+	certify no_alloc
+	let t=svg_sincos(f32_to_f64(deg)*SVG_RADIANS)
+	let s=t.s
+	let c=t.c
+	return SvgAffine(a: f64_to_f32(c.h),b: f64_to_f32(s.h),c: f64_to_f32(-s.h),d: f64_to_f32(c.h),e: 0.0,f: 0.0,ok: true)

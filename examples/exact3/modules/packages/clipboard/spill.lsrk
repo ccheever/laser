@@ -1,0 +1,75 @@
+// Edge words: destroyed, visible kind, last sequence, attempts, pending I/O.
+// Item payloads are loans retained by the edge until K replaces them.
+@export_abi
+pub fn clip_edge(edit edge: Slice[u64], event: u32) -> u32:
+	if event==0: return as_u32(edge[1])
+	if event==5:
+		edge[0]=1
+		edge[1]=0
+		return 5
+	if event==6: return as_u32(edge[0])
+	if event==4:
+		edge[1]=0
+		return 4
+	if edge[0]!=0: return 0
+	edge[1]=as_u64(event)
+	return event
+
+// Request 1 mkdir, 2 exclusive open, 3 write, 4 sync, 5 close,
+// 6 track, 7 unlink, 8 close after failure. Terminal refusals 10..14.
+// Completion 0 success, 1 collision, 2 other failure.
+@export_abi
+pub fn clip_spill(edit edge: Slice[u64], completion: u32) -> u32:
+	let last=edge[4]
+	var next: u64=0
+	if last==0:
+		if edge[0]!=0: return 10
+		edge[3]=0
+		next=1
+	if last==1 or (last==2 and completion==1):
+		if last==1 and completion!=0:
+			edge[4]=0
+			return 11
+		if edge[3]>=16:
+			edge[4]=0
+			return 14
+		edge[2]+=1
+		edge[3]+=1
+		next=2
+	if last==2 and completion!=1:
+		if completion!=0:
+			edge[4]=0
+			return 12
+		next=3
+	if last==3 or last==4:
+		next=last+1
+		if completion!=0: next=8
+	if last==5: next=6
+	if last==8: next=7
+	edge[4]=next
+	if last==7: return 13
+	return as_u32(next)
+
+@export_abi
+pub fn clip_filename(tag: Slice[u8], seq: u64, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var n: u32=0
+	if not ms_put(edit dst:, edit n:, v: b"exact-clipboard-"): return 0
+	if not ms_put(edit dst:, edit n:, v: tag): return 0
+	if not ms_put(edit dst:, edit n:, v: b"-"): return 0
+	let end=base_padded(x: seq, hex: false, upper: false, width: 0, at: n, edit dst:)
+	if end<0: return 0
+	n=as_u32(end)
+	if not ms_put(edit dst:, edit n:, v: b".png"): return 0
+	return n
+
+@export_abi
+pub fn clip_session(pid, entropy: u64, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let a=base_padded(x: pid, hex: false, upper: false, width: 0, at: 0, edit dst:)
+	if a<0: return 0
+	var n=as_u32(a)
+	if not ms_put(edit dst:, edit n:, v: b"-"): return 0
+	let b=base_padded(x: entropy, hex: true, upper: false, width: 16, at: n, edit dst:)
+	if b<0: return 0
+	return as_u32(b)

@@ -27,9 +27,29 @@ row root. Call gc_looks_restart_step on begin, clear and restore.
 ## For the lead
 
 The ff3c572c and d45a2a5d3 handoffs accept this contract. No shared
-record changes requested. Frames needs to supply a stable
-interned u64 token with one claim per declaration and release the
+record changes requested. Frames now supplies a stable
+interned u64 token for immutable values with one claim per declaration and releases the
 returned token after each gc_looks_retire. The current specialization
 compares tokens. A producer whose equality can change under a shared
 reference must supply the comparison instead. Content must assign unique
 shape IDs under Data shape equality, independent of capacity.
+
+The R6 audit requires one coverage row per path in the port. The lead's
+aggregate at 9a723f226 also lists the eleven Looks paths. Keep only the
+group ledger as the source for these rows when building the port-wide
+table. The aggregate copy is outside this group's write scope.
+
+The host projection can now lend a compact birth table to
+gc_looks_projection_step. The caller provides one spare slot on insert,
+the last published name for swap removal, and the same descriptor and
+text storage as the name operations. An unsuccessful edit abandons the
+candidate. The normal K projection uses the same transition with its
+eight-word descriptors. The Held test uses local range maps until the
+general partitioned store is available.
+
+The aa1a78cb3 integration adds a two-bank Frames owner.
+oracle/edges_frame.lsrk joins its implementation and Reads with Looks,
+exhausts the log reservation after interning the replacement, verifies
+rollback of the token and retries. The table for mutable game values
+and the Data declaration producer remain outstanding. The lead confirmed
+that its CSV is derived, leaving this ledger authoritative for these paths.

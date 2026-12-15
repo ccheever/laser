@@ -28,6 +28,25 @@ def build_oracles(c):
     c.run(compiler, '--edition=2021', '-Awarnings', '-L', c.abi, '-lstatic=sides',
           'oracle/adapter/build.rs', '-o', c.scratch / 'replacement')
 
+    # Use the stock visitor unchanged except for its input and watch line.
+    stock = (c.rust / 'engine/core-engine/build.rs').read_text()
+    body = stock[stock.index('fn sides_visit()'):]
+    body = body.replace('fn sides_visit()', 'fn sides_visit(src: &[u8])')
+    body = body.replace('    println!("cargo:rerun-if-changed={catalogue}");', '')
+    body = body.replace('&fs::read_to_string(catalogue).unwrap()', '&std::io::read_to_string(src).unwrap()')
+    generated = c.scratch / 'catalogue.rs'
+    generated.write_text(Path('oracle/catalogue.rs').read_text() + '\n' + body)
+    c.run(compiler, '--edition=2021', '-O', '-Awarnings', *args, '--extern', f'serde_json={lib}',
+          '-L', c.abi, '-lstatic=sides', generated, '-o', c.scratch / 'compare_catalogues')
+
+
+def error_inputs():
+    return [b'', b'[', b'"', b'{"a" 0}', b'[1 2]', b'{"a":1 "b":2}', b'truee',
+                b'true false', b'faX', b'!bad', b'"\\q"', b'01', b'1e999', b'"\\u000x"',
+                b'"a\rb"', b'{false}', b'"\\udfff"', b'[1,\n]', b'"\\ud800x"', b'\n' * 12,
+                b'{"tables":[{"rows":"","name":"N","feature":"\\u03a9"}]}', b'{}', b'{', b'\xff', b'[' * 128,
+                b'{"tables":[{"rows":"","name":"N","sparse_extension":true,"feature":"x"}]}']
+
 
 def cases(c):
     root = c.scratch / "catalogue"
@@ -45,7 +64,15 @@ def cases(c):
         out.unlink(missing_ok=True)
         flags = {'CARGO_CFG_EXACT_' + k: '' for i, k in enumerate(keys) if mask & (1 << i)}
         p = subprocess.run([c.scratch / which], cwd=cwd, env={**env, **flags}, capture_output=True)
-        return p.returncode == 0, p.stdout, out.read_bytes() if out.exists() else None
+        # Rust's source location differs in the replacement. Compare the
+        # complete panic payload, excluding the fixed backtrace note.
+        payload = None
+        if p.returncode:
+            assert b'panicked at ' in p.stderr, p.stderr[-500:]
+            payload = p.stderr.split(b'panicked at ', 1)[1].split(b'\n', 1)[1]
+            payload = payload.split(b'\nnote: run with ', 1)[0].rstrip(b'\n')
+            assert payload
+        return p.returncode == 0, p.stdout, out.read_bytes() if out.exists() else None, payload
 
     actual = (c.rust / 'scene/tables/scene.json').read_bytes()
     path.write_bytes(actual)
@@ -79,6 +106,20 @@ def cases(c):
         samples.append(json.dumps(dict(tables=[row]), separators=(',', ':')).encode())
     samples += [b'{"tables":[{"rows":"only"}]}', b'{"tables":[{"name":"only"}]}',
                 b'{"tables":[{"rows":8,"name":"X"},{"name":6,"rows":"x"}]}']
+    # Keep the two concrete failures found by broadening the parser.
+    for raw, accepted in [(b'1e999', False), (b'1e-999', True),
+                          (b'['*126+b'0'+b']'*126, True), (b'['*127+b'0'+b']'*127, False)]:
+        path.write_bytes(b'{"tables":[],"unused":'+raw+b'}')
+        expected = invoke('original', 0)
+        assert expected[0] == accepted and invoke('replacement', 0) == expected, raw
+    failures = []
+    for raw in error_inputs():
+        path.write_bytes(raw)
+        expected = invoke('original', 0)
+        actual = invoke('replacement', 0)
+        assert not expected[0] and actual == expected, (raw, expected, actual)
+        failures.append([raw.hex(), expected[3].decode()])
+    assert failures == json.loads(Path('oracle/sides-failures.json').read_text())
     answers = []
     for src in samples:
         path.write_bytes(src)
@@ -93,6 +134,12 @@ def test(c, src):
     rows = cases(c)
     assert json.dumps(rows, indent=1) + '\n' == Path('oracle/sides.json').read_text()
     replay(c, src, rows)
+    results = c.report['rungs'][2]['sides']
+    accepted, refused = map(int, c.run(c.scratch / 'compare_catalogues').split())
+    assert accepted and refused and accepted + refused >= 1_000_000
+    results['generated'] = dict(seed='55cf090b', accepted=accepted, refused=refused)
+    results['commands'].append('rustc -O catalogue.rs with stock visitor then compare_catalogues')
+    print('generated catalogues', results['generated'], flush=True)
 
 
 def replay(c, src, rows):
@@ -161,6 +208,45 @@ fn ce_example(src, expected: Slice[u8], status: i64) -> bool:
 	if not sc_eq(a:dst.as_slice().take(expected.len),b:expected): return false
 	return ce_sides(src:,edit db:db.as_mut_slice(),edit refs:refs.as_mut_slice(),edit dst:dst.as_mut_slice().take_mut(expected.len-1)) == -1
 """
+    tests += r"""
+@export_abi
+fn test_ce_catalogue_stop() -> bool:
+	facets fuel
+	var db: FixedArray[u8,48]=fixed_new()
+	var refs: FixedArray[u32,4]=fixed_new()
+	refs[0]=17
+	refs[1]=19
+	if ce_catalogue(s:b"[]",edit dst:db.as_mut_slice().take_mut(1),edit refs:refs.as_mut_slice()): return false
+	if refs[0]!=17: return false
+	if ce_catalogue(s:b"[",edit dst:db.as_mut_slice(),edit refs:refs.as_mut_slice()): return false
+	return refs[0]==1 and refs[1]==19 and db[10]==0
+
+@export_abi
+fn test_ce_catalogue_capacity() -> bool:
+	facets fuel
+	var db: FixedArray[u8,48]=fixed_new()
+	var refs: FixedArray[u32,4]=fixed_new()
+	if ce_catalogue(s:b"[]",edit dst:db.as_mut_slice().take_mut(0),edit refs:refs.as_mut_slice()): return false
+	if ce_catalogue(s:b"[]",edit dst:db.as_mut_slice(),edit refs:refs.as_mut_slice().take_mut(0)): return false
+	if ce_catalogue(s:b"[]",edit dst:db.as_mut_slice().take_mut(9),edit refs:refs.as_mut_slice()): return false
+	if not ce_catalogue(s:b"[]",edit dst:db.as_mut_slice().take_mut(10),edit refs:refs.as_mut_slice().take_mut(1)): return false
+	if ce_catalogue(s:b"[true]",edit dst:db.as_mut_slice().take_mut(14),edit refs:refs.as_mut_slice()): return false
+	if not ce_catalogue(s:b"[true]",edit dst:db.as_mut_slice().take_mut(15),edit refs:refs.as_mut_slice().take_mut(2)): return false
+	if ce_catalogue(s:b"\"\"",edit dst:db.as_mut_slice().take_mut(5),edit refs:refs.as_mut_slice()): return false
+	if not ce_catalogue(s:b"\"\"",edit dst:db.as_mut_slice().take_mut(6),edit refs:refs.as_mut_slice()): return false
+	return not ce_catalogue(s:b"\"a\"",edit dst:db.as_mut_slice().take_mut(6),edit refs:refs.as_mut_slice())
+
+"""
+    for n in (63, 64, 126, 127):
+        value = b'{"tables":[],"unused":' + b'['*n + b'0' + b']'*n + b'}'
+        tests += f"""
+@export_abi
+fn test_ce_catalogue_depth_{n}() -> bool:
+	facets fuel
+	var db: FixedArray[u8,2048]=fixed_new()
+	var refs: FixedArray[u32,160]=fixed_new()
+	return ce_catalogue(s:{literal(value)},edit dst:db.as_mut_slice(),edit refs:refs.as_mut_slice())=={str(n<127).lower()}
+"""
     # An object with a longer key that has the query as its prefix must miss.
     prefix = literal(b'{"tables_extra":[]}')
     tests += f"""
@@ -176,7 +262,27 @@ fn test_ce_field_length() -> bool:
             code = len(result.encode())
         tests += f'\n@export_abi\nfn test_ce_catalogue_{i}() -> bool:\n\tfacets fuel\n'
         tests += f'\treturn ce_example(src:{literal(s.encode())},expected:{literal((result or "").encode())},status:{code})\n'
+    tests += '\n' + Path('oracle/failures_test.lsrk').read_text()
+    failures = json.loads(Path('oracle/sides-failures.json').read_text())
+    for i, (hex_bytes, expected) in enumerate(failures):
+        tests += f"""
+@export_abi
+fn test_ce_render_error_{i}() -> bool:
+	facets fuel
+	return ce_test_failure(src:{literal(bytes.fromhex(hex_bytes))},expected:{literal(expected.encode())})
+"""
     entry = c.replay('sides', src, tests, [
+        ('failure offset', 'number:count-first', 'number:count'),
+        ('line numbering', 'var line: u32=1', 'var line: u32=0'),
+        ('panic payload', 'if tag==16: return sc_copy', 'if tag==17: return sc_copy'),
+        ('error feature', 's:b"sparse "', 's:b"extra "'),
+        ('directory failure', 's:b"Cargo output directory"', 's:b"output directory"'),
+        ('failure length', 'value:stop-4', 'value:stop-3'),
+        ('unfinished array', 'if event>=16: return false', 'if event>16: return false'),
+        ('array close', 'if event==2 or event==4:', 'if event==2 or event==3:'),
+        ('terminal status', 'if event==0: return count==1', 'if event==0: return count==0'),
+        ('collection bytes', 'if dst.len-n<9:', 'if dst.len-n<=9:'),
+        ('string bytes', 'if dst.len-n<5:', 'if dst.len-n<=5:'),
         ('failure latch', 'return cursor|2048', 'return cursor'),
         ('environment flags', '1<<(step+6)', '1<<(step+5)'),
         ('skip dialogs', 'step==4 and (cursor&512)!=0', 'step==4 and (cursor&512)==0'),
@@ -192,6 +298,6 @@ fn test_ce_field_length() -> bool:
         ('short buffer', 'if pos==SC_SHORT: return -1\n\treturn as_i64(pos)', 'if pos==SC_SHORT: return -2\n\treturn as_i64(pos)'),
         ('cancel', 'if not ok: return 0', 'if not ok: return 1'),
     ])
-    entry.update(synthetic_catalogues=len(rows), full_catalogue_flag_combinations=8, host_failures=4,
+    entry.update(failure_messages=len(failures), synthetic_catalogues=len(rows), full_catalogue_flag_combinations=8, host_failures=4,
                  full_catalogue_output_bytes=Path('oracle/sides.txt').stat().st_size)
     entry['commands'].append('rustc build.rs and oracle/adapter/build.rs then compare effects in oracle/sides.py')

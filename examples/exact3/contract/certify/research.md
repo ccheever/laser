@@ -1,4 +1,4 @@
-The bounded regression supplies the property debug text and the Rust certificate carries its digest. Snapshot 002 supplies SHA-256 and UTF-8.
+# Contract certification findings
 
 The named primary workload is 1,000 fresh certifications of bounded
 multiplication from soundness_regressions.rs. Check every answer against
@@ -6,12 +6,16 @@ the full first result and compare that result between binaries. Seven
 alternating pairs time the release entry including projection and output
 conversion. Peak RSS includes setup and the process image.
 
-K joins snapshot 002 (digest, number, text) and contract-certify-validator
-unchanged. The syntax snapshot lacks component consumers, so the Rust
-boundary projects typed operands and view attributes and supplies the
-upstream Debug representation as UTF-8. frame.lsrk implements the missing
-contract-analyze read closure, ordered transitive footprint and allowlist
-queries. store.lsrk owns local allocation, strings and persistent lists.
+K joins snapshot 002 (digest, number, text), contract-certify-validator,
+contract-analyze and the syntax helpers. The dependency refresh in b0efb530a
+included the analyze walk. I replaced the local footprint implementation
+with ca_read_set for scoped reads, ca_action for transitive effects,
+ca_chain for witnesses and ca_check_only_writes for the frame verdict.
+frame.lsrk projects an internal frame request from those K results.
+The source and expanded syntax projections remain distinct. The former
+carries derives and lexical bindings. The latter carries calls, tasks,
+sequences and mutation callbacks. store.lsrk owns local allocation,
+strings and persistent lists.
 Wide operations reuse the validator's two limbs and add unsigned division,
 gcd and multiplication. The checker uses explicit stacks for recursive
 expressions, execution blocks, caller search and footprint traversal.
@@ -33,8 +37,10 @@ the key comparisons and ordered append log. The Rust adapter converts
 published certificate JSON to upstream values. K emits the JSON and
 calls the vendored K validator before committing. The independent bogus
 certificate fixture is also replayed directly through that checker.
-contract-analyze still lists footprint.rs as untouched at the latest
-merge, so frame.lsrk supplies only the queries required here.
+The syntax lexer in analyze's dependency snapshot used an earlier
+spelling of a parameter in the number helper. Using the source syntax
+lexer unchanged resolves that mismatch. The vendored base text is used
+for UTF-8 validation. No case-conversion tables are queried.
 
 The plain-record import does not cover the validator's boolean and
 nested records and record-valued functions. A fixed source order and
@@ -58,46 +64,80 @@ capture parameters, frame failures and branch costs. The raw solver
 oracle uses the original private Rust module in the harvest example.
 It compares optional signed bounds, remaining credit and every ordered
 u128 witness, including repeated terms, a checked product overflow,
-wide division and both sides of the 128-row frontier. The adapter can
-also run all 85 public API vectors. The 14 raw solver cases and one
-independent dependency case use the K entry directly.
+wide division and both sides of the 128-row frontier. The 14 raw solver
+cases and one independent dependency case use the K entry directly. Additional
+vectors exercise shadowed reads, persistence, queued mutation replies,
+clock and missing actions, both match statements, symbolic branches
+and the entire unsupported function list.
 
 Untrusted word graphs and offsets beyond the portable u32 limit are
 outside the interface. The randomized cases sample small components.
 Long call graphs, queue and clock interactions, host allocation failure
 and Rust overflow panics on arbitrary private solver inputs have weaker
 coverage. The maximum portable counter for visits is u32. The step
-limit is u64. The sole dependent has six failing tests on the Rust pin,
-so the integration gate remains enabled and reports a failure.
+limit is u64.
 
-## Timing
+## Compiler and mutation audit
 
-Seven alternating pairs gave median elapsed times of 55.718 ms in Rust
-and 115.086 ms through K. Median process peak RSS was 3,840 KiB for
-both. These samples include host conversion and were collected before
-the raw solver test entry and the short-loan changes. They describe the
-bounded workload on this shared machine only.
+Laser 2f0700f0 verified 2,212 of 4,620 sites on each target, leaving
+2,408 residual checks. This is 24 more approvals per target than on
+378c10b8. The join has 653 distinct declarations and no
+duplicate top-level names. Neither library uses eq_at, arena_new or
+Slice[i64]. The base number helper converts each f32 operand into a
+local before arithmetic. No f32 literal enters arithmetic directly.
+The largest fixed array in this library occupies 640 bytes. Larger
+workspace arrays occur only in the native test generator.
 
-A targeted mutation probe also found that symmetric identities could
-hide a reversal of the first comparison in an integer equality. It
-reported `AssertionError: survived equality split`. The expanded corpus
-includes x equal to 1 and x equal to negative 1 at boot with x initially
-zero. These fail in opposite halves of the proof. A two-column invariant
-also distinguishes the actual weights on the two successful obligations.
-The mutation still replaces the first less-or-equal with greater-or-equal.
+The original nonlinear literal and equality split mutations remain
+in the release gate. It took more than identity examples to detect a
+reversed equality branch. The corpus now compares x equal to 1 and
+negative 1 at boot with x initially zero, and equality over separate
+columns. The private tests cover unbound domains, cancellation with
+an unsafe operand, exact parser capacity and negative intervals.
 
-## Final differential results
+kmutate sampled 391 faults in all ten local implementation files.
+The original runs refused 337, with zero timeouts. For the other 54,
+we replayed retained binaries with the expanded Rust corpus and rebuilt
+copies with private K tests where needed. Eighteen more changes failed
+on a Rust vector, 31 failed a K test and five were equivalent. The
+original samples and [rechecks](oracle/kmutate/recheck.tsv) span the
+compiler update. They are separate from the release mutations recorded
+against a single compiler in [evidence.json](evidence.json).
 
-The final build matched the 100 vectors on all three laser test arms
-and Wasm. Two additional K-only tests cover unpublished cache appends
-and invalid UTF-8. Both Lean targets reported 1,883 approved sites and
-1,772 residual checks. The native run passed 1,000 short-workspace probes
-and detected all 25 source mutations, including the shared nonlinear
-message and the reversed inequality. See evidence.json for the first
-distinguishing input of each mutation.
+A test of subtraction with a large operand accepted a changed guard.
+Its first wide integer overlapped the second operand's header, and
+the work cursor also allowed an allocation inside the operands. The
+test now verifies that it has exactly 2^53 and 1 in disjoint storage
+before exercising the guard. The changed program fails that test.
 
-The original three crate tests and all 85 public API vectors passed via
-the adapter. The dependent and its stock control each reported 114
-passed, 6 failed and 16 ignored. All six captured panic excerpts matched
-after normalizing process IDs. The pin has no second dependent, so these
-rows remain at rung 2.
+## Differential and integration results
+
+The single-pin gate matched 174 Rust vectors in Wasm and native code.
+All 209 tests passed under optimized native code, ASan/UBSan and Pilot.
+The 35 K tests include the private arithmetic and allocation checks.
+The release replay refused all 25 explicit mutations and checked 1,740
+short workspaces. The Rust adapter passed all three original tests and
+all 159 public transcripts. The remaining 15 vectors use the private
+solver and the standalone dependency entry.
+
+The only direct dependent, exact-session-verify, reported 114 passed,
+6 failed and 16 ignored through K. The stock control gave the same
+counts, failing tests and panic messages after removing process IDs
+and the optional Rust backtrace hint. Both runs keep the full suite.
+The gate exits nonzero and the four coverage rows remain at rung 2.
+
+## Release baseline
+
+For 1,000 bounded multiplication calls, the median total in the seven
+alternating pairs was 63.942 ms for Rust and 246.347 ms for K. K took
+longer in all seven pairs. The median paired difference was +192.900 ms
+with an observed range from +45.583 to +218.482 ms. Both arms had a
+median process peak RSS of 3,840 KiB including setup. The raw samples
+are in [bench.csv](oracle/bench.csv).
+
+Running the Rust binary twice per pair gave a median absolute gap of
+3.940 ms and a maximum gap of 66.126 ms in [noise.csv](oracle/noise.csv).
+This is a slowdown on the measured workload. The timing includes
+projection, fresh storage, proof work, certificate conversion and answer
+checks. These samples do not isolate the cost of each step. The small
+input exercises neither large elimination frontiers nor cache reuse.

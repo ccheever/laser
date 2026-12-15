@@ -26,7 +26,8 @@ The 005 snapshot changes text tables outside the called subset. This
 join uses no case conversion or Unicode character properties. The other
 four selected base files are identical in 004 and 005. No scenario
 operation delegates transcendental math to the platform C library.
-The core snapshot lacks simulation and checkpoint operations. Render core
+The merged core snapshot has partial scheduling and presentation support.
+It still lacks a complete registered simulator and renderer. Render core
 has the frozen schema and scheduling math. Replay has admission, growth
 and progress operations. Its own coverage leaves the live queue,
 publication, simulation and playback in Rust.
@@ -137,13 +138,14 @@ crate's canonical text grammar.
 
 The standalone suite uses the actual wasm32 target. Cross-link tests
 also compile the generated C with freestanding clang and llvm-ar because
-the Wasm builder cannot emit a linkable object. Two runs share the same
-unmodified JS check body under Node. The first uses the unchanged Rust
+the Wasm builder cannot emit a linkable object. Two runs share the upstream JS assertions under Node. The check returns
+additional pin and refusal fields for comparison. The first uses the unchanged Rust
 example. The second uses K for initialization, counter increments,
 fixture encoding, length and every byte lookup. Each run checks 1,000 pairs, a refused 0xffffffff-byte allocation,
 and recovery. Both measured 1,245,184 bytes after the first and last pair.
 K controls reservation results, history, input admission, retries and
-retirement. The Rust macro exposes addresses and drops the backing box. sc_example now calls the same sc_encode as the library.
+retirement. The Rust macro exposes addresses and drops the backing box. sc_example uses the contiguous sc_encode fixture path. Production
+Drive::encode requests packets from sc_emit.
 The local fixed-layout three-word writer was removed. The generic
 core Data codec for an individual event still runs in Rust. The counter oracle reads
 both the original exported bytes and the actual Count resource before
@@ -156,7 +158,7 @@ edits the reference. The adapter byte-compares every Rust integration test
 and example with the original and checks the embedded test modules before
 building. A separate wrapper around the unedited generated bindings records
 the first K return in each test thread and every distinct binding per
-suite. The native scenario suite reached 91 distinct bindings and playtest
+suite. The native scenario suite reached 92 distinct bindings and playtest
 reached four. CLI and Wasm calls have separate evidence. All 59 integration cases and eight
 unit cases reached K. The other scenario check is the compile-fail example.
 Two of 19 passing playtest cases called K directly, the abandoned-input-log
@@ -187,7 +189,7 @@ engine as a visible effect. All copied files are byte-identical.
 
 45 wire cases check section sizes, arbitrary argument bytes, nonzero
 identity, zero or multiple inputs, wrapped enqueue times and ordered pins.
-The writer measures before publishing. The adapter serializes each core
+The contiguous fixture writer measures before publishing. The adapter serializes each core
 InputEvent using its Data implementation. K assembles the enclosing
 Drive and strips transport lengths. The 55 caption cases include every
 step and expectation and use an unopened scenario to avoid running a
@@ -196,11 +198,10 @@ NaN and infinity. The stock Rust constructor is the oracle for the 12
 journal cases. K compares the complete name and both entity words. The
 caller hands K the rows of the right kind, uses its count and retains
 the backing objects. K produces the listing, target and contextual
-text, and target triples from platform facts. Entity Display, external
-difference descriptions and Debug of typed delivery lists come from
-the corresponding host objects.
+text, and target triples from platform facts. K renders Entity fields. External difference descriptions and Debug of
+typed delivery lists come from the corresponding host objects.
 
-The 162 manual mutation checks compile each selected group with its transitive K
+The 173 manual mutation checks compile each selected group with its transitive K
 definitions, first unedited and then with exactly one text substitution.
 The control has to pass. Compiler or linker failure cannot kill a mutant.
 The log must show a failed test in the named family. Normal parity and
@@ -232,18 +233,18 @@ or host allocation failures.
   are required to remain unchanged. No authored file has that warning.
 
 
-## Steering pass
+## Earlier steering pass on Update 2
 
 The local integration branch was current at d45a2a5d3. Compiler Update 2
-arrived during the pass. The final run uses 378c10b8 and Rust 1.100.1.
+arrived during the pass. That run used 378c10b8 and Rust 1.100.1.
 SILENT-FINDINGS lists zero real, zero test-void, zero unchecked
 and two false alarms for this crate. The stale comparison in the unused
 vendor/data/about.lsrk was replaced by the upstream copy. It never
-entered the modules list. All 173 vendor files match the merged tree. The compiler
+entered the modules list. All 173 vendor files then matched the merged tree. The compiler
 now checks unknown calls and supports nonliteral needles, signed i64 slice
 loans and the system ar. The local audit retains its narrower source
 conventions for this join. The fixed-width record import restriction and
-the native f32 literal issue still apply.
+the native f32 literal issue applied then. Update 3 fixes the literal issue.
 
 The source audit checks
 the joined declarations, resolves call names against declarations and the
@@ -326,7 +327,7 @@ SyntaxError. Separating those statements, naming the arguments and using
 packed for the local resolved these failures. The earlier failed Wasm
 checks and the corrected behavior are recorded above.
 
-## Clean checkout and runtime audit
+## Prior clean checkout and runtime audit on Update 2
 
 The previous driver assumed a particular shell startup file, workspace
 and Cargo layout. The build now gets both tools and writable roots from
@@ -356,8 +357,8 @@ bits to implement total ordering.
 The rollback capacity preflight checks host width before byte layout.
 Its debug fault invokes that same check and translates a rejected
 count back into a panic. The ordinary path returns the diagnostic.
-Trace capture checks the host layout, then the K index limit, then
-completion and the next tick. K accepts a full-width worker request
+Trace capture used to check the host layout, then a K index limit, then
+completion and the next tick. The new streaming path removes that index limit. K accepts a full-width worker request
 before clamping it to the candidate count. A shrink clock overflow
 releases the fork before the adapter raises the panic. Boundary tests
 use small loans and explicit limits to avoid exhausting the host.
@@ -397,18 +398,104 @@ private tests in oracle/seeds. It passed optimized native, ASan/UBSan,
 Pilot and standalone Wasm. See mutation-evidence.json for the per-file
 counts and source, vector and compiler hashes.
 
-## Verification
+## Independent audit and compiler Update 3
 
-The 25 inventory lengths are newline counts from wc -l. They sum to
-6,390. K replay uses 713 stock vectors in 46 batches and 51 private
-cases. The two Lean targets each approve 1,251 sites and
-retain 528 runtime checks. The 68 scenario checks include eight unit tests,
-59 integration cases and one compile-fail doctest. Both private workspaces
-retain the original embedded tests. Only the harvesting copy adds
-observations. The integrated copy compares test files with the reference.
+The previous Linux audit reproduced the fixed vectors and integrated tests,
+then found three accepted mutations, observation work in Rust, missing
+generated inputs and bypass controls, and narrower adapter limits. See
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the findings and the failing
+regressions. I merged aa1a78cb3 and compared all 255 vendored files byte
+for byte. The partial core history and frame operations do not supply a
+complete live game. The compiler now handles the literal and loop issues
+listed in Update 3. The explicit f32 temporaries remain valid.
 
-Ten alternating history-600k pairs have equal checksums. The final raw
-range is 6.374–7.591 ms for K and 0.531–0.649 ms for Rust. The process
-used 2,146,304 bytes peak RSS. The K timings include validation and
-the ABI. This host was shared with other builds. No integrated speedup
-is claimed. See oracle/bench.txt and evidence.json.
+### Width and representation
+
+The decoder can skip a maximum-length argument field without lending the
+whole stream. The state carries absolute positions and the K decoder asks
+for the next header. The reader for a nested InputEvent sees the original
+byte slice, so its own errors use the original stream offset. The
+contiguous entry point delegates to the same state machine. The K writer
+checks counts at each section, requests the event bytes from core and
+writes the envelope in order. The pin tick and input cursor are separate
+columns for the integrated drive. The wire format still uses little-endian
+u32 counts. The boundary fixtures model wide offsets directly, without
+allocating a multi-gigabyte Vec.
+
+The worker schedule now uses the host's full index width. Trace capture
+folds each sample as it arrives and still checks Rust's allocation layout
+before the first sample. For ranking, K requests a pair of raw error bits
+and original indices. It chooses which index to copy, advances the runs
+and swaps banks. The adapter moves each owned outcome once after the final
+permutation. No Rust comparator or sort participates. This costs two index
+buffers. A candidate beyond 2^32 remains distinct in an equal-error tie.
+
+### Negative controls
+
+The first signed-zero regression gave `FAIL test_sc_audit_zero` (2/3
+passed). The 32-bit plan reproduced `FAIL test_sc_limits_large_cursor`.
+Both pass after correcting the target tie rule and widening the cursor.
+The original negative test selection recorded `test
+seeded_unchecked_rollback_capacity_is_refused ... ok` even with sc_action
+skipped. That test intentionally accepts a panic. The selector now uses
+a caller that must complete normally for each binding, retaining the
+panic test in the normal suite. The Wasm no-op control tests for changed
+pins even if repeated execution gives stable memory.
+
+The inventory uses wc -l and totals 6,390 lines across 25 files. The new
+compiler approves 1,361 sites and retains 545 runtime checks on each target.
+There are 713 reference vectors in 46 batches and 60 private tests.
+The unmodified scenario suite has eight unit cases, 59 integration cases
+and a compile-fail doctest. The integrated copy byte-compares test files
+and checks embedded test modules before compiling. Only the harvesting
+workspace adds observation points. Runtime counts, pin strings, parser
+counts, refusal details and bypass drivers are in the evidence files.
+
+### Secondary checks on Update 3
+
+A local probe passed an anonymous read-only zero mapping to both stock
+data::decode and the compiled adapter. A 36-byte empty Drive succeeded.
+At lengths 37, 4,294,967,295, 4,294,967,296 and 4,294,967,297 both returned
+`offset 36 does not hold the end of the value`. The probe read the header
+and checked remaining length, using 2,228,224 bytes peak RSS. This
+exercised the actual dispatch across the slice boundary. It did not
+materialize a 4 GiB argument vector. The committed window tests cover
+large absolute positions independently.
+
+I repeated the original 98 percent f32 reproducer against Update 3.
+It passed 1/1 on all three arms. The old failure remains in the lane's
+blocker history. The repository check passed 22/22 budget tests, issue
+format and 1,673 references in 271 LLP documents with no unchecked refs.
+
+The initial sweep exposed missing checks on merge run changes, empty
+workers, rectangle selection and flags, bad source tags, window sizes
+and invalid drive tags. After the writer changed, the fresh sweep
+reported `drive.lsrk: 40 seeded, 33 refused, 0 timed out, 7 SURVIVED`.
+Three added tests check mismatched columns, invalid phases, exact and
+short windows, positions beyond the source and a short writer buffer.
+The repeated drive run gave `40 seeded, 40 refused, 0 timed out, 0 SURVIVED`.
+I compared the selected K test sources before and after the new cases.
+Only the drive join changed.
+
+The two less-than comparisons on sweep.lsrk line 156 have different
+effects. In separate Wasm builds the original and the change from
+`left < n` to `left <= n` passed all 11 selected tests. Extending the
+left run by one instead gave `Error: laser_test_sc_extra_merge`.
+The first comparison is redundant at equality. The final shortened
+run has no right input and the pass already ended on its last write.
+
+The sweep of the pre-fix snapshot exited 1 at the survivor gate. Its
+assertion listed drive.lsrk lines 31, 48, 177, 185, 233, 266 and 296
+and sweep.lsrk line 156, with no missing previous explanations.
+The final check used the rerun for drive and the 16 unchanged test joins.
+I compared production file bytes, checked that the ordered drive mutation
+list was identical, and ran oracle/seed_report.py against all 17 tables.
+It exited 0 with `627 seeded, 612 refused, 15 explained` and zero timeouts.
+The combined control passed 118/118 on optimized native, ASan/UBSan,
+Pilot and standalone Wasm. The stored sweep command reproduces all tables
+from scratch.
+
+For the new [history benchmark](oracle/bench.txt), all ten paired
+checksums agreed. K took 8.752–11.127 ms and Rust 0.611–1.126 ms.
+Combined peak RSS was 2,146,304 bytes. The host was shared. K includes
+UTF-8 validation and the ABI call in this measurement.

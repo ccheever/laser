@@ -8,30 +8,42 @@ the K implementation.
 
 ## What runs today
 
-The [aggregate ledger](coverage.csv) tracks Rust paths across the
-[assigned groups](GROUPS.tsv). Read the child ledgers for fresh work
-in progress between successful combined runs. The latest merge includes
+The [aggregate report](oracle/ledger.py) takes one maintained row per
+Rust file. Run `python3 oracle/ledger.py --groups` for the full CSV.
+The [root table](coverage.csv) holds only unclaimed assignments until
+their group tables land. See [the ownership plan](GROUPS.tsv).
+The latest merge includes
 [delivery](delivery/coverage.csv), [schema](schema/coverage.csv),
 [pages](pages/coverage.csv), [events](events/coverage.csv),
 [motion](motion/coverage.csv), [World](world/coverage.csv),
 [pose](pose/coverage.csv), [tree](tree/coverage.csv),
 [content](content/coverage.csv), [reads](reads/coverage.csv),
-[looks](looks/coverage.csv), [queue](queue/coverage.csv) and
-[views](views/coverage.csv). Frames, History, Saves and Archives
-have planning ledgers. Tools and Integration have yet to land.
+[looks](looks/coverage.csv), [queue](queue/coverage.csv),
+[frames](frames/coverage.csv), [history](history/coverage.csv),
+[views](views/coverage.csv), [saves](saves/coverage.csv) and
+[archives](archives/coverage.csv). Tools and Integration have yet to land.
 The [lead receipt](evidence.json) gives
 the integrated scope for each of the three complete base files and
 the roll projections of World. [The World receipt](world/evidence.json)
 covers additional partial implementations and replayed transactions.
 Each source row counts the entire original file once, including any
-unported methods. The thirteen individual receipts and the base rows
-give 14 complete files, 33 partial files, 37 replayed tests and 82
-untouched files. Delivery, Pages, World, Looks, Queue and Views use
-378c10b8. The other seven use dc92ac9b. The highest rungs from zero
-through three contain 82, 4, 41 and 39 files respectively. Pages
-lowered its eleven integrated claims after failures in both suite
-profiles. See [the merge notes](LEAD-NOTES.md#merge-57ddbe47c). The last combined
-receipt covers seven earlier groups and must be read at its own pin.
+unported methods. The seventeen individual receipts and the base rows
+give 24 complete files, 47 partial files, 78 replayed tests and 17
+untouched files. Twelve group receipts use 2f0700f0. Five use 378c10b8.
+The highest rungs from zero through three contain 17, 0, 46 and 103
+files respectively. The full combined rerun is pending. See
+[the merge notes](LEAD-NOTES.md#merge-aa1a78cb3).
+
+| Status | Files | Assigned Rust lines |
+|---|---:|---:|
+| Complete | 24 | 4,535 |
+| Partial | 47 | 23,086 |
+| Replayed | 78 | 20,288 |
+| Adapter | 0 | 0 |
+| Untouched | 17 | 7,172 |
+| Total | 166 | 55,081 |
+
+The last combined receipt covers seven earlier groups at its own pin.
 
 The [frozen shared declarations](types.lsrk) and [base join](base/join)
 are ready for other writers. The base implementation covers
@@ -42,13 +54,29 @@ cursor. See [the call contract](base/README.md). The K code has no
 handwritten Rust dependencies. The pinned game/data text and digest
 files are vendored unchanged for gd_utf8 and gd_fnv1a.
 
-The integration adapter links the joined production library. It delegates
+The integration adapter links the joined production library. The
+root check starts from the [Schema overlay](schema/oracle/adapter)
+and installs World and [Delivery](delivery/oracle/adapter) in the same
+scratch tree. All three use a single generated ABI and archive.
+Only Delivery's separate names helper uses RUSTC_BOOTSTRAP=gc_names
+for const_eval_select. Its runtime constructors call K. The game,
+Cargo tests and rustdoc use their normal settings. World still has
+a standalone manifest for its own differential and integrated tests.
+
+The [lead overlay](oracle/adapter) delegates
 the methods above, Tick construction, tick frequency, fixed-step duration
 and length-prefixed ordinary resource hashing to the generated ABI.
 It also delegates scratch storage sizing, epochs, loan conflicts, clear
 and retry policy to [World](world/scratch.lsrk). K schedules the
 [proof histories](world/proof.lsrk) and decides when to stop,
 which scratch keys to report and when to release the two copies.
+The [boundary scheduler](world/boundary.lsrk) selects each registered
+hook, rejects a second outstanding invocation and restores the prior
+access mode. The [adapter](oracle/adapter/boundary.rs) lends the actual
+capabilities, holds the store guard and restores the boxes on unwind.
+The [capability search](world/capabilities.lsrk) asks for type
+comparisons through the first match. The adapter supplies the game's
+as_any answers and performs the selected downcast.
 The Rust scratch bridge translates opaque TypeId values into stable
 tokens, retains typed boxes and invokes game callbacks. The three
 simulation histories and unwind mechanism stay in Rust.
@@ -58,6 +86,11 @@ serialization, backing cells and the registered typed page callback.
 K maps the registered list and ordinal to a slot. The resource
 [directory](world/directory.lsrk) chooses whether each slot is sealed
 and which typed operation to use for a paged value.
+The [resource admission code](world/access.lsrk) tracks readers and the
+exclusive writer for each slot, including conflicts with host borrows.
+A guard drop returns the slot to K even on unwind.
+[Retained comparisons](world/difference.lsrk) use K for identity,
+missing values and the decision to delegate a typed comparison.
 K records the resource revision and digest option together. It also
 chooses first-write marking, detachment and replacement order in
 [the write guard](world/writes.lsrk). The host reports Rc counts,
@@ -102,8 +135,8 @@ a cursor. Generic callbacks become concrete K functions in the final join.
 
 ## Public interface index
 
-The table is a design inventory. Only [coverage.csv](coverage.csv) reports
-implementation. It uses rustdoc JSON for the public paths of the debug
+The table is a design inventory. Use the [aggregate report](oracle/ledger.py) for
+implementation status. It uses rustdoc JSON for the public paths of the debug
 library, including hidden exports and the optional two-contact API.
 Source locations are relative to `game/core/` at the pin. The writer
 column identifies the implementing group. Its state owner, publisher
@@ -913,16 +946,23 @@ rolls independently. The following steps cover the finished base slice.
    copy and run core and Drift tests. The adapter checks Rust test source
    identity. Finally run the Wasm library on every vector.
 
-The 1,179 lines of oracle/base code and 542 lines of oracle/adapter
-code are scaffolding, excluded from Rust coverage. Of the latter, 382
-lines are Rust forwarding code and 160 prepare and run the overlay.
-Another 189 lines in oracle/build.sh, oracle/diagnose.py, oracle/imports.py
-and oracle/join.py probe record support, assemble the crate and map
-compiler errors to their source files. The 125 lines in oracle/ledger.py
-validate group coverage against the receipts after a combined run
-and print a new aggregate CSV for review. During a run, pass --groups
+The 1,203 lines of oracle/base code and 749 lines of oracle/adapter
+code are scaffolding, excluded from Rust coverage. Of the latter, 526
+lines are Rust forwarding code and 223 prepare and run the overlay.
+Another 203 lines in oracle/build.sh, oracle/diagnose.py, oracle/imports.py,
+oracle/paths.py and oracle/join.py probe record support, assemble the crate and map
+compiler errors to their source files. The 151 lines in oracle/ledger.py
+validate group coverage against receipts and print a new aggregate CSV.
+The combined check emits coverage.csv in its output directory. The
+root coverage.csv contains the 12 untouched Tools and Integration
+assignments. Refresh it with `python3 oracle/ledger.py --groups --pending`
+after a new group lands. Both the join and the aggregate derive the
+inventory from PLAN.md. Each group maintains its own rows. Pass --groups
 to report individual receipts. The command identifies each group
 awaiting a matching aggregate receipt and prints its compiler pin to
-standard error. Exact3 must match throughout. During an update only
-the last combined compiler or the current pin is accepted in this mode. These counts exclude retained vectors,
+standard error. Exact3 must match throughout. During the rollout,
+this individual summary accepts
+the last combined pin, Update 2 (378c10b8) and the current pin. A
+combined result still requires an exact compiler and receipt match.
+These counts exclude retained vectors,
 two CSV timing files, the root check.sh and generated build output.

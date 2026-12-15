@@ -8,13 +8,13 @@ def install(src, folder, method):
         let v=tree_k::la_tree_classify_stored(self.bytes.as_bytes()).unwrap();
         #[cfg(test)]
         self.classified_parts.set((v>>32) as usize);
-        k_class(v as u32)""",
+        k_class((v & 0xffff_ffff) as u32)""",
         "classify_part":"k_class(tree_k::la_tree_classify(part).unwrap())",
         "keyword_uses":"""
         let v=tree_k::la_tree_project_uses(self.style.display as u32,self.style.position as u32,
             self.style.flex_item_keywords!=FlexItemKeywords::default(),self.keyword_children.items,
             self.keyword_children.unread).unwrap();
-        KeywordUses{items:v as u32,unread:(v>>32) as u32}""",
+        KeywordUses{items:(v & 0xffff_ffff) as u32,unread:(v>>32) as u32}""",
         "replace_refusal":"""
         let old=self.refusal.as_deref().copied();
         let action=tree_k::la_tree_project_replace(old.is_some(),refusal.is_some(),old==refusal).unwrap();
@@ -33,10 +33,10 @@ def install(src, folder, method):
         loop {
             let n=self.node(key);
             match tree_k::la_tree_project_search(n.style.display as u32,n.unsupported_boxes,n.refusal.is_some(),
-                n.refusing_children.words(),next,n.children.len() as u32,key==root).unwrap() {
+                n.refusing_children.words(),next,tree_count(n.children.len()),key==root).unwrap() {
                 0xffffffff=>return None,
                 0xfffffffe=>return n.refusal.as_deref().copied(),
-                0xfffffffd=>{next=self.child_index(key).unwrap() as u32+1;key=n.parent.unwrap();},
+                0xfffffffd=>{next=tree_count(self.child_index(key).unwrap()).checked_add(1).unwrap();key=n.parent.unwrap();},
                 i=>{next=0;key=n.children[i as usize];}
             }
         }""",

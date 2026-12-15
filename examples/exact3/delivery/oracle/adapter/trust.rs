@@ -47,6 +47,7 @@ const DETAILS: &[&str] = &[
         "timestamp targets_sequence disagrees with targets.sequence",
         "timestamp targets_sha256 disagrees with targets envelope digest",
     ];
+const _: () = assert!(usize::BITS == 64);
 impl Ed25519Verifier for RingEd25519Verifier {
     fn verify(&self, key: &[u8; 32], msg: &[u8], sig: &[u8; 64]) -> bool {
         k::trust_ed25519(key, msg, sig).unwrap()
@@ -115,7 +116,7 @@ fn error(r: &[u64], src: &[u8], s: Option<&TrustState>, role: &'static str) -> T
             got: b,
         },
         50 | 51 => {
-            let got = String::from_utf8(src[9280..9280 + a as usize].to_vec()).unwrap();
+            let got = String::from_utf8(src[64..64 + a as usize].to_vec()).unwrap();
             if code == 50 {
                 DomainMismatch {
                     expected: s.unwrap().domain.clone(),
@@ -170,7 +171,12 @@ fn parse<'a>(
 ) -> Result<(Envelope<'a>, Meta, Bank), TrustError> {
     let mut m = [0; 32];
     let mut b = [0; 3168];
-    let code = k::trust_parse(s, tag, limit.min(u32::MAX as usize) as u32, &mut m, &mut b).unwrap();
+    if u32::try_from(s.len()).is_err() {
+        return Err(TrustError::Oversized { role, limit });
+    }
+    // A larger caller limit admits every representable input.
+    let cap = u32::try_from(limit).unwrap_or(u32::MAX);
+    let code = k::trust_parse(s, tag, cap, &mut m, &mut b).unwrap();
     if code != 0 {
         return Err(error(
             &[code as u64, 0, limit as u64, 0, 0],
@@ -204,7 +210,7 @@ pub fn parse_envelope<'a>(
 ) -> Result<Envelope<'a>, TrustError> {
     Ok(parse(s, 0, role, limit)?.0)
 }
-fn label(m: &Meta, s: &[u8], i: usize) -> String {
+fn text_field(m: &Meta, s: &[u8], i: usize) -> String {
     String::from_utf8(s[m[i] as usize..(m[i] + m[i + 1]) as usize].to_vec()).unwrap()
 }
 pub fn parse_root(s: &[u8]) -> Result<(Envelope<'_>, RootMetadata), TrustError> {
@@ -229,8 +235,8 @@ pub fn parse_root(s: &[u8]) -> Result<(Envelope<'_>, RootMetadata), TrustError> 
     Ok((
         e,
         RootMetadata {
-            domain: label(&m, s, 3),
-            channel: label(&m, s, 5),
+            domain: text_field(&m, s, 3),
+            channel: text_field(&m, s, 5),
             version: m[7],
             issued_at: m[8],
             expires_at: m[9],
@@ -247,13 +253,13 @@ pub fn parse_targets(s: &[u8]) -> Result<(Envelope<'_>, TargetsMetadata), TrustE
     Ok((
         e,
         TargetsMetadata {
-            domain: label(&m, s, 3),
-            channel: label(&m, s, 5),
+            domain: text_field(&m, s, 3),
+            channel: text_field(&m, s, 5),
             sequence: m[7],
             issued_at: m[8],
             expires_at: m[9],
-            target: label(&m, s, 19),
-            commit: label(&m, s, 21),
+            target: text_field(&m, s, 19),
+            commit: text_field(&m, s, 21),
             manifest_sha256: b[..32].try_into().unwrap(),
             manifest_bytes: m[23],
             core_sha256: (m[24] != 0).then(|| b[32..64].try_into().unwrap()),
@@ -266,8 +272,8 @@ pub fn parse_timestamp(s: &[u8]) -> Result<(Envelope<'_>, TimestampMetadata), Tr
     Ok((
         e,
         TimestampMetadata {
-            domain: label(&m, s, 3),
-            channel: label(&m, s, 5),
+            domain: text_field(&m, s, 3),
+            channel: text_field(&m, s, 5),
             timestamp_seq: m[7],
             issued_at: m[8],
             expires_at: m[9],
@@ -320,7 +326,7 @@ pub fn serialize_root(r: &RootMetadata) -> String {
         m[14 + i * 2] = role.keys.len() as u64;
         m[26 + i] = b.len() as u64;
         for key in &role.keys {
-            b.extend((key.key_id.len() as u32).to_le_bytes());
+            b.extend((u32::try_from(key.key_id.len()).expect("delivery count exceeds the u32 ABI")).to_le_bytes());
             b.extend(key.key_id.as_bytes());
             b.extend(key.public_key);
         }
@@ -368,18 +374,13 @@ pub fn serialize_timestamp(t: &TimestampMetadata) -> String {
 pub fn encode_envelope(payload: &str, sigs: &[SignatureEntry]) -> String {
     let mut b = Vec::new();
     for sig in sigs {
-        b.extend((sig.key_id.len() as u32).to_le_bytes());
+        b.extend((u32::try_from(sig.key_id.len()).expect("delivery count exceeds the u32 ABI")).to_le_bytes());
         b.extend(sig.key_id.as_bytes());
         b.extend(sig.signature);
     }
     text(payload.len() + 5 + 2 * b.len(), |dst| {
-        k::trust_encode_rows(payload.as_bytes(), &b, sigs.len() as u32, dst)
+        k::trust_encode_rows(payload.as_bytes(), &b, u32::try_from(sigs.len()).expect("delivery count exceeds the u32 ABI"), dst)
     })
-}
-fn unhex(s: &str) -> Vec<u8> {
-    let mut dst = vec![0; s.len() / 2];
-    assert!(k::trust_decode(s.as_bytes(), 0, &mut dst).unwrap());
-    dst
 }
 type Reply = [u64; 17];
 fn unpack(s: &TrustState, r: &Reply, b: &[u8]) -> TrustState {
@@ -387,16 +388,32 @@ fn unpack(s: &TrustState, r: &Reply, b: &[u8]) -> TrustState {
         domain: s.domain.clone(),
         channel: s.channel.clone(),
         root_version: r[6],
-        root_bytes: b[1088..1088 + r[16] as usize].to_vec(),
+        root_bytes: if r[16] == 0 {
+            s.root_bytes.clone()
+        } else {
+            b[192..192 + r[16] as usize].to_vec()
+        },
         timestamp_seq_floor: r[7],
         timestamp_sha256: (r[10] != 0).then(|| b[..32].try_into().unwrap()),
-        timestamp_floor_keys: (r[11] != 33).then(|| {
-            b[64..1088]
-                .chunks_exact(32)
-                .take(r[11] as usize)
-                .map(id)
-                .collect()
-        }),
+        timestamp_floor_keys: match r[11] {
+            u64::MAX => None,
+            n if n > 32 => s.timestamp_floor_keys.clone(),
+            n => {
+                let mut pos = 8384;
+                Some(
+                    (0..n)
+                        .map(|_| {
+                            let len =
+                                u32::from_le_bytes(b[pos..pos + 4].try_into().unwrap()) as usize;
+                            pos += 4;
+                            let id = String::from_utf8(b[pos..pos + len].to_vec()).unwrap();
+                            pos += len;
+                            id
+                        })
+                        .collect(),
+                )
+            }
+        },
         targets_seq_floor: r[8],
         targets_sha256: b[32..64].try_into().unwrap(),
         time_floor: r[9],
@@ -408,11 +425,17 @@ fn invoke(
     verifier: &dyn Ed25519Verifier,
 ) -> Result<(Reply, Vec<u8>), UpdateError> {
     let mut r = [0; 17];
-    let mut dst = vec![0; 16480];
+    let mut dst = vec![0; 16480 + data.len()];
     let mut transcript = vec![1];
     loop {
         match k::trust_dispatch(&data, &transcript, &mut r, &mut dst).unwrap() {
             98 => {
+                if r[3] != 0 {
+                    // Rust adds one to the caller's count before this call.
+                    // The same add here panics or wraps as the build's
+                    // overflow checks say, with Rust's own message.
+                    let _ = std::hint::black_box(usize::MAX) + 1;
+                }
                 let stop = 96 + r[2] as usize;
                 let verdict = verifier.verify(
                     dst[..32].try_into().unwrap(),
@@ -449,10 +472,18 @@ fn counts(r: &Reply) -> VerificationCounts {
         total_sig_checks: r[14] as usize,
     }
 }
-fn release_result(s: &TrustState, r: Reply, dst: Vec<u8>, targets: &[u8]) -> VerifiedOutcome {
+fn release_result(
+    s: &TrustState,
+    r: Reply,
+    dst: Vec<u8>,
+    targets: &[u8],
+    root: Option<&RootMetadata>,
+) -> VerifiedOutcome {
     let next_state = unpack(s, &r, &dst);
     VerifiedOutcome {
-        root: parse_root(&next_state.root_bytes).unwrap().1,
+        root: root
+            .cloned()
+            .unwrap_or_else(|| parse_root(&next_state.root_bytes).unwrap().1),
         targets: parse_targets(targets).unwrap().1,
         targets_sha256: next_state.targets_sha256,
         next_state,
@@ -511,9 +542,8 @@ pub fn verify_release(
     p: VerifierPolicy,
 ) -> Result<VerifiedOutcome, TrustError> {
     let s = &root.next_state;
-    let (r, dst) =
-        invoke(s, packet(2, s, n, &[], ts, g, p, root.counts), v).map_err(|e| e.error)?;
-    Ok(release_result(s, r, dst, g))
+    let (r, dst) = invoke(s, release_packet(root, n, ts, g, p), v).map_err(|e| e.error)?;
+    Ok(release_result(s, r, dst, g, Some(&root.root)))
 }
 pub fn verify_update(
     s: &TrustState,
@@ -525,5 +555,5 @@ pub fn verify_update(
     p: VerifierPolicy,
 ) -> Result<VerifiedOutcome, UpdateError> {
     let (r, dst) = invoke(s, packet(3, s, n, c, ts, g, p, Default::default()), v)?;
-    Ok(release_result(s, r, dst, g))
+    Ok(release_result(s, r, dst, g, None))
 }

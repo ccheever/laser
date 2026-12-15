@@ -1,4 +1,4 @@
-mod k {
+pub(crate) mod k {
     include!(concat!(env!("S"), "/abi/gm.rs"));
 }
 #[link(name = "gm", kind = "static")]

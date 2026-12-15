@@ -1,0 +1,2 @@
+fn cc_hit(snapshot: Snapshot, x, y: f32) -> u32:
+	return snapshot.hit(x,y)

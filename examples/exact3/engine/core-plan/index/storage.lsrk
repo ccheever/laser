@@ -32,8 +32,12 @@ record CpIndexState:
 	gap: u64
 	armed: bool
 	journal_work: u64
+	rollback_work: u64
 	entries: u64
 	visits: u64
+	tree_visits: u64
+	saved_visits: u64
+	rebuilds: u64
 
 record CpIndexUndo:
 	at: u32
@@ -41,7 +45,7 @@ record CpIndexUndo:
 
 fn cp_index_empty() -> CpIndexState:
 	facets no_gc
-	return CpIndexState(start: 0, base: 0, head: 0, length: 0, zeros: 0, front: 0, back: 0, text: 0, text_end: 0, active_bytes: 0, epoch: 1, generation: 0, estimate: 0, leading: 0, trailing: 0, gap: 0, armed: false, journal_work: 0, entries: 0, visits: 0)
+	return CpIndexState(start: 0, base: 0, head: 0, length: 0, zeros: 0, front: 0, back: 0, text: 0, text_end: 0, active_bytes: 0, epoch: 1, generation: 0, estimate: 0, leading: 0, trailing: 0, gap: 0, armed: false, journal_work: 0, rollback_work: 0, entries: 0, visits: 0, tree_visits: 0, saved_visits: 0xffffffffffffffff, rebuilds: 0)
 
 fn cp_index_vacant() -> CpIndexNode:
 	facets no_gc
@@ -125,6 +129,7 @@ fn cp_index_allocate(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], n: u3
 			while nodes.len>first: nodes.pop()
 			return false
 	s.start=first
+	s.tree_visits=0
 	s.base=base
 	s.head=(base-n)/2
 	s.length=n
@@ -142,11 +147,13 @@ fn cp_index_place(s: CpIndexState, edit nodes: Arena[CpIndexNode], at: u32, valu
 	nodes[s.start+at]=leaf
 	return true
 
-fn cp_index_pull(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], p: u32) -> bool:
+fn cp_index_pull(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], p: u32, both: bool) -> bool:
 	facets no_gc
 	let left=nodes.at(s.start+p*2)
 	let right=nodes.at(s.start+p*2+1)
-	s.entries+=4
+	// Both fields share a K node. Rust can update sums and epochs separately.
+	s.entries+=2
+	if both: s.entries+=2
 	let at=s.start+p
 	var item=nodes.at(at)
 	item.bits=f64_to_bits(f64_from_bits(left.bits)+f64_from_bits(right.bits))
@@ -159,7 +166,7 @@ fn cp_index_rebuild(edit s: CpIndexState, edit nodes: Arena[CpIndexNode]) -> boo
 	var p=s.base
 	while p>1:
 		p-=1
-		let pulled=cp_index_pull(edit s:, edit nodes:, p:)
+		let pulled=cp_index_pull(edit s:, edit nodes:, p:, both: true)
 	let root=nodes.at(s.start+1)
 	return cp_index_finite(f64_from_bits(root.bits))
 
@@ -179,12 +186,12 @@ fn cp_index_save_path(s: CpIndexState, nodes: Arena[CpIndexNode], edit undo: Are
 		p=p/2
 	return true
 
-fn cp_index_update(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], at: u32) -> bool:
+fn cp_index_update(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], at: u32, both: bool) -> bool:
 	facets no_gc, fuel
 	var p=at
 	while p>1:
 		p=p/2
-		let pulled=cp_index_pull(edit s:, edit nodes:, p:)
+		let pulled=cp_index_pull(edit s:, edit nodes:, p:, both:)
 	return true
 
 fn cp_index_fits(edit s: CpIndexState, nodes: Arena[CpIndexNode], at: u32, value: f64) -> bool:
@@ -196,6 +203,24 @@ fn cp_index_fits(edit s: CpIndexState, nodes: Arena[CpIndexNode], at: u32, value
 		total=total+f64_from_bits(other.bits)
 		p=p/2
 	return cp_index_finite(total)
+
+// Rust replays row writes and both end edits through the sum tree.
+// Each ancestor reads one sibling before publication and four children
+// for the height and epoch updates. Pop and row writes read the old leaf.
+fn cp_index_restore_work(base: u32) -> u64:
+	facets no_gc, fuel
+	var span=base
+	var work: u64=0
+	while span>1:
+		span=span/2
+		work+=5
+	return work
+
+// Visits belong to a particular tree. In-place row edits leave the
+// observer live. The first saved tree freezes its counter for rollback.
+fn cp_index_save_visits(edit s: CpIndexState, count: u64) -> unit:
+	facets no_gc
+	if s.armed and s.saved_visits==CP_UNUSED: s.saved_visits=count
 
 fn cp_index_arm(edit s: CpIndexState, edit saved: CpIndexState) -> u32:
 	facets no_gc
@@ -213,9 +238,12 @@ fn cp_index_rollback(edit s: CpIndexState, saved: CpIndexState, edit nodes: Aren
 		let p=entry.at
 		nodes[p]=entry.old
 		undo.pop()
-	let visits=s.entries
+	let restored=s.rollback_work
+	var visits=s.tree_visits
+	if s.saved_visits!=CP_UNUSED: visits=s.saved_visits
 	s=saved
-	s.entries=visits
+	s.tree_visits=visits
+	s.entries=restored
 	let trimmed=cp_index_trim(edit nodes:, edit bytes:, n: s.base*2, m: s.text_end)
 	return 0
 
@@ -254,7 +282,8 @@ fn cp_index_pack(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit byte
 	for i in 0..<count:
 		let byte=scratch.at(i)
 		bytes[i]=byte
-	s.entries+=as_u64(n)*2
+	// Relocation is K-only storage work. It does not read a
+	// logical Rust Entries slice, even when it copies every key.
 	s.text_end=count
 	while bytes.len>count: bytes.pop()
 	return true
@@ -291,6 +320,8 @@ fn cp_index_disarm(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit by
 	facets no_gc, fuel
 	s.armed=false
 	s.journal_work=0
+	s.rollback_work=0
+	s.saved_visits=CP_UNUSED
 	while undo.len>0: undo.pop()
 	let compacted=cp_index_compact(edit s:, edit nodes:, edit bytes:)
 	return 0

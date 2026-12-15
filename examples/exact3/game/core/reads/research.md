@@ -176,3 +176,158 @@ tree/batch.lsrk:114:4 (joined.lsrk:11624) LSR0105 type mismatch: expected `u64`,
 The lead identifies two callers in Tree. The reads group uses neither.
 The failure occurred before the aggregate wasm32 build. The independent
 group check verifies both targets with the landed providers.
+
+[observed] The [merged clock sample](clock-merged.csv) ran the same
+420,000 calls per arm. Every count remained 90,000. Median elapsed
+times were 7,658,246 ns for Rust and 8,206,569 ns for K including the
+binding. The median paired difference was +45.85%, with a range from
+-74.61% to +579.02%. The one-minute system load average exceeded 290
+at the end. Peak process RSS remained 2,304 KiB. These timings are too
+variable to estimate the cost of the new join. The earlier 378c10b8
+measurement used the same predicate before the provider update.
+
+## Compiler update 3
+
+[observed] The coordinator published 2f0700f0 during the 378c10b8
+mutation pass. I stopped that pass before evidence publication. The
+driver reported `oracle/mutate.py ... died with <Signals.SIGTERM: 15>`.
+The old candidate is excluded from the counts. I merged 9a723f226,
+which includes the two Tree caller changes, and restarted the full check.
+The independent integration and reference workspaces can now run
+concurrently after the binding and native comparison succeed. Each
+uses its own Cargo target with two build jobs in this lane. Both must
+finish successfully before comparing the transcripts.
+
+[observed] With update 3 the import probe accepts the target option.
+The boolean field in the private recorder still precludes using
+native shared declarations for its layout on both targets. The
+production sources continue to use the lead's ordered join.
+
+[observed] On 2f0700f0 the standalone group verified on native64 and
+wasm32 with 186 of 313 Lean sites approved and 127 residual. All 35
+K tests passed on all three arms. The Wasm replay matched 11 recorder
+batches and 252 thresholds. The 140-source parent build at 9a723f226
+passed both targets with 4,870 of 8,962 sites approved and 4,092
+residual per target. The two Tree changes fixed the aggregate failure.
+
+## Final integration and measurements
+
+[observed] All 90 mutations compiled and failed named tests on 2f0700f0.
+The K adapter passed 887 active core tests including 74 doctests and all
+16 Drift tests. The 24 active assigned cases reproduced the normalized
+113-line transcript. The two ignored cases passed in release. The rerun
+bar is informational. In the automated run the test printed
+
+```
+N=64000 cell=rerun median=30979214ns per_scope=484ns bar=7680000ns MISSED
+N=64000 cell=rest median=400ns per_scope=0ns bar=2000ns met
+N=64000 cell=unread median=1472ns per_scope=0ns bar=2000ns met
+```
+
+[observed] For process memory I ran the two release suite executables
+directly under /usr/bin/time with the same ignored filters and one test
+thread. This excludes compilation. The adapter ran first. Each process
+includes the game, provider storage and harness.
+
+| Measurement | Rust | K adapter |
+|---|---:|---:|
+| Marks at 8,000 entities, µs | 46.6 | 54.6 |
+| Marks at 64,000 entities, µs | 534.2 | 493.8 |
+| Marks at 512,000 entities, µs | 8,274.5 | 18,067.0 |
+| Rerun median, ns | 63,642,634 | 34,932,047 |
+| Rest median, ns | 380 | 461 |
+| Unread median, ns | 1,542 | 1,402 |
+| Peak RSS, KiB | 721,480 | 723,288 |
+
+Both missed 7,680,000 ns for rerun and met 2,000 ns for rest and
+unread. Marks at the largest size took more than twice as long with
+the adapter in this sample. Earlier stock medians included 21,748,131 ns
+for rerun on this host. Load and variation preclude a speed claim.
+
+[observed] The [final paired sample](clock-2f0700f0.csv) again counted
+90,000 hits for each 420,000-call arm in all nine rounds. Peak RSS was
+2,304 KiB combined. Median paired increase was 4.60%, ranging from
+-82.64% to +934.03%. The back-to-back release runs and the predicate
+samples are baselines for a repeat on an isolated machine.
+
+## Pre-audit checks
+
+[observed] The reference boundary fixture prints all eleven dependency
+names, their diagnostic groups, optional columns, ordering against Lives,
+mask transitions, instance identity and mandatory component results.
+A real Row or Column at usize::MAX collided with the previous sentinel.
+The adapter now checks a separate K presence result, preserving the
+largest native payload even when the value equals the sentinel. Ordinary
+schema slots and entity indices are limited to u32. K checks the fields
+selected by each operation before narrowing and returns Refused on a bad
+request before considering cancellation. A bad observation sent directly
+to the ABI returns a reserved target and cannot mutate either bank.
+
+[observed] The first automatic mutation run missed the exact output length
+and four diagnostic spellings (Row, Resource, Tick and Reset). The new
+K test takes the expected names from the Rust boundary transcript and
+checks each name at exact capacity and one byte short. A Tree guard
+mutation is equivalent for every mask that Tree can return. See
+[the survivor analysis](mutation-survivors.tsv).
+
+[observed] The 140-source parent build from an archive of 9ed09c71f
+passed native64 and wasm32 with RUST_TREE unset, approving 4,872
+of 8,966 sites on each. The independent reads build approved 188 of
+317 sites with 129 residual on each. Running the benchmark in the
+archive preserved the hit count in all nine rounds. The Python wait4
+measurement includes memory inherited across fork before exec. The
+22,272 KiB peak is not directly comparable to the old time utility.
+
+[observed] Three session mutations survived initially. Two now have
+direct checks for the inactive, unowned initial state and a logical
+mask occupying exactly the lent storage. The remaining edit changes
+the initial value of ok. Both arms assign the operation result before
+testing ok. The accepted edit is listed with its reason in the TSV.
+
+[observed] The adapter audit builds a separate private test after the
+unmodified core, Drift, assigned and measurement runs. It compares all
+537 snapshots and the boundary transcript from the same probe used on
+stock Rust. Then it repeats the probe once for each exported reads
+binding with an early return in that binding. The injected branch must
+print its marker and the test must fail or produce a different vector.
+The harness treats a missing marker as an audit failure. Nonzero
+answers are used where a default value already equals the correct one.
+The scratch copy restores read.rs after building that test executable.
+
+[observed] The [automatic mutation report](mutation-results.tsv)
+collects the final pass for each of the five files. Clock has one
+possible edit. Each other file used the default 40, seed 1. The
+unchanged copy passed for each run. Of 161 faults 159 were refused,
+two were equivalent, and zero timed out. The command returned nonzero
+for the two files with surviving edits. The recorded line and source
+of each edit match the final implementation.
+
+[observed] The next merge at aa1a78cb3 added liveness.lsrk before
+World staging. The reads group takes this unchanged prefix through
+staged.lsrk. In a new git archive of 9be568c25, both builds without
+RUST_TREE approved 193 of 326 Lean sites with 133 residual. The
+earlier 140-source result belongs to the preceding parent snapshot.
+
+[observed] The 170-source combined build at 9be568c25 passed native64
+and wasm32 with 5,943 of 10,804 sites approved and 4,861 residual.
+The release measurements passed as tests. Marks measured 44.3, 468.8
+and 21,850.5 µs for 8,000, 64,000 and 512,000 entities. The timing
+fixture reported
+
+```
+N=64000 cell=rerun median=35044989ns per_scope=547ns bar=7680000ns MISSED
+N=64000 cell=rest median=450ns per_scope=0ns bar=2000ns met
+N=64000 cell=unread median=1332ns per_scope=0ns bar=2000ns met
+```
+
+[observed] The full archive run on Linux x86-64 passed 40 three-arm
+tests and rejected all 95 explicit changes. The additional adapter
+probe reproduced the stock trace and boundary results. Every one of
+the 27 exports under reads/join was reached and its early return was
+refused. The core suite passed 887 active tests with 19 ignored. Drift
+passed 16. The 24 active and two separately measured assigned cases
+all passed. Comparing the complete reads directory before and after the
+run found identical names and SHA-256 hashes. I copied evidence.json
+from the printed output directory. Running the lead's ledger script
+with --groups in scratch returned one matching aggregate claim for
+each of the six assigned paths, using its own terminal-line convention.

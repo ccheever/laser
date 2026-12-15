@@ -36,8 +36,11 @@ Each group supplies deterministic Rust vector harvesting and a K replay
 entry for the crate's check.sh. Retain the original tests in Rust. Mark
 a test file replayed only after covering every case. The two Garden tests
 already restated remain complete. Each writer records its assigned rows in
-its own ledger. The root ledger preserves the four chance projections in
-world.rs while the lead extends World. Check the original
+its own ledger. World lists the four chance projections in world.rs
+with their base receipt. The root coverage.csv holds only untouched
+assignments awaiting a group ledger. Generate the 166 rows with
+`python3 oracle/ledger.py --groups`. The combined check writes that
+report in scratch and validates the receipts again without --groups. Check the original
 tests and a real dependent against a forwarding adapter before assigning
 rung 3. Only the coordinator sets rung 4. All other evidence and host
 boundaries follow [PORTING](../../PORTING.md).
@@ -100,24 +103,27 @@ The [interface index](README.md) fixes the corresponding K names.
 
 ## Native imports and portable builds
 
-At dc92ac9b, 17 of 49 shared record layouts passed an import and field
+At 2f0700f0, 17 of 49 shared record layouts passed an import and field
 access probe. Eligible names are GcTick, GcPlayer, GcEntity, GcIdentity,
 GcClock, GcRollKey, GcDraw, GcSpan, GcHandle, GcBlockResult, GcLifetime,
 GcForkBudget, GcRay, GcContentEdit, GcPhase, GcViewId and GcViewReport.
 Keep GcPhase private because its valid range is narrower than its field.
 
-For a native consumer confined to plain records, use
+For a consumer confined to plain records, use
 `python3 "$core/oracle/imports.py" "$work" GcTick GcClock` with the names
 needed. The script projects the unchanged declarations from types.lsrk
-into a single public fields.lsrk in the work directory. Start the sibling
-consumer with `from "fields.lsrk" import GcTick, GcClock`. Omit the
-explicit target for this native graph. No writer maintains a duplicate.
-The chance replay does this with five records. Keep record parameters
-and results within one consumer. List the plain implementation bodies
-without generated imports in the group join manifest.
+into a single public fields.lsrk in the work directory. Start each
+sibling that uses these types with
+`from "fields.lsrk" import GcTick, GcClock`. A caller importing a
+function with a record parameter or result needs the direct type
+import too. Pass --target=native64 or --target=wasm32 as usual.
 
-Nested fields, sums, floats, flags, record calls between files and the
-explicit target switch still require the ordered join. The root
+The chance replay imports five records. Its address tests call
+gc_draw across files and receive GcDraw. The compact replay imports
+GcBlockResult and projects the four status constants from types.lsrk.
+List plain implementation bodies without generated imports in the
+group join manifest. Nested fields, sums, floats and flags still
+require an ordered join in the combined library. The root
 `./check.sh build` builds the combined production library on both targets
 without the Rust tree. The full check also runs every landed group check,
 the lead's differential replay and adapter. The root evidence distinguishes

@@ -7,11 +7,11 @@ root = Path.cwd()
 work = Path(os.environ["TMPDIR"]).resolve()
 rust = Path(os.environ["RUST_TREE"]).resolve()
 laser = os.environ["LASER"]
-evidence = dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+evidence = dict(exact3=os.environ["EXACT3_PIN"],
                 host=platform.platform(), runs=[])
 def run(*args, cwd=work, reject=False):
     p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
-    label = " ".join(str(a) for a in args).replace(laser,"$LASER").replace(str(work),"$WORK").replace(str(root),"$CRATE")
+    label = " ".join(str(a) for a in args).replace(laser,"$LASER").replace(str(work),"$WORK").replace(os.environ["CARGO_TARGET_DIR"],"$TARGET").replace(str(root),"$CRATE")
     evidence["runs"].append(dict(command=label, exit=p.returncode))
     if (p.returncode != 0) != reject or (reject and "FAIL test_kh_" not in (p.stdout+p.stderr)):
         print(p.stdout[-3000:],p.stderr[-3000:])
@@ -53,12 +53,29 @@ def replay(rows):
             pre=dst+scratch+f'let n=kh_syntax(s:{literal(data)},edit j:j.as_mut_slice(),edit d:d.as_mut_slice(),edit dst:dst.as_mut_slice())\n\t'
             call=f'gr_eq(a:dst.as_slice().take(n),b:{literal(expected)})'
             value="true"
+        elif tag=="handle":
+            pre=dst+scratch.replace("256","1024")+f'let wire={literal(data)}\n\tlet exp={literal(expected)}\n\tlet tag:u32={value}\n\t'+"""var buf: FixedArray[u8,1024]=fixed_new()
+	var bad: FixedArray[u8,256]=fixed_new()
+	let raw=wire.tail(4).take(wire.read_u32_le(0))
+	let a=wire.tail(4+raw.len)
+	let reply=a.tail(4).take(a.read_u32_le(0))
+	let b=a.tail(4+reply.len)
+	let s=b.tail(4).take(b.read_u32_le(0))
+	let p=b.tail(4+s.len)
+	let request=kh_atom_face_paint(p:,key:p.take(24),saved:b"",s:,reply:b"",tuple:0,column:0,mode:0,edit j:j.as_mut_slice(),edit d:d.as_mut_slice(),edit buf:buf.as_mut_slice(),edit bad:bad.as_mut_slice(),edit dst:dst.as_mut_slice())
+	if as_u32(request>>32)!=(0x80000000|tag) or as_u32(request)!=raw.len: return false
+	if not gr_eq(a:raw,b:buf.as_slice().take(raw.len)): return false
+	let r=kh_atom_face_paint(p:,key:p.take(24),saved:b"",s:,reply:,tuple:0,column:0,mode:2,edit j:j.as_mut_slice(),edit d:d.as_mut_slice(),edit buf:buf.as_mut_slice(),edit bad:bad.as_mut_slice(),edit dst:dst.as_mut_slice())
+	if as_u32(r)!=exp.read_u32_le(0) or not kh_is(p:exp,a:0,text:dst.as_slice().take(as_u32(r))): return false
+	"""
+            call='gr_eq(a:bad.as_slice().take(as_u32(r>>32)),b:exp.tail(4+as_u32(r)))'
+            value="true"
         elif tag=="paint":
             pre=dst+scratch.replace("256","1024")+f'let wire={literal(data)}\n\tlet exp={literal(expected)}\n\t'+"""var buf: FixedArray[u8,1024]=fixed_new()
 	var bad: FixedArray[u8,256]=fixed_new()
 	let s=wire.tail(4).take(wire.read_u32_le(0))
 	let p=wire.tail(4+s.len)
-	let r=kh_atom_face_paint(p:,key:p.take(24),saved:b"",s:,tuple:0,column:0,edit j:j.as_mut_slice(),edit d:d.as_mut_slice(),edit buf:buf.as_mut_slice(),edit bad:bad.as_mut_slice(),edit dst:dst.as_mut_slice())
+	let r=kh_atom_face_paint(p:,key:p.take(24),saved:b"",s:,reply:b"",tuple:0,column:0,mode:0,edit j:j.as_mut_slice(),edit d:d.as_mut_slice(),edit buf:buf.as_mut_slice(),edit bad:bad.as_mut_slice(),edit dst:dst.as_mut_slice())
 	if as_u32(r)!=exp.read_u32_le(0) or not kh_is(p:exp,a:0,text:dst.as_slice().take(as_u32(r))): return false
 	"""
             call='gr_eq(a:bad.as_slice().take(as_u32(r>>32)),b:exp.tail(4+as_u32(r)))'
@@ -137,9 +154,9 @@ def replay(rows):
 	var curves: FixedArray[f64,512]=fixed_new()
 	var meta: FixedArray[u32,9]=fixed_new()
 	var j: u32=0
-	for pass in 0..<2:
+	if true:
 		var r=kh_resolve(rules:bytes,name:b"bounce",edit state:state.as_mut_slice(),done:KH_NO,parsed:0,edit dst:dst.as_mut_slice())
-		if pass==0:
+		if true:
 			if (r>>63)!=1: return false
 			if not kh_is(p:bytes,a:10,text:dst.as_slice().take(as_u32(r>>32)&2147483647)): return false
 			let code=kh_parse_frames(s:dst.as_slice().take(as_u32(r>>32)&2147483647),links:0,edit frames:frames.as_mut_slice(),edit values:values.as_mut_slice(),edit curves:curves.as_mut_slice(),edit meta:meta.as_mut_slice())
@@ -153,24 +170,21 @@ def replay(rows):
 			if not kh_is(p:exp,a:j,text:dst.as_slice().take(as_u32(r))): return false
 			j+=4+as_u32(r)
 		else:
-			if meta[7]!=exp.read_u32_le(j): return false
-			j+=4
-			let count=meta[7]
-			for i in 0..<count:
-				if f64_to_bits(frames[5*i])!=exp.read_u64_le(j): return false
-				let first=motion_anim_index(frames[5*i+2])
-				let light=motion_anim_index(frames[5*i+3])
-				let dark=motion_anim_index(frames[5*i+4])
-				if light!=exp.read_u32_le(j+8) or dark!=exp.read_u32_le(j+12): return false
-				j+=16
-				let entries=light+dark
-				for e in 0..<entries:
-					let v=first+6*e
-					if motion_anim_index(values[v])!=exp.read_u32_le(j): return false
-					if motion_anim_index(values[v+5])!=exp.read_u32_le(j+36): return false
-					for lane in 0..<4:
-						if f64_to_bits(values[v+lane+1])!=exp.read_u64_le(j+4+8*lane): return false
-					j+=40
+			j=kh_compare_frames(exp:,pos:j,frames:frames.as_slice(),values:values.as_slice(),meta:meta.as_slice())
+			if j==KH_NO: return false
+		let missing=kh_resolve(rules:bytes,name:b"absent",edit state:state.as_mut_slice(),done:KH_NO,parsed:0,edit dst:dst.as_mut_slice())
+		if not kh_is(p:exp,a:j,text:dst.as_slice().take(as_u32(missing))): return false
+		j+=4+as_u32(missing)
+	if true:
+		var r=kh_resolve(rules:bytes,name:b"bounce",edit state:state.as_mut_slice(),done:KH_NO,parsed:0,edit dst:dst.as_mut_slice())
+		if as_u32(r>>32)!=exp.read_u32_le(j): return false
+		j+=4
+		if ok==0:
+			if not kh_is(p:exp,a:j,text:dst.as_slice().take(as_u32(r))): return false
+			j+=4+as_u32(r)
+		else:
+			j=kh_compare_frames(exp:,pos:j,frames:frames.as_slice(),values:values.as_slice(),meta:meta.as_slice())
+			if j==KH_NO: return false
 		let missing=kh_resolve(rules:bytes,name:b"absent",edit state:state.as_mut_slice(),done:KH_NO,parsed:0,edit dst:dst.as_mut_slice())
 		if not kh_is(p:exp,a:j,text:dst.as_slice().take(as_u32(missing))): return false
 		j+=4+as_u32(missing)
@@ -184,7 +198,9 @@ def replay(rows):
             value="true"
         elif tag=="prop":
             pre=dst+f'let p={literal(data)}\n\tlet r=kh_prop_value(id:p.read_u32_le(0),p:p.tail(4),edit dst:dst.as_mut_slice())\n\t'
-            if expected: pre+=f'if not gr_eq(a:dst.as_slice().take({len(expected)//2}),b:{literal(expected)}): return false\n\t'
+            if int(value)>>32==7 and (int.from_bytes(bytes.fromhex(expected),'little')&0x7fffffffffffffff)>0x7ff0000000000000:
+                pre+='if (dst.as_slice().read_u64_le(0)&0x7fffffffffffffff)<=0x7ff0000000000000: return false\n\t'
+            elif expected: pre+=f'if not gr_eq(a:dst.as_slice().take({len(expected)//2}),b:{literal(expected)}): return false\n\t'
             call="r"
         elif tag=="members":
             pre=f'let s={literal(data)}\n\tlet exp={literal(expected)}\n\tvar dst: FixedArray[u32,192]=fixed_new()\n\t'+"""let n=kh_runtime_family_members(s:,edit dst:dst.as_mut_slice())
@@ -309,14 +325,31 @@ def replay(rows):
             pre+=f'let n={writer}\n\tif n!={len(expected)//2}: return false\n\t'
             call=f'gr_eq(a:dst.as_slice().take(n),b:{literal(expected)})'
             value="true"
+        elif tag=="profile":
+            pre='var rgb: FixedArray[u32,2]=fixed_new()\n\t'
+            pre+=f'let s={literal(data)}\n\tlet t=sc_trim(s)\n\t'
+            pre+=f'if not gr_eq(a:s.tail(t.a).take(t.b-t.a),b:{literal(expected)}): return false\n\t'
+            call='kh_face_color(raw:s,edit dst:rgb.as_mut_slice())'
         elif tag in ("role","color"):
             pre='var rgb: FixedArray[u32,2]=fixed_new()\n\t'
             color="kh_face_color(raw:" if tag=="color" else "kh_role_colour(s:"
             pre+=f'if {color}{literal(data)},edit dst:rgb.as_mut_slice())!={value}: return false\n\t'
             call='(as_u64(rgb[0])|(as_u64(rgb[1])<<32))'
             value=int.from_bytes(bytes.fromhex(expected),'little')
+        elif tag=="map_error":
+            pre=dst+scratch+f'let n=kh_map_error(s:{literal(data)},edit j:j.as_mut_slice(),edit d:d.as_mut_slice(),edit dst:dst.as_mut_slice())\n\t'
+            call=f'gr_eq(a:dst.as_slice().take(n),b:{literal(expected)})'
+            value="true"
         elif tag=="styles":
-            pre=scratch+f'if kh_style_table(s:{literal(data)},edit j:j.as_mut_slice(),edit d:d.as_mut_slice())!={value}: return false\n\t'
+            pre=scratch+f'''let s={literal(data)}
+	var status=kh_style_table(s:,reply:0,edit j:j.as_mut_slice(),edit d:d.as_mut_slice())
+	var budget=s.len
+	while status==7:
+		if budget==0: return false
+		budget-=1
+		status=kh_style_table(s:,reply:{2 if int(value)==8 else 1},edit j:j.as_mut_slice(),edit d:d.as_mut_slice())
+	if status!={value}: return false
+	'''
             if expected:
                 for index,key in enumerate(bytes.fromhex(expected).split(b',')):
                     pre+=f'if kh_style_get(j:j.as_slice(),d:d.as_slice(),name:{literal(key.hex())})!={index}: return false\n\t'
@@ -378,17 +411,15 @@ def replay(rows):
 
 def check():
     evidence["rustc"]=run("rustc","--version").strip()
-    pinfile=Path(os.environ.get("KPORT","."))/"compiler-pin"
-    if "LASER_COMMIT" in os.environ:
-        pin=os.environ["LASER_COMMIT"]
-    elif pinfile.is_file():
-        pin=run("cat",str(pinfile)).strip()
-        evidence["runs"][-1]["command"]="cat $KPORT/compiler-pin"
-    else:
-        pin=run("git","-C",str(Path(shutil.which(laser)).resolve().parent),"rev-parse","HEAD").strip()
+    pin=os.environ["K_PIN"]
     assert re.fullmatch("[0-9a-f]{40}",pin)
     evidence["compiler"]=pin
     evidence["binary_sha256"]=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
+    run('rustc','--edition=2024',str(root/'oracle/generated/unicode.rs'),'-O','-o','unicode')
+    toggles=run(str(work/'unicode'))
+    frozen=re.search(r'KH_ESCAPES: Slice\[u8\]=b"([^"]+)"',Path("debug.lsrk").read_text())[1]
+    assert frozen==toggles,"Rust Debug table changed"
+    evidence["unicode"]=dict(toggles=len(toggles)//16,first=127,last=0x10ffff)
     rows=corpus()
     src=library()
     (work/"kh.lsrk").write_text(src)
@@ -403,9 +434,12 @@ def check():
         Path("baseline.csv").write_text(result)
         return
     private=Path("oracle/private.lsrk").read_text()
-    suite=src+'\n'+replay(rows)+'\n'+private
+    for repro in sorted(Path('repro').glob('*.lsrk')):
+        private+='\n'+repro.read_text()
+    test_src=src+'\n'+Path('oracle/frame_check.lsrk').read_text()
+    suite=test_src+'\n'+replay(rows)+'\n'+private
     names=re.findall(r'(?m)^pub fn (test_kh_\w+)\(',suite)
-    assert len(names)==len(rows)+4
+    assert len(names)==len(rows)+len(re.findall(r"(?m)^pub fn test_kh_",private))
     evidence["vectors"]=dict(collections.Counter(r[0] for r in rows))
     evidence["private"]=len(names)-len(rows)
     evidence["library_sha256"]=hashlib.sha256(src.encode()).hexdigest()
@@ -414,7 +448,7 @@ def check():
     print(result,flush=True)
     assert f"{len(names)}/{len(names)} passed" in result
     evidence['three_arm']=len(names)
-    for labels,mutant in batches(src,rows,replay):
+    for labels,mutant in batches(test_src,rows,replay):
         first=labels[0][0]
         print('Checking mutations',first,'to',labels[-1][0],flush=True)
         filename=f'mutants{first}.lsrk'
@@ -424,12 +458,16 @@ def check():
         missing=[(i,old) for i,old in labels if i not in failed]
         if missing: raise ValueError(f'Surviving mutations {missing}')
         evidence.setdefault("refused",[]).extend(old for _,old in labels)
-    run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean',*[x for name in names for x in ('--wasm-export','laser_'+name)])
+    run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean','--wasm-ld-arg','-zstack-size=1048576',*[x for name in names for x in ('--wasm-export','laser_'+name)])
     evidence['wasm']=int(run('node',str(root/'oracle/wasm.js'),str(len(names))))
     print(evidence['lean'],evidence['wasm'],flush=True)
     from integrate import integrate
     evidence["integration"]=integrate(rust,work,run)
     print(evidence["integration"],flush=True)
+    from generated import differential
+    evidence['generated']=differential(rust,work,run)
+    assert hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()==evidence['binary_sha256']
+    assert library()==src
 if __name__=="__main__":
     try:
         check()

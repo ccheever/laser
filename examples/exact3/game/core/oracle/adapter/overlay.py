@@ -4,6 +4,7 @@ import os
 import re
 import shutil
 import sys
+import subprocess
 
 out = Path(sys.argv[1])
 # The standalone Delivery adapter reuses chance and LZ from libgc.a.
@@ -13,15 +14,31 @@ joined = sys.argv[2:] == ['--joined']
 root = out / 'integrated'
 here = Path(__file__).resolve().parent
 reference = Path(os.environ["RUST_TREE"])
-shutil.copytree(reference, root, symlinks=True)
+# The Schema overlay owns the initial scratch copy when the full
+# manifest includes it. Reuse its registration and engine changes.
+schema = joined and (out/'checks').exists() and 'schema' in (out/'checks').read_text().splitlines()
+if schema:
+    entry = Path(os.environ['GC_ROOT'])/'schema/oracle/adapter/overlay.py'
+    subprocess.run([sys.executable, entry], cwd=out, check=True)
+else:
+    shutil.copytree(reference, root, symlinks=True)
 src = root / 'game/core/src'
 shutil.copyfile(here / 'chance.rs', src / 'chance.rs')
 shutil.copyfile(here / 'lz.rs', src / 'save/lz.rs')
 mix, = re.findall(r'const GC_CHANCE_ID: u64=(\w+)', (out / 'gc.lsrk').read_text())
 with (src / 'chance.rs').open('a') as f:
     f.write(f'\npub const CHANCE_ID: u64 = {mix};\n')
-with (src / 'lib.rs').open('a') as f:
-    f.write('''
+if schema:
+    lib = src / 'lib.rs'
+    code = lib.read_text()
+    for before, after in [('name = "schema", kind = "static"', 'name = "joined", kind = "static"'),
+                          ('env!("SCHEMA_ABI")', 'env!("GC_ABI")')]:
+        assert code.count(before) == 1, before
+        code = code.replace(before, after)
+    lib.write_text(code)
+else:
+    with (src / 'lib.rs').open('a') as f:
+        f.write('''
 #[allow(unsafe_code, unused_imports, dead_code)]
 mod gc {
     #[link(name = "ARCHIVE", kind = "static")]
@@ -49,6 +66,16 @@ if joined:
         pos = s.index('{', s.index('    pub fn ' + method + '(&self)')) + 1
         end = s.index('\n    }', pos)
         s = s[:pos] + '\n        ' + body + s[end:]
+    start = s.index("        struct Taken<'w> {", s.index('pub(crate) fn boundaries('))
+    end = s.index('\n    }', start)
+    s = s[:start] + (here / 'boundary.rs').read_text().rstrip() + s[end:]
+    start = s.index('        let found = self.capabilities.iter().position(')
+    end = s.index('\n    }', start)
+    s = s[:start] + (here / 'capability.rs').read_text().rstrip() + s[end:]
+    assert s.count('self.capability_at::<T>()') == 2
+    s = s.replace('fn capability_at<T: Capability>(&self)', 'fn capability_at<T: Capability>(&self, write: bool)')
+    for mode in ('false', 'true'):
+        s = s.replace('self.capability_at::<T>()', f'self.capability_at::<T>({mode})', 1)
     p.write_text(s)
     # K chooses the digest source and publication. Rust retains the
     # opaque paged callback, canonical serializer and cell backing.
@@ -71,6 +98,9 @@ if joined:
     start = s.index('        let mut replaced = Vec::new();', s.index('pub fn restore('))
     end = s.index('\n    }', start)
     s = s[:start] + (here / 'restore.rs').read_text().rstrip() + s[end:]
+    start = s.index('        match (a.as_ref(), b.as_ref()) {', s.index('pub fn retained_difference('))
+    end = s.index('\n    }', start)
+    s = s[:start] + (here / 'difference.rs').read_text().rstrip() + s[end:]
     from writes import write_bridge
     s = write_bridge(s)
     p.write_text(s.replace('use crate::data::{Hasher, Writer};', 'use crate::data::Writer;'))
@@ -79,8 +109,8 @@ if joined:
     p = src / 'registry.rs'
     s = p.read_text()
     for before, after in [
-        ('    pub saved: Vec<usize>,', '    pub(crate) stage_directory: std::cell::OnceCell<Vec<u64>>,'),
-        ('        Ok(Schema {', '            stage_directory: Default::default(),'),
+        ('    pub saved: Vec<usize>,', '    pub(crate) stage_directory: std::cell::OnceCell<Vec<u64>>,\n    pub(crate) boundary_hooks: std::cell::OnceCell<Vec<u8>>,'),
+        ('Ok(Schema {', '            stage_directory: Default::default(),\n            boundary_hooks: Default::default(),'),
     ]:
         assert s.count(before) == 1
         s = s.replace(before, before + '\n' + after)

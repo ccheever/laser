@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import re
 import sys
+from dependencies import BASE, base_source
 
 RECORD = re.compile(r'^record (\w+):\n((?:\t\w+: \w+\n)+)', re.M)
 INTEGER = {'u8', 'u32', 'u64', 'i32', 'i64'}
@@ -18,6 +19,32 @@ def declarations():
         entries[entry[1]] = (entry[0], fields, set(fields.values()) <= INTEGER)
     assert len(entries) == len(re.findall(r'^record ', shared, re.M))
     return entries
+
+
+def joined_fragment(path):
+    """Coalesce the shared provider imports of independent group consumers."""
+    if path.parent == BASE:
+        return base_source(path)
+    text = path.read_text()
+    if '"fields.lsrk"' not in text:
+        return text
+    records = declarations()
+    imports = set()
+
+    def local(match):
+        name = match[1]
+        if name in imports or name not in records or not records[name][2]:
+            raise ValueError(f'{path}: invalid shared record import {name}')
+        imports.add(name)
+        return ''
+
+    # The join supplies types.lsrk once. stage() later imports the referenced
+    # public declarations once on the root. Leave all other imports intact.
+    body = re.sub(r'^from "fields\.lsrk" import (\w+)[ \t]*(?://[^\n]*)?$', local, text, flags=re.M)
+    used = set(re.findall(r'\b\w+\b', re.sub(r'//[^\n]*', '', body)))
+    if imports - used:
+        raise ValueError(f'{path}: unused shared imports {sorted(imports - used)}')
+    return body
 
 
 def stage(directory, source=None):
@@ -45,7 +72,7 @@ def exercise(work, run):
     accepted = stage(folder)
     refused = {}
     calls = []
-    imports = []
+    imports, ops, entries = [], [], []
     provider = folder/'trial.lsrk'
     client = folder/'consumer.lsrk'
     for name, (decl, fields, plain) in records.items():
@@ -67,11 +94,43 @@ def exercise(work, run):
         client.write_text(line+call)
         run(laser, 'check', client)
         calls.append(call)
-    client.write_text(''.join(imports)+'\n'+'\n'.join(calls))
+        ops.append(f'pub fn gs_pair_{name}(x: {name}) -> {name}:\n\treturn x\n')
+        entries.append(f'from "ops.lsrk" import gs_pair_{name}\n')
+    (folder/'ops.lsrk').write_text(''.join(imports)+'\n'+'\n'.join(ops))
+    # The same group fragment can join the aggregate without duplicating
+    # the imports supplied by the root or losing the original definition.
+    assert joined_fragment(folder/'ops.lsrk').strip() == '\n'.join(ops).strip()
+    crossed = []
+    assert len(accepted) == len(calls)
+    for name, call in zip(accepted, calls):
+        init, check = call.split('\treturn ')
+        crossed.append('@export_abi\n'+init.replace('let v=', 'let a=')
+                       + f'\tlet v=gs_pair_{name}(x: a)\n\treturn '+check)
+    client.write_text(''.join(imports+entries)+'\n'+'\n'.join(crossed))
     verdict = json.loads(run(laser, 'test', client, '--json'))
     assert verdict['ok'] and verdict['passed'] == len(accepted), verdict
+    module = folder/'cross.wasm'
+    run(laser, 'build', client, '--target=wasm32', '--release', '--lean', '-o', module)
+    count = int(run('node', 'oracle/wasm.js', module))
+    assert count == verdict['passed']
     return dict(records=len(records), qualified=accepted, refused=refused,
-                tests=verdict['passed'], arms=verdict['arms'])
+                tests=verdict['passed'], arms=verdict['arms'], wasm_tests=count)
+
+
+
+def replay_graph(folder, suite):
+    # The native ABI still needs the exported entry points on its root.
+    # A K replay can import both of these record-valued calls directly.
+    names = stage(folder, suite)
+    root = folder/suite.name
+    text = root.read_text()
+    unit = joined_fragment(Path('base/present_work.lsrk'))
+    assert text.count(unit) == 1
+    (folder/'present_work.lsrk').write_text('from "fields.lsrk" import GsPresentWork\n'+unit)
+    imports = ''.join('from "present_work.lsrk" import gs_present_work_'+method+'\n'
+                      for method in ('default', 'equal'))
+    root.write_text(imports+text.replace(unit, ''))
+    return names
 
 
 if __name__ == '__main__':

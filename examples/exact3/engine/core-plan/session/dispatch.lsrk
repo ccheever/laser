@@ -1,5 +1,9 @@
 fn cp_session_send(edit s: CpSessionMeta, edit anchors: Arena[CpSessionAnchor], edit rows: Arena[u64], edit drained: Arena[u64], edit roots: Arena[CpSessionNumber], op: u32, key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
 	facets no_gc, fuel
+	if op==48:
+		if msg.len==0 or not s.ready: return 8
+		let mode=msg[0]
+		return cp_session_ordered_drain(edit rows:, edit drained:, first: s.modal_end, query: key, mode:, answers: args, order: true, edit msg:)
 	if msg.len!=10: return 8
 	if op==0:
 		if s.ready: return 8
@@ -29,6 +33,42 @@ fn cp_session_send(edit s: CpSessionMeta, edit anchors: Arena[CpSessionAnchor], 
 			return 0
 		if op==3 and msg[1]>0xffffffff: return 8
 		return cp_session_anchor(edit anchors:, op:, edit msg:)
+	if op>=42 and op<=46: return cp_session_effect(edit s:, op:, name: key, visits: args, edit msg:)
+	if op==36:
+		if msg[0]>1: return 8
+		if s.mounted:
+			s.has_change=msg[0]!=0
+			s.change=msg[1]
+		return 0
+	if op==37:
+		msg[0]=0
+		if s.has_change:
+			msg[0]=1
+			msg[1]=s.change
+		return 0
+	if op==34 or op==38: return cp_session_initial_timers(s:, facts: args, numeric: op==38, edit msg: msg)
+	if op==35: return cp_session_armed(mounted: s.mounted, rows: args, edit msg: msg)
+	if op==33: return cp_session_named(mounted: s.mounted, text: key, ends: args, edit msg: msg)
+	if op==41 and roots.len>0 and not roots.at(0).sparse:
+		for i in 0..<roots.len:
+			var row=roots.at(i)
+			row.last_pc=0xffffffffffffffff
+			roots[i]=row
+		return 0
+	if (op>=30 and op<=32) or (op>=39 and op<=41):
+		if not s.mounted:
+			msg[0]=0
+			return 0
+		return cp_session_direct(edit roots:, op:, edit msg:)
+	if op>=20 and op<=25 and roots.len>0 and roots.at(0).sparse: return 8
+	if op==47:
+		if msg[0]>1: return 8
+		if not s.mounted: return 0
+		var at=s.modal_end
+		if msg[0]==1: at=rows.len
+		return cp_session_enqueue(edit rows:, at:, names: key, batch: args)
+	if op==29:
+		return cp_session_drain_answers(edit rows:, edit drained:, first: s.modal_end, answers: args, edit msg:)
 	if op==27:
 		if not s.mounted: return 0
 		return cp_session_replace_frames(edit s:, edit rows:, keys: key, args:)

@@ -109,3 +109,60 @@ wider search saw about 3,400 times. K initializes per-byte columns even
 on simple segment calls. These results do not establish a speedup.
 Run the stress executable in the check output with argument `time` to
 repeat the paired probe. Setting MD_PROFILE=time includes it in the check.
+
+## Scope of the mutation search
+
+I ran kmutate on a frozen pre-fix copy from 8dbc68deb, with the joined
+Wasm build, committed corpus and private guards in each disposable copy.
+The [per-file counts](oracle/mutation-counts.tsv) cover all 20 local
+implementation files plus vendor/base/text.lsrk. The default sample was
+40 per file where available. Offsets supplied one candidate and the
+Unicode data supplied none. Of 761 seeded faults, 688 failed immediately
+and 73 passed. There were no timeouts. I mapped each accepted location
+to the corrected source. The [replay list](oracle/mutation-tests.tsv)
+has 54 of these faults and 12 from the reviewer. The equivalence ledger
+accounts for the other 19 and m08. Sampling leaves untested fault sites.
+
+## Additional checks from the updated Rust guidance
+
+The full check also runs [a million-input comparison](oracle/million.rs)
+against optimized stock Rust and the adapter over native K. Each iteration
+exercises the typed operations, including edit application, atom fields,
+provider names and wire projections, plus raw video and request handling.
+It compares raw bytes with Rust UTF-8 admission, tests unsupported tags
+and prints the failing input, range, argument seed and configuration on
+a difference. Four deterministic streams share the grammar with the
+smaller cross-target run. A million calls per entry includes repetitions,
+particularly on small argument domains. It does not reproduce the
+independent reviewer's exact sample.
+
+[The bypass check](oracle/bypass.py) runs five comparisons against stock,
+then repeats with each adapter binding returning zero before calling K.
+Every comparison must fail in the second run. The integrated test list
+is compared with the stock list on the host including the ignored case.
+The overlay uses no serde decoder or encoder.
+
+## Clean rerun
+
+On December 15 I extracted `git archive a70d1d60428f021937e227de670ecba04ec95027`
+and used new build and Laser cache directories on macOS arm64. The full
+`./check.sh` passed in 20 min 17 s. With RUST_TREE unset, `./check.sh build`
+then verified and built the same joined K source. SHA-256 snapshots of
+the archived crate agreed before and after. Both runs used an identical
+copy of compiler 2f0700f0. Linux was not exercised here. The committed
+[evidence](evidence.json) comes from the full check.
+
+* Both native arms and Wasm matched 84,872 original, 1,016 additional
+  and 198,656 generated requests. All 190 local function entries ran.
+* All 2,215 original-stream Pilot batches passed, with 3,596 smaller
+  companions. So did 74 additional batches and 41 private tests.
+* All 52 original edits and all 66 regression edits were rejected.
+  Fresh Rust output matched all 72,495 stored vectors.
+* The adapter passed 20 unit tests, 69 integration tests, one doctest,
+  three adapter checks and three llp-terminal tests. Both runtime probes
+  observed request 5. Both large requests matched.
+* The million-input run matched all typed entries and the raw byte probes.
+  All five adapter bypasses were rejected.
+
+The seven temporarily partial source rows are restored at rung 3.
+Independent confirmation is pending.

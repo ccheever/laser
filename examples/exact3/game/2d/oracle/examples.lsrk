@@ -58,3 +58,37 @@ pub fn test_g2_particle_page() -> bool:
 	if r[0]!=7 or r[1]!=15 or r[2]!=2: return false
 	if not g2_particle_page(report: true, slots: 15, repeats: 2, edit request: r.as_mut_slice()): return false
 	return r[0]==8 and r[1]==24 and r[2]==0x3f000000
+
+@export_abi
+pub fn test_g2_picture_page() -> bool:
+	var s: FixedArray[u32, 12]=fixed_new()
+	var b: FixedArray[u8, 17]=fixed_new()
+	var n: FixedArray[u8, 8]=fixed_new()
+	for i in 0..<7:
+		var a: u32=11
+		var c: u32=16
+		var d: u32=7
+		if i==1: a=10
+		if i==2: a=12
+		if i==3: c=15
+		if i==4: c=17
+		if i==5: d=6
+		if i==6: d=8
+		if g2_picture_page(edit spec: s.as_mut_slice().take_mut(a), edit rgba: b.as_mut_slice().take_mut(c), edit name: n.as_mut_slice().take_mut(d))!=(i==0): return false
+	if s[0]!=10 or s[1]!=0x3f800000 or s[2]!=0x40800000 or s[3]!=2 or s[4]!=1 or s[5]!=4096: return false
+	if s[6]!=0x42000000 or s[7]!=0 or s[8]!=1 or s[9]!=0xff3cb428 or s[10]!=2: return false
+	if not n.as_slice().eq_at(0,b"picture"): return false
+	for j in 0..<4:
+		if b.as_slice().read_u32_le(j*4)!=0xff3cb428: return false
+	return true
+
+@export_abi
+pub fn test_g2_picture_steps() -> bool:
+	for i in 0..<10:
+		var step=i+1
+		if i>7: step=0
+		if g2_picture_next(waiting: true, completed: i, ok: true)!=step: return false
+		if i==2: step=4
+		if g2_picture_next(waiting: false, completed: i, ok: true)!=step: return false
+		if g2_picture_next(waiting: false, completed: i, ok: false)!=0: return false
+	return g2_picture_result(count: 3, tint: 0xff3cb428)==3 and g2_picture_result(count: 1, tint: 0xff3cb429)==0

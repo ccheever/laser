@@ -8,8 +8,8 @@
 
 ## Current decision
 
-Keep shipping Rust. Ten files have integrated evidence. Twelve
-other groups have yet to land. The sections below follow the work
+Keep shipping Rust. Lead, algebra and events have integrated evidence
+for 28 files. Ten groups remain. The sections follow the work
 in time order. See [the latest paired measurements](#syntax-measurements),
 [mutation results](#final-mutation-audit) and [REPORT.md](REPORT.md)
 for the current results and limits.
@@ -767,3 +767,59 @@ suites passed 78 types, two analyze and 205 lower tests with three
 existing ignores. The standalone build also ran with no Rust tree
 or existing cache supplied. This is a macOS arm64 result. The
 independent cross-platform audit remains open.
+
+## Joined algebra and lead modules at compiler update 3
+
+The schema test now calls a provider with each record by value,
+returns the record and checks its fields in a consumer. Both ends
+explicitly import each record. All 40 tests passed on optimized
+native, sanitized native, Pilot and Wasm. A single linked archive
+of both groups ran 78 types, two analyzer and 205 lower tests.
+The three ignored lower tests also appeared in the Rust baseline.
+We compare the names and outcomes from the same host on each run.
+
+The first suppression experiment missed five bindings. Querying a
+large frame still returned the right position through a scan. Read
+the published index state in both scratch builds. Use a string zero,
+an action that shadows sortBy and a missing update site to distinguish
+the other zero-filled answers. With these observations all 41 skipped
+lead bindings changed the comparison. The algebra group separately
+detected all 26. Early return can cause a refusal or abort, so the
+check compares the normal result with the reference first.
+
+One million generated cases per operation agreed for URL admission,
+origin normalization, scheme order, pattern, JS helper, styles,
+digits, currency and edit distance. A separate million malformed byte
+arrays per operation returned the expected transport error and left
+output bytes untouched. The full generator is committed. The Rust
+methods take valid strings, so malformed bytes are private API probes.
+Numeric diagnostics and long strings affect the cost independently
+of the fixed-vector set. The generated cases are correctness trials.
+See [algebra research](algebra/research.md) for the group baseline.
+
+## Performance on compiler update 3
+
+The [lead rerun](oracle/bench-update3.txt) showed regressions on all ten
+workloads. The same checker with [both groups](oracle/bench-joined.txt)
+took 54.33% longer than optimized Rust. The paired median bootstrap
+interval was +52.59% to +56.40%. Repeating Rust changed the median by
+−0.51%, interval −1.69% to −0.03%. Each sample contains 64 runs of a
+32-slot component with 16 actions. Allocation calls per run went from
+1,732 to 2,776 and requested bytes from 166,300 to 241,736.
+The lead-only run cost 43.37% more time and requested 211,060 bytes.
+These are separate comparisons against Rust under shared load.
+Subtracting their medians cannot isolate the cost of algebra.
+A future profile should separate type projection, temporary buffers,
+index creation, mutex costs and K work inside the joined checker.
+Shipping Rust stays.
+
+## Lead, algebra and events together
+
+[observed] The three-group [checker run](oracle/bench-joined-events.txt)
+on 2f0700f0 took 68.79% longer than shipping Rust (95% paired interval
++66.08% to +86.55%). The Rust control moved −1.08% (−2.23% to +5.58%).
+The joined checker requested 262,509 bytes across 2,836 allocations.
+Rust requested 166,300 bytes across 1,732. Both use the same 16 actions
+and 32 slots. See [events](events/research.md) for the isolated handler
+and group results. The regression includes adapter work. It cannot
+identify the marginal cost of adding events. Keep Rust.

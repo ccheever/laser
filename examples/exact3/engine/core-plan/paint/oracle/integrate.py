@@ -13,7 +13,12 @@ def install(dest, abi):
     def adapter(name):
         return Path("oracle/adapter",name+".rs").read_text()
     build=src.parent/"build.rs"
-    build.write_text(build.read_text().replace("fn main() {",'''fn main() {
+    build.write_text(build.read_text().replace("fn main() {",'''// The host build script imports the same field module for admission.
+#[link(name="cppaint",kind="static")]
+unsafe extern "C" {}
+#[allow(dead_code, unused_imports)]
+mod paint_ffi {include!(concat!(env!("PAINT_ABI"),"/paint.rs"));}
+fn main() {
     println!("cargo:rerun-if-env-changed=PAINT_ABI");
     let abi=std::env::var("PAINT_ABI").unwrap();
     println!("cargo:rustc-link-search=native={abi}");
@@ -31,17 +36,15 @@ def install(dest, abi):
     }
 }
 type Apply=[u32;6];''')
-    s=replace(s,"fn background(out:", "enum Op {",adapter("scalar"))
-    s=replace(s,"struct Scalar {","enum Source {","struct Scalar(Apply);")
-    s=replace(s,"            Declaration::Paint(op) => {","            Declaration::Palette(p)", "            Declaration::Paint(op)=>Some(Self::Scalar(Scalar(op.apply))),")
-    s=replace(s,"            Declaration::PlaceholderColour(pair) => Some(Self::Scalar", "            _ => None,", "            Declaration::PlaceholderColour([a,b])=>Some(Self::Scalar(Scalar([45,2,a,b,0,32]))),")
-    call="(op.apply)(&mut out, op.value, op.index, Basis { size, row })"
-    assert s.count(call)==2
-    path.write_text(s.replace(call,"apply_scalar(&mut out,op,size,row)",1).replace(call,"apply_scalar(&mut out,*op,size,row)"))
+    # Keep only public records and const function-pointer constructors.
+    units=s[s.index("pub type MetricLink"):s.index("fn declaration_bit(")]
+    reader=s[s.index("pub struct Reader<"):s.index("impl<'a> Reader<'a>")]
+    s=s[:s.index("impl PartialEq for PaintOp")].replace("use alloc::collections::{BTreeMap, BTreeMap as HashMap};","").replace("use exact_core::table_work::TableWork;","")
+    path.write_text(s+adapter("scalar")+units+reader+adapter("rows"))
     path=src/"baked.rs"
-    path.write_text(replace(path.read_text(),"pub fn scalar_clear(","/// The table entry",adapter("baked")))
+    path.write_text(path.read_text().split("/// A plan without")[0].replace("{BTreeMap, BTreeSet}", "BTreeSet")+adapter("baked"))
     # Share the Rust field marshalling between the harness and the adapter.
-    codec=Path("oracle/lists.rs").read_text()
+    codec=Path("oracle/lists.rs").read_text().replace("pub(super) ", "")
     word=codec[codec.index("fn word("):codec.index("fn shadows(")]
     layers=codec[codec.index("fn shadows("):codec.index("fn easing(")]
     layers=layers.replace("shadows(s: &ShadowList)","pack_shadows(layers: &[ShadowLayer])").replace("s.layers()","layers")
@@ -62,33 +65,44 @@ def integrated(work, rust, report):
     shutil.copytree(rust,dest,symlinks=True,ignore=shutil.ignore_patterns(".git","target","node_modules"))
     install(dest,work/"abi")
     results={}
-    failures=[]
-    for mode,cwd in [("stock",rust),("adapted",dest)]:
-        env=os.environ.copy()
-        env["PAINT_ABI"]=str(work/"paint_abi")
-        census=work/(mode+".tsv")
-        env["EXACT_CORE_PLAN_CENSUS_OUTPUT"]=str(census)
-        for package in ["exact-core-plan","exact-core-cost"]:
-            cmd=["cargo","test","--offline","--locked","--no-fail-fast","-p",package,"--","--test-threads=2"]
-            log=work/f"{mode}-{package}.log"
-            print(mode,package,flush=True)
-            with log.open("w") as stream:
-                proc=subprocess.run(cmd,cwd=cwd,env=env,stdout=stream,stderr=subprocess.STDOUT)
-            output=log.read_text()
-            counts=re.findall(r"^test result: .*? (\d+) passed; (\d+) failed; (\d+) ignored;",output,re.M)
-            passed,failed,ignored=[sum(int(x[i]) for x in counts) for i in range(3)]
-            named=Counter(re.findall(r"^test (.*?) \.\.\. (ok|FAILED|ignored)",output,re.M))
-            row=dict(command=" ".join(cmd),tree=mode,exit=proc.returncode,passed=passed,failed=failed,ignored=ignored,
-                     failures=[name for name,verdict in named if verdict=="FAILED"])
-            if package=="exact-core-plan" and census.exists():
-                row["census_sha256"]=hashlib.sha256(census.read_bytes()).hexdigest()
-            if mode=="stock":
-                results[package]=(named,row.get("census_sha256"))
-            else:
-                row["matches_stock"]=(named,row.get("census_sha256"))==results[package]
-            if proc.returncode or not passed or failed or not row.get("matches_stock",True):
-                row["diagnostics"]=[line for line in output.splitlines() if line.startswith(("error","census differs"))][:10]
-                failures.append((mode,package))
-            report.append(row)
-            print(row,flush=True)
+    suites(work, "stock", rust, report, results)
+    suites(work, "adapted", dest, report, results)
+    conclude(report)
+
+def conclude(report):
+    failures=[(r["tree"],r["command"].split("-p ")[1].split()[0]) for r in report
+              if r["exit"] or not r["passed"] or r["failed"] or not r.get("matches_stock",True)]
     if failures: raise RuntimeError(f"Integration failures {failures}")
+
+def suites(work, mode, cwd, report, results):
+    env=os.environ.copy()
+    env["PAINT_ABI"]=str(work/"paint_abi")
+    if mode=="adapted":
+        # Make libcppaint.a available to the host linker as well.
+        env["LIBRARY_PATH"]=os.pathsep.join(filter(None,[env["PAINT_ABI"],env.get("LIBRARY_PATH")]))
+    census=work/(mode+".tsv")
+    env["EXACT_CORE_PLAN_CENSUS_OUTPUT"]=str(census)
+    for package in ["exact-core-plan","exact-core-cost"]:
+        cmd=["cargo","test","--offline","--locked","--no-fail-fast","-p",package,"--","--test-threads=2"]
+        log=work/f"{mode}-{package}.log"
+        print(mode,package,flush=True)
+        with log.open("w") as stream:
+            proc=subprocess.run(cmd,cwd=cwd,env=env,stdout=stream,stderr=subprocess.STDOUT)
+        output=log.read_text()
+        counts=re.findall(r"^test result: .*? (\d+) passed; (\d+) failed; (\d+) ignored;",output,re.M)
+        passed,failed,ignored=[sum(int(x[i]) for x in counts) for i in range(3)]
+        named=Counter(re.findall(r"^test (.*?) \.\.\. (ok|FAILED|ignored)",output,re.M))
+        row=dict(command=" ".join(cmd),tree=mode,exit=proc.returncode,passed=passed,failed=failed,ignored=ignored,
+                 failures=[name for name,verdict in named if verdict=="FAILED"])
+        if package=="exact-core-plan" and census.exists():
+            row["census_sha256"]=hashlib.sha256(census.read_bytes()).hexdigest()
+        if mode=="adapted":
+            prior=results[package]
+            row["matches_stock"]=(sorted(named.items()),row.get("census_sha256"))==(prior[0],prior[1])
+        else:
+            results[package]=(sorted(named.items()),row.get("census_sha256"))
+        if proc.returncode or not passed or failed or not row.get("matches_stock",True):
+            row["diagnostics"]=[line for line in output.splitlines() if line.startswith(("error","census differs"))][:10]
+
+        report.append(row)
+        print(row,flush=True)

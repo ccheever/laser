@@ -84,6 +84,7 @@ mod input {
     use exact_game_core::{Difference, InputEvent, InputKind, Player, Section, Tick};
     use exact_game_replay::Frame;
     include!(concat!(env!("WORK"), "/difference.rs"));
+    include!(concat!(env!("WORK"), "/changed.rs"));
     include!(concat!(env!("WORK"), "/pack.rs"));
     pub fn run() {
         let make = |ordinal, names: &[&str]| Frame::Player {
@@ -99,10 +100,18 @@ mod input {
                 })
                 .collect(),
         };
+        let same = vec![make(1, &["same"])];
+        let (a,b) = changed_frames(same.clone(),same.clone(),|x,y| x==y);
+        assert!(input_difference(&a, &b).is_none());
+        let mut row = vec![];
+        field(&mut row, &pack_frames(&same));
+        field(&mut row, &pack_frames(&same));
+        emit("frames", &row);
         for (a, b) in [
             (vec![make(1, &["x"])], vec![]),
             (vec![], vec![make(2, &["z"])]),
             (vec![make(4, &["x"])], vec![make(2, &["z"])]),
+            (vec![make(4, &["x", "z"])], vec![make(2, &["x", "y"])]),
             (vec![make(2, &["x"])], vec![make(4, &["z"])]),
             (vec![make(0, &["x", "y"])], vec![make(0, &["x", "z"])]),
             (vec![make(1, &["x", "y"])], vec![make(1, &["x"])]),
@@ -133,7 +142,7 @@ mod input {
                         .unwrap()
                         .to_le_bytes(),
                 );
-                row.push(head.len() as u8);
+                row.push(u8::try_from(head.len()).unwrap());
                 emit("frames", &row);
                 if ordinal == "0" {
                     break;

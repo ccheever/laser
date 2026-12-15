@@ -24,6 +24,106 @@ for (const arg of process.argv.slice(2)) {
         words[1] = 3
         assert.equal(instance.exports.laser_fx_sides_contract(start, start+8), 4, 'four-word precondition')
     }
+    if (kind === 'layout' && instance.exports.laser_fx_resume_step) {
+        const e = instance.exports
+        const w = new Uint32Array(memory.buffer,start,384)
+        for (const [n,k] of [[63,16],[64,15],[64,16]]) {
+            w.fill(0)
+            w.set([start+32,n,start+320,k])
+            assert.equal(e.laser_fx_resume_step(255,start,start+8),n===64 && k===16 ? 0 : 4,'resume capacity')
+        }
+        for (const [n,k] of [[47,16],[48,15],[48,16],[144,16],[145,16]]) {
+            w.fill(0)
+            w.set([start+32,n,start+640,k])
+            w[8+141]=1
+            assert.equal(e.laser_fx_layout_start(7,start,start+8),n>=48 && k===16 ? 0 : 4,'start capacity')
+            assert.equal(w[168],0,'missing header or calc term')
+        }
+        for (const [n,k] of [[155,33],[156,32],[156,33]]) {
+            w.fill(0)
+            w.set([start+32,n,start+672,k])
+            assert.equal(e.laser_fx_layout_line(255,start,start+8),n===156 && k===33 ? 0 : 4,'line capacity')
+            if (n===156 && k===33) assert.equal(w[168+31],0,'unknown line operation must not enter Place')
+        }
+        for (const [n,k] of [[305,27],[306,26]]) {
+            w.fill(0)
+            w.set([start+32,n,start+1280,k])
+            assert.equal(e.laser_fx_layout_place(start,start+8),4,'place capacity')
+        }
+        for (const [n,k] of [[271,29],[272,28]]) {
+            w.set([start+32,n,start+1280,k])
+            assert.equal(e.laser_fx_layout_finish(start,start+8),4,'finish capacity')
+        }
+        for (const n of [6,7]) {
+            w.set([start+32,n])
+            assert.equal(e.laser_fx_resume_index(start,start+8),n===7 ? 0 : 4,'index capacity')
+        }
+    }
+    if (kind === 'measure' && instance.exports.laser_fx_intrinsic_new) {
+        const e = instance.exports
+        const w = new Uint32Array(memory.buffer,start,512)
+        const frame = start+8, out = start+16, result = start+24
+        const init = (length,slots,room) => {
+            w.fill(0)
+            w.set([start+32,length,start+640,slots,start+1152,room])
+        }
+        for (const [n,s] of [[117,117],[118,116],[118,117]]) {
+            init(n,s,0)
+            assert.equal(e.laser_fx_intrinsic_new(start,frame,result),n===118 && s===117 ? 0 : 4,'new capacity')
+        }
+        for (const [n,s,k] of [[142,117,21],[143,116,21],[143,117,20]]) {
+            init(n,s,k)
+            assert.equal(e.laser_fx_intrinsic_step(start,frame,out,result),4,'step capacity')
+        }
+        // A stale or unexpected answer must leave pending state intact.
+        for (const [tag,columns,pending,index,gen,status] of [
+            [1,0,0,0,0,0], [3,0,0,0,0,13], [4,0,0,0,0,13],
+            [3,1,0,0,0,13], [0,0,1,0,0,13], [3,0,1,1,0,13], [4,0,1,0,1,13]
+        ]) {
+            init(143,117,21)
+            w.set([tag,index,gen],8)
+            w[165]=columns
+            w[168]=pending
+            const prior=w.slice(160,277)
+            assert.equal(e.laser_fx_intrinsic_step(start,frame,out,result),0)
+            assert.equal(w[6],status,'intrinsic protocol')
+            assert.deepEqual(w.slice(160,277),prior)
+        }
+    }
+    if (kind === 'fast' && instance.exports.laser_fx_admit_parent) {
+        const e = instance.exports
+        const d = new Uint32Array(memory.buffer,start,512)
+        const result = start + 1408
+        const state = start + 8
+        for (const [name,size,width] of [
+            ['admit_parent',131,6], ['admit_item',131,6], ['diagnose_start',131,13],
+            ['diagnose_child',131,13], ['diagnose_fast_path_exit',33,13],
+        ]) {
+            for (const [n,k] of [[size-1,width],[size,width-1],[size,width]]) {
+                d.fill(0)
+                d.set([start+32,n,start+1024,k])
+                const status=name==='diagnose_fast_path_exit' ?
+                    e.laser_fx_diagnose_fast_path_exit(start,0,0,state,result) :
+                    e['laser_fx_'+name](start,state,result)
+                assert.equal(status,n===size && k===width ? 0 : 4,name+' capacity')
+            }
+        }
+        for (const n of [3,4,5,6]) {
+            d.fill(0)
+            d.set([start+32,n])
+            assert.equal(e.laser_fx_admit_finish(0n,start),n>=6 ? 0 : 4,'finish capacity')
+            assert.equal(e.laser_fx_bases_add(start,0n,0,0,0),n>=4 ? 0 : 4,'add capacity')
+            assert.equal(e.laser_fx_bases_add(start,0n,-1,0,0),4,'negative base')
+            assert.equal(e.laser_fx_bases_exit(start,0n,0n,result),n>=4 ? 0 : 4,'exit capacity')
+        }
+        d.fill(0)
+        assert.equal(e.laser_fx_stack_index(start,result),4,'empty stack')
+        assert.equal(e.laser_fx_stack_step(start,0,0,0n,result),4,'empty step')
+        d[0]=1
+        assert.equal(e.laser_fx_stack_index(start,result),0,'one element')
+        assert.equal(e.laser_fx_stack_step(start,0,0,0n,result),0,'last step')
+        assert.equal(d[0],0)
+    }
     if (kind === 'item' && instance.exports.laser_fx_item_new) {
         const e = instance.exports
         const d = new Uint32Array(memory.buffer, start, 512)

@@ -1,6 +1,7 @@
 """Issue the receipt only after unmodified tests and the replay agree."""
 import csv
 import hashlib
+import subprocess
 import json
 import os
 from pathlib import Path
@@ -11,36 +12,55 @@ receipt=json.loads(Path("differential.json").read_text())
 assert Path('vectors').read_bytes()==Path('adapter-vectors').read_bytes()
 receipt['rung2']['wasm_calls']=int(Path('wasm.count').read_text())
 assert receipt['rung2']['wasm_calls']==108
+delivery=int(subprocess.check_output(['node',group/'oracle/delivery.mjs'],text=True))
+receipt['rung2']['delivery_wasm_calls']=delivery
+print("Wasm delivery calls",delivery)
 receipt['rung2']['native_decimal_calls']=int(Path("decimal.count").read_text())
 assert receipt['rung2']['native_decimal_calls']==16384
 receipt["rung2"]["isolated_bounds_checks"]=int(Path("bounds.count").read_text())
 receipt["rung2"]["isolated_bounds_mutations"]=sum(
-    f"FAIL test_gc_content_private_{name}_bounds" in Path(f"bounds{i}.log").read_text()
-    for i,name in enumerate(["row","bake"],1))
-assert receipt["rung2"]["isolated_bounds_mutations"]==2
+    f"FAIL test_gc_content_private_{name}" in Path(f"bounds{i}.log").read_text()
+    for i,name in enumerate(["row_bounds","bake_bounds","capacity","capacity","row_overflow"],1))
+assert receipt["rung2"]["isolated_bounds_mutations"]==5
 receipt["rung2"]["additional_commands"]=[
-    "node oracle/wasm.mjs",
+    "node oracle/wasm.mjs", "node oracle/delivery.mjs",
     "rustc --edition 2021 -O -Lnative=$TMPDIR -lstatic=content oracle/decimal.rs && ./decimal",
-    "laser test bounds0.lsrk, bounds1.lsrk and bounds2.lsrk"]
+    "rustc oracle/codecs.rs against the unmodified exact-game-core rlib",
+    "oracle/generated.sh against the unmodified exact-game-core rlib",
+    "laser test bounds0.lsrk through bounds5.lsrk"]
+seed,*series=Path("generated.count").read_text().splitlines()
+assert seed.startswith('seed ')
+receipt['rung2']['generated_seed']=seed.split()[1]
+counts={}
+for line in series+Path("codecs.count").read_text().splitlines():
+    key,total,accepted=line.split()
+    assert int(total)>=1000000 and 0<int(accepted)<int(total)
+    counts[key]=dict(total=int(total),accepted=int(accepted),refused=int(total)-int(accepted))
+assert {'command_value','look_read','look_decode','codec','declared'}<=counts.keys()
+receipt['rung2']['generated']=counts
+skips=Path('skipped').read_text().splitlines()
+assert '*' in skips and len(skips)>=8
 
 totals={}
-for package in ['exact-game-core','exact-game-scene']:
+for package in ['exact-game-core','exact-game-scene','scene-text']:
     log=Path(package+'.log').read_text()
     counts=re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored;',log)
     assert counts and sum(int(a) for a,b in counts)>0
     totals[package]={'passed':sum(int(a) for a,b in counts),
                      'ignored':sum(int(b) for a,b in counts),'failed':0}
+targeted=totals.pop("scene-text")
+scene_tests=set(re.findall(r"^test (\S+)(?: - should panic)? \.\.\. ok$",Path("scene-text.log").read_text(),re.M))
 core=Path("exact-game-core.log").read_text()
 calls={}
 for line in Path("content.calls").read_text().splitlines():
     case, _, entry = line.rpartition(" ")
-    calls[case]=entry
+    calls.setdefault(case,[]).append(entry)
 tests={}
 trace={}
 for row in csv.DictReader((group/'coverage.csv').open()):
     path=row['rust_path']
     source=Path(os.environ['RUST_TREE'])/path
-    assert len(source.read_text().split('\n'))==int(row['rust_lines'])
+    assert source.read_bytes().count(b'\n')==int(row['rust_lines'])
     if row['kind']!='test':
         continue
     cases=re.findall(r'#\[test\]\s*(?:#\[[^\n]+\]\s*)*fn (\w+)\(',source.read_text())
@@ -55,15 +75,28 @@ for row in csv.DictReader((group/'coverage.csv').open()):
     tests[path]=len(cases)
     missed=[name for name in qualified if name not in calls]
     trace[path]={"reached_k":len(cases)-len(missed),"no_observed_call":missed,
-                 "first_call":{name:calls[name] for name in qualified if name in calls}}
+                 "first_call":{name:calls[name][0] for name in qualified if name in calls}}
     if row["status"]=="replayed":
         assert not missed, missed
+# Neither primary suite submits development commands to the parser.
+# Require actual dependent calls through the named Rust test threads.
+witnesses={}
+for name in ["gc_authoring_description_commands", "gc_authoring_description_check_command_extents",
+             "gc_authoring_description_check_command_value", "gc_content_command_text", "gc_content_part_unpack"]:
+    cases=sorted(case for case in scene_tests if name in calls.get(case,[]))
+    assert cases, name
+    witnesses[name]=cases
 receipt["rung3"]={
+    "targeted_dependent":{"command":"cargo test --offline --locked -p exact-game-scene-text --lib --test development --test look_part -- --test-threads=2",
+                          "results":targeted, "runtime_calls":witnesses},
     "command":"cargo test --offline --locked -p <package> -- --test-threads=2",
+    "negative_control":"python3 oracle/adapter/skip.py", "detected_skips":skips,
+    "cargo_bindings":sorted({entry for case,entries in calls.items() if case!="main" for entry in entries}),
+    "harness_bindings":sorted(set(calls.get("main",[]))),
     "packages":totals,"assigned_tests":tests,"runtime_trace":trace,
     "adapter_vector_rows":len(Path("vectors").read_text().splitlines()),
     "scope":"Runtime calls for the subsets documented in README.md. Other game core owners and generic callbacks remain Rust."}
 receipt['sha256']={name:hashlib.sha256(Path(name).read_bytes()).hexdigest() for name in ('vectors','content.lsrk')}
 assert receipt['compiler']==Path('compiler-pin').read_text().strip()
-(group/"evidence.json").write_text(json.dumps(receipt,indent=2)+'\n')
+Path("evidence.json").write_text(json.dumps(receipt,indent=2)+'\n')
 print(totals, {p:v['reached_k'] for p,v in trace.items()})

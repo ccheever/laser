@@ -202,3 +202,277 @@ the linked exact-game-core rlib both defined laser_gc_registration_computed
 and laser_gc_registration_supplied. The separate short-row and short-bake
 slices passed on the intact builds. Removing either guard yielded a bounds
 trap in the corresponding test and a failing native result on both builds.
+
+## Compiler 2f0700f0 and the combined build
+
+During the 378c10b8 suite run the machine rolled out 2f0700f0. That run
+passed 887 core tests (19 ignored) and 127 scene tests (2 ignored), matched
+418 vector rows, and correctly stopped at the final compiler-pin comparison.
+The earlier no-content checkpoint was the only one of 55 assigned tests
+without a traced call. The branch now includes the updated compiler and
+Tree's two checked Pose call sites. At 9a723f226 the 140-source production
+join built on native64 and wasm32 with 4870/8962 Lean sites approved on
+each target. The earlier type error is resolved. No changes were made to
+Tree or Pose by the content group. The compiler now supports a checked
+u64 product on Wasm. The earlier bounded limb operations remain valid.
+
+[Observed] The 2f0700f0 benchmark in oracle/baseline-2f0700f0.txt has
+nine matched samples of the same workload. Median Rust time was 24.51 ms
+and median K time was 25.83 ms. The combined process peak RSS was
+10752 KiB. No per-language RSS inference is possible from this harness.
+
+## Final integration result
+
+[Observed] On 2f0700f0 the complete group check exited successfully.
+For each target Lean approved 1890 of 3421 sites and retained 1531
+checks. The three builds agreed on 430 tests. A second isolated run
+passed two bounds checks, one also exercised by the main run. All
+77 targeted mutations and both isolated guard removals were refused.
+Rust Display matched the 16384 native decimal results. Node checked
+108 Wasm calls. The native reference and the runtime-adapted library
+emitted identical 418-line streams. These streams include shape inputs
+and several results on one line. They are not a count of Rust tests.
+
+Cargo passed 887 core tests with 19 ignored and 127 scene tests with
+2 ignored. No tests failed. The four assigned files contributed 55
+passing tests and 54 distinct named test threads that reached this
+group's K. The remaining no-content checkpoint does not invoke a
+content initializer, a look reader or a description. It stays partial
+pending integration with the checkpoint owner. Two allocation tests
+included from game/store are outside these 55.
+
+[Limit] The additional aggregate ledger command stops before reaching
+this group. At 9a723f226, python3 ../oracle/ledger.py --groups reports
+`AssertionError: ('delivery', '378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe')`.
+The assigned group ledger and local receipt agree. The cross-group
+compiler transition remains with the lead and Delivery.
+
+## Follow-up audit on 2f0700f0
+
+[Observed] The first silent-result scan found a variable needle in
+the command replay generator. The compiler now handles that form.
+The generator compares lengths and the complete byte span explicitly.
+A private case distinguishes an exact match, an equal-length mismatch
+and a longer string. The decimal generator compares literal needles.
+No joined production declarations were duplicated. There were no
+Slice[i64] arguments, arena budgets or f32 arithmetic literals in
+the six sources. The largest production locals were five 36-word
+arrays and a 17-byte digit buffer. The larger fixture buffers live
+only in the native test join. Both release builds passed.
+
+[Design] The new read protocol distinguishes listing, override and
+delivery providers. The selected operation either decodes the chosen
+byte span, clones a retained value or refuses without invoking either.
+The typed payload itself belongs to the caller. The part transport
+now uses K pack and unpack with indexed spans. Its adapter no longer
+derives Data for Part or LookBytes. The unchanged in-module tests
+construct those structures directly, so the driver still supplies
+their field layout. The authoring pass no longer calls Rust's Node
+encoder to intern a shape. It projects the arguments once and asks
+K for the interned index. Rust's game metadata derives remain in
+authoring. See the partial rows and source ranges in BLOCKERS.md.
+
+[Design] The setup driver holds the game closures, consumes requests
+and reports their results. K chooses the next action before any
+further callback runs. It cannot execute a maker whose body and
+captured values are defined by a future game. Static tag dispatch for
+the fixture resolver and Blob remains separate from the open driver.
+Native cross-file records do not remove the integration join because
+the shared order belongs to game core and the typed payloads are not
+plain integer records.
+
+[Observed] The initial look_rows sample could not run because a test
+named a local `out`. Renaming the binding resolved
+`[LSR0002] expected binding name; found out`. Two of eight edits
+then survived. Removing the used-byte check or removing the new-row
+capacity check now encounters explicit refusal tests and separate
+isolated mutation builds. The first targeted sweep reported
+`AssertionError: {82}`. Inverting the decode predicate moved the charge
+from the second operation to the first, preserving the final count.
+An intermediate assertion now checks the count before the second call.
+
+[Observed] A generator smoke build lacked CARGO_PKG_NAME for authored!.
+The check supplies the same package name as the fixture harness. A
+projection refactor moved asset strings ahead of node strings. The
+committed comparison rejected `byte 58769, line 311`. The projection
+now writes node strings first, preserving the original vectors. An
+adapter smoke build reported E0433 for projection::Projection inside
+the described module. The adapter now resolves its sibling through
+super. No Rust test body or committed vector was changed.
+
+## New differential and guard results
+
+[Observed] The native64 and wasm32 builds each passed the Lean gate
+with 1,947 approved and 1,562 residual sites. The combined 140-source
+game core production join passed both targets with 4,927 approved and
+4,123 residual sites. The K ABI returned stock results in 108 Wasm
+vector calls and 68 more Wasm calls for the delivery providers. The
+last group uses the two baked values and descriptions, a shared
+directory for each read, and a spelling that differs in case. The
+game supplies Data codecs on typed decode requests.
+
+[Observed] The new seed 81d0da7391fc309b generated the following
+one-million-input series using the unmodified Rust crate.
+
+| Comparison | Success or present | Refusal or absent |
+|---|---:|---:|
+| Command result and complete diagnostic | 467613 | 532387 |
+| Look part admission and decoded count | 566843 | 433157 |
+| Look transport, error offset and re-encoding | 265864 | 734136 |
+| Closed codec and canonical spelling | 626789 | 373211 |
+| Declaration table membership | 500269 | 499731 |
+
+The parser generator includes nested option, record, enum, sequence,
+array and extent combinations, all one-byte discriminants, malformed
+UTF-8, embedded control characters, empty inputs and maximal length
+words. Look parts vary the description, checksum, ordering, reader
+id, spelling hash and payload width. The admission comparison uses
+one registered u32 row type. It compares codes on refusal and decode
+counts on success. It does not infer a game's typed result from its
+bytes. NaNs are tested by their canonical Data representation and
+Display spelling. Other bytes, including signed zeros, compare exactly.
+
+[Observed] Four isolated mutations each failed the intended test. The
+three intact tests passed, including the two checks also run in the
+main replay. The full replay now passes 439 cases and refuses 95
+targeted changes. The first 436-case replay rejected 90 of 90 after
+the counter assertion. Five more changes came from the supplemental
+sample on the remaining partial sources. The three extra cases were
+replayed on the same joined source and freshly captured vectors by
+rerunning oracle/replay.py while the Rust tests ran.
+
+* Suppressing setup's source limit reached the decoder with oversized
+  data. The test uses directory lengths at 256 MiB and one byte over
+  with no payload allocation. It checks which refusal occurs first
+  and whether setup charged any resolution.
+* A short member table must be rejected before examining a malformed
+  default. An empty write at the exact end succeeds. An invalid name
+  span wins over a short destination. Opposite signed zeros in the
+  step field compare equal, and a truncated step cannot compare equal
+  to itself. These are the four escaped edits from authoring.
+
+[Observed] The supplemental samples in oracle/sample-2f0700f0.tsv
+record the first failures and the matching final sample. Reproduce
+them with `SAMPLE_SIZE=8 SAMPLE_JOBS=1 oracle/sample.sh command_value.lsrk display.lsrk look_read.lsrk look_rows.lsrk` and
+`SAMPLE_SIZE=6 SAMPLE_JOBS=2 oracle/sample.sh content.lsrk authoring.lsrk`.
+Each unmodified copy passed. The final samples refused 44/44 seeded
+changes, with no timeouts. All seven earlier survivors in this sweep
+have the same file, line and edit in the refused set. This is a bounded
+sample. No equivalent-program waiver was needed.
+
+[Observed] The runtime adapter and stock harness agreed on all 418
+lines. All eight intentional no-op binding runs were detected. The
+unmodified core suite passed 887 cases with 19 ignored. The scene
+suite passed 127 with two ignored. The no-content checkpoint again
+accounted for the only unobserved content call among 55 assigned tests.
+
+The benchmark branch of check.sh was run against the new native archive
+and the stock Cargo release rlib, with the same 20,000 hashes per side,
+nine pairs and checksum 9530260944857441600. Median times were 5.79 ms
+for Rust and 7.72 ms for K. Combined peak RSS was 9,984 KiB. The raw
+data in oracle/benchmark-requests.txt and the earlier baseline differ
+materially in absolute times even though the hash function is unchanged.
+
+## Clean checkout audit at aa1a78cb3
+
+[Design] The new group script uses the pin from the compiler environment
+and rustc --version in the Rust workspace. It canonicalizes directories
+with pwd -P, reads manifests with Bash 3-compatible loops and uses the
+Cargo JSON search paths for both harness builds. The Bun location follows
+the reference package's version, with an optional BUN_BIN_DIR. Evidence
+is written in the run directory. The committed copy is updated explicitly.
+The Linux host can exercise the portable commands but cannot certify a
+macOS binary.
+
+[Observed] The first archive from e62335d63 passed 442/442 K cases.
+The later negative run failed with `AssertionError: {95}` and
+`3-arm parity test mutant.lsrk: 1/98 passed`. Removing the row length
+guard still rejected 2^32 at the sum check. A nonzero offset and a
+u64::MAX length now isolate the removed guard in bounds5.lsrk. In the
+preflight the mutant trapped on 18446744073709551616. The normal replay
+also checks the inclusive u32 maximum and rejects changing > to >=.
+Hashing every archive path, regular file and symlink before and after the
+failed run showed no checkout change.
+
+[Design] The projected record walk propagates a number only from a
+single positional field. An extent over a named record and a two-field
+positional record must refuse even when their last leaf is numeric.
+The same extent accepts one positional field. Additional setup cases
+supply truncated plans, starts and restore events independently, verify
+maximum and overflowing slot, codec and resolver words, and check the
+closed Blob maker at 255 and 256. The open driver uses a separate hook
+index. It reserves u32::MAX for a missing hook.
+
+[Observed] The fresh archive at b5cd771d0 ran 444/444 normal cases and
+refused 106/106 targeted edits. All four isolated bounds cases passed.
+Removing each of five guards failed the expected case, including the
+original length-guard deletion. Two isolated cases overlap the main
+replay. A second archive at 45e7dc3ee adds four tests and eight faults
+in oracle/limits.lsrk and oracle/mutations.py. The independent replay
+ran in a new directory with the same joined source and freshly captured
+reference vectors. All 448 cases passed on native optimized, sanitized
+and Pilot. The fault run reported `0/114 passed` as required.
+
+[Observed] The six-file sample logs are in oracle/sample-audit.tsv.
+The final lines per file use seed 1 and one worker. Run
+`SAMPLE_SIZE=8 SAMPLE_JOBS=1 oracle/sample.sh command_value.lsrk display.lsrk look_read.lsrk look_rows.lsrk`
+and `SAMPLE_SIZE=6 SAMPLE_JOBS=1 oracle/sample.sh content.lsrk authoring.lsrk`.
+Each command runs a clean control before changing the implementation.
+The final sample includes 43 refusals, one equivalent survivor and
+zero timeouts. Samples are bounded. The TSV also keeps earlier attempts
+on files that needed new tests. With the new maker check the sampled
+positions in content.lsrk changed. Both initial survivors are now
+explicit targeted edits in oracle/mutations.py.
+
+* An absent default uses the largest u32 offset. Validate the child
+  even for absent defaults. Overwide fields fail at the parent.
+* An empty value ending exactly at the source boundary reaches decode
+  and produces 493. A byte beyond the boundary produces 8. Cached slot
+  and offset widths are checked independently before reuse.
+* A declaration containing the same malformed UTF-8 bytes as its
+  lookup cannot validate the key. A development reader without a
+  listing ignores delivery constants.
+* One extra diagnostic invocation selected all files by default.
+  It was stopped during the redundant content sample. Repeating it on
+  look_read.lsrk alone with the copied line logged confirmed that
+  kmutate changed the first comparison on line 111. The normal and
+  changed helper both produce 751 on empty input. See
+  mutation-survivors.tsv. The generic read request still lets a game
+  decode an empty payload, as tested separately.
+
+[Observed] With RUST_TREE unset, a separate build from the clean
+archive produced byte-identical joined K and 234,015-byte Wasm. On
+both targets Lean approved 1,996 sites and left 1,600 residual. This
+supersedes the previous site counts.
+
+[Observed] The unmodified core and scene suites passed at b5cd771d0
+but reached only 44 Content bindings. The additional harness alone
+called several parser entries. The checker now also runs the library,
+development and look_part test targets of exact-game-scene-text in the
+same overlay. Their 27 tests passed in the supplemental run and called
+five more bindings. The receipt requires a named test witness for each.
+The K extent walk uses numeric_kind internally. Only the direct binding
+for numeric_kind still has a harness-only observation. A separate K
+case checks duplicate declaration against all seven tool roles. The
+expanded replay at 06e26617a passed 449/449 and refused 115/115 edits.
+
+[Observed] The aggregate at aa1a78cb3 built 170 files on both targets.
+Lean approved 5,987 of 10,880 sites per target. The aggregate ledger now
+accepts groups with newline counts. The probe in repro/checkpoint.py
+confirmed the typed checkpoint implementation is unchanged in the
+adapter. The old missing-function explanation is obsolete.
+
+[Observed] The benchmark at b5cd771d0 used the same production join as
+the final audit. Its nine checksum-matched samples had median Rust
+5,897,685 ns and K 7,484,497 ns for 20,000 content hashes. The combined
+process peak was 10,752 KiB. See oracle/benchmark-audit.txt.
+
+[Observed] Final integrated run at 59be214a2. A clean archive passed
+./check.sh on Linux x86-64 with all the above additions in one run.
+The checkout digest before and after the final check was
+708375334a804d3425be2aaa800e22c7929a1d78f926e405a85769fe757bb619
+over paths in sorted order, including directory names, each
+followed by a zero byte and either the symlink target or the raw
+SHA-256 of regular file contents. The combined ledger and all nine
+local path and newline checks passed. The copied evidence.json
+matches the run's receipt byte for byte.

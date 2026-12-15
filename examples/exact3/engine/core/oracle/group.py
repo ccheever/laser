@@ -1,6 +1,7 @@
 """One private scratch build per group, with no writes to the reference tree."""
 import re, csv, fcntl, hashlib, json, os, platform, shlex, shutil, subprocess, sys, tempfile
 from pathlib import Path
+from focused import focus
 from join import diagnosis, join, sources, src
 
 name=sys.argv[1]
@@ -56,7 +57,7 @@ for p in oracle.glob("*.rs"):
 run("rustc","--edition","2021","-O","-Cpanic=abort","--extern","exact_core="+lib,"main.rs")
 run("./main")
 evidence["vectors"]={}
-tests=(oracle/"tests.lsrk").read_text()
+tests="".join(p.read_text() for p in sorted(oracle.glob("*tests.lsrk")))
 for p in sorted(out.glob("*.bin")):
     key=p.stem
     evidence["vectors"][key]=dict(bytes=p.stat().st_size,sha256=digest(p))
@@ -74,15 +75,25 @@ passed=json.loads(run(laser,"test","replay.lsrk","--target=native64","--json"))
 assert passed["ok"] and passed["arms"]==["native-o3","native-asan-ubsan","pilot"]
 evidence["tests"]={k:passed[k] for k in ("arms","passed","failed")}
 print(evidence["tests"])
-evidence["lean"]={t:verify("replay.lsrk",t) for t in ("native64","wasm32")}
-run(laser,"build","replay.lsrk","--release","--lean","--target=wasm32","-o","replay.wasm",rung=1)
+native_cases=getattr(harvest,"native_cases",[])
+native_only=["test_core_"+name+"_"+k for k in native_cases]
+all_tests=re.findall(r"^(?:pub )?fn (test_core_\w+)\(",tests,re.M)
+assert set(native_only)<=set(all_tests) and len(all_tests)==passed["passed"]
+portable=[k for k in all_tests if k not in native_only]
+evidence["native_only"]=native_cases
+# The freestanding target has no Arena runtime. Project portable
+# tests from the same functions, constants, and original call graph.
+wasm=focus(source+tests,portable) if native_only else source+tests
+Path("portable.lsrk").write_text(wasm)
+evidence["lean"]={"native64":verify("replay.lsrk","native64"),"wasm32":verify("portable.lsrk","wasm32")}
+run(laser,"build","portable.lsrk","--release","--lean","--target=wasm32","-o","replay.wasm",rung=1)
 evidence["wasm_tests"]=int(run("node",src/"oracle/group.mjs"))
-assert evidence["wasm_tests"]==passed["passed"]
+assert evidence["wasm_tests"]==len(portable)
 print(evidence["lean"])
 if mode=="mutate":
     failed=False
     for stem in sys.argv[3:] or sources(name):
-        cmd=f'python3 oracle/group_audit.py {name} {out}/tests.lsrk'
+        cmd=f'python3 oracle/group_audit.py {name} {out}/tests.lsrk {stem}'
         try:
             print(run("kmutate",stem+".lsrk","--root",".","--run",cmd,"--jobs","1","--timeout","120","--out",out/(Path(stem).name+".tsv"),cwd=src))
         except subprocess.CalledProcessError:
@@ -90,31 +101,50 @@ if mode=="mutate":
     sys.exit(int(failed))
 evidence["mutations"]=[]
 with (oracle/"seeds.tsv").open() as f:
+    baselines={}
+    survivors=[]
     for key,before,after in csv.reader(f,delimiter="\t"):
-        assert source.count(before)==1,before
-        Path("fault.lsrk").write_text(source.replace(before,after)+tests)
+        if key not in baselines:
+            focused=focus(source+tests,["test_core_"+name+"_"+key])
+            Path("focused.lsrk").write_text(focused)
+            result=json.loads(run(laser,"test","focused.lsrk","--target=native64","--json"))
+            assert result["ok"] and result["passed"]==1
+            baselines[key]=focused
+        else:
+            focused=baselines[key]
+        assert focused.count(before)==1,before
+        Path("fault.lsrk").write_text(focused.replace(before,after))
         result=subprocess.run([laser,"test","fault.lsrk","--target=native64"],text=True,capture_output=True)
-        assert result.returncode and f"FAIL test_core_{name}_{key}:" in result.stdout+result.stderr,(before,result.stdout,result.stderr)
+        transcript=result.stdout+result.stderr
+        if not result.returncode or f"FAIL test_core_{name}_{key}:" not in transcript or "FuelExhausted" in transcript:
+            print("mutation did not give a test rejection",key,repr(before),transcript[-1000:])
+            survivors.append((key,before,after))
+            continue
         evidence["mutations"].append([key,before,after])
 print("rejected",len(evidence["mutations"]))
+assert not survivors,survivors
 evidence["rungs"]["2"].append(dict(command="$LASER test fault.lsrk --target=native64",rejected=len(evidence["mutations"])))
 if mode=="test": sys.exit()
 evidence["lean"]["production"]=verify("unit.lsrk","native64")
 run(laser,"build","unit.lsrk","--release","--lean","--target=native64","--emit-abi","native",rung=1)
+if hasattr(harvest,"generated"):
+    evidence["generated"]=harvest.generated(lib,run)
 with (tmp/"adapter.lock").open("a") as lock:
     fcntl.flock(lock,fcntl.LOCK_EX)
     run("bash",src/"oracle/group_adapter.sh",name,rung=3)
     results=evidence["integration"]={}
-    for package in ["exact-core","exact-sdui-host","exact-core-plan"]:
+    for package in ["exact-core","exact-sdui-host","exact-core-plan",*getattr(harvest,"dependents",[])]:
         log=Path(package+".log").read_text()
         rows=re.findall(r"test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored;",log)
         passed,failed,ignored=map(sum,zip(*(map(int,row) for row in rows)))
         assert passed and not failed
         counts=Path(package+".counts").read_text()
-        hits={k:int(n) for k,n in re.findall(r"^  (laser_core_\w+):\n    Hash: .*\n    Counters: .*\n    Function count: (\d+)",counts,re.M) if int(n)}
+        hits={k:int(n) for k,n in re.findall(r"^  (?:unit\.c:)?(laser_core_\w+):\n    Hash: .*\n    Counters: .*\n    Function count: (\d+)",counts,re.M) if int(n)}
         print(package,passed,hits)
         results[package]=dict(command=Path(package+".cmd").read_text().strip(),passed=passed,failed=failed,ignored=ignored,calls=hits)
     for symbol in harvest.required:
         assert results["exact-core"]["calls"].get("laser_"+symbol,0)>0,symbol
+    for package,symbol in getattr(harvest,"required_calls",[]):
+        assert results[package]["calls"].get("laser_"+symbol,0)>0,symbol
     assert results["exact-core-plan"]["calls"]
 (folder/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

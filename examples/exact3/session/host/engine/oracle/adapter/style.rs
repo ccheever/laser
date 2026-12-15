@@ -89,10 +89,7 @@ impl Interim {
                 2 => {
                     self.call(Op::TakeCancelled)?;
                 }
-                3 => {
-                    self.about.design =
-                        exact_session_host::revision(&self.copy).map_err(internal)?
-                }
+                3 => self.about.design = revision(&self.copy).map_err(internal)?,
                 4 => url = reply!(self, Op::Url, Said::Url),
                 5 => return Ok((url, self.work()?)),
                 _ => return Err(other()),
@@ -111,7 +108,7 @@ impl Interim {
             value,
         } = r
         else {
-            unreachable!("only SetStyle enters staged_style")
+            return Err(other());
         };
         let mut after = String::new();
         let mut dir = PathBuf::new();
@@ -192,6 +189,9 @@ impl StagedStyle for Interim {
         digest: &str,
         commit: Box<dyn FnOnce() -> Result<(), String> + '_>,
     ) -> Result<StyleAccepted, (Revisions, Box<Diagnostic>)> {
+        if !k::se_stage_record(tag(&record)).unwrap() {
+            unreachable!("only SetStyle enters staged_style")
+        }
         let (ans, url, work) = self
             .styled(&record, Some(digest), Some(commit))
             .map_err(|e| (self.at(), e))?;
@@ -199,7 +199,10 @@ impl StagedStyle for Interim {
             return Err((self.at(), other()));
         };
         if k::se_finish(&mut self.state, tag(&record), 99, 0, true, true, true).unwrap() & 1 != 0 {
-            self.journal.push((record, None))
+            if let Err(e) = self.journal.try_push((record, None)) {
+                self.state[0] -= 1;
+                return Err((self.at(), e));
+            }
         }
         Ok(StyleAccepted {
             at: self.at(),

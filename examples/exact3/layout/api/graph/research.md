@@ -63,7 +63,7 @@ core supplies PageKey and page operations, and lists supplies normalized
 constraint values. The Rust mirror uses the lists group's ABI codec.
 The graph does not implement a second copy of the peer interners.
 
-## Limits of the evidence
+## Earlier evidence at a4758abd
 
 The 397 rows from the pinned library run in 39 batches. Twelve private
 tests inspect refusal, pending work, callbacks, reservations, producer
@@ -90,7 +90,7 @@ behavior for negative signed casts. The lane blocker log has the exact
 diagnostics and small examples. The completed checks use full Lean
 verification and preserve the original Rust assertions.
 
-## Final benchmark
+## Earlier benchmark
 
 Eight alternating pairs on the shared Linux host used 8 × 8,192
 default fragments per sample and a drain limit of 256. The median
@@ -99,3 +99,187 @@ Median peak process memory was 4,444 and 6,530 KiB respectively.
 Every checksum was 268533760. Both optimized builds also reproduced
 all 397 rows before timing. The raw samples are in oracle/latest.csv
 under the graph directory. They include the adapter and its mirror.
+
+## Update on compiler 378c10b8
+
+The graph build uses one copy of each production manifest and the lead's
+unit and base snapshots. The compiler rejects unresolved calls. The join
+also checks the declaration names before invoking the compiler. An
+intermediate tree manifest included the same base text implementation
+as text. That join stopped with `ValueError: base_compare defined in`
+before compilation. The join compares bytes before coalescing that path.
+Only text supplies it in the current manifests. An ABI join without the
+shape helpers failed with `unresolved joined calls ['la_text_bit',
+'la_text_wide']`. The graph ABI now includes those helpers. Nested
+records, mutable loans and Wasm still need the single joined file.
+
+No graph use of eq_at, f32 arithmetic, Slice[i64] or arena_new was found.
+The largest generated graph fixture buffer is 2,048 u64 words. The Wasm
+test stack is 1 MiB. The production library uses caller loans. Every
+session owns the indices into its own loans. A failed operation does
+not give a different session permission to use those indices.
+
+The new peer bindings run lists, text and core pages alongside graph.
+The instrumented graph comparison retains Rust peers to preserve the
+original order of observations. The uninstrumented full suites have
+the joined peers. The extra fixture binding calls the tree and lengths
+groups directly for the authored style, text and calculation inputs.
+This distinction matters because two reuse cases do not emit graph
+events. The only Rust code for foreign iterator and closure calls runs
+at the request boundary. K owns the queue and decides which continuation
+to request and how much credit to consume.
+
+## Mutation checks on the updated join
+
+The original 50 selected faults are part of every full check. For the
+additional 280 kmutate trials the unchanged copy must pass first.
+The [raw results](oracle/km.tsv) preserve 262 immediate refusals,
+two timeouts and 16 survivors. Two first-allocation tests now fail
+before the corrupted free link can be followed. Added checks rejected
+all six drain, three records and six cache survivors. Both possible
+positions of the ambiguous records operator were rejected. A clamp
+change is [equivalent](mutation-survivors.tsv) because the guard has
+already excluded absence. These tests sample guards and failures.
+They cannot establish safety for arbitrary session sizes or foreign
+destructors.
+
+The cache seeding shell was edited while it was still running. After
+writing the complete 40-row result it exited with `status: unbound
+variable`. The current launcher initializes status before each run
+and checks that the output has its header and all 40 rows.
+
+## Joined production build
+
+At 57ddbe47c the parent `./check.sh build` passed on both targets.
+Lean approved 6,505 of 11,381 sites per target and left 4,876 residual.
+The graph check joins a smaller set, including the dependencies for the
+two reuse cases. It approved 3,925 of 6,948 with 3,023 residual on each.
+The 403 Rust rows comprise sixteen release traces, 367 cache, flag and
+value cases, fourteen child and column rows and six tree observations.
+The separate stock and graph-only event streams agree on 58,376 entries
+in ten tests. Neither that count nor the extra fixture runs increase
+the number of unique Rust tests.
+
+## Compiler 2f0700f0
+
+The compiler changed during a repeat of the 378c10b8 gate. That repeat
+was stopped after the replay because its build and later phases would
+have used different compilers. It is excluded from evidence. The first
+complete 378c10b8 gate is in 275dc38fc. The cache-only launcher repeat
+completed with 40 refusals and no timeouts. Its trials span the compiler
+transition. The archived seven kmutate runs predate that transition.
+
+After merging 9a723f226 the graph check passes the Wasm replay stack
+as one `-zstack-size=1048576` argument. The new compiler accepts records
+across modules. The group still follows PLAN.md for the common join
+with nested records and peer ABI helpers. There are no graph arithmetic
+expressions using f32 constants to rebaseline.
+
+## Baseline before the audit checks
+
+Each optimized library first reproduced all 397 rows from the fragment
+programs. Eight alternating pairs then ran 8 × 8,192 default fragments
+per sample with drain limit 256. All checksums were 268533760. On this
+shared Linux machine the median elapsed times were 33.40 ms for Rust
+and 334.16 ms for the joined K adapter. Median process peak RSS was
+4,448 KiB and 9,296 KiB respectively. The samples
+include ABI crossings, borrowed view storage and the K peer bindings.
+They show substantial scheduling variability. These are end-to-end
+measurements and cannot isolate compiler or graph cost.
+
+## Verification on the current pin
+
+At integration 9a723f226, Lean approved 3,933 of 6,955 sites and left
+3,022 residual in the graph join on each target. The parent production
+build approved 6,668 of 11,637 with 4,969 residual. All 403 Rust rows
+and 27 private tests passed in 68 batches on optimized native,
+ASan/UBSan, Pilot and Wasm. Each of the 50 selected mutations failed
+a test. Replaying the archived timeouts and non-equivalent survivors
+on this compiler rejected 18 substitutions for 17 rows, including both
+positions of the ambiguous flag operator. The original and adapted
+graph traces again agreed on all 58,376 events. The trace and extra
+fixture executions duplicate existing test inputs.
+
+The joined Cargo runs on 2f0700f0 passed 115 exact-layout and 22
+exact-layout-columns tests including ignored cases. The separate
+tree-bound run passed all six publication and six reuse tests.
+
+## Pre-audit checks
+
+The direct K test join reached six additional production functions after
+adding routes for the arena queue view, overflow projection, both kinds
+of insertion in a space, deferred work and line borrowing. The gate
+now rejects a production function absent from the replay call graph.
+The 35 native graph and fixture entries are each bypassed separately.
+An unchanged run of the same driver against the generated Rust binding
+must pass before any early return is counted. Each bypass prints its
+name when taken and must fail an assertion or the probe.
+
+The new debug probe compares 40 results against the stock crate and
+oracle/refusals.txt. This includes the original panic text when both
+the clamp and space are invalid, absent fragments and wrong cache
+owners. A lookup of a stale flag is an ordinary miss even for an
+invalid slot. With a matching entry the checked implementation
+reports shift overflow at 4 and multiply overflow at 128. Truncating
+a child index at 2^32 could have made the first child appear again.
+The adapter returns a miss and the ABI independently guards the width.
+The K tests include the boundary at 2^32-1 and the next count.
+
+An initial diagnostic run failed with `SyntaxError: invalid syntax`
+in the template for the release panic. Escaping the inner string fixed
+the template. The first no-Rust build verified and linked both targets
+with RUST_TREE, EXACT3_BASE and LANE_ROOT unset. The initial archive
+trial was superseded after verification to add the seeded token driver
+to the gate. That trial was stopped and supplies no suite counts.
+
+The new token comparison uses 8,192 independent sessions of 128 offers.
+It compares returned IDs including equal, empty and one-byte-different
+payloads. The generator is deterministic and the first mismatch reports
+its input. Bytes are interned as opaque values. No UTF-8 validation,
+serde derivation, floating-point comparison or grammar is involved.
+
+A first Linux test of wait4 gave exactly 31,552 KiB for every process.
+That figure can reflect the launcher before exec. The Linux benchmark
+now reads VmHWM inside the measured process. Darwin uses wait4 with a
+conversion from bytes. The Darwin branch has not been run on this host.
+
+## Updated Linux baseline
+
+The [eight alternating pairs](oracle/latest.csv) used the same workload
+and produced 268533760 throughout. Both optimized binaries first
+reproduced the 397 fragment rows. Median wall times were 48.74 ms
+for stock Rust and 387.23 ms for the graph adapter. Median process
+high-water memory was 4,444 and 8,788 KiB respectively. The adapter,
+borrowed views and peer services are included. Shared-host variation
+makes this a baseline only.
+
+## Independent fault sweep
+
+On 2f0700f0 the [fresh kmutate results](oracle/audit-seeds.tsv)
+record 279 refusals and one equivalent comparison across 280 trials.
+There were no timeouts. The growth check runs before the other lifetime
+cases so a broken free link is detected before following it. The
+older results remain available for the archived regression replay.
+Both archives use the same seven production files. The sole surviving
+substitution and the reason it is equivalent are in
+mutation-survivors.tsv.
+
+## Clean checkout result
+
+The archive of 59edfe4dc9 ran on Linux x86-64 with the lane
+variables removed, explicit tool and tree paths and a fresh target
+directory. SHA-256 over the sorted paths, link destinations and file
+content digests was identical before and after the full check.
+
+```
+8a1a4c68627abdd06efd5ec103adce29321b8286a80b83bf8b78dd0ed5c49294
+```
+
+The [fresh evidence](evidence.json) records 2f0700f0 and
+rustc 1.100.1 (20ddd0171 2026-11-25). The run passed 403 Rust vectors and 33 private tests in
+74 native and Wasm batches, 50 selected K faults, 35 binding skips,
+40 refusal observations and 1,048,576 token offers. All 58,376 trace
+events matched. The Cargo suites passed 115 and 22 tests respectively,
+including ignored cases. The additional fixture run repeated six
+publication and six reuse tests with the K tree binding. The benchmark
+was run separately. Cross-platform execution on macOS remains untested.

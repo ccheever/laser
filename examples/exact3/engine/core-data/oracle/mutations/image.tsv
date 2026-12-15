@@ -1,41 +1,13 @@
 file	line	class	was	became	result	seconds	source
-image.lsrk	22	1	false	true	SURVIVED	3	if not maxima.push(PlanListMaximaRow(maximum: types[p+5])): return false
-image.lsrk	25	1	not rows.push(PlanTypesRow(kind:, elem: types[p+2], fields: range, name: PlanStrId(index: i)))	true	refused	3	if not rows.push(PlanTypesRow(kind:, elem: types[p+2], fields: range, name: PlanStrId(index: i))): return false
-image.lsrk	26	1	<	<=	refused	0	for j in 0..<m:
-image.lsrk	28	1	not	(removed)	refused	3	if not ids.push(PlanBytes(offset: id+4, len: names.read_u32_le(id))): return false
-image.lsrk	43	1	cd_declared(resources:, r: i)	false	refused	3	if cd_declared(resources:, r: i): return true
-image.lsrk	43	1	true	false	refused	2	if cd_declared(resources:, r: i): return true
-image.lsrk	44	1	false	true	SURVIVED	4	return false
-image.lsrk	59	1	count==CD_NONE	true	refused	2	if count==CD_NONE: return CD_NONE
-image.lsrk	83	1	>	>=	SURVIVED	4	if size>4294967291 or task.ty>=places.len: return false
-image.lsrk	87	1	!=	==	refused	3	if task.node!=0:
-image.lsrk	89	1	not cd_number(edit dst:, edit w:, kind: 0, value: cd_unsigned(as_u64(n)))	false	refused	2	if not cd_number(edit dst:, edit w:, kind: 0, value: cd_unsigned(as_u64(n))): return false
-image.lsrk	91	1	task.node<=n	false	refused	3	if task.node<=n:
-image.lsrk	96	1	not stack.push(CdDecode(ty: fields[field+1], node: 0, depth: 0))	true	refused	3	if not stack.push(CdDecode(ty: fields[field+1], node: 0, depth: 0)): return false
-image.lsrk	96	1	false	true	SURVIVED	2	if not stack.push(CdDecode(ty: fields[field+1], node: 0, depth: 0)): return false
-image.lsrk	104	1	not cd_number(edit dst:, edit w:, kind: 0, value: cd_unsigned(as_u64(types[p])))	true	refused	3	if not cd_number(edit dst:, edit w:, kind: 0, value: cd_unsigned(as_u64(types[p]))): return false
-image.lsrk	105	1	false	true	SURVIVED	3	if not cd_emit_name(names:, id: types[p+1], edit dst:, edit w:): return false
-image.lsrk	108	1	not	(removed)	refused	5	if not cd_bool(edit dst:, edit w:, kind: 1, value: elem!=CD_NONE): return false
-image.lsrk	108	1	!=	==	refused	3	if not cd_bool(edit dst:, edit w:, kind: 1, value: elem!=CD_NONE): return false
-image.lsrk	108	1	not cd_bool(edit dst:, edit w:, kind: 1, value: elem!=CD_NONE)	false	refused	2	if not cd_bool(edit dst:, edit w:, kind: 1, value: elem!=CD_NONE): return false
-image.lsrk	110	1	false	true	SURVIVED	3	if not stack.push(CdDecode(ty: task.ty, node: 1, depth: 0)): return false
-image.lsrk	111	1	elem!=CD_NONE	true	refused	2	if elem!=CD_NONE:
-image.lsrk	113	1	true	false	refused	3	return true
-image.lsrk	124	1	not	(removed)	refused	2	if not ce_byte(edit dst:, edit w:, b: 6): return 0
-image.lsrk	129	1	not stack.push(CdDecode(ty: roots[roots.len-1-i], node: 0, depth: 0))	false	refused	4	if not stack.push(CdDecode(ty: roots[roots.len-1-i], node: 0, depth: 0)): return 0
-image.lsrk	130	1	>	>=	refused	3	while stack.len>0:
-image.lsrk	141	1	pairs.len%2!=0	true	refused	2	if pairs.len%2!=0: return false
-image.lsrk	143	1	false	true	SURVIVED	2	if not ce_word(edit dst:, edit w:, u: pairs.len): return false
-image.lsrk	145	1	not	(removed)	refused	3	if not cd_emit_name(names:, id: pairs[i], edit dst:, edit w:): return false
-image.lsrk	145	1	not cd_emit_name(names:, id: pairs[i], edit dst:, edit w:)	false	refused	3	if not cd_emit_name(names:, id: pairs[i], edit dst:, edit w:): return false
-image.lsrk	146	1	true	false	refused	2	return true
-image.lsrk	150	1	declaration.len!=7 or headers.len%2!=0 or roots.len==0	false	SURVIVED	3	if declaration.len!=7 or headers.len%2!=0 or roots.len==0: return false
-image.lsrk	154	1	<	<=	refused	0	for i in 0..<count:
-image.lsrk	159	1	false	true	SURVIVED	2	if n==0: return false
-image.lsrk	161	1	not ce_byte(edit dst: wire, edit w:, b: 6)	true	refused	4	if not ce_byte(edit dst: wire, edit w:, b: 6): return false
-image.lsrk	164	1	not ce_word(edit dst: wire, edit w:, u: size)	true	refused	3	if not ce_word(edit dst: wire, edit w:, u: size): return false
-image.lsrk	166	1	false	true	SURVIVED	3	if not cd_emit_name(names:, id: declaration[i], edit dst: wire, edit w:): return false
-image.lsrk	168	1	not cd_pairs(names:, pairs: headers, edit dst: wire, edit w:)	false	refused	3	if not cd_pairs(names:, pairs: headers, edit dst: wire, edit w:): return false
-image.lsrk	169	1	<	<=	refused	0	for i in 4..<7:
-image.lsrk	171	1	false	true	SURVIVED	2	if not ce_put(edit dst: wire, edit w:, s: printed.take(n)): return false
-image.lsrk	173	1	account.len!=0	false	refused	3	if account.len!=0:
+image.lsrk	29	1	not fields_out.push(PlanFieldsRow(name: PlanStrId(index: n+j), ty: fields[j*2+1]))	false	refused	6	if not fields_out.push(PlanFieldsRow(name: PlanStrId(index: n+j), ty: fields[j*2+1])): return false
+image.lsrk	35	1	r>=resources.len/4	true	refused	4	if r>=resources.len/4: return false
+image.lsrk	87	1	task.node!=0	true	refused	5	if task.node!=0:
+image.lsrk	95	1	false	true	SURVIVED	4	if not stack.push(CdDecode(ty: task.ty, node: task.node+1, depth: 0)): return false
+image.lsrk	100	1	not	(removed)	refused	4	if not cd_number(edit dst:, edit w:, kind: 0, value: 0.0-cd_unsigned(as_u64(place))): return false
+image.lsrk	112	1	not	(removed)	refused	5	if not stack.push(CdDecode(ty: elem, node: 0, depth: 0)): return false
+image.lsrk	124	1	not	(removed)	refused	6	if not ce_byte(edit dst:, edit w:, b: 6): return 0
+image.lsrk	143	1	not ce_word(edit dst:, edit w:, u: pairs.len)	true	refused	6	if not ce_word(edit dst:, edit w:, u: pairs.len): return false
+image.lsrk	150	1	!=	==	refused	4	if declaration.len!=7 or headers.len%2!=0 or roots.len==0: return false
+image.lsrk	159	1	n==0	true	refused	5	if n==0: return false
+image.lsrk	171	1	not	(removed)	refused	4	if not ce_put(edit dst: wire, edit w:, s: printed.take(n)): return false
+image.lsrk	175	1	==	!=	refused	4	return base_sha256(s: wire.take(w.pos), edit dst: key)==32

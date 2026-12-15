@@ -20,9 +20,6 @@ impl Store {
         msg[..args.len()].copy_from_slice(args);
         self.session.borrow_mut().step(0, op, &msg).unwrap()
     }
-    pub fn edge(&self, operation: u64, key: u64) {
-        self.session.borrow_mut().edge(0, operation, key).unwrap();
-    }
     pub fn name(&self, s: &str) -> u64 {
         let id = self.session.borrow_mut().name(0, s.as_bytes()).unwrap();
         assert_ne!(id, 0);
@@ -31,7 +28,7 @@ impl Store {
     pub fn text(&self, id: u64) -> String {
         let mut session = self.session.borrow_mut();
         let size = session.spelling(0, id, &mut []).unwrap();
-        let mut dst = vec![0; size as usize];
+        let mut dst = vec![0; usize::try_from(size).unwrap()];
         assert_eq!(session.spelling(0, id, &mut dst).unwrap(), size);
         String::from_utf8(dst).unwrap()
     }
@@ -42,7 +39,7 @@ impl Store {
         self.get(0, col)
     }
     pub fn count(&self, t: u64) -> usize {
-        self.call(1, &[t]) as usize
+        usize::try_from(self.call(1, &[t])).unwrap()
     }
     pub fn nth(&self, t: u64, n: usize) -> u64 {
         self.call(2, &[t, n as u64])
@@ -62,7 +59,7 @@ impl Store {
     pub fn load(&self, id: u64) -> Vec<u8> {
         let mut session = self.session.borrow_mut();
         let size = session.load(0, id, &mut []).unwrap();
-        let mut dst = vec![0; size as usize];
+        let mut dst = vec![0; usize::try_from(size).unwrap()];
         assert_eq!(session.load(0, id, &mut dst).unwrap(), size);
         dst
     }
@@ -80,7 +77,7 @@ pub fn reason(code: u64, n: u64, m: u64, a: &str, b: &str, c: &str) -> String {
     )
     .unwrap();
     assert_ne!(count, u32::MAX);
-    dst.truncate(count as usize);
+    dst.truncate(usize::try_from(count).unwrap());
     String::from_utf8(dst).unwrap()
 }
 
@@ -88,7 +85,7 @@ pub fn debug_string(s: &str) -> String {
     let mut dst = vec![0; 10 * s.len() + 2];
     let n = crate::dependency::door_debug(s.as_bytes(), &mut dst).unwrap();
     assert_ne!(n, u32::MAX);
-    dst.truncate(n as usize);
+    dst.truncate(usize::try_from(n).unwrap());
     String::from_utf8(dst).unwrap()
 }
 
@@ -106,7 +103,7 @@ impl Clone for Store {
                 assert!(copy
                     .session
                     .borrow_mut()
-                    .append_chunk(0, part, &words[..n as usize])
+                    .append_chunk(0, part, &words[..usize::try_from(n).unwrap()])
                     .unwrap());
             }
         }

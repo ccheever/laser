@@ -1,160 +1,79 @@
-// Local relation indices never refer to a relocated row. Each program stores
-// its declaration's first program ID and four 256-bit sets of peers.
-fn wm_decimal(t: Slice[u8]) -> u64:
-	if t.len==0: return WM_INVALID
-	var x: u64=0
-	for i in 0..<t.len:
-		if i==0 and t[i]==43 and t.len>1: continue
-		if t[i]<48 or t[i]>57 or x>255: return WM_INVALID
-		x=x*10+as_u64(t[i]-48)
-	return x
+fn wm_arena(s: Slice[u64]) -> u32:
+	return wm_program(s:,i: as_u32(s[58]))
 
-fn wm_related(s: Slice[u64],g: u32,relation: u32,peer: u64) -> bool:
-	if peer<s[g+122] or peer-s[g+122]>=256: return false
-	let index=as_u32(peer-s[g+122])
-	return ((s[g+128+relation*4+index/64]>>(index&63))&1)!=0
+fn wm_attach(edit s: Slice[u64],g: u32,spec: Slice[f64]) -> u64:
+	var arg: FixedArray[u64,12]=fixed_new()
+	var events: FixedArray[u64,12]=fixed_new()
+	arg[0]=s[g+63]
+	arg[1]=s[g+62]-1
+	arg[2]=wm_flag(s[g+1]==4)
+	for i in 0..<9:
+		arg[3+i]=f64_to_bits(spec[i])
+	let at=wm_arena(s)
+	let photo=s[g+123]>1
+	let code=motion_gesture_arena_register(edit a: s.tail_mut(at),arg: arg.as_slice(),photo:,edit events: events.as_mut_slice())
+	if code!=0:
+		s[76]=as_u64(code)
+		return 0
+	s[g+122]=s[at+9]&0xffffffff
+	s[77]=s[at]
+	return s[g]
 
-fn wm_relation(edit s: Slice[u64],base,count,kind: u32,t: Slice[u8]) -> bool:
-	if t.len<4 or t[t.len-1]!=41: return false
-	var p=0
-	while p<t.len and t[p]!=40: p+=1
-	if p==t.len: return false
-	var args: FixedArray[u64,3]=fixed_new()
-	var n=0
-	p+=1
-	while p<t.len:
-		var j=p
-		while j<t.len-1 and t[j]!=44: j+=1
-		let sub=t.tail(p).take(j-p)
-		let w=motion_parse_trim(sub)
-		let item=sub.tail(w.first).take(w.count)
-		if n==2 and kind==2:
-			var eq=0
-			while eq<item.len and item[eq]!=61: eq+=1
-			if eq==item.len or wm_right(item.take(eq))!=3 or not item.eq_at(0,b"gap"): return false
-			let gap=wm_trim_number(item.tail(eq+1))
-			if not gap.present or not motion_finite(gap.value) or gap.value<=0.0: return false
-			args[n]=f64_to_bits(gap.value)
-		else:
-			if n>=2: return false
-			args[n]=wm_decimal(item)
-			if args[n]>=as_u64(count): return false
-		n+=1
-		p=j+1
-	if n<2 or args[0]==args[1]: return false
-	var i=as_u32(args[0])
-	var j=as_u32(args[1])
-	if kind==3:
-		i=as_u32(args[1])
-		j=as_u32(args[0])
-	let a=wm_program(s:,i: base+i)
-	let b=wm_program(s:,i: base+j)
-	if kind==0 or kind==1:
-		if wm_related(s:,g: b,relation: 1,peer: s[a]): return false
-		if kind==0 and wm_related(s:,g: a,relation: 1,peer: s[b]): return false
-		if kind==1 and wm_related(s:,g: a,relation: 0,peer: s[b]): return false
-		if kind==0: s[b+128+i/64]=s[b+128+i/64]|(as_u64(1)<<(i&63))
-	if kind==2:
-		s[b+61]=s[a]
-		s[b+117]=args[2]
-	let at=a+128+kind*4+j/64
-	s[at]=s[at]|(as_u64(1)<<(j&63))
-	return true
+fn wm_recognizer(edit s: Slice[u64],node: u32,r: Slice[f64]) -> u64:
+	let g=wm_allocate(edit s:,node:,kind: 5+wm_index(r[0]))
+	if g==0: return 0
+	s[g+62]=1+wm_index(r[9])
+	return wm_attach(edit s:,g:,spec: r)
 
-// Longest-path relaxation also rejects cycles. A ninth edge is illegal.
-fn wm_graph(s: Slice[u64],base,count: u32) -> bool:
-	var depths: FixedArray[u32,256]=fixed_new()
-	for pass in 0..<9:
-		var changed=false
-		for i in 0..<count:
-			let g=wm_program(s:,i: base+i)
-			for word in 0..<4:
-				var bits=s[g+136+word]|s[g+140+word]
-				var j=word*64
-				while bits!=0:
-					if (bits&1)!=0 and depths[j]<=depths[i]:
-						depths[j]=depths[i]+1
-						if depths[j]>8: return false
-						changed=true
-					bits=bits>>1
-					j+=1
-		if not changed: return true
-	return false
-
-fn wm_clauses(edit s: Slice[u64],node: u32,text: Slice[u8],edit b: Slice[u64]) -> u32:
-	if not num_utf8(text): return 0
+// Reserve one parser result per possible recognizer. These scratch rows
+// live only during registration. The Wasm build gives the stack 1 MiB.
+fn wm_clauses(edit s: Slice[u64],node: u32,text: Slice[u8],edit b: Slice[u64],edit edges: Slice[f64]) -> u32:
+	var rows: FixedArray[f64,30976]=fixed_new()
+	var meta: FixedArray[u32,2]=fixed_new()
+	let code=motion_gesture_dsl_parse_gesture_dsl(s: text,edit clauses: rows.as_mut_slice(),edit relations: edges,edit meta: meta.as_mut_slice())
+	if code!=0:
+		s[76]=as_u64(code)
+		return 0
 	let base=as_u32(s[58])
-	let first=s[56]+1
+	// Validate the full recognizer cost before mutating the arena.
+	var read=0
+	var cost=s[59]
+	while read<meta[0]:
+		cost+=1
+		if rows[read]==0.0:
+			if rows[read+1]==1.0: cost+=2
+			read+=41+as_u32(wm_index(rows[read+39]))+as_u32(wm_index(rows[read+40]))
+		else: read+=11
+	if cost>256 or s[56]+cost>4294967295: return 0
 	var count=0
-	var graph=false
-	for pass in 0..<2:
-		var pos=0
-		while pos<text.len:
-			let start=pos
-			var depth=0
-			while pos<text.len:
-				let c=text[pos]
-				if c==40: depth+=1
-				if c==41:
-					if depth==0: return 0
-					depth-=1
-				if depth==0 and (c==59 or c==44): break
-				pos+=1
-			if depth!=0: return 0
-			let raw=text.tail(start).take(pos-start)
-			let span=motion_parse_trim(raw)
-			let item=raw.tail(span.first).take(span.count)
-			var k=0
-			while k<item.len and item[k]!=40: k+=1
-			let name=item.take(wm_right(item.take(k)))
-			let rel=motion_word_lookup(word: name,table: b"\x0csimultaneous\x09exclusive\x08sequence\x0frequire-failure")
-			if rel!=MOTION_NONE:
-				graph=true
-				if pass==1 and not wm_relation(edit s:,base:,count:,kind: rel,t: item): return 0
-			else if pass==0:
-				var v: FixedArray[u64,32]=fixed_new()
-				if not wm_dsl(text: item,edit a: v.as_mut_slice()): return 0
-				let id=wm_register(edit s:,node:,a: v.as_slice())
-				if id==0 or count+1>=b.len: return 0
-				s[wm_program(s:,i: base+count)+122]=first
-				count+=1
-				b[count]=id
-			if pos<text.len:
-				pos+=1
-				if pos==text.len: return 0
-		if not graph: return count
-	if not wm_graph(s:,base:,count:): return 0
+	var pos=0
+	while pos<meta[0]:
+		var id: u64=0
+		if rows[pos]==0.0:
+			let d=as_u32(wm_index(rows[pos+39]))
+			let h=as_u32(wm_index(rows[pos+40]))
+			let _=motion_gesture_program_with_node(edit a: rows.as_mut_slice().tail_mut(pos+1),node: s[node])
+			let r=rows.as_slice().tail(pos)
+			id=wm_bind(edit s:,node:,a: r.tail(1).take(38),d: r.tail(41).take(d),h: r.tail(41+d).take(h),c: r.take(0),handle: false)
+			pos+=41+d+h
+		else:
+			id=wm_recognizer(edit s:,node:,r: rows.as_slice().tail(pos+1))
+			pos+=11
+		if id==0: return 0
+		count+=1
+		b[count]=id
+	return wm_link_clauses(edit s:,base:,count:,edges: edges.take(meta[1]))
+
+fn wm_link_clauses(edit s: Slice[u64],base,count: u32,edges: Slice[f64]) -> u32:
+	let n=edges.len/5
+	let at=wm_arena(s)
+	for k in 0..<n:
+		// Set relations coalesce in the arena. Ordered dependencies retain duplicates.
+		if edges[k*5]<2.0 and motion_relation_check(n: count,edges: edges.take(5*k+5))==304: continue
+		let i=as_u32(wm_index(edges[k*5+1]))
+		let j=as_u32(wm_index(edges[k*5+2]))
+		let x=s[wm_program(s:,i: base+i)+122]
+		let y=s[wm_program(s:,i: base+j)+122]
+		let _=motion_arena_edge(edit a: s.tail_mut(at),kind: wm_index(edges[k*5]),x:,y:,mode: wm_index(edges[k*5+3]),gap: f64_to_bits(edges[k*5+4]))
+	s[77]=s[at]
 	return count
-
-// Resolve competitors by hit depth, explicit winner and registration ID.
-// A pending waiter's dependency can still fail before the next sample.
-fn wm_compete(edit s: Slice[u64],g: u32,x,y: f64) -> bool:
-	let n=as_u32(s[58])
-	for i in 0..<n:
-		let h=wm_program(s:,i:)
-		if h==g or s[h+37]==0 or s[h+38]!=s[g+38]: continue
-		if wm_related(s:,g: h,relation: 3,peer: s[g]): return false
-		if wm_related(s:,g:,relation: 0,peer: s[h]) or s[h+61]==s[g] or s[g+61]==s[h]: continue
-		if s[h+37]==2 and not wm_related(s:,g:,relation: 1,peer: s[h]): return false
-		if s[h+37]!=1 or s[h+1]!=7: continue
-		let dx=color_magnitude(x-wm_f(s:,i: h+39))
-		let dy=color_magnitude(y-wm_f(s:,i: h+40))
-		if wm_span(dx:,dy:)<wm_f(s:,i: h+43): continue
-		if (s[h+42]==1 and dy>dx+1.0e-9) or (s[h+42]==2 and dx>dy+1.0e-9): continue
-		if s[h+114]<s[g+114] or (s[h+114]==s[g+114] and wm_related(s:,g: h,relation: 1,peer: s[g])):
-			s[g+37]=0
-			return false
-	for i in 0..<n:
-		let h=wm_program(s:,i:)
-		if h==g or s[h+37]!=1 or s[h+38]!=s[g+38]: continue
-		if wm_related(s:,g:,relation: 0,peer: s[h]) or s[h+61]==s[g]: continue
-		if not wm_related(s:,g: h,relation: 1,peer: s[g]): s[h+37]=0
-	return true
-
-fn wm_sequence_end(edit s: Slice[u64],g: u32,now: f64) -> bool:
-	let n=as_u32(s[58])
-	for i in 0..<n:
-		let h=wm_program(s:,i:)
-		if s[h+61]==s[g] and s[h+117]!=0:
-			s[h+118]=f64_to_bits(now+wm_f(s:,i: h+117))
-	return true

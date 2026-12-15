@@ -4,6 +4,9 @@ record CpSessionNumber:
 	value: u64
 	pending: u64
 	has_pending: bool
+	sparse: bool
+	has_pc: bool
+	id: u32
 	candidate: u64
 	last_pc: u64
 
@@ -18,7 +21,7 @@ fn cp_session_roots(edit roots: Arena[CpSessionNumber], initial: Slice[u64]) -> 
 	for i in 0..<initial.len:
 		if not cp_session_finite(initial[i]): return 10
 	for i in 0..<initial.len:
-		let slot=CpSessionNumber(value: initial[i], pending: 0, has_pending: false, candidate: 0, last_pc: 0xffffffffffffffff)
+		let slot=CpSessionNumber(value: initial[i], pending: 0, has_pending: false, sparse: false, has_pc: false, id: i, candidate: 0, last_pc: 0xffffffffffffffff)
 		if not roots.push(slot):
 			while roots.len>0: roots.pop()
 			return 6
@@ -95,3 +98,104 @@ fn cp_session_derive_turn(edit roots: Arena[CpSessionNumber], code: Slice[u8], a
 	let derived=cp_session_execute(edit roots:, code: code.tail(split), args:, edit msg:, mode: CP_ACTION_DERIVE, edit intents: unused.as_mut_slice())
 	if derived!=0: return derived
 	return cp_session_publish(edit roots:, report: false, edit msg:)
+
+// A mounted graph lends opaque values instead of installing dense
+// numeric roots. The index of a pending slot is stable until commit.
+// The graph keeps its Value loans in that order. Readers can use
+// either the stable position or the last submitted value token.
+fn cp_session_direct(edit roots: Arena[CpSessionNumber], op: u32, edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let n=roots.len
+	if n>0 and not roots.at(0).sparse: return 8
+	// Direct values and write sites have independent lifetimes. A
+	// direct value keeps its loan index even if earlier rows disappear.
+	if op==32 or op==41:
+		var keep: u32=0
+		for i in 0..<n:
+			var row=roots.at(i)
+			if op==32: row.has_pending=false
+			else: row.has_pc=false
+			if row.has_pc or row.has_pending:
+				roots[keep]=row
+				keep+=1
+		while roots.len>keep: roots.pop()
+		return 0
+	if msg[0]>0xffffffff: return 8
+	let id=as_u32(msg[0])
+	var pos: u32=0
+	while pos<n:
+		if roots.at(pos).id==id: break
+		pos+=1
+	if op==31:
+		msg[0]=0
+		if pos<n and roots.at(pos).has_pending:
+			msg[0]=1
+			msg[1]=roots.at(pos).pending
+			msg[2]=roots.at(pos).candidate
+		return 0
+	if op==40:
+		msg[0]=0
+		if pos<n and roots.at(pos).has_pc:
+			msg[0]=1
+			msg[1]=roots.at(pos).last_pc
+		return 0
+	var next=CpSessionNumber(value: 0, pending: 0, has_pending: false, sparse: true, has_pc: false, id:, candidate: 0, last_pc: 0)
+	if pos<n: next=roots.at(pos)
+	if op==39:
+		if msg[1]>0xffffffff or msg[2]>0xffffffff: return 8
+		next.has_pc=true
+		next.last_pc=(msg[1]<<32)|msg[2]
+	else:
+		if op!=30: return 8
+		if not next.has_pending:
+			var index: u64=0
+			for i in 0..<n:
+				if roots.at(i).has_pending: index+=1
+			next.candidate=index
+		next.has_pending=true
+		next.pending=msg[1]
+	if pos<n: roots[pos]=next
+	else:
+		if not roots.push(next): return 6
+	msg[0]=next.candidate
+	return 0
+
+// Determine whether the router discarded every old visit. The graph
+// supplies the proposed visit ids of every tab in declaration order.
+fn cp_session_disjoint(previous, next: u64, visits: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if next<=previous: return false
+	for i in 0..<visits.len:
+		if visits[i]<previous: return false
+	return true
+
+// The scene answers target requests against the staged turn. A rejected
+// candidate never sends op 45 and leaves the previous reset bit intact.
+fn cp_session_effect(edit s: CpSessionMeta, op: u32, name: Slice[u8], visits: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if op==42 or op==45:
+		if msg[0]>1: return 8
+		if s.mounted:
+			if op==42: s.validate_dialogs=msg[0]!=0
+			else: s.did_reset=msg[0]!=0
+		return 0
+	if op==46:
+		msg[0]=0
+		if s.did_reset: msg[0]=1
+		s.did_reset=false
+		return 0
+	if op==44:
+		msg[0]=0
+		if cp_session_disjoint(previous: msg[1], next: msg[2], visits:): msg[0]=1
+		return 0
+	let arity=msg[0]
+	let target=msg[1]
+	if arity>0xffffffff or target>2 or base_validate(name)!=as_u64(name.len): return 8
+	msg[0]=0
+	if not s.validate_dialogs: return 0
+	let show=name.len==9 and name.eq_at(0,b"showModal")
+	let close=name.len==5 and name.eq_at(0,b"close")
+	if not show and not (close and arity>0): return 0
+	if arity==0 or target==1: return 17
+	if target==0: msg[0]=1
+	return 0

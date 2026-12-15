@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-plan/build.rs,390,build,partial,1,schema.lsrk;build.lsrk;features.lsrk,Pinned schema and selectors
-engine/core-plan/src/catalog.rs,46,src,partial,1,catalog.lsrk;text.lsrk,Host and sorted id search
-engine/core-plan/src/rows.rs,130,src,partial,1,rows.lsrk,Dispatch and sources awaiting replay
-engine/core-plan/src/support.rs,138,src,partial,1,support.lsrk;build.lsrk,Lookup and lowerings
-engine/core-plan/src/terminal.rs,56,src,partial,1,terminal.lsrk,Projection awaiting replay
-engine/core-plan/src/vocab.rs,59,src,complete,1,vocab.lsrk,Schema reexports belong to provider
+engine/core-plan/build.rs,390,build,complete,2,generator.lsrk;schema.lsrk;build.lsrk;features.lsrk,K compiles schema descriptors and selects target rows. Host handles files and Rust declaration syntax
+engine/core-plan/src/catalog.rs,46,src,complete,2,catalog.lsrk;text.lsrk;features.lsrk,Host and sorted id search with scan-owned UTF-8 output
+engine/core-plan/src/rows.rs,130,src,complete,2,rows.lsrk,Dispatch requests and reverse scan of classifications
+engine/core-plan/src/support.rs,138,src,complete,2,support.lsrk;build.lsrk;schema.lsrk,Lookup lowerings and key cursor
+engine/core-plan/src/terminal.rs,56,src,complete,2,terminal.lsrk,Style rules and projection request with reply
+engine/core-plan/src/vocab.rs,59,src,complete,2,vocab.lsrk,Schema reexports belong to provider

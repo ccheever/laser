@@ -160,3 +160,95 @@ pub fn tests() {
         );
     }
 }
+
+pub fn queued() {
+    let family = Families::default();
+    let mut cut = Cutter::new(
+        Limits {
+            cap: 100,
+            floor: 30,
+        },
+        &family,
+        &[],
+    );
+    let key = b"first";
+    cut.resume(key, &[1, 3]);
+    let kept = cut.kept();
+    codecs::case("resume", 0);
+    println!("\tvar s: FixedArray[u64, 16]=fixed_new()\n\tvar last: FixedArray[u8, 5]=fixed_new()\n\tvar a: FixedArray[u64, 2]=fixed_new()\n\tvar kept: FixedArray[u64, 2]=fixed_new()");
+    println!("\ta[0]=1\n\ta[1]=3");
+    println!("\tif not sw_cut_resume(edit s: s.as_mut_slice(), edit dst: last.as_mut_slice(), edit saved: kept.as_mut_slice(), last: {}, kept: a.as_slice()): return false",literal(key));
+    println!(
+        "\tif sa_compare(a: last.as_slice(), b: {})!=0 or s[5]!={}: return false",
+        literal(key),
+        kept.len()
+    );
+    println!("\treturn kept[0]=={} and kept[1]=={}", kept[0], kept[1]);
+
+    let mut cut = Cutter::new(
+        Limits {
+            cap: 100,
+            floor: 30,
+        },
+        &family,
+        &[],
+    );
+    for j in 0..4 {
+        cut.moved(
+            3,
+            j,
+            &Part {
+                first: vec![j as u8],
+                last: vec![j as u8],
+                length: 60,
+                ..Default::default()
+            },
+        );
+    }
+    cut.row(b"y", 50);
+    cut.row(b"z", 10);
+    cut.finish();
+    let mut cut = Cutter::restore(&family, &[], cut.suspend());
+    let mut answers = Vec::new();
+    while let Some(out) = cut.take() {
+        let words = match out {
+            Out::Move(i, j) => [1, 1, 0, 0, i as u64, j as u64],
+            Out::Write { from, split } => {
+                let [Source::Rows(n)] = from[..] else {
+                    unreachable!()
+                };
+                [
+                    2,
+                    1,
+                    u64::from(split.is_some()),
+                    split.unwrap_or(0),
+                    u32::MAX.into(),
+                    n as u64,
+                ]
+            }
+        };
+        answers.push(words);
+    }
+    assert_eq!(answers.len(), 5);
+    codecs::case("queue", 0);
+    println!("\tvar q: FixedArray[u32, 2]=fixed_new()\n\tvar tape: FixedArray[u64, 18]=fixed_new()\n\tvar src: FixedArray[u64, 2]=fixed_new()\n\tvar s: FixedArray[u64, 16]=fixed_new()\n\ts[8]=1");
+    let take = |j: usize| {
+        println!("\tlet at{j}=sw_cut_take(edit q: q.as_mut_slice(), tape: tape.as_slice())\n\tif at{j}==SW_NONE: return false");
+        for (i, n) in answers[j].iter().enumerate() {
+            println!("\tif tape[at{j}+{i}]!={n}: return false");
+        }
+    };
+    for j in 0..5 {
+        let (op, a, b) = if j < 4 { (1, 3, j) } else { (2, u32::MAX, 2) };
+        println!("\tsrc[0]={a}\n\tsrc[1]={b}");
+        if j >= 3 {
+            println!("\tif sw_cut_enqueue(edit q: q.as_mut_slice(), edit tape: tape.as_mut_slice(), op: {op}, state: s.as_slice(), src: src.as_slice())!=24: return false");
+            take(j - 3);
+        }
+        println!("\tif sw_cut_enqueue(edit q: q.as_mut_slice(), edit tape: tape.as_mut_slice(), op: {op}, state: s.as_slice(), src: src.as_slice())!=0: return false");
+    }
+    for j in 2..5 {
+        take(j);
+    }
+    println!("\treturn sw_cut_take(edit q: q.as_mut_slice(), tape: tape.as_slice())==SW_NONE and q[0]==0 and q[1]==0");
+}

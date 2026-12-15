@@ -1,0 +1,71 @@
+fn term_sub(a,b: u32) -> u32:
+	if a<b: return 0
+	return a-b
+
+// Retire only a contiguous settled prefix, and exclude already published
+// children. Flags are bit 0 for busy, bit 1 for already printed.
+@export_abi
+pub fn term_inline_prefix(flags: Slice[u8]) -> u64:
+	facets fuel
+	var lead: u32=0
+	var settled=flags.len
+	for i in 0..<flags.len:
+		if lead==i and (flags[i]&2)!=0: lead+=1
+		if settled==flags.len and (flags[i]&1)!=0: settled=i
+	return (as_u64(lead)<<32)|as_u64(settled)
+
+@export_abi
+pub fn term_inline_view(total,top,rows,overlay,layer,live,cursor: u32,edit dst: Slice[u32]) -> bool:
+	if dst.len<4: return false
+	let lost=term_sub(a: live,b: rows)
+	var up=term_sub(a: cursor,b: lost)
+	if up>=rows: up=term_sub(a: rows,b: 1)
+	var extra=term_sub(a: rows,b: 2)
+	if overlay<extra: extra=overlay
+	var room=term_sub(a: rows,b: 1+extra)
+	if room==0: room=1
+	let remaining=term_sub(a: total,b: top)
+	var show=room
+	if as_u64(remaining)+as_u64(layer)<as_u64(room): show=remaining+layer
+	if show==0: show=1
+	var start=term_sub(a: total,b: term_sub(a: show,b: layer))
+	if start<top: start=top
+	dst[0]=up
+	dst[1]=extra
+	dst[2]=start
+	dst[3]=show
+	return true
+
+// Finish a live region or publish the cursor, mouse mode, and a bounded
+// position query. Bit 31 requests insertion in the outstanding FIFO.
+@export_abi
+pub fn term_inline_cursor(live,row,cx,cy,pending: u32,shown,mouse,want,finish: bool,edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if dst.len<128: return 0xffffffffffffffff
+	var target=term_sub(a: live,b: 1)
+	if shown and cy<target: target=cy
+	var n: u32=0
+	if target>row or (row>target and not finish):
+		n=term_append(edit dst:,at: n,s: b"\x1b[")
+		if target>row:
+			n=term_decimal(edit dst:,at: n,x: as_u64(target-row))
+			n=term_append(edit dst:,at: n,s: b"B")
+		else:
+			n=term_decimal(edit dst:,at: n,x: as_u64(row-target))
+			n=term_append(edit dst:,at: n,s: b"A")
+	if finish: return as_u64(term_append(edit dst:,at: n,s: b"\x0d\x0a"))
+	if shown:
+		n=term_append(edit dst:,at: n,s: b"\x1b[")
+		n=term_decimal(edit dst:,at: n,x: as_u64(cx)+1)
+		n=term_append(edit dst:,at: n,s: b"G\x1b[5 q\x1b[?25h")
+	if mouse!=want:
+		if want:
+			n=term_append(edit dst:,at: n,s: b"\x1b[?1000h\x1b[?1006h")
+		else:
+			n=term_append(edit dst:,at: n,s: b"\x1b[?1006l\x1b[?1000l")
+	var flags=as_u64(target)<<32
+	if want and pending<16:
+		n=term_append(edit dst:,at: n,s: b"\x1b[6n")
+		flags=flags|0x80000000
+	n=term_append(edit dst:,at: n,s: b"\x1b[?2026l")
+	return flags|as_u64(n)

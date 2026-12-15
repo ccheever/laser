@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/cli/src/functions.rs,199,src,untouched,0,,vocabulary
+contract/cli/src/vocab.rs,1492,src,untouched,0,,vocabulary
+contract/cli/src/vocab/card.rs,618,src,untouched,0,,vocabulary
+contract/cli/src/vocab/concepts.rs,82,src,untouched,0,,vocabulary
+contract/cli/src/vocab/frames.rs,42,src,untouched,0,,vocabulary
+contract/cli/src/vocab/recipes.rs,152,src,untouched,0,,vocabulary
+contract/cli/tests/it/docs.rs,646,test,untouched,0,,vocabulary
+contract/cli/tests/it/vocab.rs,1482,test,untouched,0,,vocabulary
+contract/cli/tests/it/vocab/entries.rs,190,test,untouched,0,,vocabulary

@@ -95,3 +95,355 @@ pub fn test_gc_content_private_registration() -> bool:
 	if words[0]!=8 or words[1]!=2 or words[2]!=0 or words[3]!=11 or words[4]!=5 or words[5]!=3: return false
 	if not gc_registration_supplied(edit plan: words.as_mut_slice(), id: 9, slot: 7, codec: 2, resolver: 1): return false
 	return words[0]==9 and words[1]==7 and words[2]==1 and words[3]==2 and words[4]==0 and words[5]==1
+
+pub fn test_gc_content_private_message() -> bool:
+	let message=b"at field X"
+	let full=b"at field X."
+	if not gc_content_same(a: full.take(message.len), b: message): return false
+	if gc_content_same(a: b"at field Y", b: message): return false
+	return not gc_content_same(a: full, b: message)
+
+pub fn test_gc_content_private_requests() -> bool:
+	if not gc_content_describe_request(present: true, delivery: false): return false
+	if gc_content_describe_request(present: false, delivery: false) or gc_content_describe_request(present: true, delivery: true): return false
+	var read=GcContentRead(row: 0, key: 0, code: 0, dependency: 0, index: 0, slot: 0, first: 1, count: 2, probes: 0)
+	if gc_content_read_request(provider: 1, read:, bytes: b"k12")!=1: return false
+	if gc_content_read_request(provider: 2, read:, bytes: b"k12")!=1: return false
+	if gc_content_read_request(provider: 1, read:, bytes: b"k1")!=0: return false
+	if gc_content_read_request(provider: 0, read:, bytes: b"k12")!=0: return false
+	if gc_content_read_request(provider: 3, read:, bytes: b"")!=2: return false
+	read.count=0
+	if gc_content_read_request(provider: 2, read:, bytes: b"k")!=1: return false
+	if gc_content_read_request(provider: 2, read:, bytes: b"")!=0: return false
+	read.code=751
+	return gc_content_read_request(provider: 3, read:, bytes: b"")==0 and gc_content_read_complete(code: read.code, decoded: true)==751
+
+pub fn test_gc_content_private_transport() -> bool:
+	var entries: FixedArray[u64, 4]=fixed_new()
+	entries[0]=998
+	entries[1]=529
+	entries[2]=4294967296
+	entries[3]=4294967297
+	var bytes: FixedArray[u8, 46]=fixed_new()
+	if gc_content_part_pack(description: 19, checksum: 22, entries: entries.as_slice(), pool: b"\xffK", edit dst: bytes.as_mut_slice().take_mut(45))!=0: return false
+	if gc_content_part_pack(description: 19, checksum: 22, entries: entries.as_slice(), pool: b"\xffK", edit dst: bytes.as_mut_slice())!=46: return false
+	var decoded: FixedArray[u64, 4]=fixed_new()
+	let short=gc_content_part_unpack(bytes: bytes.as_slice(), edit entries: decoded.as_mut_slice().take_mut(3))
+	if short.code!=8: return false
+	let full=gc_content_part_unpack(bytes: bytes.as_slice(), edit entries: decoded.as_mut_slice())
+	if full.code!=0 or full.description!=19 or full.checksum!=22 or full.count!=1: return false
+	if decoded[0]!=998 or decoded[1]!=529 or decoded[2]!=4294967336 or decoded[3]!=4294967341: return false
+	if bytes[40]!=255 or bytes[45]!=75: return false
+	let probes=gc_look_rows_work(comparisons: 7, decodes: 9, probes: 2, decode: false)
+	if probes.comparisons!=9 or probes.decodes!=9: return false
+	let read=gc_look_rows_work(comparisons: probes.comparisons, decodes: probes.decodes, probes: 0, decode: true)
+	return read.comparisons==9 and read.decodes==10
+
+pub fn test_gc_content_private_listing() -> bool:
+	var words: FixedArray[u64, 18]=fixed_new()
+	var keys: FixedArray[u64, 1]=fixed_new()
+	keys[0]=42
+	if gc_content_tool_rows(edit tools: words.as_mut_slice().take_mut(5), role: 4, node: 7, path: 11, keys: keys.as_slice())!=0: return false
+	if gc_content_tool_rows(edit tools: words.as_mut_slice().take_mut(6), role: 4, node: 7, path: 11, keys: keys.as_slice())!=2: return false
+	if words[0]!=4 or words[1]!=7 or words[2]!=11 or words[3]!=5 or words[4]!=7 or words[5]!=42: return false
+	for i in 0..<4:
+		if gc_content_tool_rows(edit tools: words.as_mut_slice(), role: i, node: 3, path: 1, keys: keys.as_slice().take(0))!=1 or words[0]!=as_u64(i): return false
+	var ends: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u8, 10]=fixed_new()
+	words[0]=0
+	words[1]=0
+	if gc_content_node_index(nodes: words.as_slice(), names: keys.as_slice(), members: keys.as_slice(), text: b"", edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(9))!=GC_CONTENT_NONE: return false
+	if gc_content_node_index(nodes: words.as_slice(), names: keys.as_slice(), members: keys.as_slice(), text: b"", edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	words[10]=1
+	return gc_content_node_index(nodes: words.as_slice(), names: keys.as_slice(), members: keys.as_slice(), text: b"", edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())==1
+
+pub fn test_gc_content_private_setup() -> bool:
+	var plan: FixedArray[u64, 6]=fixed_new()
+	var ids: FixedArray[u64, 2]=fixed_new()
+	ids[0]=77
+	if not gc_registration_supplied(edit plan: plan.as_mut_slice(), id: 77, slot: 1, codec: 3, resolver: 42): return false
+	let p=plan.as_slice()
+	let starts=ids.as_slice()
+	let check=gc_content_setup_request(plan: p, starts:, state: 0, supplied: true, failed: false)
+	if check.action!=1: return false
+	let hook=gc_content_setup_request(plan: p, starts:, state: check.next, supplied: true, failed: false)
+	if hook.action!=2 or hook.hook!=42 or hook.start!=0: return false
+	let failed=gc_content_setup_request(plan: p, starts:, state: hook.next, supplied: true, failed: true)
+	if failed.action!=5: return false
+	let prepare=gc_content_setup_request(plan: p, starts:, state: hook.next, supplied: true, failed: false)
+	if prepare.action!=3: return false
+	let done=gc_content_setup_request(plan: p, starts:, state: prepare.next, supplied: true, failed: false)
+	if done.action!=0: return false
+	let pending=gc_content_setup_request(plan: p.take(0), starts:, state: 0, supplied: false, failed: false)
+	if pending.action!=4: return false
+	if gc_content_pending(ids: starts, id: 77, pending: false)!=0 or gc_content_pending(ids: starts, id: 77, pending: true)!=495 or gc_content_pending(ids: starts, id: 78, pending: true)!=496: return false
+	if gc_content_lookup_hook(plan: p, id: 77, supplied: true)!=42 or gc_content_lookup_hook(plan: p, id: 78, supplied: false)!=GC_CONTENT_NONE: return false
+	var work=gc_content_empty_work()
+	for i in 1..<5:
+		if not gc_content_charge(edit work:, stage: i, size: as_u64(i)): return false
+	if gc_content_charge(edit work:, stage: 5, size: 5): return false
+	return work.makers==1 and work.resolutions==1 and work.decoded==2 and work.hashed==3 and work.encoded==4
+
+pub fn test_gc_content_private_capacity() -> bool:
+	var rows: FixedArray[u64, 6]=fixed_new()
+	var storage: FixedArray[u8, 1]=fixed_new()
+	let invalid=gc_content_add_seeded(edit rows: rows.as_mut_slice(), edit storage: storage.as_mut_slice(), count: 0, used: 2, digest: 1, bytes: b"")
+	if invalid.code!=8: return false
+	let full=gc_content_add_seeded(edit rows: rows.as_mut_slice(), edit storage: storage.as_mut_slice(), count: 0, used: 0, digest: 1, bytes: b"k")
+	if full.code!=0 or full.used!=1 or full.count!=1: return false
+	let same=gc_content_add_seeded(edit rows: rows.as_mut_slice(), edit storage: storage.as_mut_slice(), count: 1, used: 1, digest: 1, bytes: b"k")
+	if same.code!=0: return false
+	let extra=gc_content_add_seeded(edit rows: rows.as_mut_slice(), edit storage: storage.as_mut_slice(), count: 1, used: 1, digest: 2, bytes: b"")
+	return extra.code==8 and rows[0]==1 and storage[0]==107
+
+// The source limit precedes decoding and its scratch checks. The store
+// deliberately omits the large payload so reaching the reader returns 8.
+pub fn test_gc_content_private_setup_limit() -> bool:
+	var session=GcContentSession(active: 0, pending: 0, sealed: 0, supplied: false, work: gc_content_empty_work())
+	var rows: FixedArray[u64, 6]=fixed_new()
+	var plan: FixedArray[u64, 6]=fixed_new()
+	var table: FixedArray[u64, 5]=fixed_new()
+	var starts: FixedArray[u64, 2]=fixed_new()
+	var seen: FixedArray[u8, 1]=fixed_new()
+	var computed: FixedArray[u8, 1]=fixed_new()
+	var temp: FixedArray[u8, 1]=fixed_new()
+	if not gc_registration_supplied(edit plan: plan.as_mut_slice(), id: 5, slot: 1, codec: 3, resolver: 0): return false
+	starts[0]=5
+	rows[4]=GC_CONTENT_LIMIT
+	let exact=gc_content_initialise(edit session:, edit table: table.as_mut_slice(), plan: plan.as_slice(), rows: rows.as_slice(), storage: b"", args_type: 0, arg_count: 0, source: true, duplicate: false, starts: starts.as_slice(), restored: starts.as_slice().take(0), edit computed: computed.as_mut_slice(), edit temporary: temp.as_mut_slice(), edit seen: seen.as_mut_slice())
+	if exact.code!=8 or seen[0]!=1: return false
+	rows[4]=GC_CONTENT_LIMIT+1
+	let over=gc_content_initialise(edit session:, edit table: table.as_mut_slice(), plan: plan.as_slice(), rows: rows.as_slice(), storage: b"", args_type: 0, arg_count: 0, source: true, duplicate: false, starts: starts.as_slice(), restored: starts.as_slice().take(0), edit computed: computed.as_mut_slice(), edit temporary: temp.as_mut_slice(), edit seen: seen.as_mut_slice())
+	return over.code==121 and session.work.resolutions==0 and seen[0]==0
+
+pub fn test_gc_content_private_writer_edges() -> bool:
+	var w=GcContentWriter(pos: 0, code: 0, names: true)
+	var dst: FixedArray[u8, 4]=fixed_new()
+	var names: FixedArray[u64, 1]=fixed_new()
+	if not gc_content_strings(edit w:, edit dst: dst.as_mut_slice(), text: b"", names: names.as_slice(), span: 1): return false
+	if not gc_content_word(edit w:, edit dst: dst.as_mut_slice(), x: 0, n: 0): return false
+	if gc_content_word(edit w:, edit dst: dst.as_mut_slice(), x: 0, n: 1) or w.code!=8: return false
+	w.code=0
+	if gc_content_strings(edit w:, edit dst: dst.as_mut_slice(), text: b"", names: names.as_slice(), span: 4294967297) or w.code!=1: return false
+	let positive=b"\x07\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00"
+	let negative=b"\x07\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x80"
+	if gc_content_node_equal(a: positive.take(17), b: positive.take(17)): return false
+	return gc_content_node_equal(a: positive, b: negative)
+
+pub fn test_gc_content_private_member_order() -> bool:
+	var nodes: FixedArray[u64, 12]=fixed_new()
+	var members: FixedArray[u64, 2]=fixed_new()
+	var defaults: FixedArray[u64, 2]=fixed_new()
+	var trace: FixedArray[u32, 6]=fixed_new()
+	var stack: FixedArray[u32, 12]=fixed_new()
+	nodes[6]=5
+	nodes[8]=1
+	let exact=gc_authoring_description_check_command_extents(nodes: nodes.as_slice(), members: members.as_slice(), defaults: defaults.as_slice(), data: b"", root: 1, edit trace: trace.as_mut_slice(), edit stack: stack.as_mut_slice())
+	if exact.code!=3: return false
+	nodes[8]=2
+	let over=gc_authoring_description_check_command_extents(nodes: nodes.as_slice(), members: members.as_slice(), defaults: defaults.as_slice(), data: b"", root: 1, edit trace: trace.as_mut_slice(), edit stack: stack.as_mut_slice())
+	return over.code==1
+
+pub fn test_gc_content_private_wide_rows() -> bool:
+	var rows: FixedArray[u64, 6]=fixed_new()
+	rows[0]=gd_fnv1a(b"x")
+	rows[1]=gd_fnv1a(b"k")
+	rows[2]=4294967294
+	rows[4]=1
+	rows[5]=4294967295
+	let exact=gc_content_each(rows: rows.as_slice(), i: 0)
+	if exact.code!=0 or exact.count!=1 or exact.first!=4294967294: return false
+	rows[3]=1
+	if gc_content_row_fits(rows: rows.as_slice(), j: 0): return false
+	rows[2]=0
+	rows[3]=0
+	rows[5]=0
+	for i in 2..<6:
+		rows[i]=4294967296
+		if gc_content_row_fits(rows: rows.as_slice(), j: 0): return false
+		let over=gc_content_each(rows: rows.as_slice(), i: 0)
+		if over.code!=8: return false
+		let miss=gc_global_out_look_row(rows: rows.as_slice(), name: b"x", key: b"k", keys: b"\x01\x00\x00\x00k", delivery: false)
+		if miss.code!=751 or miss.dependency!=1: return false
+		rows[i]=0
+	rows[4]=4294967295
+	if gc_content_row_fits(rows: rows.as_slice(), j: 1): return false
+	return gc_content_row_fits(rows: rows.as_slice(), j: 0)
+
+pub fn test_gc_content_private_wide_command() -> bool:
+	var nodes: FixedArray[u64, 6]=fixed_new()
+	var members: FixedArray[u64, 2]=fixed_new()
+	var stack: FixedArray[u32, 6]=fixed_new()
+	var trace: FixedArray[u32, 3]=fixed_new()
+	nodes[0]=3
+	nodes[2]=4294967296
+	let result=gc_authoring_description_check_command_value(nodes: nodes.as_slice(), members: members.as_slice(), root: 0, bytes: b"", edit stack: stack.as_mut_slice())
+	if result.code!=1: return false
+	nodes[0]=5
+	let extent=gc_authoring_description_check_command_extents(nodes: nodes.as_slice(), members: members.as_slice(), defaults: members.as_slice(), data: b"", root: 0, edit trace: trace.as_mut_slice(), edit stack: stack.as_mut_slice())
+	if extent.code!=1: return false
+	nodes[0]=0
+	nodes[1]=4294967297
+	nodes[2]=0
+	return gc_authoring_description_numeric_kind(nodes: nodes.as_slice(), members: members.as_slice(), node: 0)==0
+
+pub fn test_gc_content_private_wide_handles() -> bool:
+	var plan: FixedArray[u64, 6]=fixed_new()
+	plan[5]=4294967294
+	if gc_content_lookup_hook(plan: plan.as_slice(), id: 0, supplied: false)!=4294967294: return false
+	plan[5]=4294967296
+	if gc_content_lookup_hook(plan: plan.as_slice(), id: 0, supplied: false)!=GC_CONTENT_NONE: return false
+	let bad=gc_content_setup_request(plan: plan.as_slice(), starts: plan.as_slice().take(0), state: 0, supplied: false, failed: false)
+	if bad.action!=5: return false
+	var w=GcContentWriter(pos: 0, code: 0, names: true)
+	var dst: FixedArray[u8, 8]=fixed_new()
+	if not gc_content_word(edit w:, edit dst: dst.as_mut_slice(), x: 4294967295, n: 4): return false
+	if gc_content_word(edit w:, edit dst: dst.as_mut_slice(), x: 4294967296, n: 4): return false
+	return w.code==1 and w.pos==4 and dst[4]==0
+
+// An extent can see the number inside a one-field positional record.
+// A named record and a two-field positional record both erase it.
+pub fn test_gc_content_private_record_number() -> bool:
+	var nodes: FixedArray[u64, 18]=fixed_new()
+	var members: FixedArray[u64, 4]=fixed_new()
+	var stack: FixedArray[u32, 18]=fixed_new()
+	nodes[1]=1
+	nodes[6]=5
+	nodes[8]=1
+	nodes[12]=7
+	nodes[13]=1
+	nodes[15]=1
+	let named=gc_authoring_description_check_command_value(nodes: nodes.as_slice(), members: members.as_slice(), root: 2, bytes: b"\x00", edit stack: stack.as_mut_slice())
+	if named.code!=1 or named.at!=1: return false
+	nodes[9]=1
+	let single=gc_authoring_description_check_command_value(nodes: nodes.as_slice(), members: members.as_slice(), root: 2, bytes: b"\x00", edit stack: stack.as_mut_slice())
+	if single.code!=0 or single.kind!=1: return false
+	nodes[8]=2
+	let pair=gc_authoring_description_check_command_value(nodes: nodes.as_slice(), members: members.as_slice(), root: 2, bytes: b"\x00\x00", edit stack: stack.as_mut_slice())
+	return pair.code==1 and pair.at==2
+
+pub fn test_gc_content_private_plan_limits() -> bool:
+	var session=GcContentSession(active: 0, pending: 0, sealed: 0, supplied: false, work: gc_content_empty_work())
+	var table: FixedArray[u64, 5]=fixed_new()
+	var plan: FixedArray[u64, 6]=fixed_new()
+	var values: FixedArray[u64, 2]=fixed_new()
+	var computed: FixedArray[u8, 5]=fixed_new()
+	var temp: FixedArray[u8, 1]=fixed_new()
+	var seen: FixedArray[u8, 1]=fixed_new()
+	plan[1]=4294967295
+	plan[2]=1
+	plan[3]=4294967295
+	plan[5]=4294967295
+	for i in 0..<10:
+		var n: u32=6
+		var ns: u32=0
+		var nr: u32=0
+		var want: u32=8
+		if i==0: n=5
+		if i==1: ns=1
+		if i==2: nr=2
+		if i==3: want=490
+		if i==4: plan[1]=4294967296
+		if i==5:
+			plan[1]=4294967295
+			plan[3]=4294967296
+		if i==6:
+			plan[3]=4294967295
+			plan[5]=4294967296
+		if i==7:
+			plan[2]=0
+			plan[5]=256
+		if i==8:
+			plan[5]=255
+			want=0
+		if i==9:
+			plan[5]=0
+			want=0
+		let r=gc_content_initialise(edit session:, edit table: table.as_mut_slice(), plan: plan.as_slice().take(n), rows: values.as_slice().take(0), storage: b"", args_type: 0, arg_count: 1, source: false, duplicate: false, starts: values.as_slice().take(ns), restored: values.as_slice().take(nr), edit computed: computed.as_mut_slice(), edit temporary: temp.as_mut_slice(), edit seen: seen.as_mut_slice())
+		if r.code!=want: return false
+		if i==8 and computed[4]!=255: return false
+	return computed[4]==0
+
+// A missing default carries the all-ones offset. It must still visit its
+// child and report an invalid node at that node, not at the parent.
+pub fn test_gc_content_private_default_limits() -> bool:
+	var nodes: FixedArray[u64, 12]=fixed_new()
+	var members: FixedArray[u64, 2]=fixed_new()
+	var defaults: FixedArray[u64, 2]=fixed_new()
+	var trace: FixedArray[u32, 6]=fixed_new()
+	var stack: FixedArray[u32, 12]=fixed_new()
+	nodes[6]=5
+	nodes[8]=1
+	defaults[0]=4294967295
+	defaults[1]=4294967295
+	let exact=gc_authoring_description_check_command_extents(nodes: nodes.as_slice(), members: members.as_slice(), defaults: defaults.as_slice(), data: b"", root: 1, edit trace: trace.as_mut_slice(), edit stack: stack.as_mut_slice())
+	if exact.code!=0: return false
+	members[1]=4294967295
+	let child=gc_authoring_description_check_command_extents(nodes: nodes.as_slice(), members: members.as_slice(), defaults: defaults.as_slice(), data: b"", root: 1, edit trace: trace.as_mut_slice(), edit stack: stack.as_mut_slice())
+	if child.code!=1 or child.node!=4294967295 or child.depth!=1: return false
+	for i in 0..<3:
+		members[1]=0
+		defaults[0]=4294967295
+		defaults[1]=4294967295
+		if i<2: defaults[i]=4294967296
+		if i==2: members[1]=4294967296
+		let over=gc_authoring_description_check_command_extents(nodes: nodes.as_slice(), members: members.as_slice(), defaults: defaults.as_slice(), data: b"", root: 1, edit trace: trace.as_mut_slice(), edit stack: stack.as_mut_slice())
+		if over.code!=1 or over.node!=1 or over.depth!=0: return false
+	return true
+
+pub fn test_gc_content_private_resolve_span() -> bool:
+	var plan: FixedArray[u64, 6]=fixed_new()
+	var rows: FixedArray[u64, 6]=fixed_new()
+	var temp: FixedArray[u8, 1]=fixed_new()
+	var work=gc_content_empty_work()
+	let request=GcContentEdit(resource: 0, digest: gc_content_hash(b"x"))
+	plan[2]=1
+	plan[3]=1
+	rows[0]=request.digest
+	rows[2]=1
+	let empty=gc_content_resolve_edit(plan: plan.as_slice(), rows: rows.as_slice(), storage: b"x", request:, edit work:, edit temporary: temp.as_mut_slice())
+	if empty.code!=493 or empty.first!=1: return false
+	rows[4]=1
+	let over=gc_content_resolve_edit(plan: plan.as_slice(), rows: rows.as_slice(), storage: b"x", request:, edit work:, edit temporary: temp.as_mut_slice())
+	if over.code!=8 or work.resolutions!=0: return false
+	rows[2]=0
+	let exact=gc_content_resolve_edit(plan: plan.as_slice(), rows: rows.as_slice(), storage: b"x", request:, edit work:, edit temporary: temp.as_mut_slice())
+	return exact.code==0 and work.resolutions==1
+
+pub fn test_gc_content_private_reuse_range() -> bool:
+	var plan: FixedArray[u64, 6]=fixed_new()
+	var table: FixedArray[u64, 10]=fixed_new()
+	var temp: FixedArray[u8, 1]=fixed_new()
+	var seen: FixedArray[u8, 1]=fixed_new()
+	var session=GcContentSession(active: 0, pending: 1, sealed: 0, supplied: true, work: gc_content_empty_work())
+	let request=GcContentEdit(resource: 0, digest: 0)
+	for i in 0..<3:
+		table[3]=4294967295
+		table[4]=4294967295
+		if i<2: table[3+i]=4294967296
+		let r=gc_content_queue(edit session:, edit table: table.as_mut_slice(), plan: plan.as_slice(), rows: plan.as_slice().take(0), storage: b"", request:, tick: 1, loading: false, duplicate: false, edit temporary: temp.as_mut_slice(), edit seen: seen.as_mut_slice())
+		if i<2 and (r.code!=8 or session.pending!=1): return false
+		if i==2 and (r.code!=0 or session.pending!=2): return false
+	return table[8]==4294967295 and table[9]==4294967295
+
+pub fn test_gc_content_private_look_declaration() -> bool:
+	if gc_content_declared(keys: b"\x01\x00\x00\x00\xff", key: b"\xff"): return false
+	if not gc_content_declared(keys: b"\x02\x00\x00\x00\xc3\xa9", key: b"\xc3\xa9"): return false
+	if gc_content_provider(delivery: false, overrides: false, listing: false, constants: true)!=0: return false
+	let read=GcContentRead(row: 0, key: 0, code: 0, dependency: 0, index: 0, slot: 0, first: 1, count: 0, probes: 0)
+	if gc_content_read_request(provider: 1, read:, bytes: b"x")!=1: return false
+	for i in 0..<15:
+		if gc_content_baked(read:, bytes: b"x", codec: i)!=751: return false
+	return true
+
+// Description::commands checks for duplicates before it asks the game for
+// the enum shape. All other roles, including LookKey, must be accepted.
+pub fn test_gc_content_private_command_role() -> bool:
+	var roles: FixedArray[u32, 7]=fixed_new()
+	if not gc_authoring_description_commands(roles.as_slice().take(0)): return false
+	for i in 0..<7: roles[i]=i
+	if not gc_authoring_description_commands(roles.as_slice().take(6)): return false
+	if gc_authoring_description_commands(roles.as_slice()): return false
+	roles[0]=6
+	roles[6]=0
+	return not gc_authoring_description_commands(roles.as_slice())

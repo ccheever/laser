@@ -84,4 +84,70 @@ control median was 2.171 ms. Empty and populated body tables took
 with 3.044, 3.197 and 3.687 ms. The 25 percent budget is unchanged.
 The failure output is in the lane report. Timing remains a risk.
 The check runs the matrix last and returns failure on an assertion.
-The final full check passed all six schema cases in 778.99 seconds.
+The earlier full check passed all six schema cases in 778.99 seconds.
+
+## Host requests and completions
+
+The new integration replaces the production body of native.rs instead
+of splicing individual decisions into it. The scanner, open, destroy,
+transaction, credit, gather and cursor drivers all run at the ABI.
+The host supplies operation results and retains the actual descriptors,
+SQLite objects, borrowed rows and error strings. Fixed SQL lives in K.
+Sixteen statements are compared byte for byte with the private Rust
+constants. Additional traces exercise suspension and failure, including
+an empty-directory recheck, release after a failed prepare, loss after
+publication, a sticky failure on retry and nested snapshot reads.
+Synthetic completions isolate policy. They cannot establish filesystem
+atomicity or the lifetime of a foreign column loan.
+
+The audit checks names and the unsafe compiler cases before building.
+SQL identifiers inside literals first looked like unresolved calls.
+Stripping string contents before scanning calls fixed the false alarms.
+The build mode uses the committed K alone. No generated SQL is needed.
+The original placement benchmark still describes the same operation.
+
+## Audit on the second compiler update
+
+The compiler now checks unresolved calls. The scan found five literal
+eq_at needles, no f32 arithmetic, duplicate names, Arena exports or
+signed 64-bit slices. The joins still carry record results and target
+builds so the plain-record import feature cannot replace them.
+
+An independent kmutate sample took 12 faults with seed 1 from each of
+the five implementation files. It accepted three of the 60. The old
+cases missed exactly 32 WAL bytes, the 72-byte identity prefix and
+acceptance of an empty staged file. The new native_edges case checks
+both sides of these decisions and the three edits remain in the explicit
+mutation suite. The query checks now cover all 28 IDs, the first unknown
+ID and a loan one byte too short.
+
+The prior integrated check passed five of six schema cases in 521.39 s.
+The warm small-value gather ratio reached 1.421 against 1.26 and the
+forward range ratio reached 1.492 against 1.23. The single unchanged
+case passed separately in 1.91 s. The repeat matrix was interrupted
+after the same case failed again. Running all five schema laws on a
+single CPU passed in 137.63 s. The current SQLite check was launched
+on one CPU to reduce migration. These measurements do not establish
+stable performance on a shared host.
+
+
+The initial sample and the separate replay of each survivor are in
+oracle/kmutate.tsv. The replay edits one line in a fresh source copy
+and runs `./check.sh mutate`. A dash means the initial check already
+refused the edit. The recheck refused every behavior-changing survivor.
+
+## Third compiler update
+
+The shared compiler changed while the earlier checks were running.
+The replacement runs use a byte-identical scratch copy of the binary
+named by the environment so that every invocation uses the same pin.
+The update accepts more record imports and checks edits of fields and
+elements. The crate already uses local variables or writable slices.
+The existing source join preserves the original vendored files, their
+private helper names and the single ABI used by the adapter.
+
+The full run on 2f0700f0 passed all six unmodified schema cases on
+CPU 76 in 878.95 seconds. The wall-clock and read-time caveats above
+still apply. Nine additional paired samples on that pin are in
+oracle/paired-2f0700f0.csv. Placement medians were 3.631 ms Rust and
+4.670 ms K. Both sides requested zero heap bytes.

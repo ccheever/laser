@@ -16,6 +16,19 @@ fn la_check_send(edit q: LaTxnBoundary, edit counts: LaRevalidationResult, edit 
 		// retains and the fragment hold without queuing any edges.
 		if la_session_box(edit q:, edit answers: answers, edit counts:, edit slots: slots, rows: rows, edit spaces: spaces, edit exclusions: ex, edit breaks: tokens.take_mut(0), style: style.as_slice(), before: old.as_slice(), after: fresh.as_slice(), key:, space: key.space, kind: 0, old: 8, fresh: id, serial: 9, has_children: true): return 6
 		if ex[sx+1]!=1 or spaces[ss+1]!=1 or slots[7]!=1 or q.answered!=0: return 7
+		// Six is the exact question limit. A mismatch here owns one
+		// fragment even though the other five questions were never asked.
+		var six=la_layout_job_txn_revalidate_roots(key: q.key, root: false, questions: 6, inside: true)
+		var holds: FixedArray[u64, 12]=fixed_new()
+		var probe=la_txn_result(LaSpan(start: 0, count: 0))
+		fresh[1]=13
+		if not la_session_box(edit q: six, edit answers: holds.as_mut_slice(), edit counts: probe, edit slots:, rows:, edit spaces:, edit exclusions: ex, edit breaks: tokens, style: style.as_slice(), before: old.as_slice(), after: fresh.as_slice(), key:, space: key.space, kind: 0, old: 8, fresh: id, serial: 9, has_children: true): return 44
+		if six.action!=LA_TXN_RELEASE or six.answered!=1 or slots[7]!=2: return 45
+		if la_session_release(edit q: six, edit answers: holds.as_mut_slice().take_mut(11), edit slots:, edit spaces:, edit fifo:): return 46
+		if six.answered!=1 or slots[7]!=2 or fifo[0]!=0: return 47
+		if not la_session_release(edit q: six, edit answers: holds.as_mut_slice(), edit slots:, edit spaces:, edit fifo:): return 48
+		if six.action!=LA_TXN_ESCALATE or slots[7]!=1 or fifo[0]!=0: return 49
+		fresh[1]=0
 	if mode==0 and i==2: fresh[1]=13
 	if not la_session_box(edit q:, edit answers: answers, edit counts:, edit slots: slots, rows: rows, edit spaces: spaces, edit exclusions: ex, edit breaks: tokens, style: style.as_slice(), before: old.as_slice(), after: fresh.as_slice(), key:, space: key.space, kind: i%2, old: 8, fresh: id, serial: 9, has_children: true): return 8
 	if not la_fragment_arena_release(edit slots: slots, edit fifo: fifo, id:): return 9
@@ -138,7 +151,7 @@ fn test_la_session_empty_refusal() -> u32:
 // placement is not an empty placement, and a sizing probe writes nothing.
 fn test_la_session_projection() -> u32:
 	facets fuel
-	var slots: FixedArray[u32, 9]=fixed_new()
+	var slots: FixedArray[u32, 14]=fixed_new()
 	var rows: FixedArray[u64, 26]=fixed_new()
 	var dst: FixedArray[u64, 50]=fixed_new()
 	var flows: FixedArray[u64, 51]=fixed_new()
@@ -152,9 +165,12 @@ fn test_la_session_projection() -> u32:
 	if la_session_store_flow(o:, edit flows: flows.as_mut_slice(), index: 3): return 1
 	if not la_session_store_flow(o:, edit flows: flows.as_mut_slice(), index: 1): return 2
 	if not la_session_store_flow(o:, edit flows: flows.as_mut_slice(), index: 2): return 3
+	flows[40]=0x1234
+	flows[45]=0x5678
 	o.has_static_rect=false
 	o.has_containing_block=false
 	if not la_session_store_flow(o:, edit flows: flows.as_mut_slice(), index: 2): return 4
+	if flows[40]!=0x1234 or flows[45]!=0x5678: return 14
 	rows[23]=0x100000002
 	rows[21]=999
 	rows[22]=777
@@ -169,6 +185,12 @@ fn test_la_session_projection() -> u32:
 	if dst[31]!=1 or dst[32]!=81 or dst[33]!=79 or dst[34]!=2 or dst[35]!=3: return 11
 	if dst[36]!=1 or dst[37]!=6 or dst[38]!=5 or dst[39]!=4 or dst[40]!=3 or dst[41]!=1 or dst[42]!=1: return 12
 	if dst[43]!=dst[26] or dst[48]!=0 or dst[49]!=0: return 13
+	// A second live slot makes the row loan incomplete, even though
+	// the first requested projection would still fit.
+	if la_graph_allocate(edit slots: slots.as_mut_slice())!=1: return 15
+	dst[0]=67
+	if la_session_summary(slots: slots.as_slice(), rows: rows.as_slice(), flows: flows.as_slice(), id:, edit dst: dst.as_mut_slice())!=0: return 16
+	if dst[0]!=67: return 17
 	return 0
 
 fn test_la_session_style() -> u32:
@@ -245,6 +267,8 @@ fn la_check_snapshot(commit: bool) -> u32:
 	let key=LaNodeKey(index: 3, generation: 9)
 	var log: FixedArray[u64, 16]=fixed_new()
 	var saved: FixedArray[u64, 74]=fixed_new()
+	var used: u32=0
+	var live=true
 	var row: FixedArray[u64, 74]=fixed_new()
 	var slots: FixedArray[u32, 14]=fixed_new()
 	var fifo: FixedArray[u64, 4]=fixed_new()
@@ -277,25 +301,25 @@ fn la_check_snapshot(commit: bool) -> u32:
 	// space, exclusion, token and fragment have all been acquired.
 	slots[7]=0xfffffffe
 	saved[0]=99
-	if la_session_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), key:, row: row.as_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: ex.as_mut_slice(), edit breaks: tokens.as_mut_slice())!=2: return 3
-	if t.undo!=0 or log[0]!=0 or saved[0]!=99 or slots[7]!=0xfffffffe: return 4
+	if la_session_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), edit used:, key:, present: live, row: row.as_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: ex.as_mut_slice(), edit breaks: tokens.as_mut_slice())!=2: return 3
+	if t.undo!=0 or used!=0 or log[0]!=0 or saved[0]!=99 or slots[7]!=0xfffffffe: return 4
 	if spaces[ss+1]!=1 or ex[sx+1]!=1 or tokens[sb+1]!=1: return 5
 	slots[7]=2
-	if la_session_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice().take_mut(73), key:, row: row.as_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: ex.as_mut_slice(), edit breaks: tokens.as_mut_slice())!=2: return 6
-	if la_session_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), key:, row: row.as_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: ex.as_mut_slice(), edit breaks: tokens.as_mut_slice())!=1: return 7
-	if la_session_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), key:, row: row.as_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: ex.as_mut_slice(), edit breaks: tokens.as_mut_slice())!=0: return 8
-	if t.undo!=1 or log[0]!=LA_TXN_OBS or log[4]!=LA_OBS_SOME or slots[7]!=4 or spaces[ss+1]!=2: return 9
+	if la_session_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice().take_mut(73), edit used:, key:, present: live, row: row.as_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: ex.as_mut_slice(), edit breaks: tokens.as_mut_slice())!=2: return 6
+	if la_session_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), edit used:, key:, present: live, row: row.as_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: ex.as_mut_slice(), edit breaks: tokens.as_mut_slice())!=1: return 7
+	if la_session_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), edit used:, key:, present: live, row: row.as_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: ex.as_mut_slice(), edit breaks: tokens.as_mut_slice())!=0: return 8
+	if t.undo!=1 or used!=1 or log[0]!=LA_TXN_OBS or log[4]!=LA_OBS_SOME or slots[7]!=4 or spaces[ss+1]!=2: return 9
 	if ex[sx+1]!=2 or tokens[sb+1]!=2 or saved[5]!=0 or saved[6]!=0 or saved[7]!=0 or row[7]!=1: return 10
 	row[4]=42
-	if la_session_finish_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), key: LaNodeKey(index: 3, generation: 10), edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice(), commit:): return 11
-	if la_session_finish_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), key:, edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice().take_mut(2), commit:): return 12
+	if la_session_finish_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), edit used:, key: LaNodeKey(index: 3, generation: 10), edit present: live, edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice(), commit:): return 11
+	if la_session_finish_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), edit used:, key:, edit present: live, edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice().take_mut(2), commit:): return 12
 	if t.undo!=1 or slots[7]!=4 or spaces[ss+1]!=2 or fifo[0]!=0 or saved[4]!=31 or row[4]!=42: return 13
-	if not la_session_finish_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), key:, edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice().take_mut(3), commit:): return 14
-	if t.undo!=0 or slots[7]!=2 or spaces[ss+1]!=1 or fifo[0]!=2 or saved[4]!=0 or log[4]!=0: return 15
+	if not la_session_finish_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), edit used:, key:, edit present: live, edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice().take_mut(3), commit:): return 14
+	if t.undo!=0 or used!=0 or not live or slots[7]!=2 or spaces[ss+1]!=1 or fifo[0]!=2 or saved[4]!=0 or log[4]!=0: return 15
 	if fifo[1]!=la_graph_pair(hi: LA_GRAPH_EXCLUSION, lo: x.id) or fifo[2]!=la_graph_pair(hi: LA_GRAPH_TOKEN, lo: b.id): return 16
 	if commit and (row[4]!=42 or row[7]!=1): return 17
 	if not commit and (row[4]!=31 or row[7]!=0): return 18
-	if la_session_finish_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), key:, edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice(), commit:): return 19
+	if la_session_finish_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), edit used:, key:, edit present: live, edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice(), commit:): return 19
 	return 0
 
 fn test_la_session_commit_snapshot() -> u32:
@@ -399,6 +423,17 @@ fn test_la_session_install_mixed() -> u32:
 	if la_session_install(edit q:, edit answers: answers.as_mut_slice(), edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return 11
 	if slots[17]!=3 or spaces[p+1]!=4 or answers[5]!=0x100000011 or fifo[0]!=0: return 12
 	slots[7]=1
+	// No projection or release can commit under another install action.
+	q.root=true
+	if la_session_install(edit q:, edit answers: answers.as_mut_slice(), edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return 22
+	q.root=false
+	q.action=LA_TXN_DIFF
+	if la_session_install(edit q:, edit answers: answers.as_mut_slice(), edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return 23
+	q.action=LA_TXN_INSTALL
+	q.answered=2
+	if la_session_install(edit q:, edit answers: answers.as_mut_slice(), edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return 24
+	q.answered=3
+	if slots[17]!=3 or spaces[p+1]!=4 or answers[5]!=0x100000011 or fifo[0]!=0: return 25
 	if not la_session_install(edit q:, edit answers: answers.as_mut_slice(), edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return 13
 	if q.action!=0 or q.answered!=0 or answers[5]!=0 or slots[7]!=2 or slots[12]!=1: return 14
 	if slots[17]!=1 or slots[18]!=1 or spaces[p+1]!=2 or fifo[0]!=1: return 15
@@ -407,4 +442,310 @@ fn test_la_session_install_mixed() -> u32:
 	if row[14]!=3 or row[23]!=0 or row[24]!=1 or row[33]!=1 or row[34]!=2: return 18
 	if row[36]!=0x100000011 or row[37]!=97 or row[42]!=3 or row[43]!=la_graph_xy(x: -1, y: 7): return 19
 	if la_session_install(edit q:, edit answers: answers.as_mut_slice(), edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return 20
+	return 0
+
+// A header and an absent observation occupy journal slots but no saved
+// row. The next present observation must receive token zero.
+fn test_la_session_compact_journal() -> u32:
+	facets fuel
+	var m: FixedArray[u64, 2]=fixed_new()
+	m[1]=7
+	var t=la_layout_job_begin_txn(m: m.as_slice(), calculations: 0)
+	let a=LaNodeKey(index: 1, generation: 1)
+	let b=LaNodeKey(index: 4, generation: 2)
+	var log: FixedArray[u64, 48]=fixed_new()
+	var saved: FixedArray[u64, 74]=fixed_new()
+	var row: FixedArray[u64, 74]=fixed_new()
+	var used: u32=0
+	var live=true
+	var slots: FixedArray[u32, 4]=fixed_new()
+	var fifo: FixedArray[u64, 1]=fixed_new()
+	var spaces: FixedArray[u64, 1]=fixed_new()
+	var ex: FixedArray[u64, 1]=fixed_new()
+	var tokens: FixedArray[u64, 1]=fixed_new()
+	if not la_txn_save_header(edit t:, edit log: log.as_mut_slice(), key: b, epoch: 51, run: 55): return 1
+	if la_session_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice().take_mut(0), edit used:, key: a, present: false, row: row.as_slice().take(0), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: ex.as_mut_slice(), edit breaks: tokens.as_mut_slice())!=1: return 2
+	if used!=0 or log[20]!=0 or t.undo!=2: return 3
+	row[2]=71
+	row[3]=75
+	if la_session_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), edit used:, key: b, present: true, row: row.as_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: ex.as_mut_slice(), edit breaks: tokens.as_mut_slice())!=1: return 4
+	if used!=1 or log[36]!=LA_OBS_SOME or t.undo!=3: return 5
+	live=false
+	row[2]=0
+	if not la_session_finish_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), edit used:, key: b, edit present: live, edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice(), commit: false): return 6
+	if used!=0 or not live or row[2]!=71 or row[3]!=75 or t.undo!=2: return 7
+	// Switch to the active row for a before consuming its absent token.
+	if not la_session_finish_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), edit used:, key: a, edit present: live, edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice(), commit: false): return 8
+	if used!=0 or live or row[2]!=0 or t.undo!=1: return 9
+	live=true
+	row[2]=71
+	row[3]=75
+	row[7]=1
+	if not la_session_finish_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), edit used:, key: b, edit present: live, edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice(), commit: false): return 10
+	if not live or row[2]!=51 or row[3]!=55 or row[7]!=0 or t.undo!=0: return 11
+	return 0
+
+fn la_test_work_frame(index, handle: u32) -> LaJobFrame:
+	return LaJobFrame(node: LaNodeKey(index:, generation: 1), solver: LA_SOLVER_BLOCK, handle:, kind: 0, space: 3, epoch: 5, serial: 0x100000007, provisional: LaOptionalRevision(present: false, value: 0), shaping: LaSpan(start: 0, count: 0))
+
+fn test_la_session_work_identity() -> u32:
+	facets fuel
+	var job=la_layout_job_new(session: 0x100000001, generation: 13, tree: 5, arena: 8)
+	let _=la_layout_job_start(edit job:)
+	var stack: FixedArray[u64, 10]=fixed_new()
+	var keys: FixedArray[u64, 1]=fixed_new()
+	let frame=la_test_work_frame(index: 3, handle: 71)
+	keys[0]=la_tree_pack(frame.node)
+	var sequence: u64=0
+	var b=la_budget_new(0)
+	var counts=la_txn_result(LaSpan(start: 0, count: 0))
+	var w=la_session_begin(job:, slot: 2, question: 99, node: frame.node, bookmarks: keys.as_slice(), grid_lanes: true)
+	if la_session_poll(edit w:, job:, stack: stack.as_slice(), slot: 2, edit sequence:, edit b:, edit counts:, resuming: false)!=0 or sequence!=0: return 1
+	w=la_session_begin(job:, slot: 2, question: 99, node: frame.node, bookmarks: keys.as_slice(), grid_lanes: false)
+	if la_session_poll(edit w:, job:, stack: stack.as_slice(), slot: 2, edit sequence:, edit b:, edit counts:, resuming: false)!=1 or sequence!=1 or w.ticket.request!=99: return 2
+	let t=w.ticket
+	let memo=w.effects.memo
+	var stale=t
+	stale.session=1
+	if la_session_asked(edit w:, edit job:, edit stack: stack.as_mut_slice(), edit b:, edit counts:, t: stale, pushed: true, frame:, value: 0, spent: 0, children: 0, leaves: 0, refusal: 0, memo:, proof: la_job_none()): return 3
+	stale=t
+	stale.generation=14
+	if la_session_asked(edit w:, edit job:, edit stack: stack.as_mut_slice(), edit b:, edit counts:, t: stale, pushed: true, frame:, value: 0, spent: 0, children: 0, leaves: 0, refusal: 0, memo:, proof: la_job_none()): return 4
+	stale=t
+	stale.slot=3
+	if la_session_asked(edit w:, edit job:, edit stack: stack.as_mut_slice(), edit b:, edit counts:, t: stale, pushed: true, frame:, value: 0, spent: 0, children: 0, leaves: 0, refusal: 0, memo:, proof: la_job_none()): return 5
+	stale=t
+	stale.job=2
+	if la_session_asked(edit w:, edit job:, edit stack: stack.as_mut_slice(), edit b:, edit counts:, t: stale, pushed: true, frame:, value: 0, spent: 0, children: 0, leaves: 0, refusal: 0, memo:, proof: la_job_none()): return 6
+	if la_session_asked(edit w:, edit job:, edit stack: stack.as_mut_slice().take_mut(9), edit b:, edit counts:, t:, pushed: true, frame:, value: 0, spent: 0, children: 0, leaves: 0, refusal: 0, memo:, proof: la_job_none()): return 7
+	if not w.open or job.depth!=0 or w.run.depth!=0 or b.spent!=0: return 8
+	if not la_session_asked(edit w:, edit job:, edit stack: stack.as_mut_slice(), edit b:, edit counts:, t:, pushed: true, frame:, value: 0, spent: 0, children: 0, leaves: 0, refusal: 0, memo:, proof: la_job_none()): return 9
+	if la_session_asked(edit w:, edit job:, edit stack: stack.as_mut_slice(), edit b:, edit counts:, t:, pushed: true, frame:, value: 0, spent: 0, children: 0, leaves: 0, refusal: 0, memo:, proof: la_job_none()): return 10
+	if job.depth!=1 or w.run.depth!=1 or la_session_poll(edit w:, job:, stack: stack.as_slice(), slot: 2, edit sequence:, edit b:, edit counts:, resuming: false)!=0: return 11
+	b=la_budget_new(2)
+	if la_session_poll(edit w:, job:, stack: stack.as_slice(), slot: 2, edit sequence:, edit b:, edit counts:, resuming: true)!=3 or w.ticket.handle!=71 or w.ticket.credit!=0: return 12
+	if la_session_poll(edit w:, job:, stack: stack.as_slice(), slot: 2, edit sequence:, edit b:, edit counts:, resuming: true)!=3 or counts.spent!=1 or b.remaining!=1 or sequence!=2: return 13
+	let entry=w.ticket
+	if not la_session_stepped(edit w:, edit job:, edit stack: stack.as_mut_slice(), edit b:, edit counts:, t: entry, step: 0, value: 0, spent: 0, measured: false, layout: true, standard: true, keep: false, proof: la_job_none(), revision: frame.provisional): return 14
+	if la_session_poll(edit w:, job:, stack: stack.as_slice(), slot: 2, edit sequence:, edit b:, edit counts:, resuming: false)!=4 or w.ticket.credit!=1 or sequence!=3: return 15
+	if la_session_stepped(edit w:, edit job:, edit stack: stack.as_mut_slice(), edit b:, edit counts:, t: entry, step: 0, value: 0, spent: 0, measured: false, layout: true, standard: true, keep: false, proof: la_job_none(), revision: frame.provisional): return 16
+	let step=w.ticket
+	if la_session_stepped(edit w:, edit job:, edit stack: stack.as_mut_slice(), edit b:, edit counts:, t: step, step: 0, value: 0, spent: 2, measured: false, layout: true, standard: true, keep: false, proof: la_job_none(), revision: frame.provisional): return 17
+	stack[0]=stack[0]+0x100000000
+	if la_session_stepped(edit w:, edit job:, edit stack: stack.as_mut_slice(), edit b:, edit counts:, t: step, step: 0, value: 0, spent: 0, measured: false, layout: true, standard: true, keep: false, proof: la_job_none(), revision: frame.provisional): return 22
+	stack[0]=stack[0]-0x100000000
+	if not la_session_stepped(edit w:, edit job:, edit stack: stack.as_mut_slice(), edit b:, edit counts:, t: step, step: 0, value: 0, spent: 0, measured: false, layout: true, standard: true, keep: false, proof: la_job_none(), revision: frame.provisional): return 18
+	if b.remaining!=0 or counts.spent!=2 or b.spent!=2: return 19
+	sequence=0xffffffffffffffff
+	b=la_budget_new(1)
+	if la_session_poll(edit w:, job:, stack: stack.as_slice(), slot: 2, edit sequence:, edit b:, edit counts:, resuming: false)!=9 or b.spent!=0: return 20
+	let _=la_layout_job_cancel(edit job:)
+	if la_session_poll(edit w:, job:, stack: stack.as_slice(), slot: 2, edit sequence:, edit b:, edit counts:, resuming: false)!=7: return 21
+	return 0
+
+fn la_test_work_bookmark(keep: bool) -> u32:
+	facets fuel
+	var job=la_layout_job_new(session: 7, generation: 2, tree: 5, arena: 8)
+	let _=la_layout_job_start(edit job:)
+	var stack: FixedArray[u64, 10]=fixed_new()
+	var keys: FixedArray[u64, 1]=fixed_new()
+	var data: FixedArray[u64, 4]=fixed_new()
+	let frame=la_test_work_frame(index: 3, handle: 71)
+	var sequence: u64=0
+	var b=la_budget_new(1)
+	var counts=la_txn_result(LaSpan(start: 0, count: 0))
+	var w=la_session_begin(job:, slot: 2, question: 99, node: frame.node, bookmarks: keys.as_slice().take(0), grid_lanes: false)
+	if la_session_poll(edit w:, job:, stack: stack.as_slice(), slot: 2, edit sequence:, edit b:, edit counts:, resuming: false)!=1: return 1
+	let t=w.ticket
+	var memo=w.effects.memo
+	if not la_session_asked(edit w:, edit job:, edit stack: stack.as_mut_slice(), edit b:, edit counts:, t:, pushed: true, frame:, value: 0, spent: 0, children: 0, leaves: 0, refusal: 0, memo:, proof: la_job_none()): return 2
+	if la_session_poll(edit w:, job:, stack: stack.as_slice(), slot: 2, edit sequence:, edit b:, edit counts:, resuming: false)!=4: return 3
+	let step=w.ticket
+	let proof=LaOptionalId(present: true, id: LA_HEIGHT_PROOF_MEASURED)
+	let rev=LaOptionalRevision(present: true, value: 0x100000001)
+	if la_session_stepped(edit w:, edit job:, edit stack: stack.as_mut_slice(), edit b:, edit counts:, t: step, step: 3, value: 51, spent: 1, measured: false, layout: false, standard: true, keep: false, proof: la_job_none(), revision: rev): return 4
+	if job.depth!=1 or b.remaining!=1 or not w.open: return 5
+	if not la_session_stepped(edit w:, edit job:, edit stack: stack.as_mut_slice(), edit b:, edit counts:, t: step, step: 3, value: 51, spent: 1, measured: false, layout: true, standard: true, keep:, proof:, revision: rev): return 6
+	if job.depth!=0 or w.run.depth!=0 or w.run.serial!=frame.serial or w.run.answer!=51: return 7
+	if not w.effects.proof.present or w.effects.proof.id!=1 or w.effects.revision.value!=rev.value: return 8
+	if w.effects.flags!=75 or la_session_poll(edit w:, job:, stack: stack.as_slice(), slot: 2, edit sequence:, edit b:, edit counts:, resuming: false)!=8 or counts.spent!=1: return 9
+	var used: u32=0
+	var retired=la_bookmark_new(fragment: 0, serial: 0)
+	var answer: u32=0
+	if not keep:
+		if w.effects.bookmark.serial!=0: return 17
+		if not la_session_publish(edit w:, job:, t: step, node: frame.node, edit memo:, edit keys: keys.as_mut_slice(), edit data: data.as_mut_slice(), edit used:, edit retired:): return 12
+		if used!=0 or keys[0]!=0 or data[0]!=0: return 18
+		if la_session_poll(edit w:, job:, stack: stack.as_slice(), slot: 2, edit sequence:, edit b:, edit counts:, resuming: false)!=2 or not la_session_take(edit w:, job:, t: step, edit answer:) or answer!=51: return 15
+		return 0
+	if la_session_take(edit w:, job:, t: step, edit answer:) or la_session_publish(edit w:, job:, t: step, node: frame.node, edit memo:, edit keys: keys.as_mut_slice(), edit data: data.as_mut_slice().take_mut(3), edit used:, edit retired:): return 10
+	if used!=0 or keys[0]!=0 or not w.publishing: return 11
+	keys[0]=la_tree_pack(frame.node)
+	used=1
+	data[0]=27
+	data[1]=0x100000005
+	data[3]=0x300000011
+	if not la_session_publish(edit w:, job:, t: step, node: frame.node, edit memo:, edit keys: keys.as_mut_slice(), edit data: data.as_mut_slice(), edit used:, edit retired:): return 12
+	if la_session_publish(edit w:, job:, t: step, node: frame.node, edit memo:, edit keys: keys.as_mut_slice(), edit data: data.as_mut_slice(), edit used:, edit retired:) or used!=1 or retired.fragment!=27 or retired.overlays.count!=3 or retired.overlays.start!=17: return 13
+	let mark=la_session_bookmark(data: data.as_slice(), index: 0)
+	if mark.serial!=frame.serial or mark.fragment!=51 or mark.first!=LA_OBS_NONE or mark.overlays.count!=0: return 14
+	if la_session_poll(edit w:, job:, stack: stack.as_slice(), slot: 2, edit sequence:, edit b:, edit counts:, resuming: false)!=2 or not la_session_take(edit w:, job:, t: step, edit answer:) or answer!=51: return 15
+	if la_session_take(edit w:, job:, t: step, edit answer:): return 16
+	return 0
+
+
+fn test_la_session_work_bookmark() -> u32:
+	facets fuel
+	return la_test_work_bookmark(true)
+
+fn test_la_session_work_no_keep() -> u32:
+	facets fuel
+	return la_test_work_bookmark(false)
+
+fn test_la_session_work_child() -> u32:
+	facets fuel
+	var job=la_layout_job_new(session: 7, generation: 2, tree: 5, arena: 8)
+	let _=la_layout_job_start(edit job:)
+	var stack: FixedArray[u64, 20]=fixed_new()
+	var keys: FixedArray[u64, 1]=fixed_new()
+	var data: FixedArray[u64, 4]=fixed_new()
+	let frame=la_test_work_frame(index: 3, handle: 71)
+	var sequence: u64=0
+	var b=la_budget_new(3)
+	var counts=la_txn_result(LaSpan(start: 0, count: 0))
+	var w=la_session_begin(job:, slot: 2, question: 99, node: frame.node, bookmarks: keys.as_slice().take(0), grid_lanes: false)
+	if la_session_poll(edit w:, job:, stack: stack.as_slice(), slot: 2, edit sequence:, edit b:, edit counts:, resuming: false)!=1: return 1
+	let t=w.ticket
+	var memo=w.effects.memo
+	if not la_session_asked(edit w:, edit job:, edit stack: stack.as_mut_slice(), edit b:, edit counts:, t:, pushed: true, frame:, value: 0, spent: 0, children: 0, leaves: 0, refusal: 0, memo:, proof: la_job_none()) or la_session_poll(edit w:, job:, stack: stack.as_slice(), slot: 2, edit sequence:, edit b:, edit counts:, resuming: false)!=4: return 2
+	let parent=w.ticket
+	if not la_session_stepped(edit w:, edit job:, edit stack: stack.as_mut_slice(), edit b:, edit counts:, t: parent, step: 1, value: 88, spent: 0, measured: true, layout: true, standard: true, keep: false, proof: la_job_none(), revision: frame.provisional): return 3
+	if counts.child_questions!=1 or counts.measured_leaf_questions!=1 or b.remaining!=2: return 4
+	if la_session_poll(edit w:, job:, stack: stack.as_slice(), slot: 2, edit sequence:, edit b:, edit counts:, resuming: false)!=1 or w.ticket.request!=88 or w.ticket.handle!=71: return 5
+	let ask_child=w.ticket
+	var child=la_test_work_frame(index: 4, handle: 72)
+	child.kind=2
+	if not la_session_asked(edit w:, edit job:, edit stack: stack.as_mut_slice(), edit b:, edit counts:, t: ask_child, pushed: true, frame: child, value: 0, spent: 1, children: 2, leaves: 1, refusal: 0, memo:, proof: la_job_none()): return 6
+	if counts.child_questions!=3 or counts.measured_leaf_questions!=2 or b.remaining!=1: return 7
+	if la_session_poll(edit w:, job:, stack: stack.as_slice(), slot: 2, edit sequence:, edit b:, edit counts:, resuming: false)!=4 or w.ticket.handle!=72 or job.depth!=2: return 8
+	let step=w.ticket
+	let rev=LaOptionalRevision(present: true, value: 0x100000003)
+	if not la_session_stepped(edit w:, edit job:, edit stack: stack.as_mut_slice(), edit b:, edit counts:, t: step, step: 3, value: 53, spent: 1, measured: false, layout: false, standard: true, keep: false, proof: la_job_none(), revision: rev): return 9
+	if counts.spent!=3 or b.remaining!=0 or w.run.answer!=53 or job.depth!=1: return 10
+	if w.effects.flags!=113 or w.effects.bookmark.serial!=0 or w.effects.proof.present: return 11
+	var used: u32=0
+	var retired=la_bookmark_new(fragment: 0, serial: 0)
+	if la_session_publish(edit w:, job:, t: step, node: frame.node, edit memo:, edit keys: keys.as_mut_slice(), edit data: data.as_mut_slice(), edit used:, edit retired:): return 12
+	if not la_session_publish(edit w:, job:, t: step, node: child.node, edit memo:, edit keys: keys.as_mut_slice(), edit data: data.as_mut_slice(), edit used:, edit retired:): return 13
+	let restored=la_job_frame_top(job:, stack: stack.as_slice())
+	if used!=0 or not restored.provisional.present or restored.provisional.value!=rev.value: return 14
+	if la_session_poll(edit w:, job:, stack: stack.as_slice(), slot: 2, edit sequence:, edit b:, edit counts:, resuming: false)!=0: return 15
+	b=la_budget_new(1)
+	if la_session_poll(edit w:, job:, stack: stack.as_slice(), slot: 2, edit sequence:, edit b:, edit counts:, resuming: false)!=4 or w.ticket.handle!=71 or w.run.answer!=53: return 16
+	return 0
+
+fn test_la_session_work_refusal() -> u32:
+	facets fuel
+	var job=la_layout_job_new(session: 7, generation: 2, tree: 5, arena: 8)
+	let _=la_layout_job_start(edit job:)
+	var stack: FixedArray[u64, 10]=fixed_new()
+	var keys: FixedArray[u64, 1]=fixed_new()
+	var data: FixedArray[u64, 4]=fixed_new()
+	let frame=la_test_work_frame(index: 3, handle: 71)
+	var sequence: u64=0
+	var b=la_budget_new(5)
+	var counts=la_txn_result(LaSpan(start: 0, count: 0))
+	counts.spent=0xfffffffe
+	var w=la_session_begin(job:, slot: 2, question: 99, node: frame.node, bookmarks: keys.as_slice().take(0), grid_lanes: false)
+	if la_session_poll(edit w:, job:, stack: stack.as_slice(), slot: 2, edit sequence:, edit b:, edit counts:, resuming: false)!=1: return 1
+	let step=w.ticket
+	var memo=w.effects.memo
+	let dirty=LaLeafCache(present: true, value: la_leaf_memo_empty(epoch: 33, env: 47), dirty: true)
+	if not la_session_asked(edit w:, edit job:, edit stack: stack.as_mut_slice(), edit b:, edit counts:, t: step, pushed: false, frame:, value: 0, spent: 4, children: 0, leaves: 0, refusal: 12, memo: dirty, proof: la_job_none()): return 2
+	if counts.spent!=0xffffffff or b.spent!=4 or b.remaining!=1 or la_session_poll(edit w:, job:, stack: stack.as_slice(), slot: 2, edit sequence:, edit b:, edit counts:, resuming: false)!=8: return 3
+	var used: u32=0
+	var retired=la_bookmark_new(fragment: 0, serial: 0)
+	var answer: u32=0
+	if la_session_take(edit w:, job:, t: step, edit answer:) or memo.dirty: return 4
+	if not la_session_publish(edit w:, job:, t: step, node: frame.node, edit memo:, edit keys: keys.as_mut_slice(), edit data: data.as_mut_slice(), edit used:, edit retired:) or not memo.dirty or memo.value.epoch!=33 or memo.value.env!=47: return 5
+	if la_session_poll(edit w:, job:, stack: stack.as_slice(), slot: 2, edit sequence:, edit b:, edit counts:, resuming: false)!=6 or not la_session_take(edit w:, job:, t: step, edit answer:) or answer!=12: return 6
+	if la_session_take(edit w:, job:, t: step, edit answer:) or la_session_publish(edit w:, job:, t: step, node: frame.node, edit memo:, edit keys: keys.as_mut_slice(), edit data: data.as_mut_slice(), edit used:, edit retired:) or used!=0: return 7
+	return 0
+
+fn test_la_session_overlay_swap() -> u32:
+	facets fuel
+	let a=LaNodeKey(index: 3, generation: 1)
+	let b=LaNodeKey(index: 3, generation: 2)
+	var keys: FixedArray[u64, 2]=fixed_new()
+	var data: FixedArray[u64, 8]=fixed_new()
+	var values: FixedArray[u32, 3]=fixed_new()
+	var used: u32=2
+	keys[0]=la_tree_pack(a)
+	keys[1]=la_tree_pack(b)
+	data[0]=21
+	data[1]=0x100000005
+	data[4]=22
+	data[5]=0x100000006
+	data[6]=0x900000002
+	data[7]=0x300000020
+	if not la_session_overlay(keys: keys.as_slice(), edit data: data.as_mut_slice(), used:, node: a, edit values: values.as_mut_slice(), start: 17, child: 7): return 1
+	if la_session_overlay(keys: keys.as_slice(), edit data: data.as_mut_slice(), used:, node: a, edit values: values.as_mut_slice(), start: 19, child: 1): return 2
+	if not la_session_overlay(keys: keys.as_slice(), edit data: data.as_mut_slice(), used:, node: a, edit values: values.as_mut_slice().take_mut(2), start: 17, child: 1): return 3
+	if not la_session_overlay(keys: keys.as_slice(), edit data: data.as_mut_slice(), used:, node: a, edit values: values.as_mut_slice().take_mut(2), start: 17, child: 7): return 4
+	if la_session_overlay(keys: keys.as_slice(), edit data: data.as_mut_slice(), used:, node: a, edit values: values.as_mut_slice().take_mut(2), start: 17, child: 3): return 5
+	if data[3]!=0x200000011 or values[0]!=1 or values[1]!=7: return 6
+	if not la_session_overlay(keys: keys.as_slice(), edit data: data.as_mut_slice(), used:, node: a, edit values: values.as_mut_slice(), start: 17, child: 3): return 7
+	if values[1]!=3 or values[2]!=7: return 8
+	var retired=la_bookmark_new(fragment: 0, serial: 0)
+	if not la_session_forget(edit keys: keys.as_mut_slice(), edit data: data.as_mut_slice(), edit used:, node: a, edit retired:): return 9
+	if used!=1 or retired.fragment!=21 or retired.serial!=0x100000005 or retired.overlays.count!=3 or retired.overlays.start!=17: return 10
+	if keys[0]!=la_tree_pack(b) or keys[1]!=0 or data[4]!=0 or data[7]!=0: return 11
+	if la_session_forget(edit keys: keys.as_mut_slice(), edit data: data.as_mut_slice(), edit used:, node: b, edit retired:): return 12
+	if used!=1 or retired.fragment!=21: return 13
+	retired=la_bookmark_new(fragment: 0, serial: 0)
+	if la_session_forget(edit keys: keys.as_mut_slice(), edit data: data.as_mut_slice(), edit used:, node: a, edit retired:): return 14
+	if not la_session_forget(edit keys: keys.as_mut_slice(), edit data: data.as_mut_slice(), edit used:, node: b, edit retired:): return 15
+	if used!=0 or retired.fragment!=22 or retired.first!=2 or retired.end!=9 or retired.overlays.start!=32 or retired.overlays.count!=3: return 16
+	return 0
+
+fn test_la_session_overlay_limits() -> u32:
+	facets fuel
+	let key=LaNodeKey(index: 7, generation: 1)
+	var keys: FixedArray[u64, 2]=fixed_new()
+	var data: FixedArray[u64, 8]=fixed_new()
+	var values: FixedArray[u32, 2]=fixed_new()
+	keys[0]=la_tree_pack(key)
+	values[0]=42
+	// The requested key fits even in a short loan. Reject the missing
+	// second entry before finding it or editing the child set.
+	if la_session_overlay(keys: keys.as_slice().take(1), edit data: data.as_mut_slice(), used: 2, node: key, edit values: values.as_mut_slice(), start: 5, child: 7): return 1
+	if la_session_overlay(keys: keys.as_slice(), edit data: data.as_mut_slice().take_mut(7), used: 2, node: key, edit values: values.as_mut_slice(), start: 5, child: 7): return 2
+	if la_session_overlay(keys: keys.as_slice(), edit data: data.as_mut_slice(), used: 2, node: key, edit values: values.as_mut_slice(), start: 0xfffffffe, child: 7): return 3
+	if data[3]!=0 or values[0]!=42: return 4
+	if not la_session_overlay(keys: keys.as_slice(), edit data: data.as_mut_slice(), used: 2, node: key, edit values: values.as_mut_slice(), start: 0xfffffffd, child: 7): return 5
+	if data[3]!=0x1fffffffd or values[0]!=7: return 6
+	return 0
+
+fn test_la_session_invalid_batch() -> u32:
+	facets fuel
+	var slots: FixedArray[u32, 9]=fixed_new()
+	var spaces: FixedArray[u64, 1]=fixed_new()
+	var fifo: FixedArray[u64, 2]=fixed_new()
+	var ops: FixedArray[u64, 5]=fixed_new()
+	if la_graph_allocate(edit slots: slots.as_mut_slice())!=0: return 1
+	ops[2]=1
+	ops[3]=0x200000000
+	if la_session_ready(ops: ops.as_slice(), slots: slots.as_slice().take(3), spaces: spaces.as_slice(), fifo: fifo.as_slice()): return 2
+	if la_session_ready(ops: ops.as_slice(), slots: slots.as_slice(), spaces: spaces.as_slice(), fifo: fifo.as_slice().take(0)): return 3
+	fifo[0]=2
+	if la_session_ready(ops: ops.as_slice(), slots: slots.as_slice(), spaces: spaces.as_slice(), fifo: fifo.as_slice()): return 4
+	fifo[0]=0
+	// A valid retain followed by a missing fragment must change neither.
+	ops[2]=2
+	ops[4]=0x200000001
+	if la_session_apply(ops: ops.as_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return 5
+	if slots[7]!=1 or slots[8]!=0 or fifo[0]!=0: return 6
+	ops[4]=ops[3]
+	if not la_session_apply(ops: ops.as_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return 7
+	if slots[7]!=3 or slots[8]!=0 or fifo[0]!=0: return 8
 	return 0

@@ -6,3 +6,132 @@ pub fn test_hw_saturate() -> bool:
 	for i in 0..<2:
 		if hw_timing(edit log: log.as_mut_slice(), clear: false)!=1: return false
 	return log[0]==1024 and log[1]==18446744073709551615 and log[2]==18446744073709551615
+
+pub fn test_hw_names() -> bool:
+	var src: FixedArray[u64, 6]=fixed_new()
+	var order: FixedArray[u32, 6]=fixed_new()
+	var dst: FixedArray[u64, 6]=fixed_new()
+	var stats: FixedArray[u64, 2]=fixed_new()
+	src[0]=9
+	src[1]=4
+	src[2]=4
+	src[3]=2
+	src[4]=1
+	src[5]=20
+	let n=hw_names(src: src.as_slice(), edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n!=5 or dst[0]!=1 or dst[1]!=2 or dst[2]!=4 or dst[3]!=9 or dst[4]!=20: return false
+	let full=dst.as_slice()
+	let names=full.take(n)
+	if not hw_observe(named: names, tick: 9, linear: false, edit stats: stats.as_mut_slice()): return false
+	if stats[0]!=4 or stats[1]!=5: return false
+	if hw_observe(named: names, tick: 11, linear: false, edit stats: stats.as_mut_slice()): return false
+	if stats[0]!=4 or stats[1]!=1: return false
+	if not hw_observe(named: names, tick: 20, linear: false, edit stats: stats.as_mut_slice()) or stats[1]!=1: return false
+	if hw_observe(named: names, tick: 21, linear: false, edit stats: stats.as_mut_slice()): return false
+	stats[0]=0
+	if hw_observe(named: names, tick: 21, linear: true, edit stats: stats.as_mut_slice()): return false
+	return stats[0]==5 and stats[1]==6
+
+pub fn test_hw_tape() -> bool:
+	var e: FixedArray[u64, 1]=fixed_new()
+	if hw_tape(edit enabled: e.as_mut_slice(), step: 0, ok: true)!=5: return false
+	if hw_tape(edit enabled: e.as_mut_slice(), step: 4, ok: true)!=0: return false
+	for i in 0..<4:
+		if hw_tape(edit enabled: e.as_mut_slice(), step: i, ok: true)!=i+1: return false
+	if hw_tape(edit enabled: e.as_mut_slice(), step: 2, ok: false)!=7: return false
+	if hw_tape(edit enabled: e.as_mut_slice(), step: 3, ok: false)!=8 or e[0]!=1: return false
+	if hw_tape(edit enabled: e.as_mut_slice(), step: 1, ok: false)!=6 or e[0]!=0: return false
+	e[0]=1
+	return hw_tape(edit enabled: e.as_mut_slice(), step: 4, ok: false)==0 and e[0]==0
+
+pub fn test_hw_occupancy() -> bool:
+	var saved: FixedArray[u64, 1]=fixed_new()
+	saved[0]=3
+	if hw_report(ticks: 0, entries: 4, fault: false, edit saved: saved.as_mut_slice())!=4 or saved[0]!=3: return false
+	if hw_report(ticks: 1, entries: 1, fault: true, edit saved: saved.as_mut_slice())!=4: return false
+	if hw_report(ticks: 1, entries: HW_MAX, fault: true, edit saved: saved.as_mut_slice())!=HW_MAX: return false
+	return hw_report(ticks: 1, entries: 2, fault: false, edit saved: saved.as_mut_slice())==2 and saved[0]==0
+
+fn hw_decode_test(bytes: Slice[u8]) -> u32:
+	facets fuel
+	var w: FixedArray[u64, 38]=fixed_new()
+	var span: FixedArray[u64, 2]=fixed_new()
+	var step: u32=0
+	for attempt in 0..<12:
+		if step>=11: return step
+		step=hw_read_test(edit w: w.as_mut_slice(), bytes:, now: 100, edit span: span.as_mut_slice(), step:, reading: false)
+	return step
+
+pub fn test_hw_sections() -> bool:
+	facets fuel
+	var w: FixedArray[u64, 38]=fixed_new()
+	w[7]=3
+	w[6]=1
+	w[8]=1
+	w[9]=5
+	w[11]=7
+	if hw_size(a: 4294967295, b: 4294967295, c: 4294967295, d: 4294967295)!=17179869223: return false
+	if hw_size(a: 4294967295, b: 3, c: 0, d: 1)!=4294967342: return false
+	if hw_size(a: 4294967296, b: 0, c: 0, d: 0)!=0 or hw_size(a: 0, b: 4294967296, c: 0, d: 0)!=0: return false
+	if hw_size(a: 0, b: 0, c: 4294967296, d: 0)!=0 or hw_size(a: 0, b: 0, c: 0, d: 4294967296)!=0: return false
+	var data: FixedArray[u8, 54]=fixed_new()
+	if hw_assemble_test(w: w.as_slice(), at: 9, sim: b"abc", settings: b"de", queue: b"x", record: b"{}1234", edit dst: data.as_mut_slice())!=0: return false
+	if hw_assemble_test(w: w.as_slice(), at: 9, sim: b"abc", settings: b"de", queue: b"x", record: b"{}12", edit dst: data.as_mut_slice())!=53: return false
+	if data[9]!=5 or data[17]!=7 or data[25]!=3 or data[26]!=1: return false
+	if data[27]!=3 or data[31]!=97 or data[34]!=2 or data[38]!=100 or data[40]!=1 or data[44]!=120 or data[45]!=4 or data[52]!=50: return false
+	for i in 0..<54:
+		let all=data.as_slice()
+		let result=hw_decode_test(all.take(i))
+		if i==53 and result!=11: return false
+		if i!=53 and result!=12: return false
+	if hw_decode_test(data.as_slice())!=12: return false
+	for i in 0..<9:
+		data[i]=data[i]^1
+		if hw_tag_test(data.as_slice())!=12: return false
+		data[i]=data[i]^1
+	data[25]=4
+	if hw_tag_test(data.as_slice())!=12: return false
+	data[25]=0
+	data[26]=2
+	if hw_tag_test(data.as_slice())!=12: return false
+	data[26]=0
+	data[30]=255
+	let final_data=data.as_slice()
+	return hw_decode_test(final_data.take(53))==12
+
+pub fn test_hw_load_order() -> bool:
+	var w: FixedArray[u64, 38]=fixed_new()
+	var span: FixedArray[u64, 2]=fixed_new()
+	for i in 5..<7:
+		if hw_read_test(edit w: w.as_mut_slice(), bytes: b"", now: 0, edit span: span.as_mut_slice(), step: i, reading: false)!=i+1: return false
+	if hw_read_test(edit w: w.as_mut_slice(), bytes: b"", now: 0, edit span: span.as_mut_slice(), step: 7, reading: true)!=8: return false
+	if hw_read_test(edit w: w.as_mut_slice(), bytes: b"", now: 0, edit span: span.as_mut_slice(), step: 8, reading: true)!=11: return false
+	w[6]=1
+	if hw_read_test(edit w: w.as_mut_slice(), bytes: b"", now: 0, edit span: span.as_mut_slice(), step: 7, reading: false)!=9: return false
+	return hw_read_test(edit w: w.as_mut_slice(), bytes: b"", now: 0, edit span: span.as_mut_slice(), step: 9, reading: false)==11
+
+pub fn test_hw_limits() -> bool:
+	if hw_room(used: 4294967295, extra: 0)!=4294967295 or hw_room(used: 4294967295, extra: 1)!=-1: return false
+	if hw_room(used: 4294967296, extra: 0)!=-1 or hw_room(used: HW_MAX, extra: HW_MAX)!=-1: return false
+	if hw_room(used: 5, extra: 4294967290)!=4294967295 or hw_room(used: 0, extra: 4294967296)!=-1: return false
+	var total: FixedArray[u64, 1]=fixed_new()
+	total[0]=HW_MAX-1
+	if not hw_count(edit total: total.as_mut_slice(), add: 1) or total[0]!=HW_MAX: return false
+	if hw_count(edit total: total.as_mut_slice(), add: 1) or total[0]!=HW_MAX: return false
+	if not hw_count(edit total: total.as_mut_slice(), add: 0): return false
+	var w: FixedArray[u64, 38]=fixed_new()
+	w[32]=HW_MAX-1
+	if hw_custom(edit w: w.as_mut_slice(), present: true, length: 65536)!=1 or w[32]!=HW_MAX: return false
+	if hw_custom(edit w: w.as_mut_slice(), present: false, length: 65537)!=0: return false
+	if hw_custom(edit w: w.as_mut_slice(), present: true, length: 65537)!=2: return false
+	return hw_custom(edit w: w.as_mut_slice(), present: true, length: 65536)==3 and w[32]==HW_MAX
+
+pub fn test_hw_skip_cost() -> bool:
+	var ticks: FixedArray[u64, 8]=fixed_new()
+	var stats: FixedArray[u64, 2]=fixed_new()
+	for i in 0..<8: ticks[i]=as_u64(i+1)
+	if not hw_observe(named: ticks.as_slice(), tick: 2, linear: true, edit stats: stats.as_mut_slice()): return false
+	if stats[0]!=2 or stats[1]!=3: return false
+	stats[0]=0
+	if not hw_observe(named: ticks.as_slice(), tick: 2, linear: false, edit stats: stats.as_mut_slice()): return false
+	return stats[0]==2 and stats[1]==5

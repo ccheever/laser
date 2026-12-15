@@ -99,3 +99,76 @@ fn jc_context(b: Slice[u8], ctx: JcSpan, offset: u32, chars: Slice[u32], start, 
 			at=jc_branch(b:, ctx:, pos: at, node:, unit:)
 	if prefix: return best&4294967295
 	return best
+
+// A skipped mark blocks later marks of its own combining class. Try each
+// higher class at the end of the matched suffix. A successful rotation
+// leaves skipped marks in canonical order for the next element.
+fn jc_suffix(b: Slice[u8], d: JcData, ctx: JcSpan, v: u32, edit chars: Slice[u32], start, count: u32) -> u64:
+	facets no_gc, fuel
+	var best=jc_context(b:, ctx:, offset: v>>13, chars:, start:, count:, prefix: false)
+	if (v&1024)==0: return best
+	var next=start+as_u32(best>>32)
+	while next<count:
+		let low=jc_ccc(b:, t: d.nfd, cp: chars[next])
+		if low==0: break
+		var blocked=low
+		var j=next+1
+		var matched=false
+		while j<count:
+			let candidate=chars[j]
+			let rank=jc_ccc(b:, t: d.nfd, cp: candidate)
+			if rank==0: break
+			if rank>blocked:
+				var k=j
+				while k>next:
+					chars[k]=chars[k-1]
+					k-=1
+				chars[next]=candidate
+				let test=jc_context(b:, ctx:, offset: v>>13, chars:, start:, count:, prefix: false)
+				if (test>>32)>(best>>32):
+					best=test
+					next=start+as_u32(test>>32)
+					matched=true
+					break
+				while k<j:
+					chars[k]=chars[k+1]
+					k+=1
+				chars[j]=candidate
+				blocked=rank
+			j+=1
+		if not matched: break
+	return best
+
+// ICU compares suffixes when the common prefix ends at a safe boundary.
+// A multi-scalar contraction may otherwise start before this boundary.
+fn jc_boundary(b: Slice[u8], d: JcData, cp: u32) -> u32:
+	if (jc_lookup(b:, t: d.nfd, cp:)&0x3fffffff)>1: return 1
+	let tailoring=d.tailoring
+	if tailoring.limit>0:
+		let v=jc_lookup(b:, t: tailoring, cp:)
+		if v!=192: return v
+	return jc_lookup(b:, t: d.root, cp:)
+
+fn jc_prefix(b: Slice[u8], d: JcData, a, other: Slice[u8], numeric: bool) -> u32:
+	facets no_gc, fuel
+	if (d.flags&256)!=0: return 0
+	var at: u32=0
+	var last: u32=0
+	while at<a.len and at<other.len:
+		let l=base_scalar(s: a, at:)
+		let r=base_scalar(s: other, at:)
+		let x=as_u32(l)
+		let y=as_u32(r)
+		if x==4294967295 or y==4294967295: return 0
+		if x!=y:
+			if at==0: return 0
+			let head=jc_boundary(b:, d:, cp: last)
+			if head==1 or ((head&255)==201 and (head&2048)!=0): return 0
+			let left=jc_boundary(b:, d:, cp: x)
+			let right=jc_boundary(b:, d:, cp: y)
+			if left==1 or right==1 or (left&255)==200 or (right&255)==200: return 0
+			if numeric and (head&255)==202 and ((left&255)==202 or (right&255)==202): return 0
+			return at
+		last=x
+		at=as_u32(l>>32)
+	return 0

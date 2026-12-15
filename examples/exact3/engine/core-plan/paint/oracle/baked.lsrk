@@ -75,3 +75,125 @@ pub fn test_cp_paint_baked_admission() -> bool:
 	if not cp_baked_mounts_any(nodes: nodes.as_slice(), bindings: keys.as_slice()): return false
 	keys[0]=9
 	return not cp_baked_mounts_any(nodes: nodes.as_slice(), bindings: keys.as_slice())
+
+fn cp_paint_check_mounted(index,written: u32, guarded,present: bool, a,b: u32) -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[u32,14]=fixed_new()
+	row[0]=52
+	row[1]=written
+	row[2]=4097
+	row[3]=1
+	row[4]=2
+	row[5]=index+4
+	if index<2: row[2]=4097+32
+	if index==3:
+		row[3]=0
+		row[10]=1024
+	if index==4: row[3]=10
+	var table: FixedArray[u32,8]=fixed_new()
+	if guarded:
+		if cp_baked_prepare_guarded(rows: row.as_slice(), edit table: table.as_mut_slice())!=0: return false
+	else:
+		if cp_baked_prepare(rows: row.as_slice(), edit table: table.as_mut_slice())!=0: return false
+	if (table[1]!=0)!=present: return false
+	for j in 0..<2:
+		var expected=a
+		if j==1: expected=b
+		let typed=cp_baked_get(table: table.as_slice(), prop: 52, written: j, kind: 2, lo: index+4, hi: 0, clears: false)
+		let clear=cp_baked_get(table: table.as_slice(), prop: 52, written: j, kind: 2, lo: index+4, hi: 0, clears: true)
+		if expected==0 and (typed!=0xffffffff or clear!=0xffffffff): return false
+		if expected==1 and (typed!=0xffffffff or clear!=1): return false
+		if expected>1 and (typed!=as_u64(expected) or clear!=0xffffffff): return false
+	return true
+
+@export_abi
+pub fn test_cp_paint_baked_fallback() -> bool:
+	if cp_baked_finish(declaration: 1, value: 9, clears: true)!=1: return false
+	if cp_baked_finish(declaration: 0, value: 9, clears: true)!=CP_PAINT_MISSING: return false
+	if cp_baked_finish(declaration: 0, value: 9, clears: false)!=9: return false
+	if cp_baked_finish(declaration: 1, value: 9, clears: false)!=CP_PAINT_MISSING: return false
+	if cp_baked_mount_operands(styles: false, stateful: true, paint: true, regional: true, typed: true, dynamic: true)!=0: return false
+	return cp_baked_mount_operands(styles: true, stateful: true, paint: false, regional: true, typed: true, dynamic: true)==6
+
+@export_abi
+pub fn test_cp_paint_distinct_strings() -> bool:
+	facets no_gc, fuel
+	var pool: FixedArray[u8,20]=fixed_new()
+	if cp_paint_text(edit pool: pool.as_mut_slice(), word: b"word", insert: true)!=4: return false
+	if cp_paint_text(edit pool: pool.as_mut_slice(), word: b"WORD", insert: true)!=12: return false
+	return cp_paint_text(edit pool: pool.as_mut_slice(), word: b"wOrd", insert: false)==CP_PAINT_MISSING
+
+@export_abi
+pub fn test_cp_paint_baked_links() -> bool:
+	facets no_gc, fuel
+	let flags: u32=4097+2048+6+256
+	if cp_baked_request(dynamic: false, cursor: 0, flags: 0, decl: 10)!=0: return false
+	if cp_baked_request(dynamic: true, cursor: 0, flags: 1, decl: 10)!=0: return false
+	if cp_baked_request(dynamic: false, cursor: 1, flags:, decl: 10)!=2: return false
+	if cp_baked_request(dynamic: true, cursor: 1, flags:, decl: 10)!=3: return false
+	if cp_baked_request(dynamic: false, cursor: 3, flags:, decl: 0)!=10: return false
+	if cp_baked_request(dynamic: false, cursor: 3, flags: 4097, decl: 0)!=4: return false
+	if cp_baked_request(dynamic: false, cursor: 3, flags: 4129, decl: 1)!=0: return false
+	if cp_baked_request(dynamic: false, cursor: 3, flags: 4193, decl: 1)!=4: return false
+	if cp_baked_request(dynamic: false, cursor: 3, flags:, decl: 10)!=5: return false
+	if cp_baked_request(dynamic: false, cursor: 5, flags: flags+8, decl: 10)!=11: return false
+	if cp_baked_request(dynamic: false, cursor: 5, flags:, decl: 10)!=6: return false
+	if cp_baked_request(dynamic: false, cursor: 6, flags:, decl: 10)!=10: return false
+	if cp_baked_request(dynamic: false, cursor: 6, flags: flags+512, decl: 10)!=7: return false
+	if cp_baked_request(dynamic: false, cursor: 7, flags: flags+128, decl: 10)!=8: return false
+	if cp_baked_request(dynamic: false, cursor: 8, flags: flags+1024, decl: 10)!=10: return false
+	if cp_baked_request(dynamic: true, cursor: 3, flags:, decl: 10)!=7: return false
+	if cp_baked_request(dynamic: true, cursor: 7, flags: flags+128, decl: 10)!=6: return false
+	if cp_baked_request(dynamic: true, cursor: 6, flags: flags+512, decl: 10)!=9: return false
+	if cp_baked_request(dynamic: true, cursor: 6, flags:, decl: 10)!=0: return false
+	if cp_baked_mount_request(styles: true, stateful: false, has_paint: true, has_baked: true)!=1: return false
+	if cp_baked_mount_request(styles: true, stateful: true, has_paint: true, has_baked: true)!=7: return false
+	if cp_baked_mount_request(styles: false, stateful: true, has_paint: true, has_baked: true)!=0: return false
+	if cp_baked_scalar_kind(0) or not cp_baked_scalar_kind(1) or not cp_baked_scalar_kind(2) or cp_baked_scalar_kind(3): return false
+	var pool: FixedArray[u8,12]=fixed_new()
+	if cp_paint_text(edit pool: pool.as_mut_slice(), word: b"word", insert: true)!=4: return false
+	if cp_paint_text_find(pool: pool.as_slice(), word: b"WORD")!=CP_PAINT_MISSING: return false
+	if cp_paint_text_find(pool: pool.as_slice(), word: b"word")!=4: return false
+	var table: FixedArray[u32,8]=fixed_new()
+	if cp_baked_put(edit table: table.as_mut_slice(), prop: 5, written: 1, kind: 4, lo: 0, hi: 0, value: 7)!=0: return false
+	if cp_baked_resolve(hit: true, dynamic: table.as_slice(), prop: 5, written: 1)!=0: return false
+	return cp_baked_resolve(hit: false, dynamic: table.as_slice(), prop: 5, written: 1)==0x100000007
+
+@export_abi
+pub fn test_cp_paint_baked_clear_forms() -> bool:
+	var rows: FixedArray[u32,14]=fixed_new()
+	var table: FixedArray[u32,14]=fixed_new()
+	// Malformed metadata must fail even when the row requires no insertion.
+	rows[2]=4097
+	rows[3]=1
+	rows[0]=65536
+	if cp_baked_prepare(rows: rows.as_slice(), edit table: table.as_mut_slice())!=1: return false
+	rows[0]=52
+	rows[1]=2
+	if cp_baked_prepare(rows: rows.as_slice(), edit table: table.as_mut_slice())!=1: return false
+	rows[1]=0
+	rows[2]=4097+8192
+	if cp_baked_prepare(rows: rows.as_slice(), edit table: table.as_mut_slice())!=1: return false
+	// A guarded, nonscalar string clear needs a table even without open style.
+	rows[2]=4097+2048+6+8
+	rows[4]=2
+	rows[5]=20
+	if cp_baked_prepare(rows: rows.as_slice(), edit table: table.as_mut_slice())!=0: return false
+	if cp_baked_get(table: table.as_slice(), prop: 52, written: 0, kind: 2, lo: 20, hi: 0, clears: true)!=1: return false
+	// A numeric themed value cannot add a second string clear.
+	rows[2]=4097
+	rows[7]=1
+	rows[8]=21
+	if cp_baked_prepare(rows: rows.as_slice(), edit table: table.as_mut_slice())!=0: return false
+	if table[0]!=1: return false
+	rows[7]=2
+	if cp_baked_prepare(rows: rows.as_slice(), edit table: table.as_mut_slice())!=0: return false
+	return table[0]==2 and cp_baked_get(table: table.as_slice(), prop: 52, written: 0, kind: 2, lo: 21, hi: 0, clears: true)==1
+
+fn cp_paint_check_forest(forest,key: u32, expected: bool) -> bool:
+	var nodes: FixedArray[u32,3]=fixed_new()
+	nodes[1]=1
+	nodes[2]=forest
+	var ids: FixedArray[u32,1]=fixed_new()
+	ids[0]=key
+	return cp_baked_mounts_any(nodes: nodes.as_slice(), bindings: ids.as_slice())==expected

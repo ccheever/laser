@@ -41,7 +41,7 @@ two-present log. Tracks and declarations are caller values.
 |function `Phase::from_bits`|`gc_phase_from_bits`|Caller value|
 |function `Phase::bits`|`gc_phase_bits`|Caller value|
 |function `Phase::as_f32`|`gc_phase_as_f32`|Caller value|
-|trait `TrackValue`|`GcTrackValue (specialize)`|Caller value|
+|trait `TrackValue`|`GcLooksTrackField (scalar and colour)`|Caller value|
 |function `TrackValue::is_finite`|`gc_track_value_is_finite`|Caller value|
 |enum `TrackFault` &nbsp; FloatBoundary, ZeroDurationValue, NonFiniteTarget|`GcTrackFault`|Caller value|
 |struct `Track` (value, target, start, phase, ticks, curve)|`GcTrack`|Caller value|
@@ -64,7 +64,7 @@ two-present log. Tracks and declarations are caller values.
 |function `Publish::bytes`|`gc_publish_bytes`|Caller value|
 |function `Publish::refusal`|`gc_publish_refusal`|Caller value|
 |struct `publish::PublicationRefusal` (0, 1, 2, 3)|`GcPublishPublicationRefusal`|Caller value|
-|function `publish::list`|`gc_publish_list`|Projection|
+|function `publish::list`|pending game registration|Rust list macro|
 |function `Looks::publications`|`gc_looks_publications`|Projection|
 |function `Looks::publication_changes`|`gc_looks_publication_changes`|Projection|
 |function `Looks::has_publication`|`gc_looks_has_publication`|Projection|
@@ -97,29 +97,34 @@ scaffolding and is excluded from coverage.
 
 K owns the three-slot restart summary, the packed name directory with
 its comparison and shift counts, the preorder declaration walk and
-its refusal location, and the scalar track specialization. It owns
+its refusal location, scalar and packed-colour sampling, and endpoint
+selection for generic tracks. It owns
 the session loan layouts and transfer rules in [NOTES](NOTES.md).
 The private projection stores shape IDs and byte spans. A returned
 read is a validated span for a caller with a matching shape. Debug
 formatting covers accepted records with unescaped printable names.
 
 The adapter uses the generated native ABI at runtime for restart and
-name operations, limits, and selected track, hint and log decisions.
+name operations, limits, projection edits, track requests, retarget
+refusals and selected row, hint and log decisions.
 Rust still owns the integrated frame, arbitrary game type dispatch,
 generic interpolation and codecs, allocation of the backing vectors,
 unwinding destructors and projection callbacks. The K session and
 projection replay independently of the Rust frame. Frames must retain
 and release interned claims. The current row directory lacks the
-partitioned spare map. See [research](research.md) for costs and gaps.
+partitioned spare map. A separate range specialization replays Held,
+including the measurement inputs and delayed spare fault. See [research](research.md) for costs and gaps.
 
 ## Reproducing the checks
 
-Set LASER, LASER_LEAN_CHECK, CARGO_TARGET_DIR and LASER_CACHE_DIR.
-For runs using the pinned Exact3 tree set RUST_TREE to its root and
-select the pinned Rust toolchain. Supply KPORT or the two pin variables
-COMPILER_PIN and EXACT3_PIN for a checkout without Git metadata.
-The Rust tests require the game's pinned Bun. The check prefers the
-installed version in the user's .bun-1.4.5 directory when available.
+Source the coordinator environment. The check takes LASER, LASER_LEAN_CHECK,
+K_PIN (or LASER_PIN), EXACT3_PIN and the pinned Rust toolchain from it.
+RUST_TREE defaults to EXACT3_BASE for Rust checks. The production build
+needs neither. Supply CARGO_TARGET_DIR and LASER_CACHE_DIR to reuse
+existing caches. The check otherwise creates temporary ones.
+Set BUN to the Bun executable or provide it on PATH. With no override,
+the adapter also checks the game's documented per-user install location
+using the packageManager version from the Rust checkout.
 
 | Command | Scope |
 |---|---|
@@ -130,7 +135,51 @@ installed version in the user's .bun-1.4.5 directory when available.
 | `./check.sh bench` | Eight pairs of optimized observer traces with 50,000 restores per sample |
 
 Each invocation prints a fresh output directory under CARGO_TARGET_DIR.
+A full run writes evidence.json there. Review that file before copying
+it to the group for a commit. The harness leaves the checkout unchanged.
+The coverage ledger counts newlines as wc -l does. PLAN uses one extra
+line per path, which the lead's aggregate restores.
 For a focused audit after a test run, use
 `python3 -B oracle/scan.py "$output" restarts name_work`, substituting
 the directory printed by the run. The audit requires kmutate on PATH.
 Equivalent mutations are documented in [mutation-survivors.tsv](mutation-survivors.tsv).
+
+## Reading the evidence
+
+The check resolves libraries through Cargo artifact messages and uses
+the emitted Rust ABI. The scratch overlay retains the original test
+bodies. The negative control selects one forwarding entry per process,
+returns a fixed value before its K call and requires the corresponding
+original test to pass normally and fail with the bypass. The adapter
+builds no generated or derived Rust codec for these controls.
+Rust still supplies the generic Data implementations for Publish::new
+and Looks::read_publication, the declaration metadata, Debug formatting,
+user-defined TrackValue and Lerp bodies, and the integrated frame buffers.
+See [NOTES](NOTES.md) for what a K game must provide.
+
+The standalone panic comparison compiles the original private name table
+and restart observer beside their K adapters. It compares seven refusals,
+including the exact panic text, the counters and which names remain after
+each overflow. The packed directory borrows u32-sized spans. Oversized
+loans are rejected at the generated ABI and the adapter checks the total
+byte count before growing the storage. The projection validates a lookup
+as a u64 before converting it to a live u32 slot.
+
+The generated comparison uses seed 3861. A million cases per byte entry
+exercise nested typed payloads, malformed data, ordinal keys, UTF-8 names
+and invalid UTF-8. Refusals include the path, actual length, limit and
+unit. The original private limit walker is copied verbatim into the
+oracle only. Track results compare NaNs by class and all other words
+bit for bit, including both signed zeros. ProbeScene compares captured
+deltas and uses explicit failed-operation statuses. A separate test lends the Looks table to Frames, refuses publication
+after interning, checks the committed dependency bank, and retries.
+The generic game graph, unwinding and weak references remain Rust observations.
+
+## Size accounting
+
+The nine production sources listed in join have 1,361 lines. The
+adapter has 421 lines, comprising 233 Rust lines and 188 Python lines.
+The other harness sources and check.sh have 2,662 lines, including 1,344
+lines of K test fixtures. Counts use wc -l and exclude data files,
+generated programs and the two intentional compiler failures in repro/.
+Only the production sources count as the port.

@@ -64,7 +64,7 @@ pub fn run(mut snap: LookSnapshot) {
             let mut src = vec![];
             let mut offsets = vec![];
             for ev in &inputs {
-                offsets.push(src.len() as u32);
+                offsets.push(u32::try_from(src.len()).unwrap());
                 let (tag, name) = match &ev.kind {
                     InputKind::Pressed(n) => (1, n.as_bytes()),
                     _ => (0, &[][..]),

@@ -11,30 +11,46 @@ pub(super) fn collect(w: &World, since: Revision, all: bool, out: &mut Vec<u32>)
     let m = &cols[w.store.slot::<WorldMatrix>()];
     let rows = t.page_rows();
     let mut ids = [0; 64];
-    for (page, words, _) in t.marked_words(since.0) {
-        if !k::gc_tree_page(
-            page as u64,
-            l.pages() as u64,
-            p.pages() as u64,
-            m.pages() as u64,
-            all,
-        )
-        .unwrap()
-        {
-            break;
-        }
-        for (i, &word) in words[..rows / 64].iter().enumerate() {
-            let n = k::gc_tree_collect(
-                (page * rows + i * 64) as u32,
+    let mut pages = t.marked_words(since.0);
+    while let Some((page, words, _)) = pages.next() {
+        let mut word = 0;
+        let mut answer = None;
+        loop {
+            let (relation, pose, matrix) = answer.unwrap_or_default();
+            let step = k::gc_tree_scan(
+                page as u64,
+                l.pages() as u64,
+                p.pages() as u64,
+                m.pages() as u64,
+                u32::try_from(rows).expect("tree count exceeds u32"),
                 word,
-                l.page_word(page, i),
-                p.page_word(page, i),
-                m.page_word(page, i),
+                &words,
                 all,
+                answer.is_some(),
+                relation,
+                pose,
+                matrix,
                 &mut ids,
             )
             .unwrap();
-            out.extend_from_slice(&ids[..n as usize]);
+            let i = step.word as usize;
+            match step.request {
+                0 => return,
+                1 => break,
+                2 => {
+                    answer = Some((
+                        l.page_word(page, i),
+                        p.page_word(page, i),
+                        m.page_word(page, i),
+                    ))
+                }
+                3 => {
+                    out.extend_from_slice(&ids[..step.count as usize]);
+                    word = step.word;
+                    answer = None;
+                }
+                _ => panic!("invalid marked page loan"),
+            }
         }
     }
 }
@@ -62,34 +78,42 @@ pub(super) fn place(
 ) {
     ids.clear();
     ids.extend(roots.iter().map(|r| r.0.index));
-    let (mut r, mut m) = (0, 0);
-    for &index in set {
-        let e = w.store.at(index);
-        let step = k::gc_tree_place(
+    let (mut at, mut r, mut m) = (0, 0, 0);
+    let mut row: Option<Option<Entity>> = None;
+    loop {
+        let e = row.flatten();
+        let step = k::gc_tree_placement(
+            set,
             ids,
             moved,
+            at,
             r,
             m,
-            index,
+            row.is_some(),
             e.is_some(),
             e.is_some_and(|x| links(w, x).parent.is_some()),
             e.is_some_and(|x| w.store.has::<InHierarchy>(x)),
             flags(&w.hier),
         )
         .unwrap();
-        r = step.roots_at;
-        m = step.moved_at;
+        match step.request {
+            0 => return,
+            1 => {
+                row = Some(w.store.at(step.index));
+                continue;
+            }
+            2 => {}
+            3 => w.store.insert(e.unwrap(), InHierarchy),
+            4 => drop(w.store.remove::<InHierarchy>(e.unwrap())),
+            _ => unreachable!(),
+        }
         w.hier.count(|c| {
             c.merged += step.merged;
             c.searches += step.searches as u64;
+            c.placed += step.placed;
         });
-        match step.action {
-            0 => continue,
-            1 => w.store.insert(e.unwrap(), InHierarchy),
-            2 => drop(w.store.remove::<InHierarchy>(e.unwrap())),
-            _ => unreachable!(),
-        }
-        w.hier.count(|c| c.placed += 1);
+        (at, r, m) = (step.at, step.roots_at, step.moved_at);
+        row = None;
     }
 }
 

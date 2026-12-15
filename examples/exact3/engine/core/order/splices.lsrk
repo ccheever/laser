@@ -1,0 +1,227 @@
+record CoreSpliceAnchor:
+	index: u32
+	handle: CoreSlotId
+
+record CorePendingSplices:
+	base: CoreSceneBase
+	parent: CoreSlotId
+	base_len: u32
+	order: u32
+	spans: u32
+	moved: u32
+
+fn core_pending_splices_new(edit nodes: Arena[CoreRopeNode], base: CoreSceneBase, parent: CoreSlotId, order: u32) -> CorePendingSplices:
+	let n=core_rope_size(nodes:, id: order)
+	let spans=core_rope_leaf(edit nodes:, kind: CORE_ROPE_BASE, offset: 0, size: n)
+	return CorePendingSplices(base:, parent:, base_len: n, order:, spans:, moved: CORE_ROPE_REFUSED)
+
+fn core_child_order_get(nodes: Arena[CoreRopeNode], ids: Arena[u64], order, index: u32) -> CoreOptionalSlot:
+	facets no_gc, fuel
+	if index>=core_rope_size(nodes:, id: order): return CoreOptionalSlot(present: false, id: core_slot_id_initial(0))
+	let span=core_rope_chunk(nodes:, root: order, index:)
+	return CoreOptionalSlot(present: true, id: core_slot_from_bits(ids.at(span.offset)))
+
+fn core_order_require(nodes: Arena[CoreRopeNode], ids: Arena[u64], order, index: u32, expected: CoreSlotId) -> bool:
+	facets no_gc, fuel
+	let h=core_child_order_get(nodes:, ids:, order:, index:)
+	return h.present and core_slot_id_bits(h.id)==core_slot_id_bits(expected)
+
+fn core_pending_splices_encoded_len(p: CorePendingSplices, nodes: Arena[CoreRopeNode]) -> u64:
+	if p.spans==0:
+		if p.base_len>0: return 21
+		return 0
+	let n=nodes.at(p.spans-1)
+	var records=as_u64(n.retains)+1
+	if n.head and n.first==0: records-=1
+	if n.tail and n.after==p.base_len: records-=1
+	return records*21+as_u64(n.inserted)*8
+
+// The immutable snapshot holds three roots. Only create the third
+// (origin) root when a move temporarily disorders the base spans.
+fn core_order_move_rope(edit nodes: Arena[CoreRopeNode], root, at, count, dest, replacement: u32) -> u32:
+	facets no_gc, fuel
+	let split=core_rope_replace(edit nodes:, root:, index: at, count:, replacement: 0)
+	if split.left==CORE_ROPE_REFUSED: return CORE_ROPE_REFUSED
+	var item=replacement
+	if item==0: item=split.right
+	let placed=core_rope_replace(edit nodes:, root: split.left, index: dest, count: 0, replacement: item)
+	return placed.left
+
+fn core_order_move(edit p: CorePendingSplices, edit nodes: Arena[CoreRopeNode], at, count, dest: u32) -> u32:
+	facets no_gc, fuel
+	if dest>core_rope_size(nodes:, id: p.order)-count: return CORE_STALE_BASE
+	if not core_order_visible(count:, start: at, dest:): return CORE_OK
+	if p.moved==CORE_ROPE_REFUSED: p.moved=p.spans
+	let inserted=core_rope_leaf(edit nodes:, kind: CORE_ROPE_NEW, offset: 0, size: count)
+	if inserted==CORE_ROPE_REFUSED: return CORE_ALLOCATION_REFUSED
+	p.moved=core_order_move_rope(edit nodes:, root: p.moved, at:, count:, dest:, replacement: 0)
+	if p.moved==CORE_ROPE_REFUSED: return CORE_ALLOCATION_REFUSED
+	p.order=core_order_move_rope(edit nodes:, root: p.order, at:, count:, dest:, replacement: 0)
+	p.spans=core_order_move_rope(edit nodes:, root: p.spans, at:, count:, dest:, replacement: inserted)
+	if p.order==CORE_ROPE_REFUSED or p.spans==CORE_ROPE_REFUSED: return CORE_ALLOCATION_REFUSED
+	return CORE_OK
+
+fn core_order_replace(edit p: CorePendingSplices, edit nodes: Arena[CoreRopeNode], index, remove, offset, size: u32) -> u32:
+	facets no_gc, fuel
+	let children=core_rope_leaf(edit nodes:, kind: CORE_ROPE_IDS, offset:, size:)
+	let inserted=core_rope_leaf(edit nodes:, kind: CORE_ROPE_NEW, offset: 0, size:)
+	if children==CORE_ROPE_REFUSED or inserted==CORE_ROPE_REFUSED: return CORE_ALLOCATION_REFUSED
+	let next=core_rope_replace(edit nodes:, root: p.order, index:, count: remove, replacement: children)
+	let spans=core_rope_replace(edit nodes:, root: p.spans, index:, count: remove, replacement: inserted)
+	if next.left==CORE_ROPE_REFUSED or spans.left==CORE_ROPE_REFUSED: return CORE_ALLOCATION_REFUSED
+	if p.moved!=CORE_ROPE_REFUSED:
+		let orig=core_rope_replace(edit nodes:, root: p.moved, index:, count: remove, replacement: inserted)
+		if orig.left==CORE_ROPE_REFUSED: return CORE_ALLOCATION_REFUSED
+		p.moved=orig.left
+	p.order=next.left
+	p.spans=spans.left
+	return CORE_OK
+
+fn core_splice_kind(kind: CoreSpliceKind) -> u32:
+	match kind:
+		CoreSpliceKind.Require: return 0
+		CoreSpliceKind.Replace: return 1
+		CoreSpliceKind.Move: return 2
+
+// Batch consecutive insertions before touching the rope. A failed
+// copy is discarded with the entire candidate.
+fn core_order_run(edit p: CorePendingSplices, edit nodes: Arena[CoreRopeNode], edit ids: Arena[u64], edits: Arena[CoreSpliceEdit], supplied: Arena[u64], start, end: u32, edit next: CoreSpan) -> u32:
+	facets no_gc, fuel
+	let first=edits.at(start)
+	let offset=ids.len
+	var i=start
+	while i<end:
+		let e=edits.at(i)
+		if i!=start and (core_splice_kind(e.kind)!=1 or e.remove!=0 or e.index!=first.index+(ids.len-offset)): break
+		if not core_splice_range(index: e.insert.offset, count: e.insert.count, size: supplied.len): return CORE_INVALID_PLAN
+		let size=as_u64(ids.len-offset)+as_u64(e.insert.count)
+		let code=core_splice_width(size: core_rope_size(nodes:, id: p.order), remove: first.remove, insert: size)
+		if code!=0: return code
+		let n=e.insert.count
+		for j in 0..<n:
+			if not ids.push(supplied.at(e.insert.offset+j)): return CORE_ALLOCATION_REFUSED
+		i+=1
+	next.offset=i
+	return core_order_replace(edit p:, edit nodes:, index: first.index, remove: first.remove, offset:, size: ids.len-offset)
+
+fn core_order_apply(edit p: CorePendingSplices, edit nodes: Arena[CoreRopeNode], edit ids: Arena[u64], edits: Arena[CoreSpliceEdit], supplied: Arena[u64], span: CoreSpan) -> u32:
+	facets no_gc, fuel
+	if not core_splice_range(index: span.offset, count: span.count, size: edits.len): return CORE_INVALID_PLAN
+	var i=span.offset
+	let end=i+span.count
+	while i<end:
+		let e=edits.at(i)
+		let op=core_splice_kind(e.kind)
+		if op==0:
+			if not core_order_require(nodes:, ids:, order: p.order, index: e.index, expected: e.handle): return CORE_STALE_BASE
+			i+=1
+			continue
+		var count=e.remove
+		if op==2: count=e.count
+		if not core_splice_range(index: e.index, count:, size: core_rope_size(nodes:, id: p.order)): return CORE_STALE_BASE
+		if op==2:
+			let status=core_order_move(edit p:, edit nodes:, at: e.index, count:, dest: e.dest_after_removal)
+			if status!=0: return status
+			i+=1
+		else:
+			var next=span
+			let status=core_order_run(edit p:, edit nodes:, edit ids:, edits:, supplied:, start: i, end:, edit next:)
+			if status!=0: return status
+			i=next.offset
+	return CORE_OK
+
+fn core_coalesce_splices(edit pending: CorePendingSplices, edit nodes: Arena[CoreRopeNode], edit ids: Arena[u64], turn: CoreTurnSplices, anchors: Arena[CoreSpliceAnchor], edits: Arena[CoreSpliceEdit], supplied: Arena[u64]) -> u32:
+	facets no_gc, fuel
+	let a=pending.base
+	let b=turn.base
+	if not core_splice_accepts(ack: a.acknowledged, frozen: a.frozen.present, fence: a.frozen.value, head: a.head, parent: core_slot_id_bits(pending.parent), other_ack: b.acknowledged, other_frozen: b.frozen.present, other_fence: b.frozen.value, other_head: b.head, other_parent: core_slot_id_bits(turn.parent), next_head: turn.head): return CORE_STALE_BASE
+	let span=turn.anchors
+	if not core_splice_range(index: span.offset, count: span.count, size: anchors.len): return CORE_INVALID_PLAN
+	let count=span.count
+	for j in 0..<count:
+		let anchor=anchors.at(span.offset+j)
+		if not core_order_require(nodes:, ids:, order: pending.order, index: anchor.index, expected: anchor.handle): return CORE_STALE_BASE
+	let before=nodes.len
+	let issued=ids.len
+	var p=pending
+	let status=core_order_apply(edit p:, edit nodes:, edit ids:, edits:, supplied:, span: turn.edits)
+	if status!=0:
+		while nodes.len>before:
+			nodes.pop()
+		while ids.len>issued:
+			ids.pop()
+		return status
+	if p.moved!=CORE_ROPE_REFUSED and (p.moved==0 or nodes.at(p.moved-1).monotone):
+		p.spans=p.moved
+		p.moved=CORE_ROPE_REFUSED
+	var base=p.base
+	base.head=turn.head
+	p.base=base
+	pending=p
+	return CORE_OK
+
+record CoreSpliceComparison:
+	same: bool
+	compared: u64
+
+fn core_pending_splices_keeps(p: CorePendingSplices, nodes: Arena[CoreRopeNode], ids: Arena[u64], base: u32) -> CoreSpliceComparison:
+	facets no_gc, fuel
+	let n=core_rope_size(nodes:, id: p.order)
+	var result=CoreSpliceComparison(same: n==p.base_len, compared: 0)
+	if not result.same: return result
+	var pos: u32=0
+	var mismatch=false
+	while pos<n:
+		let t=core_rope_chunk(nodes:, root: p.spans, index: pos)
+		if t.kind==CORE_ROPE_BASE:
+			if t.offset!=pos: result.same=false
+			mismatch=false
+		else:
+			// Compare through the first different child of each
+			// logical insertion, across physical leaf boundaries.
+			let end=pos+t.size
+			var i=pos
+			while i<end and not mismatch:
+				let h=core_child_order_get(nodes:, ids:, order: p.order, index: i)
+				result.compared+=1
+				if not core_order_require(nodes:, ids:, order: base, index: i, expected: h.id):
+					result.same=false
+					mismatch=true
+				i+=1
+		pos+=t.size
+	return result
+
+fn core_order_emit(p: CorePendingSplices, nodes: Arena[CoreRopeNode], ids: Arena[u64], edit records: Arena[CoreD2Splice], edit inserted: Arena[u64], start, end, remove: u32) -> bool:
+	facets no_gc, fuel
+	if remove==0 and start==end: return true
+	let span=CoreSpan(offset: inserted.len, count: end-start)
+	for i in start..<end:
+		let h=core_child_order_get(nodes:, ids:, order: p.order, index: i)
+		if not inserted.push(core_slot_id_bits(h.id)): return false
+	return records.push(CoreD2Splice(parent: p.parent, index: start, remove_count: remove, inserted_slice: span))
+
+fn core_pending_splices_records(p: CorePendingSplices, nodes: Arena[CoreRopeNode], ids: Arena[u64], edit records: Arena[CoreD2Splice], edit inserted: Arena[u64]) -> u32:
+	facets no_gc, fuel
+	let r=records.len
+	let k=inserted.len
+	let size=core_rope_size(nodes:, id: p.spans)
+	var kept: u32=0
+	var old: u32=0
+	var pos: u32=0
+	var ok=true
+	while pos<size:
+		let t=core_rope_chunk(nodes:, root: p.spans, index: pos)
+		if t.kind==CORE_ROPE_BASE:
+			ok=core_order_emit(p:, nodes:, ids:, edit records:, edit inserted:, start: kept, end: pos, remove: t.offset-old)
+			if not ok: break
+			old=t.offset+t.size
+			kept=pos+t.size
+		pos+=t.size
+	if ok:
+		ok=core_order_emit(p:, nodes:, ids:, edit records:, edit inserted:, start: kept, end: pos, remove: p.base_len-old)
+	if ok: return CORE_OK
+	while inserted.len>k:
+		inserted.pop()
+	while records.len>r:
+		records.pop()
+	return CORE_ALLOCATION_REFUSED

@@ -52,8 +52,28 @@ fn gci_case(d: Slice[u8], base: u32, row: Slice[u8]) -> u32:
 		if dst[k]!=row.read_u32_le(at+25+4*k): return 0
 	return at+25+4*size
 
+fn gci_short_inputs(d: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u64,2]=fixed_new()
+	var poses: FixedArray[u32,10]=fixed_new()
+	var work: FixedArray[u64,3]=fixed_new()
+	poses[0]=42
+	let none=d.take(0)
+	let nodes=d.take(56)
+	let dir=d.tail(224)
+	// The first joint names node one, just past a one-node skeleton.
+	var joint: FixedArray[u8,56]=fixed_new()
+	joint[0]=1
+	// A bad output range wins over both excess entries and a short table.
+	if gci_sample(nodes:, joints: joint.as_slice(), d0: dir.take(24), k0: none, d1: none, k1: none, d2: none, k2: none, entries: meta.as_slice(), n: 4, first: 1, palette: false, edit poses: poses.as_mut_slice(), edit work: work.as_mut_slice())!=3 or poses[0]!=42: return false
+	for i in 0..<2:
+		let code=gci_sample(nodes:, joints: joint.as_slice(), d0: dir.take(24), k0: none, d1: none, k1: none, d2: none, k2: none, entries: meta.as_slice(), n: i, first: 0, palette: i==0, edit poses: poses.as_mut_slice(), edit work: work.as_mut_slice())
+		if code!=3-i or poses[0]!=42: return false
+	return true
+
 fn replay_gci_samples(d: Slice[u8]) -> bool:
 	facets no_gc, fuel
+	if not gci_short_inputs(d): return false
 	var i: u32=0
 	for interp in 0..<3:
 		let group=d.tail(i)

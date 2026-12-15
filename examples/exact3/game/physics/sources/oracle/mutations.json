@@ -1,7 +1,242 @@
 [
- ["if m.tag==2:", "if m.tag==3:"],
- ["half*chord", "one*chord"],
- ["if planar: t.z=0.0", "if planar: t.z=1.0"],
- ["gm_min(a: a.lo.x", "gm_max(a: a.lo.x"],
- ["far+one", "far+far"]
+  [
+    "if m.tag==2:",
+    "if m.tag==3:"
+  ],
+  [
+    "half*chord",
+    "one*chord"
+  ],
+  [
+    "if planar: t.z=0.0",
+    "if planar: t.z=1.0"
+  ],
+  [
+    "gm_min(a: a.lo.x",
+    "gm_max(a: a.lo.x"
+  ],
+  [
+    "far+one",
+    "far+far"
+  ],
+  [
+    "c+offset+4096",
+    "c+offset+4095"
+  ],
+  [
+    "if next>last:",
+    "if next>=last:"
+  ],
+  [
+    "if seen: continue",
+    "if not seen: continue"
+  ],
+  [
+    "if gap or ps_find",
+    "if not gap or ps_find"
+  ],
+  [
+    "return users-1",
+    "return users+1"
+  ],
+  [
+    "if status==0: balance",
+    "if status!=0: balance"
+  ],
+  [
+    "if rows[prev+3]==id:",
+    "if true:"
+  ],
+  [
+    "if ps_same(a: parts, i: k, b: parts, j: pos+7+j*3):",
+    "if true:"
+  ],
+  [
+    "ps_pose(a: previous, i: 12, planar: false)",
+    "ps_pose(a: previous, i: 12, planar: true)"
+  ],
+  [
+    "if motion[0]!=0:",
+    "if true:"
+  ],
+  [
+    "if tiles: return 3",
+    "if true: return 3"
+  ],
+  [
+    "dirty or not installed",
+    "dirty and not installed"
+  ],
+  [
+    "lane: 5, count: 1, stride: 1024",
+    "lane: 5, count: 1, stride: 1023"
+  ],
+  [
+    "previous<owner",
+    "previous<=owner"
+  ],
+  [
+    "return kind+4",
+    "return kind+3"
+  ],
+  [
+    "if (store&kind)==0:",
+    "if (store&kind)!=0:"
+  ],
+  [
+    "present and owner==seen",
+    "present or owner==seen"
+  ],
+  [
+    "if refused: return 1",
+    "if refused: return 2"
+  ],
+  [
+    "if (a^b)==bit:",
+    "if (a^b)!=bit:"
+  ],
+  [
+    "if volumes: return 1",
+    "if volumes: return 0"
+  ],
+  [
+    "mask=5",
+    "mask=4"
+  ],
+  [
+    "if not same_pair:",
+    "if same_pair:"
+  ],
+  [
+    "if next>=4294967294:",
+    "if next>4294967294:"
+  ],
+  [
+    "if platform: return 0.0",
+    "if not platform: return 0.0"
+  ],
+  [
+    "if not low: side=1",
+    "if low: side=1"
+  ],
+  [
+    "ops[n]=11",
+    "ops[n]=10"
+  ],
+  [
+    "i: 12, p: m.end.t",
+    "i: 12, p: m.start.t"
+  ],
+  [
+    "if i!=0 and keys[i-1]==keys[i]:",
+    "if i!=0 and keys[i-1]!=keys[i]:"
+  ],
+  [
+    "return input>=2",
+    "return input>2"
+  ],
+  [
+    "if not alive: return 1",
+    "if not alive: return 2"
+  ],
+  [
+    "if jump or exposed: return 1",
+    "if jump and exposed: return 1"
+  ],
+  [
+    "if first: return patch",
+    "if first: return next"
+  ],
+  [
+    "if solved: return 0",
+    "if solved: return 2"
+  ],
+  [
+    "if planar: return 1",
+    "if planar: return 3"
+  ],
+  [
+    "if rows[i]>=n: n=rows[i]+1",
+    "if rows[i]>n: n=rows[i]+1"
+  ],
+  [
+    "if ps_same(a: rows, i:, b: parts, j: pos+4): count=count+1",
+    "if true: count=count+1"
+  ],
+  [
+    "let code=ps_placement(p: ps_pose(a: motion, i: 2, planar: false)",
+    "let code=ps_placement(p: ps_pose(a: motion, i: 2, planar: true)"
+  ],
+  [
+    "dest=ps_pose(a: target, i: 0, planar: false)",
+    "dest=ps_pose(a: target, i: 0, planar: true)"
+  ],
+  [
+    "base|29",
+    "base|28"
+  ],
+  [
+    "PsCause.Embedded: return 6",
+    "PsCause.Embedded: return 5"
+  ],
+  [
+    "fields[2]=as_u64(e.payload)",
+    "fields[2]=0"
+  ],
+  [
+    "if prior==kind:",
+    "if prior!=kind:"
+  ],
+  [
+    "if not success: return 8",
+    "if success: return 8"
+  ],
+  [
+    "if known: return code+4",
+    "if known: return code+3"
+  ],
+  [
+    "if completed==2: return 3",
+    "if completed==2: return 2"
+  ],
+  [
+    "if phase==1:\n\t\tif ok: return 2",
+    "if phase==1:\n\t\tif ok: return 5"
+  ],
+  [
+    "if op==7 or op==10: return 1",
+    "if op==7 or op==10: return 0"
+  ],
+  [
+    "if completed==1: return 2\n\treturn 3",
+    "if completed==1: return 1\n\treturn 3"
+  ],
+  [
+    "if state[0]<n: state[1]=1",
+    "if state[0]<=n: state[1]=1"
+  ],
+  [
+    "state[4]=as_u64(n)+5",
+    "state[4]=as_u64(n)+4"
+  ],
+  [
+    "if receipt!=owner: return 0",
+    "if receipt==owner: return 0"
+  ],
+  [
+    "if pieces!=2: return 0",
+    "if pieces==2: return 0"
+  ],
+  [
+    "if count>0xffffffff: return false",
+    "if count>=0xffffffff: return false"
+  ],
+  [
+    "return low_subshape<0xfffffffe and holds",
+    "return low_subshape<=0xfffffffe and holds"
+  ],
+  [
+    "if ids[i]==id: return i",
+    "if ids[i]!=id: return i"
+  ]
 ]

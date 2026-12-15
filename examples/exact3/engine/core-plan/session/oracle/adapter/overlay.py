@@ -140,3 +140,116 @@ def install(root):
     replace(hooks, "            state.geometry_frames = frames;", "\n",
             "            state.session_port.as_ref().unwrap().set_frames(frames);")
     replace(hooks, "pub(super) fn eval_geometry(", "/// Seed options", "")
+    replace(state, "        let mut matched = Vec::new();\n        let mut kept = Vec::with_capacity(state.commands.len());",
+            "\n    }", """        let answers = state.commands.iter()
+            .map(|(name, args)| pred(name, args.len()) as u64)
+            .collect::<Vec<_>>();
+        self.port.drain(&mut state.commands, 2, "", &answers)""")
+    replace(directory / "list/feedback.rs", "                    let journal = once(journal);", "\n",
+            "                    let journal = super::super::port::journal(journal)?;")
+    replace(hooks, "        for (slot, value) in writes {", "\n    }", """        for (slot, value) in writes {
+            let at = self.port.set_direct(*slot);
+            let pending = &mut state.pending_direct_slots;
+            if at == pending.len() {
+                pending.push((*slot, value.clone()));
+            } else {
+                assert_eq!(pending[at].0, *slot);
+                pending[at].1 = value.clone();
+            }
+        }""")
+    replace(state, "        if let Some((_, value)) = state\n            .pending_direct_slots", "\n        Some(&state.graph",
+            """        if let Some(value) = self.port.direct(id, &state.pending_direct_slots) {
+            return Some(value);
+        }""")
+    replace(state, "            if let Some((_, direct)) = self\n                .state\n                .pending_direct_slots",
+            "\n        }", """            if let Some(direct) = self.state.session_port.as_ref().unwrap()
+                .direct(id, &self.state.pending_direct_slots) {
+                return Ok(direct.clone());
+            }""")
+    replace(directory / "settlement.rs", "            state.pending_direct_slots.clear();", "\n",
+            """            assert_eq!(state.session_port.as_ref().unwrap().call(32, &mut [0; 10]), 0);
+            state.pending_direct_slots.clear();""")
+    for table, read in [
+        ("slots", "self.slot(SlotsId(index))"),
+        ("derives", "self.derive(exact_plan::DerivesId(index))"),
+    ]:
+        replace(hooks, "        let (index, _) = self\n            .plan\n            ." + table,
+                "\n    }", f"""        let index = self.port.named(name,
+            self.plan.{table}.iter().map(|row| (self.plan.str(row.name), row.owner.is_some())))?;
+        {read}""")
+    replace(directory / "timers.rs", "        let immediate = !(row.gated || row.keyed || row.change);",
+            "\n    }\n    state.timers = slots;", """        let initial = port::timer_initial(row, now);
+        slots.push(TimerSlot {
+            gate,
+            key,
+            armed: initial[0] != 0,
+            current_key: None,
+            next_ms: f64::from_bits(initial[3]),
+            frame_base: f64::from_bits(initial[4]),
+            frame_k: initial[5],
+            rearmed_live: initial[6] != 0,
+        });""")
+    replace(hooks, "        state\n            .timers\n            .iter()", "\n    }",
+            "        port::armed(&state.timers)")
+    replace(state, "    change_key: Option<f64>,", "\n", "")
+    handle = "state.session_port.as_ref().unwrap()"
+    replace(state, "            state.change_key = key;", "\n",
+            f"            {handle}.set_change(key);")
+    timers = directory / "timers.rs"
+    replace(timers, "                    state.change_key.unwrap_or(now_ms)", "\n",
+            f"                    {handle}.change().unwrap_or(now_ms)")
+    replace(timers, "            state.change_key,", "\n",
+            f"            {handle}.change(),")
+    replace(timers, "        state.change_key = Some(nominal);", "\n",
+            f"        {handle}.set_change(Some(nominal));")
+    replace(timers, "        state.change_key = old_change_key;", "\n",
+            f"        {handle}.set_change(old_change_key);")
+    data = directory / "data.rs"
+    replace(data, "                    let old_key = state.change_key;", "\n",
+            f"                    let old_key = {handle}.change();")
+    replace(data, "                    state.change_key = Some(at);", "\n",
+            f"                    {handle}.set_change(Some(at));")
+    replace(data, "                    state.change_key = old_key;", "\n",
+            f"                    {handle}.set_change(old_key);")
+    replace(state, "    #[cfg(not(exact_core_no_std))]\n    last_write_pcs:", "\n}", "")
+    replace(state, "            self.state\n                .last_write_pcs", "\n        }",
+            f"            self.{handle}.store_pc(slot, action, u32::try_from(pc).unwrap());")
+    replace(directory / "actions.rs", "                state.last_write_pcs.borrow_mut().clear();", "\n",
+            f"                {handle}.clear_pcs();")
+    replace(hooks, "        self.state\n            .as_ref()?\n            .last_write_pcs",
+            "\n    }", "        self.port.last_pc(slot)")
+    replace(hooks, "            state.last_write_pcs.borrow_mut().clear();", "\n",
+            f"            {handle}.clear_pcs();")
+    replace(state, "    validate_dialog_commands: bool,", "    timers: Vec<", "")
+    replace(state, "            state.validate_dialog_commands = enabled;", "\n",
+            f"            {handle}.set_effect(42, enabled);")
+    replace(state, "        self.state\n            .as_mut()\n            .map(|s| core::mem::take(&mut s.last_turn_reset))",
+            "\n    }", "        self.port.take_reset()")
+    settle = directory / "settlement.rs"
+    replace(settle, "                        let disjoint = new_r.next > old_r.next", "\n                        Some(disjoint)",
+            f"                        let disjoint = {handle}.disjoint(old_r.next, &new_r);")
+    replace(settle, "            if state.validate_dialog_commands {", "\n            let staged_router", """            for (name, args) in &commands {
+                if !state.session_port.as_ref().unwrap().dialog(name, args.len(), || {
+                    args.first().and_then(Value::as_str).is_some_and(|id| {
+                        turn.has_dialog_target(id, crate::vocab::PropId::Popover as u16)
+                    })
+                }) {
+                    return Err(CoreFault::InvalidPlan);
+                }
+            }""")
+    replace(settle, "        state.last_turn_reset = turn_did_reset;", "\n",
+            f"        {handle}.set_effect(45, turn_did_reset);")
+    replace(state, "        self.state\n            .as_mut()\n            .map(|s| core::mem::take(&mut s.commands))",
+            "\n    }", """        let Some(state) = self.state.as_mut() else { return Vec::new() };
+        self.port.drain(&mut state.commands, 0, "", &[])""")
+    replace(state, "        let mut matched = Vec::new();\n        let mut kept = Vec::new();", "\n    }",
+            """        self.port.drain(&mut state.commands, 1, target, &[])
+            .into_iter().map(|(_, args)| args).collect()""")
+    replace(state, "            prior.append(&mut state.commands);", "\n",
+            """            self.port.enqueue(&prior, false);
+            prior.append(&mut state.commands);""")
+    replace(state, "    for (name, args) in commands {", "\n",
+            """    if !commands.is_empty() {
+        state.session_port.as_ref().unwrap().enqueue(&commands, true);
+    }
+    for (name, args) in commands {""")
