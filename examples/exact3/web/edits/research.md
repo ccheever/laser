@@ -97,10 +97,10 @@ left both the production source and the replay source byte-identical.
 The original lexer inputs are listed in order. The lead's unmodified
 build of embed and edits verified 2,490 sites with 1,559 residual checks
 per target. Both builds exposed all 46 public edits functions and ten
-embed functions. The lead wasm probe made 189 calls. Assembling all 40 groups
-still encounters a duplicate dg_boundary inside records. See NOTES.md.
+embed functions. The lead wasm probe made 189 calls. At 513a16a27 the 42-group assembly
+encounters duplicate exact-num declarations. See NOTES.md.
 
-Update 4 compiled the joined code without unknown or duplicate symbols.
+Update 5 compiled the joined code without unknown or duplicate symbols.
 All dynamic byte comparisons go through checked windows. Tests cover
 a nonzero UTF-8 offset, different contents of equal length, a short
 window and an empty suffix. The i64 serialization checks keep both
@@ -135,12 +135,14 @@ Each sample joins the copied sources with the committed vectors. The
 range suite runs in full. For other files, declaration hashes locate the
 changed function. The driver follows calls back to tests, then includes
 their full dependencies. A baseline checks the unchanged copy first.
-An initial sweep encountered a test loan error and was restarted.
+The previous compiler run encountered a test loan error during a sweep.
+The corrected suite now includes a direct guard for token render policy.
+The full check also seeds the exact token fault from the audit.
 New cases cover missing source coordinates, a different applying file,
 a short output buffer and independent corruption of three proof inputs.
 Removing the decoder's zero-progress check at bytes.lsrk line 20 caused
 a loop on malformed UTF-8. The mutation driver caps native CPU time at
-60 seconds per process. That refusal took 222 seconds of wall time.
+60 seconds per process. That refusal took 222 seconds of wall time on Update 4.
 The two equivalent mutations are explained in mutation-survivors.tsv.
 
 ## Failed checks and limitations

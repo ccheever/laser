@@ -2,14 +2,21 @@
 
 The lead's current assembler takes the original Contract lexer files
 and normalizes indentation in the joined unit. The order file names
-the originals. No shared type or join changes are requested for edits.
+the originals. No shared type change is needed.
 The older mixed indentation diagnostic and the obsolete duplicate
 declaration failure are in oracle/failures/intermediate.txt.
 
-With all 40 landed directories, the lead assembler reports duplicate
-dg_boundary in records/linked/private.lsrk and records/vendor/diag/record.lsrk.
-Both definitions are outside edits. Import landed from oracle/combined.py
-and pass it to assemble in the lead's oracle/join.py to reproduce.
+At 513a16a27, calling the lead's oracle/join.py assemble with all 42
+landed groups reports duplicate NumWidth in edits/vendor/num/records.lsrk
+and modes/vendor/modes_join.lsrk. The combined mode visitor and edits
+both need exact-num. There are 28 declarations in common. All match
+after removing line comments and trimming blank lines at the edges of
+each declaration, with annotations attached to the following declaration.
+For this combination please include those 28 definitions once from
+edits/vendor/num, omitting their verified duplicates in the scratch
+modes_join unit. Keep checking unrelated duplicates. There are also
+overlapping motion units in styles, edits and windows. Without edits
+the first collision is base_SHA256_K_ROM in lower and records.
 
 Design pins the accepted publication. K indexes its one-based handles,
 writes the retained CSS and binding ranges and chooses the update tag.
