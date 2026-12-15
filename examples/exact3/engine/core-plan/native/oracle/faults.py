@@ -17,6 +17,7 @@ def mutations():
             'dispatch':('mask:active,bit:51','mask:active,bit:1'), 'bad_kind':('if kind!=1: return false','if kind!=1: return true')}),
         (['words','tables','targets','readers','admit'],readers(literal,suite)[0],{
             'content':('if n==5:', 'if n==4:'),'dialog':('b"auto visible hidden"','b"auto hidden visible"'),
+            'absent_reader':('if not present: return 0','if false: return 0'),
             'field':('row[10]=disabled','row[10]=0'),'admit':('not appkit and cp_native','appkit and cp_native'),
             'command':('if target.len==0:','if target.len!=0:'),'effect':('if interactive==0:', 'if interactive==1:')}),
         (['words','tables','presentation','nodes','readers','admit'],

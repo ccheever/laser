@@ -33,39 +33,69 @@ mod native_abi { include!(concat!(env!("OUT_DIR"), "/native.rs")); }
     std::fs::copy(format!("{dir}/native.rs"),std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("native.rs")).unwrap();'''))
 
 
+CMD=['cargo','test','--offline','--locked','--no-fail-fast','-p','exact-core-plan',
+     '-p','exact-core-cost','--','--test-threads=2']
+
+
+def collect(mode,code,log,census):
+    # Cargo runs package test binaries in order. Include the binary name
+    # because several suites use identical unit test names.
+    result=Counter()
+    counts={}
+    package=binary=None
+    for line in log.splitlines():
+        if line.strip().startswith('Running '):
+            binary=line.strip().split(' (')[0]
+            m=re.search(r'/exact-core-(plan|cost)/|exact_core_(plan|cost)-',line)
+            if m:
+                package='exact-core-'+(m[1] or m[2])
+        if 'Doc-tests exact_core_' in line:
+            binary='doc'
+            package=line.split()[-1].replace('_','-')
+        test=re.match(r'^test (.*?) \.\.\. (ok|FAILED|ignored)',line)
+        if test:
+            result[(package,binary,test[1],test[2])]+=1
+        status=re.match(r'^test result: .*? (\d+) passed; (\d+) failed; (\d+) ignored;',line)
+        if status:
+            if not package: raise ValueError(f'Cannot identify package for {binary}')
+            counts.setdefault(package,Counter()).update(dict(zip(
+                ['passed','failed','ignored'],map(int,status.groups()))))
+    row=dict(command=' '.join(CMD),mode=mode,exit=code,counts=counts,
+             failures=[name for _,_,name,status in result if status=='FAILED'])
+    if census.is_file():
+        row['census']=sha(census)
+        row['header']=census.read_text().splitlines()[:2]
+    if code:
+        row['diagnostic']=clean('\n'.join(x for x in log.splitlines() if
+            x.startswith(('error','census differs','thread '))))[:2400]
+    return row,(result,counts,row.get('census'))
+
+
 def integrated():
     dest=work/'overlay'
     overlay(dest)
-    failures=[]
-    outcomes={}
+    jobs=[]
     for mode,cwd in [('stock',rust),('adapter',dest)]:
         env=dict(os.environ, CP_NATIVE_ABI=str(work/'native'))
         census=work/(mode+'.tsv')
         env['EXACT_CORE_PLAN_CENSUS_OUTPUT']=str(census)
         if mode=='adapter':
             env['CARGO_TARGET_DIR']=str(target/'cp_native_overlay')
-        for package in ('exact-core-plan','exact-core-cost'):
-            cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p',package,'--','--test-threads=2']
-            print(mode,package,flush=True)
-            log=work/(mode+'-'+package+'.log')
-            with log.open('w') as stream:
-                p=subprocess.run(cmd,cwd=cwd,env=env,stdout=stream,stderr=subprocess.STDOUT)
-            output=log.read_text()
-            counts=re.findall(r'^test result: .*? (\d+) passed; (\d+) failed; (\d+) ignored;',output,re.M)
-            passed,failed,ignored=[sum(int(c[i]) for c in counts) for i in range(3)]
-            result=Counter(re.findall(r'^test (.*?) \.\.\. (ok|FAILED|ignored)',output,re.M))
-            row=dict(command=' '.join(cmd),mode=mode,exit=p.returncode,passed=passed,failed=failed,
-                     ignored=ignored,failures=[n for n,r in result if r=='FAILED'])
-            if package=='exact-core-plan' and census.exists():
-                row['census']=sha(census)
-            if mode=='stock':
-                outcomes[package]=(result,row.get('census'))
-            else:
-                row['same_outcomes']=(result,row.get('census'))==outcomes[package]
-            if p.returncode or failed or not passed or not row.get('same_outcomes',True):
-                row['diagnostic']=clean('\n'.join(x for x in output.splitlines() if
-                   x.startswith(('error','census differs','thread '))))[:2400]
-                failures.append((mode,package))
-            report['rungs']['3'].append(row)
-            print(row,flush=True)
+        log=work/(mode+'.log')
+        with log.open('w') as stream:
+            p=subprocess.Popen(CMD,cwd=cwd,env=env,stdout=stream,stderr=subprocess.STDOUT)
+        jobs.append((mode,p,log,census))
+    failures=[]
+    for mode,p,log,census in jobs:
+        code=p.wait()
+        row,outcomes=collect(mode,code,log.read_text(),census)
+        if mode=='stock':
+            control=outcomes
+        else:
+            row['same_outcomes']=outcomes==control
+        if (code or not row.get('same_outcomes',True) or not outcomes[0] or
+            not all(row['counts'].get(pkg,{}).get('passed') for pkg in ['exact-core-cost','exact-core-plan'])):
+            failures.append(mode)
+        report['rungs']['3'].append(row)
+        print(row,flush=True)
     if failures: raise RuntimeError(f'Integration failed {failures}')

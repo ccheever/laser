@@ -8,9 +8,12 @@ tests=source(['oracle/private'])
 if name in ['presentation','nodes','tables']:
     body+=source(['presentation','nodes'])
     tests+=policies(literal,suite)[0]
-if name in ['readers','admit']:
+if name in ['readers','admit','targets']:
     body+=source(['readers','admit'])
     tests+=readers(literal,suite)[0]
+if name=='admit':
+    body+=source(['presentation','nodes'])
+    tests+=fixtures(literal,suite)[0]
 schema=Path(env.get('CP_SCHEMA','../types.lsrk')).read_text()
 (work/'fault.lsrk').write_text(schema+'\n'+dependencies(body)+body+tests)
 p=subprocess.run([laser,'test','fault.lsrk'],cwd=work)

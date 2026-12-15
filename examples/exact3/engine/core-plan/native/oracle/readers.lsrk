@@ -22,6 +22,7 @@ pub fn test_cp_native_readers() -> bool:
 	if cp_native_reader(node:17,title:false,present:true,s:b"cover",edit dst:dst.as_mut_slice())!=0 or dst[0]!=17 or dst[1]!=1: return false
 	if cp_native_reader(node:2,title:false,present:true,s:b"bad",edit dst:dst.as_mut_slice())!=40 or dst[0]!=17: return false
 	if cp_native_reader(node:6,title:true,present:true,s:b"hi",edit dst:dst.as_mut_slice())!=0 or dst[0]!=6 or dst[2]!=2: return false
+	if cp_native_reader(node:7,title:true,present:false,s:b"",edit dst:dst.as_mut_slice())!=0 or dst[0]!=6 or dst[2]!=2: return false
 	if cp_native_effect(node:3,opacity_set:false,opacity:0,interactive:2,styled:false,edit dst:dst.as_mut_slice())!=0 or dst[0]!=6: return false
 	if cp_native_effect(node:4,opacity_set:false,opacity:0,interactive:2,styled:true,edit dst:dst.as_mut_slice())!=0: return false
 	if dst[0]!=4 or dst[1]!=0x3f800000 or dst[2]!=1 or dst[3]!=1: return false

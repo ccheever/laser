@@ -28,7 +28,9 @@ mode = sys.argv[1:] or ['all']
 
 def pin(name, key):
     path = Path(env.get('KPORT', '.')) / (name+'-pin')
-    return path.read_text().strip() if path.is_file() else env.get(key)
+    if path.is_file(): return path.read_text().strip()
+    if name=='compiler' and 'LASER_COMMIT' in env: return env['LASER_COMMIT']
+    return env.get(key)
 
 
 def sha(path):
@@ -37,7 +39,7 @@ def sha(path):
 
 def clean(text):
     for name, path in [('BUILD', work), ('PORT', root), ('RUST_TREE', rust),
-                       ('CARGO_TARGET_DIR', target), ('LASER', laser)]:
+                       ('CARGO_TARGET_DIR', target), ('CARGO_TARGET_DIR', env['CARGO_TARGET_DIR']), ('LASER', laser)]:
         text = text.replace(str(path), '$'+name)
     return text
 
@@ -106,6 +108,7 @@ def harness():
             args.append(oracle/(name+'.rs'))
         run(2,*args,'-o','scan_'+name)
         text=run(2,'./scan_'+name)
+        report['rungs']['2'][-1].update(vectors=len(text.splitlines()),sha256=hashlib.sha256(text.encode()).hexdigest())
         if text!=(oracle/(name+'.tsv')).read_text():
             (work/(name+'.actual')).write_text(text)
             raise ValueError(f'{name} vectors differ from Rust')
@@ -144,7 +147,7 @@ def library(name,body):
         '--static-lib',f'{name}/lib{name}.a',source_sha256=sha(work/(name+'.lsrk')))
 
 
-def replay(name,body,data,edits):
+def replay(name,body,data):
     tests,count=data
     f=name+'_suite.lsrk'
     (work/f).write_text(body+tests)
@@ -153,12 +156,8 @@ def replay(name,body,data,edits):
     run(1,laser,'verify',f,'--lean')
     n=len(re.findall(r'fn test_cp_\w+\(',tests))
     run(1,laser,'build',f,'--target=wasm32','--release','--lean','-o',name+'.wasm',
-        '--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576')
+        '--wasm-ld-arg','-zstack-size=1048576')
     run(2,'node',oracle/'wasm.js',name+'.wasm',n,vectors=count,tests=n)
-    for seed,(before,after) in edits.items():
-        assert body.count(before)==1,seed
-        (work/f).write_text(body.replace(before,after)+tests)
-        run(2,laser,'test',f,refusal=True,mutation=seed)
 
 
 def leaf():
@@ -199,9 +198,11 @@ def full_suite():
 
 def main():
     from join import dependencies, join, projection
+    if mode[0] not in ('replay','build') and not (rust/'engine/core-plan/src/native_tables.rs').is_file():
+        raise ValueError('Set RUST_TREE to the pinned Exact3 workspace')
     if mode in (['bench'],['replay','words']):
         words=dependencies(source(['words']))+source(['words'])
-        if mode[0]=='replay': return replay('words',words,word_suite(),{})
+        if mode[0]=='replay': return replay('words',words,word_suite())
         library('words',words)
         return bench()
     if mode not in (['all'],['build'],['replay'],['differential']):
@@ -211,13 +212,15 @@ def main():
     for i,block in enumerate(projection()):
         if Path(f'vendor/join{i}.lsrk').read_text()!=block: raise ValueError('stale projection')
     body=join(files)
-    if mode==['replay']: return replay('native',body,full_suite(),{})
+    if mode==['replay']: return replay('native',body,full_suite())
     library('native',body)
     if mode==['build']:
         print('ABI',work/'native')
         return
+    if not all(report[k] and re.fullmatch('[a-f0-9]{40}',report[k]) for k in ('compiler','exact3')):
+        raise ValueError('Supply LASER_COMMIT and EXACT3_PIN')
     harness()
-    replay('native',body,full_suite(),{})
+    replay('native',body,full_suite())
     from faults import mutations
     mutations()
     if mode==['all']:
