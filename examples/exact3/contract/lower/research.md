@@ -1208,3 +1208,11 @@ path and command allocation to K. At 18c8588d1c 207 focused tests
 passed and Lean certified 5,316 of 8,367 sites. The short output and
 full output cases use the same Rust oracle. The diagnostic projection
 is optional and the adapter passes no traversal work buffer.
+
+The aggregate run at 9feb704a47 completed the tags driver. Its 2,600
+Rust answers passed in 228 native and Wasm tests. Lean certified 882
+of 1,507 library sites. The generator detected all 22 bypasses and the
+test suite caught all 76 mutations. The staged report was copied to
+tags/evidence.json after comparing the complete staged group with the
+working tree, rebuilding the source digest and checking both tool
+digests and the pinned inputs.

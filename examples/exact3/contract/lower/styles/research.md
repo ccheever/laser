@@ -1410,3 +1410,8 @@ vectors compare both projections and the original press evaluation
 trace. The isolated suite passed 15 native and Wasm tests including
 two controls and certified 395 of 550 Wasm sites. All 28 seeded
 changes failed named tests. The million-case comparison is pending.
+
+At 18c8588d1c all 2,337 tests passed on three arms and on Wasm
+against 35,705 Rust answers. Lean certified 42,294 of 46,073 sites
+in the portable test module. This run includes the state arenas and
+precedes the extra placement outputs.
