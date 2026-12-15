@@ -1037,3 +1037,28 @@ fn test_lc_gap_saturation() -> bool:
 	if lc_gap_sum(px: neg,fraction: 0.0,inner_width: 1,count: 1,high: -1,low: 18446744073709551615,part: 0.0)!=0: return false
 	if lc_gap_sum(px: neg,fraction: 0.0,inner_width: 1,count: 1,high: 9223372036854775807,low: 18446744073709551615,part: 0.0)!=0: return false
 	return true
+
+fn test_lc_margin_stops() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[i32,80]=fixed_new()
+	var root=lc_load_box(d.as_slice())
+	root.n=1
+	root.first=1
+	root.display=1
+	root.aligned=true
+	root.margin=4
+	var f=lc_load_box(d.as_slice())
+	f.display=1
+	f.collapse_ok=true
+	f.collapsed=8
+	var boxes: Arena[LcBox]=arena_new(0)
+	if not boxes.push(root) or not boxes.push(f): return false
+	if lc_following_margin(boxes:,id: 0)!=4: return false
+	root.aligned=false
+	boxes[0]=root
+	if lc_following_margin(boxes:,id: 0)!=8: return false
+	if lc_leaf(boxes): return false
+	f.y=50
+	f.floating=true
+	boxes[1]=f
+	return not lc_leaf(boxes)
