@@ -235,6 +235,32 @@ pub fn web_control_emit(op: u32, f: u64, mode: u32, a,b: Slice[u8], ids: Slice[u
 	if op==6:
 		ok=web_hooks_add(edit buf:, s: b"const log=r._log||[];r._log=r.onclick=null;for(const [target,e] of log)if(e instanceof Event&&e.isTrusted&&target===") and web_hooks_add(edit buf:, s: a) and web_hooks_add(edit buf:, s: b")") and web_hooks_add(edit buf:, s: b) and web_hooks_add(edit buf:, s: b"(e);")
 	if op==7 and (f&WEB_HOOKS_UNREAD)!=0: ok=web_hooks_add(edit buf:, s: b"r.removeEventListener('input',controlObserve,true);")
-	if op>7: return -3
+	if op==8: return web_hooks_activation(f:, adopting: first, edit dst:)
+	if op>8: return -3
 	if not ok: return -1
+	return web_hooks_publish(buf:, edit dst:)
+
+// Convert the full declaration mask into the controls group's projection.
+// Bit 44 denotes a known text node, 45 nonempty gesture keys, 46 audit.
+fn web_hooks_controls(f: u64) -> u64:
+	var bits=(f&16383)|((f>>1)&114688)|(f&1073479680)
+	if (f&17592186044416)!=0: bits=bits|131072
+	if (f&35184372088832)!=0: bits=bits|1073741824
+	if (f&WEB_HOOKS_FREEZE_GESTURES)!=0: bits=bits|2147483648
+	bits=bits|((f>>3)&2194728288256)
+	if (f&70368744177664)!=0: bits=bits|2199023255552
+	return bits
+
+fn web_hooks_activation(f: u64, adopting: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if (f&WEB_HOOKS_SELECTED)==0: return 0
+	let bits=web_hooks_controls(f)
+	if (f&WEB_HOOKS_ORDINARY)!=0: return web_control_ordinary(bits:, edit d: dst)
+	if web_hooks_input_text(f):
+		var mode: u8=0
+		if adopting: mode=1
+		return web_control_text(bits:, adopt: mode, edit d: dst)
+	var buf: Arena[u8]=arena_new(0)
+	if not web_hooks_shared(edit buf:, f:, adopting:): return -1
+	if (f&70368744177664)!=0: return web_hooks_owned(s: buf.as_slice(), audit: true, edit dst:)
 	return web_hooks_publish(buf:, edit dst:)

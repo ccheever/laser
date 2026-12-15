@@ -24,3 +24,11 @@ writers. All passed on three arms on the new compiler, with 648 approvals
 and 91 residual checks in the production build. The shared writer was
 unreachable. Its byte equality still needs independent measurement.
 The same visit workload remains the baseline before extending activation.
+
+## Activation
+
+Joined the controls writers and routed the adopting and continuing masks.
+The first broad mask accidentally set the ABI audit bit against a non-audit
+reference (248 passed, test_web_hooks_2 and _3 returned 0 on every arm).
+Limiting the ordinary fixture to the 44 declaration flags gives 250 passes.
+Audit requires a separate compiler invocation. No branch was relaxed.

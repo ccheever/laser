@@ -49,15 +49,21 @@ fn main() {
     }
 }
 
-use emission::{owned, parts};
+use emission::{owned, parts, RowHooks};
 mod admission { pub fn writer() {} }
-mod text { pub struct Reader; }
+
 include!(concat!(env!("TMPDIR"),"/control.rs"));
 
 fn emit(op: &str, a: &str, b: &str, result: &str) {
     println!("{op}\t{}\t{}\t{}\t{}", bytes(a.as_bytes()), bytes(b.as_bytes()), result.len(), bytes(result.as_bytes()));
 }
 fn more() {
+    for mask in [1, 0x0fffdfffffff, 513, 0x24a8300619, 0x3000000, 0x20f60001, 0x20501, 0x401, 0x20503, 0x0c4c1a03, 0x111401, 0x111741, 0x2018002401, 0x1ffffff] {
+        let h=hot(mask);
+        for mode in 0..2 {
+            emit(&format!("control 8 {mask} {mode}"),"","",&h.activation_body(mode!=0).unwrap());
+        }
+    }
     for s in ["", ".value", ".checked.", ".selectedIndex", "n.value0.a.checked_.checked9.selectedIndexa.valuez.valueZ.valueA.value$.valueé", ".@.Z.0._..checked!.selectedIndex2."] {
         emit("owned",s,"",&owned(s));
     }

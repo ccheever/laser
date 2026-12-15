@@ -66,9 +66,10 @@ def harvest(src):
     raw+=section('    pub fn activation(self)','pub(crate) fn row_kind')
     raw+=section('pub(crate) struct Hooks','pub(crate) fn activate')
     raw+='impl Hooks {\n'+section('    fn range_paint','    /// The hooks')
-    raw+=section('    pub(crate) fn boot_turn','    pub(crate) fn activation(&self)')
-    raw+=section('    fn editor_input','    #[rustfmt::skip]\n    pub(crate) fn bootstrap')
-    raw+='}\n'+section('fn compact_parts','#[cfg(test)]')
+    raw+=section('    pub(crate) fn boot_turn','fn compact_parts')
+    for mod in ('ordinary','text'):
+        raw+=f'#[path="{src}/control/{mod}.rs"] mod {mod};\n'
+    raw+=section('fn compact_parts','#[cfg(test)]')
     facts=(src/'control/facts.rs').read_text()
     raw+='\nmod facts {use super::*;\n'+facts[facts.index('pub(super) fn tested'):facts.index('impl ColdControls')]+facts[facts.index('impl Hooks {'):]+'}\n'
     raw+=f'''
@@ -98,10 +99,8 @@ def replay(body, cases):
     file.write_text(body+'\n'+cases)
     return json.loads(run(laser,'test',file,'--json'))
 
-shutil.copy('vendor/base/006/text.lsrk',tmp)
-if Path('../types.lsrk').exists():
-    shutil.copy('../types.lsrk',tmp)
-body='\n'.join(p.read_text() for p in map(Path,Path('order').read_text().splitlines()))
+from join import join
+body=join(tmp)
 file=tmp/'hooks.lsrk'
 file.write_text(body)
 if mode==['harvest']:

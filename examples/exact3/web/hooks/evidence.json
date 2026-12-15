@@ -3,14 +3,14 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "k_sha256": "fa321a10275e511598b80adaad4bc17afb0849c5780fc13260b1690dbc001185",
+  "k_sha256": "533d40377fb39dced9eaf54289846f221f1d736f7925f7d609dbb8c6249c2b0b",
   "rung1": {
     "commands": [
       "rustc --version",
       "$LASER build $TMPDIR/hooks.lsrk --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/libhooks.a --json"
     ],
-    "approved": 648,
-    "residual": 91
+    "approved": 1149,
+    "residual": 126
   },
   "rung2": {
     "commands": [
@@ -21,10 +21,10 @@
       "$LASER test $TMPDIR/replay.lsrk --json",
       "$LASER test $TMPDIR/mutant.lsrk --json"
     ],
-    "vectors": 222,
+    "vectors": 250,
     "tests": {
       "ok": true,
-      "passed": 222,
+      "passed": 250,
       "failed": 0,
       "pilot_fuel": 5000000,
       "fuel_exhausted": 0,
@@ -34,7 +34,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 4859.227
+      "elapsed_ms": 6514.63
     },
     "mutations_refused": 1
   }
