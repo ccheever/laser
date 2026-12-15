@@ -72,3 +72,20 @@ interval. That pivot still reduces the interval on each miss.
 In the expanded map sweep the changed loop bound lo <= hi
 timed out. With keys [2] and query 1, both bounds reach zero
 and the next step assigns zero to hi indefinitely.
+
+[observed] The five final random sweeps selected 200 changes.
+The first runs rejected 183, timed out on the two changed
+loop bounds and allowed 15. Extra ABI probes rejected six
+more, including both exact-size scratch limits, a minimum
+edit record and signed zero. See mutation-survivors.tsv for
+the other nine outcomes. The common-prefix condition has
+two strict bounds on the same source line. Changing either
+one alone is equivalent for the same reason.
+
+[observed] The expanded fixed replay compared 3,345 stock and
+integrated records. All 146 focused tests passed on optimized
+native, ASan with UBSan, Pilot and Node Wasm. All 80 targeted
+changes failed. The supplemental link mutation failed after
+adding the one-byte case. The separate K-only build without
+the Rust tree produced the same assembled source and native
+archive. The offline repository checks passed.
