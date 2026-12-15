@@ -2,21 +2,17 @@ pub fn read_record(record: &str) -> Result<(AuthConfig, Vec<String>), String> {
     let s = record.as_bytes();
     let mut spans = vec![0; s.len() + 7];
     let count = crate::k::ao_record(s, &mut spans).unwrap();
-    const FIX: &str = "rebuild the app from its manifest";
-    match count {
-        -8 => {
-            return Err(format!(
-                "the sign-in record contains forbidden control bytes; {FIX}"
-            ))
-        }
-        -7..=-1 => {
-            return Err(format!(
-                "the sign-in record has no `{}`; {FIX}",
-                RECORD[(-1 - count) as usize]
-            ))
-        }
-        _ => spans.truncate(usize::try_from(count).unwrap()),
+    let refusal = |code, bad: &[u8]| {
+        let mut dst = vec![0; bad.len() + 128];
+        let n = crate::k::ao_explain(code, bad, &mut dst).unwrap();
+        assert_ne!(n, u32::MAX);
+        dst.truncate(n as usize);
+        String::from_utf8(dst).unwrap()
+    };
+    if count < 0 {
+        return Err(refusal(count, &[]));
     }
+    spans.truncate(count as usize);
     let room = 16 + 9 * s.len();
     let tag = crate::k::ao_validate(
         s,
@@ -29,30 +25,15 @@ pub fn read_record(record: &str) -> Result<(AuthConfig, Vec<String>), String> {
     )
     .unwrap();
     if tag != 0 {
-        let mut buf = [0; 128];
-        let n = crate::k::oa_help(tag, &mut buf).unwrap();
-        return Err(format!(
-            "invalid_config. {}",
-            std::str::from_utf8(&buf[..n as usize]).unwrap()
-        ));
+        return Err(refusal(tag.into(), &[]));
     }
     let text = |x: u64| record[x as u32 as usize..(x >> 32) as usize].to_owned();
     let mut grants = vec![0; s.len() + 1];
     let n = crate::k::ao_grants(s, spans[5], spans[6], &mut grants).unwrap();
-    match n {
-        -11 => {
-            return Err(format!(
-                "the sign-in record contains an empty grant line; {FIX}"
-            ))
-        }
-        -12 => {
-            return Err(format!(
-                "the sign-in record contains invalid grant `{}`; {FIX}",
-                text(grants[0])
-            ))
-        }
-        _ => grants.truncate(usize::try_from(n).unwrap()),
+    if n < 0 {
+        return Err(refusal(n, text(grants[0]).as_bytes()));
     }
+    grants.truncate(n as usize);
     let config = AuthConfig {
         issuer: text(spans[0]),
         authorization_endpoint: text(spans[1]),

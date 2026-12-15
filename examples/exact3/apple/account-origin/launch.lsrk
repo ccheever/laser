@@ -56,7 +56,7 @@ pub fn ao_grants(s: Slice[u8],secret,scopes: u64,edit grants: Slice[u64]) -> i64
 		for i in 0..<count:
 			let other=grants[i]
 			let off=as_u32(other)
-			if as_u32(other>>32)-off==size and s.eq_at(off,s.tail(start).take(size)):
+			if gr_eq(a: s.tail(off).take(as_u32(other>>32)-off),b: s.tail(start).take(size)):
 				found=true
 				break
 		if not found:
@@ -123,3 +123,45 @@ pub fn ao_validate(s: Slice[u8],fields: Slice[u64],edit wire: Slice[u8],edit tmp
 	let tag=oa_config(issuer:,auth:,token:,callback:,client:,secret:,scopes: wire.take(n),edit tmp:,edit decoded:,edit mapped:,edit endpoint:,edit urls: urls.as_mut_slice())
 	if tag>=8: return 0
 	return tag
+
+// Render the whole public refusal, including the offending grant span.
+// A positive code is an OAuth validation issue. A negative code is ours.
+@export_abi
+pub fn ao_explain(code: i64,bad: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if code>0:
+		let prefix=gr_put(edit dst:,p: 0,s: b"invalid_config. ")
+		if prefix==gr_NONE: return gr_NONE
+		let size=oa_help(tag: as_u32(code),edit dst: dst.tail_mut(prefix))
+		if size==gr_NONE: return gr_NONE
+		return prefix+size
+	var p=gr_put(edit dst:,p: 0,s: b"the sign-in record ")
+	if code== -8:
+		p=gr_put(edit dst:,p:,s: b"contains forbidden control bytes")
+	else if code== -11:
+		p=gr_put(edit dst:,p:,s: b"contains an empty grant line")
+	else:
+		if code== -12:
+			p=gr_put(edit dst:,p:,s: b"contains invalid grant `")
+			p=gr_put(edit dst:,p:,s: bad)
+		else:
+			p=gr_put(edit dst:,p:,s: b"has no `")
+			if code== -1: p=gr_put(edit dst:,p:,s: b"issuer")
+			if code== -2: p=gr_put(edit dst:,p:,s: b"authorizationEndpoint")
+			if code== -3: p=gr_put(edit dst:,p:,s: b"tokenEndpoint")
+			if code== -4: p=gr_put(edit dst:,p:,s: b"clientId")
+			if code== -5: p=gr_put(edit dst:,p:,s: b"callback")
+			if code== -6: p=gr_put(edit dst:,p:,s: b"secret")
+			if code== -7: p=gr_put(edit dst:,p:,s: b"scopes")
+		p=gr_put(edit dst:,p:,s: b"`")
+	return gr_put(edit dst:,p:,s: b"; rebuild the app from its manifest")
+
+// Request record decoding, open admission, platform list detection, publish.
+// On either refusal the caller transfers the original error unchanged.
+@export_abi
+pub fn ao_opening(previous: u32,success,android: bool) -> u32:
+	if not success: return 0
+	if previous==0: return 1
+	if previous==1: return 2
+	if previous==2 and not android: return 3
+	return 4

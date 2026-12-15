@@ -70,13 +70,8 @@ def install(crate, work):
     (src/'ffi.rs').write_text(ffi)
     launch=(src/'launch.rs').read_text()
     launch=part(launch,'pub fn read_record','/// Everything the door opens',(here/'record.rs').read_text())
-    launch=launch.replace('let row_pairs = exact_apple_session::plan_has_list(opened.plan())','''let list = exact_apple_session::plan_has_list(opened.plan());
-        #[cfg(target_os = "android")]
-        let list = false;
-        let mut policy=[0;2];
-        let pairs=crate::k::ao_launch(list,&mut policy).unwrap();
-        #[cfg(not(target_os = "android"))]
-        let row_pairs = pairs''').replace('session: SESSION,','session: policy[0],').replace('silent: SILENT,','silent: Duration::from_secs(policy[1]),')
+    launch=part(launch,'        let (auth, grants) = read_record(record)?;', '        let product = Product', (here/'opening.rs').read_text())
+    launch=launch.replace('session: SESSION,','session: policy[0],').replace('silent: SILENT,','silent: Duration::from_secs(policy[1]),')
     (src/'launch.rs').write_text(launch)
     from .startup import adapt as startup
     (src/"startup.rs").write_text(startup((src/"startup.rs").read_text(),part))

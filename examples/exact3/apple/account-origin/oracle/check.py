@@ -99,14 +99,16 @@ if mode in ([],['grammar']):
         print(report['grammar'])
         sys.exit()
 from audit import inspect
-report['kmutate_snapshot']=inspect(root)
+if mode!=['record']: report['kmutate_snapshot']=inspect(root)
 reference=cargo('test','--no-fail-fast','--lib','--tests')
 report['rust_cases']=sorted(re.findall(r'^test (\S+) \.\.\. ok$',reference,re.M))
 assert report['rust_cases']
 vectors=cargo('run','--example','ao_vectors')
 if mode==['record']:
     assert sys.platform=='darwin'
+    replay(source,vectors)
     fixture.write_text(vectors)
+    sys.exit()
 if sys.platform!='darwin':
     apple,portable=fixture.read_text().split('pub fn test_ao_encode_0',1)
     assert vectors=='pub fn test_ao_encode_0'+portable

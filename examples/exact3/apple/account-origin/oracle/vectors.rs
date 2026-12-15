@@ -112,6 +112,11 @@ fn records() {
     let good = write_record(&config, &[]);
     let mut cases = vec![
         good.clone(),
+        format!("{good}\nnotes.key\nother.key\nnotes.key"),
+        good.replace("openid profile", "openid openid"),
+        good.replace("openid profile", "openid custom"),
+        good.replace("/authorize", "/authorize?aa=1&bb=2"),
+        good.replace("/authorize", "/authorize?aa=1&aa=2"),
         good.replace("https://id.example/token", "ftp://id.example/token"),
         good.replace('\n', "\r\n"),
         format!("{good}\0"),
@@ -169,6 +174,23 @@ fn records() {
         let result = read_record(input);
         println!("pub fn test_ao_record_{i}() -> bool:\n\tlet s={}\n\tvar fields: FixedArray[u64,32]=fixed_new()\n\tlet n=ao_record(s:,edit fields: fields.as_mut_slice())",literal(input.as_bytes()));
         if let Err(err) = &result {
+            let bad = err
+                .split_once("invalid grant `")
+                .map(|(_, v)| {
+                    v.strip_suffix("`; rebuild the app from its manifest")
+                        .unwrap()
+                })
+                .unwrap_or("");
+            let code: String = if err.starts_with("invalid_config.") {
+                "as_i64(ao_check_config(s:,fields: fields.as_slice().take(as_u32(n))))".into()
+            } else if err.contains("empty grant") {
+                "-11".into()
+            } else if !bad.is_empty() {
+                "-12".into()
+            } else {
+                "n".into()
+            };
+            println!("\tvar dst: FixedArray[u8,{}]=fixed_new()\n\tif ao_explain(code: {code},bad: {},edit dst: dst.as_mut_slice())!={}: return false\n\tif not dst.as_slice().eq_at(0,{}): return false",err.len(),literal(bad.as_bytes()),err.len(),literal(err.as_bytes()));
             if err.contains("forbidden") {
                 println!("\treturn n== -8");
                 continue;

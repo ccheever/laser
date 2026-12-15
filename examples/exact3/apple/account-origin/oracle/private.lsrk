@@ -108,3 +108,18 @@ pub fn test_ao_scope_room() -> bool:
 	var d: FixedArray[u8,256]=fixed_new()
 	var e: FixedArray[u8,256]=fixed_new()
 	return ao_validate(s:,fields: fields.as_slice(),edit wire: a.as_mut_slice(),edit tmp: b.as_mut_slice(),edit decoded: c.as_mut_slice(),edit mapped: d.as_mut_slice(),edit endpoint: e.as_mut_slice())==10
+
+pub fn test_ao_opening() -> bool:
+	if ao_opening(previous: 0,success: true,android: false)!=1: return false
+	if ao_opening(previous: 1,success: true,android: false)!=2: return false
+	if ao_opening(previous: 1,success: false,android: false)!=0: return false
+	if ao_opening(previous: 2,success: false,android: true)!=0: return false
+	if ao_opening(previous: 2,success: true,android: false)!=3: return false
+	if ao_opening(previous: 2,success: true,android: true)!=4: return false
+	return ao_opening(previous: 3,success: true,android: false)==4
+
+pub fn test_ao_short_reason() -> bool:
+	var dst: FixedArray[u8,16]=fixed_new()
+	if ao_explain(code: 1,bad: b"",edit dst: dst.as_mut_slice().take_mut(15))!=gr_NONE: return false
+	if ao_explain(code: 1,bad: b"",edit dst: dst.as_mut_slice())!=gr_NONE: return false
+	return ao_explain(code: -12,bad: b"x",edit dst: dst.as_mut_slice())==gr_NONE
