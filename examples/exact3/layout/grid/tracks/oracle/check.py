@@ -27,7 +27,10 @@ def run(*args, cwd=root, reject=False, **kwargs):
     return p.stdout
 
 def source():
-    files = [Path("../vendor/layout/unit/lib.lsrk"), Path("../shared.lsrk")]
+    api=Path("../vendor/layout/api")
+    files=[api/"shared.lsrk", Path("../vendor/layout/unit/lib.lsrk")]
+    files += [api/"core"/(name+".lsrk") for name in ("types","ratio","host","budget")]
+    files += [Path("vendor/layout/api/lengths/percentage.lsrk"), Path("../shared.lsrk")]
     files += list(map(Path,Path("SOURCES").read_text().splitlines()))
     return "\n".join(f.read_text() for f in files)
 
@@ -50,9 +53,10 @@ def capture():
     shutil.copytree(rust,dst,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
     path=dst/"layout/grid/src/tracks.rs"
     text=path.read_text()
-    from instrument import instrument
-    text=instrument(text)
-    path.write_text(text+"\n"+Path("oracle/trace.rs").read_text())
+    from instrument import instrument, hooks, expose
+    expose(dst)
+    text=hooks(instrument(text))
+    path.write_text(text+"\n"+"\n".join(Path("oracle",f+".rs").read_text() for f in ("format","trace","extra")))
     log=run("cargo","test","--offline","--locked","-p","exact-layout-grid","--",
             "--include-ignored","--nocapture","--test-threads=1",cwd=dst,env=dict(os.environ,CARGO_TARGET_DIR=str(work/"capture-target")))
     rows=sorted(set(re.findall(r"GD\|([^|\n]+)\|",log)))
@@ -78,12 +82,20 @@ def rust_flags():
 
 def harvest(rows):
     run("rustc",root/"oracle/harvest.rs",*rust_flags(),"-o",work/"harvest",cwd=rust)
-    raw=run(work/"harvest",input="\n".join(rows)+"\n")
+    math=[r for r in rows if r.split()[0] in ("unit","share","expand","add")]
+    raw=run(work/"harvest",input="\n".join(math)+"\n")
+    raw+="".join(r+"\n" for r in rows if r.split()[0] not in ("unit","share","expand","add"))
     Path("oracle/vectors.tsv").write_text(raw)
     return raw.splitlines()
 
 def suite(rows):
     import struct
+    for kind,size in [("select",200),("stage",24),("value",48),("track",12)]:
+        selected=[r.split()[1:] for r in rows if r.startswith(kind+" ")]
+        for i in range(0,len(selected),size):
+            data=b"".join(struct.pack("<I",int(v)) for row in selected[i:i+size] for v in row)
+            blob="".join(f"\\x{b:02x}" for b in data)
+            yield kind,f'pub fn test_gd_{kind}_{i}() -> bool:\n\tfacets fuel\n\treturn gd_check_{kind}(b"{blob}")\n'
     for op,kind in enumerate(("unit","add","share","expand")):
         selected=[r.split()[1:] for r in rows if r.startswith(kind+" ")]
         size=256 if op==0 else 24

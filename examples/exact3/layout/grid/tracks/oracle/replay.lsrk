@@ -31,3 +31,120 @@ fn gd_check_math(buf: Slice[u8], op, stride: u32) -> bool:
 			let raw=gd_fr_remainder_expand(edit rem: r, space: as_i64(gd_read64(buf:, i: i+8)), factors: gd_vector_wide(buf:, i: i+16), weight: gd_vector_wide(buf:, i: i+32), base: as_i32(buf.read_u32_le(i+48)))
 			if raw!=as_i32(buf.read_u32_le(i+56)) or r.carry!=buf.read_u32_le(i+64): return false
 	return n>0 and n*stride==buf.len
+
+fn gd_check_select(buf: Slice[u8]) -> bool:
+	facets fuel
+	let n=buf.len/24
+	for j in 0..<n:
+		let i=j*24
+		let at=gd_track_select(index: as_i64(gd_read64(buf:, i:)), count: buf.read_u32_le(i+8), present: buf.read_u32_le(i+12)!=0, implicit_count: buf.read_u32_le(i+16))
+		if at!=buf.read_u32_le(i+20): return false
+	return n>0 and n*24==buf.len
+
+fn gd_check_value(buf: Slice[u8]) -> bool:
+	facets fuel
+	let n=buf.len/48
+	for j in 0..<n:
+		let i=j*48
+		var c=gd_contribution_default()
+		c.minimum=as_i32(buf.read_u32_le(i+4))
+		c.explicit_minimum=as_i32(buf.read_u32_le(i+8))
+		c.min_content=as_i32(buf.read_u32_le(i+12))
+		c.max_content=as_i32(buf.read_u32_le(i+16))
+		c.has_fixed_max=as_u8(buf.read_u32_le(i+20))
+		c.fixed_max=as_i32(buf.read_u32_le(i+24))
+		let got=gd_intrinsic_stage_value(stage: buf.read_u32_le(i), c:, constrained: buf.read_u32_le(i+28)!=0, max_content: buf.read_u32_le(i+32)!=0, spanning: buf.read_u32_le(i+36)!=0, flexible: buf.read_u32_le(i+40)!=0)
+		if got!=as_i32(buf.read_u32_le(i+44)): return false
+	return n>0 and n*48==buf.len
+
+fn gd_vector_track(buf: Slice[u8], i: u32) -> GdTrack:
+	var t=gd_track_collapsed()
+	t.min_tag=buf.read_u32_le(i)
+	t.min_raw=as_i32(buf.read_u32_le(i+4))
+	t.min_weight_lo=gd_read64(buf:, i: i+8)
+	t.max_tag=buf.read_u32_le(i+16)
+	t.max_raw=as_i32(buf.read_u32_le(i+20))
+	t.max_weight_lo=gd_read64(buf:, i: i+24)
+	t.base=as_i32(buf.read_u32_le(i+32))
+	t.has_limit=as_u8(buf.read_u32_le(i+36))
+	t.limit=as_i32(buf.read_u32_le(i+40))
+	t.growing_limit_group=buf.read_u32_le(i+44)
+	t.collapsed=0
+	return t
+
+fn gd_check_stage(buf: Slice[u8]) -> bool:
+	facets fuel
+	let n=buf.len/124
+	for j in 0..<n:
+		let i=j*124
+		let t=gd_vector_track(buf:, i:)
+		let stage=buf.read_u32_le(i+48)
+		let target=as_i32(buf.read_u32_le(i+52))
+		let flexible=buf.read_u32_le(i+56)!=0
+		let proposed=as_i64(gd_read64(buf:, i: i+60))
+		let group=buf.read_u32_le(i+68)
+		if gd_intrinsic_stage_next(stage)!=buf.read_u32_le(i+72): return false
+		if gd_intrinsic_stage_grows_base(stage)!=(buf.read_u32_le(i+76)!=0): return false
+		if gd_intrinsic_stage_affected(stage:, t:, flexible:, spanning: false)!=(buf.read_u32_le(i+80)!=0): return false
+		if gd_intrinsic_stage_affected(stage:, t:, flexible:, spanning: true)!=(buf.read_u32_le(i+84)!=0): return false
+		if gd_intrinsic_stage_preferred(stage:, max_tag: t.max_tag)!=(buf.read_u32_le(i+88)!=0): return false
+		if gd_intrinsic_stage_size(stage:, track: t)!=as_i32(buf.read_u32_le(i+92)): return false
+		let lim=gd_intrinsic_stage_single_track_limit(stage:, track: t, target:, flexible:)
+		if lim.present!=buf.read_u32_le(i+96) or lim.value!=as_i64(as_i32(buf.read_u32_le(i+100))): return false
+		var single=t
+		let _=gd_intrinsic_stage_apply_single_track_base(stage:, edit track: single, target:, flexible:)
+		if single.base!=as_i32(buf.read_u32_le(i+104)): return false
+		var result=t
+		let _=gd_intrinsic_stage_apply(stage:, edit track: result, proposed:, group:)
+		if result.base!=as_i32(buf.read_u32_le(i+108)) or result.has_limit!=as_u8(buf.read_u32_le(i+112)): return false
+		if result.limit!=as_i32(buf.read_u32_le(i+116)) or result.growing_limit_group!=buf.read_u32_le(i+120): return false
+	return n>0 and n*124==buf.len
+
+fn gd_vector_length(buf: Slice[u8], i: u32) -> LaLengthValue:
+	let p=LaAuthoredPercentage(coeff_lo: buf.read_u32_le(i+8), coeff_hi: buf.read_u32_le(i+12), exponent: as_i32(buf.read_u32_le(i+16)))
+	return LaLengthValue(tag: buf.read_u32_le(i), word: buf.read_u32_le(i+4), percent: p)
+
+fn gd_vector_spec(buf: Slice[u8], i: u32) -> LaGridTrackSize:
+	let lengths=LaLengthPair(first: gd_vector_length(buf:, i: i+8), second: gd_vector_length(buf:, i: i+28))
+	return LaGridTrackSize(tag: buf.read_u32_le(i), lengths:, fr: f32_from_bits(buf.read_u32_le(i+4)), min_max: LaIndexPair(first: 0, second: 1))
+
+fn gd_case_track(buf: Slice[u8], i: u32) -> bool:
+	facets fuel
+	let basis=LaOptionalUnit(present: buf.read_u32_le(i)!=0, raw: as_i32(buf.read_u32_le(i+4)))
+	let comparisons=buf.read_u32_le(i+8)!=0
+	let a=gd_vector_spec(buf:, i: i+16)
+	let b=gd_vector_spec(buf:, i: i+64)
+	var spec=a
+	if buf.read_u32_le(i+12)!=0: spec.tag=LA_GRID_TRACK_SIZE_MIN_MAX
+	let diagnostic=buf.read_u32_le(i+112)
+	let cyclic=buf.read_u32_le(i+116)
+	let want=gd_vector_track(buf:, i: i+120)
+	var data: FixedArray[u32, 448]=fixed_new()
+	let n=buf.read_u32_le(i+176)
+	for j in 0..<n:
+		data[j]=buf.read_u32_le(i+180+j*4)
+	var sizes: Arena[LaGridTrackSize]=arena_new(0)
+	if not sizes.push(a) or not sizes.push(b) or not sizes.push(spec): return false
+	let explicit=GdTrackIndex(present: 1, repeated: 0, index: 2)
+	let implicit=LaSpan(start: 2, count: 1)
+	let calc=data.as_slice().take(n)
+	let r=gd_track_new(index: 0, count: 1, explicit:, implicit:, basis:, calc:, comparisons:, sizes:)
+	let c=gd_counting_breadth(track: spec, basis:, calc:, comparisons:, sizes:)
+	if c.diagnostic!=buf.read_u32_le(i+168) or c.raw!=as_i64(buf.read_u32_le(i+172)): return false
+	if r.diagnostic!=diagnostic or r.cyclic!=cyclic: return false
+	if diagnostic==0:
+		let t=r.track
+		if t.min_tag!=want.min_tag or t.min_raw!=want.min_raw or t.min_weight_lo!=0 or t.min_weight_hi!=0: return false
+		if t.max_tag!=want.max_tag or t.max_raw!=want.max_raw or t.max_weight_lo!=want.max_weight_lo or t.max_weight_hi!=0: return false
+		if t.base!=want.base or t.has_limit!=want.has_limit or t.limit!=want.limit: return false
+		if t.start!=0 or t.collapsed!=0 or t.fr_frozen!=0 or t.growing_limit_group!=0: return false
+	return true
+
+fn gd_check_track(buf: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<buf.len:
+		if not gd_case_track(buf:, i:): return false
+		let n=buf.read_u32_le(i+176)
+		i=i+180+n*4
+	return i==buf.len and i>0
