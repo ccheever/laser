@@ -28,7 +28,14 @@ def receipts(work):
         found.add(case)
         target[case]=dict(status=status,observed_indexes=sorted(observed[case]),entries=len(hits[case]))
     assert set().union(*observed.values())==set(index.values())
-    assert sum(map(len,targets.values()))==31
+    # Rust may conditionally compile cases on different hosts. Compare
+    # the actual discovered names and outcomes with the reference run.
+    reference=dict(re.findall(r'(?m)^test (\S+) \.\.\. (ok|FAILED|ignored)\b',
+                              (work/'capture.log').read_text()))
+    assert found and set(reference)==found
+    for cases in targets.values():
+        for name,row in cases.items():
+            row['reference_status']=reference[name]
     return targets
 
 

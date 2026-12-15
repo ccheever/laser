@@ -23,9 +23,15 @@ def run(*args, fail=False, **kwargs):
     stage['commands'].append(label)
     # Older LLVM linkers cannot parse the arm64e.x1 stanza of SDK 27.
     if args[:2] == (laser, 'test') and sys.platform == 'darwin' and not env.get('SDKROOT'):
-        sdk = Path('/Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk')
-        if sdk.is_dir():
-            kwargs['env'] = dict(env, SDKROOT=str(sdk))
+        receipt=subprocess.run(['pkgutil','--files','com.apple.pkg.CLTools_SDK_macOS_LMOS'],
+                               capture_output=True,text=True)
+        for item in receipt.stdout.splitlines():
+            if item.endswith('.sdk') and Path(item).name.startswith('MacOSX26'):
+                sdk=Path(Path.cwd().anchor,item)
+                if sdk.is_dir():
+                    kwargs['env']=dict(env,SDKROOT=str(sdk))
+                    result['test_sdk']=sdk.name
+                break
     p = subprocess.run(args, capture_output=True, text=True, **kwargs)
     if bool(p.returncode) != fail:
         raise RuntimeError(clean(p.stdout[-3000:]+p.stderr[-3000:]))
@@ -85,6 +91,9 @@ def main():
     src = work/'pages.lsrk'
     src.write_text(text)
     stage['sha256'] = hashlib.sha256(text.encode()).hexdigest()
+    names=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',text)
+    assert len(names)==len(set(names)), 'duplicate declaration'
+    stage['declarations']=len(names)
     if mode!='replay':
         build(src)
     if mode=='build':
@@ -142,7 +151,7 @@ def main():
     print(info['passed'],'tests per arm,',stage['export_faults']['refused'],'export faults refused',flush=True)
     if mode in ('k','harvest'): return
     if mode not in ('check','compare','differential'): raise ValueError(mode)
-    from dependencies import route, records
+    from dependencies import route, records, inputs
     from results import reference, compare
     from concurrent.futures import ThreadPoolExecutor
     # Keep the Cargo job count from the environment. One mutation at a time.
@@ -154,6 +163,7 @@ def main():
             stage = result['rung3'] = dict(commands=[],complete=False)
             route(work,run)
             records(work,run)
+            inputs(work,run)
             if mode=='check': reference()
             complete=compare(stage,run)
         finally:

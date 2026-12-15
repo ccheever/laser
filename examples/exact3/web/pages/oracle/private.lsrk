@@ -258,3 +258,11 @@ pub fn test_web_pages_eligibility() -> bool:
 	if web_pages_markup(projecting: false, reply: false, live: true, dev: true, deferred: true, failed: true)!=0: return false
 	if web_pages_markup(projecting: false, reply: false, live: true, dev: false, deferred: false, failed: true)!=5: return false
 	return web_pages_markup(projecting: false, reply: false, live: true, dev: false, deferred: true, failed: false)==2
+
+pub fn test_web_pages_dynamic_needle() -> bool:
+	// Equal length, unequal bytes used to pass a dynamic eq_at needle.
+	let s=b"other"
+	if web_pages_eq(a: s, b: b"range"): return false
+	if web_pages_eq(a: b"ran", b: b"range"): return false
+	if not web_pages_eq(a: s, b: b"other"): return false
+	return web_pages_eq(a: b"", b: b"")

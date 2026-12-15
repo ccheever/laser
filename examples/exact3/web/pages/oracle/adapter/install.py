@@ -110,6 +110,7 @@ def install(run):
     abi.write_text(bindings+'''
 pub mod records { include!("pagesrecords.rs"); }
 pub mod route { include!("pagesroute.rs"); }
+pub mod inputs { include!("pagesinputs.rs"); }
 thread_local! {static SEEN:std::cell::RefCell<std::collections::BTreeSet<&'static str>>=Default::default();}
 fn skip(name:&str)->bool {
     static FAULT:std::sync::OnceLock<Option<String>>=std::sync::OnceLock::new();
@@ -125,7 +126,7 @@ fn hit(name:&'static str) {
     file.write_all(format!("{}\\t{name}\\n",t.name().unwrap_or("worker")).as_bytes()).unwrap();
 }
 ''')
-    # Cargo must track the bindings and all three archives. A search
+    # Cargo must track the bindings and all four archives. A search
     # path alone let another scratch checkout resolve an old rlib.
     package=tree/'web/pages-k'
     package.mkdir(exist_ok=True)
@@ -136,11 +137,15 @@ edition="2021"
 [lib]
 path="web_pages_k.rs"
 ''')
-    for name in ['web_pages_k.rs','pagesrecords.rs','pagesroute.rs','libpages.a','libpagesroute.a','libpagesrecords.a']:
+    for name in ['web_pages_k.rs','pagesrecords.rs','pagesroute.rs','libpagesinputs.a','libpages.a','libpagesroute.a','libpagesrecords.a']:
         shutil.copyfile(work/name,package/name)
+    reader=(work/'pagesinputs.rs').read_text()
+    reader=re.sub(r'(?ms)^pub fn (web_url_inputs_read)\(.*?LaserError::from_status\(st\)\?;',hit,reader)
+    assert reader.count('crate::hit(')==1
+    (package/'pagesinputs.rs').write_text(reader)
     (package/'build.rs').write_text('''fn main() {
     println!("cargo:rustc-link-search=native={}",env!("CARGO_MANIFEST_DIR"));
-    for name in ["pages","pagesroute","pagesrecords"] {
+    for name in ["pages","pagesroute","pagesrecords","pagesinputs"] {
         println!("cargo:rustc-link-lib=static={name}");
         println!("cargo:rerun-if-changed=lib{name}.a");
     }
@@ -152,14 +157,20 @@ path="web_pages_k.rs"
     pos=lock.index('dependencies = [',lock.index('name = "exact-static-web"'))+len('dependencies = [')
     (tree/'Cargo.lock').write_text(lock[:pos]+'\n "web-pages-k",'+lock[pos:]+'\n[[package]]\nname = "web-pages-k"\nversion = "0.0.0"\n')
     shutil.copyfile(root/'web/build.rs',tree/'web/build.rs')
-    (src/'lib.rs').write_text(source('lib')+'\nextern crate web_pages_k;\nmod pages_bridge;\n#[allow(dead_code,unused_imports)] mod pages_records;\n')
+    (src/'lib.rs').write_text(source('lib')+'\nextern crate web_pages_k;\nmod pages_bridge;\n#[allow(dead_code, unused_imports)] mod pages_inputs;\n#[allow(dead_code,unused_imports)] mod pages_records;\n')
     records=Path('../records/oracle/adapter')
     code=(records/'diagnostic.rs').read_text()+(records/'carrier.rs').read_text()
     (src/'pages_records.rs').write_text(code.replace('web_records_k::ffi','web_pages_k::records::ffi'))
     (src/'pages_bridge.rs').write_text(part('pages_bridge'))
     (src/'static_pages.rs').write_text(part('static_pages'))
-    (src/'head.rs').write_text(head())
-    (src/'native_route.rs').write_text(native())
+    # Use only the sibling reader interface needed by pages. Keep the
+    # reference capture on the original Rust URL analyzer.
+    sibling=Path('../routespec/oracle/adapter')
+    url=(sibling/'url.rs').read_text().split('pub(crate) fn needed')[0]
+    packet='\n'.join((sibling/f).read_text() for f in ['rows.rs','inputs.rs'])
+    (src/'pages_inputs.rs').write_text('use web_pages_k::inputs as k;\n'+packet+'\n'+url)
+    for name,body in [('head',head()),('native_route',native())]:
+        (src/(name+'.rs')).write_text(body.replace('crate::url_inputs::','crate::pages_inputs::'))
     for name,start in [('native_route',825),('head',311)]:
         assert (src/(name+'.rs')).read_text().endswith(lines(name)(start))
     for test in (root/'web/tests').glob('*.rs'):
