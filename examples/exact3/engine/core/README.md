@@ -26,7 +26,7 @@ the observed failures. Run `./check.sh bench` separately to print one
 sticky-window workload, its paired samples and a heap probe.
 
 Run `./check.sh mutate` with `kmutate` on PATH for the additional
-fault survey of the 14 implementation files in the lead and storage
+fault survey of the 15 implementation files in the lead and storage
 assignments. To rerun one file use `./check.sh mutate lead/slot.lsrk`.
 The driver prints its output directory first. It generates Rust vectors
 once and runs a matching subset of the replay tests on each changed
@@ -77,6 +77,8 @@ the importable subset, group manifests and integration procedure.
 
 - Storage owns handles for word payloads, persistent sparse directories,
   ordered maps, binary records, keyed indices and byte-table rows.
+  The native paged `CoreWordPool` can release all backing blocks when
+  the emptied pool exceeds the 64 KiB retention threshold.
   See [storage/NOTES.md](storage/NOTES.md) for the loan and release rules.
   These owners have separate differential checks. The integrated adapter
   still uses Rust's generic storage. The table aligns byte offsets.
@@ -106,9 +108,9 @@ runner also checks five additional dependents and compares failing
 cases to stock Rust. LLVM profile counts from generated C distinguish
 calls from mere linkage. The shipping reference is never edited. Generated joins, Rust
 bindings, profiles, native objects and replay bytes live in scratch.
-`oracle/` and `check.sh` contain 2,142 lines of harness and measurement
+`oracle/` and `check.sh` contain 2,150 lines of harness and measurement
 code outside `oracle/adapter/`, which has 681 lines of adapter scaffolding.
-The storage check and its oracle contribute another 1,636 lines.
+The storage check and its oracle contribute another 1,820 lines.
 These counts exclude generated code. All scaffolding is excluded from ported source.
 
 ## Interface contract

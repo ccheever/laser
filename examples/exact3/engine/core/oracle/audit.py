@@ -1,5 +1,5 @@
 """Run one kmutate copy against the appropriate fresh Rust vectors."""
-import os, sys
+import os, shutil, sys
 from pathlib import Path
 
 def read(stem):
@@ -39,6 +39,7 @@ def lead(name):
 
 def storage(name):
     parts={
+        "word_pool":[("word_pool","pool")],
         "shared":[("shared","pool"),("retention","retention")],
         "directory":[("directory","short_directory")],
         "ordered":[("ordered","short_ordered"),("cost","cost")],
@@ -47,6 +48,7 @@ def storage(name):
         "table":[("table","table")],
     }
     unit=""
+    if name=="word_pool": unit+=read("storage/shared")
     if name=="wire": unit+=read("vendor/base/text")
     if name in ("index","table"): unit+=read("storage/directory")
     if name=="table": unit+=read("storage/index")
@@ -61,6 +63,11 @@ def storage(name):
     return unit
 
 target=Path(sys.argv[1])
+if target.stem=="word_pool":
+    sys.path.insert(0,str(Path.cwd()/"storage/oracle"))
+    from paged import check_paged
+    shutil.copyfile(Path(os.environ["STORE_VECTORS"])/"retention.bin","retention.bin")
+    check_paged(Path.cwd(), Path.cwd()/"storage")
 if target.stem=="types":
     from contract import check
     check(read("types"))

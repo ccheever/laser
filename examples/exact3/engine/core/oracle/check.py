@@ -143,6 +143,7 @@ def landed():
                 detail=json.loads((here/"evidence.json").read_text())
                 info["tests"]=detail["tests"]
                 info["lean"]=detail["lean"]
+                info["paged"]=detail["paged"]
                 info["mutations_rejected"]=len(detail["mutations"])
                 info["abi_vector_bytes"]=sum(v["bytes"] for v in detail["inputs"].values())
                 print(name,info,flush=True)

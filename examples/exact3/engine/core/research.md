@@ -252,7 +252,7 @@ replay compares all 524,328 bytes, including held values and slot reuse
 at 65,536. The 256-slot trace, private saturation case and the
 2,730 and 2,731-slot threshold inputs run on all three arms. Each
 threshold input checks both a live and an emptied pool. Releasing an empty large pool discards logical cells.
-The backing allocation can persist until owner destruction.
+A contiguous backing allocation can persist until owner destruction.
 
 A directory branch uses 16 direct u32 edges in place of a packed mask
 and child vector. Each operation reserves at most eighteen spare nodes
@@ -289,7 +289,7 @@ the original borrow of a physically aligned row. See BLOCKERS.md.
 Seventeen storage tests passed on all three builds and 37 mutations failed
 their designated tests. The emitted bindings matched 2,506,631 bytes
 across short and long traces. Lean approved 564 of 1,054 storage replay
-sites. The current native production join of A and storage approved
+sites. That native production join of A and storage approved
 430 of 861 after the counter change. A first version of the row replay failed the Lean cutpoint
 check. Moving one row's probe to a separate helper passed with the
 same field, byte, offset and count comparisons.
@@ -421,3 +421,33 @@ of each cancelled allocation and resumes before comparing the public
 debug image. All nine focused tests passed per build. The private step
 test also stops after removing the page and before restoring the
 heads, a state the enclosing session must keep unpublished.
+
+
+## Native paged word pool
+
+The exported K owner uses the existing handle operations. The caller
+owns one reference per token, chooses a fresh pool id and releases any
+typed payload returned as a word. The native binding exposes the actual
+page counts. A focused replay passed 28 tests per arm, including a
+256-slot trace through the owner. The native ABI also matched the
+65,536-slot Rust trace. The replay verified 715 of 1,227 sites and
+the isolated paged source verified 21 of 39. The latter projects
+the constants and column read result from the shared declarations
+because this emitter rejects unrelated allocation helpers.
+
+Both Rust threshold inputs took 2,736 K cells and eleven data blocks
+with directory capacity sixteen. A live pool kept all of them. After
+the last release, calling `give_back` at 2,730 issued slots retained
+the allocation and the native retirement iterator took eleven steps.
+At 2,731 slots the same call removed all blocks, first-page capacity
+and directory capacity. This demonstrates physical return for a native
+word pool. Destruction of arbitrary typed values still needs its owner.
+
+The wire and window storage surveys each refused 40 of 40 changes.
+The repeated ordered survey refused 39 with one equivalent and no
+timeout. The slot tail test fills a 208-byte log before saving the
+previous queue tail. It checks refusal, two no-op cleanup steps at
+the exact mark, rollback and retry. All ten slot tests passed on each
+arm. A forced final-row overflow now exercises the byte table's checked
+end offset before growth. Popping an empty free stack has no effect
+under the arena contract. See [the survivor log](mutation-survivors.tsv).

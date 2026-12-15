@@ -11,8 +11,26 @@ The owner still has to dispatch destruction for those payloads.
 build and the private APIs directly from their Rust module paths. Only
 the pool and its Pages dependency are exercised from the private slot
 module. Journal signatures are unreachable. See `evidence.json` for the
-test inputs and mutations. Logical resets retain arena capacity until
-the owner is destroyed.
+test inputs and mutations. A contiguous arena can retain its capacity
+until the owner is destroyed.
+
+## Native word pool
+
+Use `CoreWordPool` with the native paged provider to release the backing
+allocation on `give_back`. Open once with a fresh nonzero pool id. A put
+returns zero on refusal. Otherwise the token holds the id in the high
+32 bits and the slot in the low 32. Keep one token per acquired reference
+and discard it after release, even when the last reference remains with
+another caller. A slot may be reused immediately. Use a nonempty output
+loan for `read` and `take_sole`. An empty loan leaves the token live.
+Only the final release returns true and writes the word. The return
+from `give_back` counts issued slots after the operation.
+
+The paged build projects the three required declarations from the
+common file and uses the same shared implementation. Keep the owner
+last in `join.txt` so the storage replay can append a private refusal
+method before its tests. The native page probe uses the unmodified
+production owner.
 
 ## For the lead
 
