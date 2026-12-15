@@ -10,6 +10,9 @@ impl<const SELECT: u32> Sites<SELECT> {
         #[cfg(not(exact_canvas_images))]
         let portable = false;
         let (p, roots, entries, routes) = inputs(&self.plan, reader, numbers, tables);
+        if p.overflow {
+            return;
+        }
         let mut dst = vec![0; p.words.len()];
         let mut stack = vec![0; p.words.len()];
         let mut work = vec![0; p.words.len() / 32];
