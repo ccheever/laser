@@ -54,7 +54,8 @@ A stage tag identifies the typed engine slot. The three revision words
 hold login, verified and opened. Sign-in uses five words, a refresh flight
 uses six and a queue scan uses four. The host lends those arrays to K
 and keeps worker liveness, actual clocks and locks outside the archive.
-Queue lengths and growth requests cross as u32. The host executes
+K accepts u64 queue lengths and capacities and returns an i64 growth
+request, with −1 indicating refusal. The host executes
 reserve_exact, moves typed values at the selected positions and drops
 discarded values. A reentrant drain resumes with its own remaining count.
 The bindings log completed calls in the test overlay only.

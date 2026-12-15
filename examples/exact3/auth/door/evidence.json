@@ -1,4 +1,17 @@
 {
+  "base_snapshots": {
+    "ascii.lsrk": [
+      "005",
+      "006"
+    ],
+    "radix.lsrk": [
+      "006"
+    ],
+    "text.lsrk": [
+      "005",
+      "006"
+    ]
+  },
   "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "reference": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit",
@@ -121,6 +134,22 @@
       "exit": 1
     },
     {
+      "command": "$LASER test fault_26.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_27.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_28.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_29.lsrk --json",
+      "exit": 1
+    },
+    {
       "command": "$LASER build replay.lsrk --target=wasm32 --lean --release -o replay.wasm",
       "exit": 0
     },
@@ -153,22 +182,22 @@
       "exit": 0
     }
   ],
-  "source_sha256": "bd040f43938858baa34164c089f0f48a9026425903f1a1923d1273cb3c067956",
+  "source_sha256": "d5a169c031715fa79e19060c0305128e28e774342e440cc3344c49f4b4385554",
   "rung1": {
-    "approved": 523,
-    "residual": 168
+    "approved": 525,
+    "residual": 169
   },
   "rung2": {
-    "tests": 275,
+    "tests": 294,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "vectors": 241,
-    "refused": 26
+    "vectors": 255,
+    "refused": 30
   },
-  "wasm": 275,
+  "wasm": 294,
   "generated": {
     "fill": 1000000,
     "account_value": 1000000,
@@ -428,7 +457,6 @@
     "ad_reply",
     "ad_reserve",
     "ad_retirement",
-    "ad_retry_ms",
     "ad_retry_step",
     "ad_revision",
     "ad_same_ticket",
@@ -446,7 +474,7 @@
     "ad_unpark",
     "ad_waiting"
   ],
-  "linked_vectors": 241,
+  "linked_vectors": 255,
   "skips_refused": {
     "ad_admits": "door_vectors",
     "ad_advance": "door_vectors",
@@ -516,7 +544,7 @@
     "ad_reply": "door_vectors",
     "ad_reserve": "door_vectors",
     "ad_retirement": "door_vectors",
-    "ad_retry_ms": "refresh --exact seeded_concurrent_refusals_each_refresh_the_token",
+    "ad_retry_ms": "refresh --exact seeded_a_failure_drains_requests_parked_under_a_later_turn",
     "ad_retry_step": "door_vectors",
     "ad_retryable": "refresh --exact seeded_a_failure_drains_requests_parked_under_a_later_turn",
     "ad_revision": "door_vectors",

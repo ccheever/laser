@@ -178,12 +178,23 @@ have private tests. The original capture still uses the stock dependency.
 
 ## Replay and fault sample
 
-The [check record](evidence.json) includes 241 rows of stock output
-and 275 executable tests on each of native O3, ASan/UBSan, Pilot and
-wasm32. All 26 fixed source changes failed the three-build runner.
-Lean approved 523 sites and retained 168 runtime checks. A separate
+The [check record](evidence.json) includes 255 rows of stock output
+and 294 executable tests on each of native O3, ASan/UBSan, Pilot and
+wasm32. All 30 fixed source changes failed the three-build runner.
+Lean approved 525 sites and retained 169 runtime checks. A separate
 build from a Git archive with empty target and cache directories and a
-nonexistent Rust tree reproduced the joined source digest.
+clean environment with both Rust tree variables unset reproduced the
+joined source digest. The base comparison accepted the ASCII and text
+files from snapshots 005 and 006 and the radix file from 006. It refused
+individual edits to all three copies and a substitution of radix 005.
+All three shipped files match 006 byte for byte.
+
+The complete check ran from a fresh Git archive of `0e3eeefae` with
+the pinned Rust root supplied separately. The archive had 33,964 regular
+files. A second inventory found the same paths, sizes, SHA-256 hashes and
+modification times. The driver wrote the evidence and per-test traces to
+the configured build directory. I copied those records here after the run.
+This host was macOS arm64. Linux x86-64 remains unverified.
 
 Each of ten generated comparisons runs a million times from a fixed seed.
 The header and projection runs compare public Rust calls including the
@@ -200,8 +211,12 @@ The [per-file sample](mutation-results.tsv) used kmutate seed 1 with
 committed vector replay on wasm32. Of 400 changes, 393 were refused
 and seven had [equivalence explanations](mutation-survivors.tsv).
 None timed out. The sample found missing checks for invalid continuations,
-a second flight, short arrays and an unknown failure tag. After adding
-cases I reran the changed modules. Results describe a sample of possible
+a second flight, short arrays and an unknown failure tag. A new header
+sample let two more faults through. Replacing the first UTF-8 guard's
+`or` with `and` let malformed bytes through, and removing `reply!=1`
+accepted an illegal grant response. Separate private tests now vary
+each borrowed string and send an unexpected completion. I reran the
+affected module after adding those tests. Results describe a sample of possible
 faults. The three-build mutations are a separate fixed set.
 
 A second run of the same label benchmark after linking the upstream
@@ -297,14 +312,30 @@ the test overlay. They target the main or named test thread when possible
 and require the injected failure marker. A successful call trace alone
 does not establish that the caller used every returned field.
 
+## Limits and error order
+
+Fourteen additional stock examples exercise competing header failures.
+The recorded result includes the error text and the order of provider
+calls, so a later failure cannot mask an earlier one. Wide queue and
+header capacity arguments allow the tests to cross the u32 limit without
+allocating a buffer of that size. Public projection and header adapters
+report length errors before converting counts. Physical allocations
+over 4 GiB remain untested.
+
+The last sign-in and refresh tickets and the last visit increment succeed.
+The next increment returns a distinct refusal and preserves the prior
+state. The adapter restores the panic produced by checked Rust arithmetic.
+Four additional fixed faults exercise counter and capacity boundaries.
+The K-only tests observe the refusals directly.
+
 ## Final integration and timing
 
-The linked build matched all 241 rows from the unmodified Rust capture.
+The linked build matched all 255 rows from the unmodified Rust capture.
 The door passed 65 cases. All 60 runtime cases had at least one completed
 K call on their named thread. The suite covered 86 door exports including
 worker calls. The Apple account origin dependent passed 43 cases, with 32
 named traces and 82 exports. Three upstream Swift checks were ignored.
-The linked example covered 75 exports. The union reached all 89 door
+The linked example covered 74 exports. The union reached all 89 door
 entries and each of 89 early returns failed its selected control.
 The tables record one completion per entry per thread. They provide no
 frequency counts or attribution of a background worker to one test.
@@ -315,14 +346,14 @@ bytes from one million calls on each side. A paired sample includes the
 FFI boundary on the K side. The peak RSS covers both sides together.
 
 ```
-state_name	0	2484250	1257291	9000000
-state_name	1	2283750	1262000	9000000
-state_name	2	2324541	1321333	9000000
-state_name	3	2197292	1213125	9000000
-state_name	4	2197333	1213041	9000000
-state_name	5	2198666	1213542	9000000
-state_name	6	2807166	2165917	9000000
-state_name	7	2662917	1412459	9000000
-state_name	8	2729083	1414250	9000000
+state_name	0	4042917	2867875	9000000
+state_name	1	3832042	2621834	9000000
+state_name	2	4398166	1431042	9000000
+state_name	3	3023833	2380000	9000000
+state_name	4	5117458	1550208	9000000
+state_name	5	2520500	1349000	9000000
+state_name	6	2484292	1394875	9000000
+state_name	7	2279000	1395167	9000000
+state_name	8	2276541	1351000	9000000
              5914624  maximum resident set size
 ```
