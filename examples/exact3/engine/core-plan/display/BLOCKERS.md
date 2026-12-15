@@ -48,10 +48,19 @@ Supplying SC_NONE and sc_flag once in scratch revealed
     [LSR0102] Error line 9872:2 (403126..403204): unknown K function `base_read_decimal`
     [LSR0105] Error line 9875:2 (403264..403322): integer literal 9218868437227405312 does not fit `u32`
 
-The scratch join passed all seven steps after using the full links
-number and fields providers and the system linker. The lead subsequently fixed the
-provider conflict and removed all three copied rows from the parent
-ledger. The current group CSV is the sole owner.
+The earlier scratch join passed all seven steps after using the full
+links number and fields providers and the system linker. A later
+integration at f871cbfb9 supplied the decimal provider but failed at
+oracle/combined.py line 126.
+
+    ValueError: SC_NONE defined in both vendor/kernel/schema/common.lsrk and sites/vendor/schema/selected.lsrk
+
+Removing only identical copies of SC_NONE and sc_flag from the sites
+selection and native/vendor/native0.lsrk in a scratch archive passed
+all nine checks. The lead's change at 2cd2451f3 now compares the
+projections before omitting repeats. An unmodified archive passed all
+nine steps on macOS with the platform linker. The aggregate ledger
+also lists each display path once. Both issues are resolved.
 
 Two candidates for the dependent check already failed on stock Rust.
 The direct dependent exact-engine-origin passed and is used by check.sh.
@@ -158,3 +167,34 @@ The old panel was safe even with the erroneous choice. Two new cases
 supply an unsafe panel with no block candidate. Repeating the substitution
 in scratch now fails with `packet 410 rejected (status 0)`. The correct K
 passes both cases. No ledger exception was added for this mutation.
+
+## Independent audit regressions resolved
+
+Before changing the implementations the validated two-node plan
+sharing one binding aborted with exit 134.
+
+    adapter/display_bridge.rs:32:9
+    assertion failed: len <= n
+
+The caption comparison failed with exit 1.
+
+    parent None button 4294967295 expected (false, 0) got (true, 1)
+
+Both now pass. An initial probe encoded LoadParam with four operand
+bytes and hit `validated instruction: Malformed { pc: 3 }`. The corrected
+probe uses its two-byte operand. Selecting the unoptimized build-time
+exact-num library also caused the ThinLTO error
+`failed to get bitcode from object file for LTO (Can't find section __bitcode)`.
+The probe takes the optimized artifact from Cargo and retains all
+dependency search directories.
+
+The first per-file sample of the revised style source found
+
+    SURVIVED styles.lsrk:111  `a.len!=2` -> `false`
+    SURVIVED styles.lsrk:118  `>` -> `>=`
+
+Length and catalogue boundary cases now reject both. The negative
+control with a modified snapshot file exited 1 with
+`ValueError: vendor/base/text.lsrk differs from pinned snapshot digest`.
+The early-return controls exited 1 at `./audit unread` and
+`./audit scope`. See AUDIT-RESPONSE.md for the full reproductions.

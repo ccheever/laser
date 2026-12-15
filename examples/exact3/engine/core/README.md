@@ -165,6 +165,14 @@ the distinction between the differential owner and the live Rust
 session. The group has 358 lines of Rust and Python scaffolding
 plus 79 lines of adapter setup.
 
+### Geometry
+
+Run `./geometry/check.sh` for layout eligibility, measurements, plan
+lowering and execution. [Geometry notes](geometry/README.md) describe
+the caller workspace, remaining host responsibilities and profile
+requirements. The group has 1,038 lines of harness outside the adapter
+and 579 lines of adapter scaffolding.
+
 ## Interface contract
 
 The tables below are the design inventory, including **planned** entry

@@ -42,5 +42,21 @@
  ["relative.len==14 and", "relative.len==13 and"],
  ["if mode!=0x8000: return xtc_cache_walk_failed", "if mode==0x8000: return xtc_cache_walk_failed"],
  ["reply[3]>=8388608", "reply[3]>8388608"],
- ["if j[3]==0: j[3]=99", "if j[3]!=0: j[3]=99"]
+ ["if j[3]==0: j[3]=99", "if j[3]!=0: j[3]=99"],
+ ["return not raw or not_directory", "return not raw and not_directory"],
+ ["if n>4 and leaf[n-4]==46", "if n>=4 and leaf[n-4]==46"],
+ ["written, edit dst: pair", "changed, edit dst: pair"],
+ ["if dir==3 and xtc_storage_letter", "if dir==2 and xtc_storage_letter"],
+ ["j[12]=8388607", "j[12]=8388608"],
+ ["if op==7: return xtc_win_request", "if op==5: return xtc_win_request"],
+ ["if (mode&73)!=0: return 0x600000000","if (mode&73)==0: return 0x600000000"],
+ ["if actual[2*i]!=wanted[2*i]","if actual[2*i]==wanted[2*i]"],
+ ["if check and ((actual","if not check and ((actual"],
+ ["target.len==22 and target.eq_at","target.len==21 and target.eq_at"],
+ ["if held.len!=pinned.len or held.len%8","if held.len==pinned.len or held.len%8"],
+ ["if reply[2]==0 or reply[3]==0 or base_compare","if reply[2]==0 or reply[3]!=0 or base_compare"],
+ ["j[4]=536870912","j[4]=536870911"],
+ ["if op==3 or op==7:","if op==3 or op==6:"],
+ ["if base_compare(a: expected, b: dst.as_slice())!=0","if base_compare(a: expected, b: dst.as_slice())==0"],
+ ["if j[3]<j[7]: return xtc_resolve_request","if j[3]<=j[7]: return xtc_resolve_request"]
 ]

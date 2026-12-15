@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+validate.lsrk	10	1	not mac_dimension(width)	false	refused	7	if not mac_dimension(width): return 1
+validate.lsrk	13	1	not	(removed)	refused	6	if not mac_dimension(min_height): return 4
+validate.lsrk	14	1	>	>=	refused	5	if min_width>width or min_height>height: return 5
+validate.lsrk	34	1	!=	==	refused	7	if not mac_alnum(c) and c!=45 and c!=46 and c!=95: return 2
+validate.lsrk	34	1	!=	==	refused	6	if not mac_alnum(c) and c!=45 and c!=46 and c!=95: return 2
+validate.lsrk	58	1	<	<=	SURVIVED	7	if names.len-at<4: return false
+validate.lsrk	58	1	names.len-at<4	true	refused	7	if names.len-at<4: return false
+validate.lsrk	75	1	not visible	false	refused	7	if not visible: return false

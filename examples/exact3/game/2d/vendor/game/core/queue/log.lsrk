@@ -99,3 +99,50 @@ pub fn gc_queue_retain(log: Slice[u8], from_tick: u64) -> GcBlockResult:
 		if log.read_u64_le(p+8)>=from_tick: break
 		p+=20+size
 	return GcBlockResult(status: 0, at: p, length: log.len-p)
+
+// The integrated log lends one page per event. Its total size is not
+// limited by one 32-bit slice. A view carries the unresolved cursor
+// across pages, clearing it only after the actual row has been seen.
+record GcQueuePage:
+	status: u32
+	remaining: u64
+	tick: u64
+	first: u32
+	length: u32
+
+@export_abi
+pub fn gc_queue_page(log: Slice[u8], since: u64) -> GcQueuePage:
+	var page=GcQueuePage(status: GC_QUEUE_INVALID, remaining: since, tick: 0, first: 0, length: 0)
+	if log.len<20 or log.read_u32_le(16)!=log.len-20: return page
+	let view=gc_sim_inputs_queued(log:, since:)
+	if view.status==7:
+		page.status=0
+		return page
+	if view.status!=0: return page
+	page.remaining=0
+	if since==0:
+		if view.count!=1: return page
+		page.tick=log.read_u64_le(8)
+		page.first=20
+		page.length=log.len-20
+	page.status=0
+	return page
+
+@export_abi
+pub fn gc_queue_end(remaining: u64, seed: u8) -> u32:
+	if remaining==0: return 0
+	if seed==3: return 11
+	return 7
+
+@export_abi
+pub fn gc_queue_trim(log: Slice[u8], through: u64, inclusive: bool) -> bool:
+	if inclusive and through==18446744073709551615: return true
+	var minimum=through
+	if inclusive: minimum+=1
+	let cut=gc_queue_retain(log:, from_tick: minimum)
+	return cut.status==0 and cut.length==0
+
+@export_abi
+pub fn gc_queue_charge(log: Slice[u8], total: u64) -> u64:
+	let row=gc_sim_input_log_usage(log)
+	return total+row.bytes

@@ -85,6 +85,7 @@ PYTIME
   done
   exit
 fi
-"$work/check" 2> "$work/check.err" | tee "$work/diff.log"
+"$work/check" 2> "$work/check.err" | tee "$work/diff.log" || { tail -c 2500 "$work/check.err" >&2; exit 1; }
+"$work/check" probe > "$work/probe.txt"
 source "$src/oracle/adapter/run.sh"
 python3 "$src/oracle/evidence.py" "$src" "$work"
