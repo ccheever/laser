@@ -22,6 +22,11 @@ def mutations(source,tests,run):
         ('param','if section==2 and indent==members','if section==3 and indent==members'),
         ('word','s[0]!=95','s[0]!=96'),
         ('split','b"unset-state"): tag=2','b"unset-state"): tag=1'),
+        ('state','if not setting: return -8','if setting: return -8'),
+        ('order','if stale:', 'if not stale:'),
+        ('compare','if p<split: left=p/9','if p>=split: left=p/9'),
+        ('row','if have.len==0: return 4','if have.len==0: return 5'),
+        ('diff','s: fresh, sign: 43','s: fresh, sign: 45'),
     ]
     for label,a,b in faults:
         assert source.count(a)==1,(label,source.count(a))

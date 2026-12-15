@@ -31,8 +31,12 @@ fn check(a:&str,b:&str,emit:bool){
     let n=k::cli_restore(b.as_bytes(),put.as_bytes(),line,remove,m[2],m[5],&mut dst).unwrap();
     let expected=restore(b,&op).unwrap();
     assert_eq!(&dst[..usize::try_from(n).unwrap()],expected.as_bytes(),"{a:?} {b:?}");
+    let diff=file_diff("x",a,b);
+    dst.resize(diff.len(),0);
+    assert_eq!(k::cli_file_diff(b"x",a.as_bytes(),b.as_bytes(),&mut dst),Ok(diff.len() as i64));
+    assert_eq!(dst,diff.as_bytes(),"{a:?} {b:?}");
     if emit{
-        println!("L\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{line}\t{remove}\t{}\t{}\t{}\t{}",hex(a),hex(b),d as u32,cut,depth(a),word(a),overlap(a,b) as i64,lines.len(),hex(&put),newline as u32,hex(&expected));
+        println!("L\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{line}\t{remove}\t{}\t{}\t{}\t{}\t{}",hex(a),hex(b),d as u32,cut,depth(a),word(a),overlap(a,b) as i64,lines.len(),hex(&put),newline as u32,hex(&expected),hex(&diff));
     }
 }
 fn range(s:&str,k:u32,start:u32,end:u32,same:bool,emit:bool){

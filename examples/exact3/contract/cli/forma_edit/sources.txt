@@ -7,3 +7,6 @@ rows.lsrk
 param_lines.lsrk
 split.lsrk
 compare.lsrk
+placements.lsrk
+state.lsrk
+diff.lsrk

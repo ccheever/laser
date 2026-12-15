@@ -1,0 +1,24 @@
+pub fn test_cli_fe_short_fields() -> bool:
+	var dst: FixedArray[u8, 3]=fixed_new()
+	var w=CliFeWriter(n: 3, status: 0)
+	if cli_fe_decimal(edit w:, edit dst: dst.as_mut_slice(), n: 105): return false
+	if w.status!=2 or w.n!=3: return false
+	var z=CliFeWriter(n: 0, status: 0)
+	if cli_fe_lit(s: b"\x01\x00\x00\x00\x00", p: 0, edit w: z, edit dst: dst.as_mut_slice()): return false
+	return z.status==2 and z.n==0
+
+pub fn test_cli_fe_invalid_lines() -> bool:
+	var dst: FixedArray[u8, 3]=fixed_new()
+	if cli_history_overlap(a: b"\x80", b: b"border")!=-2: return false
+	if cli_restore(s: b"", put: b"", line: 0, remove: 0, count: 0, newline: 2, edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_restore(s: b"\xff", put: b"", line: 0, remove: 0, count: 0, newline: 0, edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_edit(text: b"abcd", value: b"x", start: 1, end: 2, edit dst: dst.as_mut_slice())!=-1: return false
+	return dst[0]==0 and dst[1]==0 and dst[2]==0
+
+pub fn test_cli_fe_invalid_placement() -> bool:
+	var part: FixedArray[u32, 1]=fixed_new()
+	var order: FixedArray[u32, 1]=fixed_new()
+	if cli_splice(text: b"", hashes: b"", places: part.as_slice(), edit order: order.as_mut_slice())!=-2: return false
+	var places: FixedArray[u32, 4]=fixed_new()
+	places[3]=64
+	return cli_splice(text: b"", hashes: b"0000000000000000000000000000000000000000000000000000000000000000", places: places.as_slice(), edit order: order.as_mut_slice())==-4

@@ -58,7 +58,9 @@ def main():
 	var dst: FixedArray[u8, {size}]=fixed_new()
 	if cli_string_literal(s: {lit(s)}, edit dst: dst.as_mut_slice())!={size}: return false
 	if not dst.as_slice().eq_at(0, {lit(v)}): return false
-	return cli_string_literal(s: {lit(s)}, edit dst: dst.as_mut_slice().take_mut({size-1}))==-1
+	for j in 0..<{size}:
+		if cli_string_literal(s: {lit(s)}, edit dst: dst.as_mut_slice().take_mut(j))!=-1: return false
+	return true
 '''
     ev['literal_vectors']=len(data.splitlines())
     tests+='''pub fn test_cli_fe_encoding() -> bool:
@@ -85,7 +87,11 @@ def main():
     if 'bench' in sys.argv:
         shutil.copy(here/'bench.rs',work)
         run(2,['rustc','--edition=2024','-Awarnings','-O','bench.rs','-L','native=.','-l','static=forma_edit'])
+        import resource
         print(run(2,['./bench']))
+        # A fresh parent avoids including the compiler in the high-water mark.
+        probe='import resource,subprocess;subprocess.run(["./bench"],stdout=subprocess.DEVNULL,check=True);print(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)'
+        print('Paired process max RSS (bytes on macOS, KiB on Linux)',run(2,[sys.executable,'-c',probe]).strip())
         return
     import small
     small.make()
@@ -115,6 +121,19 @@ def main():
     assert vectors.read_text()==history
     tests+=collect.history_tests(history.splitlines(),lit)
     ev['history_vectors']=len(history.splitlines())
+    rows_data=(work/'rows.jsonl').read_text()
+    vectors=here/'rows.jsonl'
+    if '--record' in sys.argv: vectors.write_text(rows_data)
+    assert vectors.read_text()==rows_data
+    tests+=collect.row_tests(rows_data.splitlines(),lit)
+    ev['row_vectors']=len(rows_data.splitlines())
+    state_data=(work/'state.jsonl').read_text()
+    vectors=here/'state.jsonl'
+    if '--record' in sys.argv: vectors.write_text(state_data)
+    assert vectors.read_text()==state_data
+    tests+=collect.state_tests(state_data.splitlines(),lit)
+    tests+=(here/'guards.lsrk').read_text()
+    ev['state_vectors']=len(state_data.splitlines())
     (work/'replay.lsrk').write_text(source+'\n'+tests)
     print(run(2,[laser,'test','replay.lsrk'])[-250:])
     import verify
@@ -135,4 +154,4 @@ except BaseException as error:
     if not ev['failed_steps']: ev['failed_steps'].append(repr(error))
     raise
 finally:
-    if 'bench' not in sys.argv: Path('evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
+    if 'bench' not in sys.argv and '--reuse' not in sys.argv: Path('evidence.json').write_text(json.dumps(ev,indent=2)+'\n')

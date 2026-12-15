@@ -16,3 +16,7 @@ pub(crate) fn restore(text:&str,op:&Op)->Result<String,String>{
     dst.truncate(n.try_into().unwrap());
     Ok(String::from_utf8(dst).unwrap())
 }
+fn file_diff(path:&str,a:&str,b:&str)->String{
+    let bytes=crate::fe_packet::write(a.len()+b.len(),|dst|crate::fe::cli_file_diff(path.as_bytes(),a.as_bytes(),b.as_bytes(),dst));
+    String::from_utf8(bytes).unwrap()
+}

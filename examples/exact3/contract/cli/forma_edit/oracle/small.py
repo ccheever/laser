@@ -4,7 +4,7 @@ def body(module,name):
     i=s.index('fn '+name+'(')
     return s[s.rindex('\n',0,i)+1:s.index('\n}',i)+2]+'\n'
 def make():
-    source=''.join(body(mod,n) for mod,names in [('contract','string_literal depth lines joined inverse restore'),('history','scan border overlap'),('param_lines','word'),('rows','value_range')] for n in names.split())
+    source=''.join(body(mod,n) for mod,names in [('contract','string_literal depth lines joined inverse restore file_diff'),('history','scan border overlap'),('param_lines','word'),('rows','value_range')] for n in names.split())
     (work/'bodies.rs').write_text('mod forma_contract {pub(crate) use super::depth;}\n'+source)
     shutil.copy(here/'small.rs',work)
 def tests(data,lit):
@@ -18,7 +18,7 @@ def tests(data,lit):
 	return pair[0]=={start} and pair[1]=={end}
 '''
         else:
-            b,d,cut,depth,word,overlap,line,remove,count,put,nl,expected=rest
+            b,d,cut,depth,word,overlap,line,remove,count,put,nl,expected,diff=rest
             s+=f'''	if cli_history_scan(s: {lit(a)}, edit pair: pair.as_mut_slice())!=2: return false
 	if pair[0]!={d} or pair[1]!={cut}: return false
 	if cli_depth({lit(a)})!={depth} or cli_param_word({lit(a)})!={word}: return false
@@ -31,6 +31,9 @@ def tests(data,lit):
 	if not before.eq_at(m[3], {lit(put)}): return false
 	var dst: FixedArray[u8, 128]=fixed_new()
 	if cli_restore(s: {lit(b)}, put: {lit(put)}, line: {line}, remove: {remove}, count: {count}, newline: {nl}, edit dst: dst.as_mut_slice())!={len(expected)//2}: return false
-	return dst.as_slice().eq_at(0, {lit(expected)})
+	if not dst.as_slice().eq_at(0, {lit(expected)}): return false
+	var out: FixedArray[u8, 256]=fixed_new()
+	if cli_file_diff(path: b"x", a: {lit(a)}, b: {lit(b)}, edit dst: out.as_mut_slice())!={len(diff)//2}: return false
+	return out.as_slice().eq_at(0, {lit(diff)})
 '''
     return s
