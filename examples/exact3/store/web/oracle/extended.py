@@ -58,6 +58,9 @@ evidence=json.loads(path.read_text())
 assert evidence["compiler_pin"]==(Path(os.environ["KPORT"])/"compiler-pin").read_text().strip()
 evidence["rung3"]["extended"]={"commands":[shlex.join(args)],"passed":len(tests),"cases":tests}
 file_evidence(evidence,tests)
-path.write_text(json.dumps(evidence,indent=2)+"\n")
-path.replace("evidence.json")
+# Scratch may be on a different filesystem. Rename beside the destination.
+output=Path("evidence.json")
+temporary=output.with_suffix(".json.tmp")
+temporary.write_text(json.dumps(evidence,indent=2)+"\n")
+temporary.replace(output)
 print("Additional ignored-by-default cases",len(tests))

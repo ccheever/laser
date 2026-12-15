@@ -377,3 +377,14 @@ and exact refusals from the pinned Rust module. The pointer replay
 extracts the original two-row block fixture. The split writer cases
 compare all emitted bytes. They use repeated keys to stress placement
 alone. The original integrated writer tests supply ordered rows.
+
+[observed] On 2f0700f0 the joined run passed 1,201 cases in all
+three arms and Wasm, rejected 335 mutations and passed all 456
+ordinary and six scheduled Cargo cases. Final publication failed
+with `OSError: [Errno 18] Invalid cross-device link` from scratch/web
+to the checkout (scratch/twelfthjoin.log). A first attempt to
+repeat publication alone lacked the temporary process variable
+(`NameError: name 'p' is not defined`). Checked the successful
+Cargo result, source and vector hashes and replay inventory again.
+The committed evidence matches the completed run byte for byte.
+Publication now stages the final JSON beside its destination.
