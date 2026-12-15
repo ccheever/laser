@@ -28,6 +28,10 @@ pub fn test_gc_frames_delta_limits() -> bool:
 	if insert.action!=6 or insert.j!=0 or insert.right!=1: return false
 	let remove=gc_frames_delta(action: 2, first: 0, left: 2, right: 1, i: 1, j: 0, same: true, trim: true)
 	if remove.action!=5 or remove.i!=0 or remove.left!=1: return false
+	let advance=gc_frames_delta(action: 3, first: 0, left: 1, right: 2, i: 0, j: 0, same: false, trim: true)
+	if advance.action!=3 or advance.i!=0 or advance.j!=1: return false
+	let ack=gc_frames_delta(action: 5, first: 0, left: 2, right: 1, i: 0, j: 1, same: false, trim: true)
+	if ack.action!=3 or ack.i!=1 or ack.j!=0: return false
 	let last=gc_frames_delta(action: 1, first: max-1, left: max, right: max, i: max-1, j: max-1, same: true, trim: true)
 	return last.action==7 and last.first==max
 
