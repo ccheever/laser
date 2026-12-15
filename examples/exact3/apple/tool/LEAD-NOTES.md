@@ -122,9 +122,10 @@ The 189-line seed_patches.rs remains partial at rung 1.
 
 The DIAG_ROOT rebuild directives have landed. The next problem is on
 the lead side. The 513a16a27 check stopped at diagnostic_labels.rs:41
-with E0425 for views::stamp_inputs. I am restoring that reference helper
-and matching the original six projections to the wider selection rows.
-Keep all six assertions and the carried-flag mutation.
+with E0425 for views::stamp_inputs. Restored the reference helper and
+matched every original field to a unique row in the wider selection
+harvest. All six cases passed on three arms. The carried-flag mutation
+failed cases 0, 2 and 4. Keep the original assertions and mutation.
 
 The 513a16a27 join used full base JSON before the smaller selection
 projection. Both ratchet failures remain in the report. The combined

@@ -4314,5 +4314,23 @@
       21,
       17
     ]
+  },
+  "label_compatibility": {
+    "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "reference": "cargo run --offline --locked -p exact-apple-tool --example diagnostic_labels",
+    "diagnostic_rows_sha256": "d43710fd7aa051de7150e1f10402d8df27ad89260b2bbe2b4f7d75f455952c09",
+    "selection_rows_sha256": "537efa7263cc573a56ddd3c95383686505229daa636132236cb2fc2b34c7f537",
+    "selection_rows": 3983,
+    "new_rust_rows": 24,
+    "exact_matches": 6,
+    "mismatched_columns_rejected": 24,
+    "native": "laser test label_cases.lsrk",
+    "passed_per_arm": 6,
+    "mutant": "if carried: return true",
+    "failed_cases": [
+      0,
+      2,
+      4
+    ]
   }
 }

@@ -1,10 +1,29 @@
 """Replay classification requests, upstream replies and ordered product failures."""
+import json
+from pathlib import Path
 from roster_tests import c_bytes
 
 COLUMNS=("nodes","bindings","pool","spans","text","scope","pan","answers","providers","metrics","names","catalogue")
 TABLES=("jobs","handles","rulings","sites","bc","theme_rows")
 
+def diagnostic_columns(row):
+    # The diagnostics group captured the provider answers before the
+    # theme, catalogue and bytecode inputs were added. Require one full
+    # Rust row with the same input AND answer in every original column.
+    expected = (set(COLUMNS) | set(TABLES) | {"tier","canvas","refused"}) - {
+        "names","catalogue","bc","theme_rows"}
+    if set(row) != expected:
+        raise ValueError("incomplete label fixture")
+    path = Path(__file__).with_name("vectors.jsonl")
+    with path.open() as source:
+        match, = (v for v in map(json.loads,source)
+                  if "rulings" in v and all(v[k] == x for k,x in row.items()))
+    return match
+
+
 def test_lines(i,r,literal):
+    if "bc" not in r:
+        r = diagnostic_columns(r)
     n=len(r["jobs"])
     size=len(r["rulings"])
     assert n//3==len(r["answers"])//2 and size==2*len(r["refused"])

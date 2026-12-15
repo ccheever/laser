@@ -377,3 +377,12 @@ passed 27 Rust cases, 620 replays on each arm and Wasm, 20 adapter checks
 and 14 bypasses. It then reported “RuntimeError: stale evidence
 mutations.json”. The source hash now matches. Both stored compiler pins
 are still 9d7587d8. These failures remain separate from the Swift ceiling.
+
+Restoring the Rust reference helper for diagnostics reproduced its six
+original rows byte for byte. The wider Rust capture contains 3,983 rows.
+The focused label replay passed all six cases on all three arms. The
+carried-flag fault failed cases 0, 2 and 4. The lookup rejected 24
+corruptions. The first local draft placed the helper after the generated
+label table and failed its exact suffix check. Moving it before the
+table preserved that check. A missing scratch selection directory was
+also created before the clean capture.

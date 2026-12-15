@@ -976,3 +976,16 @@ inputs matched the source query's error descriptors and the original
 diagnostics. The raw C checks include short work, span and result loans
 and guard words. The joined probe observed 189 calls to each byte query
 and 364 diagnostic calls. It rejected all 98 bypasses.
+
+### Diagnostic label compatibility
+
+The six stock diagnostic label rows predate the catalogue, theme and
+bytecode columns in the selection harness. The original reference helper
+is available again in views.rs. Only diagnostic_labels calls it. The
+linked application still obtains the three answers from K. The wider
+harvest adds the six original inputs with four product options each.
+The compatibility lookup requires a unique Rust row with identical
+values in every original field, including the complete expected output.
+It refused all 24 variants with an extra byte in the answer, provider,
+metric or text column. The six full rows passed on all three native arms.
+Changing the carried decision failed cases 0, 2 and 4 on each arm.
