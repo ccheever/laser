@@ -4,6 +4,16 @@ export CORE_RUST="$RUST_TREE/engine/core"
 src="$CORE"
 export FIXTURES="$PWD/fixtures.rs"
 python3 "$src/oracle/inputs.py"
+# Counter seeding needs module privacy. Keep the original module body
+# byte-for-byte, with a second test driver in the same scope.
+export PRIVATE_WINDOW="$PWD/private_window.rs"
+{
+    echo 'extern crate alloc;'
+    echo 'mod private_window {'
+    cat "$CORE_RUST/src/window2d.rs"
+    cat "$src/oracle/exhaustion.rs"
+    echo '}'
+} > "$PRIVATE_WINDOW"
 for profile in debug release; do
     opts=()
     if [[ $profile == release ]]; then opts=(--release); fi

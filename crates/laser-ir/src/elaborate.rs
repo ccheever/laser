@@ -22,6 +22,17 @@ pub fn elaborate_for_width(module_name: &str, src: &str, width: Option<PointerWi
     elaborate_inner(module_name, src, &[], false, width).0
 }
 
+/// @ref LLP 0041.005#closed-calls — K has no implicit host providers.
+/// Preserve the frontend choice through aliases and script entry points.
+pub fn elaborate_k(
+    name: &str,
+    src: &str,
+    imports: &[(ModuleInterface, Vec<String>, Span)],
+    width: Option<PointerWidth>,
+) -> (IrModule, BTreeSet<String>) {
+    elaborate_inner(name, src, imports, true, width)
+}
+
 /// Elaborate a Beam module against imported `.lsri` interfaces, returning the checked `IrModule`
 /// plus the set of actually referenced imported symbol names (for unused-import enforcement).
 pub fn elaborate_source_with_imports(
@@ -507,6 +518,7 @@ impl<'a> Elaborator<'a> {
 
         crate::sizes::prepend_helpers(&mut functions, &mut self.conversions);
         IrModule {
+            closed_calls: self.k_imports,
             pointer_width: self.target.filter(|_| self.uses_size),
             name: self.module_name.to_string(),
             source: self.src.to_string(),

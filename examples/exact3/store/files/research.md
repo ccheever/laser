@@ -9,21 +9,28 @@ also sends refusal equality through K. The fault provider's tests run in
 full. A supplementary web open_law selection exercises a second dependent.
 
 A local u32 shift count avoided mixed integer widths in the trace writer.
-Editable parameters need the mode repeated. sf_utf8 is shared by copy
+Editable parameters need the mode repeated. sfl_utf8 is shared by copy
 with store/api. No physical disk operation is implemented in this crate.
+
+## Audit rerun
+
+[Audit response](AUDIT-RESPONSE.md) lists the new failure cases and
+ownership boundaries. The timings measure the portable replay,
+including observation. They do not measure the integrated Rust adapter
+or establish performance for large stores.
 
 ## Checks
 
-[observed] [Evidence](evidence.json) records 4 K tests with
+[observed] [Evidence](evidence.json) records 6 K tests with
 1,026 commands in the frozen Rust trace. Optimized native,
 ASan/UBSan with forced checks and Pilot agreed. The separate native
 and Wasm runs each matched 1,026 debug and
-1,026 release commands. Tests rejected 9 source mutations.
-The Rust adapter runs passed 55 tests with 4 ignored.
+1,026 release commands. Tests rejected 18 source mutations.
+The Rust adapter runs passed 56 tests with 4 ignored.
 These counts include dependent tests.
 
-On compiler dc92ac9b Lean approved 65/93 sites on
-each target, leaving 28 checked. The joined module includes the
+On compiler dc92ac9b Lean approved 79/113 sites on
+each target, leaving 34 checked. The joined module includes the
 trace entry and adapter ABI. Lean does not establish output equality.
 Update 1 supports public integer record declarations. The functions
 here exchange records by value and some records have boolean fields.
@@ -42,11 +49,11 @@ machine. Use ./check.sh bench to repeat after ./check.sh.
 
 Pair | Rust ms | K ms | Rust peak B | K peak B
 ---|---:|---:|---:|---:
-1 | 3.1873 | 9.6281 | 2293760 | 2293760
-2 | 3.1748 | 11.3445 | 2293760 | 2293760
-3 | 3.2248 | 10.8019 | 2293760 | 2293760
+1 | 3.2295 | 17.6132 | 2293760 | 2277376
+2 | 3.4141 | 12.9187 | 2293760 | 2277376
+3 | 5.2846 | 13.5155 | 2293760 | 2277376
 
-1024 frames per replay. K/Rust median 3.350, range 3.021 to 3.573.
+1024 frames per replay. K/Rust median 3.784, range 2.558 to 5.454.
 
 [inferred] K was slower in every recorded pair. This includes command encoding
 and validation, with no device latency. No estimate of actual filesystem

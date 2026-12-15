@@ -84,15 +84,20 @@ include!("lines.rs");
 include!("example.rs");
 include!("manifest.rs");
 include!("lower.rs");
+include!("contract.rs");
+include!("screens.rs");
 fn main() {
     urls();
     diagrams();
     diag();
     math();
     state_cases();
+    legacy_overrides();
     formula_cases();
     lines();
     manifests();
     lower::cases();
+    plans();
+    demo_cases();
     example::cases();
 }

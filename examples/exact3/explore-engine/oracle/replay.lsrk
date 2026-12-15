@@ -1,0 +1,19 @@
+fn ee_history_digest(app, depth, count, size: u32, expected: u64) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u64, 85000]=fixed_new()
+	var m: FixedArray[u64, 1024]=fixed_new()
+	var obs: FixedArray[u64, 256]=fixed_new()
+	var abc: FixedArray[u64, 512]=fixed_new()
+	let n=ee_schedules(app:, depth:, edit dst: dst.as_mut_slice(), edit m: m.as_mut_slice(), edit obs: obs.as_mut_slice(), edit abc: abc.as_mut_slice())
+	if n==0: return false
+	var p=1+as_u32(dst[0])*6
+	if n-p!=size: return false
+	var hash: u64=0
+	var rows: u32=0
+	while p<n:
+		let stop=p+1+as_u32(dst[p])*6
+		for i in p..<stop:
+			hash=hash*%1000003+%dst[i]
+		p=stop
+		rows+=1
+	return rows==count and hash==expected

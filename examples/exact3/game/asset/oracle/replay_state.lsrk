@@ -97,7 +97,7 @@ fn ga_replay_delivery(b: Slice[u8]) -> bool:
 	if s[7]!=ga_long(b:, p: 40): return false
 	return ga_write_steps(b:, cat:, wire:, times:, edit s: s.as_mut_slice(), edit sh: sh.as_mut_slice(), order: order.as_slice(), edit slots: slots.as_mut_slice())
 
-fn ga_replay_transfer(b: Slice[u8]) -> bool:
+fn ga_check_aliases() -> bool:
 	var state: FixedArray[u64,16]=fixed_new()
 	var aliases: FixedArray[u32,2]=fixed_new()
 	var t: FixedArray[u32,1]=fixed_new()
@@ -112,6 +112,14 @@ fn ga_replay_transfer(b: Slice[u8]) -> bool:
 				if op!=1+cursor or t[0]!=aliases[1-cursor]: return false
 			else:
 				if op!=1 or t[0]!=aliases[cursor]: return false
+	return true
+
+fn ga_replay_transfer(b: Slice[u8]) -> bool:
+	if not ga_check_aliases(): return false
+	if not ga_transfer_round(b:, cancel: true): return false
+	return ga_transfer_round(b:, cancel: false)
+
+fn ga_transfer_round(b: Slice[u8], cancel: bool) -> bool:
 	let payload=b.tail(26)
 	let cat=payload.take(92)
 	let wire=payload.tail(92)
@@ -120,26 +128,24 @@ fn ga_replay_transfer(b: Slice[u8]) -> bool:
 	var order: FixedArray[u32,1]=fixed_new()
 	var slots: FixedArray[u32,13]=fixed_new()
 	var transfer: FixedArray[u32,1]=fixed_new()
-	for i in 0..<2:
-		if ga_begin(cat:, models: true, group: gd_fnv1a(b"start"), bound: 256, edit shelf: sh.as_mut_slice(), edit s: s.as_mut_slice(), edit order: order.as_mut_slice(), edit slots: slots.as_mut_slice())!=0: return false
-		if ga_take(edit s: s.as_mut_slice(), order: order.as_slice(), edit slots: slots.as_mut_slice())!=GA_NONE: return false
-		if ga_admit(cat:, b: wire, digest: ga_long(b:, p: 18), animated: b[0]==1, edit s: s.as_mut_slice(), edit order: order.as_mut_slice(), edit slots: slots.as_mut_slice(), edit transfers: transfer.as_mut_slice())!=0: return false
-		var ticket: FixedArray[u32,1]=fixed_new()
-		let action=ga_transfer(s: s.as_slice(), transfers: transfer.as_slice(), animated: b[0]==1, i: 0, edit ticket: ticket.as_mut_slice())
-		if ticket[0]!=0 or action!=2-as_u32(b[0]): return false
-		if ga_transfer(s: s.as_slice(), transfers: transfer.as_slice(), animated: b[0]==1, i: 1, edit ticket: ticket.as_mut_slice())!=0: return false
-		if i==0:
-			if ga_cancel(edit s: s.as_mut_slice(), edit slots: slots.as_mut_slice(), edit release: transfer.as_mut_slice())!=1 or transfer[0]!=0: return false
-			for j in 0..<16:
-				s[j]=0
+	if ga_begin(cat:, models: true, group: gd_fnv1a(b"start"), bound: 256, edit shelf: sh.as_mut_slice(), edit s: s.as_mut_slice(), edit order: order.as_mut_slice(), edit slots: slots.as_mut_slice())!=0: return false
+	if ga_take(edit s: s.as_mut_slice(), order: order.as_slice(), edit slots: slots.as_mut_slice())!=GA_NONE: return false
+	if ga_admit(cat:, b: wire, digest: ga_long(b:, p: 18), animated: b[0]==1, edit s: s.as_mut_slice(), edit order: order.as_mut_slice(), edit slots: slots.as_mut_slice(), edit transfers: transfer.as_mut_slice())!=0: return false
+	var ticket: FixedArray[u32,1]=fixed_new()
+	let action=ga_transfer(s: s.as_slice(), transfers: transfer.as_slice(), animated: b[0]==1, i: 0, edit ticket: ticket.as_mut_slice())
+	if ticket[0]!=0 or action!=2-as_u32(b[0]): return false
+	if ga_transfer(s: s.as_slice(), transfers: transfer.as_slice(), animated: b[0]==1, i: 1, edit ticket: ticket.as_mut_slice())!=0: return false
+	if cancel:
+		if ga_cancel(edit s: s.as_mut_slice(), edit slots: slots.as_mut_slice(), edit release: transfer.as_mut_slice())!=1 or transfer[0]!=0: return false
+		return s[1]==0 and s[14]==0 and slots[0]==0
 	if s[7]!=ga_long(b:, p: 10) or s[14]!=1: return false
 	let slot=ga_take(edit s: s.as_mut_slice(), order: order.as_slice(), edit slots: slots.as_mut_slice())
 	if slot!=0 or ga_long(b: cat, p: 28)!=ga_long(b:, p: 2): return false
 	return ga_complete(s.as_slice())==(b[1]==1)
 
 fn ga_replay_bundle(b: Slice[u8]) -> bool:
-	var f: FixedArray[u64,3]=fixed_new()
-	var r: FixedArray[u64,3]=fixed_new()
+	var f: FixedArray[u64,12]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
 	var counts: FixedArray[u32,2]=fixed_new()
 	let wire=b.tail(1)
 	let code=ga_bundle(b: wire, edit families: f.as_mut_slice(), edit records: r.as_mut_slice(), edit counts: counts.as_mut_slice())
@@ -148,5 +154,26 @@ fn ga_replay_bundle(b: Slice[u8]) -> bool:
 	var order: FixedArray[u32,2]=fixed_new()
 	var dst: FixedArray[u8,256]=fixed_new()
 	var need: FixedArray[u64,1]=fixed_new()
-	if ga_encode_bundle(b: wire, families: f.as_slice(), records: r.as_slice(), edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice(), edit need: need.as_mut_slice())!=0: return false
+	var cursor: FixedArray[u64,2]=fixed_new()
+	var desc: FixedArray[u64,3]=fixed_new()
+	var owned: FixedArray[u8,256]=fixed_new()
+	let cat=wire.tail(as_u32(f[1])).take(as_u32(f[2]))
+	if ga_store(key: f[0], src: cat, edit store: dst.as_mut_slice().take_mut(0), edit desc: desc.as_mut_slice(), edit cursor: cursor.as_mut_slice())!=838: return false
+	if cursor[0]!=0 or cursor[1]!=f[2]: return false
+	if ga_store(key: f[0], src: cat, edit store: dst.as_mut_slice(), edit desc: desc.as_mut_slice(), edit cursor: cursor.as_mut_slice())!=0: return false
+	let rec=wire.tail(as_u32(r[1]))
+	if ga_store(key: r[0], src: rec, edit store: dst.as_mut_slice(), edit desc: desc.as_mut_slice(), edit cursor: cursor.as_mut_slice())!=0: return false
+	if desc[0]!=r[0] or desc[1]!=f[2] or desc[2]!=r[2] or cursor[0]!=f[2]+r[2]: return false
+	if ga_extract(store: dst.as_slice(), desc: desc.as_slice(), edit dst: owned.as_mut_slice())!=827: return false
+	if ga_extract(store: b"", desc: desc.as_slice(), edit dst: owned.as_mut_slice())!=820: return false
+	if ga_extract(store: dst.as_slice(), desc: desc.as_slice(), edit dst: owned.as_mut_slice().take_mut(rec.len))!=0: return false
+	if not ga_same(a: rec, b: owned.as_slice().take(rec.len)): return false
+	cursor[0]=4294967295
+	if ga_store(key: r[0], src: rec, edit store: dst.as_mut_slice(), edit desc: desc.as_mut_slice(), edit cursor: cursor.as_mut_slice())!=826: return false
+	var m: FixedArray[u64,6]=fixed_new()
+	if ga_metrics(b: cat, edit m: m.as_mut_slice())!=0 or m[0]!=f[2] or m[3]!=r[2] or m[4]!=f[2]+r[2]: return false
+	if ga_records_for(b: cat, ids: r.as_slice().take(1), edit keys: desc.as_mut_slice(), edit slots: order.as_mut_slice(), edit result: counts.as_mut_slice())!=0: return false
+	if counts[0]!=1 or order[0]!=0 or desc[0]!=r[0]: return false
+	if ga_records_for(b: cat, ids: r.as_slice().take(0), edit keys: desc.as_mut_slice(), edit slots: order.as_mut_slice(), edit result: counts.as_mut_slice())!=837: return false
+	if ga_encode_bundle(b: wire, families: f.as_slice().take(3), records: r.as_slice().take(3), edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice(), edit need: need.as_mut_slice())!=0: return false
 	return ga_same(a: wire, b: dst.as_slice().take(as_u32(need[0])))

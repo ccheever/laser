@@ -74,3 +74,77 @@ pub fn test_ibx_fraction_6() -> bool:
 @export_abi
 pub fn test_ibx_fraction_7() -> bool:
 	return ibx_fraction(9218868437227405312)==256
+@export_abi
+pub fn test_ibx_opt_0() -> bool:
+	facets no_gc, fuel
+	return ibx_option(1,true,b"standard")==1
+@export_abi
+pub fn test_ibx_opt_1() -> bool:
+	facets no_gc, fuel
+	return ibx_option(1,true,b"compact")==2
+@export_abi
+pub fn test_ibx_opt_2() -> bool:
+	facets no_gc, fuel
+	return ibx_option(1,true,b"cost")==0
+@export_abi
+pub fn test_ibx_opt_3() -> bool:
+	facets no_gc, fuel
+	return ibx_option(2,true,b"short")==1
+@export_abi
+pub fn test_ibx_opt_4() -> bool:
+	facets no_gc, fuel
+	return ibx_option(2,true,b"long")==2
+@export_abi
+pub fn test_ibx_opt_5() -> bool:
+	facets no_gc, fuel
+	return ibx_option(3,true,b"decimal")==1
+@export_abi
+pub fn test_ibx_opt_6() -> bool:
+	facets no_gc, fuel
+	return ibx_option(3,true,b"percent")==2
+@export_abi
+pub fn test_ibx_opt_7() -> bool:
+	facets no_gc, fuel
+	return ibx_option(3,true,b"currency")==3
+@export_abi
+pub fn test_ibx_opt_8() -> bool:
+	facets no_gc, fuel
+	return ibx_option(4,true,b"narrowSymbol")==2
+@export_abi
+pub fn test_ibx_opt_9() -> bool:
+	facets no_gc, fuel
+	return ibx_option(4,true,b"code")==3
+@export_abi
+pub fn test_ibx_opt_10() -> bool:
+	facets no_gc, fuel
+	return ibx_option(4,true,b"symbol")==1
+@export_abi
+pub fn test_ibx_truth_0() -> bool:
+	return ibx_truth(1,0)==false
+@export_abi
+pub fn test_ibx_truth_1() -> bool:
+	return ibx_truth(2,9221120237041090560)==false
+@export_abi
+pub fn test_ibx_truth_2() -> bool:
+	return ibx_truth(2,9223372036854775808)==false
+@export_abi
+pub fn test_ibx_truth_3() -> bool:
+	return ibx_truth(2,9218868437227405312)==true
+@export_abi
+pub fn test_ibx_truth_4() -> bool:
+	return ibx_truth(3,0)==false
+@export_abi
+pub fn test_ibx_truth_5() -> bool:
+	return ibx_truth(3,1)==true
+@export_abi
+pub fn test_ibx_truth_6() -> bool:
+	return ibx_truth(4,0)==true
+@export_abi
+pub fn test_ibx_pair_2() -> bool:
+	return ibx_digits(minimum: 3,maximum: 2)==false
+@export_abi
+pub fn test_ibx_pair_3() -> bool:
+	return ibx_digits(minimum: 3,maximum: 3)==true
+@export_abi
+pub fn test_ibx_pair_4() -> bool:
+	return ibx_digits(minimum: 3,maximum: 4)==true

@@ -128,17 +128,6 @@ fn decode_msg(s: &[u8], b: &DecodeBudget) -> Result<Message, WireError> {
     r
 }
 fn main() {
-    let table = std::fs::read(format!(
-        "{}/rust/engine/wire/tables/actor_v2.toml",
-        env!("LANE_ROOT")
-    ))
-    .unwrap();
-    let page = std::fs::read_to_string(format!(
-        "{}/laser/examples/exact3/engine/wire/oracle/page.lsrk",
-        env!("LANE_ROOT")
-    ))
-    .unwrap();
-    std::fs::write("../page.lsrk", format!("{page}\npub fn test_wire_page() -> bool:\n\treturn wire_page(table: b\"{}\", expected: b\"{}\")\n",bytes(&table),bytes(PAGE_MODULE.as_bytes()))).unwrap();
     harvest();
     println!("pub fn test_wire_seed() -> bool:");
     let b = DecodeBudget::default();

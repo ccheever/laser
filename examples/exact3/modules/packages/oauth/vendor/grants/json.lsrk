@@ -55,28 +55,34 @@ fn gr_sort_values(edit j: Slice[u32],d: Slice[u8],i: u32) -> bool:
 		v=next
 	return true
 
-fn gr_json_number(s: Slice[u8]) -> bool:
+// Return the end of one numeral. Leave a following separator or invalid
+// suffix for the enclosing array, object or document to diagnose.
+fn gr_json_number(s: Slice[u8],start: u32,edit doc: gr_Doc) -> u32:
 	facets no_gc, fuel
-	var p: u32=0
-	if s.len>0 and s[0]==45: p+=1
-	if p>=s.len or not gr_digit(s[p]): return false
+	var p=start
+	if s[p]==45: p+=1
+	if p==s.len: return gr_syntax(s:,at: p,code: 1,edit doc:)
+	if not gr_digit(s[p]): return gr_syntax(s:,at: p,code: 19,edit doc:)
 	if s[p]==48:
 		p+=1
+		if p<s.len and gr_digit(s[p]): return gr_syntax(s:,at: p,code: 19,edit doc:)
 	else:
 		while p<s.len and gr_digit(s[p]):
 			p+=1
 	if p<s.len and s[p]==46:
 		p+=1
-		if p>=s.len or not gr_digit(s[p]): return false
+		if p==s.len: return gr_syntax(s:,at: p,code: 1,edit doc:)
+		if not gr_digit(s[p]): return gr_syntax(s:,at: p,code: 19,edit doc:)
 		while p<s.len and gr_digit(s[p]):
 			p+=1
 	if p<s.len and gr_lower(s[p])==101:
 		p+=1
 		if p<s.len and (s[p]==43 or s[p]==45): p+=1
-		if p>=s.len or not gr_digit(s[p]): return false
+		if p==s.len: return gr_syntax(s:,at: p,code: 1,edit doc:)
+		if not gr_digit(s[p]): return gr_syntax(s:,at: p,code: 19,edit doc:)
 		while p<s.len and gr_digit(s[p]):
 			p+=1
-	return p==s.len
+	return p
 
 fn gr_json(s: Slice[u8],edit j: Slice[u32],edit d: Slice[u8],edit doc: gr_Doc) -> u32:
 	facets no_gc, fuel
@@ -152,19 +158,22 @@ fn gr_json(s: Slice[u8],edit j: Slice[u32],edit d: Slice[u8],edit doc: gr_Doc) -
 				return gr_syntax(s:,at:,code: 11+code,edit doc:)
 		else:
 			let start=p
-			while p<s.len and s[p]>32 and s[p]!=44 and s[p]!=93 and s[p]!=125:
-				p+=1
-			let raw=s.tail(start).take(p-start)
-			if gr_eq(a: raw,b: b"true"): j[node]=5
-			if gr_eq(a: raw,b: b"false"): j[node]=6
-			if gr_eq(a: raw,b: b"null"): j[node]=7
+			if ch==116:
+				j[node]=5
+				p=gr_json_ident(s:,start:,word: b"true",edit doc:)
+			if ch==102:
+				j[node]=6
+				p=gr_json_ident(s:,start:,word: b"false",edit doc:)
+			if ch==110:
+				j[node]=7
+				p=gr_json_ident(s:,start:,word: b"null",edit doc:)
 			if j[node]==0:
-				if ch==116: return gr_bad_ident(s:,start:,word: b"true",edit doc:)
-				if ch==102: return gr_bad_ident(s:,start:,word: b"false",edit doc:)
-				if ch==110: return gr_bad_ident(s:,start:,word: b"null",edit doc:)
-				if not gr_json_number(raw): return gr_syntax(s:,at: start,code: 10,edit doc:)
-				if gr_number_out_of_range(raw): return gr_syntax(s:,at: p-1,code: 18,edit doc:)
+				if ch!=45 and not gr_digit(ch): return gr_syntax(s:,at: start,code: 10,edit doc:)
 				j[node]=4
+				p=gr_json_number(s:,start:,edit doc:)
+			if p==0: return 0
+			let raw=s.tail(start).take(p-start)
+			if j[node]==4 and gr_number_out_of_range(raw): return gr_syntax(s:,at: p-1,code: 18,edit doc:)
 			used=gr_put(edit dst: d,p: used,s: raw)
 			if used==gr_NONE: return 0
 		j[node+7]=used-j[node+6]
@@ -232,19 +241,20 @@ fn gr_syntax_error(doc: gr_Doc,edit dst: Slice[u8]) -> u32:
 	if doc.syntax==16: p=gr_put(edit dst:,p:,s: b"unexpected end of hex escape")
 	if doc.syntax==17: p=gr_put(edit dst:,p:,s: b"expected ident")
 	if doc.syntax==18: p=gr_put(edit dst:,p:,s: b"number out of range")
+	if doc.syntax==19: p=gr_put(edit dst:,p:,s: b"invalid number")
 	p=gr_put(edit dst:,p:,s: b" at line ")
 	p=gr_number(edit dst:,p:,v: doc.line,radix: 10)
 	p=gr_put(edit dst:,p:,s: b" column ")
 	return gr_number(edit dst:,p:,v: doc.column,radix: 10)
 
-fn gr_bad_ident(s: Slice[u8],start: u32,word: Slice[u8],edit doc: gr_Doc) -> u32:
+fn gr_json_ident(s: Slice[u8],start: u32,word: Slice[u8],edit doc: gr_Doc) -> u32:
 	facets no_gc, fuel
 	var p=start
 	for i in 0..<word.len:
 		if p==s.len: return gr_syntax(s:,at: p,code: 1,edit doc:)
 		if s[p]!=word[i]: return gr_syntax(s:,at: p,code: 17,edit doc:)
 		p+=1
-	return gr_syntax(s:,at: p,code: 5,edit doc:)
+	return p
 
 // A valid JSON numeral that overflows finite binary64 fails before
 // schema validation. Track the decimal position separately from the

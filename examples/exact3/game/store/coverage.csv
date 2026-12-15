@@ -17,7 +17,7 @@ game/store/src/indexed/bands_test.rs,159,test,untouched,0,,"index group. Incompl
 game/store/src/lending.rs,88,src,untouched,0,,"query group. typed row readers, callbacks and slice loans. See BLOCKERS.md."
 game/store/src/lib.rs,905,src,partial,3,types.lsrk store/allocator.lsrk,"K chooses reuse and generation transitions, retirement, stale rejection and scan start. Rust owns columns, bundles, fallback bindings and store handles."
 game/store/src/marks.rs,210,src,partial,3,types.lsrk marks/words.lsrk,"K filters entity deaths. Rust owns the underlying iterators, fallback merging and revision storage."
-game/store/src/page.rs,647,src,partial,3,types.lsrk base/page/slab.lsrk base/page/owner.lsrk base/page/bounded.lsrk,"K owns slot allocation, reclamation and refcounts. Rust owns aligned blocks, typed row operations, table storage and masks."
+game/store/src/page.rs,647,src,partial,3,types.lsrk base/page/slab.lsrk base/page/owner.lsrk base/page/bounded.lsrk base/page/table.lsrk base/page/layout.lsrk,"K owns layout checks, mask decisions, run order, allocation budget, slot reuse and refcounts. Rust owns aligned blocks, typed row operations, membership callbacks and table storage."
 game/store/src/paged.rs,631,src,partial,3,types.lsrk paged/directory.lsrk vendor/data/digest.lsrk,"K plans append and path digits and hashes indexed and keyed rows. Rust owns shared nodes, typed rows, serials, traversal and trim."
 game/store/src/paged_cursor.rs,82,src,partial,3,types.lsrk paged/cursor.lsrk,K checks presence and sparse gaps and returns a page span. Rust lends typed slices and prepares the first write.
 game/store/src/paged_difference.rs,119,src,untouched,0,,"paged group. retained typed leaves, guards and generic rendering. See BLOCKERS.md."
@@ -32,7 +32,7 @@ game/store/src/sparse.rs,117,src,untouched,0,,"index group. typed map storage, c
 game/store/src/staged.rs,228,src,partial,3,types.lsrk save/staged.lsrk,"K plans reuse and fresh ids with overflow refusal. Rust materializes handles, reserves buffers and owns typed staged rows."
 game/store/src/staging.rs,170,src,untouched,0,,"index group. typed map storage, comparison, clone and rollback. See BLOCKERS.md."
 game/store/src/watch.rs,245,src,untouched,0,,"marks group. typed picks, row loans and encoding before and after a write. See BLOCKERS.md."
-game/store/src/work.rs,475,src,partial,3,types.lsrk base/work.lsrk,K counter operations fault mask and mode on loans. Rust keeps Rc storage diagnostic queue and release elision.
+game/store/src/work.rs,475,src,partial,3,types.lsrk base/work.lsrk base/counters.lsrk base/ties.lsrk base/owner.lsrk base/bounded.lsrk,"GsWork owns counter storage and snapshots, fault mask, mode and queued ties with key bytes. Rust owns Rc handles, source locations and release elision."
 game/store/tests/alloc.rs,93,test,untouched,0,,"marks group. Incomplete input replay for typed picks, row loans and encoding before and after a write. See BLOCKERS.md."
 game/store/tests/common/limits.rs,188,test,untouched,0,,"save group. Incomplete input replay for capture publication, shared values and complete typed codecs. See BLOCKERS.md."
 game/store/tests/common/padded.rs,35,test,untouched,0,,"query group. Incomplete input replay for typed row readers, callbacks and slice loans. See BLOCKERS.md."
@@ -59,4 +59,4 @@ game/store/tests/sound.rs,741,test,untouched,0,,"store group. Incomplete input r
 game/store/tests/span_encode.rs,82,test,untouched,0,,"save group. Incomplete input replay for capture publication, shared values and complete typed codecs. See BLOCKERS.md."
 game/store/tests/staged.rs,392,test,untouched,0,,"save group. Incomplete input replay for capture publication, shared values and complete typed codecs. See BLOCKERS.md."
 game/store/tests/store.rs,931,test,untouched,0,,"store group. Incomplete input replay for typed column storage, fallbacks and bundles. See BLOCKERS.md."
-game/store/tests/tools.rs,589,test,untouched,0,,"base group. Incomplete input replay for generic query keys, caller locations and debug queues. See BLOCKERS.md."
+game/store/tests/tools.rs,589,test,untouched,0,,"Partial input replay. Generic query closures, watch codecs, faulted sort and watch work remain with Rust."

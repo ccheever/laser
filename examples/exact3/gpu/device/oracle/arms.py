@@ -9,7 +9,7 @@ if large: loans=dict(map(lambda l:map(int,l.split()),(s/'loans').read_text().spl
 from scenes import rows
 scenes={i for i,_ in rows()} if validation else set()
 kind=sys.argv[1]
-files='types lifecycle schema wire'.split()
+files='vendor/base/003/checksum vendor/base/003/radix types lifecycle schema wire'.split()
 if validation:
     files+=Path('validation.order').read_text().split()
 body='\n'.join(Path(x+'.lsrk').read_text() for x in files)
@@ -26,7 +26,7 @@ def packs():
     group=[]
     size=0
     for i,(k,b) in enumerate(split()):
-        if (k==3)!=validation or i in scenes:continue
+        if (k in (3,7))!=validation or i in scenes:continue
         if validation and (len(b)>10000)!=large:continue
         if size+len(b)>(64000 if validation else 24000) and group:
             yield group
@@ -46,7 +46,7 @@ def run(batch):
         elif max(len(b) for _,b in g)>4000:
             fn=fn.replace('16384]',str(loans[n] if large else 500000)+']').replace('4096','256' if validation else '350000')
         src+=fn
-    key=hashlib.sha256((Path(os.environ['KPORT']+'/compiler-pin').read_text()+src).encode()).hexdigest()
+    key=hashlib.sha256((os.environ['K_PIN']+src).encode()).hexdigest()
     log=directory/(key+'.log')
     file=directory/f'arm{os.getpid()}.lsrk'
     if not log.exists():

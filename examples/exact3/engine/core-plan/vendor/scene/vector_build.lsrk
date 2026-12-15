@@ -22,10 +22,10 @@ fn scene_vector_kind(data: Slice[u32], start, base, name, fallback: u32) -> u32:
 @export_abi
 fn scene_vector_select(data: Slice[u32], edit dst: Slice[u32]) -> i64:
 	facets no_gc, fuel
-	if data.len<16 or data[0]>2 or data[1]>3: return -2
+	if data.len<34 or data[0]>2 or data[1]>3: return -2
 	let mode=data[0]
 	let flavor=data[1]
-	var pos: u32=11
+	var pos: u32=29
 	var base: u32=0
 	var vectors: u32=0
 	for group in 0..<5:
@@ -36,13 +36,19 @@ fn scene_vector_select(data: Slice[u32], edit dst: Slice[u32]) -> i64:
 		else: base+=count
 		pos+=1+count*4
 	if pos!=data.len: return -2
-	if dst.len<10: return -1
+	if dst.len<20: return -1
+	// Version values occupy presence, low and high words. Missing
+	// properties stay missing even when a vector flavor is selected.
 	for i in 0..<5:
-		dst[i]=data[i+2]
-		if mode!=0: dst[i]=data[7+flavor]
-	pos=11
+		let field=2+3*i
+		var source=field
+		if mode!=0 and data[field]!=0: source=17+3*flavor
+		if data[source]>1 or (source!=field and data[source]==0): return -2
+		for j in 0..<3:
+			dst[3*i+j]=data[source+j]
+	pos=29
 	var slot: u32=0
-	var used: u32=5
+	var used: u32=15
 	for group in 0..<5:
 		let count=data[pos]
 		pos+=1
@@ -66,4 +72,28 @@ fn scene_vector_select(data: Slice[u32], edit dst: Slice[u32]) -> i64:
 			used+=2
 		slot+=count
 		pos+=4*count
+	return as_i64(used)
+
+// Return the original table positions kept by a feature catalogue.
+// Feature tags correspond to images, native, admission, vectors,
+// tier2_text and SDUI. Bits 8 and 9 mark sparse rows and Refresh.
+@export_abi
+fn scene_feature_tables(tags: Slice[u32], mask: u32, refresh: bool, edit kept: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var used: u32=0
+	for j in 0..<tags.len:
+		let value=tags[j]
+		if not refresh and (value&512)!=0: continue
+		let feature=value&255
+		var keep=(value&256)==0
+		if feature==1: keep=(mask&1)!=0
+		if feature==2: keep=(mask&2)!=0
+		if feature==3: keep=(mask&6)==6
+		if feature==4: keep=(mask&9)==9
+		if feature==5: keep=(mask&16)!=0
+		if feature==6: keep=false
+		if keep:
+			if used>=kept.len: return -1
+			kept[used]=j
+			used+=1
 	return as_i64(used)
