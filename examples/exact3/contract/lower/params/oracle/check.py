@@ -104,6 +104,12 @@ if __name__=='__main__':
     print(result,flush=True)
     passed,total=map(int,re.search(r'(\d+)/(\d+) passed',result).groups())
     assert passed==total>0 and '3-arm parity' in result
+    # The scratch overlay links only the immutable K library. Mutation
+    # and Wasm runs use their own sources and executables.
+    (work/'integration.json').unlink(missing_ok=True)
+    adapter_log=work/'integration.log'
+    with adapter_log.open('w') as log:
+        adapter=subprocess.Popen(['python3','-B',oracle/'adapter/run.py'],cwd=work,stdout=log,stderr=subprocess.STDOUT)
     mutations=[('0x01000193','0x01000191'),('pos: n, part: param)\n','pos: n, part: b"x")\n')]
     mutations.extend([
         ('if duplicate: continue','if not duplicate: continue'),
@@ -168,13 +174,7 @@ if __name__=='__main__':
     wa,wt=map(int,re.search(r'LEAN (\d+)/(\d+)',wasm).groups())
     evidence['rung2']=dict(wasm_approved=wa,wasm_residual=wt-wa,mutation_groups=groups,commands=cmds,tests=passed,vectors=counts,mutations_refused=len(mutations)-len(failures),failures=failures,wasm_tests=total)
     (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
-    # Run integration only after differential results have been saved.
-    # Keep extra CLI failures distinct from the two required suites.
-    (work/'integration.json').unlink(missing_ok=True)
-    adapter_log=work/'integration.log'
-    with adapter_log.open('w') as log:
-        code=subprocess.call(['python3','-B',oracle/'adapter/run.py'],cwd=work,stdout=log,stderr=subprocess.STDOUT)
-
+    code=adapter.wait()
     log=adapter_log.read_text()
     print(log,flush=True)
     integrated=work/'integration.json'

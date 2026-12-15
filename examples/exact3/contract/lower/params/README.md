@@ -31,8 +31,8 @@ sizing, domains and entry record details.
 
 The 13 group files contain 1,387 lines of production K. The six num
 sources contribute 854 unchanged lines. Scaffolding is separate.
-The Rust driver and benchmark total 1,031 lines, the Rust adapter 653
-and its installer 143. The other Python scripts total 244 lines.
+The Rust driver and benchmark total 1,031 lines, the Rust adapter 657
+and its installer 143. The other Python scripts total 280 lines.
 The K replay has 320 lines, the two shell scripts 24 and the Wasm
 runner 13. The 534 vector records are data. Generated checks, joined
 sources and ABI files live only below CARGO_TARGET_DIR.
@@ -47,7 +47,7 @@ Use the pinned toolchain and a populated offline Cargo cache.
 
 * `./check.sh` builds the unchanged release oracle, compares regenerated
   vectors byte for byte, verifies and builds K, runs all three test
-  engines, checks seeded faults, runs Wasm with Node and then uses the
+  engines, checks seeded faults, runs Wasm with Node and uses the
   generated ABI in a scratch copy of the tree. The three unmodified
   suites are contract-lower, exact-core-eval and the extra contract CLI.
   A failed extra suite also returns nonzero. See evidence.json for

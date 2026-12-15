@@ -5,6 +5,7 @@ pub struct Resolver<'a> {
 }
 
 impl<'a> Resolver<'a> {
+    /// Index the declarations and all component identities for this generation.
     pub fn new(params: &'a [ParamToken], identities: &[String]) -> Self {
         cl_ffi::trace_once!("params::Resolver::new");
         let data = cl_ffi::pairs(
@@ -24,6 +25,7 @@ impl<'a> Resolver<'a> {
             slots,
         }
     }
+    /// Return the first declaration, or the unknown or ambiguous name diagnostic.
     pub fn resolve(&self, name: &str) -> Result<&'a ParamToken, LowerError> {
         cl_ffi::trace_once!("params::Resolver::resolve");
         let mut dst = Vec::new();
@@ -55,6 +57,7 @@ impl<'a> Resolver<'a> {
             }
         }
     }
+    /// Recognize internal, full and short names including ambiguous short names.
     pub fn names_a_param(&self, name: &str) -> bool {
         cl_ffi::trace_once!("params::Resolver::names_a_param");
         cl_ffi::cl_params_resolver_names_a_param(&self.data, &self.slots, name.as_bytes()).unwrap()
@@ -74,6 +77,7 @@ impl<'a> Resolver<'a> {
             }
         }
     }
+    /// Borrow the first design line for each successfully resolved token.
     pub fn lines<'d>(
         &self,
         design: &'d exact_forma::Design,

@@ -86,3 +86,126 @@ A sampled mutation advanced the private quote cursor one byte beyond
 an already terminal escape. The scanner now breaks at the end explicitly.
 Three var mutations accepted by the earlier suite were refused after adding
 foreign property prefixes and quoted and post-quote host properties.
+
+## Resolver lifetime and generation boundaries
+
+The early scalar pass encoded every full name and identity on every
+lookup. The CLI's 1,500-line design failed its 2.5 second CPU budget.
+The 5,000-line test was still running at 60 seconds and had no result
+before the integration target aborted. Both observations are in the
+fourth run's log. The new local counterpart to forma/src/params.rs
+uses a K-built, caller-backed index in index.lsrk. Four domains retain
+full and short names, sharing by owner and the original token ordinal.
+Equality checks compare bytes even on a hash collision. A shared
+identity marks an owner only if the full identities differ. Name lookup
+checks the exact key before considering a short key. The read-only
+table is retained for Resolver's lifetime. A diagnostic miss falls back
+to the K scalar pass, including the ordered list of other owners.
+entries.lsrk groups first lines, unknown warnings, ambiguities and
+duplicate errors in source order. First-line selection still scans
+earlier ordinals. The lookup speedup does not make that pass linear.
+
+The private test driver in oracle/private.py exposes bodies that the Rust
+crate hides from downstream code. The harness includes literals from
+inline scanner tests, explicit construction of declaration, file and
+design rows, collision cases and deterministic name cases. The Rust
+bodies supply expected diagnostics, bits, selections and byte order.
+The column tests invoke the reference's by_column as a producer, then
+compare expansion and placement to the original Rust implementations.
+These vectors do not measure a kernel expression evaluator in K.
+The integration driver asserts that the complete inline test suffixes
+are byte-identical. It never rewrites a test. Calls are synchronous and
+the reference still owns the unreplaced stages. The trace counts an
+entry at most once per process per instrumentation site. Child processes
+can also emit records. It is not a count of expressions lowered.
+
+The 534 committed records cover 24 vector families. The 84 K tests
+include private admission, capacity and retry checks. A malformed
+token table used to report the right refusal after writing output.
+The strengthened test also checks the output byte. A token selection
+mutation now fails even when the returned count was unchanged.
+The entry tests include an invalid declaration table and zero design
+rows, so moving the validation inside the loop is observable.
+
+## Faults and build controls
+
+An early edit introduced a new test during a run. Its final two
+mutations failed compilation with LSR0102, unknown K function
+`cl_params_entries`. Neither counts as a behavioral rejection. The
+driver now snapshots the test template once along with the source and
+the Rust answers. An earlier warning seed survived when it hit an
+unrelated text occurrence. The substitutions now use specific anchors.
+
+The first combined Lean run over entries and columns reported
+`Lean cutpoint check failed. Function not proved.` for cl_params_entries
+and cl_scale_expanded. The small quotient reproducer and exact output
+are in BLOCKERS.md. Binding each loop bound as a local fixed the proof.
+The generated release ABI reports 1,072 of 1,777 sites certified and
+705 residual. The frozen types include record-valued calls, so the
+group still uses a single join. Native declaration imports alone cannot
+link those calls or supply the portable backend with one module.
+
+The wider kmutate sample covers four sites per group implementation,
+seed 1245. Results in oracle/kmutate.tsv give 51 refusals and one
+equivalent change among 52 trials. Refusal includes compiler rejection.
+mutation-survivors.tsv explains why the remaining private pair guard
+cannot fire from an admitted table. The sample spans the implementation
+checkpoints, with changed files retested. It is not exhaustive. The
+group did not mutate the unmodified vendored numeric library.
+
+The lead's unchanged 66-file assembly failed verification and release
+build on unknown PlanInstruction, base_float, plan_reader_new,
+plan_bytecode_decode, plan_sticky_failed, plan_is_portable_asset_path,
+sha256_digest, base_map_bytes, unknown method at and integer literal
+8589934592 outside u32. The reported locations belong to locales,
+term, assets and sources. Adding the ten omitted dependency files in
+NOTES.md only in scratch produced a 76-file aggregate. Both verification
+and release static library build succeeded, with 2,933 approved sites
+and 2,263 residual. The group does not depend on those additional
+definitions in its standalone join.
+
+## Measurement
+
+The latest baseline.txt records nine optimized pairs of 20,000 calls
+on Apple Silicon. Median elapsed times were 4,146,500 ns for Rust and
+4,540,125 ns for K. Each measured batch returned checksum 58,760,000.
+The combined process peaked at 2,128 KiB. The machine was shared and
+the input short and constant. This is a microbenchmark of naming only.
+It does not isolate memory by language or predict full lowering cost.
+
+## Broader CLI control
+
+The next CLI attempt passed the earlier scrub budget but failed with
+`apps/notes/app.contract: 34174854 instructions exceed 33762858; reduce compile work`.
+Removing repeated allocations at empty substitutions did not settle
+the cost. With more K calls the next result was 34,341,581 instructions.
+The control run on an untouched tree also failed with 33,864,402.
+It had 1,793 observed passes, 83 failed tests, one ignored test and
+a stack abort. The stack abort prevents a complete total. A runner boot
+failure, for example, reports a Table refusal naming regions.container.
+
+One gallery case failed only with a fixture directory under target.
+That case explicitly checks a path with no target component. Running the
+same binary with the reference temporary root passed. The adapter now
+sets the same scratch root for fixture creation. No assertion changed.
+
+Integration initially refused the new Resolver overlay. The crate denies
+missing docs and reported `missing documentation for an associated function`
+and `missing documentation for a method` for new, resolve, names_a_param and
+lines. The four forwarding methods now describe the indexed behavior.
+
+The extra CLI control runs `cargo test --offline --locked -p contract --no-fail-fast`
+in RUST_TREE. Its integration target aborts before the full list finishes.
+For a separate comparison use `cargo test --offline --locked -p contract --test it --`
+followed by the twelve filters below, once in each tree with the same
+fixture root and two test threads. For the overlay supply the same generated
+rlib and flags as oracle/adapter/run.py. Pass the two logs to
+`python3 -B oracle/compare_cli.py reference.log adapter.log`. The comparison
+reports failed names and status differences. Matching failures still fail
+the corresponding Cargo runs.
+
+```
+forma_base_expression:: forma_base_scale:: forma_base_shadow:: forma_motion::
+forma_native_params:: forma_package_params:: forma_params:: forma_params_scope::
+forma_params_tools:: forma_set_param:: forma_var:: motion_feel::
+```
