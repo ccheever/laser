@@ -105,3 +105,23 @@ if (name === 'calls') {
   }
   console.log('Wasm matched', values.length, 'Rust setup and tick observations')
 }
+
+if (name === 'registration') {
+  const values = readFileSync(new URL('../oracle/base/registration.txt', import.meta.url), 'utf8')
+    .trim().split(/\s+/).map(BigInt)
+  assert.equal(values.length, 128)
+  for (const [game, module] of ['', 'field', 'ordinary', 'scratch'].entries()) {
+    const src = new TextEncoder().encode(module ? 'exact-game-core::registration::' + module : '')
+    const view = new DataView(k.memory.buffer)
+    view.setUint32(ret + 8, ret + 32, true)
+    view.setUint32(ret + 12, src.length, true)
+    new Uint8Array(k.memory.buffer, ret + 32, src.length).set(src)
+    view.setUint32(ret + 16, ret + 96, true)
+    view.setUint32(ret + 20, 32, true)
+    new Uint8Array(k.memory.buffer, ret + 96, 32 * 8).fill(0xff)
+    assert.equal(k.laser_gc_game_register_trace(game, ret + 8, ret + 16, ret), 0)
+    assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+    assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 96, 32)], values.slice(game * 32, game * 32 + 32))
+  }
+  console.log('Wasm matched', values.length, 'Rust registration observations')
+}

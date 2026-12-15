@@ -2101,3 +2101,38 @@ hot_512.pages_copied == 16 at line 101. This explains the stock and
 integrated failures. Keep both results and the assertion. This needs
 an upstream decision on release counter availability. The debug test
 already exercises the actual counts.
+
+## Registration and Args shape
+
+### Schema
+
+For src/registry.rs replace the four calls to Game::registration
+through the stored function pointer with gc_game_register_new and
+gc_game_register_bind in shared/registration.lsrk. Walk the bound
+prefix with gc_game_register_list. Check each ID against the actual
+compiled list definitions before accessing member descriptors. Keep
+the names, type checks and duplicate validation in the schema owner.
+
+### Content
+
+In src/authoring.rs select the same game tag as setup and call
+gc_game_register_shape in shared/registration.lsrk for the Args
+descriptor. Ordinary uses content-test.Args. Its Blob is a resource.
+The qualified list name supplied to bind must be the originating
+game module, including the package prefix.
+
+### History
+
+For src/sim.rs replace Calls.registration and Calls.args_shape for
+the four registered games with shared/registration.lsrk. Keep the
+registry and list arena with the simulation root. A refused bind
+must leave the simulation unstarted. Use the same tag throughout
+setup, tick and argument decoding.
+
+### Saves
+
+For src/save.rs and src/save/migration.rs use gc_game_register_shape
+in shared/registration.lsrk for the active game's expected wire
+shape. Check for 4294967295 before lending its encoded bytes.
+Keep the historical shape and migrations separate. Compare the
+retained lists via gc_game_register_list and the matching schema.

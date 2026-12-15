@@ -10,3 +10,9 @@ payload.lsrk	129	>	>=	Releasing a zero-length value with compaction enabled copi
 declaration.lsrk	88	0	1	The temporary value passed to gc_look_same is never stored. Its generation is never read.
 declaration.lsrk	88	0	1	The same temporary value has no free-list membership. Its next field is never read.
 declaration.lsrk	88	1	2	Comparison only checks that the temporary right operand has a nonzero claim count. Both one and two satisfy it.
+registration.lsrk	68	16	17	gd_shape_encode only reads the selected one or two nodes. The extra trailing word is never read.
+registration.lsrk	68	16	15	The greatest index read for the two-node shapes is 14, the child parent word. Both capacities cover indices 0 through 14.
+registration.lsrk	69	8	9	The sole use of this root end is integer division by eight. Both values select one node.
+registration.lsrk	74	16	17	The unit root end is divided by eight. Both values select two nodes and encode identical bytes.
+registration.lsrk	81	16	17	The struct root end is divided by eight. Both values select two nodes and encode identical bytes.
+registration.lsrk	83	0	1	Moving the zero assignment from index 0 to index 1 leaves both fixed_new words zero. The Bool leaf reads kind 0.

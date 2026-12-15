@@ -187,3 +187,24 @@ encoded as zero, Field and Ordinary take unsigned 32-bit counts and
 Example takes a boolean word. Ordinary uses one u64 per logical byte.
 These tags cover the named game implementations only. A new game
 needs its own body and checked registration.
+
+## Game registration and argument shape
+
+For the standalone module place registration.lsrk and the generated
+data_shape.lsrk side by side. From the consumer's build directory run
+`python3 "$GC_ROOT/oracle/base/shape.py" "$GC_ROOT"` with GC_ROOT
+set to this game/core directory. The script concatenates the K
+providers already used by the production flat join. It uses no Rust.
+
+| Name | Contract |
+|---|---|
+| GcGameRegistration, gc_game_register_new | Begin with the setup provider game tag, 60 Hz, 512 rows per page and no bound lists. |
+| GcRegisteredList | A stable list ID and three member counts. Resolve the ID against that game's compiled list definitions. |
+| gc_game_register_bind | Bind once, core list first. Pass the original qualified list module name as bytes for games with a second list. Failure leaves count zero and any reserved capacity available for retry. |
+| gc_game_register_list | Copy one list inside the published prefix. An out-of-bounds read leaves the output unchanged. |
+| gc_game_register_shape | Write the game argument shape through the Game Data encoder. Returns its byte count or 4294967295 on unknown game or insufficient output. |
+
+Use an independent Arena[GcRegisteredList] per registry and maintain
+count within its length. The four shapes are unit, u32, the one-field
+content-test.Args struct and bool in game tag order. List summaries
+do not carry the typed column values or resolve arbitrary user code.

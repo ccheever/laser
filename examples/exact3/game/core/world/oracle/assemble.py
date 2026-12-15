@@ -12,7 +12,7 @@ base = ''.join((g / line).read_text() for line in (g/'base/join').read_text().sp
 # Include it exactly once in this standalone library.
 base += (g / 'delivery/loan.lsrk').read_text()
 Path('gc.lsrk').write_text(base)
-shared = joined()
+shared = ''.join((g / p).read_text() for p in (g / 'base/data.join').read_text().splitlines()) + joined()
 Path('joined.lsrk').write_text(base + shared + '\n'.join(p.read_text() for p in pieces[1:]))
 first = pieces[:pieces.index(w / 'resources.lsrk')]
 driver = '\n'.join(p.read_text() for p in first) + '\n'.join((g / p).read_text() for p in [

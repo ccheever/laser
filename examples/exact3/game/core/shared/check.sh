@@ -5,6 +5,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 mkdir "$out/shared"
 cd "$out/shared"
 cp "$here/"*.lsrk .
+python3 "$here/../oracle/base/shape.py" "$here/.."
 for driver in *_test.lsrk; do
     name=${driver%_test.lsrk}
     "$LASER" test "$driver" --target=native64 | tee "$name.tests"

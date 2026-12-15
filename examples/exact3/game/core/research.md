@@ -2078,3 +2078,38 @@ The joined build at core.qoH2H3m4 approved 7,014/12,697 on native
 and Wasm with 5,683 residual checks per target. The 542,358-byte
 module exported all 825 public entries. This shared provider has no
 host-facing production entry. Use it through the simulation root.
+
+## Game registration and argument shape
+
+[observed] The four closed games bind to a core list followed by
+at most one game list. Select the list and shape from the same
+game tag used for setup. The game's actual module path determines
+the second list ID. Binding stores list IDs and counts. Consumers
+still need the underlying schema and its typed column descriptors.
+
+[observed] The Game Data encoder takes preorder nodes, including a
+zero-length byte array for unit. A standalone registration import
+uses the same Game Data files as the joined build. The shape module
+is generated from K sources alone. The three tests passed on all
+native arms and Wasm with 304/451 approvals, 147 residual checks.
+All 128 words from the four Rust games matched both targets. The
+native comparison refused a skipped call and a replaced answer.
+
+[observed] The registration sweep rejected 127/135 with no timeout.
+The first missing-name test had insufficient storage for two lists.
+Two mutations survived because both reached the same allocation
+refusal. Preallocate both slots and verify that neither changes
+on a bad name. Replaying those exact edits now fails the new test
+on all three arms. Rebuilt both targets and compared all 128 words
+again, including the native skip and replacement checks. The six
+equivalent mutations are in shared/mutation-survivors.tsv. The
+standalone World source with the extended prelude also verified
+on both targets, with 1,280/2,399 approved on each.
+The production build in core.PBYYJp3T approved 7,031/12,717 checks
+on native and Wasm with 5,686 residual checks. The module exported
+825 public functions in 542,358 bytes. The subsequent two assertions
+changed only the standalone test. The complete comparison ran again
+against that driver. The waiting list has five overlapping rows
+totaling 4,449 Rust lines.
+The two new assertions brought the standalone result to 304/453
+approved with 149 residual checks on each target.
