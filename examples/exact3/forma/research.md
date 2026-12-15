@@ -488,3 +488,13 @@ continuations, unreachable or repeated bounds checks, a discarded
 intermediate and an extra read of the stop marker. The samples were
 run by file as cases were added. They are separate from the targeted
 mutations in the group runner.
+
+The [color integration evidence](color/evidence.json) checks a join
+bypassing 16 files, including four from color. All 44 tests passed
+on the three native replay arms and under Node Wasm. Each arm
+caught all 96 targeted faults. Lean approved 3,072 sites on each
+target with 2,398 residual. Production Wasm used 507,947 bytes
+and replay 998,794. Stock and integrated each passed 279 Forma,
+205 contract-lower and three explicitly enabled operand-limit tests.
+The same native K archive matched one million icon inputs at seed
+87917 and one million fold inputs at seed 5729.
