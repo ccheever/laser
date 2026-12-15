@@ -1160,3 +1160,88 @@ fn test_lc_nested_boundaries() -> bool:
 	boxes[0]=root
 	if lc_check_nested(boxes:,edit cut:,s:,f:,top: 1)!=0 or not cut.nested: return false
 	return true
+
+fn test_lc_piece_checks() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[i32,80]=fixed_new()
+	var root=lc_load_box(d.as_slice())
+	root.n=1
+	root.first=1
+	var f=lc_load_box(d.as_slice())
+	f.node=LaNodeKey(index: 1,generation: 2)
+	f.first=2
+	f.n=2
+	f.h=50
+	f.display=1
+	var c=lc_load_box(d.as_slice())
+	c.display=1
+	c.before=2
+	var boxes: Arena[LcBox]=arena_new(0)
+	if not boxes.push(root) or not boxes.push(f) or not boxes.push(c) or not boxes.push(c): return false
+	let base=lc_new_cut(at: lc_default(),limit: 100,left: 0,right: 1,purpose: 2,begin: 0)
+	if lc_check_sides(boxes:,cut: base,f:,p: root,top: 0,bottom: 50,index: 0,later: false,holds: false)!=0: return false
+	if lc_divisible(boxes:,cut: base,f:,top: 0,bottom: 50,continues: true,has_open: false)!=0: return false
+	c.overflow=lc_rect(w: 8,h: 0)
+	boxes[2]=c
+	if lc_divisible(boxes:,cut: base,f:,top: 0,bottom: 50,continues: false,has_open: false)!=0: return false
+	var pieces: Arena[LcPiece]=arena_new(0)
+	var stack: Arena[LcVisit]=arena_new(0)
+	var opened: Arena[LcOpen]=arena_new(0)
+	var cut=base
+	cut.stop=LcCandidate(at: lc_break(node: f.node,ordinal: 0,forced: false),pos: 100,fit: 100,appeal: 3)
+	let p=lc_borrow(f:,id: 1,x: 0,y: 0)
+	var visit=LcVisit(piece: p,i: 0,top: 0,local: 0,lifted: false)
+	c.position=2
+	c.parent=1
+	c.h=100
+	c.lines=true
+	boxes[2]=c
+	if lc_child(boxes:,edit pieces:,opened:,cut:,edit visit:,edit stack:,id: 2,index: 0)!=0 or pieces.len!=1: return false
+	c.h=101
+	c.lines=false
+	boxes[2]=c
+	if lc_child(boxes:,edit pieces:,opened:,cut:,edit visit:,edit stack:,id: 2,index: 0)!=0 or stack.len!=1: return false
+	return true
+
+fn test_lc_piece_range() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[i32,80]=fixed_new()
+	var root=lc_load_box(d.as_slice())
+	root.first=1
+	root.n=1
+	var f=lc_load_box(d.as_slice())
+	f.node=LaNodeKey(index: 1,generation: 2)
+	f.display=1
+	f.h=50
+	var boxes: Arena[LcBox]=arena_new(0)
+	var pieces: Arena[LcPiece]=arena_new(0)
+	var stack: Arena[LcVisit]=arena_new(0)
+	var opened: Arena[LcOpen]=arena_new(0)
+	var lines: Arena[LcLine]=arena_new(0)
+	if not boxes.push(root) or not boxes.push(f): return false
+	var at=lc_default()
+	at.start=50
+	var cut=lc_new_cut(at:,limit: 100,left: 0,right: 1,purpose: 2,begin: 0)
+	var parent=lc_borrow(f: root,id: 0,x: 0,y: 0)
+	var visit=LcVisit(piece: parent,i: 0,top: 0,local: 0,lifted: false)
+	if lc_child(boxes:,edit pieces:,opened:,cut:,edit visit:,edit stack:,id: 1,index: 0)!=0: return false
+	f.h=80
+	f.scroll=true
+	boxes[1]=f
+	if lc_child(boxes:,edit pieces:,opened:,cut:,edit visit:,edit stack:,id: 1,index: 0)!=0: return false
+	f.h=20
+	boxes[1]=f
+	at.after=lc_break(node: root.node,ordinal: 0,forced: true)
+	cut.at=at
+	if lc_pieces(boxes:,lines:,edit pieces:,edit opened:,cut:,edit parent:)!=0 or pieces.len!=0: return false
+	cut=lc_new_cut(at: lc_default(),limit: 100,left: 0,right: 1,purpose: 2,begin: 0)
+	f.y=120
+	boxes[1]=f
+	if lc_child(boxes:,edit pieces:,opened:,cut:,edit visit:,edit stack:,id: 1,index: 0)!=119: return false
+	cut.stop=LcCandidate(at: lc_break(node: root.node,ordinal: 1,forced: false),pos: 60,fit: 60,appeal: 3)
+	if lc_pieces(boxes:,lines:,edit pieces:,edit opened:,cut:,edit parent:)!=0 or pieces.len!=0: return false
+	f.y=10
+	f.lines=true
+	boxes[1]=f
+	if lc_child(boxes:,edit pieces:,opened:,cut:,edit visit:,edit stack:,id: 1,index: 0)!=0: return false
+	return pieces.len==1
