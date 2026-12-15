@@ -15,7 +15,9 @@ root = Path.cwd()
 rust = Path(os.environ["RUST_TREE"]).resolve()
 work = Path(os.environ["TMPDIR"]).resolve()
 laser = os.environ["LASER"]
-abi = work / 'abi'
+# Separate archives when the older compiler's Cargo comparison is still linking.
+abi = Path(os.environ.get('CE_SNAPSHOT_ABI',work/'abi')).resolve()
+os.environ['SNAPSHOT_ABI']=str(abi)
 abi.mkdir(exist_ok=True)
 mode = sys.argv[1] if len(sys.argv) > 1 else "all"
 ref = rust / 'engine/core-engine/src/style_snapshot'

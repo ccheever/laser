@@ -10,16 +10,16 @@ use std::time::Instant;
 include!("viewport.rs");
 include!("packed.rs");
 mod key {
-    include!(concat!(env!("TMPDIR"), "/abi/snapshot_helpers.rs"));
+    include!(concat!(env!("SNAPSHOT_ABI"), "/snapshot_helpers.rs"));
 }
 mod vp {
-    include!(concat!(env!("TMPDIR"), "/abi/snapshot_viewport.rs"));
+    include!(concat!(env!("SNAPSHOT_ABI"), "/snapshot_viewport.rs"));
 }
 mod code {
-    include!(concat!(env!("TMPDIR"), "/abi/snapshot_code.rs"));
+    include!(concat!(env!("SNAPSHOT_ABI"), "/snapshot_code.rs"));
 }
 mod child {
-    include!(concat!(env!("TMPDIR"), "/abi/snapshot_index.rs"));
+    include!(concat!(env!("SNAPSHOT_ABI"), "/snapshot_index.rs"));
 }
 
 struct Random(u64);
