@@ -121,6 +121,20 @@ The generator now splits functions at the next top-level declaration.
 Mutation coverage remains sampled, especially for URLs, rare decimal
 rounding, nested constraints, invalid plans and memory pressure.
 
+An early fixture for a JSON body failed during request harvesting.
+
+```text
+test harvest::requests ... FAILED
+CompileError { pass: "lower", id: "source-line", message: "`source load` sends a body: name its `method`"
+test result: FAILED. 31 passed; 1 failed
+```
+
+The generated source now declares POST for that request. No original
+test was changed. The early core-plan library run with the incomplete
+adapter also reported “169 passed; 26 failed” and the census binary
+reported “0 passed; 1 failed”. Only the census failed on the later
+run with the corrected adapter.
+
 Early adapter failures included the following output.
 
 ```text
@@ -235,10 +249,11 @@ all 40 targeted changes on 2f0700f0.
 
 ## Reproduction notes
 
-The gate has 503 main three-arm tests. These cover 352 compact frames,
-61 URL normalizations, 35 requests, 54 continuation checks and one
-private capacity and retry test. The diagnostic suite includes five
-page errors, eight failure callbacks and two vendored js/value checks.
+The gate has 567 main three-arm tests. These cover 352 compact frames,
+95 URL normalizations, 35 requests, 54 continuation checks, one
+capacity and retry test and 30 private probes. The diagnostic suite
+includes five page errors, eight failure callbacks, four private
+probes and two vendored js/value checks.
 The seed suite checks 36 main and four diagnostic changes. Counts for
 each integrated test executable are in evidence.json.
 
