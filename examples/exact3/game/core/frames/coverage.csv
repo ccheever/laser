@@ -3,11 +3,11 @@ game/core/src/present.rs,784,src,partial,2,frames/present.lsrk frames/keys.lsrk,
 game/core/src/present/driver.rs,234,src,partial,2,frames/driver.lsrk,Outside reads and retry state. Host read-only and proof loans remain.
 game/core/src/present/publish.rs,400,src,partial,2,frames/publish.lsrk,Incremental read edits and atomic interned Looks handoff. Typed map and projection remain in Rust.
 game/core/src/present/scopes.rs,483,src,partial,2,frames/scopes.lsrk,Turn validation and staged edges. No PreparedMap spare replay.
-game/core/src/present/shared.rs,107,src,partial,2,frames/shared.lsrk,K controls generic query and cache requests. Rust lends Copy slot and supplies the game operation. Integration pending.
+game/core/src/present/shared.rs,107,src,complete,3,frames/shared.lsrk,K controls recording and all query fold reuse and publication transitions. Host lends a Copy slot and invokes the supplied game operation.
 game/core/src/present/targets.rs,218,src,partial,2,frames/targets.lsrk,Order and target selection on mark triples. Sparse store scans remain.
 game/core/src/tests/instance_edits.rs,190,test,untouched,0,,Private owner edits and dense arrival work still need a prepared index.
 game/core/src/tests/present_machine.rs,388,test,partial,2,frames/oracle/turns.lsrk,Three headless routes at 8 and 64 ticks. Panic and destructor traces remain in Rust.
-game/core/src/tests/present_prepare.rs,906,test,partial,2,frames/oracle/scratch.lsrk frames/publish.lsrk,Large-key release masks and retention controls. Allocator and clone deadline and drop callbacks remain in Rust.
+game/core/src/tests/present_prepare.rs,906,test,partial,2,frames/oracle/scratch.lsrk frames/publish.lsrk,Large-key release masks and retention controls. Rust still owns allocation and fallible Look operations.
 game/core/src/tests/present_reads.rs,138,test,replayed,2,frames/oracle/clock.lsrk frames/oracle/edits.lsrk frames/oracle/settle.lsrk,Wide clock and both controls. Edit streams for both sizes and all six seeded user indexes. Single-scope domain only.
 game/core/src/tests/present_table.rs,132,test,partial,2,frames/oracle/sparse.lsrk,Stable offsets for all three high indices. Typed page contraction and retained bytes remain in Rust.
 game/core/src/tests/scope_turns.rs,397,test,partial,2,frames/oracle/turns.lsrk,One hundred edits and resting frames. Checkpoints and the private declaration index remain in Rust.

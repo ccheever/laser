@@ -3,16 +3,16 @@
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "library_sha256": "c9fa7a778d492b892d3dcd6d0c1bb845cca56e5cab5011a6a4c186fc99fdc62f",
+  "library_sha256": "923d72c93d3189ce7989a4caf80d10657cda236ee714959b816ed2e1cf1cba4c",
   "rungs": {
     "1": {
       "native64": {
-        "approved": 427,
-        "residual": 335
+        "approved": 431,
+        "residual": 343
       },
       "wasm32": {
-        "approved": 427,
-        "residual": 335
+        "approved": 431,
+        "residual": 343
       },
       "commands": [
         "laser verify frames.lsrk --lean --target=native64 --json",
@@ -23,21 +23,25 @@
       ]
     },
     "2": {
-      "tests": 77,
-      "main": 56,
-      "additional": 21,
+      "tests": 120,
+      "main": 58,
+      "additional": 49,
       "commands": [
         "cargo build --offline --locked --release -p exact-game-core --message-format=json",
         "rustc --edition=2021 -O -Coverflow-checks=yes -Adead_code --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib [Cargo dependency paths] -Lnative=. -lstatic=frames order.rs",
+        "rustc --edition=2021 -O -Coverflow-checks=yes edits.rs",
+        "./edits",
+        "rustc --edition=2021 -O -Coverflow-checks=yes --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib [Cargo dependency paths] -Lnative=. -lstatic=frames oracle/generated.rs",
+        "./generated",
         "rustc --edition=2021 -O --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib [Cargo dependency paths] oracle/keys.rs",
         "./keys",
         "./order",
         "laser test tests.lsrk",
         "laser build wasm.lsrk --target=wasm32 --release --lean -o tests.wasm",
-        "node oracle/wasm.mjs 56",
+        "node oracle/wasm.mjs 58",
         "(cd extra && laser test tests.lsrk)",
         "(cd extra && laser build wasm.lsrk --target=wasm32 --release --lean -o tests.wasm)",
-        "(cd extra && node oracle/wasm.mjs 21)",
+        "(cd extra && node oracle/wasm.mjs 49)",
         "(cd extra && python3 -B oracle/mutate.py extra)",
         "python3 -B oracle/mutate.py",
         "laser test mutant<N>.lsrk for each row in oracle/faults.tsv and oracle/extra.tsv"
@@ -49,7 +53,16 @@
         "fold": 8,
         "keys": 12,
         "turns": 200,
-        "headless": 12
+        "headless": 12,
+        "edits": 28,
+        "settle": 6,
+        "scratch": 4,
+        "sparse": 3
+      },
+      "key_inputs": {
+        "per_entry": 1000000,
+        "valid_utf8": 513285,
+        "invalid_utf8": 486715
       },
       "arms": [
         "native -O3",
@@ -57,9 +70,9 @@
         "Pilot",
         "wasm32"
       ],
-      "replay_sha256": "1f3d8efe7417ccfbc8ec3ef5a7177a9a573b00da0e9bb84f3d8e231975df0102",
-      "extra_sha256": "60cc2d0d19772c289d2a4227f341464b82395c61732745ad443c2de2a2bdc993",
-      "mutations_refused": 26,
+      "replay_sha256": "4fb8a3c5897063866d26d953d1e85aab454c1565787b28acf87de68219e10ade",
+      "extra_sha256": "0f1b74b8e87e6b1e3ea747438e623ce7c4aae252719e7be5cc3ddcdb9fa52ec9",
+      "mutations_refused": 34,
       "witnesses": [
         {
           "file": "targets.lsrk",
@@ -123,22 +136,32 @@
         },
         {
           "file": "publish.lsrk",
-          "line": 76,
+          "line": 140,
           "witness": "test_gc_frames_deadline"
         },
         {
           "file": "publish.lsrk",
-          "line": 83,
+          "line": 147,
           "witness": "test_gc_frames_world"
         },
         {
           "file": "publish.lsrk",
-          "line": 86,
+          "line": 150,
           "witness": "test_gc_frames_deadline"
         },
         {
           "file": "shared.lsrk",
-          "line": 16,
+          "line": 35,
+          "witness": "test_gc_frames_shared"
+        },
+        {
+          "file": "shared.lsrk",
+          "line": 37,
+          "witness": "test_gc_frames_shared"
+        },
+        {
+          "file": "shared.lsrk",
+          "line": 43,
           "witness": "test_gc_frames_shared"
         },
         {
@@ -148,7 +171,7 @@
         },
         {
           "file": "shared.lsrk",
-          "line": 21,
+          "line": 14,
           "witness": "test_gc_frames_shared"
         },
         {
@@ -163,17 +186,17 @@
         },
         {
           "file": "keys.lsrk",
-          "line": 10,
-          "witness": "test_gc_frames_key_0"
-        },
-        {
-          "file": "keys.lsrk",
           "line": 12,
           "witness": "test_gc_frames_key_0"
         },
         {
           "file": "keys.lsrk",
-          "line": 6,
+          "line": 14,
+          "witness": "test_gc_frames_key_0"
+        },
+        {
+          "file": "keys.lsrk",
+          "line": 7,
           "witness": "test_gc_frames_key_edges"
         },
         {
@@ -190,12 +213,83 @@
           "file": "scopes.lsrk",
           "line": 76,
           "witness": "test_gc_frames_turns"
+        },
+        {
+          "file": "publish.lsrk",
+          "line": 29,
+          "witness": "test_gc_frames_delta_3"
+        },
+        {
+          "file": "publish.lsrk",
+          "line": 61,
+          "witness": "test_gc_frames_delta_6"
+        },
+        {
+          "file": "publish.lsrk",
+          "line": 73,
+          "witness": "test_gc_frames_delta_6"
+        },
+        {
+          "file": "publish.lsrk",
+          "line": 61,
+          "witness": "test_gc_frames_settle_0"
+        },
+        {
+          "file": "publish.lsrk",
+          "line": 11,
+          "witness": "test_gc_frames_scratch_0"
+        },
+        {
+          "file": "oracle/sparse.lsrk",
+          "line": 7,
+          "witness": "test_gc_frames_pages_0"
         }
-      ]
+      ],
+      "settle": {
+        "tests": 13,
+        "sha256": "91e148eca0359409e48003a3b214fb32ade6716c9404cb718328ba8987ecc4bc",
+        "witnesses": [
+          {
+            "file": "publish.lsrk",
+            "line": 61,
+            "witness": "test_gc_frames_settle_0"
+          },
+          {
+            "file": "publish.lsrk",
+            "line": 11,
+            "witness": "test_gc_frames_scratch_0"
+          },
+          {
+            "file": "oracle/sparse.lsrk",
+            "line": 7,
+            "witness": "test_gc_frames_pages_0"
+          }
+        ]
+      }
     },
     "3": {
+      "runtime_entries": [
+        "gc_frames_all",
+        "gc_frames_break_slot",
+        "gc_frames_charge",
+        "gc_frames_conflict",
+        "gc_frames_delta",
+        "gc_frames_due",
+        "gc_frames_fault",
+        "gc_frames_fold_step",
+        "gc_frames_full",
+        "gc_frames_order",
+        "gc_frames_release_writer",
+        "gc_frames_reset_sequence",
+        "gc_frames_retains",
+        "gc_frames_since",
+        "gc_frames_sparse",
+        "gc_frames_turn",
+        "gc_sim_seed_present"
+      ],
+      "bypasses_refused": 17,
       "scope": "partial runtime forwarding, not full replacement",
-      "source_sha256": "aa94f48dcd33abebd3c9fe8846f52f65f663b68402897b896e4ae46b841fe9bb",
+      "source_sha256": "5018456927d667f4624292c2ff59b46e188442f0163e1f67113e93e34ce4d56e",
       "core": {
         "passed": 887,
         "ignored": 19
@@ -253,13 +347,46 @@
       "commands": [
         "laser build frames.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libframes.a",
         "bash oracle/adapter/check.sh",
+        "python3 -B oracle/adapter/audit.py",
+        "rustc --edition=2021 -Lnative=. -lstatic=frames oracle/adapter/probes.rs",
+        "./probes and one SKIP_ENTRY run for each generated frame binding",
         "cargo test --offline --locked -p exact-game-core",
         "cargo test --offline --locked -p exact-game-drift",
         "python3 -B oracle/adapter/timings.py",
         "cargo build --offline --locked --release -p exact-game-core --message-format=json",
         "rustc --test --edition=2021 -O -Coverflow-checks=yes -Adead_code [Cargo and K paths] measurements.rs",
         "./measurements --ignored --test-threads=1 --nocapture"
+      ],
+      "typed_retry": [
+        "failed row: 2",
+        "first 927 Some(\"first\") 5",
+        "first 927 Some(\"first\") 5",
+        "nested 18",
+        "outer reentrant init cached 18"
       ]
     }
-  }
+  },
+  "supplement": [
+    "cargo build --offline --locked -p exact-game-store --message-format=json",
+    "rustc --edition=2021 -O -Coverflow-checks=yes --extern exact_game_store=[Cargo artifact] [Cargo paths] -Lnative=$work/bridge settle.rs -o settle",
+    "./settle",
+    "cargo build --offline --locked --release -p exact-game-core --message-format=json",
+    "rustc --edition=2021 -O -Coverflow-checks=yes --extern exact_game_core=[Cargo artifact] [Cargo paths] -Lnative=$work/bridge scratch.rs -o scratch",
+    "./scratch",
+    "cargo build --offline --locked -p exact-game-store --message-format=json",
+    "rustc --edition=2021 -O -Coverflow-checks=yes --extern exact_game_store=[Cargo artifact] [Cargo paths] -Lnative=$work/bridge sparse.rs -o sparse",
+    "./sparse",
+    "laser test settle.lsrk",
+    "laser build settle_wasm.lsrk --target=wasm32 --release --lean -o settle-wasm/tests.wasm",
+    "node oracle/wasm.mjs 13",
+    "laser test settle_mutant.lsrk",
+    "laser test scratch_mutant.lsrk",
+    "laser test pages_mutant.lsrk",
+    "cargo build --offline --locked --release -p exact-game-core --message-format=json",
+    "rustc --edition=2021 -O -Coverflow-checks=yes --extern exact_game_core=[Cargo artifact] [Cargo paths] -Lnative=$work/bridge oracle/adapter/typed.rs -o stock",
+    "./stock",
+    "cargo build --offline --locked --release -p exact-game-core --message-format=json",
+    "rustc --edition=2021 -O -Coverflow-checks=yes --extern exact_game_core=[Cargo artifact] [Cargo paths] -Lnative=$work/bridge oracle/adapter/typed.rs -o adapted",
+    "./adapted"
+  ]
 }
