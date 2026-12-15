@@ -80,11 +80,14 @@ for path in ['inspect','save/resource_work','save_evolution_017','save_loading']
         assert re.search(r'^test (?:\w+::)*'+name+r' \.\.\. ok$', core, re.M),name
     assigned[path+'.rs'] = len(names)
 assert digest('routes.tsv')==digest(integration/'adoption.tsv')
-evidence['rung3']=dict(commands=['cargo test --offline --locked -p '+p for p in ['exact-game-core','exact-game-save-check']]+
+assert (integration/'extra.log').read_text().count('test result: ok.')==11
+evidence['rung3']=dict(commands=['cargo test --offline --locked -p '+p for p in ['exact-game-core','exact-game-drift']]+
                         ['cargo run --offline --locked --quiet -p exact-game-core --example saves_adoption',
-                         'cmp adoption.tsv routes.tsv'],
+                         'cmp adoption.tsv routes.tsv','bash oracle/adapter/extra.sh OUT'],
                bun=(integration/'bun-version').read_text().strip(), core=results(core),
-               dependent=results((integration/'exact-game-save-check.log').read_text()),
+               dependent=results((integration/'exact-game-drift.log').read_text()),
+               extra_save_check_files=11,
+               extra_save_check=results((integration/'extra.log').read_text()),
                assigned=assigned, adoption_rows=len(lines('routes')),
                scope='Partial source paths only. Typed game hooks, world construction and publication remain Rust.')
 (here/'evidence.json').write_text(json.dumps(evidence, indent=2)+'\n')

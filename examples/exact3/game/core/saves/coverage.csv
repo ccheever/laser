@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/core/src/save.rs,956,src,partial,2,saves/head.lsrk saves/parse.lsrk saves/inspect.lsrk saves/write.lsrk saves/digest.lsrk saves/plan.lsrk,Frame IO and input policy and root folding plus load admission. Rust retains typed state and world reconstruction
-game/core/src/save/adopt.rs,137,src,partial,2,saves/adopt.lsrk,Classification and rejection flags and mismatch text. Rust retains projections and the candidate simulation
-game/core/src/save/migration.rs,914,src,partial,2,saves/routes.lsrk saves/plan.lsrk saves/report.lsrk saves/write.lsrk saves/vendor/game/data/migration.lsrk,Graph and plan selection plus counters and migrated framing. Rust retains typed steps and shape traversal
-game/core/tests/inspect.rs,68,test,replayed,2,saves/oracle/inspect.lsrk saves/oracle/replay.py saves/oracle/wasm.mjs,Both tests including every truncated prefix
-game/core/tests/save/resource_work.rs,190,test,untouched,0,,Integration pending
-game/core/tests/save_evolution_017.rs,649,test,untouched,0,,Integration pending
-game/core/tests/save_loading.rs,336,test,untouched,0,,Integration pending
+game/core/src/save.rs,956,src,partial,3,saves/head.lsrk saves/parse.lsrk saves/inspect.lsrk saves/write.lsrk saves/digest.lsrk saves/plan.lsrk,Frame IO and input policy and root folding plus load admission. Rust retains typed state and world reconstruction
+game/core/src/save/adopt.rs,137,src,partial,3,saves/adopt.lsrk,Classification and rejection flags and mismatch text. Rust retains projections and the candidate simulation
+game/core/src/save/migration.rs,914,src,partial,3,saves/routes.lsrk saves/plan.lsrk saves/report.lsrk saves/write.lsrk saves/vendor/game/data/migration.lsrk,Graph and plan selection plus counters and migrated framing. Rust retains typed steps and shape traversal
+game/core/tests/inspect.rs,68,test,replayed,3,saves/oracle/inspect.lsrk saves/oracle/replay.py saves/oracle/wasm.mjs,Both tests including every truncated prefix
+game/core/tests/save/resource_work.rs,190,test,replayed,3,saves/oracle/report_tests.lsrk saves/oracle/wasm.mjs saves/parse.lsrk,All four cases through K including scan faults and indexed field counts
+game/core/tests/save_evolution_017.rs,649,test,replayed,3,saves/plan.lsrk saves/routes.lsrk saves/report.lsrk saves/oracle/replay.py,All four cases through K planning and reporting with typed Rust game hooks
+game/core/tests/save_loading.rs,336,test,replayed,3,saves/parse.lsrk saves/inspect.lsrk saves/write.lsrk saves/oracle/replay.py,All ten cases through K framing and admission

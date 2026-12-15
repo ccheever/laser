@@ -27,3 +27,9 @@ rebuild and commit/discard operations for a loaded World. The load needs
 schema-selected argument and resource codecs, capability load and closed
 migration dispatch per game. No edit to the current frozen values is
 required for the parser, report, writer and adoption decisions.
+
+The aggregate join at 9a723f226 passed native64 and wasm32 Lean on
+2f0700f0. The optional group ledger command stops before reaching saves
+with `AssertionError: ('delivery', '378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe')`.
+The aggregate receipt has dc92ac9b. Please refresh the shared receipts.
+The saves rows match GROUPS.tsv and the brief's newline convention.

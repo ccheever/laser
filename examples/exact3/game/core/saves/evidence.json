@@ -59,5 +59,36 @@
       "work": 10
     },
     "mutations_refused": 28
+  },
+  "rung3": {
+    "commands": [
+      "cargo test --offline --locked -p exact-game-core",
+      "cargo test --offline --locked -p exact-game-drift",
+      "cargo run --offline --locked --quiet -p exact-game-core --example saves_adoption",
+      "cmp adoption.tsv routes.tsv",
+      "bash oracle/adapter/extra.sh OUT"
+    ],
+    "bun": "1.4.5",
+    "core": {
+      "passed": 887,
+      "ignored": 19
+    },
+    "dependent": {
+      "passed": 16,
+      "ignored": 0
+    },
+    "extra_save_check_files": 11,
+    "extra_save_check": {
+      "passed": 45,
+      "ignored": 0
+    },
+    "assigned": {
+      "inspect.rs": 2,
+      "save/resource_work.rs": 4,
+      "save_evolution_017.rs": 4,
+      "save_loading.rs": 10
+    },
+    "adoption_rows": 122,
+    "scope": "Partial source paths only. Typed game hooks, world construction and publication remain Rust."
   }
 }

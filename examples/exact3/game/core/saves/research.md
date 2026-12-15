@@ -147,3 +147,29 @@ library. The integration adapter and the differential replay were run
 as separate stages. The evidence collector checks byte equality of the
 joined source, native archive, bindings and registration trace between
 those stages.
+
+## Integrated results
+
+The default dependent is exact-game-drift. It reloads kept saves and a
+save made during a drag. Core passed 887 cases with 19 ignored. Drift
+passed all 16. The adoption trace matched all 122 rows after linking the
+K library. The generated overlay leaves four warnings about replaced
+Rust paths, covering Hasher, delivery_checked and hash_encode, hash_moves
+and Entry.compact. All 20 assigned Rust tests ran unmodified.
+
+An earlier planned full exact-game-save-check run would build the Guide
+desktop and audio stack. Cargo's inverse tree includes alsa-sys through
+cpal and native-sound. The host probe returned `Package 'alsa', required
+by 'virtual:world', not found`. I stopped that build during dependency
+compilation. The extra check builds the original save-check library and
+runs eleven independent Rust test files directly. All 45 tests passed.
+This excludes guide.rs and is supplemental to Drift. The host lacks the
+development metadata for that test's native dependency. No packages
+were installed and no Guide result is claimed.
+
+The group ledger utility stopped on a stale Delivery receipt before
+reaching saves. [NOTES](NOTES.md) records the assertion. A separate
+check matched all seven assigned paths, kinds, newline counts and K
+paths to the pinned Rust tree and the lead's plan. The seven-row ledger
+counts 3,250 lines. The lead's extra terminal line per file accounts
+for the difference from the shared 3,257.

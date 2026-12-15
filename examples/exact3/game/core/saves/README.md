@@ -59,15 +59,17 @@ offline Cargo, Python, Node and the game's pinned Bun.
 - `./check.sh differential` also harvests and compares seven tables, runs
   three-arm replay, executes Wasm and checks named mutations. It writes
   differential.json to the printed scratch directory.
-- `./check.sh` additionally runs the unmodified core and save-check tests
+- `./check.sh` additionally runs the unmodified core and Drift tests
   against the static library in a scratch copy, compares adoption traces
-  and writes [evidence.json](evidence.json).
+  and writes [evidence.json](evidence.json). It also builds eleven
+  save-check test files directly. The Guide file needs the native audio
+  development package. Drift is the complete dependent suite.
 - `./check.sh bench` prints raw paired identity-reader times and peak RSS.
 
 The [group plan](../PLAN.md) determines the production order. The shared
 base, reader, Events and Tree index precede [join](join). The group has
 670 K lines including the two Data record projections, plus 217 unchanged
-vendored Data lines. The oracle has 1,054 lines of scripts, Rust and K tests,
-excluding generated tables. The adapter has 660 lines. Neither count
+vendored Data lines. The oracle has 1,057 lines of scripts, Rust and K tests,
+excluding generated tables. The adapter has 694 lines. Neither count
 contributes to the K port. See [research](research.md) for failure history,
 the mutation sample and the performance baseline.
