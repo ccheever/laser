@@ -655,3 +655,14 @@ the surviving edits one at a time on those checks rejected all 11 loan
 edits and 11 of the 14 retirement edits. Three changes have the same
 result on a valid input. See mutation-survivors.tsv. No timeout or
 compile failure entered these totals.
+
+## Joining evidence from target directories
+
+Lengths, text and leaf write evidence into their target directories.
+The root previously saw only a process status for these. The collector
+now records a target report only if its file identity or metadata changed
+during that group run. A scratch trial left an old report on failure,
+then wrote a new one on success. Only the second contributed counts.
+Observe and jobs use a direct list of integration suites. Keep their
+counts too, and preserve the original dictionaries for groups such
+as text that identify suites by name.

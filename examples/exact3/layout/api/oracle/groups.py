@@ -129,9 +129,46 @@ def group_counts(report):
         count=second.get(key,report.get(key))
         if isinstance(count,int):
             result[key]=count
-    if "suites" in third:
+    if isinstance(third,list):
+        result["suites"]=third
+    elif "suites" in third:
         result["suites"]=third["suites"]
+    if isinstance(second.get("mutations"),(list,dict)) and "mutations_rejected" not in result:
+        result["mutations"]=len(second["mutations"])
+    if "mutants_refused" in second:
+        result["mutants_refused"]=second["mutants_refused"]
     return result
+
+
+# Some group checks write their report only under CARGO_TARGET_DIR.
+# Keep the previous report intact and never count it as a new result.
+TARGET_REPORTS={"lengths":"layout-lengths","text":"text","leaf":"leaf"}
+
+
+def file_version(path):
+    if path is None or not path.is_file():
+        return None
+    info=path.stat()
+    return info.st_ino,info.st_size,info.st_mtime_ns,info.st_ctime_ns
+
+
+def check_group(tree,group,entry):
+    report=tree/group/"evidence.json"
+    report.unlink(missing_ok=True)
+    target=OUT.parent/TARGET_REPORTS[group]/"evidence.json" if group in TARGET_REPORTS else None
+    before=file_version(target)
+    proc=subprocess.run(["bash","./check.sh"],cwd=tree/group)
+    entry["status"]=proc.returncode
+    if not report.is_file() and target and file_version(target)!=before:
+        report=target
+    if report.is_file():
+        shutil.copyfile(report,OUT/(group+"-evidence.json"))
+        data=json.loads(report.read_text())
+        entry["counts"]=group_counts(data)
+        entry["evidence_sha256"]=hashlib.sha256(report.read_bytes()).hexdigest()
+    else:
+        entry["evidence"]="no fresh report"
+    return proc.returncode
 
 
 def combined(evidence, check_groups=True):
@@ -162,16 +199,8 @@ def combined(evidence, check_groups=True):
                                 if name in (".git","__pycache__") or
                                 (Path(directory)/name).resolve()==OUT]
                     shutil.copytree(API,tree,ignore=skip,symlinks=True)
-                    report=tree/group/"evidence.json"
-                    # Never read a checked-in report as the result of a failed rerun.
-                    report.unlink(missing_ok=True)
-                    p = subprocess.run(["bash","./check.sh"],cwd=tree/group)
-                    if report.is_file():
-                        shutil.copyfile(report,OUT/(group+"-evidence.json"))
-                        entry["counts"]=group_counts(json.loads(report.read_text()))
-                entry["status"] = p.returncode
-                if p.returncode:
-                    failures.append(group)
+                    if check_group(tree,group,entry):
+                        failures.append(group)
             else:
                 entry["status"]="no group check yet"
     # Session operations consume the four service interfaces after
