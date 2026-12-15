@@ -232,4 +232,23 @@ for(const [tag,left,right,packet] of JSON.parse(fs.readFileSync('receipt.json'))
     }
     assert.deepEqual(mem.subarray(at(5),at(5)+packet.length),Buffer.from(packet))
 }
+function host(stamp,sim,explicit,answers,fetched,size,len) {
+    const b=Buffer.alloc(answers.length*4)
+    answers.forEach((a,i)=>b.writeUInt32LE(a,i*4))
+    loan(0,b)
+    return call(k.laser_xcli_host_pack(+stamp,+sim,+explicit,slice(0,answers.length),BigInt(fetched),slice(1,size),slice(2,len),base+128))
+}
+for(const [stamp,sim,explicit,answers,fetched,words,text] of JSON.parse(fs.readFileSync('host.json'))){
+    for(const size of [3,4]){
+        for(const len of new Set([0,Math.max(0,text.length-1),text.length])){
+            const short=size<4||len<text.length
+            const got=host(stamp,sim,explicit,answers,fetched,size,len)
+            assert.equal(got,short?-1:text.length)
+            if(short)continue
+            assert.deepEqual([0,1,2,3].map(i=>mem.readUInt32LE(at(1)+i*4)),words)
+            assert.deepEqual(mem.subarray(at(2),at(2)+text.length),Buffer.from(text))
+        }
+    }
+}
+for(const answers of [[0,0],[8]])assert.equal(host(1,0,0,answers,0,4,128),-2)
 console.log(calls)

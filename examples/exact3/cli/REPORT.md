@@ -143,6 +143,16 @@ On 3214567e the combined K check passed 6,131 tests per arm,
 46,692 Wasm calls, 13 layout tests and 12 shared tests.
 The native join approved 6,595 sites with 3,864 checks retained.
 Wasm approved 6,595 with 3,864 retained.
+The shared host selection record and its release consumer passed
+128 differential cases covering 600 steps. Skipping or replacing
+K changed all 128 results and all 128 traces. The shared sweep
+refused 40 of 40 and the wrapper refused 36 of 40. The interval
+for elapsed time includes a 25.27% slowdown. The release source
+remains partial.
+On 3214567e the combined K check passed 6,260 tests per arm,
+47,166 Wasm calls, 13 layout tests and 16 shared tests.
+The native join approved 6,655 sites with 3,866 checks retained.
+Wasm approved 6,655 with 3,866 retained.
 See k-only.json. The full Rust comparison runs separately.
 
 The module study uses 335a4d45. Earlier figures below use Update 5. This section uses the last completed

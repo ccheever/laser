@@ -639,3 +639,11 @@ The new CLI record holds a tag and length. K copies the successful
 payload into the caller loan and pairs only two compatible records.
 This removes the CLI enum from the adapter. It does not free another
 source file or establish performance parity.
+
+## Host pack selection
+
+See the [release study](release/research.md) for the isolated
+comparison of the two Rust functions, the K state record and
+failure paths. The installed part and manifest still come from
+the provider. All 128 answers and traces depended on K. Timing
+uncertainty leaves parity unresolved. The source remains partial.

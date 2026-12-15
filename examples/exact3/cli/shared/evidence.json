@@ -30,5 +30,21 @@
       "approved": 47,
       "residual": 18
     }
+  },
+  "host_pack_tests": {
+    "tests": 4,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "native": {
+      "approved": 4,
+      "residual": 19
+    },
+    "wasm32": {
+      "approved": 4,
+      "residual": 19
+    }
   }
 }

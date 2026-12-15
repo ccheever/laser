@@ -134,3 +134,10 @@ Use these instead of the untagged Receipt enum and pair assembly in
 `cli/src/ops/release.rs` (1,156). Keep the foreign projections separate
 from the syntax and end-of-input completions. K chooses the diagnostic
 and the payload. The row stays partial for the other release services.
+
+Import XcliHostPackSelection, xcli_host_start, xcli_host_part
+and xcli_host_advance from shared/host_pack.lsrk. In release.rs
+(1,156), the release/host_pack_client.lsrk consumer replaces
+load_host_metadata_for_plan and resolve_host_pack_for_stamp.
+Use the manifest and part labels from apple/stamp. The host still
+pins the typed manifest, install and path loans until return.

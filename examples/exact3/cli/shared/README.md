@@ -31,3 +31,8 @@ left two equivalent header comparisons. The expanded document
 sweep refused 39 of 40. See ../mutation-survivors.tsv. The client
 contains only two forwarding calls and had zero possible mutations.
 The linked adapter controls are in ../release/receipt-comparison.json.
+
+For host_pack.lsrk use host_pack_tests.lsrk. After two initial
+state mutations survived, the test began checking the entire
+initial selection. All 40 changes were then rejected. The release
+client refused 36 of 40. See ../mutation-survivors.tsv.

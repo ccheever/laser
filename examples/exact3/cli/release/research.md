@@ -399,3 +399,35 @@ interval from −11.55% to +12.54%. Peak RSS was 10,403,840 bytes
 for Rust and 9,977,856 for the adapter. The earlier +19.47% result
 predates the document error fix. Both comparisons are unresolved.
 Keep shipping Rust.
+
+## Host selection and provider effects
+
+[observed] On 335a4d45 the original Rust selection functions and the
+K consumer agreed on 128 cases with 600 steps covering all 18 tags.
+The adapter only receives one request at a time. It preserves the
+opaque metadata, core, install result and pin. Both bypassing K
+and substituting another response changed every public answer
+and every effect trace. See [the comparison](host-comparison.json).
+These tests use mocked providers. They do not time a download.
+
+[correctness] Explicit metadata skips the root probe. A stamp with
+an explicit directory can still depend on the root commit. Failure
+of a requested load propagates instead of choosing a default. The
+initial sweep missed two false initial values. Testing the entire
+start record caught all 40 changes. The wrapper refused 36 of 40.
+The four surviving checks guard fixed positive lengths from Apple
+stamp. The import failure on the earlier receipt test was corrected
+before checking the combined shared clients.
+
+[ergonomics] A single editable record lets the caller inspect a
+terminal selection without passing a list of boolean results. The
+FFI driver still reconstructs the short prefix on each call.
+Compare retaining a typed row across requests during profiling.
+
+[performance] The [host run](oracle/host-timing.json) used 18
+balanced triples of 4,096 selections. Median Rust and adapter times
+were 6.935 and 4.741 ms. The median paired change was −10.30%,
+with a 95% bootstrap interval from −49.98% to +25.27%. The second
+Rust arm varied by −3.95% (−61.66% to +67.80%). Peak RSS was
+3,309,568 and 3,293,184 bytes. The measurements predate the unrelated
+receipt correction. They do not establish parity. Keep shipping Rust.

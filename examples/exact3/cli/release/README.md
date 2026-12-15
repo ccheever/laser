@@ -155,3 +155,12 @@ A successful migration lends both byte strings to K for comparison.
 All unframed text is borrowed from Rust strings. Only committed
 checklist bytes survive a retry. Grow both output loans on −1 and
 repeat the same completion. Invalid states or packets return −2.
+
+## Host selection
+
+host_pack_client.lsrk replays the provider completions against the
+shared selector. The join imports whole definitions from unchanged
+apple/stamp sources under vendor/stamp. The fixture runs both original
+functions on deterministic environment, file and installation services.
+It compares the returned fields and the effect trace, normalizing the
+elapsed milliseconds. No tools are installed. See host-comparison.json.

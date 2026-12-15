@@ -56,3 +56,25 @@ Length excludes the one-byte tag. Provider loans expire at return.
   4 for two native records. Supply two tagged packets and a mutable
   destination. The three writers return the byte count or zero for
   a short destination or incompatible pair. Failure publishes no bytes.
+
+## shared/host_pack.lsrk
+
+XcliHostPackSelection holds the current step (u32), followed by
+stamp, simulator, explicit, pinned, parent, commit and rebuilt
+(bool). Start with xcli_host_start(stamp:, simulator:, explicit:).
+Call xcli_host_part for the Apple stamp label ID. While step is in
+1 through 11 inclusive, pass each provider result once to
+xcli_host_advance(edit s:, success:, found:, parent:, fetched:).
+The caller retains all returned handles until a terminal step.
+
+| Step | Request or result |
+|---|---|
+| 1–3 | Root and parent availability, core manifest, pin lookup |
+| 4–7 | Probe embedded and cached paths, read explicit or selected metadata |
+| 8–11 | Emit start, install the requested part, look up the directory, emit done |
+| 12–15 | Default or loaded metadata, explicit or installed directory |
+| 16–18 | Missing toolchain, missing install entry or provider failure |
+
+The client in release/host_pack_client.lsrk shows the borrowed
+provider transcript. Retry a short destination against that same
+transcript. Do not retry the external operation.
