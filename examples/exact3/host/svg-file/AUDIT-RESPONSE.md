@@ -64,3 +64,9 @@ overflow without the early Unicode range check. The decimal and hex
 overflow examples also run against stock Rust. Final samples are in
 `oracle/km/update5`. The table in `mutation-survivors.tsv` explains
 equivalent substitutions, including those from previous samples.
+
+In a separate scratch substitution I restored all five stock source
+files while keeping the generated bindings available to the checker.
+The ten public assertions passed. The required marker check rejected
+this replacement at all ten entries. This reproduces the S-3 failure
+mode without editing the reference tree.

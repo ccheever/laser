@@ -264,3 +264,17 @@ The eight paired sniff batches took 47.94–86.34 ms in K with bindings
 and 9.95–21.10 ms in Rust. Peak child RSS was 10,752 KiB on Linux.
 Snapshot 006 supplies all six base files. The check verifies the
 snapshot before joining, including in the K-only build.
+
+The final native and Wasm builds approved 1,431 of 2,364 Lean sites
+and kept the other 933 checks. This includes the new per-attribute
+validation, checked line traversal and diagnostic-size handling.
+The new compiler also changed approvals in the unchanged tree, as the
+reviewer recorded. All 378 Rust vectors and 26 private checks passed
+on optimized native, sanitizer, Pilot and Wasm builds. The negative
+runs rejected 88 primary changes and 92 follow-ups. The 30 SVG and
+205 contract-lower tests agreed with the pin, as did 88 document
+dumps over 72,845,161 bytes, both predicates on 1,112,064 Unicode
+scalars and the million generated inputs. All ten probes failed on
+early return. Substitution of all five stock files passed the public
+assertions but missed every required native return. No live Rust
+reference or tracked file was edited by the checks.

@@ -37,3 +37,8 @@ a system-ABI window procedure, OLE, the message pump, threading and
 GDI. The host-interface rule of PORTING.md keeps it untouched.
 `repro/window_callback.lsrk` still fails with LSR0102 when used as
 a procedure pointer. No live Windows execution is claimed.
+
+In a separate scratch substitution I kept the event match, replaced
+the rest of dispatch with the stock body and left startup adapted.
+All four original tests still passed. The marker check rejected the
+empty dispatch trace. This exercises the specific W-2 fallback.
