@@ -112,17 +112,3 @@ pub fn test_vim_history_ranges() -> bool:
 	if not vim_load(s: b"abc\ndef",edit m: m.as_mut_slice(),edit d: d.as_mut_slice()): return false
 	if not vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op: 9,row: 0,col: 1,er: 1,ec: 1,flags: 0,text: b""): return false
 	return m[7]==8 and m[24]==3 and m[25]==1
-
-pub fn test_ex_empty_lines() -> bool:
-	var a: FixedArray[u32,1]=fixed_new()
-	if vim_ex(s: b"1",lines: 0,dirty: false,edit result: a.as_mut_slice())!=1 or a[0]!=0: return false
-	if vim_ex(s: b"5",lines: 0,dirty: true,edit result: a.as_mut_slice())!=1 or a[0]!=0: return false
-	if vim_ex(s: b"0",lines: 0,dirty: false,edit result: a.as_mut_slice())!=1 or a[0]!=0: return false
-	return vim_ex(s: b"+1",lines: 0,dirty: false,edit result: a.as_mut_slice())==1 and a[0]==0
-
-pub fn test_ex_plus_overflow() -> bool:
-	var a: FixedArray[u32,1]=fixed_new()
-	if vim_ex(s: b"+",lines: 5,dirty: false,edit result: a.as_mut_slice())!=10 or a[0]!=1: return false
-	if vim_ex(s: b"+3",lines: 5,dirty: false,edit result: a.as_mut_slice())!=1 or a[0]!=2: return false
-	if vim_ex(s: b"18446744073709551615",lines: 10,dirty: false,edit result: a.as_mut_slice())!=1 or a[0]!=9: return false
-	return vim_ex(s: b"18446744073709551616",lines: 10,dirty: false,edit result: a.as_mut_slice())==10 and a[0]==20

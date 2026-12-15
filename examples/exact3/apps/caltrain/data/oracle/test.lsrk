@@ -113,3 +113,10 @@ pub fn test_ct_unicode_18() -> bool:
 	var b: FixedArray[u8,2]=fixed_new()
 	let n=base_case(s: b"\xea\x9f\x9d",upper: false,edit dst: b.as_mut_slice())
 	return n==2 and b[0]==201 and b[1]==183
+
+pub fn test_reject_invalid_names() -> bool:
+	var b: FixedArray[u8,128]=fixed_new()
+	if ct_query(src: b"\xc3",a: b"",edit b: b.as_mut_slice())!=0: return false
+	if ct_query(src: b"\xc3\xa9",a: b"",edit b: b.as_mut_slice())==0: return false
+	if ct_draw(surface: b"\x80",a: b"",width: 1.0,height: 1.0,edit b: b.as_mut_slice())!=0: return false
+	return ct_draw(surface: b"\xc2\x80",a: b"",width: 1.0,height: 1.0,edit b: b.as_mut_slice())>0
