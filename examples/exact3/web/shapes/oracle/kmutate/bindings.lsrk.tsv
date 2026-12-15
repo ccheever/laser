@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+bindings.lsrk	5	1	!=	==	refused	2	if a.len<4 or a.len%2!=0 or a[0]>1 or e.len!=2: return -3
+bindings.lsrk	5	1	a.len<4 or a.len%2!=0 or a[0]>1 or e.len!=2	true	refused	1	if a.len<4 or a.len%2!=0 or a[0]>1 or e.len!=2: return -3
+bindings.lsrk	5	1	>	>=	refused	2	if a.len<4 or a.len%2!=0 or a[0]>1 or e.len!=2: return -3
+bindings.lsrk	5	1	a.len<4 or a.len%2!=0 or a[0]>1 or e.len!=2	false	refused	1	if a.len<4 or a.len%2!=0 or a[0]>1 or e.len!=2: return -3
+bindings.lsrk	5	1	!=	==	refused	1	if a.len<4 or a.len%2!=0 or a[0]>1 or e.len!=2: return -3
+bindings.lsrk	5	1	or	and	refused	2	if a.len<4 or a.len%2!=0 or a[0]>1 or e.len!=2: return -3
+bindings.lsrk	5	1	or	and	refused	1	if a.len<4 or a.len%2!=0 or a[0]>1 or e.len!=2: return -3
+bindings.lsrk	10	1	a[at]!=a[1]	false	refused	2	if a[at]!=a[1]: continue
+bindings.lsrk	10	1	!=	==	refused	2	if a[at]!=a[1]: continue
+bindings.lsrk	10	1	a[at]!=a[1]	true	refused	1	if a[at]!=a[1]: continue
+bindings.lsrk	11	1	a[at+1]==a[2] and markup==a.len	true	refused	2	if a[at+1]==a[2] and markup==a.len: markup=i
+bindings.lsrk	11	1	a[at+1]==a[2] and markup==a.len	false	refused	1	if a[at+1]==a[2] and markup==a.len: markup=i
+bindings.lsrk	11	1	and	or	refused	2	if a[at+1]==a[2] and markup==a.len: markup=i
+bindings.lsrk	11	1	==	!=	refused	2	if a[at+1]==a[2] and markup==a.len: markup=i
+bindings.lsrk	12	1	==	!=	refused	3	if a[at+1]==a[3] and text==a.len: text=i
+bindings.lsrk	12	1	==	!=	refused	2	if a[at+1]==a[3] and text==a.len: text=i
+bindings.lsrk	14	1	markup==a.len	true	refused	4	if markup==a.len: return p
+bindings.lsrk	14	1	==	!=	refused	1	if markup==a.len: return p
+bindings.lsrk	14	1	markup==a.len	false	refused	2	if markup==a.len: return p
+bindings.lsrk	15	1	==	!=	refused	1	if a[0]==0:
+bindings.lsrk	15	1	a[0]==0	false	refused	1	if a[0]==0:
+bindings.lsrk	15	1	a[0]==0	true	refused	1	if a[0]==0:
+bindings.lsrk	17	1	t.len!=8 or not t.eq_at(0,b"markdown")	false	refused	1	else if t.len!=8 or not t.eq_at(0,b"markdown"):
+bindings.lsrk	17	1	or	and	refused	2	else if t.len!=8 or not t.eq_at(0,b"markdown"):
+bindings.lsrk	17	1	t.len!=8 or not t.eq_at(0,b"markdown")	true	refused	5	else if t.len!=8 or not t.eq_at(0,b"markdown"):
+bindings.lsrk	17	1	not	(removed)	refused	1	else if t.len!=8 or not t.eq_at(0,b"markdown"):
+bindings.lsrk	19	1	text==a.len	true	refused	1	else if text==a.len:
+bindings.lsrk	19	1	==	!=	refused	2	else if text==a.len:
+bindings.lsrk	29	1	or	and	refused	1	if a.len!=2 or e.len!=3: return -3
+bindings.lsrk	29	1	a.len!=2 or e.len!=3	false	refused	3	if a.len!=2 or e.len!=3: return -3
+bindings.lsrk	29	1	a.len!=2 or e.len!=3	true	refused	2	if a.len!=2 or e.len!=3: return -3
+bindings.lsrk	29	1	!=	==	refused	1	if a.len!=2 or e.len!=3: return -3
+bindings.lsrk	29	1	!=	==	refused	2	if a.len!=2 or e.len!=3: return -3
+bindings.lsrk	31	1	==	!=	refused	2	if a[0]==1:
+bindings.lsrk	34	1	==	!=	refused	2	else if a[1]==1:
+bindings.lsrk	34	1	a[1]==1	false	refused	2	else if a[1]==1:
+bindings.lsrk	34	1	a[1]==1	true	refused	1	else if a[1]==1:
+bindings.lsrk	37	1	a[1]==0 and a[0]==2	true	refused	2	else if a[1]==0 and a[0]==2:
+bindings.lsrk	37	1	and	or	refused	2	else if a[1]==0 and a[0]==2:
+bindings.lsrk	37	1	==	!=	refused	1	else if a[1]==0 and a[0]==2:

@@ -1,0 +1,19 @@
+file	line	class	was	became	result	seconds	source
+views.lsrk	5	1	!=	==	refused	3	if a.len!=1 or e.len!=3: return -3
+views.lsrk	5	1	a.len!=1 or e.len!=3	false	refused	2	if a.len!=1 or e.len!=3: return -3
+views.lsrk	5	1	!=	==	refused	2	if a.len!=1 or e.len!=3: return -3
+views.lsrk	5	1	or	and	refused	2	if a.len!=1 or e.len!=3: return -3
+views.lsrk	5	1	a.len!=1 or e.len!=3	true	refused	5	if a.len!=1 or e.len!=3: return -3
+views.lsrk	5	2	-	+	refused	1	if a.len!=1 or e.len!=3: return -3
+views.lsrk	5	3	1	0	refused	2	if a.len!=1 or e.len!=3: return -3
+views.lsrk	5	3	3	4	refused	2	if a.len!=1 or e.len!=3: return -3
+views.lsrk	5	3	1	2	refused	3	if a.len!=1 or e.len!=3: return -3
+views.lsrk	5	3	3	2	refused	2	if a.len!=1 or e.len!=3: return -3
+views.lsrk	5	3	3	2	refused	3	if a.len!=1 or e.len!=3: return -3
+views.lsrk	5	3	3	4	refused	2	if a.len!=1 or e.len!=3: return -3
+views.lsrk	6	3	0	1	refused	4	var p: i64=0
+views.lsrk	8	3	0	1	refused	3	web_shapes_num(edit p:, edit d:, n: a[0])
+views.lsrk	10	3	0	1	refused	3	web_shapes_num(edit p:, edit d:, n: a[0])
+views.lsrk	12	3	0	1	refused	2	web_shapes_field(edit p:, edit d:, e:, t:, i: 0)
+views.lsrk	14	3	1	0	refused	3	web_shapes_field(edit p:, edit d:, e:, t:, i: 1)
+views.lsrk	14	3	1	2	refused	3	web_shapes_field(edit p:, edit d:, e:, t:, i: 1)

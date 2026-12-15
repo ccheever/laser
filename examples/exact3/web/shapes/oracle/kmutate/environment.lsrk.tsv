@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+environment.lsrk	5	1	!=	==	refused	2	if a.len!=6: return -3
+environment.lsrk	7	1	a[0]!=0	false	refused	1	if a[0]!=0:
+environment.lsrk	8	1	a[1]!=0	true	refused	2	if a[1]!=0:
+environment.lsrk	10	1	!=	==	refused	1	if a[2]!=0:
+environment.lsrk	10	1	a[2]!=0	true	refused	2	if a[2]!=0:
+environment.lsrk	12	1	a[3]!=0	false	refused	1	if a[3]!=0:
+environment.lsrk	14	1	a[4]!=0	false	refused	3	else if a[4]!=0:
+environment.lsrk	16	1	a[5]!=0	false	refused	2	if a[5]!=0:
+environment.lsrk	19	1	<	<=	refused	0	for i in 0..<(e.len-1):
+environment.lsrk	28	1	a.len!=2 or a[1]>=e.len	true	refused	2	if a.len!=2 or a[1]>=e.len: return -3
+environment.lsrk	31	1	a[0]!=0	false	refused	1	if a[0]!=0: count=e.len-1
+environment.lsrk	31	1	a[0]!=0	true	refused	1	if a[0]!=0: count=e.len-1
+environment.lsrk	33	1	false	true	refused	1	web_shapes_names(edit p:, edit d:, e:, t:, start: 0, count:, comma: false)
+environment.lsrk	40	1	e.len==2	true	refused	1	if e.len==2:
+environment.lsrk	40	1	e.len==2	false	refused	1	if e.len==2:
+environment.lsrk	40	1	==	!=	refused	2	if e.len==2:
+environment.lsrk	43	1	e.len>2	false	refused	2	if e.len>2:
+environment.lsrk	43	1	e.len>2	true	refused	1	if e.len>2:
+environment.lsrk	51	1	a.len!=2 or e.len<3	false	refused	2	if a.len!=2 or e.len<3: return -3
+environment.lsrk	70	1	count==1	false	refused	1	if count==1:
+environment.lsrk	70	1	count==1	true	refused	2	if count==1:
+environment.lsrk	85	1	a.len!=2 or e.len!=3	false	refused	2	if a.len!=2 or e.len!=3: return -3
+environment.lsrk	85	1	or	and	refused	2	if a.len!=2 or e.len!=3: return -3
+environment.lsrk	88	1	a[1]!=0	true	refused	1	if a[1]!=0:
+environment.lsrk	88	1	a[1]!=0	false	refused	1	if a[1]!=0:
+environment.lsrk	93	1	<	<=	refused	0	for i in 0..<a[0]:
+environment.lsrk	94	1	<	<=	SURVIVED	2	if p<0: return p
+environment.lsrk	106	1	!=	==	refused	2	if a.len!=4 or a[0]>2 or e.len!=3: return -3
+environment.lsrk	106	1	a.len!=4 or a[0]>2 or e.len!=3	false	refused	3	if a.len!=4 or a[0]>2 or e.len!=3: return -3
+environment.lsrk	106	1	!=	==	refused	2	if a.len!=4 or a[0]>2 or e.len!=3: return -3
+environment.lsrk	106	1	>	>=	refused	2	if a.len!=4 or a[0]>2 or e.len!=3: return -3
+environment.lsrk	108	1	a[0]==0	false	refused	2	if a[0]==0:
+environment.lsrk	113	1	a[3]!=0 and a[0]==2	false	refused	1	if a[3]!=0 and a[0]==2:
+environment.lsrk	123	1	a[3]==0 or a[0]==2	true	refused	3	if a[3]==0 or a[0]==2:
+environment.lsrk	123	1	==	!=	refused	2	if a[3]==0 or a[0]==2:
+environment.lsrk	123	1	or	and	refused	2	if a[3]==0 or a[0]==2:
+environment.lsrk	123	1	a[3]==0 or a[0]==2	false	refused	2	if a[3]==0 or a[0]==2:
+environment.lsrk	137	1	a[1]!=0	false	refused	3	if a[1]!=0:
+environment.lsrk	139	1	a[0]!=0	false	refused	1	if a[0]!=0:
+environment.lsrk	139	1	!=	==	refused	2	if a[0]!=0:

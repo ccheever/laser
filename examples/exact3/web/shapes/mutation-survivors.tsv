@@ -5,3 +5,9 @@ shapes.lsrk	21	hits>1	false	The input bounds the count by u32 length. A second o
 shapes.lsrk	33	>	>=	On equality the growth loop is empty and the shift writes every byte back to the same index.
 shapes.lsrk	61	>	>=	The preceding unequal guard rules out equality.
 shapes.lsrk	94	<	<=	At equality the extra iteration reads no rows and has length one so emits nothing. The seven-word row bound leaves room for the increment.
+metrics.lsrk	9	<	<=	Display writes at least one digit or special-value byte on success. It never returns zero.
+metrics.lsrk	9	p<0	false	The separator writer preserves the negative cursor, and the next guard returns that same failure.
+metrics.lsrk	11	<	<=	The comma always adds one byte on success, so the cursor is positive or negative.
+metrics.lsrk	11	0	1	A successful comma makes the cursor at least one. An integer below one must therefore be negative here.
+metrics.lsrk	15	<	<=	The indent formatter returns a positive byte count or a negative status. It never returns zero.
+metrics.lsrk	15	0	1	The positive indent requires a nonempty display. Below one and below zero select the same failures.
