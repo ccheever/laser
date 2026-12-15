@@ -48,7 +48,10 @@ impl Data for Limit {
         let at = r.position();
         let value = u32::decode(r)?;
         if value > 1000 {
-            return Err(DecodeError::Invalid { at, what: "a limit of at most 1000" });
+            return Err(DecodeError::Invalid {
+                at,
+                what: "a limit of at most 1000",
+            });
         }
         Ok(Self(value & !1))
     }
@@ -144,6 +147,9 @@ impl engine::DerivedCapability for Cache {
 }
 
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--runs") {
+        return generated_rows(&Registration::new().list(list()));
+    }
     let mut cache = Cache(0);
     assert_eq!(cache.checkpoint_cost(), Cost::Bytes(0));
     let checkpoint = cache.checkpoint();
@@ -210,4 +216,52 @@ fn main() {
     }
     #[cfg(schema_compare)]
     assert!(ok);
+}
+
+// Drive the public interface in both binaries. Compare the complete result,
+// including the prefix already present in the caller's writer on refusal.
+fn generated_rows(reg: &Registration) {
+    use std::io::Write;
+    let mut out = std::io::BufWriter::new(std::io::stdout().lock());
+    let mut state = 0x375d4e31u32;
+    let mut next = || {
+        state ^= state << 13;
+        state ^= state >> 17;
+        state ^= state << 5;
+        state
+    };
+    let mut input = Vec::new();
+    for i in 0..1_000_000 {
+        input.clear();
+        let ledger = i % 16 == 0;
+        let n = if i % 509 == 1 {
+            63 + next() % 4
+        } else {
+            next() % 4
+        };
+        for _ in 0..n {
+            if ledger {
+                let pairs = next() % 5;
+                input.extend(pairs.to_le_bytes());
+                for _ in 0..pairs {
+                    input.extend((next() % 5).to_le_bytes());
+                    input.extend(next().to_le_bytes());
+                }
+            } else {
+                input.extend((next() % 1250).to_le_bytes());
+            }
+        }
+        match next() % 9 {
+            0 => input.truncate(next() as usize % (input.len() + 1)),
+            1 => input.push(next() as u8),
+            2 if !input.is_empty() => input[0] = next() as u8,
+            _ => {}
+        }
+        let id = if ledger { Ledger::ID } else { Holder::ID };
+        let mut dst = Writer::new();
+        dst.raw(&[99]);
+        let result = reg.read_rows(id, n, &input, &mut dst).unwrap();
+        writeln!(out, "{result:?} {:?} {id} {n} {input:?}", dst.as_bytes()).unwrap();
+    }
+    out.flush().unwrap();
 }

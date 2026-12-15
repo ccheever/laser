@@ -108,6 +108,8 @@ evidence['rung2'] = dict(commands=[
     cases=re.search(r'test result: .*',Path('cases.log').read_text())[0].split('finished')[0].strip(),
     by_operation={key:sum(line.split()[0]==key for line in vectors.splitlines()) for key in sorted({line.split()[0] for line in vectors.splitlines()})})
 Path('differential.json').write_text(json.dumps(evidence,indent=2))
+from fuzz import check_fuzz
+Path('generated.json').write_text(json.dumps(check_fuzz()))
 subprocess.run([sys.executable,here/'adapter/test.py'],check=True)
 subprocess.run([sys.executable,here/'mutate.py'],check=True)
 subprocess.run([sys.executable,here/'receipt.py'],check=True)

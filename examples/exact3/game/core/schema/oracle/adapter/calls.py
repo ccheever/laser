@@ -9,7 +9,32 @@ gc_schema_new gc_schema_owner gc_schema_has_cue gc_schema_name gc_schema_kinds
 gc_schema_check_layouts gc_schema_message""".split())
 engine = set("""gc_engine_write gc_engine_denial gc_engine_marks_changed
 gc_engine_activity_step gc_engine_marks_changed_pages gc_engine_derived_capability_invalidate""".split())
-rows = {"gc_registration_saved_slot", "gc_registration_read_rows"}
+rows = {"gc_registration_saved_slot", "gc_registration_plan_rows"}
+
+
+# Faults are injected only into the scratch ABI, after checking the actual
+# K return status. Each must change the specified line of caller output.
+faults = {
+    "gc_registration_new": ("default", "out_ret.hz = 53;"),
+    "gc_registration_settings": ("settings", "out_ret.hz = 41;"),
+    "gc_registration_append": ("lists", "out_ret.list = u32::MAX;"),
+    "gc_registration_saved_slot": ("saved", "out_ret = u32::MAX;"),
+    "gc_registration_plan_rows": ("rows", "out_ret.code = 2; out_ret.at = 37; out_ret.why = 10;"),
+    "gc_schema_message": ("message", "out_ret = 0;"),
+    "gc_schema_new": ("schema", "out_ret.code = 1;"),
+    "gc_schema_check_layouts": ("layout", "out_ret.code = 4; out_ret.first = 0; out_ret.second = 0;"),
+    "gc_schema_owner": ("owner", "out_ret = u32::MAX;"),
+    "gc_schema_has_cue": ("cue", "out_ret = !out_ret;"),
+    "gc_schema_name": ("name", "out_ret = u32::MAX;"),
+    "gc_schema_kinds": ("kinds", "out_ret.id ^= 1;"),
+    "gc_engine_derived_capability_invalidate": ("cost", "out_ret.bytes = 19;"),
+    "gc_engine_marks_changed": ("change", "out_ret = !out_ret;"),
+    "gc_engine_marks_changed_pages": ("pages", "out_ret.code = 1; out_ret.end = 7;"),
+    "gc_engine_activity_step": ("activity", "out_ret = 0;"),
+    "gc_engine_write": ("door", "out_ret = !out_ret;"),
+    "gc_engine_denial": ("door", "out_ret = 1;"),
+}
+assert set(faults) == registry | engine | rows
 
 
 def instrument():
@@ -34,8 +59,12 @@ def instrument():
     {
         if !SEEN.load(Ordering::Relaxed) && !SEEN.swap(true, Ordering::Relaxed) {
             std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("[schema-return NAME] {}\\n",std::thread::current().name().unwrap_or(""))).unwrap();
+            if std::env::var_os("SCHEMA_ALTER").as_deref()==Some(std::ffi::OsStr::new("NAME")) {
+                FAULT
+                std::io::Write::write_all(&mut std::io::stderr(), b"[schema-altered NAME]\\n").unwrap();
+            }
         }
-    }'''.replace("NAME", name)
+    }'''.replace("NAME", name).replace("FAULT", faults[name][1])
         abi = abi[:enter]+skip+abi[enter:after]+trace+abi[after:]
     path = Path.cwd()/"observed.rs"
     path.write_text(abi)
@@ -84,3 +113,73 @@ def skip_entries(log, required, command, cwd):
         else:
             raise RuntimeError(f"No early return observed for {name}")
     return failed
+
+
+def result_controls(game):
+    command = ["cargo", "run", "--offline", "--locked", "-p", "exact-game-core", "--example", "schema_effects"]
+    stock = Path("effects-stock.log").read_text()
+
+    def run(name="", discard=False):
+        env = os.environ.copy()
+        if name:
+            env["SCHEMA_ALTER"] = name
+        if discard:
+            env["SCHEMA_TEST_DISCARD_ROWS"] = "1"
+        probe = subprocess.run(command, cwd=game, env=env, text=True,
+                               stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        log = "effects-" + ("discard-" if discard else "") + (name or "normal") + ".log"
+        Path(log).write_text(probe.stderr+probe.stdout)
+        if probe.returncode:
+            raise RuntimeError((log, probe.stderr[-1600:]))
+        if name:
+            require(probe.stderr, {name})
+            assert f"[schema-altered {name}]" in probe.stderr, log
+        else:
+            require(probe.stderr, set(faults))
+        return probe.stdout
+
+    def result(name, output):
+        label = faults[name][0]+" "
+        def line(text):
+            return next(row for row in text.splitlines() if row.startswith(label))
+        before, after = line(stock), line(output)
+        if before == after:
+            raise RuntimeError(f"Unused K answer for {name}: {before}")
+        return [before, after]
+
+    normal = run()
+    assert normal == stock, (normal, stock)
+    changed = {name: result(name, run(name)) for name in sorted(faults)}
+    # Reproduce the audit's call-and-discard fault: normal outputs and
+    # successful return markers alone pass, but the altered result vanishes.
+    row = "gc_registration_plan_rows"
+    assert run(discard=True) == stock
+    ignored = run(row, discard=True)
+    assert ignored == stock
+    try:
+        result(row, ignored)
+    except RuntimeError as err:
+        return {"changed": changed, "discard_refused": str(err)}
+    raise RuntimeError("The discarded row answer passed the result check")
+
+
+def compare_readers(command, game):
+    from itertools import zip_longest
+    for name,args in [("stock", [str(Path.cwd()/"stock"), "--runs"]),
+                      ("adapter", command+["--", "--runs"])]:
+        with Path(name+"-runs.log").open("wb") as out, Path(name+"-runs.err").open("wb") as err:
+            subprocess.run(args,cwd=game,stdout=out,stderr=err,check=True)
+    require(Path("adapter-runs.err").read_text(), rows)
+    accepted = refused = 0
+    with Path("stock-runs.log").open("rb") as stock, Path("adapter-runs.log").open("rb") as adapter:
+        for i,(expected, actual) in enumerate(zip_longest(stock, adapter)):
+            if actual != expected:
+                raise RuntimeError(f"custom reader input {i}: stock {expected!r}, adapter {actual!r}")
+            if expected.startswith(b"Ok("):
+                accepted += 1
+            else:
+                assert expected.startswith(b"Err(")
+                refused += 1
+    assert accepted and refused and accepted + refused >= 1_000_000
+    print("Custom saved runs",accepted,refused,flush=True)
+    return dict(accepted=accepted,refused=refused)

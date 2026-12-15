@@ -5,14 +5,14 @@ from pathlib import Path
 import shutil
 import subprocess
 
-def check_fuzz():
+def reference():
     work = Path.cwd()
     here = Path(__file__).resolve().parent
     game = Path(os.environ["RUST_TREE"])/"game"
     env = dict(os.environ, SCHEMA_ABI=str(work/"abi/schema.rs"), CARGO_PKG_NAME="exact-game-core")
     artifacts = [json.loads(line) for line in Path("cargo.log").read_text().splitlines() if line.startswith("{")]
     libs = [Path(f) for a in artifacts for f in a.get("filenames",[])]
-    args = ["rustc","--edition=2021","-O","-C","overflow-checks=yes",
+    args = ["rustc","--edition=2021","-O","-C","debug-assertions=yes","-C","overflow-checks=yes",
             *sorted({"-Ldependency="+str(p.parent) for p in libs})]
     core = work/"fuzz-game/core"
     lib = work/"libschema_reference.rlib"
@@ -31,7 +31,7 @@ pub fn audit_layout() -> impl Fn(Shape) -> Result<(), SimError> {
     move |shape| schema.check_layouts(shape)
 }
 '''
-    (core/"src/lib.rs").write_text((game/"core/src/lib.rs").read_text()+extra)
+    (core/"src/lib.rs").write_text((game/"core/src/lib.rs").read_text()+extra+(here/"adapter/observe.rs").read_text())
     deps=[]
     for dep in ["data","derive","durable","math","store"]:
         name="exact_game_"+dep
@@ -40,6 +40,15 @@ pub fn audit_layout() -> impl Fn(Shape) -> Result<(), SimError> {
     with Path("fuzz-build.log").open("w") as log:
         subprocess.run(args+deps+["--crate-type=rlib","--crate-name=exact_game_core",
                        core/"src/lib.rs","-o",lib],cwd=game,env=env,check=True,stderr=log)
+    subprocess.run(args+["--extern",f"exact_game_core={lib}","--crate-name=schema_effects",
+                       here/"effects.rs","-o",work/"stock_effects"],cwd=game,env=env,check=True)
+    with Path("effects-stock.log").open("w") as out, Path("effects-stock.err").open("w") as err:
+        subprocess.run(["./stock_effects"],stdout=out,stderr=err,check=True)
+    return work,here,game,env,args,lib
+
+
+def check_fuzz():
+    work,here,game,env,args,lib = reference()
     # Exercise the original panic format arms without invoking the hook
     # or unwinding a million times.
     text = (game/"core/src/engine.rs").read_text()

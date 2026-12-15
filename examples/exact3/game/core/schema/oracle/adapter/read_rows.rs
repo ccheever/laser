@@ -1,33 +1,38 @@
-        let (entry,shape) = self.saved_column(id)?;
-        let layout=(entry.kind)(64);
-        let mut header=Writer::new();
-        shape.encode(&mut header);
-        let mut caps=Vec::new();
-        capacities(&shape,&mut caps);
-        let mut scratch=vec![0;bytes.len()];
-        let r=crate::gc::gc_registration_read_rows(header.as_bytes(),&caps,n,bytes,true,
-            layout.page_bytes(), layout.schema_page_offset(),
-            &mut vec![0;8*caps.len()],&mut scratch).unwrap();
-        let at=r.at as usize;
-        Some(match r.code {
-            0 => {
-                to.raw(&scratch[..r.written as usize]);
-                Ok(r.written as usize)
-            },
-            1 => Err(DecodeError::End{at}),
-            2 => Err(DecodeError::Invalid{at, what: match r.why {
-                1 => "a bool",
-                2 => "a length within the bytes",
-                3 => "a count within the bytes",
-                4 => "UTF-8",
-                5 => "the end of the value",
-                6 => "a growing list whose items encode to at least one byte",
+        let (entry, _) = self.saved_column(id)?;
+        let kind = (entry.kind)(64);
+        let mut header = [0; 12];
+        let plan = crate::gc::gc_registration_plan_rows(
+            n, bytes.len() as u64, kind.page_bytes(), kind.schema_page_offset(), &mut header,
+        ).unwrap();
+        if plan.code != 0 {
+            assert_eq!(plan.code, 2);
+            let what = match plan.why {
                 7 => "no row",
                 9 => "table row count exceeds remaining input bytes",
                 10 => "table allocation exceeds remaining input budget",
-                _ => panic!("bad static shape")
-            }}),
-            5 => Err(DecodeError::UnknownVariant{ty:r.ty,tag:r.tag}),
-            6 => Err(DecodeError::TooLong{capacity:r.ty as usize,len:r.tag as usize}),
-            _ => panic!("row transport rejected {}",r.code),
-        })
+                _ => panic!("bad run plan"),
+            };
+            return Some(Err(DecodeError::Invalid { at: plan.at as usize, what }));
+        }
+        if plan.written == 0 { return Some(Ok(0)); }
+        let run = &header[..plan.written as usize];
+        // Feed the registered codec the original stream exactly once. A
+        // structural pre-read could mask a custom error in an earlier row.
+        let store = exact_game_store::Store::new(64, vec![(ListId(0), vec![kind])]);
+        let mut made = Writer::new();
+        made.u32(n);
+        made.raw(run);
+        for _ in 0..n { made.u32(0); }
+        made.raw(run);
+        Some((|| {
+            let mut loaded = store.decode_allocator(&mut Reader::new(made.as_bytes()))?;
+            let input = [run, bytes].concat();
+            let mut reader = Reader::new(&input);
+            store.decode_column(&mut loaded, 0, &mut reader)?;
+            reader.finish()?;
+            let mut column = Writer::new();
+            let opened = exact_game_store::Store::open(&loaded);
+            opened.columns()[0].encode(&mut column, std::panic::Location::caller());
+            to.raw(&column.as_bytes()[run.len()..]);
+            Ok(reader.position() - run.len())
+        })())

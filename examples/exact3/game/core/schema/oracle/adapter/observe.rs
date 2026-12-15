@@ -1,0 +1,35 @@
+// Expose private methods to the same observation program in both scratch
+// libraries. Each line prints the value returned to a caller of the API.
+pub fn schema_observe(r: Registration, id: u64) {
+    let core = r.lists()[0].id;
+    let s = match registry::Schema::new(r) {
+        Ok(s) => s,
+        Err(e) => {
+            println!("schema {e:?}");
+            return;
+        }
+    };
+    println!("schema ok");
+    println!("layout {:?}", s.check_layouts(Transform::shape()));
+    println!("owner {}", matches!(s.owner(core), registry::Owner::Core));
+    println!("cue {}", s.has_cue(CueKind::named("schema-observation")));
+    println!("name {:?}", s.name(id));
+    println!("kinds {}", s.kinds()[0].0 .0);
+}
+pub fn schema_marks<C: Stored>(w: &mut World, e: Entity) {
+    let key = engine::EngineKey::of(None);
+    let marks = engine::marks(w, &key);
+    println!("change {}", marks.changed::<C>(Revision(0)).count());
+    println!(
+        "pages {:?}",
+        marks.changed_pages::<C>(Revision(0)).collect::<Vec<_>>()
+    );
+    println!("activity {:?}", marks.activity(Revision(0)));
+    let denied = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let _ = engine::get_mut::<C>(w, &key, e);
+    }));
+    match denied {
+        Ok(()) => println!("door allowed"),
+        Err(p) => println!("door {:?}", p.downcast_ref::<String>().unwrap()),
+    }
+}
