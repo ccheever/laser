@@ -43,7 +43,6 @@ fn main() {
         let s = i.to_le_bytes();
         let val = std::str::from_utf8(&s)
             .ok()
-            .filter(|s| s.bytes().all(|x| x.is_ascii_hexdigit()))
             .and_then(|s| u8::from_str_radix(s, 16).ok());
         let mut buf = [0];
         let n = base_unhex(&s, &mut buf).unwrap();
@@ -54,6 +53,33 @@ fn main() {
         }
     }
     println!("4096 codec traces and 65536 hex pairs");
+    let mut count=0;
+    for i in 0..1_000_000 {
+        let src=g.bytes(i%17);
+        let mut h=src.iter().map(|b|format!("{b:02X}")).collect::<String>().into_bytes();
+        let mut data=STANDARD.encode(&src).into_bytes();
+        for field in [&mut h,&mut data] {
+            if i%3==0 {field.push(g.next() as u8);}
+            else if i%3==1 && !field.is_empty() {
+                let j=g.next() as usize%field.len();
+                field[j]=g.next() as u8;
+            }
+        }
+        let mut dst=[0;40];
+        let v:Option<Vec<u8>>=h.chunks(2).map(|p| {
+            if p.len()!=2 {return None;}
+            u8::from_str_radix(std::str::from_utf8(p).ok()?,16).ok()
+        }).collect();
+        let n=base_unhex(&h,&mut dst).unwrap();
+        assert_eq!(n,v.as_ref().map_or(-2,|v|v.len() as i64),"{h:?}");
+        if let Some(v)=v {assert_eq!(&dst[..v.len()],v,"{h:?}");}
+        let n=base_decode64(&data,&mut dst).unwrap();
+        let v=STANDARD.decode(&data);
+        assert_eq!(n,v.as_ref().map_or(-2,|v|v.len() as i64),"{data:?}");
+        if let Ok(v)=v {assert_eq!(&dst[..v.len()],v,"{data:?}");}
+        count+=1;
+    }
+    println!("{count} generated hex and base64 decodes");
     let a = g.bytes(768);
     let mut k = [0; 1024];
     let mut r = k;

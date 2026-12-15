@@ -1,0 +1,36 @@
+
+fn col_case_held_bytes(b: Slice[u8]) -> bool:
+	var meta: FixedArray[u64,128]=fixed_new()
+	let m=col_read_words(b:,edit words: meta.as_mut_slice())
+	let rest=b.tail(1+8*m)
+	let size=col_u32(src: rest,at: 0)
+	var h: FixedArray[u64,1024]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	let n=col_held_size(meta: meta.as_slice().take(m),bytes: rest.tail(4).take(rest.len-4-size),edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return n==size and col_eq(a: dst.as_slice().take(n),b: rest.tail(rest.len-size))
+
+fn col_case_run_reuse(b: Slice[u8]) -> bool:
+	let forward=col_run_forward(bits: col_u64(src: b,at: 0))
+	if forward!=(b[8]!=0): return false
+	let open=b[9]%2!=0
+	var cut: FixedArray[u8,2]=fixed_new()
+	cut[0]=7
+	cut[1]=1
+	if not col_run_near(edit position: cut.as_mut_slice(),forward:) or not col_eq(a: cut.as_slice(),b: b.tail(14)): return false
+	return col_run_reuse(count: 132,index: as_u32(b[10]),before: as_u32(b[11]),after: as_u32(b[12]),was: b[9]>=2,forward:,low_open: open,high_open: open)==(b[13]!=0)
+
+fn col_case_run_sizes(b: Slice[u8]) -> bool:
+	let forward=b[0]!=0
+	let before=col_u32(src: b,at: 1)
+	let after=col_u32(src: b,at: 5)
+	let target=col_u32(src: b,at: 17)
+	if col_run_target(before:,after:,forward:,side: false)!=col_u32(src: b,at: 21): return false
+	if col_run_target(before:,after:,forward:,side: true)!=col_u32(src: b,at: 25): return false
+	var counts: FixedArray[u32,4]=fixed_new()
+	if not col_run_counts(before:,after:,left: col_u32(src: b,at: 9),right: col_u32(src: b,at: 13),left_target: target,right_target: target,forward:,edit counts: counts.as_mut_slice()): return false
+	for i in 0..<4:
+		if counts[i]!=col_u32(src: b,at: 29+4*i): return false
+	let n=(b.len-45)/4
+	for i in 0..<n:
+		if col_run_slot(left: counts[2],right: counts[3],i:)!=col_u32(src: b,at: 45+4*i): return false
+	return col_run_slot(left: counts[2],right: counts[3],i: n)==CA_NONE

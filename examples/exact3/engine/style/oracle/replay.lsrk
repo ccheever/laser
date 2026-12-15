@@ -529,3 +529,19 @@ pub fn test_es_guard_diagnostics() -> bool:
 	if not es_guard_message(code: 8, expected: b"selection condition is not boolean"): return false
 	if not es_guard_message(code: 9, expected: b"invalid declaration selection code"): return false
 	return es_guard_message(code: 17, expected: b"missing development selection program")
+
+pub fn test_es_sort_and_resume() -> bool:
+	var ends: FixedArray[u32, 4]=fixed_new()
+	var order: FixedArray[u32, 3]=fixed_new()
+	for i in 0..<4:
+		ends[i]=i
+	if es_order(names: b"cba", ends: ends.as_slice(), edit order: order.as_mut_slice())!=3: return false
+	if order[0]!=2 or order[1]!=1 or order[2]!=0: return false
+	var cursor: FixedArray[u32, 2]=fixed_new()
+	var seen: FixedArray[u8, 3]=fixed_new()
+	var stack: FixedArray[u32, 4]=fixed_new()
+	let derive=b"\x07\x02\x00\x00\x00"
+	if es_walk(code: derive, edit cursor: cursor.as_mut_slice(), edit seen: seen.as_mut_slice(), edit stack: stack.as_mut_slice())!=4: return false
+	if cursor[0]!=0 or cursor[1]!=2 or seen[2]!=1 or stack[0]!=0: return false
+	if es_walk(code: derive, edit cursor: cursor.as_mut_slice(), edit seen: seen.as_mut_slice(), edit stack: stack.as_mut_slice())!=0: return false
+	return cursor[0]==5 and stack[0]==0

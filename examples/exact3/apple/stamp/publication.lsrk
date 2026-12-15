@@ -1,0 +1,17 @@
+// 0 refuse a non-directory, 1 no-replace, 2 exchange, 3 inspect prior receipt.
+@export_abi
+pub fn ast_publish(missing, directory, empty: bool) -> u32:
+	if missing: return 1
+	if not directory: return 0
+	if empty: return 2
+	return 3
+
+@export_abi
+pub fn ast_prior(bundle: Slice[u8], cohort: bool) -> bool:
+	return cohort and bundle.len>4 and bundle.eq_at(bundle.len-4,b".app")
+
+@export_abi
+pub fn ast_owned(name, bundle: Slice[u8]) -> bool:
+	if ast_eq(a: name,b: bundle): return true
+	if ast_eq(a: name,b: b"product.json") or ast_eq(a: name,b: b"entitlements.plist"): return true
+	return ast_eq(a: name,b: b"exact-cohort.json") or ast_eq(a: name,b: b"build-record.json")

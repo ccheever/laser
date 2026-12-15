@@ -62,3 +62,169 @@ pub fn gr_report(now, frontier, steps, pages_before, pages_after, bytes_before, 
 	var behind: u64=0
 	if now<frontier: behind=frontier
 	return GrRollbackReport(code: 0, resimulated: steps, paused: behind, pages: pages_after-pages_before, bytes: bytes_after-bytes_before)
+
+// The test adapter passes the original fault hooks as bits. Production
+// callers pass zero. No checkpoint is published until admission succeeds.
+fn gr_attempt_finish(state: GrAttempt, refused: u32) -> GrAttempt:
+	var a=state
+	a.code=refused
+	a.failed_tick=a.clock
+	a.failed_end=a.frontier
+	if a.code==0 and (a.flags&4)==0:
+		a.code=gr_slot(slots: a.slots, window: a.window, now: a.clock, frontier: a.frontier, adds: false, advance: a.advance!=0)
+	if a.code!=0 and (a.flags&8)==0:
+		a.request=3
+		a.frontier=a.old_frontier
+		a.clock=a.original
+		if (a.flags&16)==0: a.undo_frame=1
+	else:
+		a.request=4
+		if a.clock>=a.begin: a.steps=a.clock-a.begin
+	return a
+
+@export_abi
+pub fn gr_attempt(now, frontier, tick, slots, window: u64, advance: bool, flags: u32) -> GrAttempt:
+	var a=GrAttempt(request: 2, code: 0, rewind: 0, undo_frame: 0, advance: 0, stalls: 0, flags:, original: now, old_frontier: frontier, frontier:, clock: now, begin: now, slots:, window:, steps: 0, failed_tick: 0, failed_end: 0)
+	if advance:
+		a.advance=1
+		a.frontier=tick+1
+	if tick<now and (flags&1)==0:
+		a.rewind=1
+		a.begin=tick
+		a.request=1
+	else if now>=a.frontier:
+		return gr_attempt_finish(state: a, refused: 0)
+	return a
+
+@export_abi
+pub fn gr_attempt_result(state: GrAttempt, now: u64, refused: u32) -> GrAttempt:
+	var a=state
+	if a.request!=1 and a.request!=2: return a
+	if refused!=0: return gr_attempt_finish(state: a, refused:)
+	if a.request==2 and now==a.clock:
+		a.stalls+=1
+		if a.stalls>1: return gr_attempt_finish(state: a, refused: 993)
+		if (a.flags&2)==0: return gr_attempt_finish(state: a, refused: 0)
+	a.clock=now
+	if now>=a.frontier: return gr_attempt_finish(state: a, refused: 0)
+	a.request=2
+	return a
+
+@export_abi
+pub fn gr_rollback_advance(tick, end, window: u64, recording: bool) -> u32:
+	if recording and tick>=end and tick-end>=window: return 994
+	return 0
+
+@export_abi
+pub fn gr_oldest(tick, window: u64) -> u64:
+	if tick<=window: return 0
+	return tick-window
+
+@export_abi
+pub fn gr_prior(ordinals: Slice[u64], tick, expected, ordinal: u64) -> u64:
+	if tick!=expected: return 4294967296
+	for i in 0..<ordinals.len:
+		if ordinals[i]==ordinal: return as_u64(i)
+	return 4294967295
+
+@export_abi
+pub fn gr_staged(paused, present: bool, tick, last: u64) -> u32:
+	if not paused: return 0
+	if present and tick==last: return 1
+	return 2
+
+// Requests 1 validate all content, 2 measure one post-tick checkpoint,
+// 3 confirm, 4 publish one measured record, 5 release the live log,
+// 6 discard confirmed keys, 7 release retained logs, 0 done.
+// A failed effect is terminal. The caller drops unpublished candidates.
+@export_abi
+pub fn gr_confirmation(through, end: u64, recording: bool, flags: u32) -> GrConfirmation:
+	var q=GrConfirmation(request: 3, tick: end, through:, staged: 0, index: 0, flags:)
+	if recording and end<=through:
+		q.request=1
+		q.flags=flags|4
+	return q
+
+@export_abi
+pub fn gr_confirmed(state: GrConfirmation, refused: u32) -> GrConfirmation:
+	var q=state
+	if refused!=0:
+		q.request=refused
+		return q
+	if state.request==1:
+		q.request=2
+		if (q.flags&1)!=0: q.request=3
+	else if state.request==2:
+		q.staged=state.staged+1
+		q.tick=q.tick+1
+		if q.tick>q.through:
+			q.request=3
+			if (q.flags&1)!=0: q.request=4
+	else if state.request==3:
+		q.request=4
+		if (q.flags&1)!=0 and (q.flags&4)!=0 and q.tick<=q.through: q.request=2
+	else if state.request==4:
+		q.index=state.index+1
+	else if state.request==5:
+		q.request=6
+	else if state.request==6:
+		q.request=7
+		if (q.flags&2)!=0: q.request=0
+	else if state.request==7:
+		q.request=0
+	if q.request==4 and q.index==q.staged:
+		q.request=5
+		if (q.flags&2)!=0: q.request=6
+	return q
+
+// One directory for each kind of retained object. Readers may borrow the
+// same tree at once. Search modes are exact, strict predecessor and first.
+@export_abi
+pub fn gr_timeline_find(tree: GDTree, nodes: Slice[u64], tick: u64, mode: u32) -> GrTickSlot:
+	var reader=tree
+	var p=GD_NONE
+	if mode==2:
+		p=gd_first(nodes:, root: tree.root)
+	else:
+		p=gd_lookup(edit t: reader, nodes:, key: tick, mode: mode*2)
+	if p==GD_NONE: return GrTickSlot(tick: 0, index: GD_NONE)
+	return GrTickSlot(tick: nodes[p], index: as_u32(nodes[p+1]))
+
+// The old field hands a slot to the caller for install or retirement.
+// A two-child erase moves a successor into the erased node. Keep the
+// released object index on the actual free node, independently of its key.
+@export_abi
+pub fn gr_timeline_change(tree: GDTree, edit nodes: Slice[u64], tick: u64, op: u32) -> GDTree:
+	var t=tree
+	t.code=0
+	t.found=false
+	t.old=0
+	if op==0:
+		var slot=as_u64(t.len)
+		if t.free!=GD_NONE: slot=nodes[t.free+1]
+		let p=gd_insert(edit t:, edit nodes:, key: tick, value: slot)
+		if t.code!=0: return t
+		if t.found:
+			nodes[p+1]=t.old
+		else:
+			t.old=slot
+		return t
+	// 1 erases a key. 2 retires a speculative suffix, 3 evicts expired
+	// ticks and 4 releases confirmed ticks, one loan per completion.
+	var key=tick
+	if op==2:
+		let after=gd_lookup(edit t:, nodes:, key: tick, mode: 3)
+		if after==GD_NONE: return t
+		key=nodes[after]
+	if op==3 or op==4:
+		let first=gd_first(nodes:, root: t.root)
+		if first==GD_NONE: return t
+		key=nodes[first]
+		if key>tick or (op==3 and key==tick): return t
+	let removed=gd_remove(edit t:, edit nodes:, key:)
+	if t.found: nodes[t.free+1]=t.old
+	return t
+
+@export_abi
+pub fn gr_window_valid(window: u64) -> bool:
+	return window!=0

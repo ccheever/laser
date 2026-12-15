@@ -1,13 +1,13 @@
-8738209	6259125
-5105250	15762209
-1466792	4010041
-1365625	4013375
-1365459	4010000
-1366041	4011167
-1365708	4066041
-1423458	4187083
-1424291	8925792
-        0.52 real         0.04 user         0.00 sys
+1364917	6452584
+2562750	10044583
+1646833	5319833
+1440958	8803833
+1460500	4242541
+3964834	5503167
+2639625	8434292
+1424250	4178125
+1425375	4181250
+        0.33 real         0.05 user         0.00 sys
              2031616  maximum resident set size
                    0  average shared memory size
                    0  average unshared data size
@@ -21,7 +21,7 @@
                    0  messages received
                    0  signals received
                    0  voluntary context switches
-                  24  involuntary context switches
-          1334482959  instructions retired
-           196736394  cycles elapsed
+                  46  involuntary context switches
+          1336852793  instructions retired
+           198130188  cycles elapsed
              1425744  peak memory footprint

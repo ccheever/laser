@@ -30,6 +30,19 @@ pub fn test_ms_limit_filesystem() -> bool:
 @export_abi
 pub fn test_ms_limit_rows() -> bool:
   facets no_gc, fuel
+  if not ms_rows(b"\x02\x00\x00\x00\x03\x00"): return false
+  if not ms_rows(b"\x02\x00\x00\x00\x03\x01"): return false
+  if ms_rows(b"\x01\x00\x00\x00\x03"): return false
+  if ms_rows(b"\x03\x00\x00\x00\x03\x00\x00"): return false
+  if ms_rows(b"\x02\x00\x00\x00\x03\x02"): return false
+  if ms_rows(b"\x02\x00\x00\x00\x00\x00"): return false
+  if ms_rows(b"\x02\x00\x00\x00\x01\xff"): return false
+  if ms_rows(b"\x02\x00\x00\x00\x02\x00"): return false
+  if ms_rows(b"\x02\x00\x00\x00\x06\x00"): return false
+  if ms_rows(b"\x06\x00\x00\x00\x06\x02\x00\x00\x00\x03"): return false
+  if ms_rows(b"\x01\x00\x00\x00\xff"): return false
+  if not ms_rows(b"\x01\x00\x00\x00\x00"): return false
+  if not ms_rows(b"\x02\x00\x00\x00\x63\xff"): return false
   return not ms_equal(s: b"", a: MS_NONE, b: MS_NONE)
 
 // Clip the private loan at the end of the four symbol columns. There is
@@ -51,3 +64,91 @@ pub fn test_ms_limit_names() -> bool:
   dst[0]=49
   var n: u32=1
   return not ms_type_origins(s: schema, schema: 0, edit dst: dst.as_mut_slice(), edit n:) and n==10
+
+// A byte count is legal up to the remaining input, including zero.
+@export_abi
+pub fn test_ms_limit_wire() -> bool:
+  facets no_gc, fuel
+  let frame=b"\x01\x00\x00\x00a"
+  if ms_end(s: frame, p: 0)!=5: return false
+  if ms_end(s: frame.take(4), p: 0)!=0: return false
+  if ms_end(s: frame.take(3), p: 0)!=0: return false
+  if ms_end(s: b"\x00\x00\x00\x00", p: 0)!=4: return false
+  if ms_end(s: b"\xff\xff\xff\xff", p: 0)!=0: return false
+  if ms_end(s: frame, p: 6)!=0: return false
+  if ms_text(s: b"\x01\x00\x00\x00\xff", p: 0)!=0: return false
+  var dst: FixedArray[u8,2]=fixed_new()
+  var n: u32=1
+  if ms_put(edit dst: dst.as_mut_slice(), edit n:, v: b"ab"): return false
+  if n!=1 or dst[1]!=0: return false
+  if not ms_put(edit dst: dst.as_mut_slice(), edit n:, v: b"a"): return false
+  if not ms_put(edit dst: dst.as_mut_slice(), edit n:, v: b""): return false
+  return n==2 and dst[1]==97
+
+// The discriminant is an eight-byte loan. Check all eight before narrowing.
+@export_abi
+pub fn test_ms_limit_discriminants() -> bool:
+  facets no_gc, fuel
+  var data: FixedArray[u8,18]=fixed_new()
+  data[0]=14
+  data[5]=9
+  data[9]=2
+  let variants=b"\x0a\x03\x03\x0e\x05\x02\x04\x04"
+  for i in 0..<variants.len:
+    data[4]=as_u8(50+i)
+    data[10]=variants[i]-1
+    if not ms_rows(data.as_slice()): return false
+    data[10]=variants[i]
+    if ms_rows(data.as_slice()): return false
+  data[10]=0
+  data[14]=1
+  if ms_rows(data.as_slice()): return false
+  data[14]=0
+  data[9]=4
+  if ms_rows(data.as_slice()): return false
+  data[0]=1
+  if ms_rows(data.as_slice().take(5)): return false
+  data[0]=9
+  data[5]=0
+  data[9]=0
+  let cases=b"\x02\x07\x07\x02\x02\x03\x03\x02\x03\x03\x06\x03"
+  for i in 0..<cases.len:
+    data[4]=as_u8(100+i)
+    data[5]=cases[i]-1
+    if not ms_rows(data.as_slice().take(13)): return false
+    data[5]=cases[i]
+    if ms_rows(data.as_slice().take(13)): return false
+  data[4]=112
+  data[5]=0
+  if ms_rows(data.as_slice().take(13)): return false
+  data[4]=101
+  data[9]=1
+  var dst: FixedArray[u8,10]=fixed_new()
+  if ms_target_as_str(s: data.as_slice().take(13), edit dst: dst.as_mut_slice())!=-2: return false
+  return ms_ord(s: data.as_slice(), p: 0)==MS_NONE
+
+@export_abi
+pub fn test_ms_limit_android() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,64]=fixed_new()
+  if ms_assemble_android_manifest(s: b"\x00\x00\x00", edit dst: dst.as_mut_slice())!=-2: return false
+  let base=b"\x1b\x00\x00\x00<application></application>\x02\x01\x00\x00\x00x\x00\x00\x00\x00"
+  if ms_assemble_android_manifest(s: base.take(31), edit dst: dst.as_mut_slice().take_mut(26))!=-1: return false
+  if ms_assemble_android_manifest(s: base.take(31), edit dst: dst.as_mut_slice().take_mut(27))!=27: return false
+  if ms_assemble_android_manifest(s: base.take(32), edit dst: dst.as_mut_slice())!=-2: return false
+  if ms_assemble_android_manifest(s: base.take(37), edit dst: dst.as_mut_slice())!=-2: return false
+  if ms_assemble_android_manifest(s: base, edit dst: dst.as_mut_slice())>=-2: return false
+  return ms_assemble_android_manifest(s: b"\x1b\x00\x00\x00<application></application>\x03", edit dst: dst.as_mut_slice())==-2
+
+@export_abi
+pub fn test_ms_limit_toml_decode() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  var work: FixedArray[u8,64]=fixed_new()
+  var tape: FixedArray[u32,128]=fixed_new()
+  let v=b"x=9223372036854775808"
+  if ms_module_schema_from_toml(s: b"\xff", edit work: work.as_mut_slice(), edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+  if ms_module_schema_from_toml(s: v, edit work: work.as_mut_slice().take_mut(v.len-1), edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+  if ms_module_schema_from_toml(s: v, edit work: work.as_mut_slice(), edit tape: tape.as_mut_slice().take_mut(25), edit dst: dst.as_mut_slice())!=-1: return false
+  if ms_module_schema_from_toml(s: v, edit work: work.as_mut_slice(), edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(v.len-1))!=-1: return false
+  return ms_module_schema_from_toml(s: v, edit work: work.as_mut_slice().take_mut(v.len), edit tape: tape.as_mut_slice().take_mut(26), edit dst: dst.as_mut_slice()) < -2

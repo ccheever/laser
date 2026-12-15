@@ -10,7 +10,11 @@ import subprocess
 def pins(rust, laser):
     env = os.environ
     pinfile = Path(env["KPORT"]) / "compiler-pin" if "KPORT" in env else None
-    if pinfile and pinfile.is_file():
+    if env.get("K_PIN") or env.get("LASER_PIN"):
+        pin = env.get("K_PIN") or env["LASER_PIN"]
+        if pinfile and pinfile.is_file() and pinfile.read_text().strip()!=pin:
+            raise RuntimeError("The installed compiler changed. Source the environment again.")
+    elif pinfile and pinfile.is_file():
         pin = pinfile.read_text().strip()
     elif "LASER_COMMIT" in env:
         pin = env["LASER_COMMIT"]

@@ -1,0 +1,131 @@
+{
+  "ok": true,
+  "group": "edit",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rungs": {
+    "1": {
+      "lean": {
+        "native64": {
+          "approved": 41,
+          "residual": 69
+        },
+        "wasm32": {
+          "approved": 41,
+          "residual": 69
+        }
+      },
+      "wasm": 19,
+      "commands": [
+        "$LASER verify engine.lsrk --target=native64 --lean --json",
+        "$LASER build engine.lsrk --target=native64 --lean --release --emit-abi native",
+        "$LASER verify engine.lsrk --target=wasm32 --lean --json",
+        "$LASER build engine.lsrk --target=wasm32 --lean --release -o engine.wasm",
+        "$LASER build cases.lsrk --target=wasm32 --lean --release -o replay.wasm",
+        "node $ENGINE/oracle/wasm.mjs"
+      ]
+    },
+    "2": {
+      "commands": [
+        "rustc --version",
+        "(cd $TMPDIR/recording && cargo test --locked --offline --target-dir $TMPDIR/probe_target -p exact-text --lib te_record_)",
+        "$LASER test cases.lsrk --target=native64 --json",
+        "$LASER test epoch.lsrk --target=native64 --json",
+        "$LASER test reversed.lsrk --target=native64 --json",
+        "$LASER test boundary.lsrk --target=native64 --json",
+        "$LASER test underflow.lsrk --target=native64 --json",
+        "$LASER test overflow.lsrk --target=native64 --json",
+        "$LASER test lookahead.lsrk --target=native64 --json",
+        "$LASER test growth.lsrk --target=native64 --json",
+        "$LASER test inside.lsrk --target=native64 --json",
+        "$LASER test split.lsrk --target=native64 --json",
+        "$LASER test left.lsrk --target=native64 --json",
+        "$LASER test style.lsrk --target=native64 --json",
+        "$LASER test suffix.lsrk --target=native64 --json",
+        "$LASER test marker.lsrk --target=native64 --json",
+        "$LASER test capacity.lsrk --target=native64 --json",
+        "$LASER test close.lsrk --target=native64 --json",
+        "$LASER test open.lsrk --target=native64 --json"
+      ],
+      "passed_per_arm": 19,
+      "mutations_refused": {
+        "epoch": 3,
+        "reversed": 3,
+        "boundary": 2,
+        "underflow": 2,
+        "overflow": 2,
+        "lookahead": 4,
+        "growth": 4,
+        "inside": 7,
+        "split": 5,
+        "left": 7,
+        "style": 7,
+        "suffix": 1,
+        "marker": 7,
+        "capacity": 5,
+        "close": 8,
+        "open": 7
+      },
+      "vectors": {
+        "splice": 365,
+        "reflow": 1668
+      },
+      "sha256": {
+        "splice": "8186b07863a6f52b63dd6a97a1f9cdb7f98a1b19be23a254c10114d4fd563fe8",
+        "reflow": "49ffd2f66a2029261824af31882636659779dba6ea972cdd01c72d37cb9e2aef"
+      }
+    },
+    "3": {
+      "extra": {},
+      "native": {
+        "successful": [
+          "te_clip_piece",
+          "te_edit_admit",
+          "te_edit_inside",
+          "te_edit_shift",
+          "te_edit_span",
+          "te_splice"
+        ],
+        "missing_return_refused": [
+          "te_clip_piece",
+          "te_edit_admit",
+          "te_edit_inside",
+          "te_edit_shift",
+          "te_edit_span",
+          "te_splice"
+        ]
+      },
+      "commands": [
+        "clang -std=c11 -O3 -ffp-contract=off -c native/engine.c -o engine.o",
+        "ar rcs libengine.a engine.o",
+        "rustc --crate-type=rlib --crate-name engine_k --edition=2021 -O -L native=. -l static=engine native/engine.rs -o libengine_k.rlib",
+        "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text)",
+        "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text-balance)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text-balance)",
+        "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text --release --test streaming_edits --test walk_and_tight -- --ignored)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text --release --test streaming_edits --test walk_and_tight -- --ignored)"
+      ],
+      "tests": {
+        "exact-text": {
+          "passed": 81,
+          "ignored": 7
+        },
+        "exact-text-balance": {
+          "passed": 3,
+          "ignored": 0
+        },
+        "hourly": {
+          "passed": 3,
+          "ignored": 0
+        }
+      },
+      "bypassed": [
+        "Insertion edge depth and inherited style, source piece splice and window projection",
+        "Epoch and UTF-8 admission, checked shifts, reflow window growth and convergence interval"
+      ]
+    }
+  }
+}

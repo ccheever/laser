@@ -92,3 +92,15 @@ EDITS.update({
     "splice_reversed": ("if msg[0]>msg[1] or msg[1]>as_u64(s.length)", "if msg[1]>as_u64(s.length)"),
     "splice_odd": ("or (moves.len&1)!=0: return 8", ": return 8"),
 })
+
+EDITS.update({
+    'map_order': ('inverse[pos]=i', 'inverse[pos]=pos'),
+    'map_short': ('if ends.len%2!=0: return 8', 'if false: return 8'),
+    'map_duplicate': ('pos>=n or inverse.at(pos)!=CP_MISS', 'pos>=n'),
+    'map_stride': ('stride=2\n', 'stride=1\n'),
+    'map_total': ('next.entries+=as_u64(n)*2+1', 'next.entries+=as_u64(n)*2'),
+    'map_end_rows': ('old>=s.front and old<s.length-s.back', 'old<s.length'),
+    'map_prefix': ('if not indexed: s.entries+=as_u64(i)+1', 'if false: s.entries+=as_u64(i)+1'),
+    'splice_slices': ('as_u64(kept_total)*2+as_u64(n)+1', 'as_u64(kept_total)+as_u64(n)+1'),
+    'splice_copy': ('s.entries+=cost\n', 's.entries+=0\n'),
+})

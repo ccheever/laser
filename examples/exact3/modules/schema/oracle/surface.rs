@@ -25,5 +25,11 @@ fn main(){
         println!("{}",serde_json::to_string(&ModuleSchema::from_toml(text)).unwrap());
         println!("{}",serde_json::to_string(&ProtocolSchema::from_toml(text)).unwrap());
     }
+    let reversed="</application><application>";
+    let panics=std::panic::catch_unwind(||android::assemble_android_manifest(reversed,[])).is_err();
+    assert!(panics);
+    println!("{panics}");
+    let bad=BundleContribution::AndroidManifestFragment{path:"bad.xml".into(),xml:"".into()};
+    println!("{}",android::assemble_android_manifest(reversed,[&bad]).unwrap_err());
     std::fs::remove_dir_all(app).unwrap();
 }

@@ -1,0 +1,2 @@
+1	if position<=limit:	if position<limit:
+2	width=start-end	width=1
