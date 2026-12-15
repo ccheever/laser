@@ -71,3 +71,13 @@ uses local range reduction and a polynomial. Matching the sampled f32 bits
 does not establish rounding parity for every sigma. Rust still converts
 straight tint and owns pipeline and frame commands. The six integration
 failures precede GPU execution.
+
+## EXGL
+
+The harness intercepts both EXGL fixture functions and adds a v2 document,
+invalid UTF-8 and 80 deterministic byte changes. All 318 calls matched on
+optimized native, forced checks, Pilot and Wasm. Six seeded mistakes were
+caught. Decoder scratch is unpublished on negative status. K handles
+little-endian fields, versions, lengths, finite bits, source ranges and error
+order. Base snapshot 001 supplies UTF-8 validation. The adapter converts
+Rust strings and vectors. Whole documents are bounded by u32 loan lengths.

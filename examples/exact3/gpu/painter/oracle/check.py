@@ -1,3 +1,4 @@
+import exgl
 import adapter
 import replay
 import json, os, platform, re, subprocess, sys
@@ -82,6 +83,7 @@ for j,(old,new,idx) in enumerate([("left=left-n","left=left",0),("gp_tol2: f32=0
     assert body.count(old)==1,old
     test(body.replace(old,new)+cases[idx],f"geom_seed{j}",True)
     e["rung2"]["mutations"]+=1
+exgl.check(s,r,target,run,test,e,laser)
 adapter.integrate(s,r,run,e)
 Path("evidence.json").write_text(json.dumps(e,indent=2)+"\n")
 if any(v["exit"] for v in e["integration"].values()):

@@ -120,6 +120,62 @@
       "exit": 1
     },
     {
+      "command": "rustc --edition=2024 -O oracle/exgl.rs --extern exact_gpu_painter=$LANE_ROOT/scratch/stock-target/release/libexact_gpu_painter.rlib -L dependency=$LANE_ROOT/scratch/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out -o $LANE_ROOT/scratch/exgl_oracle",
+      "exit": 0
+    },
+    {
+      "command": "$LANE_ROOT/scratch/exgl_oracle",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify $LANE_ROOT/scratch/exgl.lsrk --lean",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $LANE_ROOT/scratch/exgl.lsrk --lean --release --emit-abi $LANE_ROOT/scratch/exgl_abi --static-lib $LANE_ROOT/scratch/libexgl.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name=gp_exgl $LANE_ROOT/scratch/exgl_abi/exgl.rs -L $LANE_ROOT/scratch -lstatic=exgl -o $LANE_ROOT/scratch/libgp_exgl.rlib",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/test_exgl.lsrk",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/exgl_seed0.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/exgl_seed1.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/exgl_seed2.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/exgl_seed3.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/exgl_seed4.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/exgl_seed5.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build $LANE_ROOT/scratch/exgl.lsrk --lean --release --target=wasm32 -o $LANE_ROOT/scratch/exgl.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/exgl_wasm.js",
+      "exit": 0
+    },
+    {
       "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name=gp_k $LANE_ROOT/scratch/abi/painter.rs -L $LANE_ROOT/scratch -lstatic=gp -o $LANE_ROOT/scratch/libgp_k.rlib",
       "exit": 0
     }
@@ -135,6 +191,13 @@
     "geometry": 189
   },
   "wasm": 26,
+  "exgl": {
+    "approved": 188,
+    "residual": 69,
+    "vectors": 318,
+    "mutations": 6,
+    "wasm": 318
+  },
   "integration": {
     "exact-gpu-painter": {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-gpu-painter",
@@ -147,9 +210,9 @@
       "failed": [
         "dual_atlas_glyphs_and_decorations_match_across_wgpu_and_metal",
         "lru_shelf_eviction_stress_with_two_in_flight_slots_preserves_every_pixel",
+        "nonrectangular_mask_clip_applies_to_glyphs_and_blur_rect",
         "encode_step_and_observe_replies_work_on_bgra8_and_rgba8_across_backends",
         "gpu_separable_blur_is_seamless_across_tile_boundaries_and_matches_metal_wgpu",
-        "nonrectangular_mask_clip_applies_to_glyphs_and_blur_rect",
         "repeated_glyph_run_emits_single_submission_and_single_atlas_upload_on_gpu"
       ]
     },

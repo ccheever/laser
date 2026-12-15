@@ -75,6 +75,18 @@ def integrate(s,r,run,e):
         let mut dst=[0;64];
         assert!(gp_k::gp_uniform(&words,&mut dst).unwrap());
         std::array::from_fn(|i|dst[i/4].to_le_bytes()[i%4])""")
+    shutil.copyfile(here/'document.rs',src/'document.rs')
+    with (src/'lib.rs').open('a') as f:
+        f.write('extern crate self as exact_gpu_painter;\nmod document;\n')
+    replace(src/'glyph.rs','pub fn decode_exgl(', """let mut words=vec![0;bytes.len()+5];
+        let n=gp_exgl::gp_decode_exgl(bytes,&mut words).unwrap();
+        if n<0{return Err(crate::document::ERRORS[(-n) as usize])}
+        Ok(crate::document::unpack(&words[..n as usize]))""")
+    replace(src/'glyph.rs','pub fn encode_exgl_v3(', """let words=crate::document::words(doc);
+        let mut bytes=vec![0;words.len()*4];
+        let n=gp_exgl::gp_encode_exgl_v3(&words,&mut bytes).unwrap();
+        bytes.truncate(usize::try_from(n).unwrap());
+        bytes""")
     env=dict(os.environ,RUSTDOCFLAGS="-L dependency="+str(s),RUSTC_WRAPPER=str(here/'wrapper.py'))
     results={}
     for name,subdir in [('exact-gpu-painter','gpu'),('exact-canvas-painter','.')]:
