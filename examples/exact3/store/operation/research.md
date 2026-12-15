@@ -16,3 +16,4 @@ against release Rust, alternating paired timings and a Rust repeat as noise cont
 Use median paired changes and report the spread with memory. No adoption on a noisy tie.
 No language change proposed for hex. Review seats remain open under the lane fence.
 [observed] Initial harness link failed with `error[E0514]: found crate exact_operation compiled by an incompatible version of rustc`. Use the toolchain selected in the Exact3 checkout for the harness too.
+[observed] The system linker then reported `ld: could not parse bitcode object file` (LLVM 23 producer, Apple 21 reader). Thin LTO in the matching Rust compiler resolved it. All 1,280 hex comparisons passed.

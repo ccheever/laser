@@ -10,7 +10,7 @@ cat receipt.lsrk tests/*.lsrk > "$S/op.lsrk"
 "$LASER" build "$S/op.lsrk" --release --lean --target=native64 --emit-abi "$S/abi"
 clang -std=c11 -O3 -ffp-contract=off -c "$S/abi/op.c" -o "$S/op.o"
 compare() {
-    "$(cd "$R" && rustup which rustc)" --edition 2021 -O "$1" --extern exact_operation="$rlib" -C link-arg="$S/op.o" -o "$S/compare"
+    "$(cd "$R" && rustup which rustc)" --edition 2021 -O -C lto=thin "$1" --extern exact_operation="$rlib" -C link-arg="$S/op.o" -o "$S/compare"
     "$S/compare"
 }
 compare oracle/hex.rs
