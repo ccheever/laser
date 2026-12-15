@@ -6,6 +6,9 @@
     "rustc --version",
     "rustc --edition=2021 -O oracle/wire.rs -o $TMPDIR/oracle",
     "$TMPDIR/oracle",
+    "cargo test --manifest-path $RUST_TREE/Cargo.toml --offline --locked -p exact-static-web --test pinned_modules --test products --lib --no-run --message-format=json",
+    "rustc --edition=2021 $TMPDIR/harvest.rs --extern exact_static_web=$CARGO_TARGET_DIR/debug/build/exact-static-web/d2330fbe09220786/out/libexact_static_web-d2330fbe09220786.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/68b29ce740a1d51e/out/libexact_plan-68b29ce740a1d51e.rlib --extern url=$CARGO_TARGET_DIR/debug/build/url/aab47b1b2f3c959f/out/liburl-aab47b1b2f3c959f.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/bd52858865a0094e/out/libserde_json-bd52858865a0094e.rlib -L dependency=<Cargo artifact directories> -o $TMPDIR/harvest",
+    "$TMPDIR/harvest",
     "$LASER test $TMPDIR/replay.lsrk --json",
     "$LASER build $TMPDIR/webmodules.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebmodules.a",
     "$LASER build $TMPDIR/webmodules.lsrk --release --lean --target=wasm32 -o $TMPDIR/webmodules.wasm",
@@ -13,18 +16,18 @@
   ],
   "rung1": {
     "native": {
-      "approved": 1482,
-      "residual": 870
+      "approved": 1652,
+      "residual": 985
     },
     "wasm32": {
-      "approved": 1482,
-      "residual": 870
+      "approved": 1652,
+      "residual": 985
     }
   },
   "rung2": {
     "isolated": {
       "ok": true,
-      "passed": 20,
+      "passed": 109,
       "failed": 0,
       "pilot_fuel": 5000000,
       "fuel_exhausted": 0,
@@ -34,13 +37,13 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 8356.463
+      "elapsed_ms": 8467.36
     },
     "refused": [
       "omit All in destroy"
     ]
   },
   "rung3": {},
-  "sha256": "93c2677b5d0f19dfcdd594f2a2db756275d3a99e5accb18a34d8ecdd41404290",
+  "sha256": "0629c7b013870ac2fd2953130e12fa7050b270148c4c35203620c3c86c3f3c8a",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

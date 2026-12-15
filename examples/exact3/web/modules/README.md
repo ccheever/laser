@@ -27,3 +27,21 @@ The group imports the lead's types unchanged. See PLAN.md for integration order 
 
 Run ./check.sh with LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN, RUST_TREE,
 LASER_CACHE_DIR and CARGO_TARGET_DIR set. The oracle and adapter are scaffolding.
+
+### Inbound messages
+
+`web_world_send` takes the original argument count and up to five byte
+strings, followed by a compact serde JSON object mapping surface names to
+their inbound topic declarations. The declarations are immutable bridge
+values. Type rows use five u32s each, in order of kind, element or u32::MAX,
+first field, field count and list maximum or zero. Kind uses the exact-plan
+table order. Field type IDs and name end offsets have one entry per field.
+The output, diagnostic and decoded literal scratch slices are disjoint.
+A successful length selects command bytes. A result at most -10 selects
+`-10-result` diagnostic bytes. -1 requests more space, -2 rejects text and
+-3 rejects table layout. The projection stack dies with the call.
+
+`oracle/harvest.rs` links exact-static-web and imports the private message
+compiler verbatim. Its Plan contains the real exact-plan rows and a delivery
+map. The harness also reads the original template selector, quote and URL
+origin functions. No Rust source is needed for `./check.sh k`.

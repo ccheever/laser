@@ -1,4 +1,5 @@
 from pathlib import Path as P
+import vectors
 import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 
 env = os.environ
@@ -13,11 +14,12 @@ def run(*args, reject=False, **kwargs):
     for key in ['LASER','TMPDIR','RUST_TREE','CARGO_TARGET_DIR']:
         if key in env:
             label=label.replace(env[key],'$'+key)
+    label=re.sub(r'( -L dependency=[^ ]+)+',' -L dependency=<Cargo artifact directories>',label)
     print(label, flush=True)
     stats['commands'].append(label)
     p=subprocess.run(args, text=True, capture_output=True, **kwargs)
     if bool(p.returncode)!=reject:
-        raise RuntimeError((p.stdout+p.stderr)[-3000:])
+        raise RuntimeError((p.stdout+p.stderr)[-5000:])
     return p.stdout
 
 def harvest():
@@ -64,6 +66,7 @@ def main():
     if mode not in ['k','test']:
         stats['rustc']=run('rustc','--version').strip()
         harvest()
+        vectors.harvest(run,tmp,mode=='harvest')
     if mode=='bench':
         bench=tmp/'bench.rs'
         bench.write_text(P('oracle/wire.rs').read_text().split('fn hex')[0]+P('oracle/bench.rs').read_text())
@@ -73,7 +76,7 @@ def main():
         print(samples)
         P('baseline.csv').write_text(samples)
         return
-    tests='\n'.join(replay())
+    tests='\n'.join([*replay(),*vectors.replay()])
     path=tmp/'replay.lsrk'
     path.write_text(body+'\n'+tests)
     result=json.loads(run(laser,'test',path,'--json'))

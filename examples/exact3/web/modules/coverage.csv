@@ -5,7 +5,7 @@ web/src/modules/local_tests.rs,199,test,untouched,0,,Pending
 web/src/preview.rs,210,src,partial,1,preview.lsrk scripts.lsrk,ASCII origins and frame policy. IDNA and manifest decoding pending.
 web/src/world.rs,530,src,partial,1,world.lsrk runtime.lsrk scripts.lsrk,Canvas and runtime. Resource decoder pending.
 web/src/world_bundle.rs,223,src,partial,1,bundle.lsrk,Selection and address emission. Bridge decoding and file effects pending.
-web/src/world_message.rs,109,src,untouched,0,,Pending
+web/src/world_message.rs,109,src,partial,1,message.lsrk common.lsrk,Projection and command bytes. Verify deep inputs and linked calls.
 web/tests/pinned_modules.rs,71,test,untouched,0,,Pending
 web/tests/products.rs,358,test,untouched,0,,Pending
 web/tests/support/app_imports.rs,96,test,untouched,0,,Pending

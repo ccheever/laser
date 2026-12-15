@@ -29,3 +29,19 @@ medians, range and repeated same-implementation controls. The hook sample
 cannot establish a result for provider builds, world compilation or message
 projection. Independent seats Astra 6.3, Fable and Neon are open under the
 lane restriction on reviewers. This study extends LLP 0042 locally.
+
+## Inbound message compiler
+
+[observed] The source uses recursive calls for option, list and record
+payloads. The K projection in message.lsrk uses an explicit frame arena,
+bounds the payload depth at 64 and keeps separate cursors for command bytes
+and diagnostic paths. It borrows canonical bridge JSON and validates via
+base 006. Repeated record lookup scans the wire fields for each Contract
+field. The harness has 56 message vectors, including field reordering,
+64-bit integers, one optional request, invalid literals and nested failures.
+The 109-test replay also covers the selected JS assets, digest framing,
+URL normalization and wire hooks. It does not establish integrated parity.
+
+[inferred] Repeated scans and 66 frame pushes per message merit profiling
+on real game builds. Prefer lazy pushes or a stored bridge index to
+a language change. The wire benchmark measures neither cost.
