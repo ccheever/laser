@@ -3,7 +3,7 @@
 The schema was frozen in 5e03c9cd. The original plan landed in
 55adc112. GROUPS.tsv now partitions all 128 files among 13 groups of
 850 to 5,670 Rust lines. Schedule is done. The lead owns storage.
-The eleven remaining groups are coordinator assignments. Read
+The coordinator assigns the other eleven groups. Read
 LEAD-NOTES.md for group requests and integration decisions. Keep
 shipping Rust. The whole renderer is incomplete.
 
@@ -95,7 +95,7 @@ exhaustive model and the hourly multi-crate baked-shader probe.
 
 The repository check passed the budgets and all 22 regression
 cases, issue formatting, 271 LLP documents and 1,522 references.
-The only working tree is lane/game-render-core-lead. No shipping
+The work is committed on lane/game-render-core-lead. No shipping
 Rust source was replaced and types.lsrk retains its frozen hash.
 
 ## Earlier schedule handoff checks
