@@ -1,7 +1,5 @@
 // Adapt the vendored md_request word stream to borrowed segments.
-mod md {
-    include!(env!("MD_BINDINGS"));
-}
+use super::k as md;
 struct Fields(String, usize);
 impl Fields {
     fn byte(&mut self) -> u8 {
@@ -32,17 +30,22 @@ impl Fields {
         &s[at..at + self.n()]
     }
 }
+fn word(w: &[u8], i: usize) -> usize {
+    u32::from_le_bytes(w[4 * i..4 * i + 4].try_into().unwrap()) as usize
+}
 fn dispatch(op: u32, s: &str) -> Fields {
     let mut size = 8192 + 128 * s.len();
     loop {
-        let mut w = vec![0; size];
+        let mut w = vec![0; size * 4];
         match md::md_request(op, 0, u32::MAX, s.as_bytes(), b"", b"", b"", 0, &mut w).unwrap() {
             0 => {
                 return Fields(
                     String::from_utf8(
-                        w[w[2] as usize..w[0] as usize]
-                            .iter()
-                            .map(|n| *n as u8)
+                        w[4 * word(&w, 2)..4 * word(&w, 0)]
+                            .chunks_exact(4)
+                            .map(|c| {
+                                u8::try_from(u32::from_le_bytes(c.try_into().unwrap())).unwrap()
+                            })
                             .collect(),
                     )
                     .unwrap(),

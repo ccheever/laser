@@ -85,7 +85,7 @@ impl Options {
         }
     }
 }
-fn blocks(s: &str) -> Vec<(String, u32, String, String)> {
+pub fn markdown_to_blocks(s: &str) -> Vec<Block> {
     let mut result = vec![];
     for (tag, label, body) in markdown::segments(s) {
         let mut widths = vec![0; body.len() + 1];
@@ -97,37 +97,28 @@ fn blocks(s: &str) -> Vec<(String, u32, String, String)> {
                 b.resize(b.len() * 2, 0);
                 continue;
             }
-            let Value::List(items) = read(&mut &b[..n as usize]) else {
-                unreachable!()
-            };
-            for item in items.iter() {
-                let Value::Record(f) = item else {
-                    unreachable!()
-                };
-                result.push((
-                    f[0].as_str().unwrap().into(),
-                    f[1].as_number().unwrap() as u32,
-                    f[2].as_str().unwrap().into(),
-                    f[3].as_str().unwrap().into(),
-                ))
-            }
+            result.extend_from_slice(&b[1..n as usize - 1]);
             break;
         }
     }
-    result
-}
-pub fn markdown_to_blocks(md: &str) -> Vec<Block> {
-    let mut rows = blocks(md);
-    if rows.is_empty() {
-        rows.push(("text".into(), 0, "".into(), "".into()))
-    }
-    rows.into_iter()
-        .enumerate()
-        .map(|(i, (kind, _, lang, body))| Block {
-            id: format!("b{i}"),
-            kind,
-            lang,
-            body,
+    let mut b = vec![0; 64 + result.len() * 2];
+    let n = k::ha_publish(&result, &mut b).unwrap();
+    assert!(n > 0);
+    let Value::List(items) = read(&mut &b[..n as usize]) else {
+        unreachable!()
+    };
+    items
+        .iter()
+        .map(|item| {
+            let Value::Record(f) = item else {
+                unreachable!()
+            };
+            Block {
+                id: f[0].as_str().unwrap().into(),
+                kind: f[1].as_str().unwrap().into(),
+                lang: f[2].as_str().unwrap().into(),
+                body: f[3].as_str().unwrap().into(),
+            }
         })
         .collect()
 }

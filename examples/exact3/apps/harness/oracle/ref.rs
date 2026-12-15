@@ -1,6 +1,7 @@
 fn main() {
     examples();
     extra();
+    completions();
     let mut seed = 42u32;
     let mut inputs = vec!["", "X", "openrouter", "openai", "anthropic", "ollama"]
         .into_iter()
@@ -227,4 +228,67 @@ fn extra() {
         "ha_ordered(first: b\"{}\", second: b\"{}\")",
         list[0], list[1]
     );
+}
+fn completions() {
+    let mut d = HarnessData::new(Options::offline(None));
+    d.clone().push_background_notice("done");
+    println!(
+        "ha_wake(first: {},second: {},entries: {})",
+        d.poll_changed(),
+        d.poll_changed(),
+        d.entry_count()
+    );
+    for (i, (provider, value)) in [("openai", "fixture"), ("openai", ""), ("unknown", "test")]
+        .iter()
+        .enumerate()
+    {
+        let Value::Record(r) = d
+            .call(
+                "session",
+                &[
+                    Value::str("inline"),
+                    Value::str(""),
+                    Value::Unit,
+                    Value::Number((i + 1) as f64),
+                    Value::str("setKey"),
+                    Value::str(*provider),
+                    Value::str(*value),
+                ],
+            )
+            .unwrap()
+        else {
+            panic!()
+        };
+        let Value::List(models) = &r[10] else {
+            panic!()
+        };
+        let Value::Record(oai) = &models[3] else {
+            panic!()
+        };
+        println!("ha_keycase(provider: b\"{provider}\",value: b\"{value}\",available: {},expected: b\"{}\")", matches!(oai[3],Value::Bool(true)),bytes(r[9].as_str().unwrap()));
+    }
+    for s in [
+        "",
+        "hello",
+        "  hi\nthere ",
+        "hi\n\n```rs\nlet a = 0;\n```\n\nnext",
+        "**bold**",
+    ] {
+        let mut b = vec![4u8];
+        for block in harness_terminal::markdown_to_blocks(s) {
+            b.push(3);
+            for field in [block.id, block.kind, block.lang, block.body] {
+                b.push(1);
+                b.extend((field.len() as u32).to_le_bytes());
+                b.extend(field.as_bytes());
+            }
+            b.push(0)
+        }
+        b.push(0);
+        let expected = b.iter().map(|v| format!("\\x{v:02x}")).collect::<String>();
+        println!(
+            "ha_blockcase(s: b\"{}\",expected: b\"{expected}\")",
+            bytes(s)
+        );
+    }
 }

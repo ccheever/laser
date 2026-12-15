@@ -264,7 +264,7 @@ fn ha_submit(edit m: Slice[u32],edit b: Slice[u8],edit queue: Slice[u8],edit toa
 	var i: u32=1
 	while i<s.len:
 		let next=base_scalar(s:,at: i)
-		if ha_space(x: as_u32(next)): break
+		if base_whitespace(x: as_u32(next)): break
 		i=as_u32(next>>32)
 	let cmd=s.tail(1).take(i-1)
 	let begin=ha_left(s:, start: i, end: s.len)

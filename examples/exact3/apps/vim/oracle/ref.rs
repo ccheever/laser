@@ -1,5 +1,7 @@
 fn main() {
     examples();
+    commands();
+    history();
     let mut seed = 42u32;
     let mut inputs = vec![
         "",
@@ -111,4 +113,91 @@ fn examples() {
             b.search_hits.len()
         );
     }
+}
+fn commands() {
+    use exact_vim::{buffer::Buffer, VimHost};
+    let show = |code: u32, s: &str, i: usize, n: usize, expected: &str| {
+        println!(
+            "vim_msgcase(code: {code},s: b\"{}\",i: {i},n: {n},expected: b\"{}\")",
+            esc(s),
+            esc(expected)
+        );
+    };
+    let buf = || Buffer::from_text("alpha\nhello\nlast", None);
+    let mut b = buf();
+    show(6, "", 0, 0, &b.save(None).unwrap_err());
+    let p = std::path::Path::new("example.txt");
+    show(17, "example.txt", 3, 17, &b.save(Some(p)).unwrap());
+    let opened = VimHost::open_file(p, 80, 20).unwrap();
+    show(16, "example.txt", 3, 0, &opened.message);
+    for (linewise, end) in [(false, 0), (true, 0), (true, 2)] {
+        show(
+            15,
+            "",
+            linewise as usize,
+            end + 1,
+            &b.yank_range(0, 0, end, 1, linewise),
+        );
+    }
+    for cmd in [
+        "3",
+        "0",
+        "100",
+        "bogus",
+        "q",
+        "q!",
+        "quit",
+        "e",
+        "w",
+        "nohlsearch",
+    ] {
+        for dirty in [true, false] {
+            let mut v = VimHost::new(buf(), 80, 20).unwrap();
+            if dirty {
+                v.buffer.insert_text(0, 0, "z");
+            }
+            v.process_key(":");
+            for c in cmd.chars() {
+                v.process_key(&c.to_string())
+            }
+            v.process_key("Enter");
+            println!(
+                "vim_excase(cmd: b\"{cmd}\",dirty: {dirty},row: {},quit: {},expected: b\"{}\")",
+                v.modal.row,
+                v.quit_requested,
+                esc(&v.message)
+            );
+        }
+    }
+    for (keys, code, s, i, n) in [
+        (vec!["u"], 11, "", 0, 0),
+        (vec!["Control+r"], 12, "", 0, 0),
+        (vec!["x", "u"], 11, "", 1, 0),
+        (vec!["x", "u", "Control+r"], 12, "", 1, 0),
+        (vec!["n"], 14, "", 0, 0),
+        (vec!["/", "a", "Enter"], 13, "a", 2, 3),
+        (vec!["/", "z", "Enter"], 13, "z", 0, 0),
+    ] {
+        let mut v = VimHost::new(buf(), 80, 20).unwrap();
+        for key in keys {
+            v.process_key(key)
+        }
+        show(code, s, i, n, &v.message);
+    }
+}
+fn history() {
+    use exact_vim::buffer::Buffer;
+    let mut b = Buffer::from_text("x", None);
+    for i in 0..257 {
+        b.replace_char(0, 0, if i % 2 == 0 { "a" } else { "b" })
+    }
+    let mut count = 0;
+    while b.undo(0, 0).is_some() {
+        count += 1;
+    }
+    println!(
+        "vim_historycase(undo: {count},remaining: b\"{}\",dirty: {})",
+        esc(&b.text()),
+        b.dirty
+    );
 }
