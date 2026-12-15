@@ -426,3 +426,13 @@ choice only for a list and side defaults only for the selected cases.
 See [styles](styles/README.md) for the name and attribute streams,
 the three hint services and the paired span indices. No change to
 the frozen records or to borrowing across calls.
+
+### Transforms at 2cd2451f3
+
+The eight parent dependencies match base 006 byte for byte, including
+radix, number, pull and json. The aggregate resolves them once before
+the group sources. The root ledger owns only foundation. The five
+transform paths remain in your ledger alone. The 626-vector report
+matches the current type, join and vector hashes. This resolves the
+earlier evidence request. The group is marked done at the reported
+compiler, pending aggregate verification with 9d7587d8.
