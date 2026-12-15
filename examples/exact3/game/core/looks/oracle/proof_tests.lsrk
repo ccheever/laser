@@ -5,13 +5,14 @@ fn gc_looks_swap_log(edit log: Slice[u64]) -> bool:
 		log[i+8]=tmp
 	return true
 
-fn gc_looks_test_batch(edit s: GcLooks, edit rows: Slice[u64], edit order: Slice[u32], edit holes: Slice[u32], edit log: Slice[u64], edit retired: Slice[u64], n, turn: u32) -> bool:
+fn gc_looks_test_batch(edit s: GcLooks, edit rows: Slice[u64], edit order: Slice[u32], edit holes: Slice[u32], edit log: Slice[u64], edit retired: Slice[u64], n, turn: u32, shade: bool) -> bool:
 	facets fuel
 	var edits: FixedArray[u64, 160]=fixed_new()
 	if not gc_looks_prepare(edit s:): return false
 	for i in 0..<n:
 		let key=gc_looks_entity(entity: GcEntity(index: i, generation: 0), look: 1)
-		let token=as_u64(turn*n+i)
+		var token=as_u64(turn*n+i)
+		if shade: token=as_u64(turn)
 		let code=gc_looks_stage(edit s:, rows:, order:, free_slots: holes, keys: b"", edit edits: edits.as_mut_slice(), key:, value: token, scope: 0, remove: turn==2, log_kept: false, slot: 0, born: 0)
 		if code!=0: return false
 	if turn==3: return gc_looks_abort(edit s:, edits: edits.as_slice(), edit retired:)
@@ -25,8 +26,8 @@ fn gc_looks_test_proof_seed(seed: u32) -> bool:
 	var x: FixedArray[u32, 2]=fixed_new()
 	var holes: FixedArray[u32, 2]=fixed_new()
 	var retired: FixedArray[u64, 4]=fixed_new()
-	if not gc_looks_test_batch(edit s: a, edit rows: left.as_mut_slice(), edit order: x.as_mut_slice(), edit holes: holes.as_mut_slice(), edit log: first.as_mut_slice(), edit retired: retired.as_mut_slice(), n: 2, turn: 0): return false
-	if not gc_looks_test_batch(edit s: a, edit rows: left.as_mut_slice(), edit order: x.as_mut_slice(), edit holes: holes.as_mut_slice(), edit log: first.as_mut_slice(), edit retired: retired.as_mut_slice(), n: 2, turn: 1): return false
+	if not gc_looks_test_batch(edit s: a, edit rows: left.as_mut_slice(), edit order: x.as_mut_slice(), edit holes: holes.as_mut_slice(), edit log: first.as_mut_slice(), edit retired: retired.as_mut_slice(), n: 2, turn: 0, shade: true): return false
+	if not gc_looks_test_batch(edit s: a, edit rows: left.as_mut_slice(), edit order: x.as_mut_slice(), edit holes: holes.as_mut_slice(), edit log: first.as_mut_slice(), edit retired: retired.as_mut_slice(), n: 2, turn: 1, shade: true): return false
 	var b=gc_looks_default()
 	var right: FixedArray[u64, 20]=fixed_new()
 	var second: FixedArray[u64, 32]=fixed_new()
@@ -71,7 +72,7 @@ fn gc_looks_test_retirement(n, expected: u32, dead: bool) -> bool:
 	for i in 0..<3:
 		var turn=i
 		if dead and i==1: turn=3
-		if not gc_looks_test_batch(edit s:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit holes: holes.as_mut_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice(), n:, turn:): return false
+		if not gc_looks_test_batch(edit s:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit holes: holes.as_mut_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice(), n:, turn:, shade: false): return false
 		if turn==1:
 			let before=gc_looks_probe(s:, rows: rows.as_slice(), slot: 0)
 			if not before.has_before or before.before!=0 or before.value!=as_u64(n): return false

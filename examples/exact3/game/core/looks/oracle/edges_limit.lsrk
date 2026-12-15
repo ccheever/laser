@@ -1,0 +1,40 @@
+pub fn test_gc_looks_limit_width() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	var stack: FixedArray[u32, 2]=fixed_new()
+	a[0]=6
+	a[2]=3
+	let ok=gc_publish_limit(schema: a.as_slice(), bytes: b"\x00\x01", edit stack: stack.as_mut_slice())
+	let tiny=gc_publish_limit(schema: a.as_slice(), bytes: b"\x00", edit stack: stack.as_mut_slice())
+	a[2]=4
+	let bad=gc_publish_limit(schema: a.as_slice(), bytes: b"\x00\x01", edit stack: stack.as_mut_slice())
+	a[2]=3
+	a[0]=11
+	let text=gc_publish_limit(schema: a.as_slice(), bytes: b"\x00\x00", edit stack: stack.as_mut_slice())
+	a[0]=14
+	let invalid=gc_publish_limit(schema: a.as_slice(), bytes: b"\x02", edit stack: stack.as_mut_slice())
+	return ok.unit_code==4 and tiny.unit_code==2 and bad.unit_code==5 and text.unit_code==2 and invalid.unit_code==2
+
+pub fn test_gc_looks_limit_nested() -> bool:
+	var a: FixedArray[u32, 6]=fixed_new()
+	var stack: FixedArray[u32, 4]=fixed_new()
+	var short: FixedArray[u32, 3]=fixed_new()
+	a[0]=12
+	a[1]=1
+	a[2]=6
+	a[3]=2
+	a[5]=6
+	let one=gc_publish_limit(schema: a.as_slice(), bytes: b"\x01\x00\x00\x00\x11\x22", edit stack: stack.as_mut_slice())
+	let tiny=gc_publish_limit(schema: a.as_slice(), bytes: b"\x01\x00\x00\x00\x11\x22", edit stack: short.as_mut_slice())
+	a[0]=16
+	let wrong=gc_publish_limit(schema: a.as_slice(), bytes: b"\x00\x00\x00\x00", edit stack: stack.as_mut_slice())
+	return one.unit_code==4 and tiny.unit_code==5 and wrong.unit_code==2
+
+pub fn test_gc_looks_limit_schema() -> bool:
+	var a: FixedArray[u32, 6]=fixed_new()
+	var stack: FixedArray[u32, 4]=fixed_new()
+	a[0]=1
+	a[2]=3
+	a[3]=1
+	a[5]=6
+	let siblings=gc_publish_limit(schema: a.as_slice(), bytes: b"\x01\x02", edit stack: stack.as_mut_slice())
+	return siblings.unit_code==5 and gc_looks_limit_leaf(bytes: b"\x00", pos: 1, kind: 2)==2

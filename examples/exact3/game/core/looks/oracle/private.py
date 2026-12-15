@@ -12,6 +12,9 @@ def harvest(game,work):
     rows=re.findall(r'fields=\d+ copied=\d+ bound=0 seed=\w+|retirement dead=\w+: \d+ caught panics, zero references, every copy dropped once|restores=\d+: summaries=\d+ capacity=\d+|incremental \w+ seed=\w+: scope_slots=\d+ lookups=\d+ page_probes=\d+ row_probes=\d+',msg)
     n=int(re.findall(r'test result: ok. (\d+) passed',msg)[-1])
     assert n==20,n
+    for case in ('proof_clone_keeps_slots_holes_and_hidden_before',
+                 'proof_compares_every_renderer_observable','seeded_repacked_clone_is_refused'):
+        assert f'test looks::proof_tests::{case} ... ok' in msg
     return '\n'.join(rows)+'\n'
 if __name__=='__main__':
     print(harvest(Path(os.environ['RUST_TREE'])/'game',Path(os.environ['TMPDIR'])),end="")
