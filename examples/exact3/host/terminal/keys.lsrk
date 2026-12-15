@@ -310,9 +310,16 @@ fn term_keys_byte(edit st: Slice[u32],edit paste: Slice[u8],b: u32) -> u32:
 @export_abi
 pub fn term_keys_decoder_feed(edit st: Slice[u32],edit paste: Slice[u8],bytes: Slice[u8],start: u32) -> u64:
 	facets fuel
-	if st.len<23 or start>bytes.len: return 0xffffffff
+	return term_keys_window(edit st:,edit paste:,bytes:,start:,stop: bytes.len)
+
+// An internal window may lend the previous byte and two bytes of lookahead.
+// Only the first byte of an actual feed can start a new partial UTF-8 window.
+@export_abi
+pub fn term_keys_window(edit st: Slice[u32],edit paste: Slice[u8],bytes: Slice[u8],start,stop: u32) -> u64:
+	facets fuel
+	if st.len<23 or start>stop or stop>bytes.len: return 0xffffffff
 	var i=start
-	while i<bytes.len:
+	while i<stop:
 		let b=as_u32(bytes[i])
 		// An invalid continuation ends the prefix. Leave the offending
 		// byte for the next step, even if the replacement is a key event.
@@ -342,7 +349,7 @@ pub fn term_keys_decoder_feed(edit st: Slice[u32],edit paste: Slice[u8],bytes: S
 		let event=term_keys_byte(edit st:,edit paste:,b:)
 		i=next
 		if event!=0: return (as_u64(i)<<32)|as_u64(event)
-	return as_u64(bytes.len)<<32
+	return as_u64(i)<<32
 
 @export_abi
 pub fn term_keys_decoder_flush_escape(edit st: Slice[u32]) -> u32:

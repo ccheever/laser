@@ -1,0 +1,58 @@
+fn xtc_test_parts(usage: u32, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var ids: FixedArray[u8,3]=fixed_new()
+	ids[expected.len]=191
+	let n=xtc_parts_for(usage:,edit ids: ids.as_mut_slice().take_mut(2))
+	return n==expected.len and ids[expected.len]==191 and ids.as_slice().eq_at(0,expected)
+
+fn xtc_test_directory(name: Slice[u8], state: u32, ops: Slice[u8], seen: bool) -> bool:
+	facets no_gc, fuel
+	var op=xtc_parts_directory(name:,op: 0,observed: false)
+	for i in 0..<ops.len:
+		if op!=as_u32(ops[i]): return false
+		let observed=(op==1 and state==0) or (op==2 and state==2)
+		op=xtc_parts_directory(name:,op:,observed:)
+	if seen: return op==3
+	return op==0
+
+fn xtc_test_entry(c: u32, target, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,33]=fixed_new()
+	buf[expected.len]=189
+	let r=xtc_archive_entry(component: c,target:,edit dst: buf.as_mut_slice().take_mut(expected.len))
+	if as_u32(r)!=expected.len or (r>>32)>=16 or buf[expected.len]!=189: return false
+	if not buf.as_slice().eq_at(0,expected): return false
+	buf[0]=192
+	let short=xtc_archive_entry(component: c,target:,edit dst: buf.as_mut_slice().take_mut(expected.len-1))
+	return short==r and buf[0]==192
+
+fn xtc_test_archive_digest(data, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,65]=fixed_new()
+	dst[64]=194
+	if not xtc_archive_digest(s: data,edit dst: dst.as_mut_slice().take_mut(64)): return false
+	return dst[64]==194 and dst.as_slice().eq_at(0,expected)
+
+fn xtc_test_archive_limit(raw: Slice[u8], limit: u64, zipped, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,129]=fixed_new()
+	buf[expected.len]=55
+	var tag=xtc_archive_compress(bytes: raw,gzip: false,limit:,edit reason: buf.as_mut_slice().take_mut(expected.len))
+	if zipped.len!=0:
+		if tag!=1: return false
+		tag=xtc_archive_compress(bytes: zipped,gzip: true,limit:,edit reason: buf.as_mut_slice().take_mut(expected.len))
+	else if tag<=1: return false
+	if tag!=expected.len or buf[expected.len]!=55: return false
+	return buf.as_slice().eq_at(0,expected)
+
+pub fn test_xtc_archive_private() -> bool:
+	facets no_gc, fuel
+	var bytes: FixedArray[u8,64]=fixed_new()
+	if xtc_parts_for(usage: 7,edit ids: bytes.as_mut_slice())!=255: return false
+	if xtc_parts_for(usage: 4,edit ids: bytes.as_mut_slice().take_mut(1))!=255: return false
+	if xtc_parts_directory(name: b"x",op: 3,observed: true)!=255: return false
+	if xtc_archive_entry(component: 12,target: b"",edit dst: bytes.as_mut_slice())!=0: return false
+	if xtc_archive_executable(path: b"tool.exe",target: b"unknown",mode: 73,unix: false): return false
+	if xtc_archive_digest(s: b"",edit dst: bytes.as_mut_slice().take_mut(63)): return false
+	if xtc_archive_compress(bytes: b"xx",gzip: true,limit: 1,edit reason: bytes.as_mut_slice().take_mut(0))<=1: return false
+	return true

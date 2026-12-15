@@ -1,0 +1,154 @@
+// The block map has one bucket per pin. Slots never move on growth.
+// Each stores file+1, offset, older, newer and collision link. A free
+// slot has a zero first word and joins the free list by its last word.
+// Links are one-based pin numbers. The control words hold the oldest,
+// newest, first free and number of slots ever allocated.
+fn sw_bucket(file, offset: u64, count: u32) -> u32:
+	let hash=file^offset^(offset>>12)^(offset>>24)^(offset>>36)^(offset>>48)
+	return as_u32(hash&as_u64(count-1))
+
+@export_abi
+pub fn sw_block_find(nodes: Slice[u64], buckets: Slice[u32], file: u32, offset: u64) -> u32:
+	facets no_gc, fuel
+	if buckets.len==0: return 0
+	let bucket=sw_bucket(file: as_u64(file), offset:, count: buckets.len)
+	var link=buckets[bucket]
+	for i in 0..<buckets.len:
+		if link==0: break
+		let at=(link-1)*5
+		if nodes[at]==as_u64(file)+1 and nodes[at+1]==offset: return link
+		link=as_u32(nodes[at+4])
+	return 0
+
+fn sw_block_chain(edit nodes: Slice[u64], edit buckets: Slice[u32], link: u32) -> bool:
+	facets no_gc, fuel
+	let at=(link-1)*5
+	let bucket=sw_bucket(file: nodes[at]-1, offset: nodes[at+1], count: buckets.len)
+	nodes[at+4]=as_u64(buckets[bucket])
+	buckets[bucket]=link
+	return true
+
+@export_abi
+pub fn sw_blocks_grow(s: Slice[u32], edit nodes: Slice[u64], edit buckets: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if s.len!=4 or s[3]>buckets.len or nodes.len/5!=buckets.len: return false
+	for i in 0..<buckets.len:
+		buckets[i]=0
+	let n=s[3]
+	for i in 0..<n:
+		if nodes[i*5]!=0:
+			if not sw_block_chain(edit nodes:, edit buckets:, link: i+1): return false
+	return true
+
+fn sw_block_unlink(edit s: Slice[u32], edit nodes: Slice[u64], link: u32) -> bool:
+	facets no_gc, fuel
+	let at=(link-1)*5
+	let older=as_u32(nodes[at+2])
+	let newer=as_u32(nodes[at+3])
+	if older==0:
+		s[0]=newer
+	else:
+		nodes[(older-1)*5+3]=as_u64(newer)
+	if newer==0:
+		s[1]=older
+	else:
+		nodes[(newer-1)*5+2]=as_u64(older)
+	return true
+
+@export_abi
+pub fn sw_block_touch(edit s: Slice[u32], edit nodes: Slice[u64], link: u32, fresh: bool) -> bool:
+	facets no_gc, fuel
+	if s.len!=4 or link==0 or link>s[3]: return false
+	if not fresh and not sw_block_unlink(edit s:, edit nodes:, link:): return false
+	let at=(link-1)*5
+	let tail=s[1]
+	if tail==0:
+		s[0]=link
+	else:
+		nodes[(tail-1)*5+3]=as_u64(link)
+	nodes[at+2]=as_u64(tail)
+	nodes[at+3]=0
+	s[1]=link
+	return true
+
+@export_abi
+pub fn sw_block_capacity(s: Slice[u32], count: u32) -> u32:
+	if s.len!=4: return 0
+	if s[2]!=0 or s[3]<count: return count
+	if count==0: return 8
+	return count*2
+
+@export_abi
+pub fn sw_block_insert(edit s: Slice[u32], edit nodes: Slice[u64], edit buckets: Slice[u32], file: u32, offset: u64) -> u32:
+	facets no_gc, fuel
+	if s.len!=4 or nodes.len/5!=buckets.len: return 0
+	var link=s[2]
+	if link==0:
+		if s[3]>=buckets.len: return 0
+		s[3]+=1
+		link=s[3]
+	else:
+		s[2]=as_u32(nodes[(link-1)*5+4])
+	let at=(link-1)*5
+	nodes[at]=as_u64(file)+1
+	nodes[at+1]=offset
+	if not sw_block_chain(edit nodes:, edit buckets:, link:): return 0
+	if not sw_block_touch(edit s:, edit nodes:, link:, fresh: true): return 0
+	return link
+
+@export_abi
+pub fn sw_block_drop(edit s: Slice[u32], edit nodes: Slice[u64], edit buckets: Slice[u32], link: u32) -> bool:
+	facets no_gc, fuel
+	if s.len!=4 or link==0 or link>s[3] or buckets.len==0: return false
+	let at=(link-1)*5
+	if nodes[at]==0: return false
+	let bucket=sw_bucket(file: nodes[at]-1, offset: nodes[at+1], count: buckets.len)
+	let next=as_u32(nodes[at+4])
+	var prev=buckets[bucket]
+	if prev==link:
+		buckets[bucket]=next
+	else:
+		for i in 0..<buckets.len:
+			if prev==0: return false
+			let edge=(prev-1)*5+4
+			if nodes[edge]==as_u64(link):
+				nodes[edge]=as_u64(next)
+				break
+			prev=as_u32(nodes[edge])
+	if not sw_block_unlink(edit s:, edit nodes:, link:): return false
+	nodes[at]=0
+	nodes[at+4]=as_u64(s[2])
+	s[2]=link
+	return true
+
+// Return the next retired pin in a half-open interval. Continue
+// after that pin even after removing it. Slot numbers are stable.
+@export_abi
+pub fn sw_block_gone(nodes: Slice[u64], after, file: u32, start, end: u64) -> u32:
+	facets no_gc, fuel
+	let count=nodes.len/5
+	for i in after..<count:
+		let at=i*5
+		if nodes[at]==as_u64(file)+1 and nodes[at+1]>=start and nodes[at+1]<end: return i+1
+	return 0
+
+@export_abi
+pub fn sw_chunk_bytes(length: u64, apple: bool) -> u64:
+	if apple and length>1008: return ((length+527)/512)*512
+	if length<=16: return 32
+	return ((length+31)/16)*16
+
+// Return 0 reject, 1 remove the old mapping, 2 discard all optional
+// layouts, 3 evict the oldest, 4 allocate and install.
+@export_abi
+pub fn sw_block_room(length, charge, roots, held, limit: u64, same, layouts: bool) -> u32:
+	if length>4096 or roots+charge>limit: return 0
+	if same: return 1
+	if held>limit-roots-charge:
+		if layouts: return 2
+		return 3
+	return 4
+
+@export_abi
+pub fn sw_block_upgrade(held, roots, layout, full, limit: u64) -> bool:
+	return held+roots+layout+full<=limit

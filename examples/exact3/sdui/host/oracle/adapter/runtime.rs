@@ -3,7 +3,7 @@ impl PoisonLedger for FilePoisonLedger {
         let mut read:Option<std::io::Result<Vec<u8>>>=None;
         loop {
             let bytes:Option<&Vec<u8>>=read.as_ref().and_then(|r|r.as_ref().ok());
-            match crate::k::sh_load(read.is_some(),bytes.is_some(),bytes.map_or(0,|b|b.len() as u64)).unwrap() {
+            match crate::k::sh_load(read.is_some(),bytes.is_some(),bytes.map_or(0,|b|u64::try_from(b.len()).unwrap())).unwrap() {
                 0=>return vec![],
                 1=>{read=Some(fs::read(&self.path));}
                 2=>break,

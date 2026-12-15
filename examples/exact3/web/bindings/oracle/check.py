@@ -40,9 +40,13 @@ def tests(rows):
 
 def build():
     src=work/'webbindings.lsrk'
-    body='\n'.join(p.read_text() for p in map(Path,Path('order').read_text().splitlines()))
+    from assembly import assemble
+    body=assemble()
+    from inventory import audit
+    stage['inventory']=audit(body)
     src.write_text(body)
     shutil.copyfile('../types.lsrk',work/'types.lsrk')
+    shutil.copyfile('vendor/base/006/fields.lsrk',work/'fields.lsrk')
     stage['sha256']=hashlib.sha256(body.encode()).hexdigest()
     for target in ['native64','wasm32']:
         r=json.loads(run(laser,'verify',src,'--target='+target,'--lean','--json'))
@@ -60,10 +64,10 @@ def replay(body,rows,mutation=False):
     cmd=[laser,'test',test,'--json','--pilot-fuel','200000000']
     if mutation:
         p=subprocess.run(cmd,capture_output=True,text=True)
-        assert p.returncode and json.loads(p.stdout)['passed']<suite.count('pub fn test_'),p.stdout[-500:]+p.stderr[-500:]
+        assert p.returncode and json.loads(p.stdout)['passed']<(body+suite).count('pub fn test_'),p.stdout[-500:]+p.stderr[-500:]
         return
     result=json.loads(run(*cmd))
-    assert result['ok'] and result['passed']==suite.count('pub fn test_') and result['arms']==['native-o3','native-asan-ubsan','pilot']
+    assert result['ok'] and result['passed']==(body+suite).count('pub fn test_') and result['arms']==['native-o3','native-asan-ubsan','pilot']
     stage.update(passed=result['passed'],arms=result['arms'],vectors=len(rows))
     print(stage['passed'],stage['arms'],flush=True)
 
@@ -86,8 +90,20 @@ def main():
     out=work/'answers.json'
     out.unlink(missing_ok=True)
     (work/'queries.json').unlink(missing_ok=True)
-    print(run('cargo','test','--manifest-path',tree/'Cargo.toml','--offline','--locked','-p','exact-static-web','--lib','harvest_web_bindings',
-              env=dict(env,WEB_VECTORS=str(out),WEB_QUERIES=str(work/'queries.json'),CARGO_TARGET_DIR=str(work/'test'))))
+    from integrate import build_adapter
+    from adapter.install import link
+    libdir=build_adapter(stage)
+    generated=work/'generated.json'
+    generated.unlink(missing_ok=True)
+    try:
+        link(tree,rust)
+        print(run('cargo','test','--manifest-path',tree/'Cargo.toml','--offline','--locked','-p','exact-static-web','--lib','harvest_web_bindings',
+                  env=dict(env,WEB_LIB_DIR=str(libdir),WEB_GENERATED=str(generated),WEB_VECTORS=str(out),WEB_QUERIES=str(work/'queries.json'),CARGO_TARGET_DIR=str(work/'test'))))
+    finally:
+        for file in ('build.rs','src/lib.rs'):
+            shutil.copyfile(rust/'web'/file,tree/'web'/file)
+    stage['generated']=json.loads(generated.read_bytes())
+    assert stage['generated']['inputs_per_entry']>=1_000_000
     query=Path('oracle/queries.json')
     raw=(work/'queries.json').read_bytes()
     if mode=='harvest': query.write_bytes(raw)
@@ -99,6 +115,14 @@ def main():
     assert rows and rows==json.loads(vector.read_bytes())
     replay(body,rows)
     stage['wasm_calls']=int(run('node','oracle/wasm.mjs',work/'webbindings.wasm'))
+    import re
+    stage['bypass_rejected']=[]
+    for name in re.findall(r'@export_abi\s+pub fn (web_binding\w+)',body):
+        cmd=['node','oracle/wasm.mjs',work/'webbindings.wasm','laser_'+name]
+        result=subprocess.run(cmd,capture_output=True,text=True)
+        assert result.returncode and 'AssertionError' in result.stderr,(name,result.stderr[-500:])
+        stage['commands'].append(clean(shlex.join(list(map(str,cmd)))))
+        stage['bypass_rejected'].append(name)
     stage['mutation_check']='node oracle/wasm.mjs $TMPDIR/mutated.wasm'
     stage['mutations']=[]
     for old,new in [('cacheRefuse();','cacheAccept();'),('first==buf.len','first!=buf.len'),('buf.len>dst.len','buf.len>=dst.len'),
@@ -115,7 +139,11 @@ def main():
         ('nodes[i*4+3]==1','nodes[i*4+3]==2'),('n==16: return 17','n==15: return 17'),
         ('node._row=row;', 'node._row=bad;'),('let bindingVersions=Array(', 'let wrong=Array('),
         ('nodes>=48','nodes>48'),('field.arg0!=1','field.arg0!=2'),('if routes[i]==name','if routes[i]!=name'),
-        ('remove persist from','remove bad from'),('result== -7','result== -6'),('marks.at(id)!=0','marks.at(id)==0')]:
+        ('remove persist from','remove bad from'),('result== -7','result== -6'),('marks.at(id)!=0','marks.at(id)==0'),
+        ('let zero=(bits&0x7fffffffffffffff)==0','let zero=bits==0'),
+        ('count-ready-1','count-ready-0'),('if depth>=64: return 0','if depth>=63: return 0'),
+        ('if status==106 and id<slots','if status==105 and id<slots'),
+        ('if status==107 and id<plan','if status==105 and id<plan')]:
         assert old in body
         mutated=body.replace(old,new,1)
         source=work/'mutated.lsrk'

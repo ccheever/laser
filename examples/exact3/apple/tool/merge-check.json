@@ -142,12 +142,21 @@
       "vendor/base/pull.lsrk",
       "vendor/base/number.lsrk",
       "vendor/engine/core_link/manifest.lsrk",
-      "selection/roster_error.lsrk"
+      "selection/roster_error.lsrk",
+      "vendor/apple/stamp/lib.lsrk",
+      "vendor/engine/core_plan/sites/visibility.lsrk",
+      "selection/stamp.lsrk",
+      "vendor/engine/core_plan/native/words.lsrk",
+      "vendor/engine/core_plan/native/presentation.lsrk",
+      "vendor/engine/core_plan/native/vendor/native0.lsrk",
+      "vendor/engine/core_plan/native/vendor/native1.lsrk",
+      "vendor/engine/core_plan/native/vendor/num/records.lsrk",
+      "selection/presentation.lsrk"
     ],
     "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
-    "sha256": "6d5f26e15a72b654b54cdba7c789ffe3189870d62edf1187e3311f318dec48d7",
-    "approved": 3444,
-    "residual": 1960
+    "sha256": "eeadd0a7f4d435014519e526e2ebf427f8e07025e3c94d94482c28f9d90ffd43",
+    "approved": 4054,
+    "residual": 2568
   },
   "linked": [
     {
@@ -175,11 +184,11 @@
     "command": "cargo build --offline --locked -p exact-apple-tool --example at_field_probe --message-format=json",
     "observed_calls": {
       "selection_canvas_entry": 110,
-      "selection_drawer_roster": 113,
-      "selection_drawer_error": 110,
-      "selection_canvas_selection": 207,
+      "selection_drawer_roster": 130,
+      "selection_drawer_error": 127,
+      "selection_canvas_selection": 317,
       "selection_canvas_fetch": 101,
-      "selection_canvas": 190,
+      "selection_canvas": 272,
       "selection_field_insets": 389,
       "selection_content_insets": 389,
       "selection_textarea": 389,
@@ -247,22 +256,24 @@
       "selection_press_haptics": 765,
       "selection_kind_refusals": 146,
       "selection_pinned_headers": 149,
-      "selection_vector_sites": 559,
+      "selection_vector_sites": 589,
       "selection_tier2_text_promotions": 57,
       "selection_needs_tier2_text": 57,
-      "selection_uses_box_transforms": 194,
+      "selection_uses_box_transforms": 213,
       "selection_gesture_carried_style": 257,
       "selection_native_hints": 306,
-      "selection_pan_conflict": 1204,
-      "selection_style_scope": 1536,
-      "selection_invalid_handles": 549,
-      "selection_style_requests": 560,
-      "selection_style_rows": 280,
+      "selection_pan_conflict": 1468,
+      "selection_style_scope": 1800,
+      "selection_invalid_handles": 714,
+      "selection_presentation_flags": 1236,
+      "selection_stamp_answers": 824,
+      "selection_style_requests": 824,
+      "selection_style_rows": 412,
       "selection_app_drawers_requested": 66,
       "selection_check_canvas_colour": 60,
       "selection_drawing_worker": 120
     },
-    "bypasses_refused": 87
+    "bypasses_refused": 89
   },
   "checks": {
     "controls": {

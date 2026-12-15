@@ -43,3 +43,10 @@ const SH_STRIDE: u32=29
 const SH_PRJ1_MAGIC: Slice[u8]=b"PRJ1"
 const SH_FULL: u32=1
 const SH_DELTA: u32=2
+
+// Check both fields of the borrowed ABI before packing a span. Subtract
+// only after bounding the offset, including for hostile u64 arguments.
+pub fn sh_extent(offset, extra: u64) -> u32:
+	if offset>0xffffffff: return 5
+	if extra>0xffffffff-offset: return 5
+	return 0

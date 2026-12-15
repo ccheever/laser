@@ -4,30 +4,31 @@
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
   "compiler_sha256": "188edfbe1ee7b6a7431f3b819ae9c5719d3f175851bedd9ead837aa2aa796b68",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "k_sha256": "2762b16d13584a11d1da5a7b1f93f88fb55422c15318fd4072f75b76d61ebcf2",
+  "k_sha256": "ede6d19a3ebb158fea4c5c1d3c3bc326b7aad1c17f289e48dac91cdfc906b1e8",
   "rung1": {
     "command": "bash join.sh; laser verify --lean --target=TARGET --json; laser build --lean --release (native static library and wasm32)",
     "native64": {
-      "approved": 1031,
-      "residual": 589
+      "approved": 1315,
+      "residual": 765
     },
     "wasm32": {
-      "approved": 1031,
-      "residual": 589
+      "approved": 1315,
+      "residual": 765
     }
   },
   "rung2": {
     "command": "cargo build --offline --locked -p exact-game-camera -p exact-game-render-core; python3 oracle/record.py; cmp; laser test; node oracle/wasm.mjs; python3 oracle/faults.py",
     "safe_rect": 142,
     "rig_calls": 809,
-    "tests": 35,
+    "tests": 36,
     "builds": [
       "Native -O3",
       "ASan/UBSan",
       "Pilot"
     ],
     "wasm_rows": 951,
-    "mutants_refused": 26,
+    "wasm_texts": 323,
+    "mutants_refused": 29,
     "faults": [
       "half_limit",
       "margin",
@@ -41,6 +42,9 @@
       "inactive",
       "saturation",
       "state",
+      "debug_small",
+      "debug_large",
+      "choice_high",
       "refusal",
       "reply",
       "configuration",
@@ -75,6 +79,10 @@
     "look_rotation_inputs": 1262144,
     "look_rotation_refusals": 19921,
     "exact_panic_messages": 114,
+    "typed_refusals_compared": 96,
+    "text_command": "rustc -O oracle/text.rs; K refusal text against format! for five templates",
+    "text_inputs": 1002604,
+    "text_templates_per_input": 5,
     "typed": 2,
     "skip_entrypoints": [
       "cam_call",
@@ -82,6 +90,8 @@
       "cam_pose",
       "cam_rect",
       "cam_refusal",
+      "cam_message",
+      "cam_arguments",
       "step-1",
       "step-2",
       "step-3",
@@ -123,6 +133,6 @@
       "op-33",
       "op-34"
     ],
-    "skips_refused": 45
+    "skips_refused": 47
   }
 }
