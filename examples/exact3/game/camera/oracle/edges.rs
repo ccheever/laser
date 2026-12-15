@@ -1333,3 +1333,152 @@ pub fn director_transitions() {
     );
     std::panic::set_hook(old);
 }
+
+// Shake reads: the maximum skips non-finite trauma, a source without the
+// component reads zero whatever the argument words still hold, and a
+// frequency with odd low phase bits uses the full 16-bit fraction.
+pub fn shake_reads() {
+    let mut sim = Sim::new::<Stage>(StageArgs { scripted: false }, 7, Identity::default()).unwrap();
+    let hero = hero_of(&sim.world());
+    let b = f32::to_bits;
+    sim.edit(|w| w.require_mut::<Trauma>(hero).0 = 0.5);
+    let _ = sim.edit(|w| w.spawn((Trauma(f32::INFINITY),)));
+    let bare = sim.edit(|w| w.spawn((Focus,)));
+    let child = at_x(5.);
+    let w = sim.world();
+    let at = view(3);
+    println!();
+    let mut shake = Shake::max::<Trauma>(FixedRig(child), |t| t.0, 1);
+    set(5, &[4, 1, 0, 1]);
+    let mut a = args(at);
+    row(1, &a, 16, 3, &[0]);
+    a.extend(shot(child));
+    row(1, &a, 14, 0, &[]);
+    a.resize(50, 0);
+    w.query::<&Trauma>().for_each(|c| a.push(b(c.0)));
+    answer(1, &a, shake.step(&w, &at));
+    // The host reports absence in word 15 and leaves the child shot after it.
+    println!();
+    let mut shake = Shake::new::<Trauma>(FixedRig(child), bare, |t| t.0, 1);
+    set(5, &[4, 1]);
+    let a = args(at);
+    row(1, &a, 16, 3, &[0]);
+    let mut completion = [&a[..], &shot(child)].concat();
+    row(1, &completion, 14, 0, &[]);
+    completion[15] = 0;
+    answer(1, &completion, shake.step(&w, &at));
+    // 0.3 Hz is 19661 in 16.16 fixed point, so odd ticks set phase bit 0.
+    for tick in [1u64, 2] {
+        println!();
+        let mut shake = Shake::new::<Trauma>(FixedRig(child), hero, |t| t.0, 1).frequency(0.3);
+        set(5, &[4, 1]);
+        set(26, &[b(0.3)]);
+        let at = view(tick);
+        let a = args(at);
+        row(1, &a, 16, 3, &[0]);
+        row(1, &[&a[..], &shot(child)].concat(), 14, 0, &[]);
+        answer(1, &[&a[..], &[b(0.5)]].concat(), shake.step(&w, &at));
+    }
+}
+
+// Follow boundaries: bounds axes whose rounding separates the clamp tests,
+// the exact edge of a dead zone, an absent target and a stuck look-ahead.
+pub fn follow_edges() {
+    let mut sim = Sim::new::<Stage>(StageArgs { scripted: false }, 7, Identity::default()).unwrap();
+    let hero = hero_of(&sim.world());
+    let b = f32::to_bits;
+    let fb = f32::from_bits;
+    let mut square = view(0);
+    square.size = Size {
+        width: 600.,
+        height: 600.,
+    };
+    square.safe = Rect {
+        x: 0.,
+        y: 0.,
+        width: 600.,
+        height: 600.,
+    };
+    let pos = |sim: &Sim| {
+        let w = sim.world();
+        w.admit_world_pose(hero, &w.get::<WorldPose>(hero).unwrap())
+            .translation
+    };
+    let mut place = |sim: &mut Sim, x: f32| {
+        sim.edit(|w| w.require_mut::<Transform>(hero).0.translation = Vec3::new(x, 0., 0.))
+    };
+    // Found by searching f32 sums. In the first hi-lo equals 2e exactly yet
+    // lo+e exceeds hi-e; in the second the middle differs from lo+e; in the
+    // third hi-lo exceeds 2e while lo+e equals hi-e. A square view and an
+    // unrotated lens of height 2e give the x extent e exactly.
+    for (lo, hi, e, x) in [
+        (0x3c7647b5, 0x3e2c4e70, 0x3d9ce9f5, 0.),
+        (0x45a69536, 0x4815189f, 0x478fe3f5, 5330.),
+        (0x41f1b9cf, 0x41f3aab5, 0x3df872eb, 0.),
+    ] {
+        println!();
+        let (lo, hi, e) = (fb(lo), fb(hi), fb(e));
+        let lens = Lens::orthographic(2. * e);
+        let bounds = Bounds::new(Vec2::new(lo, -1e6), Vec2::new(hi, 1e6));
+        place(&mut sim, x);
+        let mut f = Follow::new(hero, lens).bounds(bounds);
+        new(1, lens);
+        set(16, &[b(lo), b(-1e6), b(hi), b(1e6)]);
+        let a = args(square);
+        row(1, &a, 10, 0, &[]);
+        answer(1, &[&a[..], &v(pos(&sim))].concat(), f.step(&sim.world(), &square));
+    }
+    // The second step puts the target exactly on the dead zone's edge:
+    // half a lens of height 4 is 2 world units, so x=1 is NDC 0.5.
+    println!();
+    let lens = Lens::orthographic(4.);
+    let mut f = Follow::new(hero, lens).dead_zone(Vec2::new(0.5, 0.5));
+    new(1, lens);
+    set(13, &[b(0.5), b(0.5)]);
+    for x in [0., 1.] {
+        place(&mut sim, x);
+        let a = args(square);
+        row(1, &a, 10, 0, &[]);
+        answer(1, &[&a[..], &v(pos(&sim))].concat(), f.step(&sim.world(), &square));
+    }
+    // An entity without a pose: the host clears word 15 and leaves the rest.
+    println!();
+    let bare = sim.edit(|w| w.spawn((Focus,)));
+    let offset = Vec3::new(1., 2., 3.);
+    let mut f = Follow::new(bare, lens).offset(offset);
+    new(1, lens);
+    set(10, &v(offset));
+    let pose = Pose {
+        translation: Vec3::new(7., 8., 9.),
+        ..Pose::IDENTITY
+    };
+    let previous = Shot::new(Camera::new(pose, lens), true, true);
+    let mut q = [&args(square)[..], &shot(previous), &[1, 1]].concat();
+    // As the adapter does, offer the world stamp; Follow never asks for it.
+    q[14] = 1;
+    row(3, &q, 10, 0, &[]);
+    q[15] = 0;
+    answer(3, &q, f.reframe_shot(&sim.world(), &square, previous));
+    let mut a = args(square);
+    row(1, &a, 10, 0, &[]);
+    a[15] = 0;
+    answer(1, &a, f.step(&sim.world(), &square));
+    // A velocity built with no smoothing, then a look-ahead half-life of
+    // f32::MAX: the weight is below the velocity's resolution, so it creeps
+    // one ulp toward the new motion instead of jumping to it.
+    println!();
+    place(&mut sim, 0.);
+    let mut f = Follow::new(hero, lens).look_ahead(5., 0.);
+    new(1, lens);
+    set(15, &[b(5.), b(0.)]);
+    for (x, half_life) in [(0., 0.), (10., 0.), (30., f32::MAX), (50., f32::MAX)] {
+        if half_life != 0. {
+            f = f.look_ahead(5., half_life);
+            set(15, &[b(5.), b(half_life)]);
+        }
+        place(&mut sim, x);
+        let a = args(square);
+        row(1, &a, 10, 0, &[]);
+        answer(1, &[&a[..], &v(pos(&sim))].concat(), f.step(&sim.world(), &square));
+    }
+}
