@@ -138,10 +138,16 @@ The native K owner is built separately with release optimization and Lean.
 
 | Comparison | p25 | Median | p75 |
 |---|---:|---:|---:|
-| Integrated time relative to stock | −26.22% | +17.84% | +68.51% |
-| Repeated stock time relative to stock | −3.46% | +17.37% | +82.90% |
+| Integrated time relative to stock | +23.12% | +25.92% | +31.05% |
+| Repeated stock time relative to stock | −8.44% | −3.48% | +0.41% |
 
-The shared host was busy and even the Rust control varied widely. GNU
+These are from the Update 6 rerun (compiler 335a4d45) from a clean clone.
+The host was quieter than in the first measurement, which gave +17.84%
+for K against +17.37% for the control, with both ranges crossing zero.
+Now the control interval spans zero and the K interval does not.
+[observed] On this workload the integrated K path is about a quarter
+slower than stock Rust. Rust therefore stays in place, as the
+measurement rule requires. GNU
 time reported 2,359,296 bytes peak process RSS for each sample. That
 resolution cannot separate owner storage from process overhead. An
 earlier Python wait4 probe included the launcher's high-water mark, so
@@ -227,3 +233,84 @@ assert ref==check.trace(dst)
 print(len(ref.splitlines()),hashlib.sha256(ref.encode()).hexdigest())
 PY
 ```
+
+## Third audit and Update 6
+
+[observed] The third audit refuted three claims, and its findings changed
+what counts as evidence here. Selected vectors had matched Rust while a
+saturated i128 product still differed in release (G7). An adapter that
+called K and then returned Rust's answer passed every comparison (G1').
+And a 240-fault sample had missed two K faults that the vectors accepted
+(G8). [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) gives the fixes. This section
+records what they taught about the port.
+
+**Release arithmetic is part of the contract.** Rust's finalizer multiplies
+i128 weights and in release keeps the wrapped low 128 bits. K had computed
+the true product. K now forms the low 128 bits and compares them signed, and
+it reports overflow only in the checked mode that the adapter selects under
+`debug_assertions`. [inferred] Any port of Rust code that does wide
+arithmetic needs both build profiles as references, because they define
+two different functions.
+
+**Generated inputs, not chosen ones.** [sweep.rs](oracle/sweep.rs) runs one
+million finalizer inputs and one million axes per profile against the
+adapter. A panic is an answer that both sides must give. [observed] In the
+clean run, release agreed on all 2,000,000 inputs with 0 finalizer panics,
+59,563 axis panics and 58,766 length refusals. Debug agreed too, with
+563,327 finalizer overflow panics. 226,291 axes had factors outside the
+clamp range, but `Track::new` keeps axis weights below 2^63, so saturation
+reaches K only through the finalizer. While I widened the generator it
+found a contract difference that the vectors had not: Rust files an empty
+or reversed contribution span, and K refuses it. The grid cannot send
+one, so I recorded it as a limit rather than port Rust's handling of a
+malformed range.
+
+**Use of K is checked by changing K.** Comparing answers cannot show that
+the adapter returns K's answer when K agrees with Rust. The check now
+builds a second owner with 13 output edits and requires the adapter to
+return the edited answers on 91 edge rows per profile and to fail the
+million-input sweep. A1, which calls K and discards the result, matches
+Rust and fails this control. A1 also fails the whole check from a clean
+clone.
+
+**Every kmutate fault, not a sample.** 1,727 faults over the six files:
+1,623 refused by the replay and owner tests. Of the 104 survivors, applied
+at each token position (142 edits), 44 were refused at the exact position
+or by a new owner test, 31 changed only answers that the sweep sees, and
+1 changed an allocation-refusal path. The 31 became 25 exported cases
+that [cases.rs](oracle/cases.rs) replays against the owner without Rust.
+The remaining 66 are equivalent programs, each with a reason in
+[mutation-survivors.tsv](mutation-survivors.tsv). [observed] The
+K tests refused 94% of all faults on the first pass. Of the 76 edits
+that changed behaviour, 31 were caught only by the generated sweep.
+[inferred] A generated differential
+sweep, exported to replayable owner cases, is the cheapest way to close a
+mutation gap in a resumable state machine.
+
+**Authoring friction under Update 6.** Declaring an `Arena` inside a loop
+body gives `LSR1005 cannot consume outer moved value inside a loop body`.
+`laser build` reports no source line. `laser check` reports one, so I
+found the cause by bisecting with check. The workaround is to move the
+body into a helper function. The reproducer is in the lane BLOCKERS.md.
+The mutation stage cuts the test file at each test, so a helper must
+follow the test that uses it. The first clean run failed on this until
+`1fcef788af` moved the helper.
+
+**What the host still owns** is unchanged: Rust resolves tracks, styles,
+repeats and coverage, and forwards contributions. K owns every operation
+of `sizing.rs`. **Weak points:** the sweep covers what its generator
+produces. Its generator hash is
+`7dcfcb4c12eb193b137177416c8796c2592589aaf7a2815d52d2e678b97005a4`.
+Custom profiles that set overflow checks independently of debug
+assertions remain untested. Axes beyond 2,147,483,646 tracks are refused
+rather than sized. macOS arm64 was unavailable.
+
+**Timing.** The Update 6 rerun of `./check.sh bench` measured the K path
+at a median +25.92% (p25 +23.12%, p75 +31.05%) against stock Rust. The
+repeated Rust control measured −3.48% (−8.44%, +0.41%). Every sample
+reported 2,359,296 bytes peak RSS. See [Measurements](#measurements).
+[inferred] The cost is probably the per-step FFI and word copying of a
+one-credit job rather than the sizing algorithm, but this benchmark
+cannot separate them. The release-arithmetic fix adds a 128-bit product
+per weight comparison in the finalizer, which these fixtures exercise
+only lightly. Profiling is left to the integrated optimization pass.

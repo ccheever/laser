@@ -14,7 +14,8 @@ resolution supplies a LaRefusal slot and refused=true. Progress payload
 The frame sets options before step zero, charges per step, adds
 s.limit_steps to debug work and answers Collect with contributions.
 The frame must retain the owner across yields and discard it on reset.
-Track range queries require initialized endpoints. A missing positioned
+Contribution spans must satisfy start < end; K refuses an empty or
+reversed span. Track range queries require initialized endpoints. A missing positioned
 edge or simple allocation failure returns GD_SZ_MISSING outside i32.
 
 The track group's weight, stage and commit functions are now joined.
@@ -35,6 +36,10 @@ overlay Cargo artifacts. The owner edge call takes a final checked flag.
 The adapter passes cfg!(debug_assertions) for the two standard builds.
 The public K kernel uses wrapping subtraction for the unchecked case.
 
+The third-audit round (merged with origin/port/exact3, compiler
+335a4d45) added `oracle/sweep.rs`, `oracle/cases.rs` and `oracle/cases.tsv`.
+It also adds 29 rows to `oracle/mutations.tsv` (105 in total) and reasons for every
+exhaustive kmutate survivor in `mutation-survivors.tsv`.
 Please refresh the sizing rows in the lead's
 `oracle/provider-mutation-sample.tsv` and `mutation-survivors.tsv`.
 Four axis entries and four flex entries in the provider sample now
