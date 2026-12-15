@@ -4,8 +4,10 @@ include!("capture.rs");
 include!("small.rs");
 
 mod refusals;
+include!("boundaries.rs");
 #[test]
 fn edges() {
+    boundaries();
     let a = refusals::edited_records();
     let k = r#"[{"name":"","scheme":"UP:","role":"button"},{"name":"empty","prefix":"","role":"link"}]"#;
     let f = r#"[{"source":"","ariaLabel":"accessible","direction":"custom"}]"#;

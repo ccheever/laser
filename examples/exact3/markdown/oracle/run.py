@@ -61,16 +61,20 @@ def run(rung,*args,expect=()):
     return txt
 
 save()
-files=['vendor/base/text','offsets','video','unicode','base','block','dest','inline','url','segment','style','json','atoms','pieces','reply','wire','values','edit','newline','selection','entry','oracle/replay']
-src='\n'.join(Path(x+'.lsrk').read_text() for x in files)
+from source import joined
+src=joined()
 md=D/'md.lsrk'
 md.write_text(src)
 result['source_sha256']=hashlib.sha256(md.read_bytes()).hexdigest()
 run(1,laser,'verify',md,'--lean',expect=['CHECKED'])
 run(1,laser,'build',md,'--target=native64','--release','--lean','--emit-abi',D/'k',expect=['CheckIr sites approved by Lean'])
-if build_only:sys.exit(0)
+if build_only:
+    result['complete']=True
+    save()
+    sys.exit(0)
 run(2,'bash','oracle/ref.sh',expect=['ok. 20 passed','ok. 68 passed','ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered'])
-run(2,'bash','oracle/capture.sh',expect=['ok. 93 passed; 0 failed','ok. 2 passed; 0 failed'])
+run(2,'bash','oracle/capture.sh',expect=['ok. 93 passed; 0 failed'])
+run(2,'bash','oracle/refusals.sh',expect=['ok. 2 passed; 0 failed'])
 run(2,'python3','oracle/vectors.py',expect=['^[0-9]+ vectors'])
 words,count,pilot=(D/'sizes').read_text().split()
 result['vectors']=json.loads((D/'manifest.json').read_text())
@@ -91,6 +95,8 @@ run(2,'python3','oracle/pilot.py',expect=['^3-arm '])
 result['pilot_results']=json.loads((D/'pilot-results.json').read_text())
 run(2,'python3','oracle/audit.py',expect=['matched 93'])
 run(2,'python3','oracle/mutations.py',expect=['^refused '])
+run(2,'python3','oracle/corpus.py',expect=['^matched .* committed vectors'])
+run(2,'python3','oracle/fault.py',expect=['^replayed .* vectors','^matched private guards'])
 run(3,'bash','oracle/adapter/run.sh',expect=['ok. 20 passed','ok. 69 passed','ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered','ok. 3 passed','^matched exact-markdown runtime request','^matched llp-terminal runtime request','test apply_order .*ok','test admission::abi_boundaries .*ok'])
 result['complete']=True
 save()
