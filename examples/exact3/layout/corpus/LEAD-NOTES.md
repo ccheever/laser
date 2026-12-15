@@ -109,37 +109,53 @@ Stage the named files as siblings with shared.lsrk. Import each type from its de
 ### blocks
 
 * Import `shared/properties.lsrk` for Property including Template payloads. Replace Node::set and kind lookup with sorted insert, replacement and checked payload publication. Use `lc_prop_value`, `lc_prop_span`, `lc_prop_find`, `lc_prop_set`, `lc_prop_emit` in `aligned_collapse.rs`, `block_justify.rs`, `button_box.rs`, `calculated_width.rs`, `clamp.rs`, `clearance_nested.rs`, `floats.rs`, `margins.rs`, `rtl_overflow.rs`, `rtl_placement.rs`, `style_support.rs`.
+* Import `shared/nodes.lsrk` for document::Node children and text. Reserve child slots, link preorder IDs and edit text spans. Discard the draft on failed allocation. Use `lc_node_new`, `lc_node_text`, `lc_node_append`, `lc_node_find`, `lc_node_link` in `aligned_collapse.rs`, `block_justify.rs`, `button_box.rs`, `clamp.rs`, `clearance_nested.rs`, `floats.rs`, `margins.rs`, `rtl_overflow.rs`, `rtl_placement.rs`, `style_support.rs`, `writing_mode.rs`.
 
 ### columns
 
 * Import `shared/properties.lsrk` for Property including Template payloads. Replace Node::set and kind lookup with sorted insert, replacement and checked payload publication. Use `lc_prop_value`, `lc_prop_span`, `lc_prop_find`, `lc_prop_set`, `lc_prop_emit` in `column_context.rs`, `column_intrinsic.rs`, `column_nested.rs`, `column_overflow.rs`, `column_row_height.rs`, `fragment_baseline.rs`.
+* Import `shared/nodes.lsrk` for document::Node children and text. Reserve child slots, link preorder IDs and edit text spans. Discard the draft on failed allocation. Use `lc_node_new`, `lc_node_text`, `lc_node_append`, `lc_node_find`, `lc_node_link` in `column_context.rs`, `column_intrinsic.rs`, `column_nested.rs`, `column_overflow.rs`, `column_row_height.rs`, `fragment_baseline.rs`.
 
 ### computed
 
 * Import `shared/properties.lsrk` for Property including Template payloads. Replace Node::set and kind lookup with sorted insert, replacement and checked payload publication. Use `lc_prop_value`, `lc_prop_span`, `lc_prop_find`, `lc_prop_set`, `lc_prop_emit` in `computed.rs`, `observe.rs`.
+* Import `shared/nodes.lsrk` for document::Node children and text. Reserve child slots, link preorder IDs and edit text spans. Discard the draft on failed allocation. Use `lc_node_new`, `lc_node_text`, `lc_node_append`, `lc_node_find`, `lc_node_link` in `observe.rs`.
 
 ### controls
 
 * Import `shared/properties.lsrk` for Property including Template payloads. Replace Node::set and kind lookup with sorted insert, replacement and checked payload publication. Use `lc_prop_value`, `lc_prop_span`, `lc_prop_find`, `lc_prop_set`, `lc_prop_emit` in `families.rs`, `flex_keywords.rs`, `mod.rs`.
 
+### engine
+
+* Import `shared/nodes.lsrk` for document::Node children and text. Reserve child slots, link preorder IDs and edit text spans. Discard the draft on failed allocation. Use `lc_node_new`, `lc_node_text`, `lc_node_append`, `lc_node_find`, `lc_node_link` in `engine.rs`.
+
 ### equivalence
 
 * Import `shared/properties.lsrk` for Property including Template payloads. Replace Node::set and kind lookup with sorted insert, replacement and checked payload publication. Use `lc_prop_value`, `lc_prop_span`, `lc_prop_find`, `lc_prop_set`, `lc_prop_emit` in `equivalent.rs`, `every_solver.rs`.
+* Import `shared/nodes.lsrk` for document::Node children and text. Reserve child slots, link preorder IDs and edit text spans. Discard the draft on failed allocation. Use `lc_node_new`, `lc_node_text`, `lc_node_append`, `lc_node_find`, `lc_node_link` in `equivalent.rs`, `every_solver.rs`.
 
 ### flex
 
 * Import `shared/properties.lsrk` for Property including Template payloads. Replace Node::set and kind lookup with sorted insert, replacement and checked payload publication. Use `lc_prop_value`, `lc_prop_span`, `lc_prop_find`, `lc_prop_set`, `lc_prop_emit` in `flex_baseline.rs`, `flex_column_ratio.rs`, `flex_contribution.rs`, `flex_items.rs`, `flex_static_root.rs`, `scroll_alignment.rs`.
+* Import `shared/nodes.lsrk` for document::Node children and text. Reserve child slots, link preorder IDs and edit text spans. Discard the draft on failed allocation. Use `lc_node_new`, `lc_node_text`, `lc_node_append`, `lc_node_find`, `lc_node_link` in `drawn.rs`, `flex_column_ratio.rs`, `flex_contribution.rs`, `flex_items.rs`.
 
 The scroll_flex adapter now converts the name and tree returned by lc_flex_gutter. The original function and the independent omission trials are in the native matrix check.
 
 ### grid
 
 * Import `shared/properties.lsrk` for Property including Template payloads. Replace Node::set and kind lookup with sorted insert, replacement and checked payload publication. Use `lc_prop_value`, `lc_prop_span`, `lc_prop_find`, `lc_prop_set`, `lc_prop_emit` in `grid_fractions.rs`, `grid_positioned_padded.rs`, `grid_ratio_heights.rs`, `grid_static_rtl.rs`, `grid_track_minimum.rs`.
+* Import `shared/nodes.lsrk` for document::Node children and text. Reserve child slots, link preorder IDs and edit text spans. Discard the draft on failed allocation. Use `lc_node_new`, `lc_node_text`, `lc_node_append`, `lc_node_find`, `lc_node_link` in `grid_fractions.rs`, `grid_positioned_padded.rs`, `grid_ratio_heights.rs`, `grid_static_rtl.rs`, `grid_track_minimum.rs`.
+
+### ledger
+
+* Import `shared/nodes.lsrk` for document::Node children and text. Reserve child slots, link preorder IDs and edit text spans. Discard the draft on failed allocation. Use `lc_node_new`, `lc_node_text`, `lc_node_append`, `lc_node_find`, `lc_node_link` in `reduce.rs`, `representatives.rs`.
 
 ### position
 
 * Import `shared/properties.lsrk` for Property including Template payloads. Replace Node::set and kind lookup with sorted insert, replacement and checked payload publication. Use `lc_prop_value`, `lc_prop_span`, `lc_prop_find`, `lc_prop_set`, `lc_prop_emit` in `place_space.rs`, `static_alignment.rs`.
+* Import `shared/nodes.lsrk` for document::Node children and text. Reserve child slots, link preorder IDs and edit text spans. Discard the draft on failed allocation. Use `lc_node_new`, `lc_node_text`, `lc_node_append`, `lc_node_find`, `lc_node_link` in `place_space.rs`, `static_alignment.rs`.
 
 ### styles
 
 * Import `shared/properties.lsrk` for Property including Template payloads. Replace Node::set and kind lookup with sorted insert, replacement and checked payload publication. Use `lc_prop_value`, `lc_prop_span`, `lc_prop_find`, `lc_prop_set`, `lc_prop_emit` in `document.rs`, `property.rs`.
+* Import `shared/nodes.lsrk` for document::Node children and text. Reserve child slots, link preorder IDs and edit text spans. Discard the draft on failed allocation. Use `lc_node_new`, `lc_node_text`, `lc_node_append`, `lc_node_find`, `lc_node_link` in `document.rs`.

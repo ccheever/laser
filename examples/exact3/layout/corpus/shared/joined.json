@@ -279,6 +279,7 @@
     "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
     "sources": {
       "shared.lsrk": "521883a6f41d0345923c7ec92a3c4afc6b7290177a695ca776bee4e518e7f3f6",
+      "shared/nodes.lsrk": "3cec27d24d779fd79b6ceb940cfbd3343fc473a2cf201e57a5881e1ccb55fc24",
       "shared/properties.lsrk": "279c6f6b6774cac0b80f8582c759b4c3c43db1405e449cb79fbbd67a4c5297ad"
     },
     "commands": [
@@ -293,22 +294,22 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 3,
+      "passed": 5,
       "failed": 0
     },
     "native": {
-      "approved": 50,
-      "total": 72,
-      "residual": 22
+      "approved": 56,
+      "total": 84,
+      "residual": 28
     },
     "wasm32": {
-      "approved": 50,
-      "total": 72,
-      "residual": 22
+      "approved": 56,
+      "total": 84,
+      "residual": 28
     },
-    "wasm_tests": 3
+    "wasm_tests": 5
   },
-  "sha256": "6cd1fd7b712ceb282e56f75fb95fa4ca4656d859841bc998437a4e57f97cea39",
+  "sha256": "19bb36f186e62c309f4d75036ef6aa845c2047075b3aa6c61d7564a1bac57626",
   "shared": {
     "records": [
       "LcSpan",
@@ -354,14 +355,14 @@
     "shared_sha256": "521883a6f41d0345923c7ec92a3c4afc6b7290177a695ca776bee4e518e7f3f6"
   },
   "native": {
-    "approved": 8400,
-    "total": 11100,
-    "residual": 2700
+    "approved": 8403,
+    "total": 11106,
+    "residual": 2703
   },
   "wasm32": {
-    "approved": 8400,
-    "total": 11100,
-    "residual": 2700
+    "approved": 8403,
+    "total": 11106,
+    "residual": 2703
   },
   "commands": [
     "laser build $TMPDIR/schema/schema.lsrk --release --lean --static-lib $TMPDIR/schema/libschema.a --json",
@@ -400,12 +401,12 @@
     },
     "status": {
       "complete": {
-        "files": 17,
-        "lines": 3838
+        "files": 18,
+        "lines": 3932
       },
       "partial": {
-        "files": 83,
-        "lines": 25804
+        "files": 82,
+        "lines": 25710
       },
       "replayed": {
         "files": 2,

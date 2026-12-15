@@ -14,3 +14,14 @@ The [waiting list](SEAMS.tsv) counts each partial file once per applicable seam.
 * `pub fn lc_prop_find(edit rows: Arena[LcProperty], kind: u32) -> u32`
 * `pub fn lc_prop_set(edit rows: Arena[LcProperty], value: LcProperty) -> bool`
 * `pub fn lc_prop_emit(edit rows: Arena[LcProperty], payload: Slice[i32], start: u32, edit dst: Slice[i32]) -> i64`
+
+## document::Node children and text
+
+[shared/nodes.lsrk](shared/nodes.lsrk) Reserve child slots, link preorder IDs and edit text spans. Discard the draft on failed allocation.
+
+* `from "shared.lsrk" import LcNode`
+* `pub fn lc_node_new(id, element: u32) -> LcNode`
+* `pub fn lc_node_text(edit node: LcNode, first, n, available: u32) -> bool`
+* `pub fn lc_node_append(edit rows: Arena[LcNode], edit edges: Arena[u32], value: LcNode, children: u32) -> u32`
+* `pub fn lc_node_find(edit rows: Arena[LcNode], id: u32) -> u32`
+* `pub fn lc_node_link(edit rows: Arena[LcNode], edit edges: Arena[u32], parent, slot, child: u32) -> bool`
