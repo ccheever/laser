@@ -99,6 +99,12 @@ faults = {
         ('agree and not success','agree or not success'),
     ],
     'corpus':[
+        ('path.len>=14','path.len>14'),
+        ('if gate: op=2','if not gate: op=2'),
+        ('reply>=2 and job[2]==0','reply>=2'),
+        ('if reply==1: op=6','if reply==1: op=5'),
+        ('if decision==1: op=5','if decision==1: op=2'),
+        ('if job[1]!=0:', 'if job[1]==0:'),
         ('path.len<=9','path.len<9'),
         ('if start==0:', 'if start>0:'),
         ('dst[n]=3','dst[n]=2'),

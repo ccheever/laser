@@ -271,9 +271,9 @@
       ]
     },
     "gate": {
-      "source_sha256": "fe28562fd1936e2c75ff5aa8e350f34697083e80fc30d02b6eac341bae657d1c",
-      "approved": 312,
-      "residual": 158,
+      "source_sha256": "c765ca6e36bfbb83c7067920e27c42a859d977e051b3ff5c01e88e2898e9e37d",
+      "approved": 326,
+      "residual": 166,
       "oracle": {
         "hashes": 1000000,
         "frames": 1000000,
@@ -457,9 +457,9 @@
       ]
     },
     "corpus": {
-      "source_sha256": "f3557cd856e5bfa2bcc32e9d077610b50afd05463570205424f5e2c18fecd57c",
-      "approved": 135,
-      "residual": 118,
+      "source_sha256": "16b6861a1fb85fa875ccf293caa2590521f0a3690ef86020d40def88f8edf0d1",
+      "approved": 149,
+      "residual": 120,
       "oracle": {
         "programs": 1000000,
         "path_orders": 1000000,
@@ -473,19 +473,42 @@
           "stored_variant",
           "stored_variants",
           "prerendered_variants",
-          "dt_collect_path",
           "explore"
         ]
       },
       "vector_sha256": "89838688492c7e0af5507a39a4bdb9534d0f96adc47a9bca37e59f3cd55da99b",
-      "tests": 67,
+      "tests": 74,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm": 67,
+      "wasm": 74,
       "refused": [
+        [
+          "path.len>=14",
+          "path.len>14"
+        ],
+        [
+          "if gate: op=2",
+          "if not gate: op=2"
+        ],
+        [
+          "reply>=2 and job[2]==0",
+          "reply>=2"
+        ],
+        [
+          "if reply==1: op=6",
+          "if reply==1: op=5"
+        ],
+        [
+          "if decision==1: op=5",
+          "if decision==1: op=2"
+        ],
+        [
+          "if job[1]!=0:",
+          "if job[1]==0:"
+        ],
         [
           "path.len<=9",
           "path.len<9"

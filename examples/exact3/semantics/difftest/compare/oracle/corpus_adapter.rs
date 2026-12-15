@@ -99,25 +99,8 @@ pub fn explore(name:&str,source:&str,path:Option<&Path>)->Scripted{
     script
 }
 
-fn dt_collect_path(path:&Path,explicit:bool,out:&mut Vec<PathBuf>)->Result<(),String>{
-    use std::os::unix::ffi::OsStrExt;
-    match dt_ffi::dt_collect(path.as_os_str().as_bytes(),explicit,path.is_file(),path.is_dir()).unwrap() {
-        0=>{},
-        1=>out.push(path.to_path_buf()),
-        2=>{
-            let entries=std::fs::read_dir(path).map_err(|e|format!("{}: {e}",path.display()))?;
-            for entry in entries {
-                let p=entry.map_err(|e|e.to_string())?.path();
-                dt_collect_path(&p,false,out)?;
-            }
-        }
-        _=>unreachable!()
-    }
-    Ok(())
-}
-
 pub fn collect(path:&Path,out:&mut Vec<PathBuf>)->Result<(),String>{
-    dt_collect_path(path,true,out)
+    crate::dt_directory::walk(path,false,|p|{out.push(p.to_path_buf());Ok(())})
 }
 
 fn dt_sorted_files(files:&[PathBuf])->Vec<u32>{

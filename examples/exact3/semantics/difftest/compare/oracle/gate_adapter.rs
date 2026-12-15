@@ -46,17 +46,6 @@ fn frame(name:&str,bytes:Option<&[u8]>,out:&mut Vec<u8>){
 }
 
 fn inputs()->Result<String,String>{
-    fn walk(root:&Path,dir:&Path,files:&mut Vec<String>)->Result<(),String>{
-        for entry in std::fs::read_dir(dir).map_err(|e|e.to_string())? {
-            let path=entry.map_err(|e|e.to_string())?.path();
-            if path.is_dir() {
-                walk(root,&path,files)?;
-            } else {
-                files.push(path.strip_prefix(root).map_err(|e|e.to_string())?.to_string_lossy().into());
-            }
-        }
-        Ok(())
-    }
     let root=leanrun::project();
     let mut files=vec![];
     for i in 0.. {
@@ -66,7 +55,10 @@ fn inputs()->Result<String,String>{
         k::dt_gate_input(i,&mut text).unwrap();
         let path=String::from_utf8(text).unwrap();
         if k::dt_gate_walk(i).unwrap() {
-            walk(&root,&root.join(path),&mut files)?;
+            crate::dt_directory::walk(&root.join(path),true,|file|{
+                files.push(file.strip_prefix(&root).map_err(|e|e.to_string())?.to_string_lossy().into());
+                Ok(())
+            })?;
         } else {
             files.push(path)
         }

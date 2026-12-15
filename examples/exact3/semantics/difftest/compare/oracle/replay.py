@@ -99,7 +99,7 @@ def batch():
     return '\n'.join(tests)
 
 def corpus():
-    tests=[Path('oracle/corpus_replay.lsrk').read_text()]
+    tests=[Path('oracle/corpus_replay.lsrk').read_text(),Path('oracle/directory_replay.lsrk').read_text()]
     for i,raw in enumerate(Path('oracle/corpus.hex').read_text().splitlines()):
         kind,*fields=raw.split('\t')
         def val(s):

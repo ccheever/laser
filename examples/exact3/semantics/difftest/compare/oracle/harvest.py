@@ -113,6 +113,7 @@ def property_corpus(build,rounds):
     return r.stdout,dict(paths=rounds,directives=rounds,workflow_pairs=rounds,bypasses=list(bypass))
 
 def gate(build,rounds):
+    (build/'dt_directory.rs').write_text(Path('oracle/directory.rs').read_text())
     import json
     manifest=(src/'gate.rs').read_text()
     def block(start,end):
@@ -183,6 +184,7 @@ def batch(build,rounds):
     return r.stdout,dict(plans=rounds,labels=rounds*2,bypasses=list(bypass))
 
 def corpus(build,rounds):
+    (build/'dt_directory.rs').write_text(Path('oracle/directory.rs').read_text())
     manifest=(src/'lib.rs').read_text()
     head='use crate::*;\n'
     def block(start,end):
@@ -193,7 +195,7 @@ def corpus(build,rounds):
     body=Path('oracle/corpus_adapter.rs').read_text().replace('fn dt_sorted_files','pub fn dt_sorted_files')
     bypass={'corpus':'Ok((vec![],vec![]))','dt_sorted_files':'vec![]','dt_name':'String::new()','expectations_on':'Ok(())','collect':'Ok(())',
             'stored_variant':'s.clone()','stored_variants':'vec![]',
-            'prerendered_variants':'vec![]','dt_collect_path':'Ok(())',
+            'prerendered_variants':'vec![]',
             'explore':'Scripted{case:Default::default(),items:vec![],delivery:0}'}
     for i,(name,answer) in enumerate(bypass.items()):
         branch=' if crate::SKIP.get()==Some(&'+str(i)+') {return '+answer+';}'

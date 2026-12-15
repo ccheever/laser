@@ -1,3 +1,4 @@
+mod dt_directory;
 use std::path::Path;
 static SKIP:std::sync::OnceLock<usize>=std::sync::OnceLock::new();
 mod original;

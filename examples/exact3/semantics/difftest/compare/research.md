@@ -111,7 +111,7 @@ It orders variable-length UTF-8 filenames with an indexed heap, breaking
 ties by original position. A missing file and a present empty one have
 different frames. The K digest currently needs one contiguous u32-sized
 byte loan for the ordered frames, where Rust can stream. This and the
-remaining Rust directory traversal, JSON processing, diagnostics and
+remaining Rust JSON processing, diagnostics and
 execution of case preparation and Lean keep gate.rs partial. No shipping
 gate or recorded answer is changed.
 
@@ -176,7 +176,7 @@ low terminator for each normal name and smaller tags for root, leading
 dot and parent. It reuses the gate's index heap. Separating the inner
 scan and copy loops made the Lean cutpoint pass. Rust still supplies
 canonicalization, conversion to the project-relative name, directory
-recursion, physical buffers and calls into external providers.
+handles, physical buffers and calls into external providers.
 
 One million additional path lists matched PathBuf::sort. Six scratch
 workloads include duplicate arguments, nested directories, missing
@@ -193,3 +193,23 @@ the original and adapted corpus functions on the real properties
 and routes directories and counter.contract. Both returned the same
 54 scripts in order with zero errors. All 108 paired expectations
 matched on the actual runner and empty traces.
+
+## Directory traversal
+
+The later directory.lsrk controller replaces recursion in both gate
+and corpus. The Rust host maintains only ReadDir handles, the latest
+path, the sink and errors. The search order differs by caller. Gate
+takes every non-directory. Corpus checks the directory flag before
+checking selected children for regular files. K decides whether the
+host should perform either stat. The controller explicitly unwinds
+after a failed open, failed read, publication error or cancellation.
+During cleanup the first error wins. The official Rust entry points
+are synchronous and have no external cancellation operation. The
+cancellation trace is a controller test only.
+
+After factoring out the traversal, the corpus suite detects nine
+early adapter returns. The additional seven K tests include a bare
+.test.contract boundary, the one survivor of the first forty-site
+sample. The rerun rejected 40 of 40. Corpus now passes 74 replays
+per arm and rejects all 29 selected faults. The gate digest over the
+real project is unchanged.

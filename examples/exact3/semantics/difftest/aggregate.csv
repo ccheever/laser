@@ -4,7 +4,7 @@ semantics/difftest/src/arith.rs,608,src,untouched,0,,Open group semantics.
 semantics/difftest/src/census.rs,210,src,complete,2,shared.lsrk lead/census.lsrk vendor/base/text.lsrk,Step boundaries and refusal attribution with ordered key membership and findings. One million generated observations and one million reasons.
 semantics/difftest/src/expansion.rs,530,src,untouched,0,,Open group validation.
 semantics/difftest/src/finding.rs,106,src,untouched,0,,Open group properties.
-semantics/difftest/src/gate.rs,389,src,partial,2,gate.lsrk ../vendor/base/digest.lsrk ../vendor/base/codec.lsrk,K selects and sorts inputs and controls framing and checksums and publication. Rust retains directory recursion and JSON and case execution.
+semantics/difftest/src/gate.rs,389,src,partial,2,gate.lsrk directory.lsrk ../vendor/base/digest.lsrk ../vendor/base/codec.lsrk,K selects and sorts inputs and controls framing and checksums and publication. K directs traversal. Rust retains OS handles and JSON and case execution.
 semantics/difftest/src/gen/action.rs,337,src,untouched,0,,Open group generate.
 semantics/difftest/src/gen/expr.rs,815,src,untouched,0,,Open group generate.
 semantics/difftest/src/gen/mod.rs,422,src,untouched,0,,Open group generate.
@@ -16,7 +16,7 @@ semantics/difftest/src/gen/ty.rs,272,src,untouched,0,,Open group generate.
 semantics/difftest/src/gen/view.rs,427,src,untouched,0,,Open group generate.
 semantics/difftest/src/launch.rs,53,src,untouched,0,,Open group scripts.
 semantics/difftest/src/leanrun.rs,459,src,untouched,0,,Open group semantics.
-semantics/difftest/src/lib.rs,1010,src,partial,2,compare.lsrk batch.lsrk corpus.lsrk gate.lsrk ../lead/census.lsrk,K chooses batch work and verdicts and orders corpus paths and scripts and expectations and variants. Rust provides threads and typed storage and directory recursion and project name conversion and provider calls.
+semantics/difftest/src/lib.rs,1010,src,partial,2,compare.lsrk batch.lsrk corpus.lsrk directory.lsrk gate.lsrk ../lead/census.lsrk,K chooses batch work and verdicts and orders corpus paths and scripts and expectations and variants. Rust provides threads and typed storage and OS handles and project name conversion and provider calls.
 semantics/difftest/src/lowering.rs,691,src,untouched,0,,Open group validation.
 semantics/difftest/src/main.rs,564,src,untouched,0,,Open group commands.
 semantics/difftest/src/mirror.rs,221,src,complete,2,shared.lsrk lead/mirror.lsrk vendor/engine/core/types.lsrk vendor/base/text.lsrk vendor/base/radix.lsrk,Delta parsing and ordered incremental state with diagnostics and partial failure. One million generated traces.

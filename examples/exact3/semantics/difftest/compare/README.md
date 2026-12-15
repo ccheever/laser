@@ -153,3 +153,25 @@ but empty property file still returns 0.
 | 10 | Transfer the cases in their current order. |
 | 11 | Transfer a property error and skip the file. |
 | 12 | Refuse the corpus and drop the unpublished result. |
+
+## Directory traversal
+
+Start dt_directory with three zeroed words, the root path, a gate flag
+and reply zero. Keep the latest path and one stack of open directory
+handles for the job. Call again after each completion. Do not retain
+a loan to the path. K owns descent, filtering, depth and unwind order.
+
+| Request | Action |
+|---|---|
+| 1 or 4 | Stat the current path for file or directory respectively. Return 1 if true. |
+| 2 | Open a directory and push a handle only on success. |
+| 3 | Read one entry from the current handle. Replace the path or return 1 for end. |
+| 5 | Publish the current file to the caller's list. |
+| 6 | Release the last handle. |
+| 7 | Return the first failure after all open handles have been released. |
+| 0 | Finish normally. |
+
+Other successes return 0. Return 2 for error or 3 for cancellation.
+The second word is the number of live handles after the last operation.
+The third word retains the first failure status. The job terminates at
+0 or 7. A new search requires a new job.

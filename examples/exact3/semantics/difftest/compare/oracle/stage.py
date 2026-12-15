@@ -3,6 +3,8 @@ import shutil
 
 def production(unit,build):
     source = Path(unit+'.lsrk').read_text()
+    if unit in ('gate','corpus'):
+        source+='\n'+Path('directory.lsrk').read_text()
     if unit=='corpus':
         shutil.copyfile('../vendor/base/text.lsrk',build/'text.lsrk')
         gate=Path('gate.lsrk').read_text()

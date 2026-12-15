@@ -121,7 +121,7 @@ def integrated(run,build):
               'dt_sidecar_path','dt_sidecar_load','dt_gate_hash','dt_gate_program',
               'dt_gate_order','dt_gate_frame','dt_gate_checksum','dt_gate_input',
               'dt_gate_same','dt_gate_publish','dt_gate_mode','dt_gate_walk',
-              'dt_batch_label','dt_prepare','dt_collect','dt_corpus','dt_corpus_key','dt_corpus_variant','dt_expectations_on'}
+              'dt_batch_label','dt_prepare','dt_directory','dt_corpus','dt_corpus_key','dt_corpus_variant','dt_expectations_on'}
     seen=results['adapter'][packages[0]]['calls']
     results['missing_calls']=sorted(expected.difference(seen))
     scheduler={'dt_batch_plan','dt_batch_claim','dt_batch_range','dt_batch_slots','dt_batch_result'}

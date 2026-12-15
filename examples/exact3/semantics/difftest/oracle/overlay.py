@@ -75,6 +75,8 @@ mod dt_columns;
             (src/'dt_path_ref.rs').write_text(Path('oracle/path.rs').read_text()+
                 case_module('state_path','item_cases'))
         (src/(unit+'.rs')).write_text(body)
+    shutil.copyfile('compare/oracle/directory.rs',src/'dt_directory.rs')
+    lib+='\nmod dt_directory;\n'
     if adapter:
         from compare.oracle import gate_overlay
         (src/'gate.rs').write_text(gate_overlay.adapted((original/'gate.rs').read_text()))

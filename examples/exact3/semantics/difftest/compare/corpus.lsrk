@@ -97,17 +97,6 @@ pub fn dt_explore(compiled: bool, text: Slice[u8], ends: Slice[u32], edit job: S
 		return 3
 	return 0
 
-// An explicitly supplied file is accepted regardless of its extension,
-// except for a sidecar. Inside a directory only .contract files descend.
-@export_abi
-pub fn dt_collect(path: Slice[u8], explicit, regular, directory: bool) -> u32:
-	if not explicit and not directory:
-		if path.len<=9 or not path.eq_at(path.len-9,b".contract"): return 0
-		if path[path.len-10]==47: return 0
-	if not regular: return 2
-	if path.len>=14 and path.eq_at(path.len-14,b".test.contract"): return 0
-	return 1
-
 fn dt_corpus_end(path: Slice[u8], start: u32) -> u32:
 	var at=start
 	while at<path.len and path[at]!=47: at+=1
