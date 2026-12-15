@@ -90,6 +90,16 @@ invalid schemas, malformed JSON and both map types. A separate [64-bit Unix test
 touched. It observes OverflowTrap directly from the generated binding
 and checks the adapter's diagnostic and empty keys map against Rust.
 
+## Final check
+
+On compiler 335a4d45 the differential check exited 0. All 301 replays
+passed on the three native arms and Wasm. The 17 million generated
+comparisons matched. Of 200 seeded changes, 195 were rejected and
+five were equivalent. None timed out. Both Cargo runs exited 101
+with the same 116 failures and stack abort. No rung 3 credit is claimed.
+The [report](REPORT.md) and [evidence](evidence.json) give the counts,
+individual failures and observed call sets.
+
 ## Additional implementation work
 
 K now inserts sorted lock records into borrowed storage and searches

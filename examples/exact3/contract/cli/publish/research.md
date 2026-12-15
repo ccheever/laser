@@ -122,9 +122,9 @@ checks the joined declarations for duplicates. Arena and numeric row
 workarounds were unnecessary. The Plan projection remains an indexed
 byte loan because its variable-width string table crosses the ABI.
 
-All 265 Rust observations and 34 private traces passed under optimized
+All 265 Rust observations and 36 private traces passed under optimized
 native, sanitizer, Pilot and Wasm. Lean approved 1,373 of 2,036 native
-sites with 663 residual and 2,618 of 3,313 Wasm sites with 695 residual.
+sites with 663 residual and 2,687 of 3,383 Wasm sites with 696 residual.
 The Wasm image includes the replay exports. The new loops over journal
 rows, Plan offsets and mutable output windows retain runtime checks.
 The approval counts do not establish termination or host correctness.
@@ -178,6 +178,14 @@ The mutation counts cover only the seeded sample and the replay command.
 The cursor run includes the selector, all timestamp vectors and the
 scan protocol traces. Other runs use the entire replay.
 
+The final run rejected 40 of 40 changes each in json_view, publication,
+reach and scan. Surface rejected 35 of 40. Its five remaining changes
+affect two positions inside validated objects, two comparisons where
+zero is unreachable and the literal flag in a source-only predicate.
+No job timed out. The surface mutation tool exited 1 and its five changes
+matched the documented reasons. All nine new cases of changed behavior
+were detected on the rerun.
+
 ## Timing and memory
 
 Nine paired samples after warmup each made one million newest-source
@@ -187,3 +195,46 @@ The paired process peaked at 2,097,152 bytes. The samples include Path
 operations and the generated K binding. They do not include directory
 I/O, compilation or publication. The machine was shared. See the
 [raw samples](baseline.json) for the spread.
+
+## Integration evidence
+
+The original Cargo suites ran with rustc 1.100.1. Both exited 101.
+After the main integration binary aborted the harness enumerated every
+unreported test and ran those names with the same stack limit. One
+test aborted on its own. The comparison retains the abort as well as
+the named results. The two logs include the following output.
+
+```text
+stock    apps/notes/app.contract: 34968713 instructions exceed 33762858
+adapted  apps/notes/app.contract: 34468077 instructions exceed 33762858
+fatal runtime error: stack overflow, aborting
+error: 6 targets failed:
+    `-p contract --test compile_cost`
+    `-p contract --test it`
+    `-p contract --test llp1248_wave1`
+    `-p contract --test pages`
+    `-p contract --test ported`
+    `-p contract --test vnext`
+```
+
+The trace records each wrapper whose corresponding native call completed.
+It found a limit in the original suite. The shortcut warning caller in
+contract/cli/src/lib.rs returns before keys when the file is absent.
+The eight-entry observation creates it explicitly. Full and focused
+runs use only the pin's tests and require their own observed calls.
+The first full comparison flagged the absent keys entry and nine missing
+mutation checks. Both are covered separately in the final harness.
+Earlier in preparation, a generator build failed after moving its tool
+name into a byte buffer. Retaining the name fixed that build before the
+generated comparisons ran. The initial scratch trace preflight also
+found and fixed a local Python name collision.
+
+The final run recorded 2,275 passes, 116 failures, two ignored cases
+and the same stack abort in both Contract builds. All 19 dependent
+tests passed twice. The named outcome hashes agree. Both focused runs
+passed, with 16 cases for publication and recovery and 19 after adding
+the agent faces implementation. Six distinct publisher entry scopes
+recorded native calls in each focused run and seven in the full suite.
+The separate observation recorded all eight. The harness detected all
+eight early returns and both Rust reader substitutions. The default
+comparison exited 0 and recorded a failed rung 3 in evidence.json.

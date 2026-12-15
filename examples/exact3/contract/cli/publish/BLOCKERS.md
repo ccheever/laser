@@ -105,3 +105,14 @@ The Rust argument and key readers accept a slice at that length. Their
 ordinary results for a leading zero byte are a parse error and an empty
 map. The compatibility reader now returns both results. A segmented
 input with wide offsets would let the K parser cover this case itself.
+
+## Full integration
+
+Both stock and adapted Cargo runs exit 101 on rustc 1.100.1. The notes
+instruction ceiling is 33,762,858. This run measured 34,968,713 on stock
+and 34,468,077 on the adapter. The targets reporting failures were
+compile_cost, it, llp1248_wave1, pages, ported and vnext. Both runs
+also aborted with `fatal runtime error: stack overflow, aborting` in
+stack_depth::deep_whens_fit_a_small_stack. See the full failed names
+and abort records in evidence.json. A clean differential leaves all
+three source files below rung 3.

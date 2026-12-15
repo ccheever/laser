@@ -19,10 +19,10 @@ have yet to supply their K compiler and command entry points.
   Rust 1.100.1 at Exact3 fa6a2bcc. The merged crates match the compiler
   pin. The standalone K check and native archive build passed with
   RUST_TREE and EXACT3_BASE unset.
-* All 299 cases passed on optimized native, ASan/UBSan, Pilot and
-  Node Wasm. These include 265 Rust observations and 34 protocol tests.
-  Lean approved 1,373 of 2,036 native sites and 2,618 of 3,313 Wasm
-  sites. The remaining 663 and 695 sites retain runtime checks.
+* All 301 cases passed on optimized native, ASan/UBSan, Pilot and
+  Node Wasm. These include 265 Rust observations and 36 protocol tests.
+  Lean approved 1,373 of 2,036 native sites and 2,687 of 3,383 Wasm
+  sites. The remaining 663 and 696 sites retain runtime checks.
 * Seventeen million generated operation comparisons matched. The
   manifest comparison models successful callbacks. The typed journal
   comparison checks acceptance and decoded fields. The two new
@@ -34,7 +34,19 @@ have yet to supply their K compiler and command entry points.
   samples had medians of 28.871 ms for Rust and 8.246 ms for K.
   Combined peak RSS was 2 MiB. This measures the newest-source
   comparator and excludes the directory traversal.
-* The full Cargo and mutation comparisons are running.
+* The five mutation runs rejected 195 of 200 changes. The five
+  [equivalent survivors](mutation-survivors.tsv) were all in surface.
+  None timed out. All eight handwritten early returns and both
+  Rust-reader substitutions were detected.
+* The focused recovery suite passed 16 tests and the join with K agent
+  faces passed 19. Both included all six assigned tests. The separate
+  observation confirmed K execution for all eight public functions.
+* The differential check exited 0. Stock and adapted Cargo both exited
+  101 with identical named outcomes. Each passed 2,275 Contract tests,
+  failed 116, ignored two and aborted in
+  `stack_depth::deep_whens_fit_a_small_stack`. Both passed all 19
+  exact-agent-mcp tests. Full integration remains red, so there is
+  no rung 3 credit. [Evidence](evidence.json) retains the raw results.
 
 ## Blockers
 
