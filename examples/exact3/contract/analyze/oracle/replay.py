@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 from join import join
-from decisions import private
+from private import private
 
 # Optional batch cache. Only select a compiled variant by the digest of
 # the complete joined source from this copy, including all dependencies.
@@ -28,6 +28,7 @@ def replay():
         result = compare(work/'ca.wasm', 0)
         if result:
             return result
+        subprocess.run(['node','oracle/bounds.js','0',work/'ca.wasm','oracle/vectors'],check=True)
         (work/'private.lsrk').write_text(src+private())
         return subprocess.call([os.environ['LASER'], 'test', 'private.lsrk',
                                 '--target=native64'], cwd=work)

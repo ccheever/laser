@@ -80,10 +80,10 @@ integration run checks every external test file against the original before
 running Cargo. It also retains the receipt module's private Rust tests.
 Each group claim applies only to the assigned paths.
 
-The 239 frozen vectors comprise 74 canonical snapshots, 106 receipt traces,
+The 240 frozen vectors comprise 75 canonical snapshots, 106 receipt traces,
 7 line encodings, 46 consecutive space interning calls, 1 publication
 and 5 root offers. The space sequence runs as one test to preserve IDs.
-The independent Wasm runner checks all 187 snapshot, receipt and line
+The independent Wasm runner checks all 188 snapshot, receipt and line
 vectors with raw words, ordered output bytes, remaining credits and
 out-of-bounds sentinels. The three-arm tests also cover private state.
 Fixture inputs include zero and one credit, repeated polls, unchanged
@@ -93,5 +93,27 @@ collisions and allocation failure remains finite.
 
 The combined manifest at e1c90be60 failed separately with
 `ValueError: base_compare defined in tree/vendor/base/002/text.lsrk and text/vendor/base/text.lsrk`.
-A scratch join after verifying byte equality and taking one copy passed
-both builds. See NOTES.md for the requested change.
+The lead removed the duplicate from tree. The unchanged combined command
+passed on both targets at 57ddbe47c, with one base provider. All 103
+inputs resolved 2,394 distinct symbols. Lean approved 6,485 of 11,341
+sites per target. The 721,562-byte Wasm module had 1,590 exports and
+zero imports.
+
+## Supplemental fault scans
+
+The kmutate runs used seed 1 and 40 sites per production file. The focused
+runner retains each selected test and its transitive callees. It reads
+the committed Rust answers and requires agreement on all three builds.
+The first scans found weak checks of content collisions, repeated children,
+invalid parents, compacted removals, saturated work queues and short
+storage loans. The byte scan also missed an absent parent and optional
+out-of-flow and space data. The expanded set includes a stock snapshot
+with definite offers, both fixedness flags, signed percentage bases,
+a BFC offset and a fragmentainer. The pre-existing vectors were checked
+byte for byte before extending the set.
+
+One receipt fault changed `and` to `or` in the patch-table probe. It
+timed out at 60 seconds. A full table without the requested key would
+also loop on invalid backing. The owner now detects a complete revolution
+and refuses the request. The private test passes an occupied one-slot
+table. The production caller still supplies zeroed storage.

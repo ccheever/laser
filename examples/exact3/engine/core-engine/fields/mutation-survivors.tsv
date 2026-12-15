@@ -1,2 +1,4 @@
 file	line	change	reason
 carried.lsrk	59	< to <=	end is positive. pos starts at zero and advances only to plus+1 when plus is strictly below end-1. The loop can never enter with pos equal to end.
+projection.lsrk	75	k==point to false	The scientific branch has magnitude below 1e-4 or at least 1e16. In the first case the point precedes the first nonzero digit. In the second the shortest roundtrip f64 has at most 17 significant digits, so the point follows the last nonzero digit. The loop never visits the point.
+effects.lsrk	197	< to <=	base_digits returns a positive length even for node zero. Failure returns -1. A zero length is unreachable.

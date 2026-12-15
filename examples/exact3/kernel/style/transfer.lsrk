@@ -1,0 +1,29 @@
+// Source and destination report whether each optional block is still
+// initial. The ordinary path includes separately shared declarations.
+// Copy only selected rows, in rare, cold, then ordinary schema order.
+@export_abi
+fn ks_style_props_copy_rows(mask, selection, rare, cold: Slice[u64], dstRare, srcRare, dstCold, srcCold: bool, edit ids: Slice[u32], edit committed: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	if mask.len!=4 or selection.len!=4 or rare.len!=4 or cold.len!=4 or committed.len!=4: return -1
+	for i in 0..<4:
+		if (rare[i]&cold[i])!=0: return -1
+	var n: u32=0
+	for part in 0..<3:
+		if part==0 and dstRare and srcRare: continue
+		if part==1 and dstCold and srcCold: continue
+		for word in 0..<4:
+			var bits=selection[word]
+			if part==0: bits=bits&rare[word]
+			else if part==1: bits=bits&cold[word]
+			else: bits=bits&(~(rare[word]|cold[word]))
+			var index: u32=0
+			while bits!=0:
+				if (bits&1)!=0:
+					if n<ids.len: ids[n]=word*64+index
+					n+=1
+				bits=bits>>1
+				index+=1
+	if n>ids.len: return -2-as_i64(n)
+	for i in 0..<4:
+		committed[i]=mask[i]|selection[i]
+	return as_i64(n)

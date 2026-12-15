@@ -138,7 +138,7 @@ fn metadata(cases: &mut BTreeSet<String>) {
     let make = |start: u32, keys: &str| {
         let mut v = cs::VNextSyntax::default();
         for (i, k) in keys.chars().enumerate() {
-            let n = start + i as u32;
+            let n = start + u32::try_from(i).unwrap();
             v.route_static_pages
                 .insert(k.to_string(), vec![n.to_string()]);
             v.holes.push(Span::point(n, 1));
@@ -162,12 +162,16 @@ fn metadata(cases: &mut BTreeSet<String>) {
         ("ab", "z"),
     ] {
         let mut v = make(0, left);
-        v.extend(make(left.len() as u32, right));
+        v.extend(make(u32::try_from(left.len()).unwrap(), right));
         let app = v.app.iter().map(|_| 0u8).collect::<Vec<_>>();
         if let Some(a) = &v.app {
             assert_eq!(a.root, "0");
         }
-        let list = v.holes.iter().map(|s| s.line as u8).collect::<Vec<_>>();
+        let list = v
+            .holes
+            .iter()
+            .map(|s| u8::try_from(s.line).unwrap())
+            .collect::<Vec<_>>();
         let map = v
             .route_static_pages
             .values()
@@ -179,7 +183,7 @@ fn metadata(cases: &mut BTreeSet<String>) {
                 2 | 6 | 7 | 8 | 10 | 13 => (left.len(), right.len(), String::new(), &list),
                 _ => (left.len(), right.len(), format!("{left}{right}"), &map),
             };
-            let ends = (1..=k.len() as u8).collect::<Vec<_>>();
+            let ends = (1..=u8::try_from(k.len()).unwrap()).collect::<Vec<_>>();
             cases.insert(format!("cs_tree_test_merge(field: {i}, left: {l}, right: {r}, keys: {}, stops: {}, expected: {})",lit(k),lit(ends),lit(out)));
         }
     }

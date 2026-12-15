@@ -1,0 +1,32 @@
+file	line	class	was	became	result	seconds	source
+key.lsrk	1	3	50000	49999	SURVIVED	2	const cc_MAX_STEPS: u64=50000
+key.lsrk	1	3	50000	50001	SURVIVED	2	const cc_MAX_STEPS: u64=50000
+key.lsrk	2	3	1	2	refused	2	const cc_VERSION: u32=1
+key.lsrk	2	3	1	0	refused	2	const cc_VERSION: u32=1
+key.lsrk	6	1	or	and	refused	3	if dst.len<64 or base_validate(text)!=as_u64(text.len): return false
+key.lsrk	6	1	dst.len<64 or base_validate(text)!=as_u64(text.len)	true	refused	3	if dst.len<64 or base_validate(text)!=as_u64(text.len): return false
+key.lsrk	6	1	<	<=	refused	2	if dst.len<64 or base_validate(text)!=as_u64(text.len): return false
+key.lsrk	6	1	false	true	refused	2	if dst.len<64 or base_validate(text)!=as_u64(text.len): return false
+key.lsrk	6	1	dst.len<64 or base_validate(text)!=as_u64(text.len)	false	refused	2	if dst.len<64 or base_validate(text)!=as_u64(text.len): return false
+key.lsrk	6	1	!=	==	refused	2	if dst.len<64 or base_validate(text)!=as_u64(text.len): return false
+key.lsrk	6	3	64	63	SURVIVED	2	if dst.len<64 or base_validate(text)!=as_u64(text.len): return false
+key.lsrk	6	3	64	65	refused	2	if dst.len<64 or base_validate(text)!=as_u64(text.len): return false
+key.lsrk	7	3	32	31	refused	2	var raw: FixedArray[u8, 32]=fixed_new()
+key.lsrk	7	3	32	33	SURVIVED	2	var raw: FixedArray[u8, 32]=fixed_new()
+key.lsrk	10	1	<	<=	refused	0	for i in 0..<32:
+key.lsrk	10	3	32	33	refused	2	for i in 0..<32:
+key.lsrk	10	3	32	31	refused	2	for i in 0..<32:
+key.lsrk	12	2	>>	<<	refused	2	dst[2*i]=digits.at(b>>4)
+key.lsrk	12	3	2	3	refused	2	dst[2*i]=digits.at(b>>4)
+key.lsrk	12	3	4	3	refused	2	dst[2*i]=digits.at(b>>4)
+key.lsrk	12	3	2	1	refused	2	dst[2*i]=digits.at(b>>4)
+key.lsrk	12	3	4	5	refused	2	dst[2*i]=digits.at(b>>4)
+key.lsrk	13	2	+	-	refused	2	dst[2*i+1]=digits.at(b&15)
+key.lsrk	13	2	&	|	refused	2	dst[2*i+1]=digits.at(b&15)
+key.lsrk	13	3	2	3	refused	2	dst[2*i+1]=digits.at(b&15)
+key.lsrk	13	3	15	16	refused	2	dst[2*i+1]=digits.at(b&15)
+key.lsrk	13	3	1	2	refused	2	dst[2*i+1]=digits.at(b&15)
+key.lsrk	13	3	1	0	refused	2	dst[2*i+1]=digits.at(b&15)
+key.lsrk	13	3	15	14	refused	2	dst[2*i+1]=digits.at(b&15)
+key.lsrk	13	3	2	1	refused	2	dst[2*i+1]=digits.at(b&15)
+key.lsrk	14	1	true	false	refused	2	return true

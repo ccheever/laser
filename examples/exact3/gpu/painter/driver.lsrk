@@ -184,3 +184,25 @@ pub fn gp_bytes(edit frame: Slice[u8],start: u32,data: Slice[u8]) -> u64:
 	for i in 0..<data.len:
 		frame[start+i]=data[i]
 	return (as_u64(data.len)<<32)|as_u64(start)
+
+// Rows store a tag, eleven payload words and a repeat count. Only
+// consecutive draws with identical binding state can share an instance run.
+@export_abi
+pub fn gp_push_step(edit slab: Slice[u32],edit count: u32,row: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if row.len!=12 or row[0]>2 or count>slab.len/13: return false
+	let at=count*13
+	if row[0]==1 and count!=0 and slab[at-13]==1:
+		var previous: FixedArray[u32,11]=fixed_new()
+		for i in 0..<11:
+			previous[i]=slab[at-12+i]
+		if gp_coalesce(prev: previous.as_slice(),next: row.tail(1)):
+			if slab[at-1]==4294967295: return false
+			slab[at-1]=slab[at-1]+1
+			return true
+	if slab.len-at<13: return false
+	for i in 0..<12:
+		slab[at+i]=row[i]
+	slab[at+12]=1
+	count=count+1
+	return true

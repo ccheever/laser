@@ -2,12 +2,12 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 delivery/src/assets.rs,237,src,partial,2,assets.lsrk transfer.lsrk files.lsrk,Cursor snapshot reservation release and blob publication. Rust holds backing and pins.
 delivery/src/boot.rs,592,src,partial,2,boot.lsrk lifecycle.lsrk,Launch suspension lease and rollback transitions. Rust holds locks and record projections.
 delivery/src/boot_tests.rs,52,test,replayed,2,boot_bytes.lsrk,Maximum width captured from test. Original integrated assertion exercises Rust serde with K hex.
-delivery/src/collection.rs,180,src,partial,2,collection.lsrk manifest.lsrk,K sweep root ordering and retained set. Rust traverses roots and stores names.
+delivery/src/collection.rs,180,src,partial,2,collection.lsrk,K traversal retention canonical checkpoints batching and failures. Rechecking cleanup order and mutations.
 delivery/src/directory.rs,214,src,complete,3,directory.lsrk,K requests and completions for every operation. OS handles and syscall translation in the shim. Unix integrated. Path fallback K protocol tested.
 delivery/src/evolution.rs,355,src,partial,2,wire.lsrk evolution.lsrk,K admission and remediation. Rust carriers serde diagnostic rendering. Runtime range methods.
 delivery/src/faults.rs,273,src,partial,2,faults.lsrk,Identity site selection summaries FIFO eviction and telemetry keys. Rust holds payload storage and serde.
 delivery/src/host.rs,553,src,partial,2,host.lsrk files.lsrk handoff.lsrk,Session lifecycle status and bundle sequencing. Rust owns bootstrap decode and embedded lookup.
-delivery/src/lib.rs,557,src,partial,2,transfer.lsrk trust.lsrk manifest.lsrk startup.lsrk,Streaming codec origin signature envelope index. Rust JSON trust projection and carrier storage remain.
+delivery/src/lib.rs,557,src,partial,2,transfer.lsrk vendor/trust/verify.lsrk manifest.lsrk startup.lsrk,Streaming codec origin signature envelope index. Rust JSON trust projection and carrier storage remain.
 delivery/src/record.rs,388,src,partial,2,record.lsrk files.lsrk boot_bytes.lsrk,Boot JSON write replacement bounded read protocol and lease results. Rust retains deserialization and file handles.
 delivery/src/store.rs,1065,src,partial,2,store.lsrk record.lsrk manifest.lsrk startup.lsrk handoff.lsrk,Open binary change staging activation migration recovery and floors. Rust owns typed fields and I/O helpers.
 delivery/src/store_tests.rs,380,test,replayed,1,store.lsrk files.lsrk,All 9 cases reached K in native mixed run. No full differential replay on three arms. See cases.tsv.

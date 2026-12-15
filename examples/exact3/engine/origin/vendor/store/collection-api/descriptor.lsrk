@@ -1,0 +1,257 @@
+// Fields are [number, scalar, nullable, apart]. A Value is [tag, payload].
+// Text and bytes carry packed blob offsets. Signed and float bits stay raw.
+fn ca_check(h: Slice[u64], f, v: u32) -> u32:
+	if h[v]==3 and not ca_finite(h[v+1]): return CA_NUMBER
+	if h[v]==0 or h[v]!=h[f+1]: return CA_PROJECTION
+	return 0
+
+fn ca_val_equal(h: Slice[u64], a, b: u32) -> bool:
+	if h[a]!=h[b]: return false
+	if h[a]>=5: return ca_cmp(h:, a: as_u32(h[a+1]), b: as_u32(h[b+1]))==0
+	if h[a]==3 and (h[a+1]<<1)==0 and (h[b+1]<<1)==0: return true
+	return h[a+1]==h[b+1]
+
+fn ca_starts(h: Slice[u64], v, prefix: u32) -> bool:
+	if prefix==0: return true
+	if h[v]<h[prefix]: return false
+	let n=as_u32(h[prefix])
+	for i in 0..<n:
+		if not ca_val_equal(h:, a: as_u32(h[v+1+i]), b: as_u32(h[prefix+1+i])): return false
+	return true
+
+fn ca_key_same(h: Slice[u64], a, b: u32) -> bool:
+	return h[a]==h[b] and ca_starts(h:, v: a, prefix: b)
+
+fn ca_key_ascending(h: Slice[u64], c: u32) -> bool:
+	let pri=as_u32(h[c+5])
+	let order=as_u32(h[c+6])
+	if h[pri]!=1 or h[order]!=1: return false
+	let item=as_u32(h[order+1])
+	return h[item+1]==0 and h[item]==h[pri+1]
+
+fn ca_marked(h: Slice[u64], c: u32) -> bool:
+	let fields=as_u32(h[c+4])
+	let n=as_u32(h[fields])
+	for i in 0..<n:
+		if h[as_u32(h[fields+1+i])+3]!=0: return true
+	return false
+
+fn ca_check_origin_order(h: Slice[u64], c: u32) -> bool:
+	let key=as_u32(h[c+5])
+	let order=as_u32(h[c+6])
+	if h[key]!=1 or h[c+7]!=0 or h[order]!=1 or ca_marked(h:, c:): return false
+	if ca_key_ascending(h:, c:): return true
+	let item=as_u32(h[order+1])
+	let field=ca_named(h:, list: as_u32(h[c+4]), id: as_u32(h[item]))
+	return field!=0 and h[field+2]==0 and (h[field+1]==3 or h[field+1]==5)
+
+fn ca_project(edit h: Slice[u64], c, values: u32, primary: bool) -> u32:
+	let fields=as_u32(h[c+4])
+	var list=as_u32(h[c+6])
+	if primary: list=as_u32(h[c+5])
+	let n=as_u32(h[list])
+	let result=ca_vec(edit h:, n:)
+	if result==0: return 0
+	for i in 0..<n:
+		var number=as_u32(h[list+1+i])
+		if not primary: number=as_u32(h[number])
+		let slot=ca_slot(h:, list: fields, id: number)
+		if slot==CA_NONE or h[as_u32(h[fields+1+slot])+2]!=0: return ca_fail(edit h:, code: CA_PROJECTION)
+		let v=as_u32(h[values+1+slot])
+		if h[v]>=5 and h[as_u32(h[v+1])]>1005: return ca_fail(edit h:, code: CA_LENGTH)
+		h[result+1+i]=as_u64(v)
+	return result
+
+fn ca_position(edit h: Slice[u64], c, row: u32) -> u32:
+	if h[row]!=h[c+2] or h[row+1]!=h[c+3]: return ca_fail(edit h:, code: CA_SHAPE)
+	let fields=as_u32(h[c+4])
+	let values=as_u32(h[row+2])
+	if h[values]!=h[fields] or h[as_u32(h[c+5])]==0 or h[c+7]>h[as_u32(h[c+6])]: return ca_fail(edit h:, code: CA_PROJECTION)
+	let n=as_u32(h[fields])
+	for i in 0..<n:
+		let f=as_u32(h[fields+1+i])
+		let v=as_u32(h[values+1+i])
+		if h[v]==0 and h[f+2]!=0: continue
+		let error=ca_check(h:, f:, v:)
+		if error!=0: return ca_fail(edit h:, code: error)
+	let order=ca_project(edit h:, c:, values:, primary: false)
+	if order==0: return 0
+	let key=ca_project(edit h:, c:, values:, primary: true)
+	return ca_pair(edit h:, a: as_u64(order), b: as_u64(key))
+
+fn ca_check_set(h: Slice[u64], c, changes: u32) -> u32:
+	let n=as_u32(h[changes])
+	if n==0: return CA_PROJECTION
+	for i in 1..<n:
+		if h[as_u32(h[changes+i])]>=h[as_u32(h[changes+i+1])]: return CA_PROJECTION
+	for i in 0..<n:
+		let entry=as_u32(h[changes+1+i])
+		let id=as_u32(h[entry])
+		if ca_has(h:, list: as_u32(h[c+5]), id:): return CA_PROJECTION
+		let f=ca_named(h:, list: as_u32(h[c+4]), id:)
+		if f==0: return CA_PROJECTION
+		let v=as_u32(h[entry+1])
+		if h[v]==0 and h[f+2]!=0: continue
+		let code=ca_check(h:, f:, v:)
+		if code!=0: return code
+	return 0
+
+fn ca_merge(edit h: Slice[u64], c, row, changes: u32) -> u32:
+	let values=as_u32(h[row+2])
+	let n=as_u32(h[changes])
+	for i in 0..<n:
+		let entry=as_u32(h[changes+1+i])
+		let slot=ca_slot(h:, list: as_u32(h[c+4]), id: as_u32(h[entry]))
+		if slot>=as_u32(h[values]): return CA_PROJECTION
+		h[values+1+slot]=h[entry+1]
+	return 0
+
+fn ca_width(h: Slice[u64], v: u32) -> u64:
+	if h[v]==0: return 0
+	if h[v]==4: return 1
+	if h[v]>=5: return h[as_u32(h[v+1])]+2
+	return 8
+
+fn ca_component(edit h: Slice[u64], v, limit: u32) -> u32:
+	let tag=h[v]
+	var bits=h[v+1]
+	if tag==0: return ca_fail(edit h:, code: CA_PROJECTION)
+	if tag==3 and not ca_finite(bits): return ca_fail(edit h:, code: CA_NUMBER)
+	let width=ca_width(h:, v:)
+	if width>as_u64(limit): return ca_fail(edit h:, code: CA_LENGTH)
+	if tag>=5:
+		let src=as_u32(bits)
+		let n=as_u32(h[src])
+		var size=n+2
+		for i in 0..<n:
+			if ca_byte(h:, p: src, i:)==0: size+=1
+		if size>limit: return ca_fail(edit h:, code: CA_LENGTH)
+		let p=ca_reserve(edit h:, n: size)
+		if p==0: return 0
+		var j: u32=0
+		for i in 0..<n:
+			let b=ca_byte(h:, p: src, i:)
+			let ok=ca_put(edit h:, p:, i: j, v: b)
+			j+=1
+			if b==0:
+				let escaped=ca_put(edit h:, p:, i: j, v: 255)
+				j+=1
+		return p
+	if tag==2: bits=bits^CA_SIGN
+	if tag==3:
+		if bits==CA_SIGN: bits=0
+		if bits<CA_SIGN:
+			bits=bits^CA_SIGN
+		else:
+			bits=~bits
+	let n=as_u32(width)
+	let p=ca_reserve(edit h:, n:)
+	if p==0: return 0
+	for i in 0..<n:
+		let shift=(n-1-i)*8
+		let ok=ca_put(edit h:, p:, i:, v: as_u8(bits>>shift))
+	return p
+
+fn ca_append(edit h: Slice[u64], dst, offset, src: u32, desc: bool) -> u32:
+	let n=as_u32(h[src])
+	for i in 0..<n:
+		var b=ca_byte(h:, p: src, i:)
+		if desc: b=~b
+		let ok=ca_put(edit h:, p: dst, i: offset+i, v: b)
+	return offset+n
+
+// Width preflight precedes field checks. Escaped zeros are charged
+// during the second pass, preserving the first error on malformed keys.
+fn ca_parts(edit h: Slice[u64], c, values, start, count, limit: u32, primary: bool) -> u32:
+	var list=as_u32(h[c+6])
+	if primary: list=as_u32(h[c+5])
+	if start>as_u32(h[list]) or count>as_u32(h[list])-start: return ca_fail(edit h:, code: CA_PROJECTION)
+	var width: u64=0
+	for i in 0..<count:
+		width=width+ca_width(h:, v: as_u32(h[values+1+start+i]))
+		if width>as_u64(limit): return ca_fail(edit h:, code: CA_LENGTH)
+	let dest=ca_reserve(edit h:, n: limit)
+	if dest==0: return 0
+	var used: u32=0
+	for i in 0..<count:
+		let idx=1+start+i
+		var number=as_u32(h[list+idx])
+		var descending=false
+		if not primary:
+			descending=h[number+1]!=0
+			number=as_u32(h[number])
+		let f=ca_named(h:, list: as_u32(h[c+4]), id: number)
+		if f==0 or h[f+2]!=0: return ca_fail(edit h:, code: CA_PROJECTION)
+		let v=as_u32(h[values+idx])
+		let error=ca_check(h:, f:, v:)
+		if error!=0: return ca_fail(edit h:, code: error)
+		let mark=h[0]
+		let part=ca_component(edit h:, v:, limit: limit-used)
+		if part==0: return 0
+		used=ca_append(edit h:, dst: dest, offset: used, src: part, desc: descending)
+		h[0]=mark
+	h[dest]=as_u64(used)
+	h[0]=as_u64(dest+1+(used+7)/8)
+	return dest
+
+fn ca_key_with_limit(edit h: Slice[u64], c, key, limit: u32) -> u32:
+	if h[key]==0 or h[key]!=h[as_u32(h[c+5])]: return ca_fail(edit h:, code: CA_PROJECTION)
+	var room=limit
+	if room>CA_MAX_KEY: room=CA_MAX_KEY
+	return ca_parts(edit h:, c:, values: key, start: 0, count: as_u32(h[key]), limit: room, primary: true)
+
+fn ca_key(edit h: Slice[u64], c, key: u32) -> u32:
+	var limit: u32=1017
+	if ca_marked(h:, c:): limit=1013
+	return ca_key_with_limit(edit h:, c:, key:, limit:)
+
+fn ca_prefix_key(edit h: Slice[u64], c, prefix: u32) -> u32:
+	if h[prefix]!=h[c+7]: return ca_fail(edit h:, code: CA_PROJECTION)
+	return ca_parts(edit h:, c:, values: prefix, start: 0, count: as_u32(h[prefix]), limit: 1004, primary: false)
+
+fn ca_position_bytes(edit h: Slice[u64], c, pos, room: u32, side: u8) -> u32:
+	let order=as_u32(h[pos])
+	let start=as_u32(h[c+7])
+	if start>as_u32(h[order]): return ca_fail(edit h:, code: CA_PROJECTION)
+	if room<2: return ca_fail(edit h:, code: CA_LENGTH)
+	if h[order]!=h[as_u32(h[c+6])]: return ca_fail(edit h:, code: CA_PROJECTION)
+	let suffix=ca_parts(edit h:, c:, values: order, start:, count: as_u32(h[order])-start, limit: room-2, primary: false)
+	if suffix==0: return 0
+	let key=ca_key_with_limit(edit h:, c:, key: as_u32(h[pos+1]), limit: room-2-as_u32(h[suffix]))
+	if key==0: return 0
+	let n=2+as_u32(h[suffix]+h[key])
+	let p=ca_reserve(edit h:, n:)
+	if p==0: return 0
+	let first=ca_put(edit h:, p:, i: 0, v: 1)
+	let offset=ca_append(edit h:, dst: p, offset: 1, src: suffix, desc: false)
+	let end=ca_append(edit h:, dst: p, offset:, src: key, desc: false)
+	let last=ca_put(edit h:, p:, i: end, v: side)
+	return p
+
+fn ca_position_key(edit h: Slice[u64], c, pos: u32) -> u32:
+	let order=as_u32(h[pos])
+	let count=as_u32(h[c+7])
+	if h[order]<h[c+7]: return ca_fail(edit h:, code: CA_PROJECTION)
+	let prefix=ca_parts(edit h:, c:, values: order, start: 0, count:, limit: 1004, primary: false)
+	if prefix==0: return 0
+	return ca_position_bytes(edit h:, c:, pos:, room: CA_ORDER_BODY-as_u32(h[prefix]), side: 1)
+
+fn ca_cut_key(edit h: Slice[u64], c, prefix, cut: u32) -> u32:
+	let encoded=ca_prefix_key(edit h:, c:, prefix:)
+	if encoded==0: return 0
+	if h[cut]==0: return ca_pair(edit h:, a: 1, b: 0)
+	if h[cut]==3: return ca_pair(edit h:, a: 1, b: 2)
+	let pos=as_u32(h[cut+1])
+	if not ca_starts(h:, v: as_u32(h[pos]), prefix:): return ca_fail(edit h:, code: CA_PROJECTION)
+	var side: u8=0
+	if h[cut]==2: side=2
+	return ca_position_bytes(edit h:, c:, pos:, room: CA_ORDER_BODY-as_u32(h[encoded]), side:)
+
+fn ca_span(edit h: Slice[u64], c, span: u32) -> u32:
+	let prefix=as_u32(h[span])
+	let lo=ca_cut_key(edit h:, c:, prefix:, cut: as_u32(h[span+1]))
+	if lo==0: return 0
+	let hi=ca_cut_key(edit h:, c:, prefix:, cut: as_u32(h[span+2]))
+	if hi==0: return 0
+	if ca_cmp(h:, a: lo, b: hi)>=0: return ca_fail(edit h:, code: CA_SPAN)
+	return ca_pair(edit h:, a: as_u64(lo), b: as_u64(hi))
