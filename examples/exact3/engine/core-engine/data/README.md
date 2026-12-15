@@ -25,3 +25,51 @@ The caller lends one engine at a time. No operation retains a caller view.
 Run `./check.sh` with the environment in [PORTING](../../../PORTING.md)
 and RUST_TREE pointing at the pinned workspace. The oracle and adapter
 are scaffolding and count separately.
+
+## Implemented boundaries
+
+The three files account for 1,640 Rust lines. K owns both subscription
+selections. Its table asks for a larger loan before publication and
+commits only following successful settlement. The carrier issues an
+open request and drives the 64-round protocol in eight words. The Rust
+bridge lends plan, configuration and bytecode in slots 1, 2 and 3. It
+runs the JS constructor, performs each requested engine or JS operation,
+and projects the ordered verdicts, with or without the fence flag.
+The public JS types are borrowed from the JS dependency.
+
+The data.rs row is partial. The capability descriptor uses four words
+for ticket, session, generation and owner. The API keeps the opaque
+stamp. The adapter holds the work record and the string pairs named by
+message handles. Rust still fills the message pool, checks the stamp,
+performs typed session and plan operations, visits clock work, derives
+request keys, mutates kept images and writes the journal. K owns the
+conditional table, header decisions and FIFO transfers. The active
+delivery, unlanded delivery and replay have separate ce_data_path_*
+entries. K orders authority checks and selects HTTP and cancellation
+work. Other trait methods call the specific operations in the table.
+Some disabled paths still return empty Rust values. set_delivery uses
+the general host update path in the adapter. See [blockers](BLOCKERS.md).
+
+## Reproduce
+
+With the lane environment loaded, run `./check.sh` here. In another
+checkout supply LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
+RUST_TREE, RUSTUP_TOOLCHAIN, K_PIN and EXACT3_PIN. The runner stages a
+private Rust copy, checks the unmodified cases, observes a separate
+Rust run, then installs bindings and verifies the tests are unchanged.
+It records the stock contract compile error and the three stock mirror
+panics alongside the adapted results. Matching known failures permit the
+evidence run to finish. Rung 3 remains blocked. Logs live under
+`$CARGO_TARGET_DIR/ce-data`. The unmodified checkout stays read-only.
+
+Run `./check.sh bench` for the paired sample baseline. The normal check
+reruns one fault per module and verifies the sampled sweep ledgers.
+To regenerate the ledgers run
+`./oracle/sweep.sh authority subscriptions ibex_carrier facts replies clock delivery kept`.
+The equivalent survivor is described in [mutation-survivors.tsv](mutation-survivors.tsv).
+
+Line counts exclude generated code. The eight group modules have 598
+lines, with 81 dependency selection lines under support. The test
+harness adds 833 Rust, Python and shell lines and 425 K test lines.
+The separate adapter adds 690 lines including its installer and test
+instrumentation. None of the scaffolding is counted in coverage.

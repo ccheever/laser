@@ -169,6 +169,10 @@ fn ce_due_tag(d:exact_core_plan::Due)->u32{
         let cancelled=self.session.as_mut().unwrap().take_cancelled();
 """)
     code=code.replace('cap.info.session','cap.info().session').replace('cap.info.ticket','cap.ticket()')
+    code=code.replace('exact_core_plan::kept::kept_declared(&self.plan,', 'declared(&self.plan,')
+    code=code.replace('exact_core_plan::kept::forbids_keep(&resp_headers)',
+                      'resp_headers.iter().any(|(n,v)|ce_bindings::cd_forbids_keep(n.as_bytes(),v.as_bytes()).unwrap()!=0)')
+    code=code.replace('exact_core_plan::kept::extract_validators(&resp_headers)', 'validators(&resp_headers)')
     data.write_text(code)
 
 def witness(package):
@@ -179,7 +183,7 @@ def witness(package):
     code=generated.read_text()
     (abi/'archive.rs').write_text(code)
     body='mod archive;\nuse archive::LaserError;\n'+(here/'witness.rs').read_text()
-    for signature,name,args in re.findall(r'^(pub fn (ce_\w+)\(([^)]*)\) -> Result<[^>]+>) \{',code,re.M):
+    for signature,name,args in re.findall(r'^(pub fn (c[ed]_\w+)\(([^)]*)\) -> Result<[^>]+>) \{',code,re.M):
         actual=','.join(x.split(':')[0].strip() for x in args.split(','))
         body+=f'''
 {signature} {{

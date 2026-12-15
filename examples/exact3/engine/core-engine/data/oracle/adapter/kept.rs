@@ -32,3 +32,26 @@ impl Conditional{
         }
     }
 }
+
+fn declared(plan:&exact_plan::Plan,i:usize)->bool{
+    plan.resources.get(i).is_some_and(|row|ce_bindings::cd_kept_declared(
+        row.keep,row.transient,plan.fetch_named(plan.str(row.source)).is_some(),row.each.len
+    ).unwrap())
+}
+
+fn validators(headers:&[(String,String)])->(Option<String>,Option<String>){
+    let mut offsets=[0;2];
+    let mut fields=[None,None];
+    for (name,value) in headers {
+        let old=offsets;
+        assert!(ce_bindings::cd_extract_validators(name.as_bytes(),value.as_bytes(),&mut offsets,0).unwrap());
+        for i in 0..2 {
+            if old[i]!=offsets[i] {
+                let v=offsets[i];
+                fields[i]=Some(value[(v>>32) as usize..(v as u32) as usize].to_owned());
+            }
+        }
+    }
+    let [etag,modified]=fields;
+    (etag,modified)
+}

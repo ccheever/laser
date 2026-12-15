@@ -1,7 +1,7 @@
 """Rebuild stock first. Keep stock failure and adapted failure separately."""
 import hashlib,os,re,shutil,subprocess
 from pathlib import Path
-import live,stage
+import capture,live,stage
 from adapter import install
 
 tests=['ibex_app_calls','local_modules','pages_engine','surface_messages']
@@ -25,12 +25,15 @@ def exercise(tmp,rust,report):
              CE_DATA_LIB=str(tmp),RUST_TEST_THREADS='2',LEAN_NUM_THREADS='2')
     trace=tmp/'witness.log'
     if trace.exists(): trace.unlink()
+    observations=tmp/'cases.log'
+    observations.unlink(missing_ok=True)
     record=report['integration']={'RUSTFLAGS':flags,'runs':{}}
     def cargo(label,selectors,worker=False,skip=None,fixture=False):
         args=['cargo','test','--offline','--locked','--no-fail-fast','-p','exact-core-engine']
         if worker: args+=['-p','exact-engine-worker']
         args+=['--features','exact-core-engine/app-modules,exact-core-engine/ibex-carrier']+selectors
         e=env.copy()
+        if label=='stock-observed': e['CE_CAPTURE']=str(observations)
         if label=='adapter': e['CE_DATA_TRACE']=str(trace)
         if skip: e['CE_DATA_SKIP']=skip
         print(label,' '.join(args),flush=True)
@@ -68,6 +71,11 @@ def exercise(tmp,rust,report):
     stock=cargo('stock',selected)
     cargo('stock-contract',['--test','contract'],fixture=True)
     cargo('stock-oracle',['--test','oracle','--','--test-threads=1'])
+    capture.instrument(package)
+    observed=list(capture.cases(package))
+    cargo('stock-observed',selected+['--','--exact']+observed)
+    assert record['runs']['stock-observed']['passed']==len(observed)
+    assert capture.read(observations,package)==capture.ledger.read_text()
     stage.patch(tree,rust,tmp)
     install.witness(package)
     paths=['src/kept_answers_tests.rs','tests/support/pages.rs']+['tests/'+t+'.rs' for t in tests]
@@ -88,7 +96,7 @@ def exercise(tmp,rust,report):
             if path.startswith('src'): case='kept_answers_tests::'+case
             assert case in names(stock) and case in seen,(path,case)
             subjects[case]=sorted(seen[case])
-    assert subjects
+    assert subjects and set(subjects)==set(report['captured'])
     record['cases']=subjects
     record['engine_passed']=record['runs']['stock']['passed']
     record['worker_passed']=record['runs']['adapter']['passed']-record['runs']['stock']['passed']

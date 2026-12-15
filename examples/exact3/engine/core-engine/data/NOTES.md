@@ -10,3 +10,10 @@ Run it after the state and engine installers. It edits module_samples and
 conditional initializers in the scratch lib.rs, surface_messages and
 conditional storage types in state.rs, and the three assigned sources.
 Witness instrumentation is for the isolated group check only.
+
+The data join selects the core-data header functions under support,
+including the unchanged cd_kept_declared predicate. Private trim and
+validator helpers are qualified to coexist with the lead's image reader.
+The state UTF-8 helper and base_whitespace must be present. The isolated
+installer has been exercised on std with app-modules and ibex-carrier.
+The installer needs the generated cd_ bindings as well as ce_.

@@ -1,4 +1,4 @@
-import traces, live, mutations, integrate, join
+import capture, headers as header_source, traces, live, mutations, integrate, join
 import os, json, subprocess, sys, shutil, platform, hashlib, re
 from pathlib import Path as P
 
@@ -34,6 +34,9 @@ def program(subject=None):
     external=headers[:headers.index('pub fn base_ceilf')]+headers[headers.index('const CE_BAD:'):headers.index('// A pair sorts')]
     clock=(state.parents[1]/'clock_arm.lsrk').read_text()
     external+=clock[:clock.index('const CE_STATE_PLAIN')]
+    if not subject:
+        assert P('support/headers.lsrk').read_text()==header_source.selected()
+        external+=header_source.base()
     assert P('support/haptic.lsrk').read_text() in P('vendor/plan/sources.lsrk').read_text()
     return external+'\n'+'\n'.join(P(p).read_text() for p in P('join.list').read_text().splitlines() if not subject or p in ('support/haptic.lsrk',subject+'.lsrk'))
 
@@ -65,7 +68,7 @@ def main():
         if subject=='facts': by_file[subject]+=live.tests(report).split('\tif not ce_data_replay_sample')[0]+'\treturn true\n'
         probe(body+by_file[subject])
         return
-    tests='\n'.join(by_file.values())+'\n'+live.tests(report)
+    tests='\n'.join(by_file.values())+'\n'+live.tests(report)+P('oracle/header_tests.lsrk').read_text()+capture.tests(report)
     report['rustc']=run('rustc','--version').strip()
     build(body)
     for f in [src/'data/subscriptions.rs',P('oracle/samples.rs'),P('oracle/bench.rs')]:
