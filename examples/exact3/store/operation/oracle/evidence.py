@@ -81,6 +81,7 @@ assert all(n > 0 or name in full for name,n in mutants.items())
 assert set(full) >= {'a09_group','a11_text'}
 assert len([name for name in mutants if re.match(r'a\d\d_', name)]) == 20
 assert json.loads(log('schema_mutation.json'))['failed']
+assert json.loads(log('capacity_mutation.json'))['failed'] == 9
 assert 'op_finish failed certify no_alloc' in log('alloc.log')
 assert log('hex.log').strip() == 'hex: 256 encodes + 1024 decodes'
 assert suite('cargo.log') == suite('own.log') == 33 and suite('replog') == 34
@@ -124,8 +125,8 @@ report = {
             'corpus_sha256': digest.hexdigest(), 'decode_and_execution_counts': counts,
             'decode': decodes, 'execution': evaluations,
             'full_native_mutant_failures': full,
-            'audit_edits': 20, 'rejected_mutants': len(mutants)+2, 'failed_tests_by_source_edit': mutants,
-            'other_mutants': ['retired tag collision', 'allocation in certified decoder'],
+            'audit_edits': 20, 'rejected_mutants': len(mutants)+3, 'failed_tests_by_source_edit': mutants,
+            'other_mutants': ['retired tag collision', 'unchecked capacities', 'allocation in certified decoder'],
         },
         '3': {
             'commands': [
@@ -142,4 +143,4 @@ report = {
     },
 }
 Path('evidence.json').write_text(json.dumps(report, indent=2) + '\n')
-print(f'{decodes} decodes, {evaluations} executions, {len(mutants)+2} mutants rejected, {len(negative)} integration controls rejected')
+print(f'{decodes} decodes, {evaluations} executions, {len(mutants)+3} mutants rejected, {len(negative)} integration controls rejected')

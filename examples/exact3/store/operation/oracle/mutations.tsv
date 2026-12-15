@@ -38,7 +38,7 @@ view	view[x+4]=as_u64(p+5)	view[x+4]=as_u64(p+4)
 a01_count	count>OP_MAX_INSTRUCTIONS	count>=OP_MAX_INSTRUCTIONS
 a05_e0	lead==224 and b<160	lead==224 and b<159
 a09_group	ev[r]==ev[x] and ev[r+1]==ev[x+1]	ev[r+1]==ev[x+1]
-a10_hex	y>=97 and y<=102	y>=97 and y<=103
+a10_hex	let y=x|32	if x==71: return 0\n\tlet y=x|32
 a11_text	for i in 0..<n:\n\t\tif data[as_u32(a.bits)+i]	for i in 1..<n:\n\t\tif data[as_u32(a.bits)+i]
 a15_bool	v.bits<=1	v.bits<=2
 a16_stored	if ev[0]==2 or ev[0]==5: let code	if ev[0]==2: let code

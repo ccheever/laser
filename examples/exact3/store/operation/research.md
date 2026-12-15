@@ -111,7 +111,7 @@ prepacked row and checks the byte view. Neither arm includes staging,
 the Rust compatibility overlay or transport. The interface differences
 and shared host limit any conclusion about service performance.
 
-## Final checks
+## Pre-audit checks
 
 [observed] An accounting check using Python splitlines stopped at
 `AssertionError: .../rust/store/operation/build.rs`. Each assigned
@@ -136,7 +136,7 @@ builds. Residual checks remain in place. The integrated build passed
 22 no_alloc certifications. The overlay passed the unmodified 33
 exact-operation and 19 exact-agent-mcp tests. No reviewer rung claimed.
 
-## Rename sample
+## Pre-audit rename sample
 
 [observed] One invocation on macOS arm64 with compiler dc92ac9b and
 Exact3 fa6a2bcc produced the following times in ns per 10,000 calls.
@@ -164,3 +164,61 @@ The integration shim reserves 98,304 bytes inline for copying form and
 text bytes and up to 320 words for replies, plus loan and policy
 staging. It can allocate on larger input. The output-buffer tie
 does not imply equal total memory use.
+
+## Independent audit follow-up, 2026-12-15
+
+[observed] The preceding results describe the pre-audit port. The
+[audit response](AUDIT-RESPONSE.md) records what changed. After
+merging 4c2a6677, snapshot 002 supplied the shared byte validation
+and hex routines. The files in vendor/base are unchanged. The join
+drops only standalone export markers. Base SHA is one-shot. The
+crate still needs incremental updates for its transcript and the
+Exact3 SHA tests. The build grammar emits two languages and checks
+retired tags, work outside the base JSON interface.
+
+[observed] The original layout generator emitted OP_MAX_STACK=13
+on the audit edit. The thirteenth push yielded
+`slice.set(12) out of bounds (len=12)` in Pilot and status 1 in
+both native arms. The nine new capacity cases initially gave
+`{"ok":false,"passed":9,"failed":9}`. The generator now refuses
+mismatched capacities before publishing either output. This guards
+the overlap between reads and groups as well as array bounds.
+Reader and writer generation is still partial. The K packet codecs
+specialize the pinned layout by hand. The committed constants allow
+a K-only build. Changing the table requires explicit regeneration
+and review.
+
+[observed] The old probe effect and diff field tests were unable to
+establish that the adapter reached K. The adapter now services
+requests from op_probe and op_diff. K decides prefix length and
+publication, selects proposals and returns borrowed handles. The
+shim consumes the K entry to construct Rust enums. Checked::new
+allocates destination storage and calls op_checked. Describing the
+copy incurs another validation. The diff iterator stages a 452-word
+view with opaque references. Both are extra integration costs.
+
+[observed] A trial inversion of the candidate ID produced
+`test agent::seeded_affordance_probe_separates_ready_and_refused ... ok`.
+The original test checks affordances. The new probe_id_and_prefix
+test compares IDs and verifies fail-stop output and the callback
+count. Its negative control fails with the same edit. The integration
+controls for effect, old field and checked bytes use the original
+Rust tests unchanged.
+
+[observed] The first translation of a10 into the base codec yielded
+`AssertionError: a10_hex survived full native replay`. Widening the
+upper bound made G produce 16, the existing invalid sentinel. The
+outer check rejected it. The corrected edit returns a valid nibble
+for G. It preserves the audit's observable defect. The native replay
+also validates both the original and the collection and byte-zero
+mutations on all recorded files, regardless of their focused results.
+
+[observed] The audit reported a Homebrew linker failure,
+`unknown target arm64e.x1-macos`. The macOS setup now resolves native
+Clang via xcrun. The first relocation command ran git archive from
+the crate subdirectory and extracted an empty tree, yielding
+`no such file or directory: ./operation/join.sh`. Running git archive
+at the checkout root extracted the intended tree. The relocated
+K-only build passed with RUST_TREE and the lane variables unset.
+The compiler update on this merge still limits record arguments
+and returns across files. Joining remains necessary.

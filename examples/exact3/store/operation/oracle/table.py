@@ -78,6 +78,12 @@ mutant = subprocess.run([laser, 'test', str(path), '--json'], capture_output=Tru
 (s/'schema_mutation.json').write_bytes(mutant.stdout)
 assert mutant.returncode and json.loads(mutant.stdout)['failed'] > 0
 
+# Reproduce the unchecked-layout defect independently of tag collisions.
+path.write_text(src.replace('if v!=op_capacity(name:): return false', 'if v>65535: return false'))
+unsafe = subprocess.run([laser, 'test', str(path), '--json'], capture_output=True)
+(s/'capacity_mutation.json').write_bytes(unsafe.stdout)
+assert unsafe.returncode and json.loads(unsafe.stdout)['failed'] == 9
+
 # The counting allocator in Rust cannot observe allocations by native K.
 # Inject one into the decoder path and require the allocation gate to stop it.
 path = s / 'alloc.lsrk'
