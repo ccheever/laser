@@ -69,3 +69,7 @@ def generated(lib, run):
     counts=json.loads(run("./generated"))
     assert counts["inputs_per_entry"]>=1000000
     return counts
+
+dependents=["exact-core-layout"]
+required+=["core_resolve_tokens","core_token_walk"]
+required_calls=[("exact-core-layout","core_style_admitted"),("exact-core-plan","core_style_compute")]

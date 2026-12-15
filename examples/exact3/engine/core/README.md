@@ -155,7 +155,7 @@ tests. None of these rows claims a full replacement.
 Run `./style/check.sh` for the program, selector, cascade and paint
 checks. See [style ownership and evidence](style/README.md) for the
 draft layout, callback protocol and remaining Rust work. The group
-driver and oracle have 2,130 lines outside the 495 adapter lines.
+driver and oracle have 2,134 lines outside the 495 adapter lines.
 
 ## Interface contract
 

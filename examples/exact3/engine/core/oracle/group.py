@@ -133,16 +133,18 @@ with (tmp/"adapter.lock").open("a") as lock:
     fcntl.flock(lock,fcntl.LOCK_EX)
     run("bash",src/"oracle/group_adapter.sh",name,rung=3)
     results=evidence["integration"]={}
-    for package in ["exact-core","exact-sdui-host","exact-core-plan"]:
+    for package in ["exact-core","exact-sdui-host","exact-core-plan",*getattr(harvest,"dependents",[])]:
         log=Path(package+".log").read_text()
         rows=re.findall(r"test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored;",log)
         passed,failed,ignored=map(sum,zip(*(map(int,row) for row in rows)))
         assert passed and not failed
         counts=Path(package+".counts").read_text()
-        hits={k:int(n) for k,n in re.findall(r"^  (laser_core_\w+):\n    Hash: .*\n    Counters: .*\n    Function count: (\d+)",counts,re.M) if int(n)}
+        hits={k:int(n) for k,n in re.findall(r"^  (?:unit\.c:)?(laser_core_\w+):\n    Hash: .*\n    Counters: .*\n    Function count: (\d+)",counts,re.M) if int(n)}
         print(package,passed,hits)
         results[package]=dict(command=Path(package+".cmd").read_text().strip(),passed=passed,failed=failed,ignored=ignored,calls=hits)
     for symbol in harvest.required:
         assert results["exact-core"]["calls"].get("laser_"+symbol,0)>0,symbol
+    for package,symbol in getattr(harvest,"required_calls",[]):
+        assert results[package]["calls"].get("laser_"+symbol,0)>0,symbol
     assert results["exact-core-plan"]["calls"]
 (folder/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
