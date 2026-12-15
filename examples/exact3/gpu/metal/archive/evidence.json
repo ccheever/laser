@@ -52,6 +52,10 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -62,7 +66,7 @@
   },
   "rung2": {
     "vectors": {
-      "archive": 161
+      "archive": 165
     },
     "generated": {
       "keys": 1000000,
@@ -76,14 +80,15 @@
       "if bytes.len<72 -> if bytes.len<=72": 1,
       "if bytes[n+i]!=hash[i] -> if bytes[n+i]==hash[i]": 10,
       "dev==nowdev and ino==nowino -> dev==nowdev or ino==nowino": 7,
-      "if previous==8: return 0 -> if previous==8: return 18": 3
+      "if previous==8: return 0 -> if previous==8: return 18": 3,
+      "0..<32:\n\t\tif bytes[8+i] -> 0..<31:\n\t\tif bytes[8+i]": 4
     },
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 81,
+    "passed": 83,
     "failed": 0
   }
 }

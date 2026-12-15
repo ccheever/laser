@@ -67,7 +67,7 @@ fn main() {
             literal(data),
             literal(&record)
         );
-        for case in 0..10 {
+        for case in 0..11 {
             let mut b = record.clone();
             let mut k = key;
             match case {
@@ -80,6 +80,7 @@ fn main() {
                 6 => *b.last_mut().unwrap() ^= 1,
                 7 => b[40] ^= 1,
                 8 => b[8..40].fill(5),
+                9 => k[31] ^= 1,
                 _ => b.push(0),
             }
             let end = payload(&b, k).map_or(0, |s| 40 + s.len());

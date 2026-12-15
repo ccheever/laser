@@ -15,3 +15,4 @@ faults=[("record[73]=as_u8(families>>8)","record[73]=as_u8(families>>7)"),
         ("if bytes[n+i]!=hash[i]","if bytes[n+i]==hash[i]")]
 
 faults += [("dev==nowdev and ino==nowino","dev==nowdev or ino==nowino"),("if previous==8: return 0","if previous==8: return 18")]
+faults += [("0..<32:\n\t\tif bytes[8+i]", "0..<31:\n\t\tif bytes[8+i]")]
