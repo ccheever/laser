@@ -1,3 +1,3 @@
-// Append to the core join. GcPresent is the Frames entry in core/README.md.
-fn gc_views_probe_present(frame: GcPresent) -> GcPresent:
-	return frame
+// sim/presentation.rs:136 borrows the live look table from Scopes.
+fn gc_views_probe_look_rows(scopes: GcFramesScopes) -> bool:
+	return scopes.look_rows.present
