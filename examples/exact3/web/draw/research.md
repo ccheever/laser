@@ -114,6 +114,13 @@ The [failed output](oracle/failures/overlap-dependent.txt) is retained.
 Run one check at a time against a given Cargo target. Only the K mutation
 workers run concurrently with the integration in the full check.
 
+[Observed] The shared disk filled while Cargo was linking caltrain-home
+during the final check. The [build log](oracle/failures/draw.txt) records
+the error. The linked stage was repeated in the same scratch tree after
+space was available. A documentation commit changed the first line of
+the generated binding. The recorder compares every byte outside the Git
+revision in that comment and keeps both full hashes. No tests were removed.
+
 ## Tests and controls
 
 [Observed] The first complete linked run exercised 86 integration targets,
@@ -207,7 +214,7 @@ of the full Wasm instruction grammar or arbitrary serde JSON.
 | Module | 144,511 | 1,256,159 |
 
 [Observed] In the final seven pairs, median wall time per 500-turn sample
-was 160.92 ms for K and 13.98 ms for Rust. K took about 11.5 times as long
+was 96.91 ms for K and 10.81 ms for Rust. K took about 9.0 times as long
 on this run. Both median peak RSS measurements were 12 MiB. The equal
 process peak gives no evidence that the underlying allocations are equal.
 Raw observations are in bench.json.

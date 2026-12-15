@@ -90,8 +90,15 @@ map-body.rs against generated declarations. K checks the resulting Wasm.
 | ./check.sh linked | Add the full web suite, split by Cargo target |
 | ./check.sh bench | Seven paired samples of 500 viewport turns on mutation.js |
 
+The recorded run hit a full disk at the first linked build. After space
+became available the linked stage was rerun in the same scratch tree.
+[The retry recorder](oracle/record_retry.py) checks both builds' pins,
+source, verification counts and bindings. Only the revision comment in
+the generated bindings changed. The evidence retains the interrupted
+attempt alongside the linked result. A normal run uses ./check.sh alone.
+
 The handwritten adapter has 446 Rust lines including the wire encoder.
-The remaining oracle and benchmark programs have 1,575 lines of Rust,
+The remaining oracle and benchmark programs have 1,624 lines of Rust,
 Python and JavaScript. These totals exclude generated bindings, vectors,
 K tests, shell entry point and logs. None counts as ported Rust.
 
