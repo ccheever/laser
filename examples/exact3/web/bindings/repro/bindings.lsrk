@@ -1,3 +1,4 @@
-// version_inputs needs the scoped invocation for a validating derive.
-fn need_call(plan, id, scope: u32, edit dst: Slice[u8]) -> i64:
-	return web_derives_call(plan:, id:, scope:, edit dst:)
+// web_derives_call prints an invocation. A first use also has to publish
+// its lowered definition and helper effects in the current generation.
+fn need_definition(plan, id, scope: u32, edit dst: Slice[u8]) -> i64:
+	return web_derives_publish(plan:, id:, scope:, edit dst:)

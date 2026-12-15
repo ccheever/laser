@@ -29,3 +29,10 @@ M1, M3 and M7 also failed the generated laser test suite. The
 and list lengths 125, 126 and 400 (256, 258 and 806 step words).
 Both the original Rust and the linked adapter returned Unit for the
 62-initializer chain and None for 63.
+
+The follow-up version set increased the [replay](differential.json)
+to 984 tests, 244 byte results and 3,251 query rows. All 14 audit faults,
+46 other mutations and 29 export bypasses were refused. The integrated
+[provider trial](combined.json) passed 22 derive calls into the new K
+set. The full bindings source stays partial because Rust still discovers
+dependencies and publishes first-use definitions and retained views.

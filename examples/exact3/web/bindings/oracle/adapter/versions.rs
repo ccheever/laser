@@ -1,6 +1,6 @@
 // The surrounding walk emits dependency strings in discovery order.
 // K owns the set, including the independently inserted navigation entry.
-fn finish_versions(values: Vec<String>, navigation: bool) -> VersionInputs {
+fn finish_versions(mut values: Vec<String>, navigation: bool) -> VersionInputs {
     let mut text = Vec::new();
     let mut ends = Vec::with_capacity(values.len());
     for value in &values {
@@ -17,7 +17,7 @@ fn finish_versions(values: Vec<String>, navigation: bool) -> VersionInputs {
             router = Some(result.len());
             result.push("nav".into());
         } else {
-            result.push(values[id as usize - 1].clone());
+            result.push(std::mem::take(&mut values[id as usize - 1]));
         }
     }
     VersionInputs {
