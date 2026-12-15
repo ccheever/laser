@@ -1,6 +1,7 @@
 // Exercise the actual generated Rust entry points. A zero answer with
 // unchanged output buffers must be distinguishable from the K result.
 fn main() {
+    assert_eq!(la_graph_payload_status(true, true, 0, 0, 0).unwrap(), 1);
     let mut slots = [0; 14];
     let mut rows = [0; 52];
     let mut fifo = [0; 10];

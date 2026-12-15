@@ -43,7 +43,7 @@ def install(src):
     body="\n".join((API/"oracle/adapter"/part).read_text() for part in ["marks.rs","pages.rs"])
     page.write_text(prefix+body.replace("layout_k::","graph_k::")+"\n"+tests)
 
-def fixtures(work,env,out):
+def libraries(work,env):
     import json, re
     from run import run, RUST
     # Cargo 1.100.1 can place every dependency in a separate build directory.
@@ -52,9 +52,29 @@ def fixtures(work,env,out):
     libs={row["target"]["name"]:Path(f) for row in map(json.loads,log.splitlines())
           if row["reason"]=="compiler-artifact" for f in row["filenames"] if f.endswith(".rlib")}
     deps=sorted({f"-Ldependency={lib.parent}" for lib in libs.values()})
+    return libs["exact_layout"],deps
+
+def refusal_probe(work,env,out,joined):
+    from run import run, RUST
+    crate,deps=libraries(work,env)
+    exe=out/("refusal_joined" if joined else "refusal_stock")
+    run("rustc","--edition=2024",*deps,f"-Ldependency={out}",f"--extern=exact_layout={crate}",
+        Path(__file__).resolve().parents[1]/"refusals.rs","-o",exe,cwd=RUST)
+    output=run(exe,capture=True)
+    exe.with_suffix(".txt").write_text(output)
+    return output
+
+def fixtures(work,env,out):
+    import os, re
+    from run import run, RUST
+    stock=refusal_probe(RUST,os.environ.copy(),out,False)
+    joined=refusal_probe(work,env,out,True)
+    assert stock==joined, (stock,joined)
+    assert stock==Path("oracle/refusals.txt").read_text()
+    crate,deps=libraries(work,env)
     flags=["--edition=2024",*deps,f"-Ldependency={out}",f"--extern=graph_k={out}/libgraph_k.rlib"]
     shim=out/"libgraph_fixture.rlib"
-    run("rustc",*flags,"--crate-type=rlib","--crate-name=graph_fixture",f"--extern=actual={libs['exact_layout']}",
+    run("rustc",*flags,"--crate-type=rlib","--crate-name=graph_fixture",f"--extern=actual={crate}",
         Path(__file__).with_name("reuse.rs"),"-o",shim,cwd=RUST)
     results={}
     for name in ("publication","reuse"):
@@ -64,4 +84,4 @@ def fixtures(work,env,out):
         summary=re.search(r"test result: ok\. (\d+) passed; 0 failed; 0 ignored",output)
         assert summary and int(summary[1])>0,output
         results[name]=int(summary[1])
-    return results
+    return results,len(stock.splitlines())
