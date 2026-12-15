@@ -9,7 +9,74 @@ fn bits(x: f32) -> u32 {
 
 fn reference(src: &[u32]) -> Vec<u32> {
     let [a,b,t]=std::array::from_fn(|i| f32::from_bits(src[i]));
-    vec![bits(a.lerp(b,t)),bits(m::sin(a)),bits(m::cos(a)),bits(m::tan(a)),bits(m::asin(a)),bits(m::acos(a)),bits(m::atan(a)),bits(m::exp(a)),bits(m::ln(a)),bits(m::log2(a)),bits(m::floor(a)),bits(m::ceil(a)),bits(m::round(a)),bits(m::sqrt(a)),bits(m::atan2(a,b)),bits(m::powf(a,b))]
+    use m::{Vec2,Vec3,Quat,Pose};
+    let mut out=vec![bits(a.lerp(b,t)),bits(m::sin(a)),bits(m::cos(a)),bits(m::tan(a)),bits(m::asin(a)),bits(m::acos(a)),bits(m::atan(a)),bits(m::exp(a)),bits(m::ln(a)),bits(m::log2(a)),bits(m::floor(a)),bits(m::ceil(a)),bits(m::round(a)),bits(m::sqrt(a)),bits(m::atan2(a,b)),bits(m::powf(a,b))];
+    let u=Vec2::new(a,b);
+    let v=Vec2::new(t,a);
+    let c=f32::from_bits(src[0]^0x3fac31ce);
+    let d=f32::from_bits(src[1]^0x3e3779b9);
+    let x=Vec3::new(a,b,c);
+    let y=Vec3::new(t,d,a);
+    let z=Vec3::new(b,c,d);
+    let q=Quat{x:a,y:b,z:c,w:d};
+    let h=Quat{x:t,y:c,z:d,w:a};
+    let p=Pose{translation:x,rotation:q,scale:z};
+    let other=Pose{translation:y,rotation:h,scale:x};
+    let changed=src[1]&1!=0;
+    fn v2(v:Vec2)->[u32;2]{[v.x,v.y].map(bits)}
+    fn v3(v:Vec3)->[u32;3]{[v.x,v.y,v.z].map(bits)}
+    fn quat(v:Quat)->[u32;4]{[v.x,v.y,v.z,v.w].map(bits)}
+    fn pose(v:Pose)->[u32;10]{
+        let Pose{translation:t,rotation:q,scale:s}=v;
+        [t.x,t.y,t.z,q.x,q.y,q.z,q.w,s.x,s.y,s.z].map(bits)
+    }
+    out.extend(v2(u+v));
+    out.extend(v2(u-v));
+    out.extend(v2(u*v));
+    out.extend(v2(u*t));
+    out.extend(v2(u/t));
+    out.extend(v2(-u));
+    out.extend(v2(u.normalize_or_zero()));
+    out.extend(v2(u.lerp(v,t)));
+    out.push(bits(u.dot(v)));
+    out.push(bits(u.length()));
+    out.push(bits(u.length_squared()));
+    out.extend(v3(x+y));
+    out.extend(v3(x-y));
+    out.extend(v3(x*y));
+    out.extend(v3(x*t));
+    out.extend(v3(x/t));
+    out.extend(v3(-x));
+    out.extend(v3(x.normalize_or_zero()));
+    out.extend(v3(x.lerp(y,t)));
+    out.push(bits(x.dot(y)));
+    out.push(bits(x.length()));
+    out.push(bits(x.length_squared()));
+    out.extend(v2(u.rotate(t)));
+    out.extend(v3(x.cross(y)));
+    out.extend(quat(Quat::from_axis_angle(x,t)));
+    out.extend(quat(Quat::from_columns(x,y,z)));
+    out.extend(quat(q.unit()));
+    out.extend(quat(q.normalize()));
+    out.extend(quat(q.inverse()));
+    out.extend(quat(q*h));
+    out.extend(quat(q.lerp(h,t)));
+    out.extend(v3(q.rotate(y)));
+    out.push(bits(q.dot(h)));
+    out.push(bits(q.length()));
+    out.extend(v3(p.transform(y)));
+    out.extend(pose(p.admitted()));
+    out.extend(pose(p.compose(other)));
+    out.extend(pose(p.lerp(other,t)));
+    out.extend(pose(Pose::between(p,other,t,changed)));
+    out.extend(pose(Pose::between_unsigned(p,other,t,changed)));
+    out.extend(pose(Pose::between_as_given(p,other,t,changed)));
+    out.push(p.admission_keeps_bits() as u32);
+    out.push(m::mix::exact_colour_weight(t));
+    out.push(m::mix::exact_colour(src[0],src[1],t));
+    out.push((src[0] as u8).lerp(src[1] as u8,t) as u32);
+    out.push(bits(m::mix::pose::exact_pose_mix(a,b,t)));
+    out
 }
 
 fn main() {
