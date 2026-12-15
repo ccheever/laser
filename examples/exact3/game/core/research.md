@@ -223,3 +223,25 @@ eq_at needles occur in the lead sources.
 probes with duplicate GC_WORLD_SLOT and a missing gc_missing condition
 both failed before reaching the compiler. This scan covers these two
 prefixes. It cannot catch unknown builtins or all errors in other modules.
+
+[observed] At 4c2a6677 the eleven-source production join passed both
+targets, approving 256/493 sites with 237 checks retained. The World
+check matched 3,153 events and rejected 43 edits. The base harness
+reached 887 passing integrated core tests, 19 ignored, and 16 passing
+Drift tests. I edited the adapter script during that run. Bash then
+reported the following while reading more of the file.
+
+```text
+oracle/adapter/test.sh: line 15: unexpected EOF while looking for matching `"'
+```
+
+[observed] Both stored script versions passed bash -n. Running the
+remaining Wasm step separately matched 209,624 rolls, 9,815 blocks and
+18,545 other calls. No aggregate receipt was issued for that run.
+Subsequent checks use a fixed copy so a merge or a script change cannot
+alter an active test.
+
+[observed] At a4758abd six new groups joined World. Delivery is the sole
+production user of GDReader and its vendored codec and shape. Each of the
+29 source files joined once. Both target builds approved 834/1,468
+sites and retained 634 checks. The group checks run in manifest order.
