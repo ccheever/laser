@@ -36,6 +36,7 @@ def install(tree, work, rust):
     s=read('grouped')
     s=(s[:s.index('const LOOK_PAST')]+s[s.index('pub(crate) fn neutral'):s.index('// Walk backwards')]
        +(adapter/'neutral.rs').read_text()+s[s.index('fn is_prop'):s.index('fn length_metric')]+s[s.index('fn symbol('):])
+    s=s[:s.index('    let mut resolved =')]+(adapter/'bodies.rs').read_text()+s[s.index('    if !removed.is_empty()'):]
     s=s.replace('at - removed.partition_point(|&index| index < at) as u32','crate::windows_k::web_grouped_remap(&removed,at).unwrap()')
     s=(s[:s.index('fn symbol(')]+s[s.index('pub(crate) fn symbol_mark'):s.index('pub(crate) fn row(')]
        +s[s.index('pub(crate) fn document_sheet'):s.index('fn stylesheet(')]

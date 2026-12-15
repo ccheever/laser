@@ -5,6 +5,13 @@ use ffi::*;
 fn main() {
     assert_eq!(web_height_selection(&[1, 0], false).unwrap(), 1);
     assert_eq!(web_window_literal(b"\x01\x01(", &mut [0]).unwrap(), 2);
+    let mut bodies = [0; 2];
+    assert_eq!(
+        web_grouped_bodies(&[1, 3, 8, 1, 3, 8], &mut bodies).unwrap(),
+        0
+    );
+    assert_eq!(bodies, [1, 1]);
+    assert_eq!(web_grouped_decode(b"(", &mut [0; 3]).unwrap(), 3);
     let none = u32::MAX;
     let mut rows = [0; 16];
     let mut ids = [0; 8];

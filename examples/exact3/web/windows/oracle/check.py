@@ -107,14 +107,14 @@ def runtime():
 
 def tests():
     from replay import vectors,height,diagnostics,metrics
-    import grouped
+    import grouped,ratchets
     lines=Path('oracle/cold.tsv').read_text().splitlines()
     stage['cold_vectors']=len(lines)
     code='pub fn test_web_cold() -> bool:\n'
     for line in lines:
         p,h,n,expected=line.split()
         code+=f'\tif web_window_cold_count(pitch: f64_from_bits({p}), port: f64_from_bits({h}), count: {n})!={expected}: return false\n'
-    return code+'\treturn true\n'+vectors(stage)+grouped.replay(stage)+height(stage)+diagnostics(stage)+metrics(stage)+Path('oracle/policy.lsrk').read_text()
+    return code+'\treturn true\n'+vectors(stage)+grouped.replay(stage)+height(stage)+diagnostics(stage)+metrics(stage)+ratchets.replay(stage)+Path('oracle/policy.lsrk').read_text()
 
 def replay(body):
     path=work/'replay.lsrk'
@@ -130,6 +130,8 @@ if mode=='replay':
 run("python3","../../base/refresh.py","vendor/base")
 build()
 stage=log['rung2']
+import ratchets
+snapshot('ratchets.json',ratchets.harvest(Path(env['RUST_TREE'])))
 stage['wasm_replay']=json.loads(run('node','oracle/wasm.mjs',work/'windows.wasm'))
 from replay import messages,neutral_column
 snapshot("metrics.json",neutral_column(Path(env["RUST_TREE"])))

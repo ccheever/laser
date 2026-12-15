@@ -222,3 +222,25 @@ pub fn test_web_windows_snapshot() -> bool:
 	if web_height_selection(table: table.as_slice(),snapshot: true)!=4294967308: return false
 	table[2]=3
 	return web_height_selection(table: table.as_slice(),snapshot: true)== -3
+
+pub fn test_web_windows_bodies() -> bool:
+	facets fuel
+	var rows: FixedArray[u32, 15]=fixed_new()
+	var owners: FixedArray[u32, 5]=fixed_new()
+	for i in 0..<5:
+		rows[i*3]=1
+		rows[i*3+1]=14
+		rows[i*3+2]=8
+	rows[0]=3
+	rows[7]=25
+	rows[11]=7
+	if web_grouped_bodies(bindings: rows.as_slice(),edit owners: owners.as_mut_slice())!=0: return false
+	return owners[0]==0 and owners[1]==2 and owners[2]==3 and owners[3]==4 and owners[4]==2
+
+pub fn test_web_windows_decode() -> bool:
+	facets fuel
+	var ops: FixedArray[u32, 6]=fixed_new()
+	if web_grouped_decode(code: b"\x02\x09\x00\x00\x00(",edit ops: ops.as_mut_slice())!=6: return false
+	if ops[0]!=0 or ops[1]!=2 or ops[2]!=9 or ops[3]!=5 or ops[4]!=40: return false
+	if web_grouped_decode(code: b"\x02\x09",edit ops: ops.as_mut_slice())!= -2: return false
+	return web_grouped_decode(code: b"(((",edit ops: ops.as_mut_slice())== -1

@@ -46,7 +46,7 @@ The evidence uses K_PIN, EXACT3_PIN and the selected rustc. Run here.
 | Command | Work |
 |---|---|
 | `./check.sh` | Stock fixture controls, K checks, per-file kmutate sample, isolated linked web and dependent suites. Writes evidence.json and exits nonzero for failed tests. |
-| `./check.sh k` | Native and wasm release builds with Lean, execution, comparison with Rust, three-engine replay, 59 early returns and hand seeds. Reads the recorded per-file mutation sample. |
+| `./check.sh k` | Native and wasm release builds with Lean, execution, comparison with Rust, three-engine replay, 61 early returns and hand seeds. Reads the recorded per-file mutation sample. |
 | `./check.sh replay` | Just the three-engine replay with the checked-in data and shared types. Does not need an Exact3 checkout. |
 | `./check.sh controls` | Stock fixture publication, construction of keyed-stack cases, and the painted pixel test. Captures the stock failures. |
 | `./check.sh record` | Regenerate the vectors from Rust, including the grouped publisher. Review diffs before adopting them. |
@@ -74,7 +74,8 @@ slow on a shared host. The focused tests overlap with the full run.
   eligibility, pinning, retention, classification, selection, margins,
   row field order and script contents. See NOTES.md for the flags missing
   from the common records.
-* Grouped code computes operand marks and remapped targets in K. The
+* Grouped code indexes shared style bodies, decodes instructions,
+  computes operand marks and remaps targets in K. The
   adapter installs the changed code and ranges, interns plan strings and
   collects visibility, media, direction, length and adjacency inputs.
   K owns the adjacency stack, the CSS writer and the refusal decisions.
@@ -91,8 +92,14 @@ slow on a shared host. The focused tests overlap with the full run.
   and refusal. A release window draft can be larger than its compacted
   script. Its caller retries with a larger buffer.
 
+The six size-only growth probes use the input expressions and assertions
+from the Rust test and the limits in web/ratchets. The K comparator in
+oracle/ratchets.lsrk only runs during testing. The wasm check also
+measures the emitted helper with Node Brotli. The original cost test
+uses the Rust Brotli crate on the linked web publication.
+
 The adapter and harness are excluded from coverage. At this revision
-oracle/adapter contains 1,192 lines including the staging script.
-The other Rust, Python, JS and shell files under oracle total 1,512
+oracle/adapter contains 1,215 lines including the staging script.
+The other Rust, Python, JS and shell files under oracle total 1,565
 lines, excluding K tests, captured output, vectors and generated bindings.
 The overlay is deliberately partial. No file claims rung 3.
