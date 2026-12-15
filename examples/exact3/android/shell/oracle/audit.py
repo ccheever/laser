@@ -47,8 +47,11 @@ def sampled(modules, work, run, refresh):
     assert len(rows)==sum(37 if name=='clock' else 40 for name in counts)
     if refresh:
         with (work/table.name).open('w') as stream:
-            writer = csv.DictWriter(stream,fields,delimiter='\t',lineterminator='\n',quoting=csv.QUOTE_NONE)
+            # kmutate emits raw K source, including byte-string quotes.
+            writer = csv.DictWriter(stream,fields,delimiter='\t',lineterminator='\n',
+                                    quoting=csv.QUOTE_NONE,quotechar=None)
             writer.writeheader()
             writer.writerows(rows)
+        assert read(work/table.name)==rows
     return dict(sampled=len(rows),refused=sum(counts.values()),refused_by_module=counts,
                 equivalent=len(rows)-sum(counts.values()),source=str(table),rerun=refresh,regenerate='./check.sh audit')
