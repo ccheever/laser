@@ -1,0 +1,45 @@
+// Stream all observations for long walks using the same session steps.
+// Reclaim the last snapshot immediately after comparing its exact bytes.
+// The other links and the complete history remain live through trace_text.
+fn model_walk(data: Slice[u8], wanted: Slice[u8], mode, press, status: u32, session: u64) -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u64, 16384]=fixed_new()
+	let m: MutSlice[u64]=a.as_mut_slice()
+	if mode!=7 or status!=0: return false
+	m[0]=64
+	let copied=model_write(edit m:, s: data)
+	let s=model_since(m:, start: 64)
+	if not model_valid(m:, s:): return false
+	let parsed=model_schedule(edit m:, s:)
+	if m[1]!=0 or model_fixture(edit m:, id: as_u32(m[39]))==0: return false
+	if model_new(edit m:, session:, press:)==0: return false
+	var pos: u32=0
+	var c=as_u32(m[37])
+	while c!=0:
+		let r=model_step(edit m:, c:, observations: true)
+		if m[1]!=0: return false
+		var w=as_u32(m[r+7])
+		while w!=0:
+			let span=m[w+9]
+			let end=as_u32(span>>32)
+			for i in as_u32(span)..<end:
+				if pos>=wanted.len or m[i]!=as_u64(wanted[pos]): return false
+				pos+=1
+			w=as_u32(m[w])
+		let start=as_u32(m[r+9])
+		let limit=as_u32(m[0])
+		for i in start..<limit:
+			if pos>=wanted.len or m[i]!=as_u64(wanted[pos]): return false
+			pos+=1
+		m[r+9]=0
+		m[0]=as_u64(start)
+		c=as_u32(m[c])
+	let start=as_u32(m[0])
+	let separator=model_write(edit m:, s: b"---\n")
+	let trace=model_trace_text(edit m:, head: MODEL_HISTORY)
+	if m[1]!=0: return false
+	let limit=as_u32(m[0])
+	for i in start..<limit:
+		if pos>=wanted.len or m[i]!=as_u64(wanted[pos]): return false
+		pos+=1
+	return pos==wanted.len

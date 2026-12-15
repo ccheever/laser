@@ -1,0 +1,30 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "rung1": {
+    "command": "laser build --release --lean --target=native64 and --target=wasm32",
+    "loader": {
+      "approved": 127,
+      "residual": 15,
+      "ir": "586eac43145ada929cbcc4626cb8471b7d835c48ab0cec46880e195d2234618e"
+    }
+  },
+  "rung2": {
+    "command": "cargo build --offline --locked --release -p exact-loader --lib; oracle/vectors.rs; laser test --target=native64 --json",
+    "loader": {
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot",
+        "wasm32"
+      ],
+      "tests": 12,
+      "vectors_sha256": "cb5776004d218a52115fdc4ea38994aace9f89e0cdeb185a600fa4448dae7f07",
+      "refused": [
+        "read_u64_le(0)",
+        "base_sha256(s: data"
+      ]
+    }
+  }
+}

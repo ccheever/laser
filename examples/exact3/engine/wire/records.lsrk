@@ -19,10 +19,6 @@ record WireTracker:
 	strings: u64
 	depth: u64
 
-record WirePoint:
-	cp: u32
-	width: u32
-
 record WireSpan:
 	lo: u32
 	hi: u32

@@ -1,0 +1,5 @@
+fn gr_check_envelope(row: Slice[u8]) -> bool:
+	return gr_envelope(row.tail(4))==row.read_u32_le(0)
+
+fn gr_check_digest(row: Slice[u8]) -> bool:
+	return gr_digest(row.tail(8))==row.read_u64_le(0)

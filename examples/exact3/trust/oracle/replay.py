@@ -10,12 +10,21 @@ def test(name, expr):
 
 cases=[]
 proofs={}
+seen=set()
 for i,line in enumerate(Path(sys.argv[1]).read_text().splitlines()):
     op,*a=line.split(' ')
     if op=='case':
         label=a[0]
         continue
-    if op=='verify':
+    if op in ('id','doc','hash'):
+        if line in seen:
+            continue
+        seen.add(line)
+    if op=='doc':
+        expr=f'trust_replay_doc(role: {a[0]},err: {a[1]},s: {blob(a[2])})'
+    elif op=='id':
+        expr=f'trust_replay_id(key: {blob(a[1])},want: b"{a[0]}")'
+    elif op=='verify':
         data,expect,trace=a
         for item in filter(None,trace.split(',')):
             pair=item[2:]

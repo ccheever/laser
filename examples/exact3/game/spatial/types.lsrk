@@ -49,6 +49,8 @@ record SpaceCellSpan:
 	ok: u32
 
 record SpaceRow:
+	slot: u32
+	chain: u32
 	id: u32
 	generation: u32
 	mask: u32
@@ -124,3 +126,7 @@ record SpaceProgress:
 	written: u32
 	remaining: u32
 	index: SpaceIndex
+
+record SpaceEdge:
+	a: u32
+	b: u32

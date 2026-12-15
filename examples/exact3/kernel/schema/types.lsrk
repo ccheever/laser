@@ -24,3 +24,119 @@ record ScToken:
 	next: u32
 	value: u32
 	status: u32
+
+// Spans belong to the corresponding borrowed family, tag-pair, UTF-8,
+// run or exclusion buffer. Axis kinds 0 definite, 1 max, 2 min.
+record ScAxis:
+	kind: u32
+	value: f32
+
+record ScOffer:
+	width: ScAxis
+	height: ScAxis
+
+record ScControlFont:
+	family: ScSpan
+	family_id: u32
+	size: f32
+	weight: u32
+	style: u32
+
+record ScControls:
+	field: ScControlFont
+	textarea: ScControlFont
+	button: ScControlFont
+
+record ScButtonFonts:
+	present: u32
+	mini: ScControlFont
+	small: ScControlFont
+	medium: ScControlFont
+	large: ScControlFont
+
+record ScInline:
+	width: f32
+	height: f32
+	align: u32
+	shift: f32
+
+record ScFontEdges:
+	ascent: f32
+	descent: f32
+	x_height: f32
+
+record ScStyle:
+	size: f32
+	weight: u32
+	style: u32
+	stretch: f32
+	variations: ScSpan
+	optical: u32
+	family: u32
+	has_line: bool
+	line: f32
+	spacing: f32
+	numeric: u8
+	ligatures: u8
+	features: ScSpan
+	bold: bool
+
+record ScParagraph:
+	markup: u32
+	strut: ScStyle
+	direction: u32
+	align: u32
+	clamp: u32
+	overflow: u32
+	wrap: u32
+	white: u32
+	wrap_style: u32
+	indent: f32
+	hyphens: u32
+	trim: u32
+	edge: u32
+
+record ScInlineEdges:
+	start: f32
+	end: f32
+
+record ScRun:
+	text: ScSpan
+	style: ScStyle
+	has_inline: bool
+	box: ScInline
+	edges: ScInlineEdges
+
+record ScAtoms:
+	kinds: ScSpan
+	faces: ScSpan
+
+record ScTextMetrics:
+	width: f32
+	height: f32
+	has_baseline: bool
+	baseline: f32
+	pending: bool
+
+record ScEdges:
+	text_over: f32
+	cap_over: f32
+	ex_over: f32
+	alphabetic_under: f32
+	text_under: f32
+
+record ScTrimmed:
+	top: f32
+	metrics: ScTextMetrics
+
+record ScSymbolRequest:
+	role: ScSpan
+	size: f32
+	weight: u32
+
+record ScMeasure:
+	runs: ScSpan
+	paragraph: ScParagraph
+	offer: ScOffer
+	exclusions: ScSpan
+	atoms: ScAtoms

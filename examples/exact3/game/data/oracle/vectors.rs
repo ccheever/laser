@@ -85,9 +85,9 @@ fn slot<O:Data,N:Data>(old:&O,fault:CodecFault,manual:bool){
     let tail=r.u32();outcome(&mut w,tail.clone().err(),r.position());w.u32(tail.unwrap_or_default());
     emit("slot",w);
 }
-fn loose_vector(fault:CodecFault,result:Result<(u32,u32),DecodeError>){
+fn loose_vector(fault:CodecFault,result:Result<(u32,u32),DecodeError>,pos:usize){
     let mut w=Writer::new();w.u32(fault as u32);w.u64(fnv1a(b"loose"));
-    w.raw(&[8,0,0,0,3,0,0,0]);outcome(&mut w,result.clone().err(),4);
+    w.raw(&[8,0,0,0,3,0,0,0]);outcome(&mut w,result.clone().err(),pos);
     if let Ok((x,y))=result {w.u32(x);w.u32(y);}
     emit("loose",w);
 }
@@ -110,7 +110,22 @@ fn index_cases(){
     });
     emit("tree",w);
 }
+fn join(parts:&[&str]){
+    let mut w=Writer::new();w.len(parts.len());for part in parts{w.str(part);}
+    w.str(&exact_game_data::text(parts));emit("join",w);
+}
 fn main(){
+    text::capture();
+    let bytes=hash::noise(40);
+    for before in 0..=8{
+        let mut h=Hasher::new();
+        h.raw(&bytes[..before]);h.u64(0x0102_0304_0506_0708);
+        h.bytes(&bytes[before..]);h.str("a name");
+        let mut w=Writer::new();w.len(before);w.bytes(&bytes);w.u64(h.finish());emit("stream",w);
+    }
+
+    extras::cases();
+    extras::views();extras::diagnostics();extras::conversions();
     // The limit probes deliberately catch a panic. Other panics still fail the command.
     let hook=std::panic::take_hook();std::panic::set_hook(Box::new(|_|{}));index_cases();std::panic::set_hook(hook);
     for n in text::numbers(){
@@ -170,3 +185,4 @@ fn main(){
         }
     }
 }
+mod extras;

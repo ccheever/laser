@@ -71,13 +71,13 @@ fn sw_utf8(b: Slice[u8], s: u64) -> bool:
 	let size=sw_len(s)
 	return base_validate(tail.take(size))==as_u64(size)
 
-fn sw_canonical(x: u64) -> u64:
+pub fn sw_canonical(x: u64) -> u64:
 	let a=x&0x7fffffffffffffff
 	if a==0: return 0
 	if a>0x7ff0000000000000: return 0x7ff8000000000000
 	return x
 
-fn sw_equal(x, y: u64) -> bool:
+pub fn sw_equal(x, y: u64) -> bool:
 	return sw_canonical(x)==sw_canonical(y)
 
 fn sw_abs(x: f64) -> f64:

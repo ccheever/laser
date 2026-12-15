@@ -118,14 +118,15 @@ pub fn scene_decode_exgl(raw: Slice[u8], edit dst: Slice[u8]) -> i64:
 
 // Diagnose the first bad quartet in Rust's order after the shared decoder refuses.
 fn scene_exgl_padding(s: Slice[u8]) -> bool:
-	for i in 0..<s.len/4:
-		let j=i*4
-		if base_six(s[j])>=64 or base_six(s[j+1])>=64: return false
-		if s[j+2]==61: return true
-		if base_six(s[j+2])>=64: return false
-		if s[j+3]==61: return true
-		if base_six(s[j+3])>=64: return false
+	facets no_gc, fuel
+	for i in 0..<s.len:
+		if base_six(s[i])==64: return s[i]==61 and i%4>=2
 	return false
+
+fn scene_exgl_failure(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if scene_exgl_padding(s): return scene_exgl_error(edit dst:, msg: b"invalid base64 padding")
+	return scene_exgl_error(edit dst:, msg: b"invalid base64 digit")
 
 @export_abi
 pub fn scene_decode_exgl64(s: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
@@ -133,9 +134,7 @@ pub fn scene_decode_exgl64(s: Slice[u8], edit scratch: Slice[u8], edit dst: Slic
 	if s.len==0 or s.len%4!=0: return scene_exgl_error(edit dst:, msg: b"invalid base64 length")
 	let n=base_decode64(s:, edit dst: scratch)
 	if n==-1: return -1
-	if n<0:
-		if scene_exgl_padding(s): return scene_exgl_error(edit dst:, msg: b"invalid base64 padding")
-		return scene_exgl_error(edit dst:, msg: b"invalid base64 digit")
+	if n<0: return scene_exgl_failure(s:, edit dst:)
 	let raw=scratch.take(as_u32(n))
 	return scene_decode_exgl(raw:, edit dst:)
 

@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 store/sqlite/src/lib.rs,18,src,untouched,0,,Pending
-store/sqlite/src/native.rs,1194,src,partial,2,native.lsrk,Inline cell selection only
-store/sqlite/src/native/kind.rs,216,src,untouched,0,,Pending
+store/sqlite/src/native.rs,1194,src,partial,3,native.lsrk,Inline cell selection only
+store/sqlite/src/native/kind.rs,216,src,complete,3,kind.lsrk,Probe state and classification in K with filesystem shim
 store/sqlite/src/native/tests/exclusive.rs,364,test,untouched,0,,Pending
 store/sqlite/src/native/tests/format.rs,375,test,untouched,0,,Pending
 store/sqlite/src/native/tests/mod.rs,1423,test,untouched,0,,Pending

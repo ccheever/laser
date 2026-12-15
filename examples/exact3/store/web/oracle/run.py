@@ -21,7 +21,7 @@ bench = sys.argv[1:] == ["bench"]
 assert bench or not sys.argv[1:]
 rust = lane / "rust/store/web"
 sources = ["vendor/api/" + n for n in ["utf8", "bytes", "api", "batch"]]
-sources += ["vendor/files/utf8", "vendor/files/files", "types", "A/crc"]
+sources += ["vendor/files/utf8", "vendor/files/files", "types", "A/crc", "A/format", "A/header", "A/manifest"]
 raw = "\n".join(Path(s + ".lsrk").read_text() for s in sources)
 src = d / "web.lsrk"
 src.write_text(raw)
@@ -34,6 +34,18 @@ cargo = ["--offline", "--locked", "--release", "--manifest-path", "oracle/Cargo.
 env = dict(os.environ, SW_INPUT=str(d/"input.rs"), SW_BINDINGS=str(d/"web.rs"))
 random = (rust / "src/native/crc_tests.rs").read_text().split("fn random(",1)[1]
 (d/"input.rs").write_text("fn random(" + random.split("\n}",1)[0] + "\n}\n")
+
+
+# Compile the original crate-private codec source as an extra module.
+# Public vectors always use the dependency. Never edit the reference.
+private = d / "format"
+private.mkdir(exist_ok=True)
+for path,src_file in [(private/"mod.rs","format.rs"),(private/"native.rs","format/native.rs")]:
+    path.unlink(missing_ok=True)
+    path.symlink_to(rust / "src" / src_file)
+later=(rust/"tests/checks/headers.rs").read_text().split("const LATER:",1)[1].split("];",1)[0]
+(d/"private.rs").write_text(f'#[path="{private}/mod.rs"] mod format;\nconst LATER:{later}];\n')
+env.update(SW_PRIVATE=str(d/"private.rs"))
 
 
 def run(section, *args, mutant=False, **kwargs):
@@ -60,7 +72,7 @@ def verify(target, section):
 
 
 def check():
-    run("rung2","cargo","build",*cargo,"--features","observe","--bin","web-vectors")
+    run("rung2","cargo","build",*cargo,"--features","monitor","--bin","web-vectors")
     vectors=run("rung2",exe/"web-vectors")
     tests=d/"replay.lsrk"
     (d/"vectors.lsrk").write_text(vectors)
