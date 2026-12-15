@@ -93,3 +93,15 @@ owner FxStore:
 			for b in 0..<192:
 				dst[start+b]=packed[start+b]
 		return true
+
+	// A borrowed generation cannot outlive this call. Consult the live
+	// table directly, including the distinction between trail and particle.
+	fn generation_deadline(g: Slice[u32], edit dst: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		if g.len!=19 or dst.len!=1: return 99
+		let id=g[0]
+		if id>=rows.len: return 15
+		let row=rows[id]
+		if not fx_lookup(id:, count: rows.len, kind: row.kind, trail: false): return 15
+		dst[0]=fx_deadline(g:, longest: row.longest)
+		return 0

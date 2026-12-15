@@ -489,6 +489,20 @@ impl Table {
             Err(error(if trail { 16 } else { 15 }, "table"))
         }
     }
+    pub(crate) fn generation_deadline(&self, g: &[u32; 19]) -> Result<Tick, Refusal> {
+        let mut tick = [0];
+        match self
+            .store
+            .0
+            .lock()
+            .unwrap()
+            .generation_deadline(0, g, &mut tick)
+            .unwrap()
+        {
+            0 => Ok(Tick(tick[0])),
+            code => Err(error(code, "table")),
+        }
+    }
     pub fn effect(&self, id: Id) -> Result<&Compiled, Refusal> {
         Ok(&self.get(id, false)?.1)
     }

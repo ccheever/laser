@@ -6,7 +6,7 @@ def build(run,laser,work,src,dev=False):
     # (caller inputs and outputs) have the same signature in both builds.
     code=src[:src.index('record FxEntry:')]+Path('types.lsrk').read_text()
     code+=Path('history.lsrk').read_text()+Path('commands.lsrk').read_text()
-    code+=Path('builders.lsrk').read_text()
+    code+=Path('builders.lsrk').read_text()+Path('look.lsrk').read_text()
     code=code.replace('h: Slice[u32]', 'h: Arena[u32]')
     code=code.replace('@export_abi\n','').replace('pub fn ','fn ')
     imports,body=Path('owner.lsrk').read_text().split('\n',1)

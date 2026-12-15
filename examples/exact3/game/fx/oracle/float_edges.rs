@@ -49,7 +49,7 @@ fn main() {
     let mut live = store::host::Session::new(1).unwrap();
     live.create(0).unwrap();
     let mut expected = Vec::new();
-    let (mut accepted, mut refused, mut reach) = (0, 0, 0);
+    let (mut accepted, mut refused, mut reach, mut looks) = (0, 0, 0, 0);
     let mut seed = 0x9e3779b9u32;
     let values = [
         0.,
@@ -109,6 +109,31 @@ fn main() {
         let mut bytes = [0; 192];
         assert!(ffi::fx_payload(&row, &fields::metadata(&c), &mut bytes).unwrap());
         assert_eq!(bytes, c.payload());
+        let o = exact_game_core::Owner::Entity(exact_game_core::Entity {
+            index: 7,
+            generation: 2,
+        });
+        for emit in [
+            Emit::stream(Id(0)).density(x),
+            Emit::burst(Id(0)).extent(x),
+            Emit::stream(Id(0)).scale(x),
+        ] {
+            let g = emit.now;
+            let fields = fields::generation(&g, Some((5, 7)));
+            let mut bytes = [0x55; 96];
+            let status = ffi::fx_look(&fields, 7, 2, &[], &mut bytes).unwrap();
+            match g.payload(&o, Some((5, 7))) {
+                Ok(want) => {
+                    assert_eq!(status, 0, "{g:?}");
+                    assert_eq!(bytes, want, "{g:?}");
+                }
+                Err(r) => {
+                    assert_eq!(status, refusal(&r), "{g:?}");
+                    assert_eq!(bytes, [0x55; 96]);
+                }
+            }
+            looks += 1;
+        }
     }
     let mut actual = vec![0; expected.len()];
     assert!(live.publish(0, &mut actual).unwrap());
@@ -120,5 +145,5 @@ fn main() {
             i % 192
         );
     }
-    println!("{accepted} {refused} {reach}");
+    println!("{accepted} {refused} {reach} {looks}");
 }

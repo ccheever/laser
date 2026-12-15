@@ -158,9 +158,9 @@ def replay(source,bad=False):
         section.update(tests=verdict['passed'],arms=verdict['arms'],native_tests=[t['name'] for t in entry['tests']])
 run('clang','-std=c11','-ffp-contract=off','-O3','-c','native/fx.c','-o','fx.o')
 compile_rs('float_edges','-C',f'link-arg={work}/fx.o','-C',f'link-arg={work}/owner_probe.o')
-accepted,refused,reach=map(int,run('./float_edges').split())
-assert min(accepted,refused,reach)>0
-section['float_edges']=dict(accepted=accepted,refused=refused,reach_axes=reach)
+accepted,refused,reach,looks=map(int,run('./float_edges').split())
+assert min(accepted,refused,reach,looks)>0
+section['float_edges']=dict(accepted=accepted,refused=refused,reach_axes=reach,looks=looks)
 compile_rs('declarations','-C',f'link-arg={work}/fx.o')
 words,payload,axes=map(int,run('./declarations').split())
 assert (words,payload,axes)==(7,192,3)

@@ -142,6 +142,39 @@ fn main() {
 }
 
 fn check_pair(s: &mut host::Session) {
+    let mut g = [0u32; 19];
+    let mut tick = [77];
+    for n in [18, 20] {
+        assert_eq!(
+            s.generation_deadline(1, &vec![0; n], &mut tick).unwrap(),
+            99
+        );
+        assert_eq!(tick, [77]);
+    }
+    for n in [0, 2] {
+        assert_eq!(s.generation_deadline(1, &g, &mut vec![0; n]).unwrap(), 99);
+    }
+    for id in [1, 2, u32::MAX] {
+        g[0] = id;
+        assert_eq!(s.generation_deadline(1, &g, &mut tick).unwrap(), 15);
+        assert_eq!(tick, [77]);
+    }
+    g[0] = 0;
+    for (burst, until, phase, want) in [
+        (0, 0, 0, u64::MAX),
+        (0, 1, 0, 76),
+        (0, 1, 255, 77),
+        (1, 0, 0, 65),
+        (1, 1, 1, 66),
+    ] {
+        g[1] = burst;
+        g[2] = 4;
+        g[4] = phase;
+        g[5] = 15;
+        g[7] = until;
+        assert_eq!(s.generation_deadline(1, &g, &mut tick).unwrap(), 0);
+        assert_eq!(tick, [want]);
+    }
     for n in [383, 385] {
         let mut wrong = vec![0xa5; n];
         assert!(!s.publish(1, &mut wrong).unwrap());
