@@ -671,3 +671,29 @@ pub fn test_web_events_debug_capacity() -> bool:
 	pos=0
 	if web_events_debug(text: b"\x1f", edit dst: dst.as_mut_slice().take_mut(7), edit pos:): return false
 	return pos==-1 and not web_events_escaped(32) and web_events_escaped(31)
+
+pub fn test_web_events_ink_protocol() -> bool:
+	facets fuel
+	var ids: FixedArray[u32, 2]=fixed_new()
+	if web_events_destructive(ids.as_slice()): return false
+	ids[1]=68
+	if not web_events_destructive(ids.as_slice()): return false
+	if web_events_ancestor(parent: 0, arm: 7, style: b"")!=0x100000000: return false
+	if web_events_ancestor(parent: 0xffffffff, arm: 7, style: b"")!=0x200000007: return false
+	if web_events_ancestor(parent: 0xffffffff, arm: 0xffffffff, style: b"")!=1: return false
+	if web_events_ancestor(parent: 0, arm: 7, style: b"grouped")!=0: return false
+	if web_events_route_request(dev: 0, router: 1, step: 4, blocked: 0)!=5: return false
+	if web_events_route_request(dev: 0, router: 1, step: 5, blocked: 0)!=0: return false
+	if web_events_route_request(dev: 0, router: 1, step: 0, blocked: 1)!=0: return false
+	if web_events_route_request(dev: 0, router: 0, step: 0, blocked: 0)!=0: return false
+	if not web_events_store(op: 34, slot: 1, router: 1): return false
+	if web_events_store(op: 33, slot: 1, router: 1) or web_events_store(op: 34, slot: 0x100000001, router: 1): return false
+	if web_events_when(kind: 2, answer: 0)!=3 or web_events_when(kind: 0, answer: 0)!=2: return false
+	if web_events_when(kind: 0, answer: 1)!=1 or web_events_when(kind: 0, answer: 2)!=0 or web_events_when(kind: 0, answer: 3)!=3: return false
+	if web_events_ink_step(ink: 0, answer: 2)!=3 or web_events_ink_step(ink: 0, answer: 3)!=4: return false
+	if web_events_ink_finish(answers: b"\x04", edit excluded: ids.as_mut_slice())!=0: return false
+	if web_events_ink_finish(answers: b"\x02", edit excluded: ids.as_mut_slice())!=-3: return false
+	if web_events_ink_finish(answers: b"\x06", edit excluded: ids.as_mut_slice())!=-3: return false
+	if web_events_ink_finish(answers: b"\x01\x01\x01", edit excluded: ids.as_mut_slice())!=-1: return false
+	if web_events_ink_finish(answers: b"\x00\x01\x04\x05\x02\x01", edit excluded: ids.as_mut_slice())!=5: return false
+	return ids[0]==1 and ids[1]==5
