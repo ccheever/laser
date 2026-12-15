@@ -103,7 +103,7 @@ The ordinary mixed results cover only the slices above. The compile-fail
 doctest, manifest checks and clients of Core alone cannot report K calls.
 
 Scaffolding line counts are 619 for the adapter, including the shared
-wire projection and call recorder, and 1248 for the oracle, test driver,
+wire projection and call recorder, and 1,247 for the oracle, test driver,
 K-only private checks and benchmark. The shell launcher, generated
 bindings, vector data and 459 dependency files are excluded. The 622
 lines in the local K modules are counted separately. No scaffolding

@@ -31,4 +31,3 @@ pub fn test_eo_clocks() -> bool:
 		if eo_bits(wall: c.wall, elapsed: c.elapsed, wake: c.wake)!=as_u32(s[x+4]): return false
 	return true
 '''
-
