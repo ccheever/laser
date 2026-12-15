@@ -348,13 +348,13 @@ Rust paths and PLAN.md for the required K functions.
 The driver needs syntax expansion and hygiene and the remaining Plan
 value operations. Syntax now supplies the argument renderer and
 spelling comparisons. Plan searches the checked-in standard-name
-roster. The record and frame helpers share a field index. No lead source needs a local copy of a shared type.
+roster. The record and frame helpers share a field index.\nNo lead source needs a local copy of a shared type.
 
 ## Adoption
 
-The adapter lost time on the nine section measurements and the
-integrated checker. The checker took 41.08% longer, with a paired 95%
-interval of +40.21% to +42.21%. Requested bytes rose from 166,300 to
-211,060 per check. See research.md for repeat controls, workload
-limits and the [paired samples](oracle/bench-vocabulary.txt). Keep Rust.
+Nine workloads regressed. Warm field positions and type lookups
+remain unresolved. The integrated checker took 40.46% longer, with
+a paired 95% interval of +35.28% to +41.68%. Requested bytes rose
+from 166,300 to 211,060 per check. See research.md for controls and
+limitations and [the raw samples](oracle/bench-syntax.txt). Keep Rust.
 The lane brief excludes reviewers. The coordinator owns rung 4.

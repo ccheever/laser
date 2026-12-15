@@ -6,6 +6,14 @@
 **Author:** Codex
 **Date:** 2026-12-15
 
+## Current decision
+
+Keep shipping Rust. Ten files have integrated evidence. Twelve
+other groups have yet to land. The sections below follow the work
+in time order. See [the latest paired measurements](#syntax-measurements),
+[mutation results](#final-mutation-audit) and [REPORT.md](REPORT.md)
+for the current results and limits.
+
 ## Context
 
 [observed] LLP 0000#purpose-and-current-state is in foundation.
@@ -624,10 +632,10 @@ zero-extended line number remains equivalent.
 
 [observed] The [audit](oracle/mutation-audit.tsv) combines the last
 40 changes per implementation, seed 1. Each of the 400 source lines
-matched its current file. Builds or replays refused 389 changes.
-Three exceeded the eight-second Wasm execution budget (literals m16,
-placeholder m9 and records m29). No assertion failure is claimed for
-those three. Eight survived and are explained individually in
+matched its current file. Builds or replays refused 391 changes.
+Two exceeded the eight-second Wasm execution budget (placeholder
+m9 and records m29). No assertion failure is claimed for those two.
+Seven survived and are explained individually in
 [mutation-survivors.tsv](mutation-survivors.tsv). Frame append can
 rebuild the whole index and still return the same contents. The
 semantic replay does not detect that extra work. The audit does not
@@ -671,3 +679,81 @@ Rust, with no paired isolating measurement between the K versions.
 Keep the shared implementation, profile the complete subsystem, then
 test whether a length check in the common provider helps while preserving
 the exact name order and duplicate policy. No language change requested.
+
+## Syntax and base handoff
+
+[observed] At d45a2a5d3 syntax supplied cs_argument, cs_is_method,
+cs_tree_case_eq and cs_one_spelling_edit. The local method list,
+message writer and edit classifier are gone. oracle/pieces.py selects
+the upstream declarations with their dependencies. The first combined
+file failed with `mixed indentation`. The join now normalizes leading
+pairs of spaces to tabs in scratch. All 47 vendored K files compare
+byte for byte with the corresponding providers.
+
+[observed] The generic argument can exceed the fixed message probe.
+For sizing, K renders the generic label with an empty name and adds the
+borrowed name length. All method names come from a finite roster. K
+invokes syntax again for the actual output, only after the entire
+message fits. For translations the argument rows hold keys interleaved
+with text. The syntax cs_suggestion entry point needs a contiguous
+block and exclusive ends. K instead passes the existing key ranges
+directly to syntax's two comparison functions. The table owner still
+orders the two passes and rejects ambiguity among unique keys.
+
+[observed] Base 005 changed the Unicode tables. All 1,112,064 valid
+scalar values matched rustc 1.100.1 char::is_whitespace through the
+native K ABI, including 25 members. No platform libm call is used.
+The runner obtains reference rlibs and search directories exclusively
+from Cargo compiler-artifact messages. A separate scratch group
+confirmed that duplicate paths, the wrong group and incorrect line
+counts are rejected before joining. The complete inventory remains
+at the root. Each writer lists only its own paths for evidence.
+
+[observed] The new mutation samples exposed missing literal tests
+for a generic name longer than 64 bytes, invalid UTF-8, malformed
+forms, and the private whole-number classifier. The added tests cover
+both zeros, a subnormal, values near 1 and 2^52, the largest finite
+number, infinity and a NaN. An initial retest still accepted removal
+of the check for exponents below 1023. A power of two below one has
+no fraction bits and exposed the fault. Adding exactly 0.5 rejected
+it. The final literal and URL samples refused all 40 changes each.
+The new strings sample left one equivalent change. Equal argument
+names fail before the sort. These samples replace earlier samples
+for the same files. An earlier literal mutation timed out in a
+different sample and the old measurement remains in the log.
+
+## Syntax measurements
+
+[observed] The [last run](oracle/bench-syntax.txt) repeats all ten
+workloads with syntax and base 005. Each row gives median nanoseconds
+per call or batch and the paired percentage changes with 95% intervals.
+All allocation traces match the [record measurements](#record-ownership-and-costs).
+The probe batch has 129 lookups. The action workload checks 32 slots
+and 16 actions.
+
+| Workload | Rust ns | K adapter ns | K change % [95% interval] | Rust repeat % [95% interval] |
+|---|---:|---:|---:|---:|
+| mixed-url-admission | 26.0 | 133.9 | +419.31 [+410.69, +434.17] | −0.07 [−0.42, +0.20] |
+| frame-find-64 | 12.2 | 19.2 | +58.11 [+55.65, +63.03] | +0.01 [−4.58, +3.31] |
+| diagnostics-24 | 2,394.9 | 18,984.4 | +690.36 [+610.05, +778.00] | +0.82 [−0.35, +2.35] |
+| literals-8 | 946.0 | 1,393.5 | +52.32 [+39.51, +76.69] | +0.48 [−0.29, +0.92] |
+| shadows-8 | 1,138.4 | 5,345.1 | +356.85 [+351.84, +362.27] | −0.15 [−0.66, +0.48] |
+| strings-8 | 863.0 | 4,836.6 | +431.54 [+419.34, +458.57] | −0.53 [−1.21, +0.72] |
+| placeholders-5 | 1,791.0 | 7,311.5 | +310.51 [+305.27, +319.58] | −1.13 [−2.22, +0.31] |
+| checker-actions-32 | 46,742.2 | 65,665.4 | +40.46 [+35.28, +41.68] | −1.39 [−7.02, +3.03] |
+| wide-128 | 60,084.6 | 83,102.9 | +38.15 [+37.41, +39.71] | −0.44 [−0.54, +0.47] |
+| field-129 | 7,058.6 | 12,063.8 | +7.24 [−2.37, +56.32] | −6.93 [−31.83, +0.99] |
+
+[observed] Nine intervals show regressions. Warm field probes remain
+unresolved and the Rust repeat also shows high variability. Neither
+arm allocated on the probe batch. The integrated checker added 307
+allocator requests and 44,760 requested bytes. Concurrent checks
+on this shared machine limit precision. Do not attribute run-to-run
+differences to a particular helper.
+
+[inferred] Sharing syntax eliminated two private implementations
+without widening the native ABI. The explicit argument sizing pass
+and the scattered name ranges are the remaining friction here.
+Measure generation-owned contiguous names and scratch reuse in the
+integrated optimization pass. Keep K unchanged for now. This work
+adds no language proposal and grants no review or adoption.

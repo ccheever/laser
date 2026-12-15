@@ -2,7 +2,7 @@
 
 **Lead group complete.** Ten of 67 Rust files passed rung 3. The
 other 57 files belong to 12 separate group writers. No other group
-sources, checks or requests arrived through local merge 95645d51d.
+sources, checks or requests arrived through local merge d45a2a5d3.
 Full crate integration is blocked on those groups. Keep shipping Rust.
 
 | Highest rung | Files | Rust lines |
@@ -23,7 +23,10 @@ first minute of the new assignment. It combined the initial 397 lines
 with records (1,238 lines), the open group with the most direct consumers.
 All groups can start with the frozen schema. Commit b60484f5f marked the lead
 done. See PLAN.md for assembly and LEAD-NOTES.md for merge
-decisions. Each writer retains its own coverage.csv and check.sh.
+decisions. Under WORKAROUNDS R6 each file has one coverage writer.
+Root coverage.csv holds the ten lead rows. inventory.tsv retains all
+67 paths, kinds and line counts, including the 57 unclaimed paths.
+Each group runs its own check.sh before the combined assembly.
 
 The ten replacements are url, frame, frames, sink, surface_arguments,
 literals, shadows, strings, placeholder and records under src/. K owns
@@ -40,9 +43,10 @@ site. All tests and the reference checkout remain unchanged.
   378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe, rustc 1.100.1 on
   macOS arm64. evidence.json records observed versions, source
   hashes, commands, arm names and counts.
-* `./check.sh build` without RUST_TREE, KPORT or LANE_ROOT produced
-  native archives and ABI bindings plus the joined native and Wasm
-  builds. Lean approved 1,133 sites with 1,000 residual on each
+* `./check.sh build` from outside the checkout without RUST_TREE,
+  EXACT3_BASE, KPORT, LANE_ROOT or pre-existing caches produced native
+  archives and ABI bindings plus joined native and Wasm builds.
+  Lean approved 1,161 sites with 1,020 residual on each
   joined target. Residual checks stay in the generated code.
 * Two native consumers imported all 40 unchanged records and read
   153 fields. The 40 schema tests passed on optimized native,
@@ -50,8 +54,16 @@ site. All tests and the reference checkout remain unchanged.
   8e94807c58c8192811cf95c046b166eae329db2149f2319bad72dc5d7ff6051a.
   A scratch-only group exercised group check isolation, source
   ordering and rejection of duplicate definitions and missing calls.
-* `./check.sh` replayed 1,715 Rust vectors in 230 tests on each
-  native arm and in Node Wasm. All 137 directed changes failed tests.
+  It also rejected a duplicate claim, a wrong writer and a wrong
+  line count. All 47 vendored K files match their providers.
+* The native base 005 whitespace predicate agrees with pinned Rust
+  on all 1,112,064 Unicode scalar values. It admitted 25 members.
+* `./check.sh` used a fresh target and cache with no LANE_ROOT
+  and the lane's pinned Rust copy supplied as EXACT3_BASE. Cargo
+  supplied the reference artifact paths through its JSON messages.
+  This clean run is still in progress. The prior ten-file check
+  passed 1,715 vectors in 230 tests per arm with 137 rejected changes.
+  Two new private literal tests passed in isolation.
   The record cases include first-match queries, compiler records,
   positional copies, write keys, update conflicts and nominal hints.
 * The original suites through the K adapter passed 78 contract-types,
@@ -60,21 +72,22 @@ site. All tests and the reference checkout remain unchanged.
   the ten replaced files. All five standalone Rust test files remain
   at rung 0 because their full inputs require other groups.
 * The separate kmutate audit seeded 400 changes across all ten files.
-  Builds or replays refused 389. Three exceeded the Wasm time budget
-  and eight have per-change equivalence arguments. See
+  Builds or replays refused 391. Two exceeded the Wasm time budget
+  and seven have per-change equivalence arguments. See
   oracle/mutation-audit.tsv and mutation-survivors.tsv.
 
 ## Timings and memory
 
 `./check.sh bench` ran 21 rotating triples per workload against
-optimized shipping Rust and a repeat Rust control. The K adapter
-was slower on all ten. The integrated check of 32 slots and 16 actions
-took 41.08% longer (paired 95% interval +40.21% to +42.21%). Requested
+optimized shipping Rust and a repeat Rust control. Nine workloads
+regressed. The integrated check of 32 slots and 16 actions took
+40.46% longer (paired 95% interval +35.28% to +41.68%). Requested
 bytes rose from 166,300 in 1,732 allocations to 211,060 in 2,039.
-The 128-field construction and update fixture took 40.18% longer.
-Warm position and type queries took 4.26% longer and made no allocator
-requests on either side. These traces exclude stack and peak memory.
-The unported passes still run in Rust. See oracle/bench-vocabulary.txt
+The 128-field construction and update fixture took 38.15% longer.
+Warm field queries were inconclusive at +7.24% [−2.37%, +56.32%].
+They made no allocation requests on either side. The allocator trace
+excludes stack and peak memory. The unported passes still run in Rust.
+See oracle/bench-syntax.txt
 for raw samples and research.md for controls and all intervals.
 
 ## Blockers
@@ -85,9 +98,9 @@ for raw samples and research.md for controls and all intervals.
   Shared-type requests are decided at each merge. There are none
   awaiting a decision.
 * Full assembly still needs syntax expansion, hygiene and Plan value
-  operations. Local K helpers cover syntax argument descriptions and
-  spelling suggestions. The shadow lookup now uses the Plan runtime
-  with the K roster checked against every Stdlib::ALL entry.
+  operations. The lead uses the upstream argument renderer and spelling
+  comparisons directly on borrowed inputs. Plan performs shadow-name
+  lookup over a K roster checked against every Stdlib::ALL entry.
 * Native record, sum, handle and arena signatures and explicit target
   builds still need joining. The shared declaration import suffices
   on native scalar and slice interfaces. Reproducers and compiler
@@ -155,3 +168,9 @@ for the coordinator. Small compiler reproductions are in BLOCKERS.md.
   malformed component and declaration-kind ranges. Both changes
   now fail the transport tests. See research.md for the separate
   timeout counts and the comparison limits.
+* The first syntax join reported `mixed indentation`. The staged
+  copy now normalizes leading spaces to tabs. Original syntax files
+  are unchanged. The first literal audit after this change accepted
+  six faults. The first repair still let `exponent<1023` become
+  `false`. Adding 0.5 to the private classifier test closed that gap.
+  The latest literal and URL audit samples each refused all 40.
