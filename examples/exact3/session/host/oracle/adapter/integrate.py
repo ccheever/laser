@@ -131,8 +131,25 @@ def selection(s):
         mounted_error(&self.node,false)?;
         Ok(PresentedNode{node:self.node.node.unwrap(),site:self.node.site,keys:self.node.keys.clone().unwrap(),
             presented:self.presented_revision,source_revision:self.source_revision.clone()})""")
-    a=s.index("                if node.node.is_none()")
-    s=s[:a]+"                mounted_error(&node,true)?;\n"+s[s.index("                Ok(Self::Mounted(",a):]
+    s+="""
+    fn select(clear:bool,found:Result<Found,Absence>,presented_revision:u64)->Result<Selection,String>{
+        let (reason,node,keys)=match &found{
+            Ok(v)=>(0,v.node.node.is_some(),v.node.keys.is_some()),
+            Err(a)=>(*a as u32,false,false)
+        };
+        match crate::k::host_select(clear,found.is_ok(),reason,node,keys).unwrap(){
+            tag@0..=3=>Ok(Selection::Absent{reason:[Absence::Unselected,Absence::NotMounted,Absence::Ambiguous,Absence::ForeignPublication][tag as usize]}),
+            4|5=>Err(mounted_error(&found.unwrap().node,true).unwrap_err()),
+            6=>{
+                let Found{node,file,site,source_revision,..}=found.unwrap();
+                Ok(Selection::Mounted(Selected{node,place:Place::at(file,&site),source_revision,presented_revision}))
+            }
+            _=>unreachable!(),
+        }
+    }
+    """
+    s=replace(s,"from_read(","        select(false,found,presented_revision)")
+    s=replace(s,"unselected(","        select(true,Err(Absence::NotMounted),0).unwrap()")
     s=replace(s,"message(","""
         let mut dst=vec![0;self.file.len()+self.from_revision.len()+self.to_revision.len()+160];
         let n=crate::k::host_stale(self.reason==Stale::ComponentUse,self.file.as_bytes(),

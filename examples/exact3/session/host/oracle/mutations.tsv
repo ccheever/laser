@@ -99,3 +99,4 @@ if event==5 and st[1]==1:	if event==5 and st[1]==2:
 if field==7: slots[9]=1	if field==7: slots[9]=0
 present[i]=0	present[i]=1
 if not returned: return 8589934592	if not returned: return 0
+if clear: return 0	if clear: return 1

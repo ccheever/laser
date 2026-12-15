@@ -74,12 +74,19 @@ pub fn events() {
             ),
         );
     }
-    for (i,initial) in [Some(0),Some(u32::MAX),None].into_iter().enumerate(){
-        for available in [false,true] {
-            let mut p=SourcePosition{file:"z".into(),line:1,col:initial};
-            let mut requested=false;
-            let got=p.resolve_column(|_|{requested=true;available.then_some(source)});
-            let tag=got.map_or(0,|n|4294967296+n as u64);
+    for (i, initial) in [Some(0), Some(u32::MAX), None].into_iter().enumerate() {
+        for available in [false, true] {
+            let mut p = SourcePosition {
+                file: "z".into(),
+                line: 1,
+                col: initial,
+            };
+            let mut requested = false;
+            let got = p.resolve_column(|_| {
+                requested = true;
+                available.then_some(source)
+            });
+            let tag = got.map_or(0, |n| 4294967296 + n as u64);
             case(&format!("resolve_{i}_{available}"),&format!("let first=host_resolve(explicit: {}, column: {}, line: 1, returned: false, found: false, s: b\"\")\nif (first>>32==2)!={requested}: return false\nif first>>32!=2: return first=={tag}\nreturn host_resolve(explicit: false, column: 0, line: 1, returned: true, found: {available}, s: {})=={tag}",initial.is_some(),initial.unwrap_or(0),b(source)));
         }
     }
@@ -284,6 +291,23 @@ pub fn events() {
             );
         }
     }
+    for reason in [
+        Absence::Unselected,
+        Absence::NotMounted,
+        Absence::Ambiguous,
+        Absence::ForeignPublication,
+    ] {
+        let tag = |s| {
+            if let Selection::Absent { reason } = s {
+                reason as u32
+            } else {
+                unreachable!()
+            }
+        };
+        let want = tag(Selection::from_read(Err(reason), 0).unwrap());
+        let clear = tag(Selection::unselected());
+        case(&format!("absent_{}",reason as u32),&format!("return host_select(clear: false, found: false, absence: {}, node: false, keys: false)=={want} and host_select(clear: true, found: false, absence: {}, node: false, keys: false)=={clear}",reason as u32,reason as u32));
+    }
     for component in [false, true] {
         let stale = if component {
             StaleSelection::use_changed(&place, "old", "new")
@@ -471,7 +495,11 @@ fn files() {
         if i == 2 {
             item.alive = false
         }
-        let raw=serde_json::to_vec(&Row{lease:&item,token}).unwrap();
+        let raw = serde_json::to_vec(&Row {
+            lease: &item,
+            token,
+        })
+        .unwrap();
         case(&format!("lease_load_{i}"),&format!("var text: FixedArray[u8, 256]=fixed_new()\nvar fields: FixedArray[u64, 10]=fixed_new()\nlet n=host_load(s: {}, edit text: text.as_mut_slice(), edit slots: fields.as_mut_slice())\nreturn n>0 and fields[5]==12 and fields[6]==0 and fields[7]=={} and fields[8]=={} and fields[9]=={} and as_u32(fields[1])=={} and text.as_slice().eq_at(as_u32(fields[1]>>32),{})",b(&raw),item.expires_at_ms.unwrap_or(0),item.alive as u8,item.expires_at_ms.is_some()as u8,token.len(),b(token)));
         output(
             &format!("lease_wire_{i}"),
@@ -641,14 +669,22 @@ pub fn builds(mut record: BuildRecord) {
                 record.clone()
             };
             let mut body=String::from("var tags: FixedArray[u8, 16]=fixed_new()\nvar times: FixedArray[u64, 16]=fixed_new()\n");
-            for (j,step) in record.steps.iter().enumerate(){
-                body+=&format!("tags[{j}]={}\ntimes[{j}]={}\n",step.elapsed_ms.is_some()as u8,step.elapsed_ms.unwrap_or(0));
+            for (j, step) in record.steps.iter().enumerate() {
+                body += &format!(
+                    "tags[{j}]={}\ntimes[{j}]={}\n",
+                    step.elapsed_ms.is_some() as u8,
+                    step.elapsed_ms.unwrap_or(0)
+                );
             }
             body+=&format!("if not host_build_times(ios: false, clear: {clear}, edit present: tags.as_mut_slice(), edit values: times.as_mut_slice()): return false\n");
-            for (j,step) in want.steps.iter().enumerate(){
-                body+=&format!("if tags[{j}]!={} or times[{j}]!={}: return false\n",step.elapsed_ms.is_some()as u8,step.elapsed_ms.unwrap_or(0));
+            for (j, step) in want.steps.iter().enumerate() {
+                body += &format!(
+                    "if tags[{j}]!={} or times[{j}]!={}: return false\n",
+                    step.elapsed_ms.is_some() as u8,
+                    step.elapsed_ms.unwrap_or(0)
+                );
             }
-            case(&format!("times_{i}_{clear}"),&(body+"return true"));
+            case(&format!("times_{i}_{clear}"), &(body + "return true"));
             let json = serde_json::to_string(&want).unwrap();
             case(
                 &format!("build_wire_{i}_{clear}"),
