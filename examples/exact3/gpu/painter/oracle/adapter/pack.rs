@@ -42,3 +42,22 @@ pub fn stroke_words(cs: &[Contour], style: StrokeStyle, t: Transform) -> Vec<u32
     words.extend(contour_words(cs));
     words
 }
+
+pub fn mask_words(mask: &SparseStripMask) -> Vec<u32> {
+    let stats = &mask.stats;
+    let mut dst = vec![];
+    for value in [
+        stats.edge_tiles_visited,
+        stats.atlas_bytes_written,
+        stats.solid_spans_emitted,
+        stats.masked_spans_emitted,
+        stats.blur_samples,
+    ] {
+        dst.extend([value as u32, (value >> 32) as u32]);
+    }
+    for s in &mask.spans {
+        dst.extend([s.x, s.y, s.width, s.bytes.len() as u32]);
+        dst.extend(s.bytes.iter().copied().map(u32::from));
+    }
+    dst
+}

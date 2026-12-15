@@ -44,3 +44,28 @@ pub fn flatten(
     left.0 = credit[0] as usize;
     result.map(|words| contours(&words))
 }
+
+pub fn mask(words: &[u32]) -> SparseStripMask {
+    let count = |i: usize| u64::from(words[i]) + (u64::from(words[i + 1]) << 32);
+    let stats = RasterStats {
+        edge_tiles_visited: count(0),
+        atlas_bytes_written: count(2),
+        solid_spans_emitted: count(4),
+        masked_spans_emitted: count(6),
+        blur_samples: count(8),
+    };
+    let mut rest = &words[10..];
+    let mut spans = vec![];
+    while !rest.is_empty() {
+        let n = 4 + rest[3] as usize;
+        let bytes = rest[4..n].iter().map(|&v| v as u8).collect();
+        spans.push(RowSpan {
+            x: rest[0],
+            y: rest[1],
+            width: rest[2],
+            bytes,
+        });
+        rest = &rest[n..];
+    }
+    SparseStripMask { spans, stats }
+}

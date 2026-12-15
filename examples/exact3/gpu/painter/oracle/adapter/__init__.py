@@ -37,6 +37,9 @@ def integrate(s,r,run,e):
         let result=crate::adapter::output(|dst|gp_k::gp_stroke(&src,&mut credit,dst).unwrap());
         left.0=credit[0] as usize;
         result.map(|words|crate::adapter::contours(&words))""")
+    replace(src/'raster.rs','pub(crate) fn raster_contours(',"""let words=crate::pack::contour_words(cs);
+        let result=crate::adapter::output(|dst|gp_k::gp_raster(&words,rule as u32,w,h,cfg!(debug_assertions),dst).unwrap()).unwrap();
+        crate::adapter::mask(&result)""")
     env=dict(os.environ,RUSTDOCFLAGS="-L dependency="+str(s),RUSTC_WRAPPER=str(here/'wrapper.py'))
     results={}
     for name,subdir in [('exact-gpu-painter','gpu'),('exact-canvas-painter','.')]:

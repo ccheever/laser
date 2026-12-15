@@ -7,14 +7,17 @@ fn gp_words(bytes: Slice[u8],edit words: Slice[u32]) -> bool:
 
 fn gp_replay(mode: u32,src: Slice[u32],credit,left: u64,answer: Slice[u8],refused: bool) -> bool:
 	facets no_gc, fuel
-	var dst: FixedArray[u32,8192]=fixed_new()
+	var dst: FixedArray[u32,32768]=fixed_new()
 	var remaining: FixedArray[u64,1]=fixed_new()
 	remaining[0]=credit
 	dst[0]=0x12345678
 	var size: u64=0
+	if mode==3:
+		let contours=src.tail(3)
+		size=gp_raster(src: contours,rule: src[0],w: src[1],h: src[2],debug: false,edit dst: dst.as_mut_slice())
 	if mode==2:
 		size=gp_stroke(src:,edit credit: remaining.as_mut_slice(),edit dst: dst.as_mut_slice())
-	else:
+	if mode<2:
 		size=gp_path(src:,device: mode==1,edit credit: remaining.as_mut_slice(),edit dst: dst.as_mut_slice())
 	if remaining[0]!=left: return false
 	if refused: return size==18446744073709551615 and dst[0]==0x12345678

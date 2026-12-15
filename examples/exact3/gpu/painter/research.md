@@ -31,3 +31,13 @@ stroke seeds failed. All 51 dependent tests passed. Painter's six wgpu
 failures also occur on stock Rust. This is partial integration evidence.
 The device vendor is the available partial port. Keep joined geometry
 sources because the updated sibling imports exclude f32 and nested records.
+
+## Sparse coverage
+
+K builds stable strip-local edges, cuts at crossings, integrates boundary
+ramps, sorts events with a stable merge, and coalesces solid and masked
+spans. The 30 Rust raster calls in coverage_oracle.rs matched every span
+field and byte in all three arms. Release counters are zero, with debug
+counters exercised separately by Cargo in the adapter. The adapter still
+materializes Rust masks for later consumers. Sorting new edges by insertion
+may be quadratic on descending inputs. This needs a separate timing study.

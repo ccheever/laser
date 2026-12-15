@@ -36,7 +36,11 @@ fn flatten(path: &Path, t: Transform, device: bool, credit: usize) {
 // Intercept calls from the coverage fixture in this harness only.
 fn rasterize(p: &Path, rule: FillRule, t: Transform, w: u32, h: u32) -> SparseStripMask {
     flatten(p, t, true, usize::MAX);
-    exact_gpu_painter::rasterize(p, rule, t, w, h)
+    let m = exact_gpu_painter::rasterize(p, rule, t, w, h);
+    let mut src = vec![rule as u32, w, h];
+    src.extend(pack::contour_words(&p.flatten(t)));
+    vector(3, &src, 0, 0, Some(pack::mask_words(&m)));
+    m
 }
 
 include!(concat!(env!("S"), "/coverage.rs"));
