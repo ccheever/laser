@@ -107,3 +107,8 @@ shared/cache_rows.lsrk	25	1	row.epoch!=epoch or row.valid!=1	true	refused	2
 shared/cache_rows.lsrk	27	1	old.bidi!=key.bidi or old.breaker!=key.breaker or old.lookahead!=key.lookahead	false	refused	3
 shared/cache_rows.lsrk	28	1	or	and	refused	3
 shared/cache_rows.lsrk	29	1	==	!=	refused	3
+shared/source_pieces.lsrk	16	1	false	true	refused	4
+shared/source_pieces.lsrk	16	1	>	>=	refused	2
+shared/source_pieces.lsrk	36	1	not te_source_edge(p: row, byte:)	true	refused	2
+shared/source_pieces.lsrk	37	1	row.kind==1	true	refused	3
+shared/source_pieces.lsrk	40	1	>	>=	refused	3

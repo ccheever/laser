@@ -237,3 +237,15 @@ Use te_status_push and te_status_pop for the explicit status stack. A PDF cannot
 `te_cache_line`, `te_cache_match`
 
 Use te_cache_line for CachedLine in each paragraph generation. te_cache_match requires the saved restart fields and the exact canonical IDs for compatible bidi state, break snapshots and box stack. Acquire a core loan before insertion and drop it on refusal or retirement.
+
+## StyledSource.pieces
+
+[shared/source_pieces.lsrk](shared/source_pieces.lsrk)
+
+`TeSourcePiece` (start: u32, end: u32, style: u32, kind: u32, payload: u32)
+
+`TeInsertion` (first: u32, cut: u32, end: u32, style: u32)
+
+`te_source_piece`, `te_source_split`
+
+Use te_source_piece for ordered StyledSource rows and te_source_split for insertion_split at an empty edit range. Marker kinds 1 and 2 mark box edges. Zero denotes ordinary source. The returned cut takes the style at the first deepest nesting.
