@@ -212,3 +212,18 @@ save('drive',d.replace('if x.1 != y.1 {','if base_compare(x.1.as_bytes(),y.1.as_
 n=read('notes').replace('if x.1 != y.1 {','if crate::k::base_compare(x.1.as_bytes(),y.1.as_bytes()).unwrap()!=0 {')
 n=block(n,'const ONE:', '/// Every schedule')
 save('notes',n.replace('use serde_json::json;', ''))
+d=block(read('drive'),'    use crate::classes::{Class, Frames};','    let sorted =', '''    let (a,b)=(reference,core);
+    let worst=crate::classes::frames(&a.frames,&b.frames)?;''')
+d=block(d,'    e.turns(from).iter().rev().find_map','/// Repeats', '''    let records=e.turns(from);
+    let values:Vec<_>=records.iter().map(|t|match &t.cause{
+        Cause::Event(Event::Scroll{position:Some(p),..})=>Some(p.offset),
+        _=>None,
+    }).collect();
+    let flags:Vec<_>=values.iter().map(|v|u8::from(v.is_some())).collect();
+    values.get(cc_position(&flags).unwrap() as usize).copied().flatten()
+}''')
+save('drive',d.replace('use serde_json::json;',''))
+n=read('notes')
+save('notes',n[:n.index('    if reference.frames.len()')]+'''    crate::classes::frames(&reference.frames,&core.frames)
+}
+''')

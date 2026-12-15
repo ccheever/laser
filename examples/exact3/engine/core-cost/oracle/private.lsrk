@@ -547,4 +547,32 @@ pub fn test_cc_collision() -> bool:
 	ids[1]=7
 	ids[2]=3
 	ids[3]=7
-	return cc_changed(ids: ids.as_slice(), edit slots: slots.as_mut_slice())==2
+	if cc_changed(ids: ids.as_slice(), edit slots: slots.as_mut_slice())!=2: return false
+	return slots[3]==4 and slots[0]==8
+
+pub fn test_cc_frames() -> bool:
+	facets fuel
+	var d: FixedArray[u8, 64]=fixed_new()
+	if cc_position(b"\x00\x01\x00\x01\x00")!=3 or cc_position(b"\x00")==0: return false
+	if cc_position(b"\x01")!=0 or cc_position(b"")!=EC_SHORT: return false
+	if cc_frame(left: 0, right: 0, i: 0, worst: 0, completion: 3, a: b"", b: b"", edit dst: d.as_mut_slice().take_mut(64))!=0: return false
+	if cc_frame(left: 1, right: 1, i: 1, worst: 1, completion: 3, a: b"", b: b"", edit dst: d.as_mut_slice().take_mut(64))!=1: return false
+	if cc_frame(left: 3, right: 3, i: 2, worst: 1, completion: 3, a: b"xx", b: b"xx", edit dst: d.as_mut_slice().take_mut(64))!=3: return false
+	if cc_frame(left: 1, right: 1, i: 0, worst: 0, completion: 0, a: b"", b: b"", edit dst: d.as_mut_slice().take_mut(64))!=4: return false
+	if cc_frame(left: 1, right: 1, i: 0, worst: 0, completion: 1, a: b"", b: b"", edit dst: d.as_mut_slice().take_mut(64))!=5: return false
+	if cc_frame(left: 1, right: 1, i: 0, worst: 1, completion: 0, a: b"", b: b"", edit dst: d.as_mut_slice().take_mut(64))!=5: return false
+	if cc_frame(left: 1, right: 2, i: 0, worst: 0, completion: 3, a: b"", b: b"", edit dst: d.as_mut_slice().take_mut(64))!=60129542146: return false
+	if not d.as_slice().eq_at(0,b"1 and 2 frames"): return false
+	if cc_frame(left: 1, right: 1, i: 0, worst: 1, completion: 2, a: b"node", b: b"", edit dst: d.as_mut_slice().take_mut(13))!=55834574850: return false
+	if not d.as_slice().eq_at(0,b"frame 0: node"): return false
+	if cc_frame(left: 2, right: 2, i: 1, worst: 0, completion: 3, a: b"abc", b: b"abz", edit dst: d.as_mut_slice().take_mut(64))!=103079215106: return false
+	if not d.as_slice().eq_at(0,b"frame 1: URL abc and abz"): return false
+	if cc_frame(left: 2, right: 2, i: 1, worst: 0, completion: 3, a: b"abc", b: b"abz", edit dst: d.as_mut_slice().take_mut(23))!=0xffffffffffffffff: return false
+	if cc_frame(left: 1, right: 1, i: 0, worst: 1, completion: 2, a: b"node", b: b"", edit dst: d.as_mut_slice().take_mut(12))!=0xffffffffffffffff: return false
+	if cc_frame(left: 1, right: 1, i: 0, worst: 2, completion: 3, a: b"", b: b"", edit dst: d.as_mut_slice().take_mut(64))!=0xffffffffffffffff: return false
+	if cc_frame(left: 0, right: 0, i: 0, worst: 1, completion: 1, a: b"", b: b"", edit dst: d.as_mut_slice().take_mut(64))!=0xffffffffffffffff: return false
+	if cc_frame(left: 0, right: 0, i: 1, worst: 0, completion: 3, a: b"", b: b"", edit dst: d.as_mut_slice().take_mut(64))!=0xffffffffffffffff: return false
+	if cc_frame(left: 1, right: 1, i: 0, worst: 0, completion: 4, a: b"", b: b"", edit dst: d.as_mut_slice().take_mut(64))!=0xffffffffffffffff: return false
+	if cc_frame(left: 1, right: 1, i: 0, worst: 0, completion: 3, a: b"\xff", b: b"", edit dst: d.as_mut_slice().take_mut(64))!=0xffffffffffffffff: return false
+	if cc_frame(left: 1, right: 1, i: 0, worst: 0, completion: 3, a: b"", b: b"\xff", edit dst: d.as_mut_slice().take_mut(64))!=0xffffffffffffffff: return false
+	return true
