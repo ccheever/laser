@@ -24,7 +24,7 @@ Worker.Wake	callback	apple/canvas/session.rs,apple/src/mac_calls.rs,apple/tests/
 Registry.settings	callback	apple/src/core_product.rs,apple/src/lib.rs,apple/src/links.rs,apple/src/settings.rs	1660	published
 Registry.row_pairs	callback	apple/src/core_product.rs,apple/src/lib.rs,apple/src/links.rs	1560	published
 AppleGestureSession.queues	storage	apple/src/gestures.rs	1500	published
-Notice	payload	apple/src/app_modules.rs,apple/src/mac_calls.rs,apple/src/mac_calls/modules.rs,apple/tests/ibex_carrier.rs	1479	open
+Notice	payload	apple/src/app_modules.rs,apple/src/mac_calls.rs,apple/src/mac_calls/modules.rs,apple/tests/ibex_carrier.rs	1479	published
 Cancel	callback	apple/src/app_modules.rs,apple/src/mac_calls.rs,apple/tests/ibex_carrier.rs	1373	published
 Receive	callback	apple/src/app_modules.rs,apple/src/mac_calls.rs,apple/tests/ibex_carrier.rs	1373	published
 Nested.complete	callback	apple/src/app_modules.rs,apple/src/mac_calls/modules.rs,apple/tests/ibex_carrier.rs	1097	open

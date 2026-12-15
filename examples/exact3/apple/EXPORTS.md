@@ -92,6 +92,24 @@ pub pub fn apple_shared_label_insert(edit rows: Arena[AppleLabel], edit data: Ar
 pub pub fn apple_shared_measure_append(edit request: AppleMeasure, edit spans: Arena[AppleSpan], edit bytes: Arena[u8], text: Slice[u8]) -> bool:
 ```
 
+## notices
+
+[shared/notices.lsrk](shared/notices.lsrk) · [Client](shared/tests/notices.lsrk)
+
+Copy targets and argument bytes into one owned slab. Dispatch a start or cancellation from its stored kind and release the batch after delivery.
+
+```text
+pub pub record AppleOwnedNotice:
+	header: AppleNotice
+	target: AppleSpan
+	args: AppleSpan
+pub pub fn apple_shared_notice_start(edit rows: Arena[AppleOwnedNotice], edit data: Arena[u8], id, session, generation, holder: u64, stream, gesture: bool, target, args: Slice[u8]) -> bool:
+pub pub fn apple_shared_notice_cancel(edit rows: Arena[AppleOwnedNotice], id: u64) -> bool:
+pub pub fn apple_shared_notice_operation(rows: Arena[AppleOwnedNotice], index: u32) -> u32:
+	requires index<rows.len
+pub pub fn apple_shared_notice_clear(edit rows: Arena[AppleOwnedNotice], edit data: Arena[u8]) -> unit:
+```
+
 ## queues
 
 [shared/queues.lsrk](shared/queues.lsrk) · [Client](shared/tests/queues.lsrk)

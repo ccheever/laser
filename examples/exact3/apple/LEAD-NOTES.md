@@ -98,7 +98,7 @@ the caller and its Rust comparison use it.
 
 | Group | Modules in shared/ |
 | --- | --- |
-| calls | calls, hooks, revisions, sessions, wakes |
+| calls | calls, hooks, notices, revisions, sessions, wakes |
 | canvas | frames, hooks, labels, revisions, sessions, wakes |
 | gestures | hooks, queues, reorder |
 | lead | hooks, revisions |
@@ -420,6 +420,17 @@ Import from [shared/hooks.lsrk](shared/hooks.lsrk). The operation constants sele
 - `apple/src/app_modules.rs` (411) — `Cancel`, `Receive`
 - `apple/src/mac_calls.rs` (382) — `Cancel`, `Receive`
 - `apple/tests/ibex_carrier.rs` (580) — `Cancel`, `Receive`
+
+### notices
+
+Import from [shared/notices.lsrk](shared/notices.lsrk). Copy targets and argument bytes into one owned slab. Dispatch a start or cancellation from its stored kind and release the batch after delivery.
+
+`apple_shared_notice_start`, `apple_shared_notice_cancel`, `apple_shared_notice_operation`, `apple_shared_notice_clear`.
+
+- `apple/src/app_modules.rs` (411) — `Notice`
+- `apple/src/mac_calls.rs` (382) — `Notice`
+- `apple/src/mac_calls/modules.rs` (106) — `Notice`
+- `apple/tests/ibex_carrier.rs` (580) — `Notice`
 
 ### revisions
 
