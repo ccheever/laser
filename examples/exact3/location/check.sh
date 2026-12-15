@@ -24,6 +24,8 @@ if [[ ${1:-} == bench ]]; then
 fi
 (cd "$RUST_TREE" && rustc --version) | tee "$S/rustc.log"
 for name in rust debug build verify wasm wasm-run native-replay forced-replay test three mutations probe adapter forced harvest corpus url native-loans forced-loans wasm-loans; do : > "$S/$name.log"; done
+trap 'exit 143' TERM
+trap 'exit 130' INT
 trap 'python3 oracle/evidence.py "$?"' EXIT
 (cd "$RUST_TREE" && cargo test --offline --locked --release -p exact-location) | tee "$S/rust.log"
 (cd "$RUST_TREE" && cargo test --offline --locked -p exact-location) | tee "$S/debug.log"

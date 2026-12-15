@@ -2,61 +2,77 @@
 pub fn test_loc_loan_edges() -> bool:
   facets no_gc, fuel
   var a: FixedArray[u32, 80]=fixed_new()
+  return loc_guard_loan_edges(edit a: a.as_mut_slice())
+
+fn loc_guard_loan_edges(edit a: Slice[u32]) -> bool:
+  facets no_gc, fuel
   a[0]=32
-  let s=loc_lit(edit a: a.as_mut_slice(), b: b"a")
-  if loc_at(a: a.as_slice(), s: s, i: 2, b: b"", fold: false): return false
-  if loc_less(a: a.as_slice(), s: s, t: s): return false
+  let s=loc_lit(edit a: a, b: b"a")
+  if loc_at(a: a, s: s, i: 2, b: b"", fold: false): return false
+  if loc_less(a: a, s: s, t: s): return false
   a[0]=70
-  if loc_room(edit a: a.as_mut_slice(), n: 3, mult: 3)!=70 or a[0]!=80: return false
-  if loc_alloc(edit a: a.as_mut_slice(), n: 1)!=0 or a[1]!=1: return false
+  if loc_room(edit a: a, n: 3, mult: 3)!=70 or a[0]!=80: return false
+  if loc_alloc(edit a: a, n: 1)!=0 or a[1]!=1: return false
   return a[0]==80
 
 pub fn test_loc_frame_bounds() -> bool:
   facets no_gc, fuel
   var a: FixedArray[u32, 512]=fixed_new()
+  return loc_guard_frame_bounds(edit a: a.as_mut_slice())
+
+fn loc_guard_frame_bounds(edit a: Slice[u32]) -> bool:
+  facets no_gc, fuel
   a[0]=32
-  let short=loc_lit(edit a: a.as_mut_slice(), b: b"\x01\x00")
-  if loc_read_num(edit a: a.as_mut_slice(), s: short)!=0 or a[2]!=2: return false
+  let short=loc_lit(edit a: a, b: b"\x01\x00")
+  if loc_read_num(edit a: a, s: short)!=0 or a[2]!=2: return false
   a[2]=0
   a[12]=0
-  let count=loc_lit(edit a: a.as_mut_slice(), b: b"\x02\x00\x00\x00\x00\x00\x00\x00a")
-  if loc_read_count(edit a: a.as_mut_slice(), s: count)!=0 or a[2]!=2: return false
+  let count=loc_lit(edit a: a, b: b"\x02\x00\x00\x00\x00\x00\x00\x00a")
+  if loc_read_count(edit a: a, s: count)!=0 or a[2]!=2: return false
   a[2]=0
   a[12]=0
-  if loc_read_text(edit a: a.as_mut_slice(), s: count)!=0 or a[2]!=2: return false
+  if loc_read_text(edit a: a, s: count)!=0 or a[2]!=2: return false
   a[2]=0
   a[12]=0
-  let broken=loc_lit(edit a: a.as_mut_slice(), b: b"\x02\x00\x00\x00\x00\x00\x00\x00ab")
-  return loc_string_map(edit a: a.as_mut_slice(), s: broken)==0 and a[2]==2
+  let broken=loc_lit(edit a: a, b: b"\x02\x00\x00\x00\x00\x00\x00\x00ab")
+  return loc_string_map(edit a: a, s: broken)==0 and a[2]==2
 
 pub fn test_loc_resume_prefix() -> bool:
   facets no_gc, fuel
   var a: FixedArray[u32, 512]=fixed_new()
+  return loc_guard_resume_prefix(edit a: a.as_mut_slice())
+
+fn loc_guard_resume_prefix(edit a: Slice[u32]) -> bool:
+  facets no_gc, fuel
   a[0]=32
-  let log=loc_lit(edit a: a.as_mut_slice(), b: b"\x01\x01\x00\x00\x00\x00\x00\x00\x00x")
+  let log=loc_lit(edit a: a, b: b"\x01\x01\x00\x00\x00\x00\x00\x00\x00x")
   a[25]=log
   a[12]=9
-  if loc_reply(edit a: a.as_mut_slice(), kind: 3, arg: 41)!=1 or a[26]!=1 or a[12]!=9: return false
-  let t=loc_reply(edit a: a.as_mut_slice(), kind: 4, arg: 42)
-  if not loc_is(a: a.as_slice(), s: t, b: b"x") or a[26]!=10 or a[12]!=9: return false
-  if loc_reply(edit a: a.as_mut_slice(), kind: 3, arg: 43)!=0: return false
-  let _=loc_request(edit a: a.as_mut_slice(), kind: 1, arg: 44)
+  if loc_reply(edit a: a, kind: 3, arg: 41)!=1 or a[26]!=1 or a[12]!=9: return false
+  let t=loc_reply(edit a: a, kind: 4, arg: 42)
+  if not loc_is(a: a, s: t, b: b"x") or a[26]!=10 or a[12]!=9: return false
+  if loc_reply(edit a: a, kind: 3, arg: 43)!=0: return false
+  let _=loc_request(edit a: a, kind: 1, arg: 44)
   return a[27]==3 and a[28]==43 and a[26]==10 and a[12]==9 and a[2]==0
 
 pub fn test_loc_wire_frame() -> bool:
   facets no_gc, fuel
   var a: FixedArray[u32, 512]=fixed_new()
+  return loc_guard_wire_frame(edit a: a.as_mut_slice())
+
+fn loc_guard_wire_frame(edit a: Slice[u32]) -> bool:
+  facets no_gc, fuel
   a[0]=32
-  let raw=loc_lit(edit a: a.as_mut_slice(), b: b"\x01\x00\x00\x00\x00\x00\x00\x00/\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00q\x01\x00\x00\x00\x00\x00\x00\x00y\x01\x01\x00\x00\x00\x00\x00\x00\x00c\x00\x00\x00\x00\x00\x00\x00\x00")
+  let raw=loc_lit(edit a: a, b: b"\x01\x00\x00\x00\x00\x00\x00\x00/\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00q\x01\x00\x00\x00\x00\x00\x00\x00y\x01\x01\x00\x00\x00\x00\x00\x00\x00c\x00\x00\x00\x00\x00\x00\x00\x00")
   a[25]=raw
   let start=a[0]
-  let w=loc_reply(edit a: a.as_mut_slice(), kind: 1, arg: 12)
+  let w=loc_reply(edit a: a, kind: 1, arg: 12)
   if a[2]!=0 or a[26]!=a[raw] or a[12]!=0 or w!=start: return false
-  if a[w]!=w+4 or not loc_is(a: a.as_slice(), s: a[w], b: b"/"): return false
-  if not loc_is(a: a.as_slice(), s: a[w+2], b: b"c") or a[w+3]==0: return false
-  let pair=loc_head(a: a.as_slice(), xs: a[w+1])
-  if pair==0 or loc_tag(a: a.as_slice(), e: pair)!=0: return false
-  return loc_is(a: a.as_slice(), s: loc_val(a: a.as_slice(), e: pair), b: b"y")
+  if a[w]!=w+4 or not loc_is(a: a, s: a[w], b: b"/"): return false
+  if not loc_is(a: a, s: a[w+2], b: b"c") or a[w+3]==0: return false
+  let pair=loc_head(a: a, xs: a[w+1])
+  if pair==0 or loc_tag(a: a, e: pair)!=0: return false
+  return loc_is(a: a, s: loc_val(a: a, e: pair), b: b"y")
 
 const LOC_EDGE_FRAME: Slice[u8]=b"\x01\x00\x00\x00\x00\x00\x00\x00r\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x01\x00\x00\x00\x00\x00\x00\x00x"
 const LOC_EDGE_ROW: Slice[u8]=b"r|/||M"
@@ -64,162 +80,202 @@ const LOC_EDGE_ROW: Slice[u8]=b"r|/||M"
 pub fn test_loc_call_hooks() -> bool:
   facets no_gc, fuel
   var a: FixedArray[u32, 1024]=fixed_new()
-  let _=loc_call(edit a: a.as_mut_slice(), op: 50, raw: b"/#x", replies: b"", config: LOC_EDGE_ROW)
-  if a[27]!=1 or not loc_is(a: a.as_slice(), s: a[28], b: b"/#x"): return false
-  let _=loc_call(edit a: a.as_mut_slice(), op: 51, raw: b"/?q=y", replies: b"", config: b"")
+  return loc_guard_call_hooks(edit a: a.as_mut_slice())
+
+fn loc_guard_call_hooks(edit a: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let _=loc_call(edit a: a, op: 50, raw: b"/#x", replies: b"", config: LOC_EDGE_ROW)
+  if a[27]!=1 or not loc_is(a: a, s: a[28], b: b"/#x"): return false
+  let _=loc_call(edit a: a, op: 51, raw: b"/?q=y", replies: b"", config: b"")
   if a[27]!=3: return false
-  let kept=loc_call(edit a: a.as_mut_slice(), op: 51, raw: b"/?q=y", replies: b"\x01", config: b"")
-  if not loc_is(a: a.as_slice(), s: kept, b: b"/?q=y"): return false
-  let _=loc_call(edit a: a.as_mut_slice(), op: 52, raw: b"/n/3", replies: b"", config: b">|/n/:x|missing|id:x|301")
+  let kept=loc_call(edit a: a, op: 51, raw: b"/?q=y", replies: b"\x01", config: b"")
+  if not loc_is(a: a, s: kept, b: b"/?q=y"): return false
+  let _=loc_call(edit a: a, op: 52, raw: b"/n/3", replies: b"", config: b">|/n/:x|missing|id:x|301")
   if a[27]!=4 or a[2]!=0: return false
-  let _=loc_call(edit a: a.as_mut_slice(), op: 54, raw: b"/#x", replies: b"", config: LOC_EDGE_ROW)
+  let _=loc_call(edit a: a, op: 54, raw: b"/#x", replies: b"", config: LOC_EDGE_ROW)
   if a[2]!=0 or a[19]==0: return false
-  let _=loc_call(edit a: a.as_mut_slice(), op: 67, raw: b"\xff", replies: b"", config: b"")
+  let _=loc_call(edit a: a, op: 67, raw: b"\xff", replies: b"", config: b"")
   if a[2]!=2: return false
   return loc_stack(columns: 1, modals: 0, column: 0, modal: 0)==9
 
 pub fn test_loc_call_trees() -> bool:
   facets no_gc, fuel
   var a: FixedArray[u32, 2048]=fixed_new()
-  let n=loc_call(edit a: a.as_mut_slice(), op: 57, raw: LOC_EDGE_FRAME, replies: b"", config: LOC_EDGE_ROW)
+  return loc_guard_call_trees(edit a: a.as_mut_slice())
+
+fn loc_guard_call_trees(edit a: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let n=loc_call(edit a: a, op: 57, raw: LOC_EDGE_FRAME, replies: b"", config: LOC_EDGE_ROW)
   if a[2]!=0 or n==0 or a[n]!=1: return false
-  if loc_call(edit a: a.as_mut_slice(), op: 58, raw: LOC_EDGE_FRAME, replies: LOC_EDGE_FRAME, config: LOC_EDGE_ROW)!=1: return false
-  let bytes=loc_call(edit a: a.as_mut_slice(), op: 60, raw: LOC_EDGE_FRAME, replies: b"", config: LOC_EDGE_ROW)
-  if not loc_at(a: a.as_slice(), s: bytes, i: 0, b: b"ELV\x02", fold: false): return false
-  let plain=loc_call(edit a: a.as_mut_slice(), op: 61, raw: LOC_EDGE_FRAME, replies: b"", config: LOC_EDGE_ROW)
-  if not loc_is(a: a.as_slice(), s: plain, b: b"/"): return false
-  let frag=loc_call(edit a: a.as_mut_slice(), op: 62, raw: LOC_EDGE_FRAME, replies: b"", config: LOC_EDGE_ROW)
-  if not loc_is(a: a.as_slice(), s: frag, b: b"/#x"): return false
-  let valid=loc_call(edit a: a.as_mut_slice(), op: 63, raw: LOC_EDGE_FRAME, replies: b"", config: LOC_EDGE_ROW)
+  if loc_call(edit a: a, op: 58, raw: LOC_EDGE_FRAME, replies: LOC_EDGE_FRAME, config: LOC_EDGE_ROW)!=1: return false
+  let bytes=loc_call(edit a: a, op: 60, raw: LOC_EDGE_FRAME, replies: b"", config: LOC_EDGE_ROW)
+  if not loc_at(a: a, s: bytes, i: 0, b: b"ELV\x02", fold: false): return false
+  let plain=loc_call(edit a: a, op: 61, raw: LOC_EDGE_FRAME, replies: b"", config: LOC_EDGE_ROW)
+  if not loc_is(a: a, s: plain, b: b"/"): return false
+  let frag=loc_call(edit a: a, op: 62, raw: LOC_EDGE_FRAME, replies: b"", config: LOC_EDGE_ROW)
+  if not loc_is(a: a, s: frag, b: b"/#x"): return false
+  let valid=loc_call(edit a: a, op: 63, raw: LOC_EDGE_FRAME, replies: b"", config: LOC_EDGE_ROW)
   return valid!=0 and a[valid]==1 and a[2]==0
 
 pub fn test_loc_call_projections() -> bool:
   facets no_gc, fuel
   var a: FixedArray[u32, 2048]=fixed_new()
+  return loc_guard_call_projections(edit a: a.as_mut_slice())
+
+fn loc_guard_call_projections(edit a: Slice[u32]) -> bool:
+  facets no_gc, fuel
   for op in 80..<84:
-    let p=loc_call(edit a: a.as_mut_slice(), op: op, raw: LOC_EDGE_FRAME, replies: b"", config: LOC_EDGE_ROW)
+    let p=loc_call(edit a: a, op: op, raw: LOC_EDGE_FRAME, replies: b"", config: LOC_EDGE_ROW)
     if p==0 or a[2]!=0: return false
-    if (loc_active(a: a.as_slice(), projection: p)!=0)!=(op<82): return false
-  let _=loc_call(edit a: a.as_mut_slice(), op: 80, raw: b"\xff", replies: b"", config: LOC_EDGE_ROW)
+    if (loc_active(a: a, projection: p)!=0)!=(op<82): return false
+  let _=loc_call(edit a: a, op: 80, raw: b"\xff", replies: b"", config: LOC_EDGE_ROW)
   return a[30]==80 and a[29]==80
 
 pub fn test_loc_call_wire() -> bool:
   facets no_gc, fuel
   var a: FixedArray[u32, 2048]=fixed_new()
-  let w=loc_call(edit a: a.as_mut_slice(), op: 69, raw: b"/?q=z", replies: b"", config: b"")
-  if w==0 or not loc_is(a: a.as_slice(), s: a[w], b: b"/"): return false
+  return loc_guard_call_wire(edit a: a.as_mut_slice())
+
+fn loc_guard_call_wire(edit a: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let w=loc_call(edit a: a, op: 69, raw: b"/?q=z", replies: b"", config: b"")
+  if w==0 or not loc_is(a: a, s: a[w], b: b"/"): return false
   let wire=b"\x01\x00\x00\x00\x00\x00\x00\x00/\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
-  let full=loc_call(edit a: a.as_mut_slice(), op: 68, raw: wire, replies: b"", config: b"")
-  if not loc_is(a: a.as_slice(), s: full, b: b"/"): return false
-  let url=loc_call(edit a: a.as_mut_slice(), op: 70, raw: wire, replies: b"", config: b"")
-  if not loc_is(a: a.as_slice(), s: url, b: b"/"): return false
-  let e=loc_call(edit a: a.as_mut_slice(), op: 73, raw: b"a b", replies: b"", config: b"")
-  if not loc_is(a: a.as_slice(), s: e, b: b"a%20b"): return false
-  let d=loc_call(edit a: a.as_mut_slice(), op: 74, raw: b"a%20b", replies: b"", config: b"")
-  if not loc_is(a: a.as_slice(), s: d, b: b"a b"): return false
-  let r=loc_call(edit a: a.as_mut_slice(), op: 76, raw: b"/", replies: b"", config: LOC_EDGE_ROW)
-  return loc_is(a: a.as_slice(), s: r, b: b"/") and a[2]==0
+  let full=loc_call(edit a: a, op: 68, raw: wire, replies: b"", config: b"")
+  if not loc_is(a: a, s: full, b: b"/"): return false
+  let url=loc_call(edit a: a, op: 70, raw: wire, replies: b"", config: b"")
+  if not loc_is(a: a, s: url, b: b"/"): return false
+  let e=loc_call(edit a: a, op: 73, raw: b"a b", replies: b"", config: b"")
+  if not loc_is(a: a, s: e, b: b"a%20b"): return false
+  let d=loc_call(edit a: a, op: 74, raw: b"a%20b", replies: b"", config: b"")
+  if not loc_is(a: a, s: d, b: b"a b"): return false
+  let r=loc_call(edit a: a, op: 76, raw: b"/", replies: b"", config: LOC_EDGE_ROW)
+  return loc_is(a: a, s: r, b: b"/") and a[2]==0
 
 pub fn test_loc_table_frames() -> bool:
   facets no_gc, fuel
   var a: FixedArray[u32, 2048]=fixed_new()
-  let _=loc_call(edit a: a.as_mut_slice(), op: 66, raw: b"", replies: b"", config: b"\xff")
+  return loc_guard_table_frames(edit a: a.as_mut_slice())
+
+fn loc_guard_table_frames(edit a: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let _=loc_call(edit a: a, op: 66, raw: b"", replies: b"", config: b"\xff")
   if a[2]!=4: return false
-  let _=loc_call(edit a: a.as_mut_slice(), op: 66, raw: b"", replies: b"", config: b"\nr|/||M\n")
+  let _=loc_call(edit a: a, op: 66, raw: b"", replies: b"", config: b"\nr|/||M\n")
   if a[2]!=0 or a[a[5]+2]!=1: return false
-  let _=loc_call(edit a: a.as_mut_slice(), op: 66, raw: b"", replies: b"", config: b"x")
+  let _=loc_call(edit a: a, op: 66, raw: b"", replies: b"", config: b"x")
   if a[2]==0: return false
-  let _=loc_call(edit a: a.as_mut_slice(), op: 65, raw: b"", replies: b"", config: b"bad!|/||M")
+  let _=loc_call(edit a: a, op: 65, raw: b"", replies: b"", config: b"bad!|/||M")
   if a[2]!=0: return false
-  let _=loc_call(edit a: a.as_mut_slice(), op: 66, raw: b"", replies: b"", config: b"bad!|/||M")
+  let _=loc_call(edit a: a, op: 66, raw: b"", replies: b"", config: b"bad!|/||M")
   if a[2]!=1: return false
-  let _=loc_call(edit a: a.as_mut_slice(), op: 66, raw: b"", replies: b"", config: b"r|/|x:6:0|M")
+  let _=loc_call(edit a: a, op: 66, raw: b"", replies: b"", config: b"r|/|x:6:0|M")
   if a[2]!=1: return false
-  let _=loc_call(edit a: a.as_mut_slice(), op: 66, raw: b"", replies: b"", config: b"!|id|\na|/a|||||||||T\nb|/b|||||||||T\nc|/c/:id|||||||||T")
-  let name=loc_lit(edit a: a.as_mut_slice(), b: b"c")
-  let row=loc_row(a: a.as_slice(), name: name)
-  let d=loc_head(a: a.as_slice(), xs: a[row+2])
+  let _=loc_call(edit a: a, op: 66, raw: b"", replies: b"", config: b"!|id|\na|/a|||||||||T\nb|/b|||||||||T\nc|/c/:id|||||||||T")
+  let name=loc_lit(edit a: a, b: b"c")
+  let row=loc_row(a: a, name: name)
+  let d=loc_head(a: a, xs: a[row+2])
   return a[2]==0 and row!=0 and a[a[row+3]+2]==1 and d!=0
 
 pub fn test_loc_shape_cache() -> bool:
   facets no_gc, fuel
   var a: FixedArray[u32, 2048]=fixed_new()
+  return loc_guard_shape_cache(edit a: a.as_mut_slice())
+
+fn loc_guard_shape_cache(edit a: Slice[u32]) -> bool:
+  facets no_gc, fuel
   a[0]=32
-  if loc_bucket(edit a: a.as_mut_slice(), map: 0, owner: 0, at: 0, k: 0, create: true)!=0: return false
-  let rows=loc_table(edit a: a.as_mut_slice(), config: b"a|/a/:id|id:0:1|M")
-  let row=loc_val(a: a.as_slice(), e: a[rows])
-  let shape=loc_shape_of(edit a: a.as_mut_slice(), row: row)
+  if loc_bucket(edit a: a, map: 0, owner: 0, at: 0, k: 0, create: true)!=0: return false
+  let rows=loc_table(edit a: a, config: b"a|/a/:id|id:0:1|M")
+  let row=loc_val(a: a, e: a[rows])
+  let shape=loc_shape_of(edit a: a, row: row)
   if a[shape]!=2 or a[shape+1]!=1 or a[shape+2]!=0: return false
-  let map=loc_buf(edit a: a.as_mut_slice(), n: 11)
+  let map=loc_buf(edit a: a, n: 11)
   a[map]=11
   let mark=a[0]
-  if loc_overlap(edit a: a.as_mut_slice(), map: map, row: row, shape: shape) or a[0]!=mark: return false
-  let _=loc_remember(edit a: a.as_mut_slice(), map: map, row: row, shape: shape, charge: true)
-  if not loc_overlap(edit a: a.as_mut_slice(), map: map, row: row, shape: shape): return false
+  if loc_overlap(edit a: a, map: map, row: row, shape: shape) or a[0]!=mark: return false
+  let _=loc_remember(edit a: a, map: map, row: row, shape: shape, charge: true)
+  if not loc_overlap(edit a: a, map: map, row: row, shape: shape): return false
   let visits=a[21]
-  let _=loc_remember(edit a: a.as_mut_slice(), map: map, row: row, shape: shape, charge: true)
+  let _=loc_remember(edit a: a, map: map, row: row, shape: shape, charge: true)
   if a[21]!=visits+1: return false
-  let empty=loc_buf(edit a: a.as_mut_slice(), n: 0)
-  if loc_overlap(edit a: a.as_mut_slice(), map: map, row: 0, shape: empty): return false
+  let empty=loc_buf(edit a: a, n: 0)
+  if loc_overlap(edit a: a, map: map, row: 0, shape: empty): return false
   return a[1]==0 and a[2]==0
 
 pub fn test_loc_optional_metadata() -> bool:
   facets no_gc, fuel
   var a: FixedArray[u32, 512]=fixed_new()
+  return loc_guard_optional_metadata(edit a: a.as_mut_slice())
+
+fn loc_guard_optional_metadata(edit a: Slice[u32]) -> bool:
+  facets no_gc, fuel
   a[0]=32
-  let k=loc_lit(edit a: a.as_mut_slice(), b: b"x:0:0")
-  let defs=loc_definitions(edit a: a.as_mut_slice(), s: k)
-  let d=loc_val(a: a.as_slice(), e: a[defs])
+  let k=loc_lit(edit a: a, b: b"x:0:0")
+  let defs=loc_definitions(edit a: a, s: k)
+  let d=loc_val(a: a, e: a[defs])
   if d==0 or a[d+3]!=0: return false
-  let pages=loc_list(edit a: a.as_mut_slice())
-  let link=loc_page_insert(edit a: a.as_mut_slice(), xs: pages, k: k)
+  let pages=loc_list(edit a: a)
+  let link=loc_page_insert(edit a: a, xs: pages, k: k)
   if a[pages+1]!=link or a[pages]!=link: return false
-  let t=loc_lit(edit a: a.as_mut_slice(), b: b"\x01\x00\x00\x00\x00\x00\x00\x00\xff")
-  return loc_read_text(edit a: a.as_mut_slice(), s: t)==0 and a[2]==2
+  let t=loc_lit(edit a: a, b: b"\x01\x00\x00\x00\x00\x00\x00\x00\xff")
+  return loc_read_text(edit a: a, s: t)==0 and a[2]==2
 
 pub fn test_loc_depth_boundary() -> bool:
   facets no_gc, fuel
   var a: FixedArray[u32, 1024]=fixed_new()
+  return loc_guard_depth_boundary(edit a: a.as_mut_slice())
+
+fn loc_guard_depth_boundary(edit a: Slice[u32]) -> bool:
+  facets no_gc, fuel
   a[0]=32
-  let _=loc_table(edit a: a.as_mut_slice(), config: LOC_EDGE_ROW)
-  let s=loc_lit(edit a: a.as_mut_slice(), b: LOC_EDGE_FRAME)
+  let _=loc_table(edit a: a, config: LOC_EDGE_ROW)
+  let s=loc_lit(edit a: a, b: LOC_EDGE_FRAME)
   a[13]=63
-  let v=loc_read_node(edit a: a.as_mut_slice(), s: s, parent: 0, edge: 0, depth: 7)
+  let v=loc_read_node(edit a: a, s: s, parent: 0, edge: 0, depth: 7)
   if v==0 or a[13]!=64 or a[2]!=0: return false
-  if loc_read_dest(edit a: a.as_mut_slice(), s: s)!=0 or a[2]!=11 or not loc_is(a: a.as_slice(), s: a[3], b: b"stored destinations"): return false
-  let _=loc_reset_error(edit a: a.as_mut_slice())
-  if loc_read_node(edit a: a.as_mut_slice(), s: s, parent: 0, edge: 0, depth: 8)!=0 or a[2]!=11 or not loc_is(a: a.as_slice(), s: a[3], b: b"stored nesting"): return false
-  let _=loc_reset_error(edit a: a.as_mut_slice())
+  if loc_read_dest(edit a: a, s: s)!=0 or a[2]!=11 or not loc_is(a: a, s: a[3], b: b"stored destinations"): return false
+  let _=loc_reset_error(edit a: a)
+  if loc_read_node(edit a: a, s: s, parent: 0, edge: 0, depth: 8)!=0 or a[2]!=11 or not loc_is(a: a, s: a[3], b: b"stored nesting"): return false
+  let _=loc_reset_error(edit a: a)
   a[29]=57
-  if loc_read_dest(edit a: a.as_mut_slice(), s: s)!=0 or not loc_is(a: a.as_slice(), s: a[3], b: b"location tree"): return false
-  let _=loc_reset_error(edit a: a.as_mut_slice())
-  let nodes=loc_buf(edit a: a.as_mut_slice(), n: 1)
-  let _=loc_add(edit a: a.as_mut_slice(), s: nodes, c: v)
+  if loc_read_dest(edit a: a, s: s)!=0 or not loc_is(a: a, s: a[3], b: b"location tree"): return false
+  let _=loc_reset_error(edit a: a)
+  let nodes=loc_buf(edit a: a, n: 1)
+  let _=loc_add(edit a: a, s: nodes, c: v)
   a[v+7]=8
-  return loc_validate(edit a: a.as_mut_slice(), nodes: nodes)==0 and a[2]==11
+  return loc_validate(edit a: a, nodes: nodes)==0 and a[2]==11
 
 pub fn test_loc_short_writes() -> bool:
   facets no_gc, fuel
   var a: FixedArray[u32, 512]=fixed_new()
+  return loc_guard_short_writes(edit a: a.as_mut_slice())
+
+fn loc_guard_short_writes(edit a: Slice[u32]) -> bool:
+  facets no_gc, fuel
   a[0]=32
-  let p=loc_alloc(edit a: a.as_mut_slice(), n: 4)
-  if loc_pop(edit a: a.as_mut_slice(), projection: p)!=0 or a[p+2]!=0: return false
-  if loc_trace(edit a: a.as_mut_slice(), projection: 0)!=0: return false
-  if loc_measure(edit a: a.as_mut_slice(), nodes: 0, retained: 0)!=0: return false
-  if loc_display(edit a: a.as_mut_slice(), name: 0, detail: 0, fix: 0)!=0: return false
+  let p=loc_alloc(edit a: a, n: 4)
+  if loc_pop(edit a: a, projection: p)!=0 or a[p+2]!=0: return false
+  if loc_trace(edit a: a, projection: 0)!=0: return false
+  if loc_measure(edit a: a, nodes: 0, retained: 0)!=0: return false
+  if loc_display(edit a: a, name: 0, detail: 0, fix: 0)!=0: return false
   a[0]=512
-  return loc_emit(edit a: a.as_mut_slice(), dst: p, c: 1)==0 and a[1]==1 and a[p]==0
+  return loc_emit(edit a: a, dst: p, c: 1)==0 and a[1]==1 and a[p]==0
 
 pub fn test_loc_spelling_names() -> bool:
   facets no_gc, fuel
   var a: FixedArray[u32, 256]=fixed_new()
+  return loc_guard_spelling_names(edit a: a.as_mut_slice())
+
+fn loc_guard_spelling_names(edit a: Slice[u32]) -> bool:
+  facets no_gc, fuel
   a[0]=32
-  let query=loc_name(edit a: a.as_mut_slice(), codec: 13)
-  let nested=loc_name(edit a: a.as_mut_slice(), codec: 40)
-  let prefix=loc_name(edit a: a.as_mut_slice(), codec: 41)
-  let grouped=loc_name(edit a: a.as_mut_slice(), codec: 42)
-  if not loc_is(a: a.as_slice(), s: query, b: b"query") or not loc_is(a: a.as_slice(), s: nested, b: b"nested"): return false
-  if not loc_is(a: a.as_slice(), s: prefix, b: b"prefix") or not loc_is(a: a.as_slice(), s: grouped, b: b"grouped"): return false
+  let query=loc_name(edit a: a, codec: 13)
+  let nested=loc_name(edit a: a, codec: 40)
+  let prefix=loc_name(edit a: a, codec: 41)
+  let grouped=loc_name(edit a: a, codec: 42)
+  if not loc_is(a: a, s: query, b: b"query") or not loc_is(a: a, s: nested, b: b"nested"): return false
+  if not loc_is(a: a, s: prefix, b: b"prefix") or not loc_is(a: a, s: grouped, b: b"grouped"): return false
   return loc_extra_forms(40)==0 and loc_extra_forms(41)==1 and loc_extra_forms(42)==1
 
 pub fn test_loc_utf_boundaries() -> bool:
@@ -242,129 +298,157 @@ pub fn test_loc_utf_boundaries() -> bool:
 pub fn test_loc_callback_result() -> bool:
   facets no_gc, fuel
   var a: FixedArray[u32, 2048]=fixed_new()
-  let path=loc_call(edit a: a.as_mut_slice(), op: 52, raw: b"/n/3", replies: b"\x06\x00\x00\x00\x00\x00\x00\x00/p/:id", config: b">|/n/:x|missing|id:x|301")
-  if not loc_is(a: a.as_slice(), s: path, b: b"/p/3") or a[8]!=301: return false
-  let _=loc_run(edit a: a.as_mut_slice(), op: 4, raw: b"a", key: b"b", config: b"\xff")
+  return loc_guard_callback_result(edit a: a.as_mut_slice())
+
+fn loc_guard_callback_result(edit a: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let path=loc_call(edit a: a, op: 52, raw: b"/n/3", replies: b"\x06\x00\x00\x00\x00\x00\x00\x00/p/:id", config: b">|/n/:x|missing|id:x|301")
+  if not loc_is(a: a, s: path, b: b"/p/3") or a[8]!=301: return false
+  let _=loc_run(edit a: a, op: 4, raw: b"a", key: b"b", config: b"\xff")
   if a[2]!=4: return false
-  let _=loc_run(edit a: a.as_mut_slice(), op: 49, raw: b"Limit", key: b"x", config: b"\xff")
+  let _=loc_run(edit a: a, op: 49, raw: b"Limit", key: b"x", config: b"\xff")
   if a[2]!=2: return false
-  let valid=loc_run(edit a: a.as_mut_slice(), op: 32, raw: b"/", key: b"", config: LOC_EDGE_ROW)
+  let valid=loc_run(edit a: a, op: 32, raw: b"/", key: b"", config: LOC_EDGE_ROW)
   if a[2]!=0 or valid==0: return false
-  let _=loc_run(edit a: a.as_mut_slice(), op: 44, raw: b"/#one", key: b"/#two", config: LOC_EDGE_ROW)
+  let _=loc_run(edit a: a, op: 44, raw: b"/#one", key: b"/#two", config: LOC_EDGE_ROW)
   if a[2]!=0: return false
-  let _=loc_run(edit a: a.as_mut_slice(), op: 47, raw: b"/#x", key: b"", config: LOC_EDGE_ROW)
+  let _=loc_run(edit a: a, op: 47, raw: b"/#x", key: b"", config: LOC_EDGE_ROW)
   if a[2]!=2: return false
-  let invalid=loc_run(edit a: a.as_mut_slice(), op: 45, raw: b"/x", key: b"/", config: LOC_EDGE_ROW)
+  let invalid=loc_run(edit a: a, op: 45, raw: b"/x", key: b"/", config: LOC_EDGE_ROW)
   if a[2]!=5 or invalid!=0: return false
-  let bad=loc_run(edit a: a.as_mut_slice(), op: 46, raw: b"", key: b"", config: b"a|/new||M\nb|/:id|id:1:1|M")
+  let bad=loc_run(edit a: a, op: 46, raw: b"", key: b"", config: b"a|/new||M\nb|/:id|id:1:1|M")
   return bad==0 and a[2]==1
 
 pub fn test_loc_failed_wires() -> bool:
   facets no_gc, fuel
   var a: FixedArray[u32, 2048]=fixed_new()
+  return loc_guard_failed_wires(edit a: a.as_mut_slice())
+
+fn loc_guard_failed_wires(edit a: Slice[u32]) -> bool:
+  facets no_gc, fuel
   a[0]=32
-  let bad=loc_lit(edit a: a.as_mut_slice(), b: b"/x?_outlet.=a")
-  if loc_grouped_read(edit a: a.as_mut_slice(), s: bad)!=0 or a[2]!=2: return false
-  let _=loc_reset_error(edit a: a.as_mut_slice())
-  let group=loc_lit(edit a: a.as_mut_slice(), b: b"/x(a=%zz)")
-  if loc_grouped_read(edit a: a.as_mut_slice(), s: group)!=0 or a[2]!=3: return false
-  let _=loc_reset_error(edit a: a.as_mut_slice())
-  let empty=loc_lit(edit a: a.as_mut_slice(), b: b"/x(=x)")
-  if loc_grouped_read(edit a: a.as_mut_slice(), s: empty)!=0 or a[2]!=2: return false
-  let _=loc_reset_error(edit a: a.as_mut_slice())
-  let frag=loc_lit(edit a: a.as_mut_slice(), b: b"/#")
-  let w=loc_wire(edit a: a.as_mut_slice(), path: frag, query: 0)
+  let bad=loc_lit(edit a: a, b: b"/x?_outlet.=a")
+  if loc_grouped_read(edit a: a, s: bad)!=0 or a[2]!=2: return false
+  let _=loc_reset_error(edit a: a)
+  let group=loc_lit(edit a: a, b: b"/x(a=%zz)")
+  if loc_grouped_read(edit a: a, s: group)!=0 or a[2]!=3: return false
+  let _=loc_reset_error(edit a: a)
+  let empty=loc_lit(edit a: a, b: b"/x(=x)")
+  if loc_grouped_read(edit a: a, s: empty)!=0 or a[2]!=2: return false
+  let _=loc_reset_error(edit a: a)
+  let frag=loc_lit(edit a: a, b: b"/#")
+  let w=loc_wire(edit a: a, path: frag, query: 0)
   a[w+2]=frag
-  if loc_nested_write(edit a: a.as_mut_slice(), w: w)!=0 or a[2]!=2 or a[w+2]!=frag: return false
-  let _=loc_reset_error(edit a: a.as_mut_slice())
-  let _=loc_table(edit a: a.as_mut_slice(), config: b">|bad|x||301")
-  return loc_check_redirects(edit a: a.as_mut_slice(), checked: true)==0 and a[2]!=0
+  if loc_nested_write(edit a: a, w: w)!=0 or a[2]!=2 or a[w+2]!=frag: return false
+  let _=loc_reset_error(edit a: a)
+  let _=loc_table(edit a: a, config: b">|bad|x||301")
+  return loc_check_redirects(edit a: a, checked: true)==0 and a[2]!=0
 
 pub fn test_loc_activation_keys() -> bool:
   facets no_gc, fuel
   var a: FixedArray[u32, 2048]=fixed_new()
-  let nodes=loc_call(edit a: a.as_mut_slice(), op: 53, raw: b"/", replies: b"", config: LOC_EDGE_ROW)
+  return loc_guard_activation_keys(edit a: a.as_mut_slice())
+
+fn loc_guard_activation_keys(edit a: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let nodes=loc_call(edit a: a, op: 53, raw: b"/", replies: b"", config: LOC_EDGE_ROW)
   let v=a[nodes+1]
-  let copy=loc_alloc(edit a: a.as_mut_slice(), n: 12)
-  if not loc_address_eq(a: a.as_slice(), x: v, y: copy) or loc_address_eq(a: a.as_slice(), x: v, y: 0): return false
-  let _=loc_add(edit a: a.as_mut_slice(), s: nodes, c: v)
-  let live=loc_transition(edit a: a.as_mut_slice(), live: 0, nodes: nodes)
+  let copy=loc_alloc(edit a: a, n: 12)
+  if not loc_address_eq(a: a, x: v, y: copy) or loc_address_eq(a: a, x: v, y: 0): return false
+  let _=loc_add(edit a: a, s: nodes, c: v)
+  let live=loc_transition(edit a: a, live: 0, nodes: nodes)
   if a[live+2]!=1: return false
   let k=a[a[live]+1]
-  let t=loc_issue(edit a: a.as_mut_slice(), k: k)
-  let away=loc_transition(edit a: a.as_mut_slice(), live: live, nodes: 0)
-  let back=loc_transition(edit a: a.as_mut_slice(), live: away, nodes: nodes)
-  if loc_deliver(edit a: a.as_mut_slice(), live: back, ticket: t): return false
+  let t=loc_issue(edit a: a, k: k)
+  let away=loc_transition(edit a: a, live: live, nodes: 0)
+  let back=loc_transition(edit a: a, live: away, nodes: nodes)
+  if loc_deliver(edit a: a, live: back, ticket: t): return false
   let next_key=a[a[back]+1]
-  let fresh=loc_issue(edit a: a.as_mut_slice(), k: next_key)
-  return loc_deliver(edit a: a.as_mut_slice(), live: back, ticket: fresh) and not loc_deliver(edit a: a.as_mut_slice(), live: back, ticket: fresh)
+  let fresh=loc_issue(edit a: a, k: next_key)
+  return loc_deliver(edit a: a, live: back, ticket: fresh) and not loc_deliver(edit a: a, live: back, ticket: fresh)
 
 pub fn test_loc_trie_lookup() -> bool:
   facets no_gc, fuel
   var a: FixedArray[u32, 2048]=fixed_new()
+  return loc_guard_trie_lookup(edit a: a.as_mut_slice())
+
+fn loc_guard_trie_lookup(edit a: Slice[u32]) -> bool:
+  facets no_gc, fuel
   a[0]=32
   a[24]=1
-  let rows=loc_table(edit a: a.as_mut_slice(), config: b"a|/a/:id|id:0:1|M")
-  let row=loc_val(a: a.as_slice(), e: a[rows])
-  let wrong=loc_lit(edit a: a.as_mut_slice(), b: b"/x/y")
-  let segs=loc_parts(edit a: a.as_mut_slice(), s: wrong)
-  if loc_rank(a: a.as_slice(), row: row, segs: segs)!=0: return false
-  if loc_path_row(edit a: a.as_mut_slice(), segs: segs)!=0 or a[22]!=1: return false
-  let empty=loc_lit(edit a: a.as_mut_slice(), b: b"/a/")
-  let more=loc_parts(edit a: a.as_mut_slice(), s: empty)
-  if loc_path_row(edit a: a.as_mut_slice(), segs: more)!=0 or a[22]!=3: return false
-  let num=loc_lit(edit a: a.as_mut_slice(), b: b"id:3:1")
-  let text=loc_lit(edit a: a.as_mut_slice(), b: b"id:0:1")
-  let d=loc_definitions(edit a: a.as_mut_slice(), s: num)
-  let e=loc_definitions(edit a: a.as_mut_slice(), s: text)
-  if loc_compatible(a: a.as_slice(), d: a[d], e: a[e]): return false
+  let rows=loc_table(edit a: a, config: b"a|/a/:id|id:0:1|M")
+  let row=loc_val(a: a, e: a[rows])
+  let wrong=loc_lit(edit a: a, b: b"/x/y")
+  let segs=loc_parts(edit a: a, s: wrong)
+  if loc_rank(a: a, row: row, segs: segs)!=0: return false
+  if loc_path_row(edit a: a, segs: segs)!=0 or a[22]!=1: return false
+  let empty=loc_lit(edit a: a, b: b"/a/")
+  let more=loc_parts(edit a: a, s: empty)
+  if loc_path_row(edit a: a, segs: more)!=0 or a[22]!=3: return false
+  let num=loc_lit(edit a: a, b: b"id:3:1")
+  let text=loc_lit(edit a: a, b: b"id:0:1")
+  let d=loc_definitions(edit a: a, s: num)
+  let e=loc_definitions(edit a: a, s: text)
+  if loc_compatible(a: a, d: a[d], e: a[e]): return false
   a[row+2]=d
-  let params=loc_list(edit a: a.as_mut_slice())
+  let params=loc_list(edit a: a)
   let key=a[a[d]+1]
-  let value=loc_lit(edit a: a.as_mut_slice(), b: b"01")
-  let _=loc_put(edit a: a.as_mut_slice(), xs: params, k: key, v: value, tag: 3)
-  return loc_destination(edit a: a.as_mut_slice(), row: row, params: params)==0 and a[2]==9
+  let value=loc_lit(edit a: a, b: b"01")
+  let _=loc_put(edit a: a, xs: params, k: key, v: value, tag: 3)
+  return loc_destination(edit a: a, row: row, params: params)==0 and a[2]==9
 
 pub fn test_loc_call_context() -> bool:
   facets no_gc, fuel
   var a: FixedArray[u32, 2048]=fixed_new()
+  return loc_guard_call_context(edit a: a.as_mut_slice())
+
+fn loc_guard_call_context(edit a: Slice[u32]) -> bool:
+  facets no_gc, fuel
   let frame=b"\x01\x00\x00\x00\x00\x00\x00\x00r\x00\x00\x00\x00\x00\x00\x00\x00\x01\x01\x00\x00\x00\x00\x00\x00\x00c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
   let cfg=b"r|/||M|c|c\nc|/c||C"
-  let implicit=loc_call(edit a: a.as_mut_slice(), op: 57, raw: frame, replies: b"", config: cfg)
+  let implicit=loc_call(edit a: a, op: 57, raw: frame, replies: b"", config: cfg)
   if implicit==0 or a[2]!=0 or a[a[implicit+1]+2]!=0: return false
-  let explicit=loc_call(edit a: a.as_mut_slice(), op: 57, raw: frame, replies: b"", config: b"r|/||M|c\nc|/c||C")
+  let explicit=loc_call(edit a: a, op: 57, raw: frame, replies: b"", config: b"r|/||M|c\nc|/c||C")
   if explicit==0 or a[2]!=0 or a[a[explicit+1]+2]==0: return false
-  if loc_call(edit a: a.as_mut_slice(), op: 58, raw: frame, replies: frame, config: cfg)!=1 or a[2]!=0: return false
-  if loc_call(edit a: a.as_mut_slice(), op: 59, raw: frame, replies: b"", config: cfg)==0 or a[2]!=0: return false
-  if loc_call(edit a: a.as_mut_slice(), op: 63, raw: frame, replies: b"", config: cfg)!=0 or a[2]!=2: return false
-  return loc_call(edit a: a.as_mut_slice(), op: 85, raw: LOC_EDGE_FRAME, replies: b"", config: LOC_EDGE_ROW)==0 and a[2]==0
+  if loc_call(edit a: a, op: 58, raw: frame, replies: frame, config: cfg)!=1 or a[2]!=0: return false
+  if loc_call(edit a: a, op: 59, raw: frame, replies: b"", config: cfg)==0 or a[2]!=0: return false
+  if loc_call(edit a: a, op: 63, raw: frame, replies: b"", config: cfg)!=0 or a[2]!=2: return false
+  return loc_call(edit a: a, op: 85, raw: LOC_EDGE_FRAME, replies: b"", config: LOC_EDGE_ROW)==0 and a[2]==0
 
 pub fn test_loc_group_abort() -> bool:
   facets no_gc, fuel
   var a: FixedArray[u32, 1024]=fixed_new()
+  return loc_guard_group_abort(edit a: a.as_mut_slice())
+
+fn loc_guard_group_abort(edit a: Slice[u32]) -> bool:
+  facets no_gc, fuel
   a[0]=32
-  let s=loc_lit(edit a: a.as_mut_slice(), b: b"/#")
+  let s=loc_lit(edit a: a, b: b"/#")
   let mark=a[0]
-  let _=loc_split_query(edit a: a.as_mut_slice(), s: s, keep: 0)
+  let _=loc_split_query(edit a: a, s: s, keep: 0)
   let end=a[0]
-  let _=loc_reset_error(edit a: a.as_mut_slice())
+  let _=loc_reset_error(edit a: a)
   a[0]=mark
-  if loc_grouped_read(edit a: a.as_mut_slice(), s: s)!=0 or a[0]!=end: return false
-  let _=loc_reset_error(edit a: a.as_mut_slice())
-  let invalid=loc_lit(edit a: a.as_mut_slice(), b: b"/x(bad)?_outlet.=x")
-  if loc_grouped_read(edit a: a.as_mut_slice(), s: invalid)!=0 or a[2]!=2: return false
-  let _=loc_reset_error(edit a: a.as_mut_slice())
-  let raw=loc_lit(edit a: a.as_mut_slice(), b: b"\x01\x00\x00\x00\x00\x00\x00\x00q")
-  return loc_read_dest(edit a: a.as_mut_slice(), s: raw)==0 and a[2]==2
+  if loc_grouped_read(edit a: a, s: s)!=0 or a[0]!=end: return false
+  let _=loc_reset_error(edit a: a)
+  let invalid=loc_lit(edit a: a, b: b"/x(bad)?_outlet.=x")
+  if loc_grouped_read(edit a: a, s: invalid)!=0 or a[2]!=2: return false
+  let _=loc_reset_error(edit a: a)
+  let raw=loc_lit(edit a: a, b: b"\x01\x00\x00\x00\x00\x00\x00\x00q")
+  return loc_read_dest(edit a: a, s: raw)==0 and a[2]==2
 
 pub fn test_loc_entity_fallback() -> bool:
   facets no_gc, fuel
   var a: FixedArray[u32, 2048]=fixed_new()
-  let _=loc_run(edit a: a.as_mut_slice(), op: 34, raw: b"/absent", key: b"", config: b"r|/||M\n>|/x|r||301")
+  return loc_guard_entity_fallback(edit a: a.as_mut_slice())
+
+fn loc_guard_entity_fallback(edit a: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let _=loc_run(edit a: a, op: 34, raw: b"/absent", key: b"", config: b"r|/||M\n>|/x|r||301")
   if a[2]!=5 or a[24]!=0: return false
-  let _=loc_run(edit a: a.as_mut_slice(), op: 34, raw: b"/?q=x", key: b"", config: b"r|/|q:0:1|M")
+  let _=loc_run(edit a: a, op: 34, raw: b"/?q=x", key: b"", config: b"r|/|q:0:1|M")
   if a[2]!=8: return false
-  let _=loc_run(edit a: a.as_mut_slice(), op: 34, raw: b"/", key: b"", config: LOC_EDGE_ROW)
+  let _=loc_run(edit a: a, op: 34, raw: b"/", key: b"", config: LOC_EDGE_ROW)
   return a[2]==0 and a[19]!=0
 
 // Existing callers can lend just enough space for a response. A failed read
@@ -399,12 +483,95 @@ pub fn test_loc_spelling_loans() -> bool:
 pub fn test_loc_projection_updates() -> bool:
   facets no_gc, fuel
   var a: FixedArray[u32, 1024]=fixed_new()
-  let _=loc_run(edit a: a.as_mut_slice(), op: 11, raw: b"", key: b"", config: b"a|/a/left||M\nb|/b/right||M\nc|/a/right||M\nd|/a/new||M")
+  return loc_guard_projection_updates(edit a: a.as_mut_slice())
+
+fn loc_guard_projection_updates(edit a: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let _=loc_run(edit a: a, op: 11, raw: b"", key: b"", config: b"a|/a/left||M\nb|/b/right||M\nc|/a/right||M\nd|/a/new||M")
   if a[21]!=13 or a[2]!=0: return false
-  let n=loc_call(edit a: a.as_mut_slice(), op: 53, raw: b"/", replies: b"", config: LOC_EDGE_ROW)
+  let n=loc_call(edit a: a, op: 53, raw: b"/", replies: b"", config: LOC_EDGE_ROW)
   if n==0: return false
   let root=a[n+1]
   a[root+9]=1
   a[27]=1
-  if loc_url(edit a: a.as_mut_slice(), nodes: n, frag: false)!=0: return false
+  if loc_url(edit a: a, nodes: n, frag: false)!=0: return false
   return a[root+9]==1 and a[2]==0
+
+// Extra white-box tests for the per-file mutation runner. These checks inspect
+// transient workspace details which are deliberately outside the value ABI.
+pub fn test_loc_sweep_cold_width() -> bool:
+  facets no_gc, fuel
+  var a: FixedArray[u32, 2048]=fixed_new()
+  return loc_guard_sweep_cold_width(edit a: a.as_mut_slice())
+
+fn loc_guard_sweep_cold_width(edit a: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let cfg=b"a|/a||M\nb|/b||M||||a\nr|/||M||||b"
+  let p=loc_call(edit a: a, op: 82, raw: LOC_EDGE_FRAME, replies: b"", config: cfg)
+  if a[2]!=0 or p==0 or a[p+2]!=1: return false
+  let w=loc_call(edit a: a, op: 83, raw: LOC_EDGE_FRAME, replies: b"", config: cfg)
+  return a[2]==0 and w!=0 and a[w+2]==2
+
+pub fn test_loc_sweep_tickets() -> bool:
+  facets no_gc, fuel
+  var a: FixedArray[u32, 1024]=fixed_new()
+  return loc_guard_sweep_tickets(edit a: a.as_mut_slice())
+
+fn loc_guard_sweep_tickets(edit a: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let nodes=loc_call(edit a: a, op: 53, raw: b"/", replies: b"", config: LOC_EDGE_ROW)
+  if a[2]!=0 or nodes==0: return false
+  let start=a[0]
+  let n=loc_measure(edit a: a, nodes: nodes, retained: nodes)
+  // One original activation (list, pair, entry), then the ticket list.
+  // The final two words before the count belong to the replacement ticket.
+  let tickets=start+3+2+4
+  if a[tickets+2]!=1 or n==0: return false
+  let original=a[a[tickets]+1]
+  return a[original+1]==1 and a[n-1]==1 and a[n-2]==a[original] and loc_is(a: a, s: n, b: b"1")
+
+pub fn test_loc_sweep_failures() -> bool:
+  facets no_gc, fuel
+  var a: FixedArray[u32, 2048]=fixed_new()
+  return loc_guard_sweep_failures(edit a: a.as_mut_slice())
+
+fn loc_guard_sweep_failures(edit a: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let _=loc_call(edit a: a, op: 65, raw: b"", replies: b"", config: b"a|/|%zz:0:0|M")
+  if a[2]!=3 or a[20]!=0: return false
+  let _=loc_call(edit a: a, op: 66, raw: b"", replies: b"", config: LOC_EDGE_ROW)
+  let url=loc_lit(edit a: a, b: b"/other")
+  let mark=a[0]
+  if loc_parse(edit a: a, s: url)!=0 or a[2]!=5 or a[mark]!=0: return false
+  let _=loc_reset_error(edit a: a)
+  a[27]=1
+  if loc_parse(edit a: a, s: url)!=0 or a[19]!=0: return false
+  let _=loc_call(edit a: a, op: 65, raw: b"", replies: b"", config: b"a|/a|id:0:1|M\nb|/b||M||||a")
+  let name=loc_lit(edit a: a, b: b"b")
+  let row=loc_row(a: a, name: name)
+  let child=loc_location(edit a: a, row: row, params: 0)
+  return loc_validate_node(edit a: a, v: child)==0 and a[2]==8
+
+pub fn test_loc_sweep_entities() -> bool:
+  facets no_gc, fuel
+  var a: FixedArray[u32, 2048]=fixed_new()
+  return loc_guard_sweep_entities(edit a: a.as_mut_slice())
+
+fn loc_guard_sweep_entities(edit a: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let cfg=b"r|/a/:id|id:0:1|M|||||0|+ok\n>|/x/:p|r|id:p|301"
+  let _=loc_run(edit a: a, op: 34, raw: b"/x/no", key: b"", config: cfg)
+  if a[2]!=5 or not loc_is(a: a, s: a[3], b: b"/x/no"): return false
+  // Successful filtering validates a second, stripped destination and
+  // computes its chain before writing it.
+  let id=loc_run(edit a: a, op: 34, raw: b"/", key: b"", config: LOC_EDGE_ROW)
+  return id!=0 and a[2]==0 and a[0]==449
+
+pub fn test_loc_query_size() -> bool:
+  facets no_gc
+  if not loc_query_fits(size: 0, payload: 1431655764): return false
+  if not loc_query_fits(size: 1, payload: 1431655764): return false
+  if loc_query_fits(size: 2, payload: 1431655764): return false
+  if loc_query_fits(size: 0, payload: 1431655765): return false
+  if loc_query_fits(size: 0, payload: 4294967295): return false
+  return loc_query_fits(size: 4294967293, payload: 0) and not loc_query_fits(size: 4294967294, payload: 0)

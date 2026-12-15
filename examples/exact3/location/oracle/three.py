@@ -89,7 +89,7 @@ def batches(mode):
 def main(mode):
     total = 0
     # Limit concurrency to two independent compilations, even on large hosts.
-    workers = 2 if mode == 'url' else 1
+    workers = 2 if mode in ('url', 'focused') else 1
     with ThreadPoolExecutor(max_workers=workers) as pool:
         pending = collections.deque()
         for data in batches(mode):
