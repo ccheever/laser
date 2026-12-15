@@ -11,30 +11,38 @@ import sys
 root = Path.cwd()
 oracle = root / 'oracle/schedule'
 work = Path(sys.argv[1])
-lane = Path(os.environ['LANE_ROOT'])
-game = lane / 'rust/game'
+rust = Path(os.environ.get('RUST_TREE','rust')).resolve()
+game = rust / 'game'
 target = Path(os.environ['CARGO_TARGET_DIR'])
 laser = os.environ['LASER']
-pins = Path(os.environ['KPORT'])
-evidence = dict(exact3=(pins/'exact3-pin').read_text().strip(),
-                compiler=(pins/'compiler-pin').read_text().strip(),
+def pin(name, default):
+    if 'KPORT' in os.environ:
+        path = Path(os.environ['KPORT'])/name
+        if path.exists():
+            return path.read_text().strip()
+    return default
+
+evidence = dict(exact3=pin('exact3-pin','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),
+                compiler=pin('compiler-pin',os.environ.get('LASER_PIN','dc92ac9bdf9c69cb80b57c2959c232341494323a')),
                 host=platform.platform(), commands=[], rungs={})
 def run(*cmd, cwd=work, fail=False, label=None):
     argv = list(map(str,cmd))
     p = subprocess.run(argv, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     log = label or f'log{len(evidence["commands"])}'
     (work/log).write_text(p.stdout)
-    short = ' '.join(argv).replace(str(work),'$work').replace(str(lane),'$LANE_ROOT').replace(laser,'$LASER')
+    short = ' '.join(argv).replace(str(work),'$work').replace(str(target),'$CARGO_TARGET_DIR').replace(str(rust),'$RUST_TREE').replace(str(root),'$crate').replace(laser,'$LASER')
     evidence['commands'].append(dict(command=short,exit=p.returncode))
     if bool(p.returncode) != fail:
         sys.exit(short+'\n'+p.stdout[-2500:])
     return p.stdout
 
 def harvest():
-    global libs,devlib
+    global libs,devlib,corelib
     report = run('cargo','build','--message-format=json','--offline','--locked','--release','-p','exact-game-render-core',cwd=game)
     libs = {str(Path(f).parent) for row in report.splitlines() if row.startswith('{')
             for f in json.loads(row).get('filenames',[])}
+    corelib = next(f for row in report.splitlines() if row.startswith('{')
+        for f in json.loads(row).get('filenames',[]) if 'libexact_game_core-' in f and f.endswith('.rlib'))
     devlib = next(f for row in report.splitlines() if row.startswith('{')
         for f in json.loads(row).get('filenames',[]) if 'libexact_gpu_device-' in f and f.endswith('.rlib'))
     test = (game/'render-core/tests/suite.rs').read_text()
@@ -50,15 +58,16 @@ def harvest():
 def internal():
     import collections
     shutil.copy(oracle/'private.rs',work)
+    shutil.copy(oracle/'depth.rs',work)
     fixtures = (game/'render-core/tests/lit_scheduled.rs').read_text()
-    source = ''.join(f'#[path="{game}/render-core/src/{m}.rs"] mod {m};\n' for m in ['schedule'])
+    source = ''.join(f'#[path="{game}/render-core/src/{m}.rs"] mod {m};\n' for m in ['schedule','depth_fit'])
     for const in ['SHADOW_SIZE','SCENE_SIZE','SHADOW_MATRIX','JITTERED_MATRIX']:
         source += re.search('const '+const+r': .*? = .*?;',fixtures,re.S).group()+'\n'
     (work/'modules.rs').write_text(source)
     run('rustc','--edition=2021','-O','-C','overflow-checks=yes','-C','codegen-units=1',
         *['-Ldependency='+p for p in sorted(libs)],'--extern',
         'exact_game_render_core='+str(target/'release/libexact_game_render_core.rlib'),
-        '--extern','exact_gpu_device='+str(devlib),
+        '--extern','exact_gpu_device='+str(devlib),'--extern','exact_game_core='+str(corelib),
         work/'private.rs','-o',work/'private',cwd=game)
     vectors = collections.defaultdict(list)
     for row in run('./private').splitlines():
@@ -73,7 +82,7 @@ def bench(kind):
         run(laser,'build','rc.lsrk','--release','--lean','--emit-abi','abi','--static-lib','librc.a')
     shutil.copy(oracle/'bench.rs',work)
     shutil.copy(oracle/'geometry_bench.rs',work)
-    flags = [] if kind=='defaults' else ['--cfg','projection_bench','--extern','exact_gpu_device='+str(devlib)]
+    flags = [] if kind=='defaults' else ['--cfg','projection_bench','--extern','exact_gpu_device='+str(devlib),'--extern','exact_game_core='+str(corelib)]
     file = 'bench.rs' if kind=='defaults' else 'private.rs'
     run('rustc','--edition=2021','-O','-C','overflow-checks=yes','-C','codegen-units=1',
         *['-Ldependency='+p for p in sorted(libs)],'--extern',
@@ -92,11 +101,16 @@ def check():
     schema = (root/'types.lsrk').read_text()
     shutil.copy(root/'types.lsrk',work)
     src = schema
-    for path in ['builders.lsrk','projection.lsrk']:
+    for path in ['builders.lsrk','projection.lsrk','depth_fit.lsrk']:
         shutil.copy(root/'schedule'/path,work)
         run(laser,'build',path,'--lean','--release','--emit-abi',path+'.abi','--static-lib',path+'.a')
         src += '\n'+re.sub('^from .*','',(work/path).read_text(),flags=re.M)
     (work/'rc.lsrk').write_text(src)
+    if sys.argv[2]=='build':
+        run(laser,'build','rc.lsrk','--release','--lean','--emit-abi','abi','--static-lib','librc.a')
+        run(laser,'build','rc.lsrk','--release','--lean','--target=wasm32','-o','rc.wasm')
+        return
+    if sys.argv[2] not in ('check','bench'): sys.exit('expected check, build or bench')
     data = harvest()
     assert data == (oracle/'defaults.txt').read_text(), 'Rust vectors changed'
     if sys.argv[2]=='bench':
@@ -116,7 +130,13 @@ def check():
         assert rows==(oracle/('defaults.txt' if label=='default' else label+'.txt')).read_text(),label
         raw = b''.join(int(v).to_bytes(4,'little') for v in rows.split())
         literal = ''.join('\\x%02x'%x for x in raw)
-        tests += f'\npub fn test_rc_{label}() -> bool:\n\tfacets no_gc, fuel\n\treturn rc_replay_{label}(b"{literal}")\n'
+        if label=='published': continue
+        if label=='fit':
+            raw = b''.join(int(v).to_bytes(4,'little') for v in vectors['published'].split())
+            literal = 'v: b"'+literal+'", published: b"'+''.join('\\x%02x'%x for x in raw)+'"'
+        else:
+            literal = 'b"'+literal+'"'
+        tests += f'\npub fn test_rc_{label}() -> bool:\n\tfacets no_gc, fuel\n\treturn rc_replay_{label}({literal})\n'
     (work/'tests.lsrk').write_text(tests)
     lean = json.loads(run(laser,'verify','rc.lsrk','--lean','--json'))
     assert lean['ok'] and lean['lean_certify_ok']
@@ -152,6 +172,20 @@ def check():
         ('screen_y','(-two)/h','two/h'),
         ('depth_scale','half/RC_SCREEN_DEPTH','two/RC_SCREEN_DEPTH'),
         ('refuse','if words.len<16: return 1','if words.len<16: return 0'),
+    ]
+    edits += [
+        ('declared_limit','if names>4:', 'if names>=4:'),
+        ('declared_size','specs[at]==0 or specs[at+1]==0', 'specs[at]==0 and specs[at+1]==0'),
+        ('suffix','if flag<tiled:', 'if flag>tiled:'),
+        ('zero_fill','var value: u32=0', 'var value: u32=1'),
+        ('camera','cameras[at+1+i]=matrix[i]', 'cameras[at+1+i]=matrix[0]'),
+        ('mode','declared[row+3]!=0','declared[row+3]==0'),
+        ('tile_target','declared[spec+2]!=1','declared[spec+2]==1'),
+        ('tile_count','if count>=64:', 'if count>=63:'),
+        ('tile_bounds','h: rect.height): return 7','h: rect.height): return 6'),
+        ('tile_matrix','tiles[at+5+i]=matrix[i]', 'tiles[at+5+i]=matrix[0]'),
+        ('publish','tiles[0]=count+1','tiles[0]=count'),
+        ('short','if declared.len<13: return 3\n\tfor j', 'if declared.len<13: return 1\n\tfor j'),
     ]
     for name,old,new in edits:
         assert src.count(old)==1

@@ -12,6 +12,10 @@
       "exit": 0
     },
     {
+      "command": "$LASER build depth_fit.lsrk --lean --release --emit-abi depth_fit.lsrk.abi --static-lib depth_fit.lsrk.a",
+      "exit": 0
+    },
+    {
       "command": "cargo build --message-format=json --offline --locked --release -p exact-game-render-core",
       "exit": 0
     },
@@ -24,7 +28,7 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 -O -C overflow-checks=yes -C codegen-units=1 -Ldependency=$LANE_ROOT/scratch/target/release -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-game-render-core/a3641f597eabe686/out -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-gpu-device/19ae3866e88773f3/out -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-gpu-manifest/e6928fad913f0840/out -Ldependency=$LANE_ROOT/scratch/target/release/build/libm/1cd494e18e871a5c/out -Ldependency=$LANE_ROOT/scratch/target/release/build/libm/5f366310a1b03a0b/out -Ldependency=$LANE_ROOT/scratch/target/release/build/proc-macro2/c887f48275524516/out -Ldependency=$LANE_ROOT/scratch/target/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$LANE_ROOT/scratch/target/release/build/quote/1b6a69ad02386021/out -Ldependency=$LANE_ROOT/scratch/target/release/build/quote/2b60b84eead63e0e/out -Ldependency=$LANE_ROOT/scratch/target/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$LANE_ROOT/scratch/target/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_render_core=$LANE_ROOT/scratch/target/release/libexact_game_render_core.rlib --extern exact_gpu_device=$LANE_ROOT/scratch/target/release/build/exact-gpu-device/19ae3866e88773f3/out/libexact_gpu_device-19ae3866e88773f3.rlib $work/private.rs -o $work/private",
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -C codegen-units=1 -Ldependency=$LANE_ROOT/scratch/target/release -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-game-render-core/a3641f597eabe686/out -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-gpu-device/19ae3866e88773f3/out -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-gpu-manifest/e6928fad913f0840/out -Ldependency=$LANE_ROOT/scratch/target/release/build/libm/1cd494e18e871a5c/out -Ldependency=$LANE_ROOT/scratch/target/release/build/libm/5f366310a1b03a0b/out -Ldependency=$LANE_ROOT/scratch/target/release/build/proc-macro2/c887f48275524516/out -Ldependency=$LANE_ROOT/scratch/target/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$LANE_ROOT/scratch/target/release/build/quote/1b6a69ad02386021/out -Ldependency=$LANE_ROOT/scratch/target/release/build/quote/2b60b84eead63e0e/out -Ldependency=$LANE_ROOT/scratch/target/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$LANE_ROOT/scratch/target/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_render_core=$LANE_ROOT/scratch/target/release/libexact_game_render_core.rlib --extern exact_gpu_device=$LANE_ROOT/scratch/target/release/build/exact-gpu-device/19ae3866e88773f3/out/libexact_gpu_device-19ae3866e88773f3.rlib --extern exact_game_core=$LANE_ROOT/scratch/target/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib $work/private.rs -o $work/private",
       "exit": 0
     },
     {
@@ -162,27 +166,78 @@
     {
       "command": "$LASER test mutant.lsrk",
       "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
     }
   ],
   "rungs": {
     "1": {
-      "verified_fns": 24,
-      "lean_total_sites": 20,
-      "lean_approved_sites": 20
+      "verified_fns": 27,
+      "lean_total_sites": 75,
+      "lean_approved_sites": 75
     },
     "2": {
       "cases": {
         "default": 27,
+        "declare": 189,
+        "fit": 78,
+        "published": 64,
         "tile": 136,
         "screen": 84,
         "chain": 64
       },
       "arms": 3,
-      "mutations": 28
+      "mutations": 40
     },
     "3": {
       "files": 0
     }
   },
-  "wasm_tests": 5
+  "wasm_tests": 8
 }

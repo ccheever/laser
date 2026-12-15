@@ -86,3 +86,26 @@ matrices. Field lists in a 31-field constructor are unwieldy. Keep the
 checked constructor local. The existing shared layout importer suffices
 for native consumers. Prefer the existing record-signature proposal in
 LLP 0040.001.000 to a new language extension for this example.
+
+## Depth fitting
+
+[observed] The declaration table has 13 words. A fit borrows at most
+68 camera words and 1,345 tile words. K publishes the count last and
+owns admission, placement and failure order. The original vector may grow
+dynamically. This trial uses a fixed 5,652-byte maximum for cameras and
+tiles in a frame loan, even with no tiles. The declaration costs 52 more
+bytes plus external names. The change moves allocation to bounded frame
+storage. No successful mutation or refusal requires heap work within K.
+
+[observed] 189 declarations, 78 ordered updates and a final comparison
+of all 64 published tiles passed on all three arms and Wasm. Rejected
+declarations keep sentinel memory. Invalid targets precede capacity and
+capacity precedes rectangle validation. A short loan can be retried.
+Private tests exercise short storage and invalid caller tags separately.
+Lean approved 75/75 sites after explicit stride bounds. Reproducers of
+the initial residuals are in the lane BLOCKERS.md.
+
+[observed] The c1d03708 merge updated the providers. Refreshed game/core,
+gpu/manifest and gpu/device byte copies. No runtime calls to a provider are
+needed by either module. The scratch check can build only K with its build
+argument and an empty RUST_TREE.

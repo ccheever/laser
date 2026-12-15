@@ -5,6 +5,8 @@
 use exact_game_render_core::{LINEAR_FORMAT, ORTHOGRAPHIC_DEPTH, TARGET_FORMAT};
 use std::panic::catch_unwind;
 include!("modules.rs");
+include!("depth.rs");
+mod gpu {pub use exact_game_render_core::MAX_READS;}
 mod producer {
     pub use exact_game_render_core::Role;
     pub struct Pass<'a> {
@@ -17,7 +19,7 @@ mod refusal {
         std::panic::panic_any((258u32, w, h))
     }
 }
-use schedule::{PassCamera, PassTarget, ScheduledPass};
+use schedule::{PassCamera, PassTarget};
 
 fn words(label: &str, fields: &[u32]) {
     print!("{label}");
@@ -198,6 +200,8 @@ include!("geometry_bench.rs");
 #[cfg(not(projection_bench))]
 fn main() {
     std::panic::set_hook(Box::new(|_| {}));
+    declarations();
+    fits();
     let max = u32::MAX;
     for size in [1, 2, 32, 64, 4096, max] {
         for (x, w) in [
