@@ -63,7 +63,12 @@ def patch(src,constants):
 
 impl Sprite {''',1)
     a=a[:a.index('impl Sprite {')]+(here/'sprite.rs').read_text()+a[a.index('/// A texture a game provides'):]
-    atlas.write_text(a[:a.index('impl Atlas {')].replace('use crate::encode::uv;', '')+(here/'atlas.rs').read_text())
+    # The pinned game workspace turns on overflow checks in release.
+    # rustc 1.100.1 does not support cfg(overflow_checks) on stable.
+    manifest=(src.parents[1]/'Cargo.toml').read_text()
+    release=manifest.split('[profile.release]',1)[1].split('[',1)[0]
+    assert re.search(r'^overflow-checks\s*=\s*true\s*$',release,re.M)
+    atlas.write_text(a[:a.index('impl Atlas {')].replace('use crate::encode::uv;', '')+'const ATLAS_CHECKED: bool = true;\n'+(here/'atlas.rs').read_text())
     shapes=src/'shapes.rs'
     s=shapes.read_text()
     shapes.write_text(s[:s.index('impl Shape {')]+(here/'shape.rs').read_text()+

@@ -77,7 +77,7 @@ fn hash_export() {
             exe,=[a['executable'] for a in artifacts if a.get('executable') and a['target']['name']=='g2_arrival']
             output=run(exe)
             totals[name]=int(re.search(r'test result: ok. (\d+) passed; 0 failed',output)[1])
-            assert totals[name]==probe_tests
+            assert totals[name]==probe_tests-int(not waiting)
             by_test={}
             for path in trace.iterdir():
                 for line in path.read_text().splitlines():
@@ -87,6 +87,11 @@ fn hash_export() {
                                ('layered_wasm::layered_page','g2_layered'),
                                ('particles_wasm::particle_page','g2_particle_page')]:
                 assert {entry,'g2_packet_size','g2_frame_packet'}<=by_test[test],test
+            arrivals=by_test.get('particles_wasm::stationary_arrivals',set())
+            if waiting:
+                assert {'g2_arrival_next','g2_arrival_end','g2_frame_packet','g2_packet_size'}<=arrivals
+            else:
+                assert not arrivals
             visited=sorted(set.union(*by_test.values()))
             assert {'g2_hud_base','g2_dimensions','g2_colour','g2_sprite'}<=set(visited)
             assert visited and ('g2_wait' in visited)==waiting and ('g2_arrived' in visited)==waiting,visited

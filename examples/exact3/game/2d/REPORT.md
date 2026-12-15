@@ -2,29 +2,23 @@
 
 Keep shipping Rust. The local branch lane/game-2d contains a mixed
 implementation in examples/exact3/game/2d. All 20 source files and all
-six examples exercise K, with full implementation credit for 11 source
-files and four examples. The original crate and its tests are unchanged.
+six examples exercise K. The original crate and its tests are unchanged.
 
 ## Independent audit response
 
-The second verdict was REFUTED. A narrow third check remains with
-the coordinator. See [the response](AUDIT-RESPONSE.md) for failing
-inputs, controls, the compiler checks and their limits. This report
-gives local results on macOS arm64. I could not run a Linux x86-64
-executable here.
-
-The Rust tie probe and its ABI argument are gone. K chooses negative
-zero for an equal minimum and positive zero for an equal maximum when
-the two operands are opposite zeros. The oracle permits either Rust
-choice at that tie. The adapter checks now substitute alternate
-post-call values and examine compiled library callers for unused results.
+The third verdict was VERIFIED WITH GAPS. The coordinator reserved
+atlas.rs for the freeze. [The response](AUDIT-RESPONSE.md) covers the
+reported release discrepancy, the accepted black_box fallback and
+the two stale provider files. The previous reports are in the history.
+All measurements here are local macOS arm64 runs. The reviewer's
+Linux x86-64 results apply to an earlier build.
 
 ## Coverage
 
 | Rung | Files | Scope |
 |---|---:|---|
 | 4 | 0 | Review remains with the coordinator |
-| 3 | 52 | 15 complete, 11 partial, 26 replayed test files |
+| 3 | 52 | 16 complete, 10 partial, 26 replayed test files |
 | 2 | 0 | No vector-only rows |
 | 1 | 0 | No build-only rows |
 | 0 | 17 | Rust-only tests and fixtures |
@@ -33,7 +27,7 @@ post-call values and examine compiled library callers for unused results.
 A partial row claims only the operation in coverage.csv. Complete
 sources are atlas, encode, font, kinds, numbers, pixel, refusal,
 report, shader, shapes and sort. The two hash examples and the
-lantern and layered pages have complete local request logic.
+lantern, particle and layered pages have complete local request logic.
 Their external fixtures, page memory and console remain host services.
 The picture-wait page still constructs a live application on the host.
 The native example harness tests the inputs, byte results and sequence.
@@ -56,9 +50,6 @@ Rust denied eight private fields and a const call across the binding.
 * particles.rs needs generation-safe payload allocation and retains FX
   rings. particle_report.rs needs a scoped Reported traversal and FX
   reads. text.rs retains const constructors and custom set handles.
-* particles_wasm.rs retains the cfg-selected Rust arrival helper and
-  its frame encoding and browser allocation. Its ordinary frame and
-  report entry points execute K on the host.
 * picture_wait_wasm.rs needs the running game, shelf and renderer.
   The two cfg builds both run K's specification and completion sequence.
 * The uncredited tests are ten fixture modules and a Wasm helper,
@@ -66,182 +57,129 @@ Rust denied eight private fields and a const call across the binding.
   glyph_text and particle_readback with host shader or device behavior,
   and particles with an FX refusal before K installation.
 
-## Reproduction and results
+## Reproduction and verification
 
-Run ./check.sh from the crate. The runner takes the compiler, Lean
-checker, cache directories, Rust sources and pins from the environment.
-The full local run uses pinned Bun, Node and Python. Cargo runs offline and
-locked. See evidence.json for individual commands, digests and exits.
+Run `./check.sh` with the tools, caches, pins and Rust tree described
+in [the README](README.md). See [evidence.json](evidence.json) for
+the commands and exits. The local run used unmodified tests, offline
+locked Cargo and automatic Bun discovery. The compiled overlay emits
+unused item warnings. Cargo also warns that both packages have a
+picture_wait_wasm example with the same output name. Page tests import
+each source by path and the console check uses Cargo's reported artifact.
 
-A clean archive of 591c46bdf built native and Wasm with RUST_TREE
-unset, then ran the full check with automatic Bun discovery. The
-manifest of 47,967 entries matched afterward, including modes,
-content hashes and link targets. All 196 vendored files match the
-merged tree. The text copy matches snapshots 005 and 006.
+The clean archive at fcf2da58b included the crate and base snapshots.
+The manifest matched afterward for all 501 entries, including content,
+modes and link targets. The Rust-free build, full check and paired
+sort produced identical joined source, native archive, Wasm library
+and generated bindings. All 196 vendor files matched their providers.
+The text snapshot matched 005 and 006.
 
-The archive includes origin/port/exact3 at 0b618a2e6. At the
-time of this run the new compiler commit was on origin/compiler-next
-only. The executable and checker came from the coordinator's update
-5 environment. The archive's compiler sources still precede that
-pin. No compiler source changes were made in this lane.
-
-* Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f, rustc 1.100.1.
-  Laser 91ed8193ec878057442a32463ff2c33e4a7b57be. The native build
-  approved 984 of 1,489 CheckIr sites, retaining 505 checks. The 191
-  local functions produce a joined native archive of 124,032 bytes
-  and Wasm library of 96,608 bytes, including provider code.
-* The 2,237 primary vectors and guard tests passed 251/251 on optimized
-  native, forced checks with ASan and UBSan, Pilot and release Wasm.
-  A second suite used 181 real encoder inputs. Its 89 tests include
-  77 repeated guard cases. The combined 263 tests ran unoptimized on
-  Wasm with a 1 MiB stack. Arithmetic NaNs compare by class. Copied
-  payload bytes retain their exact bits.
-* At each of six Rust optimization levels the same K library matched
-  two million special-value HUD placements and one million projections.
-  No sign differences occurred here. In separate scratch replays,
-  seven alternate signs at mixed-zero ties were accepted. Three
-  wrong signs at same-sign zeros failed named Wasm tests.
-* Native differential loops checked 1,048,576 text inputs including
-  1,027,159 valid inline strings, 1,048,576 report records and
-  1,048,576 pixel reads from 4,096 generated RGBA images. Other
-  probes compared 20 complete shader variants, 19,456 f32 renderings,
-  38 refusal messages and argument lists, and 15 original refusal
-  cases through the delivery unit test in each of two configurations.
-* The unchanged suites passed 236 2D and 62 tiles cases. Two ignored
-  2D timing tests passed separately. Observations after the raw call
-  cover 235/238 2D and 30/62 tiles test threads. Each of eight extra
-  probes passed twice, with and without waiting. Only the waiting
-  configuration reached both g2_wait and g2_arrived. The generated
-  binding control observed all 162 functions and rejected all 162
-  individual bypasses. The original suites and extra probes together
-  reached 149 distinct bindings. Seven K helpers are called internally,
-  four supply Rust constants and two serve the delivery checks.
-* Each of 276 seeded changes had to produce a specific false result in
-  Pilot. The 18 nonzero test exits in that part of the run are expected.
-  None of these 276 was credited on a compile error or a trap.
-* The 140 observed combinations of wrapper and binding are checked
-  per test. Of 244 sort and 48 HUD calls with verified arguments,
-  the negative controls rejected 244 full removals, 136 nonnegative
-  fallbacks and 24 clip fallbacks. A separate experiment removed
-  one rekey and one clip visit from copies of the count table.
-  Both failed with "adapter calls changed" while leaving all
-  binding names in the original trace intact.
-* The compiled library check saw 162 call sites to 141 distinct
-  bindings. All returned scalars had a use. The negative driver
-  made 54 live calls to the anchor wrapper and distinguished every
-  one of the 27 injected-answer cases from a fallback that discarded
-  K. Three sort substitutions and four validation substitutions
-  propagated. The reviewer's F1 forced the runtime driver to exit
-  1 and independently failed the MIR check.
+* Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f and rustc 1.100.1
+  ran against Laser 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039. The
+  merged compiler crates match this pin. Both native and Wasm
+  reported 1,008 of 1,516 CheckIr sites approved, leaving 508 checks.
+  There are 195 local functions. The full joined archive occupies
+  124,712 bytes and the Wasm library 97,495 bytes.
+* All 2,240 primary vectors and guards passed in 255 tests on optimized
+  native, ASan/UBSan, Pilot and release Wasm. The original encoder
+  replay compared 181 actual calls in 92 tests. The
+  combined 267 tests passed on unoptimized Wasm with a 1 MiB
+  stack. Arithmetic NaNs compare by class. Payload words are exact.
+  The deliberately injected address in AddressInPayload can change
+  the captured bytes between runs. The primary vectors are stable.
+* Each of six Rust optimization levels matched the K library for
+  two million anchors and one million projections. No sign differences
+  occurred. K chooses negative zero for minimum and positive for
+  maximum when opposite signs compete at zero. The oracle allows
+  either operand only on such ties.
+* The native loops compared 1,048,576 text inputs (1,027,159 admitted),
+  1,048,576 reports and 1,048,576 pixel reads from 4,096 images.
+  Other checks covered 20 WGSL variants, 19,456 float renderings,
+  38 refusals with arguments and 15 original refusal cases in each
+  of two builds. The three atlas runs had 50 cases each. Each one
+  distinguished four injected colours from the black_box fallback.
+* The unchanged suites passed 236 2D and 62 tiles tests.
+  Two ignored timing fixtures passed on both stock and mixed 2D.
+  The ordinary and timing runs saw native calls on 235 of 238 2D
+  and 30 of 62 tiles test threads. The extra page harness passed
+  eight ready and nine waiting cases. Only the waiting configuration
+  ran stationary arrivals and hit both g2_wait and g2_arrived.
+* The control reached 164 generated bindings and detected skipping
+  each one. The compiled library had 162 call sites to 141 bindings.
+  The count table checks 140 observed caller and binding combinations
+  by case. The two suites and additional probes reached 151
+  bindings directly. Seven helpers run inside K, four exports
+  provide constants and two serve the refusal tests.
+* The separate wrapper tests compared 244 sort inputs and 48 HUD
+  calls with their arguments. They detected 244 removals, 136
+  nonnegative-only fallbacks and 24 clip fallbacks. Post-call
+  substitutions propagated on 27 anchor cases, three sort keys and
+  four validation calls. These controls supplement the atlas probe.
 
 ## Mutation audit
 
-The separate kmutate tool ran each local module in its own copy using
-./check.sh mutant with G2_MODULE set. The driver joins the implementation
-and evaluates the affected test closure with the committed vectors.
+The 18 intentional nonzero test runs rejected all 283 permanent
+edits. Each needed a false return in Pilot. Of 756 failing instances,
+mutant 215 also trapped once with “bytes.set(259) out of bounds
+(len=259)” on packet_16. Its packet_0 case returned false on all
+three arms. No trap or compilation error earned credit.
 
-The [second-round sample](oracle/round2-sweep.tsv) has 40 edits per
-module. All 21 unchanged controls passed in the retained runs.
-Of 840 edits, 830 were refused immediately and ten survived.
-No case timed out. Seven edits are equivalent for the whole line.
-On particle_report.lsrk line 28 only column 12 is equivalent. See
-[the reasons](mutation-survivors.tsv). A new report test covers the
-debug placeholder case. Layout now checks invalid size and gap
-before decoding. The [retry](oracle/round2-recheck.tsv) tested all
-seven remaining positions, including five on the report line.
-All failed named Wasm tests. The [guard replays](oracle/round2-guards.tsv)
-include M3, M10, the two tie branches and status propagation.
-An immediate tool refusal can include a compiler error.
+The [new sample](oracle/round3-sweep.tsv) reran all changed K modules
+(atlas, examples and text) and four unchanged ones (sort, encode,
+kinds and font) on 335a4d45. Of 280 mutations, 270 were immediately
+refused, ten survived and none timed out. The six equivalent changes
+are three sort edits, the atlas dimension and y guards and a row
+height assignment. [The reasons](mutation-survivors.tsv) detail
+each one. The two profile switches, text capacity and glyph overflow
+each failed a named test after the new cases landed. The earlier
+[atlas run](oracle/round3-atlas.tsv) refused 38 of 40 edits. The
+dimension check was equivalent. I extracted the other guard into
+g2_flat_window and repeated the comparison at its new location.
+[All five retries](oracle/round3-recheck.tsv) failed by name and
+are permanent seeds. A tool refusal can include a compilation error.
+Every retained sample ran its unchanged control first.
 
-I ran the sample on the implementation and vectors at dff6893bb.
-The first five modules used the full crate copy. To reduce copy
-traffic for the rest, I retained only the 69 files used by the
-mutation command. Each file matched that commit byte for byte.
-The early samples used 9d7587d8. I repeated particle_report,
-particles, numbers, sync and refusal on 91ed8193 after the update.
-The earlier refusal sample recorded the line 226 edit as refused
-in zero seconds. The rerun accepted it. Exact fractions confirm
-that the two intervals each contain 1.1754944e-38 and exclude both
-seven-digit neighbours. The other repeated edits had identical outcomes.
-Shader and examples ran after the checker arrived. The retry and
-the full positive and negative gate used 91ed8193.
+Sort and encode used a 69-file subset of the earlier join at
+b6a8643bd. Kinds, font, examples and the initial atlas sample used
+85c5eef4e. The remaining two samples used 2da793b93. Each reduced
+root keeps the selected module and restores its siblings and vector
+checks inside the mutated copy. The command runs the affected tests
+in release Wasm with Lean and Node.
 
-### Previous rounds
+Under the update 6 exception, the other 14 modules retain their
+[previous samples](oracle/round2-sweep.tsv) and
+[retries](oracle/round2-recheck.tsv). See the report at bd6fabd56
+for the sampling history. The 9d7587d8 samples were superseded by
+91ed8193 for particle_report, particles, numbers, sync and refusal.
+Shader also ran on 91ed8193. The current positive check and permanent
+seeds use 335a4d45 throughout.
 
-The previous oracle/post-sweep.tsv
-records 823 immediate refusals and 17 survivors in 840 attempts.
-The sweep exited 1. No case timed out. Seven survivors are whole-edit
-equivalences. See mutation-survivors.tsv for those proofs and the two
-position-specific exclusions. Retrying each distinct remaining position
-gave 13 named Wasm failures and zero survivors in oracle/post-recheck.tsv.
-A tool refusal may include a compile failure. Every retry here reached a
-named test. The separate oracle/independent-recheck.tsv records named
-failures for all 12 mutations in the review, including the revised
-minimum helper. Prior samples and rechecks remain historical data.
+## Repository checks
 
-The previous samples per file span the 378c10b8 and 2f0700f0 runs.
-Of 840 mutations in oracle/steer-sweep.tsv, 812 were refused initially,
-27 survived and one timed out. A tool refusal may include a compiler
-error. The follow-up on 2f0700f0 tried each non-equivalent position,
-including duplicate tokens on one line. All 24 gave named Wasm test
-failures. See oracle/steer-recheck.tsv and mutation-survivors.tsv.
-Changing the HUD outer loop comparison on line 101 to include the end
-of input timed out after 45 seconds in that round. The new scan progress
-guard makes the same change fail the empty-input test. The count cap on
-the same line is a separately documented equivalent edit. HUD is partial.
-
-The membership trace records first calls on the named test thread.
-The separate count table includes repeated calls.
-The AddressInPayload fault injects the low address bits into the input.
-Keep the captured bytes and compare within the run. A fresh capture
-can have a different SHA. The primary vectors have no such dependence.
+The aggregate `npm run check` reported ETIMEDOUT and “Gate exceeded
+its 60-second budget” after 60.12 s. I left the limit intact. The
+four standalone commands specified in the compiler notes all passed.
+The budget check covered seven categories, the caps suite passed
+22/22, issue format passed and ref-check scanned 328 LLP documents
+and 2,169 references in 49,098 files with zero errors or unchecked
+references.
 
 ## Performance decision
 
-On 91ed8193 the isolated [sort comparison](oracle/order-round2.csv)
-measured −8.10% [−8.17%, −2.54%] against optimized Rust. The Rust
-repeat measured −0.01% [−0.69%, +0.49%]. In the [integrated comparison](oracle/frames-round2.csv)
-all packet bytes matched. At 16,384 particles the mixed path measured
-−5.09% [−12.78%, +5.16%]. Median peak RSS was 4,512 KiB for Rust
-and 4,640 KiB for the mixed process. See [the research notes](research.md)
-for all four workloads, paired 95% intervals and the Rust controls.
-Parity across the workloads remains unproven. Keep shipping Rust.
-
-### Earlier comparisons
-
-./check.sh bench ran 21 rotating triples of 524,288 sort calls on a
-shared 65,536-byte corpus with an eight-byte digest and no per-call
-heap work. On this machine K's paired median relative to optimized
-Rust was −1.61%, bootstrap 95% interval −2.05% to −1.03%. The Rust
-repeat was 0.00% with interval −0.19% to +0.18%. Earlier intervals
-included zero. See oracle/paired.csv, oracle/order-first.csv and
-oracle/order-second.csv. The measurement forces a call boundary.
-Production Rust can inline. The archive repeat in oracle/order-audit.csv
-measured −1.26% with a 95% interval of −1.69% to −0.99%.
-The post-fix rerun in oracle/order-post.csv measured −2.49%
-[−2.93%, −1.93%] and the Rust control −0.14% [−0.24%, +0.01%].
-
-The pre-audit optimized frame comparison used 21 rotating triples per workload,
-10,000 frames per process, uninstrumented bindings and equal packet bytes.
-The mixed 16,384-particle path regressed 10.03% with a 95% paired
-interval of +2.90% to +26.57%. Median peak RSS rose from 4,512 to 4,656
-KiB. The empty frame and lantern ticks 50 and 80 remain unresolved.
-See oracle/frames.csv and research.md for control timings, process
-memory and uncertainty on the shared machine. Rust remains in production.
-The independent audit assessed correctness and ownership.
-
-After the audit fixes I ran the same four workloads twice with the
-new library. All frame packets matched. The 16,384-particle result
-was +4.74% [−1.96%, +33.61%] with 112 KiB additional peak RSS, then
-−2.62% [−4.25%, −0.09%] with 96 KiB additional peak RSS. The first
-run overlapped the repository check. The second used the same binaries
-without other lane-local work. Neither the empty workload nor either
-lantern workload established parity. See oracle/frames-post.csv,
-oracle/frames-post-repeat.csv and research.md. Keep shipping Rust.
+The [isolated sort comparison](oracle/order-round3.csv) gave a paired
+median of −0.59% relative to optimized Rust with a 95% interval of
+−1.24% to +11.99%. The Rust repeat measured +0.03% [−0.13%, +0.13%].
+The [research notes](research.md) give the workload, memory costs,
+uncertainty, prior regressions and decision rule. In the
+[optimized frame runs](oracle/frames-round3.csv), all packet bytes
+matched. The paired median changes were +7.62% for empty frames,
+−5.82% for 16,384 particles, −0.86% at lantern tick 50 and +4.82%
+at tick 80. Every mixed 95% interval included zero. Median peak RSS
+changed by −16 to +64 KiB. Parity remains unresolved. Keep shipping
+Rust.
 
 ## Failed attempts retained
 
-The original terminal logs remain in the lane scratch directory.
 The following are the failure outputs and the corresponding fixes.
 
 - stock.log reported "test every_test_file_is_registered ... FAILED"
@@ -315,7 +253,7 @@ The following are the failure outputs and the corresponding fixes.
 ## Failures during the first revision
 
 * The red vectors first gave 240/242 and then 239/242. All three
-  engines agreed on the failures. See AUDIT-RESPONSE.md for test names.
+  engines agreed on the failures. See the response at 45fc6467b for test names.
 * The first extended sweep stopped at
   "AssertionError: ['test_g2_blit_edges']". Two tests shared a name.
   I renamed the new case and reran the affected controls and samples.
@@ -341,7 +279,7 @@ The following are the failure outputs and the corresponding fixes.
   in trace.py. I fixed the missing quote before running the controls.
 * On the debug bounds line, retry reported “5 tested, 1 survivors”.
   The new placeholder test took the repeat to zero survivors.
-  See [the response](AUDIT-RESPONSE.md) for the input and remaining
+  See the response at bd6fabd56 for the input and remaining
   controls. The full application stays in Rust.
 * A scratch log check initially asserted that every failing case
   must return false. It found an additional bounds trap on the
@@ -367,5 +305,32 @@ The following are the failure outputs and the corresponding fixes.
   references and zero errors. Two further npm runs after the frame
   comparison timed out at the same step, including a run at
   2773708cb. All three runs passed budgets, the 22 cap tests and
-  issue format. The combined repository gate remains failed. I
+  issue format. That combined repository gate failed. I
   left its 60-second budget unchanged.
+
+## Failures during the third revision
+
+* Stable rustc rejected cfg!(overflow_checks) with E0658. The
+  standalone oracle now supplies each setting explicitly and the
+  overlay verifies the workspace profile. The first probe stopped
+  with E0433, “could not find g2 in the crate root”. Linking the
+  generated binding exposed the actual E0200 mismatch. A seeded F2
+  gave exit 1 and “Atlas::colour did not propagate g2_colour for
+  cell 0, injected=true”. See [the response](AUDIT-RESPONSE.md).
+* “AssertionError: ['g2_admit']” identified a duplicate particle
+  helper name. The atlas helper now has its own prefix. The first
+  quick run also reported E0061 for a missing g2_colour mode.
+  I supplied the checked setting. An early archive run reported
+  “UnboundLocalError: local variable 'mode' referenced before
+  assignment”. The profile loop now uses a distinct variable.
+* The first reduced copy omitted wasm.mjs. The tool returned “the
+  command does not pass on the unchanged copy (exit 1 after 2 s)”.
+  No credit was taken. I restored the runner. I stopped a development
+  dependency warmup and two sweep launchers to limit shared work.
+  The second launcher stopped during text. I repeated all 40 text
+  mutations. Every sample in the tables has a passing control.
+* Two in-progress checks ended with “Terminated: 15” by my request.
+  Cargo metadata showed seven example targets after the first
+  arrival patch. I moved the module under src in the scratch tree.
+  The corrected target list contains the six original examples.
+  I restarted again to include the new text and atlas guards.

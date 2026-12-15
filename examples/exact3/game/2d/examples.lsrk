@@ -34,7 +34,7 @@ pub fn g2_frame_packet(bytes: Slice[u8], edit dst: Slice[u8]) -> bool:
 // the finished packet at the browser ABI, after both checks succeed.
 @export_abi
 pub fn g2_packet_size(op, body: u32) -> u64:
-	if op!=1 and op!=5 and op!=6 and op!=7: return 0
+	if op!=1 and op!=5 and op!=6 and op!=7 and op!=9: return 0
 	if body>0xfffffffb: return 0
 	return as_u64(body)+4
 
@@ -104,3 +104,33 @@ pub fn g2_picture_next(waiting: bool, completed: u32, ok: bool) -> u32:
 pub fn g2_picture_result(count, tint: u32) -> u32:
 	if tint!=0xff3cb428: return 0
 	return count
+
+// The page asks for the stationary fixture, then alternates the target
+// and resolved frame of each pair. Only the final state may publish.
+@export_abi
+pub fn g2_arrival_next(pairs: u32, edit state: Slice[u32]) -> u32:
+	if state.len!=3: return 0
+	let op=state[0]
+	if op==0:
+		state[0]=1
+		state[1]=0
+		state[2]=0
+		return 1
+	if op>3 or state[1]>pairs: return 0
+	if op==2:
+		if state[1]==pairs: return 0
+		state[0]=3
+		return 3
+	if op==3:
+		if state[1]==pairs: return 0
+		state[1]=state[1]+1
+	state[0]=2
+	if state[1]==pairs: state[0]=9
+	return state[0]
+
+// Reserve both the per-frame length and the final packet header.
+@export_abi
+pub fn g2_arrival_end(used, encoded: u32) -> u32:
+	let end=as_u64(used)+as_u64(encoded)+4
+	if end>0xfffffffb: return 0
+	return as_u32(end)

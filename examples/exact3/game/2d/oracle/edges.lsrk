@@ -141,6 +141,15 @@ fn g2_layout_capacity() -> bool:
 	var glyphs: FixedArray[u32, 8]=fixed_new()
 	var pairs: FixedArray[u32, 3]=fixed_new()
 	var dst: FixedArray[u32, 19]=fixed_new()
+	// The maximum byte count fits exactly. One extra byte must win
+	// over the short output window and leave the previous result intact.
+	var input: FixedArray[u8, 129]=fixed_new()
+	var full: FixedArray[u32, 1543]=fixed_new()
+	let one: u32=0x3f800000
+	if g2_layout(text: input.as_slice().take(128), size: one, gap: 0, align: 0, line_height: one, baseline: 0, replacement: 0, glyphs: glyphs.as_slice(), pairs: pairs.as_slice().take(0), edit dst: full.as_mut_slice())!=0: return false
+	if full[5]!=128 or full[1531]!=1151: return false
+	if g2_layout(text: input.as_slice(), size: one, gap: 0, align: 0, line_height: one, baseline: 0, replacement: 0, glyphs: glyphs.as_slice(), pairs: pairs.as_slice().take(0), edit dst: full.as_mut_slice())!=280: return false
+	if full[5]!=128 or full[1531]!=1151: return false
 	dst[0]=42
 	// Both errors precede decoding, capacity and glyph-set validation.
 	if g2_layout(text: b"\xff", size: 0, gap: 0xbf800000, align: 0, line_height: 0, baseline: 0, replacement: 0, glyphs: glyphs.as_slice(), pairs: pairs.as_slice(), edit dst: dst.as_mut_slice().take_mut(0))!=281: return false

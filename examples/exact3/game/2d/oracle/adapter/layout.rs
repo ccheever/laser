@@ -32,20 +32,6 @@ impl GlyphSource for PreparedSet {
         self.line_height
     }
     fn layout_words(&self, text: &Text, dst: &mut [u32]) -> u32 {
-        let mut glyphs = Vec::with_capacity(self.glyphs.len() * 8);
-        for g in &self.glyphs {
-            glyphs.push(g.character as u32);
-            glyphs.extend(g.cell);
-            glyphs.extend([
-                g.advance.to_bits(),
-                g.offset.x.to_bits(),
-                g.offset.y.to_bits(),
-            ]);
-        }
-        let mut pairs = Vec::with_capacity(self.kerning.len() * 3);
-        for &((a, b), k) in &self.kerning {
-            pairs.extend([a as u32, b as u32, k.to_bits()]);
-        }
         crate::g2::g2_layout(
             text.string().as_bytes(),
             text.size.to_bits(),
@@ -53,9 +39,9 @@ impl GlyphSource for PreparedSet {
             text.alignment as u32,
             self.line_height.to_bits(),
             self.baseline.to_bits(),
-            u32::try_from(self.replacement).expect("glyph index exceeds u32"),
-            &glyphs,
-            &pairs,
+            self.replacement,
+            &self.glyphs,
+            &self.kerning,
             dst,
         )
         .unwrap()

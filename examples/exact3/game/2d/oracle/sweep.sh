@@ -3,14 +3,18 @@ set -eu
 cd "$(dirname "$0")/.."
 export TMPDIR="$(mktemp -d "$CARGO_TARGET_DIR/g2.sweep.XXXXXXXX")"
 echo "Tables in $TMPDIR"
+./check.sh pack >"$TMPDIR/prepare.log" || { cat "$TMPDIR/prepare.log"; exit 1; }
+cases=$(head -1 "$TMPDIR/prepare.log" | cut -c9-)
 status=0
-while read -r name; do
-    export G2_MODULE="$name.lsrk"
+if [ "$#" -eq 0 ]; then set -- $(cat modules); fi
+for name in "$@"; do
     case "$name" in
-        hud|report|text) seed=2 ;;
+        atlas|examples|text) seed=3 ;;
+        hud|report) seed=2 ;;
         *) seed=1 ;;
     esac
-    kmutate "$G2_MODULE" --root . --seed "$seed" --jobs 2 --timeout 90 --out "$TMPDIR/$name.tsv" \
-        --run 'if [ -n "$BASH_ENV" ]; then . "$BASH_ENV"; fi; ./check.sh mutant' || status=1
-done < modules
+    (cd "$cases/$name" && kmutate "$name.lsrk" --root . --seed "$seed" --jobs 2 --timeout 180 --out "$TMPDIR/$name.tsv" \
+        --run 'if [ -n "$BASH_ENV" ]; then . "$BASH_ENV"; fi; python3 trial.py') || status=1
+    test -s "$TMPDIR/$name.tsv" || exit 2
+done
 exit "$status"
