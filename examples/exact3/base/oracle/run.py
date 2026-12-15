@@ -50,14 +50,14 @@ def command(*args, **kw):
                     .replace(str(root), ".").replace(str(scratch), "$CARGO_TARGET_DIR/base-check")
                     .replace(str(bin_dir), "$CARGO_TARGET_DIR/release")
                     .replace(laser, "$LASER"))
-    p = sp.run(args, text=True, stdout=sp.PIPE, stderr=sp.STDOUT, **kw)
+    p = sp.run(args, text=True, stdout=sp.PIPE, stderr=sp.PIPE if args[:2]==("cargo","metadata") else sp.STDOUT, **kw)
     return p
 
 
 def run(*args, **kw):
     p = command(*args, **kw)
     if p.returncode:
-        raise RuntimeError(p.stdout)
+        raise RuntimeError(p.stdout + (p.stderr or ""))
     return p.stdout
 
 

@@ -90,3 +90,8 @@ text	(base_flags(x)&8)!=0	(base_flags(x)&8)==0
 text	(base_flags(x)&16)!=0	(base_flags(x)&16)==0
 text	(base_flags(x)&32)!=0	(base_flags(x)&32)==0
 text	dst[j]=base_word24	dst[j]=1+base_word24
+text	lead==244 and b>=144	lead==244 and b>144
+text	lead==240 and b<144	lead==240 and b<143
+text	lead==224 and b<160	lead==224 and b<159
+text	lead>244	lead>245
+text	lead<194	lead<193

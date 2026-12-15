@@ -1,4 +1,20 @@
+include!("utf8.rs");
 fn main() {
+    let check_utf8 = |bytes: &[u8]| {
+        let s=[&[0xc3,0xa9][..],bytes].concat();
+        let (code,first)=utf8_result(&s);
+        assert_eq!(base_validate(&s).unwrap(),code);
+        assert_eq!(base_scalar(&s,2).unwrap(),first);
+    };
+    for lead in 0..=255 {
+        check_utf8(&[lead]);
+        for second in 0..=255 {
+            check_utf8(&[lead,second]);
+            check_utf8(&[lead,second,0x80,0x80]);
+        }
+    }
+    for s in utf8_edges() {check_utf8(&s);}
+    println!("131328 lead and second byte combinations plus {} boundary cases",utf8_edges().len());
     let mut g = Seed(0x12345678);
     for i in 0..4096 {
         let a = g.bytes(i % 257);
