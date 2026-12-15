@@ -413,8 +413,10 @@ fn cl_styles_test_decor_registry(input, expected: Slice[u8]) -> bool:
   if p==CL_NONE: return false
   let size=cl_styles_decor_keys(index: index.as_slice(), data: data.as_slice(), edit dst: keys.as_mut_slice())
   if size==CL_NONE: return false
-  let used=cl_styles_decor_select(keys: keys.as_slice().take(size), aliases: input.tail(p+8), scopes: input.read_u32_le(p), source: input.read_u32_le(p+4), index: index.as_slice(), data: data.as_slice(), edit plan: plan.as_mut_slice(), edit selected: selected.as_mut_slice())
-  if used>=as_u64(CL_NONE): return false
+  let exact=cl_styles_decor_size(keys: keys.as_slice().take(size), aliases: input.tail(p+8), scopes: input.read_u32_le(p), source: input.read_u32_le(p+4), index: index.as_slice(), data: data.as_slice(), edit plan: plan.as_mut_slice())
+  if exact>as_u64(selected.len): return false
+  let used=cl_styles_decor_select(keys: keys.as_slice().take(size), aliases: input.tail(p+8), scopes: input.read_u32_le(p), source: input.read_u32_le(p+4), index: index.as_slice(), data: data.as_slice(), edit plan: plan.as_mut_slice(), edit selected: selected.as_mut_slice().take_mut(as_u32(exact)))
+  if used!=exact or used>=as_u64(CL_NONE): return false
   return cl_styles_test_decor_json(selected: selected.as_slice().take(as_u32(used)), expected:)
 
 pub fn test_cl_styles_decor_registry_capacity() -> bool:
@@ -432,6 +434,7 @@ pub fn test_cl_styles_decor_registry_capacity() -> bool:
   if index[0]!=1 or index[1]!=18: return false
   if cl_styles_decor_keys(index: index.as_slice(), data: data.as_slice(), edit dst: keys.as_mut_slice().take_mut(4))!=CL_NONE: return false
   if cl_styles_decor_keys(index: index.as_slice(), data: data.as_slice(), edit dst: keys.as_mut_slice())!=5: return false
+  if cl_styles_decor_size(keys: keys.as_slice(), aliases: b"", scopes: 0, source: 0, index: index.as_slice(), data: data.as_slice(), edit plan: plan.as_mut_slice())!=9: return false
   if cl_styles_decor_select(keys: keys.as_slice(), aliases: b"", scopes: 0, source: 0, index: index.as_slice(), data: data.as_slice(), edit plan: plan.as_mut_slice(), edit selected: selected.as_mut_slice().take_mut(8))!=as_u64(CL_NONE): return false
   if cl_styles_decor_select(keys: keys.as_slice(), aliases: b"", scopes: 0, source: 0, index: index.as_slice(), data: data.as_slice(), edit plan: plan.as_mut_slice(), edit selected: selected.as_mut_slice())!=9: return false
   index[2]=0

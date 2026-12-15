@@ -476,6 +476,57 @@ mod json_output {
         let n = k::cl_styles_decor_json(&input, &mut dst).unwrap();
         assert_eq!(n, expected.len() as u64, "{name:?} {number}");
         assert_eq!(dst, expected.as_bytes());
+
+        let split = 4 + name.len();
+        let mut data = vec![0; input.len()];
+        let mut index = [0; 3];
+        let phase = k::cl_styles_decor_insert(
+            name.as_bytes(), &input[split + 4..], &mut index, &mut data,
+        ).unwrap();
+        assert_eq!(phase, 6);
+        assert_eq!(data, input);
+        let mut keys = vec![0; split];
+        let used = k::cl_styles_decor_keys(&index, &data, &mut keys).unwrap();
+        assert_eq!(used as usize, split);
+        assert_eq!(keys, &input[..split]);
+
+        // Repeated aliases replace an entry and the remaining names sort
+        // by their UTF-8 bytes. A missing source exposes no global names.
+        let mut aliases = Vec::new();
+        for key in ["雪", "a", "雪"] {
+            aliases.extend(7u32.to_le_bytes());
+            aliases.extend((key.len() as u32).to_le_bytes());
+            aliases.extend(key.as_bytes());
+            aliases.extend(&keys);
+        }
+        let mut visible = Vec::new();
+        for key in ["a", "雪"] {
+            visible.extend((key.len() as u32).to_le_bytes());
+            visible.extend(key.as_bytes());
+            visible.extend(&input[split..]);
+        }
+        let mut plan = [0; 6];
+        for (scopes, source, table, bytes) in [
+            (0, 7, &[][..], input.as_slice()),
+            (1, 7, aliases.as_slice(), visible.as_slice()),
+            (1, 8, aliases.as_slice(), &[][..]),
+        ] {
+            let size = k::cl_styles_decor_size(
+                &keys, table, scopes, source, &index, &data, &mut plan,
+            ).unwrap();
+            assert_eq!(size, bytes.len() as u64);
+            let mut selected = vec![0; bytes.len()];
+            let written = k::cl_styles_decor_select(
+                &keys, table, scopes, source, &index, &data, &mut plan, &mut selected,
+            ).unwrap();
+            assert_eq!(written, size);
+            assert_eq!(selected, bytes);
+        }
+        aliases.pop();
+        let bad = k::cl_styles_decor_size(
+            &keys, &aliases, 1, 7, &index, &data, &mut plan,
+        ).unwrap();
+        assert_eq!(bad, u64::MAX);
     }
 
     pub fn invalid(key: &[u8], dst: &mut [u8]) {

@@ -645,6 +645,16 @@ by zero-based index. Read offsets in the alias buffer when scoped,
 otherwise in the declaration buffer. Consume both before releasing
 the borrowed generation. CL_NONE rejects malformed input or capacity.
 
+For stored decorations call cl_styles_decor_size with these keys,
+aliases, the scope count, source ID, index and packed data. It writes
+the same plan and returns the exact selected byte count. Each selected
+alias contributes its counted local name and the counted rows of its
+target. The maximum u64 refuses bad input or an unrepresentable size.
+Lend that count to cl_styles_decor_select with unchanged inputs.
+Selection rebuilds the plan and checks every extent again. A smaller
+output returns the maximum u32. Compare the selected count to the
+planned count before rendering.
+
 ### TextDecorations bindings
 
 cl_styles_decor_bind takes a tag, a record name (empty for nonrecord

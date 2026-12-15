@@ -65,29 +65,19 @@ pub fn table(
     assert_ne!(len, u32::MAX);
     keys.truncate(len as usize);
     let mut plan = vec![0; size + 2 * rows.index[0] as usize];
-    let mut capacity = rows.data.len().max(256);
-    loop {
-        let mut selected = vec![0; capacity];
-        let length = cl_ffi::cl_styles_decor_select(
-            &keys,
-            &aliases,
-            u32::try_from(scopes.len()).unwrap(),
-            source,
-            &rows.index,
-            &rows.data,
-            &mut plan,
-            &mut selected,
-        )
-        .unwrap();
-        crate::tags::record("decor_select");
-        assert_ne!(length, u64::MAX);
-        if length != u64::from(u32::MAX) {
-            return render(&selected[..length as usize]);
-        }
-        let next = capacity.saturating_mul(2).min(u32::MAX as usize);
-        assert!(next > capacity);
-        capacity = next;
-    }
+    let scopes = u32::try_from(scopes.len()).unwrap();
+    let size = cl_ffi::cl_styles_decor_size(
+        &keys, &aliases, scopes, source, &rows.index, &rows.data, &mut plan,
+    ).unwrap();
+    crate::tags::record("decor_size");
+    assert!(size < u64::from(u32::MAX));
+    let mut selected = vec![0; size as usize];
+    let length = cl_ffi::cl_styles_decor_select(
+        &keys, &aliases, scopes, source, &rows.index, &rows.data, &mut plan, &mut selected,
+    ).unwrap();
+    crate::tags::record("decor_select");
+    assert_eq!(length, size);
+    render(&selected)
 }
 
 pub fn render(selected: &[u8]) -> String {

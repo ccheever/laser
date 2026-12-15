@@ -1126,3 +1126,11 @@ seeds += [
     ('decor_json','n+=width\n    else:\n      n=cl_decimal','n+=width-1\n    else:\n      n=cl_decimal'),
     ('decor_json','size=cl_styles_json_number_size(bits:, at: n)','size=cl_styles_json_number_size(bits:, at: n)+1'),
 ]
+
+seeds += [
+    ('decor_registry','let tail=packed.len-4-packed.read_u32_le(0)','let tail=packed.len-packed.read_u32_le(0)'),
+    ('decor_registry','let tail=packed.len-4-packed.read_u32_le(0)','let tail=packed.len-4'),
+    ('decor_registry','as_u64(n)+as_u64(end-offset)+as_u64(tail)','as_u64(end-offset)+as_u64(tail)'),
+    ('decor_registry','as_u64(n)+as_u64(end-offset)+as_u64(tail)','as_u64(n)+as_u64(tail)'),
+    ('decor_registry','as_u64(n)+as_u64(end-offset)+as_u64(tail)','as_u64(n)+as_u64(end-offset)'),
+]
