@@ -421,7 +421,8 @@ dependency files were checked against their originals and are outside
 the local sample count.
 
 [observed] All product modules and the test runner came from an archive
-of cb099bbf2. Only Rust oracle code extracts reference definitions. The
+of cb099bbf2. The 157 delivery files had unchanged checksums after
+the full run. Only Rust oracle code extracts reference definitions. The
 K build reads committed K, the checkout's standard library and the
 committed answers. Generated files go under CARGO_TARGET_DIR. On Darwin
 the byte-name test uses the same Rust filter in memory and marks the
@@ -505,7 +506,11 @@ An exported arena still failed in Wasm clang with `unknown type name
 'LaserArena'`. These probes are outside the passing product suites.
 
 [observed] The two Cargo suites each reported 126 passing tests and one
-ignored. Those include three exact-apple-delivery tests. In delivery,
+ignored. The filtered subprocess repeat is excluded. Replacing the mixed
+result with the stock run failed the call audit. Omitting any of 120
+expected entries from the observed set also failed, with all the other
+entries present. The evidence records completed calls for each dependent
+test and preserves the per-case delivery log. Those include three exact-apple-delivery tests. In delivery,
 120 of 124 declared tests completed a recorded K call. Three clean-machine
 cases returned before using their absent fixtures. The ignored seeds
 driver compiles patched Rust. The helper module has no cases. Three test
@@ -530,7 +535,7 @@ successful signed journey and one callback cancellation with 701
 single EIO faults and 701 process deaths. Each side ran a fresh
 restart and retry. The ordinary launch had 701 foreground calls and
 98 restart calls. Cancellation returned StaleRelease after 491
-calls and made 60 on restart. Five schedules required matching multiple
+calls and made 60 on restart. Six schedules required matching multiple
 directory orders. One injected error triggered the same closedir panic
 on both sides.
 
