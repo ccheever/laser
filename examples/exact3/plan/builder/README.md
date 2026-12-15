@@ -79,3 +79,11 @@ omissions were detected. The scratch Default implementation still
 supplies a Rust Plan::default to resume. Debug exposes the plan and
 omits the original private index state. An invalid optional ID with
 all bits set can lose its distinction from absence in this projection.
+
+The next revision adds plan_builder_default for a blank candidate
+without generic stacks. PlanConstruction.blank dispatches that entry.
+The new tests exercise a nested list, zero stacks, the slot flags
+before edits and failures at row and buffer boundaries. The hash
+bucket now combines both halves of a key. This avoids placing every
+list maximum for one element type into a single chain. The previous
+receipt predates this revision.

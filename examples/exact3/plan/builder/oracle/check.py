@@ -109,6 +109,7 @@ evidence['observations']=report
 test('rows',source((oracle/'rows.lsrk').read_text()),[
     ('_member','first: i+1, second: PLAN_NONE','first: i, second: PLAN_NONE'),
     ('_maximum','value: as_u64(maximum)','value: 0')])
+test('bounds',source((oracle/'bounds.lsrk').read_text()))
 test('steps',replay+'\n'.join(samples(folder,literal)))
 test('finish',source((oracle/'finish.lsrk').read_text()))
 run(rustc,'--edition=2021','-O','-Cpanic=abort',oracle/'scenario.rs',

@@ -61,13 +61,11 @@ fn plan_builder_empty() -> PlanBuilder:
 	facets no_gc
 	return PlanBuilder(types_indexed: 0, delayed: 0, finished: false)
 
-fn plan_builder_new(edit b: PlanBuilder, edit header: PlanHeader, edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], kernel_schema_digest, compiler_identity: u64) -> bool:
+fn plan_builder_default(edit b: PlanBuilder, edit header: PlanHeader, edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32]) -> bool:
 	facets no_gc, fuel
 	if tables.len!=0 or cells.len!=0 or capacity.len!=0: return false
 	b=plan_builder_empty()
 	var h=plan_codec_empty_header()
-	h.kernel_schema_digest=kernel_schema_digest
-	h.compiler_identity=compiler_identity
 	let empty=PlanText(offset: 0, len: 0, lent: false)
 	h.app_id=empty
 	h.snapshot_entry=empty
@@ -80,6 +78,15 @@ fn plan_builder_new(edit b: PlanBuilder, edit header: PlanHeader, edit tables: A
 		let blank=PlanBytes(offset: 0, len: 0)
 		let t=PlanTable(first: 0, rows: 0, width: fields.len, lent: false, source: blank, wire_size: width)
 		if not tables.push(t) or not capacity.push(0): return false
+	header=h
+	return true
+
+fn plan_builder_new(edit b: PlanBuilder, edit header: PlanHeader, edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], kernel_schema_digest, compiler_identity: u64) -> bool:
+	facets no_gc, fuel
+	if not plan_builder_default(edit b:, edit header:, edit tables:, edit cells:, edit capacity:): return false
+	var h=header
+	h.kernel_schema_digest=kernel_schema_digest
+	h.compiler_identity=compiler_identity
 	var member: FixedArray[u64,1]=fixed_new()
 	for i in 0..<8:
 		member[0]=plan_builder_pair(first: i+1, second: PLAN_NONE)

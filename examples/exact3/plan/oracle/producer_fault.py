@@ -27,7 +27,7 @@ def literal(name,digest):
 if folder.name=='builder':
     scenario=literal('scenario',proof['scenario']['sha256'])
     entry='const PLAN_SCENARIO: Slice[u8]='+scenario+'\n'
-    entry+='\n'.join((oracle/(n+'.lsrk')).read_text() for n in ('scenario','rows','finish','intern'))
+    entry+='\n'.join((oracle/(n+'.lsrk')).read_text() for n in ('scenario','rows','finish','intern','bounds'))
     data=literal('intern',proof['pool_calls']['sample'])
     entry+=f"""
 pub fn test_plan_builder_pools() -> bool:

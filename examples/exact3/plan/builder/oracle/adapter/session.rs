@@ -22,7 +22,9 @@ impl std::fmt::Debug for PlanBuilder {
 
 impl Default for PlanBuilder {
     fn default() -> Self {
-        Self::from_plan(Plan::default())
+        let mut b = Self::fresh();
+        assert!(b.session.get_mut().blank(0).unwrap());
+        b
     }
 }
 

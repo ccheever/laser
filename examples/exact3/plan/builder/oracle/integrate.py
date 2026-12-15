@@ -48,5 +48,5 @@ def integrated(run,work,oracle,rust,evidence):
     (work/'negative-build.log').write_text(output)
     run('python3',adapter/'faults.py',rung=3)
     bypass=json.loads((work/'binding_refusals.json').read_text())
-    assert len(bypass)==93 and all(bypass.values())
+    assert len(bypass)==94 and all(bypass.values())
     evidence['adapter']['refused']=bypass

@@ -20,6 +20,12 @@ owner PlanConstruction:
 	targets: Arena[u64]=arena_new(0)
 	saved: Arena[u8]=arena_new(0)
 
+	fn blank() -> bool:
+		facets no_gc, fuel
+		var header=plan_codec_empty_header()
+		if not plan_builder_default(edit b:, edit header:, edit tables:, edit cells:, edit capacity:): return false
+		return headers.push(header)
+
 	fn begin(kernel, compiler: u64) -> bool:
 		facets no_gc, fuel
 		var header=plan_codec_empty_header()

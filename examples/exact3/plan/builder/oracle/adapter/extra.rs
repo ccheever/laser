@@ -1,4 +1,7 @@
 fn extra() {
+    let empty = PlanBuilder::default();
+    assert_eq!(empty.plan().encode(), Plan::default().encode());
+    assert_eq!(empty.plan().stacks.len(), 0);
     let mut b = PlanBuilder::new(1, 2);
     let num = b.primitive(TypeKind::Number);
     let list = b.list(num);

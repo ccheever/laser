@@ -1,0 +1,77 @@
+// Inputs in the typed Rust interface cannot carry invalid string loans,
+// invalid row ranges or unavailable target arenas. Exercise those refusals
+// with private stores. Discard each candidate on the first failure.
+pub fn test_plan_builder_bounds() -> bool:
+	facets no_gc, fuel
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var capacity: Arena[u32]=arena_new(0)
+	var header=plan_codec_empty_header()
+	var b=plan_builder_empty()
+	if not plan_builder_new(edit b:, edit header:, edit tables:, edit cells:, edit capacity:, kernel_schema_digest: 9, compiler_identity: 3): return false
+	var session=PlanSession(last: 0)
+	var pool=plan_strings_new(edit session:)
+	var spans: Arena[PlanText]=arena_new(0)
+	var text: Arena[u8]=arena_new(0)
+	var index: Arena[u32]=arena_new(0)
+	let empty=PlanCode(offset: 0, len: 0)
+	let slot=plan_builder_slot(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, name: b"root", ty: 0, init: empty)
+	if slot!=0: return false
+	let row=plan_slots_read(t: tables.at(PLAN_TABLE_SLOTS), cells:, data: b"", id: slot)
+	if row.late or row.persist or row.owner!=PLAN_NONE: return false
+	let bad=b"\xff"
+	if plan_builder_derive(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, name: bad, ty: 0, body: empty)!=PLAN_NONE: return false
+	if plan_builder_color_profile(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, name: bad, src: b"s", intent: b"i")!=PLAN_NONE: return false
+	let span=PlanText(offset: 0, len: 3, lent: true)
+	if plan_builder_at(edit pool:, edit spans:, edit text:, edit index:, data: b"ab", span:)!=PLAN_NONE: return false
+	var list: Arena[PlanText]=arena_new(0)
+	var pairs: Arena[PlanText]=arena_new(0)
+	var exprs: Arena[PlanCode]=arena_new(0)
+	if plan_builder_surface(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, name: bad, data: b"", names: list, exprs:)!=PLAN_NONE: return false
+	if plan_builder_fetch(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, source: 0, method: b"GET", url: bad, origin: b"", data: b"", names: list, pairs:, body: b"", document: b"", pointer: b"")!=PLAN_NONE: return false
+	let missing=PlanRange(start: 1, len: 0)
+	var items: Arena[PlanBindingsRow]=arena_new(0)
+	if plan_builder_bindings(edit tables:, edit cells:, edit capacity:, items:, part: missing).start!=PLAN_NONE: return false
+	var actions: Arena[PlanComponentUseActionsRow]=arena_new(0)
+	if not actions.push(PlanComponentUseActionsRow(target: 0, curried: missing)): return false
+	if plan_builder_component_use_frame(edit tables:, edit cells:, edit capacity:, use_id: 0, actions:, exprs:, slot_arm: 0)!=PLAN_NONE: return false
+	if plan_builder_set_timer_gate(tables:, edit cells:, id: 0, gated: false, gate: empty, keyed: false, key: empty): return false
+	var short: Arena[u32]=arena_new(0)
+	if plan_builder_set_resource_gate(edit tables:, edit cells:, edit capacity: short, id: 0, gate: empty): return false
+	if not list.push(span): return false
+	if plan_builder_reserve(edit index: short, spans: list, owned: text): return false
+	let end=index.len>>1
+	if plan_builder_link(edit index:, hash: 0, id: end): return false
+	return true
+
+pub fn test_plan_builder_short_loan() -> bool:
+	facets no_gc, fuel
+	var labels: Arena[u8]=arena_new(0)
+	var text: Arena[u8]=arena_new(0)
+	var code: Arena[u8]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var header=plan_codec_empty_header()
+	var loan=plan_codec_empty_header()
+	var strings: FixedArray[u8,1]=fixed_new()
+	var raw: FixedArray[u8,1]=fixed_new()
+	var instructions: FixedArray[u8,1]=fixed_new()
+	if not bytes.push(1) or not bytes.push(2): return false
+	return not plan_builder_plan(header:, labels:, text:, bytes:, code:, edit loan:, edit strings: strings.as_mut_slice(), edit raw: raw.as_mut_slice(), edit instructions: instructions.as_mut_slice())
+
+pub fn test_plan_builder_blank() -> bool:
+	facets no_gc, fuel
+	var b=plan_builder_empty()
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var capacity: Arena[u32]=arena_new(0)
+	var h=plan_codec_empty_header()
+	if not plan_builder_default(edit b:, edit header: h, edit tables:, edit cells:, edit capacity:): return false
+	if tables.len!=PLAN_TABLE_COUNT or cells.len!=0 or capacity.len!=tables.len: return false
+	if h.kernel_schema_digest!=0 or h.compiler_identity!=0 or b.finished: return false
+	for i in 0..<tables.len:
+		if tables.at(i).rows!=0 or capacity.at(i)!=0: return false
+	if plan_builder_default(edit b:, edit header: h, edit tables:, edit cells:, edit capacity:): return false
+	// Consecutive list maxima differ only in the high word of the key.
+	var keys: Arena[u32]=arena_new(0)
+	if not plan_builder_buckets(edit index: keys, count: 8): return false
+	return plan_builder_bucket(index: keys, hash: 0)!=plan_builder_bucket(index: keys, hash: 4294967296)

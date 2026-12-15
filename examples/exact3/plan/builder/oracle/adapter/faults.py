@@ -12,7 +12,7 @@ env=os.environ
 work=Path.cwd()
 here=Path(__file__).resolve().parent
 bind=(work/'constructabi/construct.rs').read_text()
-pattern=r'pub fn r#(begin|resume|need|snapshot|publish|make_\w+)\([^\n]*?\) -> Result<(\w+), Error> \{'
+pattern=r'pub fn r#(blank|begin|resume|need|snapshot|publish|make_\w+)\([^\n]*?\) -> Result<(\w+), Error> \{'
 names=[]
 def skip(match):
     name,ty=match.groups()
@@ -20,7 +20,7 @@ def skip(match):
     absent={'u32':'37','bool':'false','u64':'4294967295'}[ty]
     return match[0]+f'\n        if std::env::var("PLAN_SKIP").as_deref()==Ok("{name}") {{ eprintln!("omitted {name}"); return Ok({absent}); }}'
 fault=re.sub(pattern,skip,bind)
-assert len(names)==len(set(names))==93,names
+assert len(names)==len(set(names))==94,names
 if sys.argv[1:]==['bind']:
     (work/'negative.rs').write_text(fault)
     subprocess.run([env['PLAN_RUSTC'],'--crate-type=rlib','--crate-name=plan_builder_k',
