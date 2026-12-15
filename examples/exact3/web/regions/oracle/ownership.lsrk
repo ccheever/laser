@@ -519,3 +519,38 @@ pub fn test_web_regions_route_index() -> bool:
 	if web_regions_route_table(store: names, offsets: offsets.as_slice(), edit table: table.as_mut_slice())!=-3: return false
 	offsets[2]=0
 	return web_regions_route_table(store: names, offsets: offsets.as_slice(), edit table: table.as_mut_slice())==-3
+
+pub fn test_web_regions_scroll_capture() -> bool:
+	var dst: FixedArray[u8,8192]=fixed_new()
+	let n=web_regions_capture(key: b"k", roots: b"[]", selector: b"s", pattern: b"", tabs: false, scroll: true, private_paths: false, edit dst: dst.as_mut_slice())
+	return n>0 and dst.as_slice().eq_at(0,b"const scopeKey=\"k\";const regionScrollers=\"s\";")
+
+pub fn test_web_regions_bound_parent_list() -> bool:
+	var parents: Arena[u32]=arena_new(0)
+	if not parents.push(2) or not parents.push(0): return false
+	var rows: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,4096]=fixed_new()
+	var pos: u32=0
+	let head=b"{const stack=regionState.stack,leaf=stack[0];"
+	let edge=head.len+WEB_REGIONS_ANCESTOR.len
+	if web_regions_parents(store: b"", rows: rows.as_slice(), parents:, bound: true, edit dst: dst.as_mut_slice().take_mut(edge), edit pos:): return false
+	if pos!=edge: return false
+	pos=0
+	if not web_regions_parents(store: b"", rows: rows.as_slice(), parents:, bound: true, edit dst: dst.as_mut_slice(), edit pos:): return false
+	return base_find(s: dst.as_slice().take(pos), needle: b"for(const i of [2, 0])", start: 0)>=0
+
+pub fn test_web_regions_stack_escape() -> bool:
+	var rows: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	if web_regions_attach_stack(store: b"", rows: rows.as_slice(), index: 0, visits: b"\xff", dynamic: false, literal: false, edit dst: dst.as_mut_slice())!=-2: return false
+	let prefix=b"regionState.stack="
+	return web_regions_attach_stack(store: b"", rows: rows.as_slice(), index: 0, visits: b"<", dynamic: false, literal: false, edit dst: dst.as_mut_slice().take_mut(prefix.len+5))==-1
+
+pub fn test_web_regions_module_pairs() -> bool:
+	var rows: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u8,9]=fixed_new()
+	rows[1]=1
+	rows[2]=1
+	rows[3]=1
+	let size=web_regions_pairs(store: b"ab", rows: rows.as_slice(), roots: false, edit dst: dst.as_mut_slice())
+	return size==9 and dst.as_slice().eq_at(0,b"{\"a\":\"b\"}")

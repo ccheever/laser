@@ -1,10 +1,17 @@
 """Seed independent faults and demand a runtime witness for each one."""
-import json,os,subprocess as sp
+import csv,json,os,subprocess as sp
 from pathlib import Path
 
 # Use small witnesses for turnaround. The normal replay checks every
 # witness before any mutant runs, including on wasm32.
 faults=[
+    ("if hints.len==0: count=0","if hints.len<=1: count=0","loader_1"),
+    ("if redirects or not press:","if redirects and not press:","boot161"),
+    ("start: as_u32(first)+needle.len","start: as_u32(first)+1","empty_matches"),
+    ("let bits=as_u64(lo)|(as_u64(hi)<<32)","let bits=as_u64(hi)|(as_u64(lo)<<32)","values34"),
+    ("if pos==dst.len: return -1\n\t\tdst[pos]=c","if pos>dst.len: return -1\n\t\tdst[pos]=c","limits"),
+    ("if s.len>dst.len-pos:","if s.len>=dst.len-pos:","limits"),
+    ("if cells>0 and","if cells>1 and","values33"),
     ("let limit=as_u64(kernel.len)*6+2","let limit=as_u64(kernel.len)*6","empty_kernel"),
     ("or depth>=30","or depth>=2","nested_markers"),
     ("if level.object and level.left%2==0 and tag!=3:","if false:","object_key"),
@@ -53,6 +60,26 @@ faults=[
     ("navigation.addEventListener('navigate',regionDoor)","navigation.addEventListener('navigate',wrongDoor)","boot")
 ]
 
+def sampled(src):
+    # The random run is preserved verbatim. Replay each newly covered
+    # survivor in isolation so a compiler error cannot count as a kill.
+    for row in csv.DictReader(Path("oracle/refusals.tsv").read_text().splitlines(),delimiter="\t"):
+        file=Path(row["file"])
+        report=Path("oracle/mutation")/(file.stem+".tsv")
+        rows=csv.DictReader(report.read_text().splitlines(),delimiter="\t")
+        fault,=[f for f in rows if f["line"]==row["line"] and f["result"]=="SURVIVED"]
+        lines=file.read_text().splitlines(keepends=True)
+        index=int(row["line"])-1
+        line=lines[index]
+        assert line.strip()==fault["source"] and line.count(fault["was"])==1,(file,index,line)
+        change=line.replace(fault["was"],"" if fault["became"]=="(removed)" else fault["became"])
+        anchor=line
+        for end in range(index+1,len(lines)):
+            if src.count(anchor)==1: break
+            anchor+=lines[end]
+            change+=lines[end]
+        yield anchor,change,row["witness"]
+
 def check(src,d,cases):
     from concurrent.futures import ThreadPoolExecutor
     def witness(item):
@@ -72,4 +99,4 @@ def check(src,d,cases):
     workers=int(os.environ.get("REGIONS_MUTATION_JOBS","1"))
     assert 1<=workers<=2
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        return list(pool.map(witness,enumerate(faults)))
+        return list(pool.map(witness,enumerate([*faults,*sampled(src)])))
