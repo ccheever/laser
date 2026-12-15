@@ -243,3 +243,24 @@ pub fn test_web_viewport_row_requests() -> bool:
 	if web_viewport_refresh(platforms: b"\x01\x00",instructions: ops.as_slice()): return false
 	if web_viewport_refresh(platforms: b"\x01",instructions: ops.as_slice()): return false
 	return web_viewport_refresh(platforms: b"\x00\x01",instructions: ops.as_slice())
+
+pub fn test_web_viewport_resource_reply() -> bool:
+	facets fuel
+	var reply: FixedArray[u8,18]=fixed_new()
+	if web_viewport_resource(arity: 3,field: 1,choice: 1,edit dst: reply.as_mut_slice())!=18: return false
+	if not reply.as_slice().eq_at(0,b"\x0d\x03\x00\x00\x00\x04\x02\x06\x00\x00\x00coarse\x04"): return false
+	if web_viewport_resource(arity: 4,field: 1,choice: 1,edit dst: reply.as_mut_slice())!=-1: return false
+	if web_viewport_resource(arity: 1,field: 1,choice: 1,edit dst: reply.as_mut_slice())!=-3: return false
+	if web_viewport_resource(arity: 1,field: 0,choice: 3,edit dst: reply.as_mut_slice())!=-3: return false
+	if web_viewport_resource(arity: 1,field: 0,choice: 0,edit dst: reply.as_mut_slice())!=14: return false
+	if not reply.as_slice().eq_at(10,b"fine"): return false
+	if web_viewport_resource(arity: 1,field: 0,choice: 2,edit dst: reply.as_mut_slice())!=14: return false
+	return reply.as_slice().eq_at(10,b"none")
+
+pub fn test_web_viewport_passive_bindings() -> bool:
+	if web_viewport_passive(node: 0,bindings: b""): return false
+	if web_viewport_passive(node: 5,bindings: b""): return false
+	if web_viewport_passive(node: 10,bindings: b""): return false
+	if web_viewport_passive(node: 4,bindings: b"\x04\x0b"): return false
+	if web_viewport_passive(node: 8,bindings: b"\x0a\x00"): return false
+	return web_viewport_passive(node: 4,bindings: b"\x04\x09") and web_viewport_passive(node: 8,bindings: b"")

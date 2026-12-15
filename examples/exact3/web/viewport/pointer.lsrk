@@ -223,3 +223,39 @@ pub fn web_viewport_bake(available: Slice[u8], offsets, refs: Slice[u32], edit u
 			if called>=uses.len or uses[called]==0: return -3
 			uses[called]-=1
 	return 0
+
+// A pointer load borrows only its resource's arity and the selected field.
+// Emit the evaluator record on demand instead of constructing three value
+// trees for every resource. Unit occupies one byte. The answer is expected
+// to be consumed by the outstanding evaluator request before the next read.
+@export_abi
+pub fn web_viewport_resource(arity, field, choice: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if field>=arity or choice>=3: return -3
+	var size: u32=4
+	if choice==1: size=6
+	if dst.len<9+size or arity>dst.len-9-size: return -1
+	dst[0]=13
+	for j in 0..<4: dst[j+1]=as_u8((arity>>(8*j))&255)
+	var p: u32=5
+	for i in 0..<arity:
+		if i==field:
+			dst[p]=2
+			dst[p+1]=as_u8(size)
+			for j in 2..<5: dst[p+j]=0
+			p=as_u32(web_viewport_keyword(edit dst:,start: as_i64(p+5),i: choice))
+		else:
+			dst[p]=4
+			p+=1
+	return as_i64(p)
+
+// Bits 0 and 1 identify handlers and surfaces, 2 and 3 are View and Text.
+// Each binding reports Prop, Id, already lowered and literal in that order.
+@export_abi
+pub fn web_viewport_passive(node: u32, bindings: Slice[u8]) -> bool:
+	facets fuel
+	if (node&3)!=0 or (node&12)==0: return false
+	for i in 0..<bindings.len:
+		let b=bindings[i]
+		if (b&3)==3 or (b&12)==0: return false
+	return true

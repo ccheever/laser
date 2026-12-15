@@ -106,3 +106,11 @@ private to a single attempt. The adapter copies the changed columns back
 into the borrowed plan. web_viewport_refresh checks action instruction
 pairs and web_viewport_row_request selects local, wall or projected work.
 The native bypass links the timers group's wall-time K and adapter.
+
+## Pointer resource replies
+
+An evaluator resource request now supplies its declaration arity, field
+index and sample ordinal to web_viewport_resource. The returned bytes are
+a complete evaluator record. Reuse the reply storage only after ce_drive
+has consumed it. web_viewport_passive accepts node flags and a byte per
+binding. A Prop Id or a nonliteral unlowered binding precludes mounting.
