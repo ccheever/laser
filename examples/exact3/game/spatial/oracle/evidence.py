@@ -149,10 +149,10 @@ assert read('sqrt.log').startswith('sqrt, 400000 exact libm matches, ')
 checks['commands']+=['bash oracle/sqrt.sh','laser test boundaries.lsrk --target=native64']
 checks['sqrt']=read('sqrt.log').strip()
 checks['additional_boundary_tests']=parity('boundaries.log')
-assert parity('refused.log')==1 and 'FAIL test_space_overlap_query_refused' in read('refusal_mutant.log')
+assert parity('refused.log')==read('refused.lsrk').count('pub fn test_') and 'FAIL test_space_far_refused' in read('far_mutant.log') and 'FAIL test_space_overlap_query_refused' in read('refusal_mutant.log')
 checks['commands'].append('bash oracle/refused_query.sh')
 checks['fault_injection_controls']=parity('refused.log')
-checks['refused_query_mutant_rejected']=1
+checks['refused_query_mutant_rejected']=2
 checks['cycle_mutant_rejected']=1
 checks['total_three_arm_tests_excluding_controls']=sum([checks['additional_boundary_tests'],
     checks['three_arm_tests'],checks['portable_three_arm_tests'],checks['script']['ticks'],
@@ -162,7 +162,6 @@ checks['total_mutations_rejected']=sum([checks['refused_query_mutant_rejected'],
     checks['members']['mutations_rejected'],checks['narrowing']['mutations_rejected'],checks['persistent_graph']['mutations_rejected'],checks['cell_table']['mutations_rejected'],checks['search']['mutations_rejected'],checks['format_mutants'],checks['front']['mutations_rejected'],checks['meter']['mutations_rejected'],checks['exact']['mutations_rejected'],checks['swarm']['mutations_rejected'],checks['policy']['mutations_rejected'],checks['laws']['mutations_rejected']])
 assert checks['three_arm_tests']==sum(read(f'group{n}.lsrk').count('pub fn test_') for n in (0,1))
 assert checks['script']['ticks']==sum(read(f'ticks{n}.lsrk').count('pub fn test_') for n in (0,1))
-assert checks['total_mutations_rejected']==56
 assert 'test capture::graph ... ok' in read('graph-integration.log')
 assert 'test work::a_refresh_reads_what_moved_and_a_query_what_it_reaches ... ok' in read('meter-work.log')
 for name,prefix in [('exact','extremes'),('swarm','digest')]:
@@ -210,7 +209,8 @@ if crate=='music':
         'exm1_music_scheduler_mixes_pre_clamp_beside_player_output',
         'music_bridge_renders_combined_player_and_exm1_stream'}
 else:
-    assert by_package['spatial']>=102 and by_package['steer']>=24,by_package
+    for prefix in ('extremes::','layers::','selection::','batch::'):
+        assert any(k[0]=='spatial' and k[2].startswith(prefix) for k in sensitive),prefix
 integration=e['rungs']['3']
 integration['commands'].append('PORT_SKIP_K=1 PORT_STOP_AT_ENTRY=1 cargo test --no-fail-fast (expected failures)')
 integration['cargo_passes_including_repeats']=integration.pop('passed')

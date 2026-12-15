@@ -10,3 +10,17 @@ pub fn test_space_overlap_query_refused() -> bool:
 	requests[52]=10
 	let r=game_space_batch(data: b"", requests: requests.as_slice(), size: 2.0, coarse: 8, edit dst: dst.as_mut_slice())
 	return r.error==9 and r.done==0 and r.written==0 and r.remaining==4
+
+// Give a valid candidate query zero storage credit for its far distance.
+pub fn test_space_far_refused() -> bool:
+	facets no_gc
+	var row: FixedArray[u8, 36]=fixed_new()
+	var request: FixedArray[u8, 52]=fixed_new()
+	var dst: FixedArray[u32, 3]=fixed_new()
+	row[0]=1
+	row[8]=1
+	request[0]=5
+	request[32]=1
+	request[36]=1
+	let r=game_space_batch(data: row.as_slice(), requests: request.as_slice(), size: 2.0, coarse: 8, edit dst: dst.as_mut_slice())
+	return r.error==9 and r.done==0 and r.written==0 and r.remaining==3

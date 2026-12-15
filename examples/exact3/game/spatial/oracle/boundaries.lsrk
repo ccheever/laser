@@ -514,3 +514,47 @@ pub fn test_space_spare_threshold() -> bool:
 	var cost=SpaceCost(error: 0, at: 0, compared: 0, moved: 0, growth: 0, allocations: 0, masks: false)
 	let ok=game_space_reserve_masks(edit budget:, edit cost:, active: 2, empty: true, linear: false)
 	return ok and budget.spares==3 and budget.active==4 and cost.allocations==1
+
+pub fn test_space_walk_exit_sign() -> bool:
+	facets no_gc
+	let c=SpaceGridKey(x: 0, y: 0, z: 0)
+	let bounds=SpaceCellSpan(lo: c, hi: c, ok: 1)
+	// The padded high face rounds to 2 + 4 * 2^-40.
+	let o=SpaceWide3(x: 2.0+4.0*game_space_slack(), y: 0.0, z: 0.0)
+	let d=SpaceWide3(x: 1.0, y: 0.0, z: 0.0)
+	let ray=game_space_walk_start(bounds:, size: 1.0, o:, d:, limit: f64_from_bits(0x8000000000000000))
+	return ray.count==1 and f64_to_bits(ray.end_at)==0x8000000000000000
+
+pub fn test_space_text_publication() -> u32:
+	facets no_gc
+	var dst: FixedArray[u8, 5]=fixed_new()
+	dst[0]=9
+	if gd_text(edit dst: dst.as_mut_slice(), at: 0, part: b"\x80")!=0xffffffff or dst[0]!=9: return 1
+	if gd_text(edit dst: dst.as_mut_slice(), at: 0, part: b"a")!=1 or dst[0]!=97: return 2
+	if gd_replacen(edit dst: dst.as_mut_slice(), src: b"ab", pat: b"", to: b"!", count: 2)!=4: return 3
+	if dst[0]!=33 or dst[1]!=97 or dst[2]!=33 or dst[3]!=98 or dst[4]!=0: return 4
+	if gd_replacen(edit dst: dst.as_mut_slice(), src: b"ab", pat: b"", to: b"!", count: 3)!=5 or dst[4]!=33: return 5
+	return 0
+
+pub fn test_space_empty_bound_flags() -> bool:
+	facets no_gc
+	var words: FixedArray[u64, 2]=fixed_new()
+	let p=SpaceWide3(x: 0.0, y: 0.0, z: 0.0)
+	var f=game_space_front(p:, size: 1.0, max: 1.0, k: 0, occupied: true)
+	let clean=game_space_finish_front(f:, select: false, cut: true, empty_bound: false, edit words: words.as_mut_slice())
+	let bad=game_space_finish_front(f:, select: false, cut: true, empty_bound: true, edit words: words.as_mut_slice())
+	let late=game_space_finish_front(f:, select: true, cut: false, empty_bound: true, edit words: words.as_mut_slice())
+	f.k=1
+	let live=game_space_finish_front(f:, select: false, cut: true, empty_bound: true, edit words: words.as_mut_slice())
+	return clean.status==0 and bad.status==3 and late.status==0 and live.status==0
+
+pub fn test_space_variant_names() -> bool:
+	facets no_gc
+	let name=gd_variant_fingerprint(name: b"\xff", variant: b"B")
+	let variant=gd_variant_fingerprint(name: b"A", variant: b"\x80")
+	let valid=gd_variant_fingerprint(name: b"A", variant: b"B")
+	return name==0 and variant==0 and valid==gd_fnv1a(data: b"A::B")
+
+pub fn test_turn_reduction_limb_edges() -> bool:
+	facets no_gc
+	return gm_limb(i: 2)==0x1529fc and gm_limb(i: 3)==0x2757d1 and gm_limb(i: 4)==0xf534dd and gm_limb(i: 8)==0xfe5163 and gm_limb(i: 9)==0xabdebb and gm_limb(i: 10)==0xc561b7
