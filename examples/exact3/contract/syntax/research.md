@@ -1332,3 +1332,20 @@ six timelines and eight short loans. A leading blank line initially
 gave 27 where the new probe expected 26. The lexer suppresses that
 line. Checked EOF there and separator 26 after an identifier. All
 81 parity tests passed and the eight new mutations were rejected.
+
+## Signature callbacks
+
+K owns the parameter loop, duplicate detection, delimiter choices and
+function body dispatch. The scratch parser loans a spare parameter
+pair before each step and publishes a typed parameter only after the
+type and refinement children succeed. The first installer run failed
+its unique marker assertion on action. Removing the old action before
+installing both new callbacks fixed that overlap.
+
+The 54 signature captures matched the installed parser byte for byte.
+Wasm matched the same cases including 42 parameter requests, 37
+errors and 79 short loans. All 82 parity tests and 168 integrations
+passed. Eight new mutations and the two existing mutations whose
+selectors needed more context were rejected. Both targets approved
+1,863 of 3,025 sites, leaving 1,162 residual. Child types, refinements,
+expressions and action bodies still call other Rust grammar methods.

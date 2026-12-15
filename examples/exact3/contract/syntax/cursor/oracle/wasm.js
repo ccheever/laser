@@ -1190,3 +1190,78 @@ console.log(planCases,"Wasm resolution plans,",planMessages,"diagnostics,",planS
   }
   console.log(heads,"Wasm declaration heads,",lines,"timelines,",short,"short loans matched")
 }
+let sigShort=0, sigParams=0, sigErrors=0
+const signatureCases=repairCases("signatures",(u32,bytes,span)=>{
+  const src=bytes(), action=u32(), end=u32(), error=bytes().toString()
+  mem.set(src,source)
+  assert.equal(api.laser_cs_lex(pair(0,source,src.length),1,1,83,0,
+    pair(1,raw,8192),pair(2,leaves,8192),pair(3,nodes,140),
+    pair(4,order,65536),pair(5,stack,8192),out),0)
+  assert.equal(words[24],0)
+  const rows=pair(0,leaves,11*words[27]), text=pair(1,order,words[29])
+  const tokens=new Uint32Array(mem.buffer,leaves,11*words[27])
+  const state=new Uint32Array(mem.buffer,events,2)
+  const params=new Uint32Array(mem.buffer,stack,8)
+  let mode=action, pos=0, count=0
+  function consume(kind) {
+    assert.equal(tokens[11*pos],kind,src.toString())
+    pos++
+  }
+  while(true) {
+    const run=(n,m)=>api.laser_cs_p_signature_step(0,pos,mode,count,rows,text,
+      pair(2,stack,n),pair(3,events,2),pair(4,addr,m),out)
+    assert.equal(run(8,1024),0)
+    const [status,value]=words.slice(24,26)
+    const [next,name]=state
+    assert.equal(name,next>1 ? 1 : 0xffffffff)
+    const param=status===32 || status===33
+    const failed=!param && ![34,35,46,47].includes(status)
+    if(param || failed) {
+      state.set([91,92])
+      const capacity=param ? count*2+2 : 8
+      assert.equal(run(param ? capacity-1 : capacity,failed ? value-1 : 0),0)
+      assert.equal(words[24],0xffffffff)
+      assert.deepEqual([...state],[91,92])
+      sigShort++
+      assert.equal(run(capacity,failed ? value : 0),0)
+      assert.deepEqual([...words.slice(24,26)],[status,value])
+      assert.deepEqual([...state],[next,name])
+    }
+    pos=next
+    if(failed) {
+      const id=({9:"expected-name",10:"expected-name",40:"duplicate-declaration",
+        41:"legacy-fn-return",42:"writes-clause",43:"legacy-brace-block",
+        44:"empty-block",48:"expected-expression"})[status] || "expected"
+      assert.equal(error,"syntax-"+id)
+      assert.equal(pos,end)
+      const off=11*(status===40 ? pos-1 : pos)
+      assert.deepEqual([...tokens.slice(off+1,off+5)],span())
+      assert(mem.subarray(addr,addr+value).equals(bytes()))
+      sigErrors++
+      return
+    }
+    if(param) {
+      assert.equal(params[2*count],value)
+      assert.equal(params[2*count+1],status===32 ? count : 0xffffffff)
+      if(status===32) consume(0)
+      sigParams++
+      count++
+    } else if(status===34) {
+      consume(0)
+      mode=2
+    } else {
+      if(status!==35) consume(1)
+      if(tokens[pos*11]!==9) consume(6)
+      if(status===46) consume(8)
+      break
+    }
+  }
+  assert.equal(pos,end)
+  assert.equal(error,"")
+  assert.equal(count,u32())
+  for(let i=0;i<count;i++) {
+    assert.equal(params[2*i],u32())
+    assert.equal(Number(params[2*i+1]!==0xffffffff),u32())
+  }
+})
+console.log(signatureCases,"Wasm signatures,",sigParams,"parameters,",sigErrors,"errors,",sigShort,"short loans matched")

@@ -948,3 +948,36 @@ pub fn test_cs_cursor_decl_head() -> bool:
   prior[0]=3
   let invalid=cs_p_timeline_row(start: 3, tokens: rows, text: bytes, prior: prior.as_slice(), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
   return invalid.status==CS_NONE
+
+pub fn test_cs_cursor_signature_step() -> bool:
+  var raw: FixedArray[u32, 240]=fixed_new()
+  var toks: FixedArray[u32, 350]=fixed_new()
+  var errors: FixedArray[u32, 28]=fixed_new()
+  var stack: FixedArray[u32, 32]=fixed_new()
+  var text: FixedArray[u8, 128]=fixed_new()
+  var state: FixedArray[u32, 2]=fixed_new()
+  var params: FixedArray[u32, 4]=fixed_new()
+  var dst: FixedArray[u8, 256]=fixed_new()
+  let r=cs_tokenize(src: b"action save(a, b: number, a)\nfn f() -> number = 1\n", first_line: 1, edit raw: raw.as_mut_slice(), edit tokens: toks.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: text.as_mut_slice(), edit stack: stack.as_mut_slice())
+  if r.status!=0 or r.errors!=0 or r.count!=22: return false
+  let rows=toks.as_slice().take(r.count*11)
+  let bytes=text.as_slice()
+  state[0]=91
+  let short=cs_p_signature_step(head: 0, pos: 0, mode: 1, count: 0, tokens: rows, text: bytes, edit params: params.as_mut_slice().take_mut(1), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if short.status!=CS_NONE or state[0]!=91: return false
+  let bare=cs_p_signature_step(head: 0, pos: 0, mode: 1, count: 0, tokens: rows, text: bytes, edit params: params.as_mut_slice(), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if bare.status!=33 or bare.value!=3 or state[0]!=4 or state[1]!=1 or params[0]!=3 or params[1]!=CS_NONE: return false
+  let typed=cs_p_signature_step(head: 0, pos: 4, mode: 1, count: 1, tokens: rows, text: bytes, edit params: params.as_mut_slice(), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if typed.status!=32 or typed.value!=5 or state[0]!=7 or params[2]!=5 or params[3]!=1: return false
+  let limited=cs_p_signature_step(head: 0, pos: 8, mode: 1, count: 2, tokens: rows, text: bytes, edit params: params.as_mut_slice(), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(5))
+  if limited.status!=CS_NONE or state[0]!=7: return false
+  let dup=cs_p_signature_step(head: 0, pos: 8, mode: 1, count: 2, tokens: rows, text: bytes, edit params: params.as_mut_slice(), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if dup.status!=40 or state[0]!=10 or state[1]!=1: return false
+  if not cs_matches(data: dst.as_slice().take(dup.value), pos: 0, word: b"action parameter \x60a\x60 is declared twice; first declared at 1:13"): return false
+  let ret=cs_p_signature_step(head: 12, pos: 12, mode: 0, count: 0, tokens: rows, text: bytes, edit params: params.as_mut_slice(), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if ret.status!=34 or state[0]!=17 or state[1]!=13: return false
+  let body=cs_p_signature_step(head: 12, pos: 18, mode: 2, count: 0, tokens: rows, text: bytes, edit params: params.as_mut_slice(), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if body.status!=47 or state[0]!=19: return false
+  params[0]=4
+  let invalid=cs_p_signature_step(head: 0, pos: 4, mode: 1, count: 1, tokens: rows, text: bytes, edit params: params.as_mut_slice(), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+  return invalid.status==CS_NONE

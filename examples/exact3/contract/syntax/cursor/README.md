@@ -762,3 +762,20 @@ order. It returns the next token and the name token in two state
 words. CS_NONE in the second word means no name was recorded. A
 duplicate still records the name and consumes the terminator. On a
 short message buffer, retry with more space and the original cursor.
+
+## Function and action parameters
+
+cs_p_signature_step takes the keyword index and the current cursor.
+Use mode 0 for a function or 1 for an action. Pass completed parameter
+pairs and space for one more. Each pair holds the name token and
+the parameter slot for a typed argument, or CS_NONE for a bare one.
+State holds the cursor and the owner's name token if available.
+A short loan returns CS_NONE without committing state.
+
+Status 32 requests a type and optional refinement. Status 33 adds a
+bare action parameter. Advance the pair count only after the child
+succeeds. Status 35 starts an action body. For 34 read a return type
+and its refinement and resume with mode 2. Status 46 starts an
+indented function body. For 47 read an expression and its line ending.
+On a diagnostic, the result value gives the message length. The
+duplicate points at the previous token. Other failures use the cursor.

@@ -222,3 +222,8 @@ dispatch = dispatch.replace('TokenKind::Newline | TokenKind::Punct(";")', "26")
 dispatch = dispatch.replace("TokenKind::Eof", "27").replace('TokenKind::Punct("/-")', "28")
 assert "TokenKind::" not in dispatch
 file.write_text(code[:a] + (adapter / "heads.rs").read_text() + "\n" + dispatch + code[b:])
+replace("parser.rs", "    fn action(&mut self, comp_name:",
+        "    // K commits the cursor and child depth", "")
+replace("parser.rs", "    /// " + chr(96) + "fn name(param:",
+        "    /// One line of " + chr(96) + "attr=literal",
+        (adapter / "signatures.rs").read_text() + "\n")
