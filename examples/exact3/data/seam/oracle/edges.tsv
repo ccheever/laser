@@ -1,0 +1,207 @@
+retirement//instance	seam_retirement_step
+retirement//retire	seam_retirement_step
+retirement//eq	seam_retirement_same
+retirement//failure	seam_retirement_step
+retirement//strong_count	seam_retirement_step
+retirement//clone	seam_retirement_step
+retirement//drop	seam_retirement_step
+retirement//default	seam_retirement_step
+request//is_ordered	seam_request_class
+request//is_plain_http	seam_request_class
+request//has_effects	seam_request_class
+request//is_held	seam_request_class
+request//is_native	seam_request_class
+request//is_auth	seam_request_class
+process//is_process	seam_request_class
+request//body_from_refusal	seam_request_body
+request//body_to_refusal	seam_request_body
+request//timeout_refusal	seam_request_timeout
+request//idle_timeout_refusal	seam_request_timeout
+request//ceiling_refusal	seam_request_ceiling
+request//long_poll_refusal	seam_request_long_poll
+request/impl Answer {/stream	seam_request_stream
+request_http//prefetch_refusal	seam_request_http_prefetch seam_request_http_reason
+request_http//preload_refusal	seam_request_http_preload seam_request_http_reason
+request_socket//protocols	seam_request_socket_error seam_request_socket_offer
+request_socket//socket_url	seam_request_socket_url
+request_socket//protocols_refusal	seam_request_socket_error seam_request_socket_refusal
+request_socket//check_protocols	seam_request_socket_check seam_request_socket_error
+upload//upload_progress_refusal	seam_upload_reason seam_upload_refusal
+upload//upload_started	seam_upload_started
+upload//sent	seam_upload_sent
+upload/impl Message {/upload_progress	seam_upload_message
+upload/impl Message {/upload_start	seam_upload_message
+upload/impl Request {/upload_progress	seam_upload_enable
+request_http//prefetch	seam_request_http_set_prefetch
+request_http//preload	seam_request_http_reason seam_request_http_set_preload
+request_http/impl CacheMode {/parse	seam_request_http_error seam_request_http_mode
+request_http/impl CacheMode {/name	seam_request_http_cache_name
+request_http/impl Redirect {/parse	seam_request_http_error seam_request_http_mode
+request_http/impl Redirect {/name	seam_request_http_redirect_name
+presence//from_word	seam_presence_parse
+presence//locked	seam_presence_locked
+presence//word	seam_presence_name
+failure//name	seam_failure_name
+failure//from_name	seam_failure_parse
+failure//of_kind	seam_failure_of_kind
+failure//seam_error	seam_failure_seam_error
+failure//exposed_code	seam_failure_exposed_code seam_failure_name
+process//size	seam_process_size
+process//name	seam_process_op_name
+process//declared	seam_process_op_name
+process//declared_name	seam_process_declared_name
+process//process	seam_process_request seam_request_new
+local_network/impl CallOrigin {/word	seam_local_network_origin_name
+local_network/impl State {/word	seam_local_network_state_name
+local_network//parse	seam_local_network_state_parse
+local_network//from_u8	seam_local_network_decode
+local_network//to_u8	seam_local_network_step
+local_network//launch	seam_local_network_step
+local_network//launch_once	seam_local_network_step
+local_network//prompts	seam_local_network_step
+local_network//fact	seam_local_network_step
+local_network//report	seam_local_network_step
+request//io_grants	seam_request_io_grants
+grants//own	seam_grants_own
+grants//redacted	seam_grants_redacted
+grants//admitting	seam_grants_admitting
+listen//grant_prefix	seam_listen_grant_prefix
+listen//default	seam_listen_defaults
+listen/impl EndReason {/name	seam_listen_end_name
+listen/impl Standing {/name	seam_listen_standing_name
+listen//grant_refusal	seam_listen_error seam_listen_grant_refusal
+listen//under	seam_listen_under
+listen//refusal	seam_listen_error seam_listen_refusal
+listen//unix_path	seam_listen_error seam_listen_unix_path
+listen//admitting	seam_listen_admitting
+local_network//refusal	seam_local_network_refusal seam_local_network_step
+local_network//static_risk	seam_local_network_static_risk
+process//summary	seam_process_summary
+encoding//base64	base_encode64
+encoding//unbase64	seam_encoding_unbase64
+encoding//quote	seam_encoding_quote
+encoding//field_str	seam_encoding_str
+encoding//field_num	seam_encoding_num
+encoding//field_bool	seam_encoding_bool
+encoding//after_key	seam_encoding_after_key
+encoding//has_duplicate_top_level_key	seam_encoding_duplicate
+canvas_capture//path_refusal	seam_canvas_capture_path
+canvas_capture//media_type_of	seam_canvas_capture_media_name seam_canvas_capture_signature
+canvas_capture/impl Encoding {/new	seam_canvas_capture_quality seam_canvas_capture_type
+launch_env//given	seam_launch_env_value
+launch_env//value	seam_launch_env_value
+secrets//begin_effect	seam_secrets_default
+secrets//finish	seam_secrets_default
+request//get	seam_request_new
+request//native	seam_request_new
+request//auth	seam_request_new
+request//socket	seam_request_new
+request//post_json	seam_request_new
+request//storage	seam_request_new
+request//capture_surface	seam_request_new
+request//restore_surface	seam_request_new
+request//listen	seam_request_new
+request//continuation	seam_request_new
+encoding//push_to	seam_encoding_number
+encoding/impl std::fmt::Display for Num/fmt	seam_encoding_number
+grants//validate	seam_grants_link
+grants//parse_with	seam_grants_link seam_grants_scan
+grants//secrets	seam_grants_word
+grants//launch_names	seam_grants_word
+grants//presence	seam_grants_policy seam_grants_word
+grants//admitting_request	seam_grants_admitting seam_request_class
+grants//refusal	seam_grants_list
+grants//declared	seam_grants_list
+grants//with_declared	seam_grants_list
+request//check_surface_grant	seam_request_surface
+request//summary	seam_request_summary
+request//body_written	seam_request_body_written
+request/impl Reply {/message	seam_request_reply seam_request_summary
+request/impl Reply {/send	seam_request_reply seam_request_summary
+request/impl Reply {/drop	seam_request_reply seam_request_summary
+source//text	seam_source_target
+store//runner_owned	seam_store_runner_owned
+store/presence//has	seam_presence_parse seam_store_membership seam_store_presence_has seam_store_presence_key seam_store_presence_select seam_store_presence_settle
+store/presence//writes_locked	seam_presence_parse seam_store_presence_key seam_store_presence_select seam_store_presence_settle seam_store_presence_writes_locked
+store/presence//settle_entries	seam_presence_locked seam_presence_name seam_presence_parse seam_store_presence_key seam_store_presence_settle
+store/presence//adopt_occupancy	seam_presence_name seam_presence_parse seam_store_presence_adopt seam_store_presence_key seam_store_presence_select seam_store_presence_settle
+store/socket//is_open	seam_store_socket_open
+store/socket//buffered_amount	seam_store_socket_amount
+store/socket//new	seam_store_socket_set
+store/socket//resource	seam_store_socket_set
+store/socket//ticket	seam_store_socket_set
+store/socket//set_socket_open	seam_store_socket_set
+store/socket//set_socket_call	seam_store_socket_begin seam_store_socket_set
+store/socket//socket_call	seam_store_socket_begin seam_store_socket_set
+store/socket//socket	seam_store_socket_begin seam_store_socket_mapper seam_store_socket_set
+store/socket//end_socket_call	seam_store_socket_begin seam_store_socket_end
+store/socket//note_socket_overload	seam_store_socket_note
+store/socket//socket_overload	seam_store_socket_note
+store/socket//send	seam_store_socket_begin seam_store_socket_error seam_store_socket_mapper seam_store_socket_payload seam_store_socket_send
+store//is_granted	seam_store_membership
+store/impl Store {/read	seam_presence_parse seam_store_membership seam_store_presence_key seam_store_presence_select seam_store_presence_settle seam_store_read
+store//set	seam_presence_parse seam_store_change seam_store_membership seam_store_presence_capable seam_store_presence_key seam_store_presence_select seam_store_presence_settle
+store//set_durable	seam_presence_parse seam_store_change seam_store_membership seam_store_presence_capable seam_store_presence_key seam_store_presence_select seam_store_presence_settle
+store//forget	seam_presence_parse seam_store_change seam_store_membership seam_store_presence_capable seam_store_presence_key seam_store_presence_select seam_store_presence_settle
+store//forget_durable	seam_presence_parse seam_store_change seam_store_membership seam_store_presence_capable seam_store_presence_key seam_store_presence_select seam_store_presence_settle
+source//handler	seam_source_native_handler
+source//hosted_call	seam_source_native_action seam_source_native_key
+failure//error	seam_failure_new
+store/presence//locked_message	seam_store_presence_message
+store/presence//unsupported_message	seam_store_presence_message
+store/presence//entry_name	seam_store_presence_key
+store/presence//presence_entry	seam_store_presence_select
+store/presence//admits_entry	seam_store_presence_select
+store/presence//presence_of	seam_store_presence_select
+store/presence//call_snapshot	seam_store_presence_select
+store/presence//occupancy	seam_presence_parse seam_store_presence_key seam_store_presence_select seam_store_presence_settle
+store/presence//presence_capable	seam_store_presence_capable
+store/presence//set_presence_capable	seam_store_presence_capability
+store/presence//locked	seam_presence_parse seam_store_membership seam_store_presence_key seam_store_presence_locked seam_store_presence_select seam_store_presence_settle
+store/presence//take_locked_read	seam_store_presence_take
+store/presence//set_locked	seam_presence_name seam_presence_parse seam_store_presence_capable seam_store_presence_change seam_store_presence_key seam_store_presence_select seam_store_presence_settle
+store/presence//written_plain	seam_presence_name seam_presence_parse seam_store_presence_capable seam_store_presence_change seam_store_presence_key seam_store_presence_select seam_store_presence_settle
+store/presence//absent	seam_presence_name seam_presence_parse seam_store_presence_capable seam_store_presence_change seam_store_presence_key seam_store_presence_select seam_store_presence_settle
+auth//parse	seam_auth_offsets seam_auth_scheme
+auth//from_json	seam_auth_load
+auth//to_json	seam_auth_json
+auth//summary_with	seam_auth_summary
+auth//same	seam_auth_same
+auth//decode	seam_auth_decode
+auth//declared_fixture	seam_auth_loopback
+auth//loopback_callback	seam_auth_loopback
+auth//accept	seam_auth_accept
+auth//one_code_or_error	seam_auth_accept
+auth//carrier_callback	seam_auth_carrier
+auth//session_grant_refusal	seam_auth_refusal
+auth//check_grants	seam_auth_check
+auth//query_pairs	seam_auth_next
+auth//origin	seam_auth_authority
+auth//origin_admits	seam_auth_admits seam_auth_authority
+auth//callbacks	seam_auth_callback
+auth//fixture_origin	seam_auth_variable
+fetches//declared_request	seam_fetch_template_expand seam_fetches_body seam_fetches_declared seam_fetches_header seam_fetches_scope seam_request_new
+fetches//decode_source_reply	seam_fetches_declared seam_fetches_reply
+fetch_template//encode	seam_fetch_template_encode
+fetch_template//expand	seam_fetch_template_argument seam_fetch_template_encode seam_fetch_template_expand seam_fetch_template_write
+fetch_template//argument	seam_fetch_template_argument seam_fetch_template_write
+fetch_template//text	seam_fetch_template_write
+fetch_template//request_json_into	seam_fetch_template_write
+encoding//untyped_json	seam_lib_untyped
+encoding//value_json	seam_fetch_template_write
+request_preload//secret_in_origin	seam_auth_authority seam_auth_offsets seam_auth_scheme seam_request_preload_marker
+fetches//decode_reply_of	jv_project_source seam_fetches_reply
+fetches//request_of	seam_fetch_template_expand seam_fetches_body seam_fetches_header seam_fetches_scope seam_request_new
+request_preload/impl Launch {/new	seam_request_preload_launch
+request_preload/impl LaunchRequest {/new	seam_request_preload_launch
+request_preload//fill	seam_auth_authority seam_auth_offsets seam_auth_scheme seam_launch_env_value seam_request_new seam_request_preload_field seam_request_preload_marker seam_request_preload_part seam_request_preload_step
+canvas//default	seam_canvas_limits
+canvas//native	seam_canvas_limits
+canvas//from_seam	seam_canvas_reply
+canvas//json	seam_canvas_arguments seam_canvas_draw seam_fetch_template_write
+canvas_capture//from_fetch	seam_canvas_fetch seam_request_new
+canvas_capture//refused	seam_canvas_image
+canvas_capture//captured_image	seam_canvas_read
+grants//normalized_json	seam_grants_normalized
+fetch_template//pointer	seam_fetch_template_lookup
+fetch_template//graphql_error	seam_fetch_template_lookup
