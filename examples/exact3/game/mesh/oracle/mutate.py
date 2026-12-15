@@ -1,3 +1,4 @@
+from join import join
 """Replay committed stock vectors in this checkout, including a kmutate copy."""
 from pathlib import Path
 import os
@@ -6,7 +7,7 @@ import tempfile
 
 def suite():
     files = Path("modules").read_text().split() + ["oracle/replay.lsrk"]
-    source = "\n".join(Path(f).read_text() for f in files)
+    source = join(files)
     groups = []
     for line in Path("oracle/vectors.txt").read_text().splitlines():
         name, count, raw = line.split()

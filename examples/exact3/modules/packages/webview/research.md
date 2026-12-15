@@ -201,7 +201,7 @@ excluded by the Linux target.
 
 The first portable timing trial using wait4 inherited a 24,510,464-byte
 launcher peak on both arms. That trial is excluded. Using the system
-time executable from PATH, the final seven pairs in oracle/baseline.json
+time executable from PATH, the seven pairs in oracle/baseline.json at 09abb8b79
 gave a Rust median of 37,006,663 ns and K median of 120,455,856 ns
 (3.25 times as long). Median peak process RSS was 2,330,624 bytes Rust
 and 2,363,392 bytes K. The host was shared with other builds.
@@ -215,3 +215,58 @@ Those edits leave the return values and published state unchanged. This
 is a default seed-1 sample. It does not rule out other missing cases.
 The repository gate also passed offline, including 22 caps tests,
 issue format and 1,429 references in 271 LLP documents.
+
+## Response to the independent audit
+
+The reviewer reported 4,252 matching native comparisons. The earlier
+coverage notes did not identify which wire forms remained in Rust.
+See AUDIT-RESPONSE.md and coverage.csv for the seven types and the
+separate platform boundary. The adapter keeps all 1,361 lines, including
+the public serde derives. It does not use those derives to implement
+the session, policy, storage or queue decisions.
+
+The original tests let an eight-byte write through with only seven
+bytes remaining after a nonzero offset when the guard was mutated.
+With test_wv_word_capacity, the original function passed in isolation
+and the two altered bounds each gave "passed":0 and "failed":1 on
+the three-arm test. The check now includes both seeds. A second
+accepted comparison only rewrites a viewport of 100 with 100. Its
+reason is recorded separately from the six equivalent survey edits.
+
+To exercise the clamp the reviewer could not mutate by line number,
+the harness now takes reference bits at and immediately adjacent to
+the lower and upper limits. Distinct named cases select the matching
+statement inside each function. Class comparison applies only to NaN
+results. The nondestructive replay also regenerates the schema escape
+ranges from Rust 1.100.1 using the schema lane's oracle/unicode.rs and
+checks the committed K table. The existing base 004 snapshot supplies
+byte and UTF-8 helpers. The WebView policies use ASCII folding, so
+they do not depend on Unicode case conversion tables.
+
+An initial scratch vector harvest reused the older 513-answer example
+binary from a different workspace sharing the Cargo output directory.
+Cleaning that package's scratch artifacts and rebuilding produced 530
+answers. The archive check independently regenerated them and required
+byte equality with the committed vectors. The first extraction of the
+crate subtree from a nested working directory was empty and reported
+"./check.sh: No such file or directory". Extracting the same subtree
+from the repository root gave a clean copy.
+
+After the compiler switched to Update 3 the test suite passed all 530
+Rust cases and 15 private K tests on native O3, the sanitizer build,
+Pilot and Wasm. The 103 named mutations were refused. The compatibility
+replay called all 33 exported WebView bindings. The CSS helper is now
+private. The runtime gate no longer omits a binding by name.
+
+All 12 WebView tests and 41 registry tests passed. The registry left
+23 tests ignored. The two ignored Swift probes were excluded on Linux.
+The clean archive retained all 45 file checksums across the full run,
+the K-only run with RUST_TREE unset and the benchmark. The K-only run
+agreed on the source hash, both proof results, vector and private test
+hashes, three-arm results and all 103 targeted mutations.
+
+On the new compiler, the seven optimized pairs in oracle/baseline.json
+gave a median of 20,531,302 ns in Rust and 99,172,907 ns in K. K took
+4.83 times as long for 400,000 iOS decisions. Both median peak RSS
+measurements were 2,355,200 bytes. The changing load on this shared
+host precludes attributing any timing change to the compiler update.

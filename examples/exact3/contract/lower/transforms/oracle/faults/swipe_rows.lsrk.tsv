@@ -1,0 +1,3 @@
+file	line	class	was	became	result	seconds	source
+swipe_rows.lsrk	227	1	kind!=0	false	SURVIVED	41	if kind!=0:
+swipe_rows.lsrk	264	1	and	or	SURVIVED	44	return typed and not (keep_enums and contains_enum)

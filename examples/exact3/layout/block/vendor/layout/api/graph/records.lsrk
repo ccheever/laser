@@ -152,3 +152,50 @@ pub fn la_graph_column_step(edit cursor: Slice[u32], count, pieces: u32) -> u64:
 		return la_graph_pair(hi: 2, lo: column)
 	cursor[1]=piece+1
 	return la_graph_pair(hi: 1, lo: piece)
+
+// A diagnostic walk must visit each distinct chunk once per arena. The
+// identity is the list family's session and the physical chunk within it.
+// The caller lends a fresh directory for each walk and retries on growth.
+@export_abi
+pub fn la_graph_first_chunk(edit meta: Slice[u64], edit pool: Slice[u64], family: u64, chunk: u32) -> u64:
+	facets fuel
+	let key=la_page_key_slot(lo: family, hi: as_u64(chunk))
+	if la_pages_get(meta:, pool:, key:)!=0: return 0
+	let code=la_pages_insert(edit meta:, edit pool:, key:, value: 1)
+	if code!=0: return code
+	return 1
+
+// Reference counts are reported in increasing ID order, even after slot
+// reuse. Sort the packed (id,count) pairs in the caller's output loan.
+@export_abi
+pub fn la_fragment_arena_references(slots: Slice[u32], edit dst: Slice[u64]) -> u32:
+	facets fuel
+	if dst.len<slots[1]: return LA_GRAPH_NONE
+	let n=slots[3]
+	var count: u32=0
+	for i in 0..<n:
+		let p=4+i*5
+		if slots[p+3]!=0:
+			let pair=la_graph_pair(hi: slots[p+2], lo: slots[p+3])
+			var j=count
+			while j>0:
+				if dst[j-1]<pair: break
+				dst[j]=dst[j-1]
+				j-=1
+			dst[j]=pair
+			count+=1
+	return count
+
+// Snapshot the keys before calling a keep predicate. The caller must drop
+// the table loan during the call. A rejected key uses the ordinary clear.
+@export_abi
+pub fn la_graph_containers(table: Slice[u64], edit keys: Slice[u64]) -> u32:
+	facets fuel
+	let count=table.len/5
+	var used: u32=0
+	for i in 0..<count:
+		if table[5*i+1]!=0:
+			if used>=keys.len: return LA_GRAPH_NONE
+			keys[used]=table[5*i]
+			used+=1
+	return used

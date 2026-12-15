@@ -9,7 +9,7 @@ the live directory, file host, leases and maintenance.
 
 Run `./check.sh` after sourcing the lane environment. Scratch contains
 the joined module, generated bindings, native archive and temporary test
-tree. After the ordinary suites, four hourly open and replay cases run
+tree. After the ordinary suites, six hourly open, replay and run cases run
 separately. `./check.sh bench` measures CRC-32 of the same 1 MiB SplitMix64
 buffer, seed 0x5eed, alternating optimized Rust and K calls. Compare paired
 elapsed times after warmup and report both ranges, a Rust repeat for
@@ -168,7 +168,7 @@ clock spans and platform-specific instructions. The adapter does not replace
 all store logic. Native read_root uses sw_read_slot with head false
 and head_layout uses sw_read_layout with head true.
 
-Differential Rust harness 2,942 lines, benchmark 32, adapter 1,888 including the overlay script. The Python and JS runners add 286 lines. The K replay helpers use 400 lines of K.
+Differential Rust harness 4,079 lines, benchmark 32, adapter 2,656 including the overlay script. The Python and JS runners add 355 lines. The K replay helpers use 680 lines of K.
 
 For the manifest pair K drives slot order, bounded length requests,
 authentication, error precedence, run decoding, selection and encoding.
@@ -227,10 +227,12 @@ Each cut keeps the open and held units, ordered source ranges, counts,
 the gap cursor per older run and kept families in growable loans.
 K picks a same-family neighbor, delays a decision that needs more
 input and computes the split on the sum of the original charges.
-It releases sources after delivery to the Rust output queue. Suspend
-transfers the state without persisting any K slice. The last key,
-reconstructed source variants and the pending output queue are Rust
-storage. The native page table is a separate provider.
+K copies settled sources into a FIFO of output descriptors and
+releases their old slots. It sizes and compacts the FIFO and restores
+the last key and kept families on resume. Suspend transfers the state
+without persisting a K slice. Rust lends the backing buffers and
+projects source variants for the caller. K also packs family key bytes,
+checks their strict order and searches their boundaries.
 
 K lays out table pages in a borrowed 4,096-byte buffer, packs complete
 entries to a balanced target, reports when the caller must flush,
@@ -238,9 +240,13 @@ zeroes stale bytes and seals the result. The ten header words hold
 level, count, seven sums and the cursor. A decoded 15-word entry
 holds two key ranges, file, offset, checksum, seven sums and named
 files. Counts and lengths are checked before publication. Caller
-storage for decoded keys, child references and traversal paths stays
-in Rust. K chooses probes and inclusive or exclusive positions given
-the bound mode. Rust requests the pages, walks and rewrites the tree.
+storage for decoded keys, child references and page pins stays in
+Rust. K keeps a path of up to 33 levels and requests the next page,
+part or pin release. K groups sorted requests, searches by bound,
+checks child levels, tests moving-file reachability, partitions edits
+and merges leaves before publishing a new root. Rust retains recursive
+dispatch for edits and grouped lookups and totals the key capacities
+for a resident byte count. The table source remains partial.
 The broad header and reserved-count suites also pass their original
 inputs through the group A codecs and group C recovery decisions.
 Their directory and store operations still involve Rust.
@@ -273,3 +279,34 @@ including inner continuation bytes. The adapter supplies the loan
 sizes requested by sw_chain_size, drops them on error and projects
 validated descriptors into the caller's Segments and Replay. K keeps
 a separate cursor over the public record lists for Replay::records().
+
+## Run index
+
+The open cursor has ten words. Its phase, offset and count request
+the next loan. Its other seven words describe the index, root level
+and sum, longest key, last commit, deletes and rows. Only successful
+completion publishes them. The file layer supplies the observed
+length and each requested window. Opening reads the header, footer
+and root. A non-root check also gets its parent separator and upper
+fence. The host can select job tables for computing these checksums.
+
+K encodes page entries, chooses splits, and forms each upper level
+from descriptors with offsets relative to the previous level's base.
+The builder has eight words, documented in D/build.lsrk. The Rust
+adapter provides the buffers, mirrors the start of the index for a
+private Rust test and transfers the root loan to the run. Rust still
+drives block completion and the read-ahead cursor. The builder uses
+a contiguous u32-indexed loan per level. A level must fit in that
+loan. The largest tree fixtures here do not explore that limit.
+
+The page cache uses a K array sorted by offset. Each triple holds
+an offset, a byte charge and a reference bit. K requests releases in
+clock order, preserving the hand across insertions and reporting any
+growth needed. The Rust adapter holds one immutable page pin per
+row. K asks for seeks, probes and reads for a sorted point batch,
+including the shorter prefix for an oversized single-key block.
+Rust supplies page paths and actual block reads. Native pointer hits
+validate the key width, filter, references and fences. K finds each
+answer and bounds a loaded interval in either direction. Rust keeps
+the platform-specific representation of a tagged entry and drives
+the forward maintenance cursor.

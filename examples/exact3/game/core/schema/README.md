@@ -91,8 +91,7 @@ gc_schema_has_cue and gc_schema_name.
 
 ## Runtime ownership
 
-The group join uses the lead's `base/join`, then delivery's reader,
-codec and shape sources. Append this directory's `join` in order.
+The standalone join uses the lead's `base/join` and `base/data.join`. Append this directory's `join` in order.
 The full core join includes the rest of delivery and the other groups.
 
 * `registry.lsrk` decides defaults, rate and page admission, list
@@ -102,7 +101,9 @@ The full core join includes the rest of delivery and the other groups.
   declarations in standalone use. The runtime adapter calls the
   registered pages validator so that a replacement validator can run.
   K resolves core and capability ownership, cue membership, saved
-  column and name lookups. A standalone projection exposes spans,
+  column and name lookups. The adapter uses K to set registration
+  options, assign list, maker and boundary slots, and locate each
+  list's kind range. A standalone projection exposes spans,
   argument and event handles, tick rate and chance id for descriptions.
 * `layouts.lsrk` walks canonical shape bytes in preorder. It compares
   repeated named subtrees and computes identities for the two shared
@@ -114,10 +115,11 @@ The full core join includes the rest of delivery and the other groups.
   layouts within the delivery reader's depth limit. Custom Data readers,
   allocator budgets and physical multi-page store behavior remain open.
 * `engine.lsrk` admits writes, filters changed entities, selects live
-  activity samples and decides derived cache invalidation and cost.
+  activity samples, builds half-open page ranges, formats refusal text
+  and decides derived cache invalidation and cost.
   The cold resource digest runs in differential tests. Rust still owns
-  caching, paged dispatch, actual activity enumeration and publication,
-  mark retrieval, tree changes, entity resolution, typed writes, loans,
+  caching, paged dispatch, delivery of effective mark streams,
+  publication, tree changes, entity resolution, typed writes, loans,
   component names for panic messages and capability instances.
 * `builder.lsrk` owns standalone list, maker and boundary slot allocation,
   pause and fault selection, game term admission and the generation and
@@ -125,6 +127,18 @@ The full core join includes the rest of delivery and the other groups.
   Rust still builds the original Vecs, owns the live reference counts
   and chooses typed constructors, decoders, hooks and specializations.
   The authoring metadata projection also runs only in differential tests.
+
+The Camp fixture under `oracle/` uses four separate state slots for
+the active simulation, retained checkpoint, fork and loaded copy.
+The shared setup table is immutable. K replays the append log to
+reconstruct each owned vector and the resource. This specialization
+has eight tick slots. Rust still provides the live Sim, world hashes,
+allocator and actual serialization of the complete game. The alternate
+data entry calls K for byte consumption, canonicalization and structural
+errors and uses the type's decoder for hydration. It runs only in the
+two named upstream test files. The upstream warning about reads outside
+presentation remains ignored. The read dependency carries no file or
+line.
 
 ### Storage contract
 
@@ -159,9 +173,16 @@ The upstream discovery test needs the Bun version in package.json.
 * `./check.sh` also harvests Rust answers, requires an exact vector match,
   runs three-arm tests and standalone Wasm, overlays a scratch copy of
   the two Rust source files, runs core and Drift tests, checks individual
-  K mutations, compares Camp row runs on the native ABI and writes [evidence.json](evidence.json). The overlay
+  K mutations, compares Camp row runs on the native ABI, replays the
+  [Camp trace](oracle/trace.txt) and links the unmodified data and
+  derive_names tests to the alternate row entry. The final gate writes
+  [evidence.json](evidence.json). The overlay
   checks the original test files byte for byte. The differential harvest
   instruments separate copies. All logs stay in the printed build directory.
+* `python3 oracle/check_mutations.py` reproduces the separate kmutate
+  sample of 40 faults per production file. It runs the transitively
+  affected tests from the committed vectors and private checks. Review
+  the equivalent cases in [mutation-survivors.tsv](mutation-survivors.tsv).
 * `../check.sh build` verifies the combined group join.
 * `./check.sh bench` measures alternating runs of registered name lookups
   for Drift. See [the paired samples](oracle/bench.csv).
@@ -169,8 +190,8 @@ The upstream discovery test needs the Bun version in package.json.
 ### Scaffolding
 
 Physical line counts exclude generated artifacts and data vectors.
-The production group has 694 K lines. The oracle has 989 Rust lines
-(including the benchmark), 524 Python lines, 141 K lines of private
-checks and 15 JavaScript lines. The adapter adds 255 Rust lines and
-104 Python lines. The shell entry has 15 lines. Shared source files
+The production group has 894 K lines. The oracle has 1,221 Rust lines
+(including the benchmark), 837 Python lines, 418 K lines of private
+checks and 15 JavaScript lines. The adapter adds 434 Rust lines and
+145 Python lines. The shell entry has 15 lines. Shared source files
 in the adapter count once. No scaffolding earns source coverage.

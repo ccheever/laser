@@ -464,3 +464,94 @@ establishes runtime coverage for the entire graph.
 The ledger accepts space-separated and semicolon-separated group
 paths and validates each file. The 332 production vendor files match
 their upstream copies, including the numbered base snapshots.
+
+## Group evidence and diagnostics
+
+The lead checks run from a frozen copy while group merges continue.
+The combined runner now removes a previous evidence file only inside
+that disposable copy before launching its producer. A missing file,
+unparseable JSON, the wrong kind of rungs or an empty result fails
+that step and lets later groups and the joined build proceed. Four
+negative scratch commands and a positive command producing one replay
+passed 5/5 handling checks. Logs now go directly to the printed scratch
+directory so the current group can be diagnosed before the full suite
+finishes.
+
+The new session traces and their limits are recorded in
+[session/research.md](session/research.md). A repeated four-change
+queue sample rejected the missing end-of-row check after adding a
+private call exactly at and past the end of the frame.
+
+## Modules and joined providers at 9a723f226
+
+Compiler 2f0700f0 now supports passing and returning all 90 shared
+integer records. The three-module test passes each through an imported
+sibling function, checks every field and repeats the test in wasm32.
+Both builds certified all 181 sites. The native three-arm test and Node
+both passed. Record-only files now check. With the new import recipe,
+the 54 scalar index vectors passed native and Node with 98/98 sites.
+The portable session projection imported two siblings and replayed
+66 launch and bounds cases in Node with 284/284 sites. Standalone
+native owners and mutable arena loans still force a join. Even unused
+arena declarations prevented a wasm32 sibling build. Removing the
+unused arena helper in scratch let both value signatures pass in Node.
+The reduced examples are in BLOCKERS.md.
+
+The sites and native projections both supply SC_NONE and sc_flag.
+The join requires identical declarations and selects one copy.
+The changed display and links manifests rely on the lead for layout,
+radix and the decimal reader. After restoring those from the unchanged
+providers, all nine stages passed. Lean certified 4,206 of 8,408 sites.
+The library, CpSizeIndex, CpSession and whole-archive link succeeded.
+All 347 vendored K files matched their sources.
+
+The compiler changed during a combined run on the earlier snapshot.
+I stopped its coordinator and bytecode driver and kept the completed
+index and catalogue logs. The new combined run uses the changed
+compiler, manifests, record exchange and sparse slot tests throughout.
+The index portion of the interrupted run had 457 plan passes and
+one census failure on each side and 25 cost passes with six ignored
+on each side. The two candidate censuses were identical. The older
+adapter matched all 775 operations. The later mounted session
+experiments are in session/research.md.
+
+## Indexed replacement and splice charges
+
+Op 42 accepts an arbitrary enumeration of a unique key-to-position
+map. K validates every byte end and the permutation, allocates a
+temporary inverse, then builds new generations and a canonical position
+table in target order. It retains the private key bytes in enumeration
+order. Ordinary replacement shares the builder and needs no inverse
+allocation. The Rust caller uses replace_keys_indexed directly. The
+private tests cover invalid permutations and duplicate keys outside the
+Rust contract. The traces include empty and multibyte keys, signed zero
+height, preserved measurements and generations, end edits, rollback
+and a nonfinite total. A new ordered comparison after reordering
+verifies the second same-order check in Rust's non-indexed method.
+
+The first run passed 20/22. Both new traces failed on the work field
+of step 2. SumTree::new reads the root to check its total. Accounting
+for that read exposed two later differences, again 20/22. The
+front-buffer survivor in indexed step 30 lives in an ordinary Vec.
+Splice step 76 compacted K's byte pool, an extra physical copy outside
+the Rust observer. The K work projection now counts the central row
+slice and the two retained order slices, the surviving middle rows,
+the new tree and its total, and the checkpoint copy when armed.
+K still pays for byte compaction. Timings and peak memory must include
+that cost. The logical count cannot stand in for either measurement.
+Refused splices can stop at different internal steps in each language.
+
+The expanded Rust harvest yielded 1,433 operations in 20 traces.
+Native, ASan/UBSan and Pilot agreed on 22/22 including both private
+tests. Lean certified 496 of 985 sites. The standalone release owner
+built. The before/after inputs include both orderings of a three-key
+replacement and a suffix survivor. The full combined run started
+before op 42 and uses the prior 1,293-operation index.
+
+Nine deliberate faults were rejected by the 22-test index suite.
+Changing the map order, pair count, duplicate-position test, stride,
+root charge, end-buffer charge, second comparison, slice charge and
+armed clone charge each lost at least one test. All nine mutated
+sources compiled. The missing duplicate check trapped on the malformed
+map and the three arms agreed on refusal. The other eight failed
+value or status comparisons.

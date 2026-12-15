@@ -26,7 +26,7 @@ fn lantern_packet() -> &'static [u8] {
     }
 }
 pub extern "C" fn lantern_frames() -> u32 {
-    lantern_packet().as_ptr() as usize as u32
+    u32::try_from(lantern_packet().as_ptr() as usize).expect("packet address exceeds wasm32")
 }
 fn prepare(tick: u32) -> Box<lantern::Reading> {
     let [2, t, _] = lantern_request(1, tick) else {
@@ -51,7 +51,7 @@ pub extern "C" fn lantern_report(tick: u32) -> u64 {
 }
 
 fn compare(bytes: &[u8], expected: Vec<u8>) {
-    assert_eq!(&bytes[..4], &(expected.len() as u32).to_le_bytes());
+    assert_eq!(&bytes[..4], &(u32::try_from(expected.len()).expect("packet length exceeds u32")).to_le_bytes());
     assert_eq!(&bytes[4..], expected);
 }
 
@@ -76,10 +76,10 @@ fn layer_packet(hostile: bool, bound: u32) -> &'static [u8] {
     packet(r[0], body)
 }
 pub extern "C" fn layered_frames(bound: u32) -> u32 {
-    layer_packet(false, bound).as_ptr() as usize as u32
+    u32::try_from(layer_packet(false, bound).as_ptr() as usize).expect("packet address exceeds wasm32")
 }
 pub extern "C" fn layered_hostile() -> u32 {
-    layer_packet(true, 0).as_ptr() as usize as u32
+    u32::try_from(layer_packet(true, 0).as_ptr() as usize).expect("packet address exceeds wasm32")
 }
 #[test]
 fn layered_page() {
@@ -105,14 +105,14 @@ fn particle_packet(slots: u32, repeats: u32) -> &'static [u8] {
     packet(r[0], particles::encoded(slots, repeats))
 }
 pub extern "C" fn particle_frames(slots: u32, repeats: u32) -> u32 {
-    particle_packet(slots, repeats).as_ptr() as usize as u32
+    u32::try_from(particle_packet(slots, repeats).as_ptr() as usize).expect("packet address exceeds wasm32")
 }
 pub extern "C" fn particle_report_count() -> u32 {
     let mut r = [0; 3];
     assert!(k::g2_particle_page(true, 0, 0, &mut r).unwrap());
     let [8, count, at] = r else { unreachable!() };
     let (renderer, sim, view) = particles::prepared(count);
-    renderer.report(&sim, &view, f32::from_bits(at)).seen.len() as u32
+    u32::try_from(renderer.report(&sim, &view, f32::from_bits(at)).seen.len()).expect("seen count exceeds u32")
 }
 #[test]
 fn particle_page() {
@@ -120,6 +120,6 @@ fn particle_page() {
     let (renderer, sim, view) = particles::prepared(24);
     assert_eq!(
         particle_report_count(),
-        renderer.report(&sim, &view, 0.5).seen.len() as u32
+        u32::try_from(renderer.report(&sim, &view, 0.5).seen.len()).expect("seen count exceeds u32")
     );
 }

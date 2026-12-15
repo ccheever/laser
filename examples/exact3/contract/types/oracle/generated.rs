@@ -1,0 +1,206 @@
+// The two stock modules are copied directly from the reference tree.
+// Instrument only this caller. Print the initial seed and first difference.
+use crate::{literals, stock_literals as orig, stock_url, url};
+use contract_syntax::{Expr, Span, UnOp};
+use ct_ffi::ffi;
+
+pub fn run() {
+    let mut seed = 0x7209dadc6b44ab29u64;
+    let mut next = || {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        seed as usize
+    };
+    macro_rules! pick {($($s:expr),+ $(,)?)=>{{let list=[$($s),+];list[next()%list.len()].clone()}};}
+    let span = Span::point(2, 3);
+    let mut count = 0;
+    let mut invalid = 0;
+    for i in 0..1_000_000usize {
+        let byte = (i % 256) as u8;
+        let scalar = char::from(byte).to_string();
+        let custom = format!(
+            "a{:x}{}{}",
+            next(),
+            pick!("", "+", "-", ".", "_", " | "),
+            pick!("", "9", "x", &scalar)
+        );
+        let scheme = pick!(
+            "",
+            "https",
+            "HTTP",
+            "mailTO",
+            "Tel",
+            "dAta",
+            "jAVascript",
+            "VBScript",
+            "x+y",
+            &custom,
+            &scalar,
+            "ß"
+        );
+        let declared = [
+            custom.as_str(),
+            pick!(scheme, "http", "mailto", "", "my-app"),
+            pick!(scheme, "javascript", "file", "bad:name"),
+            "a.b",
+        ];
+        let host = pick!(
+            "",
+            "a",
+            "EXAMPLE.COM",
+            "@abc",
+            "a:b@c",
+            "\\",
+            "[::1]",
+            "a b",
+            "a{b}",
+            "{host}",
+            "Ω",
+            &scalar,
+            "\u{a0}",
+            "\u{2029}"
+        );
+        let mut raw = format!(
+            "{}{}{}{}{}{}{}",
+            pick!("", "", "", " ", "\n", "{", "//", "\\"),
+            scheme,
+            pick!("://", "://", "://", ":", ":\\", "/", "\\", "?", "#", "", "::"),
+            host,
+            pick!("", ":443", ":80", ":8080", ":", ":{}", "{id}"),
+            pick!("", "/", "/{a}", "?x=1", "#{}", "\n", "/{x{y}}"),
+            pick!("", " ", &scalar, "")
+        );
+        match i % 19 {
+            0 => {
+                raw = format!(
+                    "dAta:image/{};base64,{}",
+                    pick!("gif", "SVG", "jpeg", "WEBP", "png", "jpg"),
+                    host
+                )
+            }
+            1 => raw = format!("{scheme}:{host}"),
+            2 => raw = format!("https://{host}{}", pick!("", "/", "?", "{x}")),
+            3 => raw = scalar.clone(),
+            4 => raw.clear(),
+            _ => {}
+        }
+        if i % 65536 == 0 {
+            raw.push_str(&"X".repeat(65536));
+        }
+        let a = [
+            stock_url::UrlSink::Href,
+            stock_url::UrlSink::ImageSrc,
+            stock_url::UrlSink::MediaSrc,
+            stock_url::UrlSink::SvgHref,
+        ][i % 4];
+        let b = [
+            url::UrlSink::Href,
+            url::UrlSink::ImageSrc,
+            url::UrlSink::MediaSrc,
+            url::UrlSink::SvgHref,
+        ][i % 4];
+        macro_rules! same {
+            ($x:expr,$y:expr) => {
+                assert_eq!($x, $y, "case {i} {raw:?} {declared:?} {a:?}")
+            };
+        }
+        same!(
+            format!("{:?}", stock_url::admit_url_scheme(&raw, a, &declared)),
+            format!("{:?}", url::admit_url_scheme(&raw, b, &declared))
+        );
+        same!(
+            stock_url::normalize_http_origin(&raw),
+            url::normalize_http_origin(&raw)
+        );
+        same!(
+            stock_url::allowed_schemes(a, &declared),
+            url::allowed_schemes(b, &declared)
+        );
+        same!(
+            stock_url::allowed_schemes_pattern(a, &declared),
+            url::allowed_schemes_pattern(b, &declared)
+        );
+        same!(
+            stock_url::runtime_safe_href_js(&declared),
+            url::runtime_safe_href_js(&declared)
+        );
+        let name = pick!("length", "map", "formatNumber", "", scheme);
+        let value = pick!("", "currency", "decimal", "medium", host, &scalar, " | ", "\"", "a\nb");
+        let spec = format!(
+            "\"{value}\"{}\"{}\"",
+            pick!(" | ", "|", " |  | ", " | \"\" | "),
+            scheme
+        );
+        let n = pick!(
+            0.,
+            -0.,
+            1.,
+            2.,
+            100.,
+            -1.,
+            f64::from_bits(next() as u64),
+            (next() % 200) as f64
+        );
+        let lo = pick!("0", "1", "-42", "-.1", "", scheme, "+2.1e2");
+        let upper = format!("{}e{}", next() % 10000, next() % 340);
+        let hi = pick!("9", "0", "100", "1.2e-1", "+0", "inf", "NaN", &upper, host);
+        let num = Expr::Number(n, span);
+        let arg = pick!(
+            num.clone(),
+            Expr::Str(value.to_owned(), span),
+            Expr::Unary(UnOp::Neg, Box::new(num.clone()), span)
+        );
+        let mut args = vec![num, Expr::Str(value.to_owned(), span)];
+        if i % 3 != 0 {
+            args.push(arg.clone());
+        }
+        assert_eq!(
+            orig::literal_argument(name, i, &spec, &arg),
+            literals::literal_argument(name, i, &spec, &arg),
+            "case {i} {name:?} {spec:?} {arg:?}"
+        );
+        assert_eq!(
+            orig::digits_argument(name, i, (lo, hi), &arg),
+            literals::digits_argument(name, i, (lo, hi), &arg),
+            "case {i} {name:?} {lo:?} {hi:?} {arg:?}"
+        );
+        assert_eq!(
+            orig::currency_code(&args, span),
+            literals::currency_code(&args, span),
+            "case {i} {args:?}"
+        );
+        assert_eq!(
+            orig::edit_distance(value, scheme),
+            literals::edit_distance(value, scheme),
+            "case {i} {value:?} {scheme:?}"
+        );
+        // str excludes invalid UTF-8. Exercise the byte interface separately.
+        let bytes = [byte, pick!(0xff, 0x80, 0xc0, 0xe0, 0xf5), 0, byte];
+        if std::str::from_utf8(&bytes).is_err() {
+            let mut dst = [0xacu8; 64];
+            let mut row = [0u32; 8];
+            for word in [
+                ffi::ct_admit_url_scheme(&bytes, 0, &[], &[], &mut dst),
+                ffi::ct_normalize_http_origin(&bytes, &mut dst),
+                ffi::ct_allowed_schemes(0, &bytes, &[4], &mut dst),
+                ffi::ct_allowed_schemes_pattern(0, &bytes, &[4], &mut dst),
+                ffi::ct_runtime_safe_href_js(&bytes, &[4], &mut dst),
+            ] {
+                assert_eq!(word.unwrap() >> 32, 6, "case {i} {bytes:?}");
+            }
+            for word in [
+                ffi::ct_literal_argument(&[], 0, &bytes, 0, &[], &mut dst),
+                ffi::ct_digits_argument(&[], 0, &[], &bytes, 0, 0, &mut dst),
+                ffi::ct_currency_code(&bytes, 0, &mut dst),
+                ffi::ct_edit_distance(&bytes, &[], &mut row),
+            ] {
+                assert_eq!(word.unwrap() >> 32, 3, "case {i} {bytes:?}");
+            }
+            assert_eq!(dst, [0xac; 64]);
+            invalid += 1;
+        }
+        count += 1;
+    }
+    println!("{count} {invalid}");
+}

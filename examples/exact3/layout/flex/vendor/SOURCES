@@ -101,6 +101,11 @@ vendor/layout/api/txn/holds.lsrk
 vendor/layout/api/txn/isolated.lsrk
 vendor/layout/api/txn/snapshot.lsrk
 vendor/layout/api/txn/undo.lsrk
+vendor/layout/api/txn/publication.lsrk
+vendor/layout/api/txn/control.lsrk
+vendor/layout/api/projection.lsrk
+vendor/layout/api/boundary.lsrk
+vendor/layout/api/observation.lsrk
 vendor/layout/block/shared.lsrk
 vendor/layout/block/bands/edges.lsrk
 vendor/layout/block/bands/project.lsrk

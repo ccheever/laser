@@ -1,0 +1,78 @@
+// Held has one sorted prefix of entities, a matching prefix of Offset
+// users, the world Instances user and one band of world instance keys.
+// Each count describes that entire range without allocating one word per
+// key. Only the single-spawn case can extend it by a detached last key.
+// A map stores live length, peak length, spare length and pending work.
+record GcLooksSpareReport:
+	replayed: u32
+	added: u32
+	removed: u32
+
+fn gc_looks_spare_edit(edit maps: Slice[u32], at, after: u32, users, delay: bool) -> u32:
+	facets fuel
+	let before=maps[at]
+	if before==after: return 0
+	// prepare first catches up a delayed spare, but only on the next edit.
+	var work=maps[at+3]
+	maps[at+2]=before
+	var peak=maps[at+1]
+	if after>peak: peak=after
+	var pending: u32=0
+	if before<after:
+		pending=after-before
+		if pending>=32 and pending>=(before+7)/8: pending=after
+	else:
+		pending=before-after
+		// Indexed contracts on each removed key. Jump to the first
+		// length strictly below one quarter. Users contract once per batch.
+		while peak>4*after:
+			if users:
+				peak=after
+			else:
+				peak=(peak-1)/4
+			work=work+peak
+			pending=after
+	maps[at]=after
+	maps[at+1]=peak
+	maps[at+3]=pending
+	if not delay:
+		work=work+pending
+		maps[at+2]=after
+		maps[at+3]=0
+	return work
+
+fn gc_looks_spare_present(edit maps: Slice[u32], n, op: u32, delay: bool) -> GcLooksSpareReport:
+	facets fuel
+	var r=GcLooksSpareReport(replayed: 0, added: 0, removed: 0)
+	if op==1: return r
+	var held=n
+	if op>=4: held=n/8
+	var entities=held
+	if op==2 or op==5: entities=held+1
+	let old=maps[0]+maps[4]
+	let now=entities+held
+	if now>old:
+		r.added=now-old
+	else:
+		r.removed=old-now
+	r.replayed=gc_looks_spare_edit(edit maps:, at: 0, after: entities, users: true, delay:)
+	r.replayed=r.replayed+gc_looks_spare_edit(edit maps:, at: 4, after: held, users: false, delay:)
+	r.replayed=r.replayed+gc_looks_spare_edit(edit maps:, at: 8, after: 1, users: true, delay:)
+	let bands=n/256+1
+	for band in 0..<bands:
+		let start=band*256
+		var length: u32=0
+		if held>start:
+			length=held-start
+			if length>256: length=256
+		if op==2 and band==n/256: length=length+1
+		if op==5 and band==(n-1)/256: length=length+1
+		r.replayed=r.replayed+gc_looks_spare_edit(edit maps:, at: 12+band*4, after: length, users: false, delay:)
+	return r
+
+pub fn test_gc_looks_spare_boundary() -> bool:
+	var maps: FixedArray[u32, 4]=fixed_new()
+	if gc_looks_spare_edit(edit maps: maps.as_mut_slice(), at: 0, after: 64, users: false, delay: false)!=64: return false
+	if gc_looks_spare_edit(edit maps: maps.as_mut_slice(), at: 0, after: 16, users: false, delay: false)!=48: return false
+	if gc_looks_spare_edit(edit maps: maps.as_mut_slice(), at: 0, after: 15, users: false, delay: false)!=30: return false
+	return maps[0]==15 and maps[2]==15 and maps[3]==0

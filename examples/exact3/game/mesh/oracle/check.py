@@ -1,3 +1,4 @@
+from join import join
 """One isolated build per run. Only the scratch workspace gets the adapter."""
 import hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
@@ -53,7 +54,7 @@ def revisions():
     assert re.fullmatch("[0-9a-f]{40}",info["exact3_pin"])
 
 def build():
-    code="\n".join(Path(f).read_text() for f in Path("modules").read_text().split())+"\n"
+    code=join(Path("modules").read_text().split())+"\n"
     names=re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)",code,re.M)
     assert len(set(names))==len(names), "duplicate declarations in joined K"
     info["source_sha256"]=hashlib.sha256(code.encode()).hexdigest()
@@ -109,7 +110,7 @@ def replay(code):
     (work/"suite.lsrk").write_text(tests)
     msg=run(laser,"test","suite.lsrk").stdout
     assert f"{len(groups)}/{len(groups)} passed" in msg,msg
-    run(laser,"build","suite.lsrk","--release","--lean","--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o","suite.wasm")
+    run(laser,"build","suite.lsrk","--release","--lean","--target=wasm32","--wasm-ld-arg","-zstack-size=1048576","-o","suite.wasm")
     run("node",here/"oracle/wasm.mjs",*["laser_test_"+t for t in groups])
     killed=[]
     for line in Path("oracle/mutations.tsv").read_text().splitlines():

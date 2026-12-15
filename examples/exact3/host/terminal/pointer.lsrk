@@ -1,0 +1,35 @@
+// Read the presented plane only. Flat xywh rows borrow the same order as
+// the associated payloads. Positive handles are one-based within a plane.
+fn term_pointer_at(rects: Slice[i32], c,r: i32) -> u32:
+	facets fuel
+	var n=rects.len/4
+	while n>0:
+		let i=(n-1)*4
+		if term_grid_cell_rect_contains(x: rects[i],y: rects[i+1],w: rects[i+2],h: rects[i+3],c:,r:): return n
+		n=n-1
+	return 0
+
+fn term_pointer_outside(layer: Slice[i32], c,r: i32) -> bool:
+	if layer.len==0: return false
+	return not term_grid_cell_rect_contains(x: layer[0],y: layer[1],w: layer[2],h: layer[3],c:,r:)
+
+@export_abi
+pub fn term_pointer_hit_test(layer,runs,hits: Slice[i32], c,r: i32) -> u32:
+	facets fuel
+	if (layer.len!=0 and layer.len!=4) or runs.len%4!=0 or hits.len%4!=0: return 0xffffffff
+	if term_pointer_outside(layer:,c:,r:): return 0x80000000
+	let link=term_pointer_at(rects: runs,c:,r:)
+	if link!=0: return 0x40000000|link
+	return term_pointer_at(rects: hits,c:,r:)
+
+@export_abi
+pub fn term_pointer_scroller_at(layer,rects: Slice[i32], c,r: i32) -> u32:
+	facets fuel
+	if (layer.len!=0 and layer.len!=4) or rects.len%4!=0: return 0xffffffff
+	if term_pointer_outside(layer:,c:,r:): return 0
+	return term_pointer_at(rects:,c:,r:)
+
+@export_abi
+pub fn term_pointer_primary_scroller(count: u32) -> u32:
+	if count==0: return 0
+	return 1

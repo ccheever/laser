@@ -3,7 +3,7 @@ from index import s,rows
 import os,subprocess
 from pathlib import Path
 
-core='\n'.join(Path(n+'.lsrk').read_text() for n in ('types','lib','ordered','oracle/ordered'))
+core='\n'.join(Path(n+'.lsrk').read_text() for n in ('vendor/base/text','types','lib','ordered','oracle/ordered'))
 cases=[(int.from_bytes(b[13:17],'little'),b[17:]) for op,b in rows() if op==53]
 assert [n for n,_ in cases]==[64,512,4096]
 linear='''

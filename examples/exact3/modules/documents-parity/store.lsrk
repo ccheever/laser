@@ -61,7 +61,7 @@ pub fn doc_open(exists: bool,s: Slice[u8],edit index: Slice[u64],edit blob: Slic
   index[1]=0
   index[2]=0
   if not exists: return 0
-  if not doc_text(s) or doc_scan(s)!=0: return 1
+  if not doc_text(s) or doc_scan_stack(s:,edit stack: text)!=0: return 1
   let obj=doc_ws(s:,start: 0)
   if doc_ws(s:,start: doc_end(s:,start: obj))!=s.len: return 1
   var row: FixedArray[u64,7]=fixed_new()

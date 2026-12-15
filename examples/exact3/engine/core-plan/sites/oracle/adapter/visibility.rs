@@ -2,11 +2,12 @@ use crate::sites_abi::{k, key, row};
 use exact_plan::{BindingsRow, NodesId, NodesRow, Plan};
 pub fn selected(used: &crate::Counts) -> bool {
     let mut keys = Vec::new();
+    let mut sizes = Vec::new();
     for key in used.keys() {
         keys.extend(key.as_bytes());
-        keys.push(0);
+        sizes.push(key.len().try_into().unwrap());
     }
-    k::cp_visibility_selected(&keys).unwrap()
+    k::cp_visibility_selected(&keys, &sizes).unwrap()
 }
 pub fn declaration(b: &BindingsRow) -> bool {
     k::cp_visibility_declaration(key(b)).unwrap()

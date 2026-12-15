@@ -44,7 +44,8 @@ the integration order. The lead owns the common definitions, group A
 and storage, and is taking the open groups in dependency order. Use the root and group coverage ledgers for actual claims.
 Native sources join `types.lsrk` once, followed by base snapshot 005
 and the production sources in the order recorded by the build. The
-shared file is frozen at commit `c4524635`. See [PLAN.md](PLAN.md) for
+initial shared file at `c4524635` now has additional records for
+style values, token entries, reader marks and their visit cursor. See [PLAN.md](PLAN.md) for
 the importable subset, group manifests and integration procedure.
 
 ### Lead ownership and limits
@@ -123,10 +124,20 @@ runner also checks five additional dependents and compares failing
 cases to stock Rust. LLVM profile counts from generated C distinguish
 calls from mere linkage. The shipping reference is never edited. Generated joins, Rust
 bindings, profiles, native objects and replay bytes live in scratch.
-`oracle/` and `check.sh` contain 2,315 lines of harness and measurement
+`oracle/` and `check.sh` contain 2,570 lines of harness and measurement
 code outside `oracle/adapter/`, which has 1,072 lines of adapter scaffolding.
 The storage check and its oracle contribute another 1,829 lines.
 These counts exclude generated code. All scaffolding is excluded from ported source.
+
+### Fonts
+
+Run `./fonts/check.sh` for the separate fonts replay and integration,
+or `./fonts/check.sh mutate` for its source survey. See
+[fonts/README.md](fonts/README.md) for the adapter and the limits on
+product callbacks and dynamic state. Its group evidence records the
+portable subset separately. The root adapter runs the lead and storage
+overlays, and the fonts adapter runs its own overlays on clean Rust.
+The production K join includes all three groups.
 
 ## Interface contract
 

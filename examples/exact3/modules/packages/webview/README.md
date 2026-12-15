@@ -34,6 +34,23 @@ output is unpublished and retryable. A trap discards the invocation.
 | ArtifactSessionController {allowed_actions,active_sheet_artifact_id,active_detent,viewport_height_px,last_resize_ms,clamped_height_px,events_in_window,forma_vars,attribution_label}::new, live_in_row_webviews, attempt_mount_in_chat_row, open_detent_sheet, dismiss_sheet | sheet and sheet_id own defaults, detent, reset and dismissal. Public fields are caller-editable between calls |
 | inject_forma_css_var, handle_resize_request, receive_widget_event | css, style, resize and event decide admission and commit updates only on success |
 
+## Coverage and platform scope
+
+The table above and coverage.csv cover the five Rust files assigned
+to this lane. The Swift, Kotlin and JavaScript host code that runs the
+platform WebViews is outside both tables. The tests inspect those files
+as inputs. They do not execute a browser or a mobile WebView.
+
+The three complete source rows cover WebView behavior. Rust owns
+the serde wire forms of seven public types in the adapter. Matching
+serialized values for these types gives no independent evidence about K.
+
+| Rust source | Types whose Serialize and Deserialize implementations remain in Rust |
+|---|---|
+| artifact_jail.rs | SheetDetent |
+| lib.rs | PartitionKey, PartitionKind, WebViewHandle, DelegatedPermission, IsolatedMessage |
+| native.rs | NavigationPolicy |
+
 ## The host boundary
 
 Each session has one private image. The header holds identity, counters,
@@ -53,19 +70,18 @@ of an external DoorError remains part of the ModuleDoor boundary. The
 adapter executes the filesystem requests and calls the supplied ModuleDoor.
 The public writable jail fields are loans on every method call. K rebuilds
 the sorted CSS map, computes event credit and produces each new sheet state.
-The OS owns directories, file types and the root path. This experiment
-does not replace a Swift, Kotlin or browser implementation.
+The OS owns directories, file types and the root path.
 
 ## Verification
 
 Run from this directory with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR
 and CARGO_TARGET_DIR set. The full check and benchmark take RUST_TREE
 and RUSTUP_TOOLCHAIN=1.100.1. Use absolute paths in the environment so
-the copies under the build directory use the same tools. For a compiler
-or Exact3 snapshot outside Git, supply LASER_PIN or EXACT3_PIN, or a
-KPORT directory with compiler-pin and exact3-pin. For Git builds the
-runner resolves the revision with git rev-parse at the binary or source
-tree. It records the executable hash and actual rustc version.
+the copies under the build directory use the same tools. The runner reads
+K_PIN (or LASER_PIN) and EXACT3_PIN. When a pin is absent it uses git
+rev-parse at the binary or source tree, then falls back to the KPORT
+pin files. Evidence records the compiler executable hash and the
+output of rustc --version.
 
 All generated files below go under `$CARGO_TARGET_DIR/wv`. The files
 in this checkout are recorded results. Validation leaves them unchanged.
@@ -77,11 +93,12 @@ another copy of the same command.
   ASan/UBSan and Pilot, checks targeted mutations, verifies native64 and
   wasm32 with Lean and executes Wasm in Node. For the integration replay
   a generated binding logs each native call after it returns. The harness
-  requires every direct WebView binding to be called. K invokes wv_css
-  inside wv_style. It then restores uninstrumented bindings for both Cargo
-  suites. The copied crate uses all three adapter modules in place of
-  the original implementations. The runner records commands, counts, pins, hashes and
-  observed entry points in `evidence.json`.
+  requires a call to every exported WebView binding. K calls the private
+  wv_css helper from wv_style. The runner restores the generated bindings
+  without tracing for both Cargo suites. The copied crate uses all three
+  adapter modules in place of the original implementations. The runner
+  records commands, counts, pins, hashes and observed entry points in
+  `evidence.json`.
 * `env -u RUST_TREE ./check.sh k` uses only the K sources, committed
   answers and private K tests. The Rust toolchain can supply the Wasm
   linker if wasm-ld is absent. Output goes to `standalone/evidence.json`.
@@ -92,11 +109,18 @@ another copy of the same command.
 * `./check.sh survey` runs kmutate from PATH with seed 1 and up to 40
   edits per local K file. Each isolated copy replays the committed
   answers and private tests in a Lean-checked native development build.
-  The survivor set must match `mutation-survivors.tsv`. Per-file tables
+  The survivor set must match the kmutate rows of `mutation-survivors.tsv`.
+  The audit row records a separate equivalent comparison. Per-file tables
   and `survey.json` are under `survey/`. WV_SHELL_ENV optionally names a
   shell environment file for child shells.
 
-The harness and check.sh total 2,091 lines (Rust, Python, JS, private K
+Float results are compared bit for bit, including signed zero, except
+that any NaN matches a NaN regardless of sign and payload. The sheet
+tests use adjacent f32 bit patterns around 100, 48 and the computed
+resize cap. The full check also regenerates the schema escape table
+from the pinned Rust toolchain and checks it against the vendored K.
+
+The harness and check.sh total 2,169 lines (Rust, Python, JS, private K
 and shell). The three Rust adapter modules add 1,361 lines. These counts
 exclude generated bindings, vendored helpers, mutation data, recorded
 vectors and reports. The ten local implementation files total 948 lines

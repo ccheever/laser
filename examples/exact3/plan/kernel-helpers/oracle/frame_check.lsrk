@@ -1,0 +1,22 @@
+fn kh_compare_frames(exp: Slice[u8], pos: u32, frames,values: Slice[f64], meta: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var j=pos
+	if meta[7]!=exp.read_u32_le(j): return KH_NO
+	j+=4
+	let count=meta[7]
+	for i in 0..<count:
+		if f64_to_bits(frames[5*i])!=exp.read_u64_le(j): return KH_NO
+		let first=motion_anim_index(frames[5*i+2])
+		let light=motion_anim_index(frames[5*i+3])
+		let dark=motion_anim_index(frames[5*i+4])
+		if light!=exp.read_u32_le(j+8) or dark!=exp.read_u32_le(j+12): return KH_NO
+		j+=16
+		let entries=light+dark
+		for e in 0..<entries:
+			let v=first+6*e
+			if motion_anim_index(values[v])!=exp.read_u32_le(j): return KH_NO
+			if motion_anim_index(values[v+5])!=exp.read_u32_le(j+36): return KH_NO
+			for lane in 0..<4:
+				if f64_to_bits(values[v+lane+1])!=exp.read_u64_le(j+4+8*lane): return KH_NO
+			j+=40
+	return j

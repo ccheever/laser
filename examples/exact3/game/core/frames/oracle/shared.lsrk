@@ -1,0 +1,33 @@
+pub fn test_gc_frames_fold_protocol() -> bool:
+	facets fuel
+	for slot in 0..<7:
+		for state in 0..<8:
+			for event in 0..<4:
+				var expected: u32=7
+				if slot==0 or slot==5:
+					if event==0 and state==0: expected=1
+					if event==0 and state==1:
+						expected=2
+						if slot==5: expected=4
+					if state>=2 and state<=3:
+						if event==1: expected=3
+						if event==2:
+							expected=5
+							if slot==5: expected=6
+				if gc_frames_fold_step(state:, event:, slot:)!=expected: return false
+	return gc_frames_fold_step(state: 4294967295, event: 4294967295, slot: 4294967295)==7
+
+pub fn test_gc_frames_fold_edges() -> bool:
+	var deps: FixedArray[u64, 3]=fixed_new()
+	var rows: FixedArray[u32, 1]=fixed_new()
+	var s=GcFramesFold(ready: false, value: 8, holds: 0)
+	let n=gc_read_shared_fold(edit summary: s, initial: 7, values: rows.as_slice().take(0), edit deps: deps.as_mut_slice(), count: 0, column: 7)
+	if n!=1 or not s.ready or s.value!=7 or s.holds!=1: return false
+	s.ready=false
+	rows[0]=1
+	if gc_read_shared_fold(edit summary: s, initial: 4294967295, values: rows.as_slice(), edit deps: deps.as_mut_slice(), count: 0, column: 7)!=GC_READ_FULL: return false
+	if s.value!=7 or s.ready or s.holds!=2: return false
+	if gc_read_shared_fold(edit summary: s, initial: 4294967294, values: rows.as_slice(), edit deps: deps.as_mut_slice(), count: 0, column: 7)!=1: return false
+	if s.value!=4294967295 or not s.ready or s.holds!=3: return false
+	if gc_read_shared_fold(edit summary: s, initial: 0, values: rows.as_slice(), edit deps: deps.as_mut_slice(), count: 1, column: 8)!=GC_READ_FULL: return false
+	return s.value==4294967295 and s.ready and s.holds==3

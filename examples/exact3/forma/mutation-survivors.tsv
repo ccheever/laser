@@ -2,4 +2,3 @@ file	line	was	became	reason
 core/selectors.lsrk	21	0	1	The initial previous value is never read. The comparison requires i greater than zero, and iteration zero assigns the first pick before that can occur.
 core/conditions.lsrk	20	dot==name.len	true	Using the last dot instead of the first cannot admit multiple dots. One of the two identifiers would still contain a dot. A file prefix resets the dot position.
 core/conditions.lsrk	81	>	>=	The extra iteration swaps order[0] with itself then calls sink on a heap of length zero. No key or position changes.
-core/lex.lsrk	7	<	<=	Only U+0080 changes branches. Neither the ASCII nor the Unicode set includes that scalar, so both paths return false.

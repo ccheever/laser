@@ -130,3 +130,19 @@ pub fn test_gc_tree_wire() -> bool:
 	tags[0]=5
 	let extra=gc_tree_decode(bytes: b, tags: tags.as_slice(), edit fields: a.as_mut_slice())
 	return extra.code==3 and extra.tag==5
+
+pub fn test_gc_tree_decode_position() -> bool:
+	var a: FixedArray[u64, 6]=fixed_new()
+	var tags: FixedArray[u32, 6]=fixed_new()
+	for i in 0..<5: tags[i]=i
+	tags[5]=0
+	let bad=gc_tree_decode(bytes: b"\x00\x00\x1a", tags: tags.as_slice(), edit fields: a.as_mut_slice())
+	if bad.code!=2 or bad.pos!=3 or bad.at!=2: return false
+	let partial=gc_tree_decode(bytes: b"\x01abcdxyz", tags: tags.as_slice(), edit fields: a.as_mut_slice())
+	if partial.code!=1 or partial.pos!=5 or partial.at!=8: return false
+	let later=gc_tree_decode(bytes: b"\x01abcdefgh\x00\x00\x00\x00\x00", tags: tags.as_slice(), edit fields: a.as_mut_slice())
+	if later.code!=0 or later.pos!=14 or a[5]!=0: return false
+	var ids: FixedArray[u32, 1]=fixed_new()
+	let short=gc_tree_relation(bytes: b"\x01\x00\x00\x00abcdefg", edit indices: ids.as_mut_slice())
+	let count=gc_tree_relation(bytes: b"\x02\x00\x00\x00x", edit indices: ids.as_mut_slice())
+	return short.code==1 and short.offset==8 and count.code==2 and count.offset==4

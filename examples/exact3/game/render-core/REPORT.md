@@ -2,7 +2,7 @@
 
 The schema was frozen in 5e03c9cd. The original plan landed in
 55adc112. GROUPS.tsv now partitions all 128 files among 13 groups of
-850 to 5,670 Rust lines. Schedule is done. The lead owns storage and values and takes open groups in dependency order. Read
+850 to 5,670 Rust lines. Schedule is done. The lead owns storage, values and keys and takes open groups in dependency order. Read
 LEAD-NOTES.md for group requests and integration decisions. Keep
 shipping Rust. The whole renderer is incomplete.
 
@@ -10,10 +10,10 @@ shipping Rust. The whole renderer is incomplete.
 
 | Highest rung | Sources | Tests and fixtures | Files | Rust lines |
 |---|---:|---:|---:|---:|
-| 0 | 44 | 63 | 107 | 35,179 |
+| 0 | 39 | 58 | 97 | 32,766 |
 | 1 | 0 | 0 | 0 | 0 |
 | 2 | 0 | 0 | 0 | 0 |
-| 3 | 9 | 12 | 21 | 6,237 |
+| 3 | 14 | 17 | 31 | 8,650 |
 | 4 | 0 | 0 | 0 | 0 |
 | Total | 53 | 75 | 128 | 41,416 |
 
@@ -30,14 +30,29 @@ to verify the Metal readback. They count only once. K owns generation
 of dirty ranges, storage size requests, fill and retryable publication.
 The adapter supplies backing storage up to the u32 slice limit.
 
+## Shader integration
+
+The first keys overlay ran 500 render-core and 236 dependent tests,
+then the original ignored baked probe. The latter checked all eleven
+crates, inspected objects and the linked executable, and reproduced
+the golden selections. The root rerun on 2f0700f0 passed all 736 tests again,
+ten ignored, plus the selected post and baked probes. No device
+readback was skipped. Lean approved 1176/1420 sites on both targets.
+The direct comparisons include a million generated inputs per shader
+path. The joined frame median increased 28.91% against shipping Rust
+(95% interval 26.59% to 37.69%). The Rust control changed by −1.41%
+(−6.23% to 5.41%). See oracle/frame-2f0700f0.csv for paired RSS,
+checksums and times. See
+keys/research.md for coverage and comparison limits.
+
 ## Values integration
 
 The values overlay passed 500 render-core and 236 dependent tests,
 with ten ignored and one extra post case passing. The 17 fallback
 cases were repeated with visible device output. The 1,271 vectors
 ran under 21 tests and rejected 18 directed mutations plus 191
-generated ones. The initial integration used the original mirrored
-fault. Its replacement in K awaits the full combined run. The fault
+generated ones. The combined run included the mirrored
+fault in K. Lean approved 971 of 1092 sites on both targets. The fault
 tag set is complete. Component registration, refusal formatting and
 some value wrappers stay in Rust. Projection took 26.78% longer than
 shipping Rust. See values/research.md for the workload.
