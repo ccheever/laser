@@ -1,0 +1,6 @@
+fn ce_call(edit f: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit w: CeWriter, edit tmp: Slice[u8], edit aux: Slice[u32], id, arity: u32) -> u32:
+	if f.op==46:
+		if arity>(f.sp-f.base)/2: return 2
+		return 146
+	if arity>f.sp-f.base: return 17
+	return 133

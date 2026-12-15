@@ -1,77 +1,151 @@
 # Grants port observations
 
-The service grammar has 15 direct cases. Removing its alphabetic requirement
-failed test_gr_service_type in all three arms. Lean approved 16/16 sites.
-The first link failed with ld64.lld "unknown target arm64e.x1-macos" on
-the default SDK. The installed 26.5 SDK works. Apple ar rejected rcsD,
-so the harness compiles the generated C directly. Running rustc outside
-the reference checkout selected 1.94 instead of 1.100.1 (E0514).
-Use the reference toolchain and disable Cargo cross-crate LTO for a
-separately linked oracle. No checks or K runtime guards are disabled.
+## What the results establish
 
-Direct rustc linking then returned E0463. Cargo now links the locked
-test-only manifest against generated bindings. All 4,096 seeded cases matched.
+The K library has 3,490 source lines in 19 modules. It handles all the
+recorded inputs from 56 original unit tests, 155 fixture specifications
+and 158 fixture requests. The sweep also includes boundary values,
+missing graph references, simultaneous
+policy changes and deterministic inputs from seed 3650401. The 3,122
+observations include nested calls. They are not 3,122 independent tests.
+The collector builds a scratch copy with hooks at function entry and at
+the filesystem callback. It links the original crate separately for
+answers and checks that the new JSONL matches the committed file byte for
+byte. There are 24 root tests, 10 policy tests, seven quoted tests, five
+subsumption tests, three each for local, presence and process, and one
+for SHA-256.
 
-Local classifiers matched 4,096 generated hosts in both modes and the
-metadata predicate. The strict address parser uses eight stack words.
-The common byte routines in text.lsrk handle UTF-8 and Rust whitespace
-locally. No persistent arena is needed to classify a host.
+The generated 117 batches return the first mismatching one-based vector
+index. Three K-only cases check unpublished rows and retry, all stream
+splits of a 130-byte message, and a refused second policy append followed
+by retry. The native production module verified with Lean. Of 3,035
+sites, 1,775 were approved and 1,260 retain checks. No functional
+postconditions are claimed. [Evidence](evidence.json) records each
+rung, both pins, source and vector hashes, tag counts, Wasm results and
+the first failing event for each line of [mutations](oracle/mutations.tsv).
+A compile failure, trap without a vector mismatch or surviving change
+cannot pass the mutation runner.
 
-SHA-256 matches for lengths 0 through 1024. The K stream uses 104 bytes
-and copies by value. Direct tests include the 17-byte update sequence.
-Lean approved 258/332 cumulative sites at this step.
+The extra release-mode comparison uses seed 0x36451 and tests 4,096
+service types, 4,096 addresses in both loopback modes plus metadata,
+1,025 SHA lengths and encodings, 2,048 path spellings, 512 ten-line
+process specifications, 2,048 presence sequences and nine origins.
+This sweep is native-only and separate from three-arm replay.
 
-2,048 seeded spellings matched Rust including normalization, refusal class, prefix lengths and display. The output doubles as the Windows component stack. Short buffers discard the entire private job. Arena.as_slice is unavailable (lane BLOCKERS.md).
+The integration workspace runs unmodified test bodies. The first trial
+redirected four modules and valid_name. The current trial also redirects
+presence, subsumption, PathPrefix and the main grant parser, permissions,
+mapping and projections. All seven quoted tests exercise those paths.
+The remaining Rust lib.rs and policy code receive no integration credit.
+The 80 unit and three seeded exact-secrets tests establish compatibility
+only for the grant operations they call.
 
-Process queries keep original byte offsets. Repeated indexed access rescans
-the input. All 512 ten-line specs agreed on order, adjacent deduplication,
-first matching program, conflicts and diagnostic strings.
+## Ownership and costs
 
-Presence uses ordered nibbles and one policy byte. 2,048 sequences matched
-the reference including exact diagnostic text. The K line parser shares
-the single-word transition with policy JSON to preserve token boundaries.
+K owns typed row ordering, insertion, duplicate elimination, host and path
+checks, policy JSON decoding, error aggregation, graph traversal, budget
+comparison, canonical labels, policy identities, deploy approval, diffs
+and OTA decisions. Nothing in the K library calls Rust or a host parser.
+The caller owns physical capacity. K allocates by advancing offsets and
+publishes after success. A new root appends to the same storage, allowing
+comparison with a previous root. The two breadth-first graph walks reuse
+a link slot with separate visited bits. Missing nodes remain visible
+during error collection and cannot enter a successful policy.
 
-Origin parsing and JSON escapes are local K code. Host checks include
-strict grant authority spelling, compressed IPv6, numeric URL IPv4 and
-RFC 3492 encoding. This is not full WHATWG/UTS 46 coverage. In particular
-percent-encoded hosts, Unicode mappings, arbitrary schemes, malformed
-punycode and special URL forms remain a compatibility gap. Nine direct
-origin vectors matched. The first Lean run reported LEAN CERTIFY_FAILED
-(552/914 sites), including gr_number and gr_label_ascii. Bounded digit
-loops and stable range endpoints removed the cutpoint failures.
+A grant occupies eight u32 words plus its text and operation payload.
+A JSON node occupies twelve words plus decoded text. The output doubles
+as the path stack. The SHA state occupies 104 bytes. Presence fits one
+u32. Ordered linked object keys and insertion-sorted grants can take
+quadratic time. Indexed process queries rescan the input. The policy
+hash uses a caller-sized label buffer. A fixed 4,096-byte staging limit
+on policy labels was removed, and OTA refusals now write directly to
+the caller's output.
 
-The revised differential harness uses a scratch copy solely to observe
-inputs while the original tests run. It links the unmodified reference as
-a separate Cargo dependency to compute answers. Policy inputs track the
-source JSON and module graph by resolved digest. The Rust checkout stays
-read-only. The full fixture, seeded and unit sweep produced 3,037 events.
+Local helpers cover UTF-8, Rust whitespace, strict IP addresses,
+Windows names and UTF-16 length, URL authority parsing, RFC 3492
+encoding and delta checks, JSON strings, integer budgets, ordered maps,
+sets and SHA-256. No other workspace dependency was ported. The merged
+base directory had no numbered snapshot for adoption. Its JSON and
+digest entries were listed as planned. Compiler update 1 allows shared
+integer record declarations, but functions exchanging gr_Grant, gr_Doc,
+gr_Words and gr_Origin still need a joined module. All four records
+are private in types.lsrk.
 
-The first replay covered 2,367 vectors in 87 generated test batches,
-including grant-versus-grant, set unions and operation requests. Typed
-enums are transported via their oracle labels in pack.py. The labels
-in this corpus are unambiguous, but this is not a general wire format.
-The other vectors are retained pending the parsers and resolver.
+## Limitations and counterexamples
 
-Grant parsing replayed 376 specs and 158 fixture requests, including
-literal and escaped controls, exact refusal lines, duplicate targets,
-port zero and the Unicode domain. Eight fixture ok flags differ from the
-reference. See the collector log. The executable reference is the oracle.
-The grant comparator keeps the unrestricted bit apart from all seven methods.
+The executable reference disagrees with the fixture's acceptance flag
+on eight specifications. The collector prints each discrepancy and
+keeps the Rust answer. The fixture file is unchanged.
 
-Path mapping supplies POSIX completions explicitly to gr_map_fs, leaving
-namespace and drive mappings untouched. The replay reached 2,902 events.
+```text
+fixture differs: "net.fetch https://example.com/path?q#f"
+fixture differs: "net.fetch https://a..example.com"
+fixture differs: "net.fetch app://host:1"
+fixture differs: "net.fetch https://*.a..example.com"
+fixture differs: "net.fetch HTTPS://API.Example.COM:443/path"
+fixture differs: "net.fetch app://one:1"
+fixture differs: "net.fetch custom://*.127.0.0.1:90"
+fixture differs: "net.fetch custom://EXAMPLE.com:90"
+```
 
-The first policy replay failed event 1494 on all three arms (108/109).
-FsRead and FetchMethods shared a sort rank. Correcting the enum offset
-restored the reference label order (109/109). An IPv6 zero-run mutation
-survived local classification, so four direct origin vectors now compare
-canonical spelling. The local JSON decoder supports ordered objects and
-duplicate replacement, depth limits, integer budgets and string escapes.
-Full serde_json syntax diagnostics and numeric edge cases are outstanding.
+Separate compatibility probes found remaining differences. The URL
+probe below uses a combining acute accent after the letter e.
 
-The first integration passed 56 grant tests plus 80 unit and 3 seeded
-dependent tests. Only local, process, Windows paths, SHA and valid_name
-were redirected in that trial. Unredirected reference bodies in scratch
-receive no integration credit. Compiler update 1 permits plain record
-declarations but not these cross-file record signatures. All shared
-declarations are in types.lsrk, without duplication. The join remains.
+```text
+https://éxample.com
+Rust Ok("https://xn--xample-9ua.com:443")
+K Ok "https://xn--example-tge.com:443"
+
+{"version":00}
+Rust "invalid grants.json: invalid number at line 1 column 13"
+K "invalid grants.json: expected value at line 1 column 12"
+
+{"version":1,"app":"\u12g4"}
+Rust "invalid grants.json: invalid escape at line 1 column 26"
+K "invalid grants.json: invalid escape at line 1 column 22"
+```
+
+The parser handles the exercised percent escapes, special schemes,
+width mappings and invalid encoded labels. General WHATWG normalization,
+IDNA mapping, Unicode composition and contextual checks remain incomplete.
+The encoded-label scratch holds 256 Unicode scalars. Host decoding for
+escapes and width mapping uses 4,096 temporary bytes. The JSON scanner
+checks syntax and numeric range but does not reproduce every serde_json
+number or escape diagnostic. The two JSON counterexamples both refuse.
+
+The public Rust policy structs also allow programmatic values outside
+the validated v1 schema. In particular arbitrary operation strings may
+contain the compact list separator and arbitrary diff fields may carry
+tabs or newlines. The document representation and the adapter do not
+provide lossless construction and round trips for that entire domain.
+The harness transports already typed grants by unambiguous labels in
+this corpus. It projects the app labels for parse-only vectors and
+compares both digests, allowed edges and exact errors for resolution.
+Policy tests passing in the staged Rust workspace are insufficient for
+a policy integration claim. These limits rule out production adoption.
+
+## Development failures and recovery
+
+* Default SDK linking reported `ld64.lld: unknown target arm64e.x1-macos`.
+  Use the installed 26.5 SDK. Apple ar rejected `rcsD`, so clang compiles
+  the emitted C with contraction disabled. Standalone rustc gave E0514,
+  then E0463. The locked Cargo harness now selects the checkout toolchain.
+* The initial verifier reported `LEAN CERTIFY_FAILED (552/914 sites)`.
+  Bounded digit loops and immutable endpoints fixed the cutpoints.
+  Moving row subslices outside loops also resolved LEAN_CUTPOINT_FAIL
+  in gr_hash_extras and gr_diff_grants. Arena.as_slice gave LSR0107 and
+  FixedArray of records gave LSR0102. Offset tables and explicit loans
+  replace those constructs. The lane blocker log contains reductions.
+* The early replay reported 108/109 batches and event 1494 on all arms.
+  FsRead and FetchMethods shared a sort rank. Fixing the offset restored
+  label order. A zero-run mutation survived local address classification
+  until we added direct comparisons of canonical IPv6 spellings.
+* Wasm linking reported `undefined symbol: __multi3` on checked u64
+  multiplication. Bounded shifts and additions replaced the variable
+  radices. A later build reported `RuntimeError: memory access out of
+  bounds` on the permit batches. Smaller replay-only scratch buffers
+  restored all cases. A 70,000-byte local reproduces the runtime failure.
+* The first request-URL change produced `118/120 passed`. All three arms
+  reported events 179 and 2868 for the malformed grant targets `:` and
+  `1http:`. Checking the authority delimiter first for grant lines
+  restored the original errors.

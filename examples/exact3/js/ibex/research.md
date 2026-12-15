@@ -1,0 +1,70 @@
+# Ibex carrier experiment
+
+**Type:** Research
+**Status:** Draft
+**Systems:** Exact3, Language, Interop
+**Author:** Codex
+**Date:** 2026-12-15
+
+## Scope
+
+[observed] The lane brief fences changes to this directory in Laser.
+This is the local study for LLP 0042, using the ownership and
+measurement rules in LLP 0041. No review was convened. The lane brief
+leaves Astra 6.3, Fable and Neon unavailable. All assessments are the
+author's. Shipping Rust remains the reference.
+
+## Reply text
+
+[observed] The oracle adds a second fixture module in a scratch copy.
+It borrows VM string bytes only during capture, then calls the stock
+ReplyWriter. The original five tests still assert their own results
+in the integrated run. See [evidence](evidence.json) for replay hashes.
+K walks UTF-16LE or Latin-1 twice, measures before writing and emits
+a canonical length and payload. A failed limit check preserves the
+old prefix. Each input is retried with exact and generous limits.
+The Rust adapter owns the surrounding Vec and supplies initialized
+storage. A failure to get that storage cannot publish a partial string.
+The raw K entry has no heap allocation. Rust's conservative reservation
+can exceed the exact size. That can change allocation failure behavior.
+
+[observed] [Mixed reply baseline](oracle/paired.txt) uses 21 alternating
+rounds of 500 calls following two warmups. Each row holds nanoseconds.
+The 2,176 input bytes produce 1,605 bytes. Both two-pass loops reuse
+4,352 bytes. The shipping and adapted writers retain 3,269 and 1,605
+bytes respectively. K at the slice boundary takes 25.0% longer than
+two-pass Rust (paired middle half +24.7% to +26.6%). Including the adapter
+costs 313.2% over the optimized shipping writer (+312.9% to +314.4%).
+Repeating shipping Rust yields −0.01% (−0.07% to +0.06%). These are
+descriptive sample ranges. Neither whole-process memory nor full VM
+latency is measured here.
+
+[inferred] A repeated sizing pass and initializing the borrowed buffer
+are candidates for a separate optimization pass. Compare a guarded
+prefix writer, preserving the exact refusal behavior and paired control.
+No language change follows from this benchmark. The explicit cursor
+works. An earlier Wasm test hit `RuntimeError: memory access out of bounds`
+on the stack array for all 65,536 code units. Giving the exported stack
+its own grown region allowed the identical test to run.
+
+## Integration misses
+
+[observed] An initial all-features run with exact-engine-js-carrier failed
+two unchanged dependent tests. In account_ibex.rs,
+`a_pump_never_waits_on_a_retired_runtime` reported
+`the pump waited 1.444958ms for the retired runtime's call to end; the retired runtime woke the host 1 times`.
+In hostless_ibex.rs, `the_collection_launcher_uses_the_rust_data_crate`
+reported `engine/js-carrier/../../runner: No such file or directory (os error 2)`.
+The workspace lacks that directory and the exact-runner package.
+The account result remains unresolved. Keep both failures. For the
+required dependent run use exact-android-session with ibex-carrier
+and delivery, including worker execution and bundle replacement.
+
+## Dependency snapshot
+
+[observed] vendor holds unchanged top-level K files from data/crypto,
+engine/api, js/intl, js/value, grants and plan at Laser 310118ca, and
+base text from snapshot 002. Only explicitly joined files participate
+in the checks. No exact-js-api K is present. The earlier directory and
+break token examples informed reserve-before-publication and slot reuse.
+No example body was copied.

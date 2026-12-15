@@ -1,0 +1,17 @@
+[package]
+name="origin-integration"
+version="0.1.0"
+edition="2021"
+[dependencies]
+exact-origin-state={path="../tree/engine/origin-state"}
+exact-engine-origin-development={path="../tree/engine/origin/development"}
+exact-engine-origin={path="../tree/engine/origin",features=["development"]}
+exact-core-engine={path="../tree/engine/core-engine",features=["development"]}
+exact-core-plan={path="../tree/engine/core-plan"}
+exact-engine-api={path="../tree/engine/api"}
+exact-plan={path="../tree/plan"}
+contract={path="../tree/contract/cli"}
+tempfile="3"
+[[test]]
+name="compiled"
+path="../tree/engine/origin/development/tests/compiled.rs"
