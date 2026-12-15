@@ -3,8 +3,8 @@
 The independent audit at `aa1a78cb3` confirmed the two source files and
 three test files at rung 3. It found gaps in the checks and no numerical
 or codec disagreement. [Coverage](coverage.csv) retains the five
-confirmed rows. There is one shared bookkeeping action for the lead
-under finding 6.
+confirmed rows. The integration merge from `f871cbfb9` resolved the
+shared bookkeeping issue in finding 6.
 
 ## 1. NaN in the maximum fold
 
@@ -72,11 +72,10 @@ The ordinary core, dependent and release runs use uninstrumented bindings.
 
 * [evidence.py](oracle/evidence.py) checks the source hashes, line
   counts, exact GROUPS.tsv ownership and absence of Pose paths from
-  sibling group ledgers. The lead's generated root `coverage.csv`
-  still repeats the five paths. The brief forbids this group from
-  changing that file or its generator. [The handoff](NOTES.md#for-the-lead)
-  asks the lead to rename the aggregate and keep only lead-owned
-  paths in the root coverage file. Count the five Pose rows once.
+  both the root and sibling ledgers. The lead removed the generated
+  copies from the root CSV in the integration merge. The aggregate
+  report is now generated separately in scratch. Each of the five
+  files has one authoritative row.
 * Refreshed `vendor/data/types.lsrk` including GDOrder. All eight
   vendored files match their game/data and game/math sources at
   `aa1a78cb3`. The projection is unchanged. The stale-base list has no
@@ -98,3 +97,20 @@ supported codec kind. The final run rejected 234 of 240 edits, with
 no timeout. [The survivor ledger](mutation-survivors.tsv) explains
 the four math and two skip equivalences and retains the earlier seed's
 root fast-path equivalence. See [README](README.md) for reproduction.
+
+## Verification
+
+The full run used a clean archive of `b649f6789` on Linux x86-64
+with compiler `2f0700f0` and Rust 1.100.1. The build with RUST_TREE
+unset produced identical K source, static library, ABI bindings and
+Wasm. The 239 replay blocks passed on all three arms. The core suite
+passed 887 tests and Drift passed 16. The explicitly selected upstream
+mid-tick diagnostic failed identically on both sides, as recorded in
+[evidence.json](evidence.json).
+
+After merging `f871cbfb9`, I compared the production and replay joins
+with the archive, reran the changed World join on all three arms and
+regenerated the receipt with the root ledger check enabled. The receipt
+was byte-identical. The lead's generated report has 166 rows. All five
+Pose rows are at rung 3 and each occurs once across the 423 checked-in
+Exact3 coverage tables.

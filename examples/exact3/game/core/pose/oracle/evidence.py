@@ -69,7 +69,7 @@ for group in groups:
         assert assigned_paths == inputs.keys()
     else:
         assert assigned_paths.isdisjoint(inputs)
-for sibling in root.parent.glob('*/coverage.csv'):
+for sibling in [root.parent/'coverage.csv', *root.parent.glob('*/coverage.csv')]:
     if sibling.parent != root:
         assert inputs.keys().isdisjoint(r['rust_path'] for r in csv.DictReader(sibling.open())), sibling
 for row in ledger:

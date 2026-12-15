@@ -107,8 +107,8 @@ changes. It cannot establish exhaustive coverage of the float domain.
 
 Standalone Lean verification approved 419 of 482 sites per target,
 leaving 63 runtime checks. Production Wasm was 56,227 bytes.
-The full 170-source core join passed native64 and wasm32 with 5,945
-of 10,806 sites approved on each. The combined Wasm was 711,714 bytes. Tree consumes the new counter record.
+The full 179-source core join passed native64 and wasm32 with 6,243
+of 11,322 sites approved on each. The combined Wasm was 744,030 bytes. Tree consumes the new counter record.
 The compiler at 378c10b8 diagnosed three calls to gd_utf8 in the standalone
 digest join with LSR0102. The silent scan had counted 14 false alarms
 in unused vendor bodies. A separate missing dependency in the shared

@@ -53,13 +53,8 @@ private generation test in oracle/world.lsrk uses the current world
 layout. It is excluded from production. The schema list uses 0-based
 indices. gc_pose_bind_fallback accepts only Transform 0 to WorldPose 2.
 
-## For the lead
+## Coverage ownership
 
-The independent audit flagged the five generated Pose copies in
-`game/core/coverage.csv` under R6. Keep these paths in
-[pose/coverage.csv](coverage.csv) only. Please emit the all-group view
-from `game/core/oracle/ledger.py` under a different name, for example
-`aggregate.csv`, and reserve the root `coverage.csv` for the lead's own
-files. Update the root check that regenerates and compares that view.
-No sibling group's ledger claims a Pose path. The shared files remain
-under the lead's ownership.
+All five paths are maintained only in [pose/coverage.csv](coverage.csv).
+The lead now generates the combined report in scratch. The Pose receipt
+checks the root and sibling ledgers for conflicting claims.
