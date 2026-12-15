@@ -368,3 +368,69 @@ fn test_ce_native_zero_width() -> bool:
 		if ce_native_present(select:0,flags:0,depth:1,photo:false,dataset:b"",style:style.as_slice(),effects:effects.as_slice(),light:effects.as_slice(),dark:effects.as_slice(),edit dst:row.as_mut_slice(),edit buf:buf.as_mut_slice())!=0: return false
 		if row[0]!=0 or row[4]!=0 or row[13]!=sc_flag(on:i==1,mask:1): return false
 	return true
+
+@export_abi
+fn test_ce_native_payload_limits() -> bool:
+	var row: FixedArray[u32,32]=fixed_new()
+	var dst: FixedArray[u32,32]=fixed_new()
+	var bytes: FixedArray[u8,2]=fixed_new()
+	var edges: FixedArray[u32,1]=fixed_new()
+	var index: FixedArray[u32,7]=fixed_new()
+	row[0]=7
+	row[3]=31
+	row[4]=1
+	row[30]=2
+	row[31]=1
+	let pool=b"xx"
+	for k in 0..<4:
+		var n: u32=32
+		var b: u32=2
+		var e: u32=1
+		if k==1: n=31
+		if k==2: b=1
+		if k==3: e=0
+		let code=ce_native_attach(node:7,base:2,first:0,parts:true,row:row.as_slice(),pool:,children:row.as_slice().take(1),edit dst:dst.as_mut_slice().take_mut(n),edit bytes:bytes.as_mut_slice().take_mut(b),edit edges:edges.as_mut_slice().take_mut(e))
+		if k==0:
+			if code!=0 or dst[3]!=31 or dst[4]!=1 or dst[5]!=0 or dst[6]!=1: return false
+		else if code!=1: return false
+	if ce_native_held_column(dialog:false,j:5) or ce_native_held_column(dialog:false,j:17): return false
+	if ce_native_commit(edit index:index.as_mut_slice(),node:8,row:row.as_slice())!=2: return false
+	if ce_native_commit(edit index:index.as_mut_slice(),node:7,row:row.as_slice().take(31))!=2: return false
+	row[29]=2
+	if ce_native_commit(edit index:index.as_mut_slice(),node:7,row:row.as_slice())!=2 or index[0]!=0: return false
+	row[29]=0
+	return ce_native_commit(edit index:index.as_mut_slice(),node:7,row:row.as_slice())==0x180000000
+
+@export_abi
+fn test_ce_native_duplicate_keys() -> bool:
+	var index: FixedArray[u32,7]=fixed_new()
+	if ce_native_retain(edit t:index.as_mut_slice(),node:4,keep:true)!=0x100000000: return false
+	if ce_native_retain(edit t:index.as_mut_slice(),node:5,keep:true)!=0x200000000: return false
+	if ce_native_find(t:index.as_slice(),node:4)!=1: return false
+	index[4]=4
+	return ce_native_find(t:index.as_slice(),node:4)==4294967295
+
+@export_abi
+fn test_ce_native_role_and_children() -> bool:
+	let pool=b"xx\x06\x00\x00\x00status"
+	var a: FixedArray[u32,20]=fixed_new()
+	var u: FixedArray[u32,32]=fixed_new()
+	var r: FixedArray[u32,64]=fixed_new()
+	var buf: FixedArray[u8,1]=fixed_new()
+	a[1]=1
+	a[2]=2
+	if ce_navigation_extract(a:a.as_slice(),pool:,edit update:u.as_mut_slice(),edit symbol:buf.as_mut_slice())!=0 or u[3]!=1024: return false
+	a[2]=0
+	a[6]=2
+	if ce_navigation_extract(a:a.as_slice(),pool:,edit update:u.as_mut_slice(),edit symbol:buf.as_mut_slice())!=0 or u[3]!=16384: return false
+	r[37]=12
+	r[38]=3
+	if not ce_native_apply(edit r:r.as_mut_slice(),slot:32,update:u.as_slice(),replace:false) or r[37]!=12 or r[38]!=3: return false
+	return ce_native_apply(edit r:r.as_mut_slice(),slot:32,update:u.as_slice(),replace:true) and r[37]==0 and r[38]==0
+
+@export_abi
+fn test_ce_native_segment_break() -> bool:
+	let pool=b"xx\x05\x00\x00\x00a\n\xe2\x80\x8b\x05\x00\x00\x00a \xe2\x80\x8b"
+	var buf: FixedArray[u8,5]=fixed_new()
+	if ce_native_collapse(pool:,h:2,pos:0,edit dst:buf.as_mut_slice())!=4 or not buf.as_slice().eq_at(0,b"a\xe2\x80\x8b"): return false
+	return ce_native_collapse(pool:,h:11,pos:0,edit dst:buf.as_mut_slice())==5 and buf.as_slice().eq_at(0,b"a \xe2\x80\x8b")

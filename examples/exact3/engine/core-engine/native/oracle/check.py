@@ -2,14 +2,14 @@ from pathlib import Path as P
 import hashlib, json, os, platform, re, shutil, subprocess, sys
 
 tmp=P(os.environ['TMPDIR'])
-rust=P(os.environ['RUST_TREE'])
+rust=P(os.environ.get('RUST_TREE','.'))
 src=rust/'engine/core-engine/src'
 laser=os.environ['LASER']
 abi=tmp/'abi'
 abi.mkdir(exist_ok=True)
-def run(*args,cwd=None,refuse=False):
+def run(*args,cwd=None,refuse=False,expected='FAIL test_ce_'):
     p=subprocess.run(args,cwd=cwd,capture_output=True,text=True)
-    if refuse and p.returncode and 'FAIL test_ce_' in p.stdout+p.stderr:
+    if refuse and p.returncode and expected in p.stdout+p.stderr:
         return
     if p.returncode or refuse:
         print(p.stdout[-2200:],p.stderr[-2200:])
@@ -110,15 +110,34 @@ def verify_reference():
 def faults():
     import csv
     names = [x for x in P('modules').read_text().split() if '/' not in x]
-    names.sort(key=lambda x:x not in ('entries','presentation','field','retained'))
-    subprocess.run(['bash','oracle/mutations.sh',*names],check=True)
+    # Two workers, each with a private copy. Cargo retains its two jobs.
+    from concurrent.futures import ThreadPoolExecutor
+    def attempt(name):
+        report=tmp/(name+'.tsv')
+        report.unlink(missing_ok=True)
+        p=subprocess.run(['bash','oracle/mutations.sh',name])
+        with report.open() as f:
+            rows=list(csv.DictReader(f,delimiter='\t'))
+        assert len(rows)==5 and all(row['file']==name+'.lsrk' for row in rows)
+        assert not p.returncode or any(r['result']=='SURVIVED' for r in rows)
+        return rows
+    with open('mutation-survivors.tsv') as f:
+        reasons={(x['file'],x['line'],x['was'],x['became']):x['reason']
+                 for x in csv.DictReader(f,delimiter='\t')}
     table=[]
-    for name in names:
-        with (tmp/(name+'.tsv')).open() as f:
-            row,=csv.DictReader(f,delimiter='\t')
-            assert row['result']=='refused'
-            del row['seconds']
-            table.append(row)
+    names.sort(key=lambda name:name not in ('packet','navigation','payload'))
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        for rows in workers.map(attempt,names):
+            for row in rows:
+                if row['result']=='SURVIVED':
+                    key=tuple(row[x] for x in ('file','line','was','became'))
+                    row['equivalent']=reasons.pop(key)
+                    assert row['equivalent']
+                else:
+                    assert row['result']=='refused'
+                del row['seconds']
+                table.append(row)
+    assert not reasons
     return table
 
 def main():
@@ -130,9 +149,13 @@ def main():
                 compiler_sha256=hashlib.sha256(P(laser).read_bytes()).hexdigest(),
                 rungs={1:dict(commands=['laser verify NAME.lsrk --target=ARCH --lean --json','laser build NAME.lsrk --target=ARCH --lean --release (native64 static ABI and wasm32)']),
                        2:dict(commands=['rustc -O spec.rs && ./spec','laser test NAME_test.lsrk (original and mutations)','laser build NAME_test.lsrk --target=wasm32 --lean --release','node oracle/wasm.js NAME_test.wasm',
-                       'cargo test --offline --locked -p exact-core-engine --lib -- native:: ce_tab_inputs','bash oracle/mutations.sh FILES (--seed 1 --max 1 per file)'])})
-    if stage in ('all','bench','k'):
+                       'cargo test --offline --locked -p exact-core-engine --lib -- native:: ce_tab_inputs','bash oracle/mutations.sh FILES (--seed 1 --max 5 per file)'])})
+    from audit import inventory,semantic
+    if stage in ('all','oracle','bench'):
         spec()
+    if stage in ('all','oracle'):
+        report['rungs'][2]['inventory']=inventory(run,tmp)
+    if stage in ('all','bench','k'):
         build('specs',['vendor/base/text','vendor/base/radix','../types','spec'],replay_spec(),{'delimiter':('dst[at]=58','dst[at]=59'),'short':('s.len>=dst.len-at','s.len>dst.len-at')})
         if stage=='bench':
             shutil.copy('oracle/bench.rs',tmp)
@@ -148,16 +171,19 @@ def main():
         passed,total=map(int,re.search(r'(\d+)/(\d+) passed',result).groups())
         assert passed==total>0
         report['rungs'][2]['fields_join']=dict(command='python3 -B oracle/effects_join.py',tests=passed)
-    # A single mutation worker runs in isolated copies. Cargo uses
-    # its own scratch tree and the lane's two build jobs.
+    if stage in ('all','mutations'):
+        report['rungs'][2]['audit_mutations']=semantic(run)
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(max_workers=1) as worker:
         pending = worker.submit(faults) if stage in ('all','mutations') else None
         if stage in ('all','oracle'):
             report['rungs'][2]['harvest']=verify_reference()
+            if stage=='all':
+                from probes import generated
+                report['rungs'][2]['generated']=generated()
         if stage in ('all','integrated'):
             from overlay import env
-            report['rungs'][3]=dict(RUSTFLAGS=env['RUSTFLAGS'],results=integrate())
+            report['rungs'][3]=dict(RUSTFLAGS=env['RUSTFLAGS'],results=integrate(report['rungs'][2]))
         if pending:
             report['rungs'][2]['kmutate']=pending.result()
     path=P('evidence.json') if stage=='all' else tmp/(stage+'.json')
