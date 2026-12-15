@@ -94,3 +94,4 @@ The VM or platform supplies the actual completion.
 | active_socket.lsrk | TuiActiveSocketRow | tui_active_socket_create, tui_active_socket_find, tui_active_socket_edit | server_id, socket, outbound, credit, max_outbound, latest |
 | pending_request.lsrk | TuiPendingRequestRow | tui_pending_request_create, tui_pending_request_find, tui_pending_request_edit | server_id, remote, ws_key, reply, upgrade, status, headers |
 | serve_handler.lsrk | TuiServeHandlerRow | tui_serve_handler_create, tui_serve_handler_find, tui_serve_handler_edit, tui_serve_handler_request | Request, Resolve, Reject, BodyResolve, BodyReject, Headers, Stop, Send, Close |
+| serve_js_context.lsrk | TuiServeJsContextRow | tui_serve_js_context_create, tui_serve_js_context_find, tui_serve_js_context_edit | runtime, event_tx, event_rx, wake, next_server, next_socket, next_request, generation, staging, servers, pending, sockets, handlers, headers |
