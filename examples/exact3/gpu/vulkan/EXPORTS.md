@@ -102,3 +102,9 @@ Replace queued fault payloads. Keep reasons in the generation byte arena and pub
 Replace UpdateSink callback posting. Remember the run before requesting a post and suppress duplicate, stopped or backlogged requests.
 
 `GvUpdateCallback`, `gv_update_source_find`, `gv_update_source_store`, `gv_update_source_post`
+
+## [swapchain](shared/swapchain.lsrk)
+
+Replace Swapchain.pending. Preserve the original slot and image on abort and consume them only on submission.
+
+`GvChainAcquisition`, `gv_swapchain_find`, `gv_swapchain_store`, `gv_swapchain_hold`, `gv_swapchain_submitted`
