@@ -1,0 +1,2 @@
+fn read(edit a: Arena[u8]) -> u32:
+	return a.as_slice().len

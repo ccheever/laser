@@ -1,0 +1,110 @@
+fn wb_width(op: u32) -> u32:
+	if op==41 or op==43 or op==55 or op==57: return 8
+	if op==40 or op==42 or op==52 or op==53 or op==54 or op==56 or op==62: return 4
+	if op==46 or op==47 or op==50 or op==51 or op==59 or op==61: return 2
+	return 1
+
+fn wb_load(data: Slice[u8], at, width: u32) -> u64:
+	var value: u64=0
+	for i in 0..<width:
+		value=value|(as_u64(data[at+i])<<(8*i))
+	return value
+
+fn wb_access(edit mem: Slice[u8], edit stack: Arena[u64], edit m: WbMachine, op, offset: u32) -> bool:
+	if m.sp==0: return false
+	let store=op>=54
+	if store:
+		if m.sp<2: return false
+		m.sp-=1
+	let addr=stack.at(m.sp-1)
+	let width=wb_width(op)
+	let limit=as_u64(m.pages)*65536
+	if addr>limit or addr+as_u64(offset)+as_u64(width)>limit: return false
+	let at=as_u32(addr)+offset
+	if store:
+		let val=stack.at(m.sp)
+		for i in 0..<width:
+			mem[at+i]=as_u8(val>>(8*i))
+		m.sp-=1
+	else:
+		var v=wb_load(data: mem, at:, width:)
+		if op>=44 and op<=52 and (op&1)==0:
+			v=wb_unsigned(x: wb_extend(x: v, bits: width*8), narrow: op<48)
+		stack[m.sp-1]=v
+	return true
+
+fn wb_bulk(edit mem: Slice[u8], stack: Arena[u64], edit m: WbMachine, kind: u32) -> bool:
+	facets fuel
+	if m.sp<3: return false
+	m.sp-=3
+	let dest=as_u32(stack.at(m.sp))
+	let src=as_u32(stack.at(m.sp+1))
+	let size=as_u32(stack.at(m.sp+2))
+	let limit=m.pages*65536
+	if dest>limit or size>limit-dest: return false
+	let cost=as_u64(size)/64
+	if m.fuel<cost: return false
+	m.fuel-=cost
+	if kind==11:
+		for i in 0..<size: mem[dest+i]=as_u8(src)
+		return true
+	if src>limit or size>limit-src: return false
+	if dest<=src:
+		for i in 0..<size: mem[dest+i]=mem[src+i]
+	else:
+		for i in 0..<size:
+			let j=size-1-i
+			mem[dest+j]=mem[src+j]
+	return true
+
+fn wb_init_offset(s: Slice[u8], edit p: u32) -> u32:
+	facets fuel
+	if wb_nat(s:, edit p:)!=0: return WB_BAD
+	if wb_byte(s:, edit p:)!=65: return WB_BAD
+	let k=wb_leb(s:, edit p:, wide: false, signed: true)
+	if wb_byte(s:, edit p:)!=11: return WB_BAD
+	return as_u32(k)
+
+// state contains pages, opaque data, remaining fuel, globals, function table.
+@export_abi
+pub fn wb_storage(index: Slice[u32]) -> u32:
+	if index.len<WB_HDR: return 0
+	return 3+index[13]+index[10]
+
+fn wb_initialize(s: Slice[u8], index: Slice[u32], edit state: Slice[u64], edit mem: Slice[u8]) -> bool:
+	facets fuel
+	if state.len<wb_storage(index) or mem.len<index[0]*65536: return false
+	state[0]=as_u64(index[0])
+	state[2]=WB_FUEL
+	var p=index[7]
+	for i in 0..<index[13]:
+		let ty=wb_byte(s:, edit p:)
+		let mutable=wb_byte(s:, edit p:)
+		let op=wb_byte(s:, edit p:)
+		if op!=65 and op!=66: return false
+		let n=wb_leb(s:, edit p:, wide: op==66, signed: true)
+		if wb_byte(s:, edit p:)!=11: return false
+		state[3+i]=wb_unsigned(x: n, narrow: op==65)
+	p=index[9]
+	if p!=0:
+		let count=wb_nat(s:, edit p:)
+		for i in 0..<count:
+			let at=wb_init_offset(s:, edit p:)
+			let size=wb_nat(s:, edit p:)
+			if at>index[10] or size>index[10]-at: return false
+			for j in 0..<size:
+				let id=wb_nat(s:, edit p:)
+				if id>=index[12] or p==WB_BAD: return false
+				state[3+index[13]+at+j]=as_u64(id)+1
+	p=index[8]
+	if p!=0:
+		let count=wb_nat(s:, edit p:)
+		for i in 0..<count:
+			let at=wb_init_offset(s:, edit p:)
+			let size=wb_nat(s:, edit p:)
+			let limit=index[0]*65536
+			if at>limit or size>limit-at: return false
+			let start=wb_skip(s:, edit p:, size:)
+			if start==WB_BAD: return false
+			for j in 0..<size: mem[at+j]=s[start+j]
+	return p!=WB_BAD

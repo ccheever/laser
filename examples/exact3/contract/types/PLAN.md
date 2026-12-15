@@ -45,7 +45,7 @@ share CtTy, CtSpan, CtShapes or any other layout.
 Stage the unmodified schema as a sibling and import each record by
 name, e.g. `from "shared.lsrk" import CtFrame`. Import the record in
 both the provider and its consumer when passing or returning one.
-Compiler 2f0700f0 accepts these calls and multi-file Wasm builds.
+Compiler 9d7587d8 retains support for these calls and multi-file Wasm builds.
 Keep sums, arena and handle calls in the same unit. The integration
 build joins the group manifests into one library in scratch so the
 driver can use a single generated ABI. Prefix with

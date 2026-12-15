@@ -103,10 +103,12 @@ The [interface index](README.md) fixes the corresponding K names.
 
 ## Native imports and portable builds
 
-At 2f0700f0, 17 of 49 shared record layouts passed an import and field
+At 9d7587d8, 22 of 49 shared record layouts passed an import and field
 access probe. Eligible names are GcTick, GcPlayer, GcEntity, GcIdentity,
 GcClock, GcRollKey, GcDraw, GcSpan, GcHandle, GcBlockResult, GcLifetime,
-GcForkBudget, GcRay, GcContentEdit, GcPhase, GcViewId and GcViewReport.
+GcForkBudget, GcRay, GcContentEdit, GcPhase, GcViewId, GcViewReport,
+GcVec3, GcQuat, GcSize, GcRect and GcInsets. The last five have flat
+f32 fields and first qualified in Update 4.
 Keep GcPhase private because its valid range is narrower than its field.
 
 For a consumer confined to plain records, use
@@ -122,7 +124,7 @@ The chance replay imports five records. Its address tests call
 gc_draw across files and receive GcDraw. The compact replay imports
 GcBlockResult and projects the four status constants from types.lsrk.
 List plain implementation bodies without generated imports in the
-group join manifest. Nested fields, sums, floats and flags still
+group join manifest. Nested fields, sums and boolean flags still
 require an ordered join in the combined library. The root
 `./check.sh build` builds the combined production library on both targets
 without the Rust tree. The full check also runs every landed group check,

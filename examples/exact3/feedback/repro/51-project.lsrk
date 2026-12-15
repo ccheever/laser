@@ -1,0 +1,2 @@
+fn get(project a: Slice[u8]) -> Slice[u8]:
+	return a.take(1)

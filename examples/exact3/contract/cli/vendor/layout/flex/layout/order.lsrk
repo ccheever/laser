@@ -1,0 +1,61 @@
+// Nonzero CSS orders share a stable min-heap. Equal priorities are
+// ordered by discovery index, including across capacity changes.
+// The first word stores the live count. Each slot stores four words.
+fn fx_heap_before(data: Slice[u32], left,right: u32) -> bool:
+	let a=1+4*left
+	let b=1+4*right
+	if data[a]==data[b]: return data[a+1]<data[b+1]
+	return as_i32(data[a])<as_i32(data[b])
+
+fn fx_heap_swap(edit data: Slice[u32], left,right: u32) -> void:
+	let a=1+4*left
+	let b=1+4*right
+	for i in 0..<4:
+		let hold=data[a+i]
+		data[a+i]=data[b+i]
+		data[b+i]=hold
+
+fn fx_heap_growth(n: u32) -> u32:
+	if n>=0x1fffffff: return 0xffffffff
+	if n==0: return 17
+	return 1+8*n
+
+fn fx_heap_push(d: Slice[u32], edit data: Slice[u32]) -> u32:
+	let n=data[0]
+	let capacity=(data.len-1)/4
+	if n>capacity: return 0xffffffff
+	if n==capacity: return fx_heap_growth(n:)
+	for j in 0..<4: data[1+4*n+j]=d[j]
+	data[0]=n+1
+	var at=n
+	for level in 0..<32:
+		if at==0: break
+		let up=(at-1)/2
+		if not fx_heap_before(data:, left: at, right: up): break
+		let _=fx_heap_swap(edit data:, left: at, right: up)
+		at=up
+	return 0
+
+fn fx_heap_pop(edit data: Slice[u32]) -> u32:
+	let n=data[0]
+	if n>(data.len-1)/4 or n==0: return 0xffffffff
+	let end=n-1
+	let _=fx_heap_swap(edit data:, left: 0, right: end)
+	data[0]=end
+	var at: u32=0
+	for level in 0..<32:
+		var child=2*at+1
+		if child>=end: break
+		if child+1<end and fx_heap_before(data:, left: child+1, right: child): child=child+1
+		if not fx_heap_before(data:, left: child, right: at): break
+		let _=fx_heap_swap(edit data:, left: at, right: child)
+		at=child
+	return 0
+
+@export_abi
+fn fx_layout_order(op: u32, d: Slice[u32], edit q: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	requires d.len>=4 and q.len>=1
+	if op==62: return fx_heap_push(d:, edit data: q)
+	if op==63: return fx_heap_pop(edit data: q)
+	return 0xffffffff

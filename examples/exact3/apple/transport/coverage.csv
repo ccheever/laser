@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apple/transport/build.rs,138,build,complete,2,build.lsrk,Original module with recorded Swift and product effects. The inputs consumer omits this build module.
+apple/transport/carrier.rs,341,src,partial,1,carrier.lsrk links.lsrk transfer.lsrk,K orders transfer and formats verdicts. Rust owns request and reply storage and the open error formatter.
+apple/transport/lib.rs,5,src,partial,1,links.lsrk,Registry selection dispatch in K. Rust retains ArchiveRegistry and reexports the mixed carrier.
+apple/transport/tests/bridge.rs,50,test,partial,1,bridge.lsrk,K assembles debug objects and selects nodes. Rust encodes nested values and transfers buffers.

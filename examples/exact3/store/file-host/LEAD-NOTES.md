@@ -121,3 +121,18 @@ still apply together in a scratch copy. Omit the preflight argument to
 run all adapters against the same library, followed by the selected
 observe tests. The extra run writes overlay.json. Its results are
 separate from the individual checks and their omission controls.
+
+## Volume, directory, store and power cuts
+
+[Volume](volume/NOTES.md) uses the core decimal helper in the joined
+source. [Native](native/NOTES.md) supplies both halves of the partition
+hash and supports unframed long names for publication as well as app
+and account partitions. [Store](store/NOTES.md) preserves the order
+of the post-slice probes. [Probes](probes/NOTES.md) includes the guest
+as a test module. Its byte-state parser works on individual edit
+tokens. The external recorder, action list and prefix search stay in
+Rust.
+
+The integration branch at 3b5476346 contains compiler update 4.
+Freestanding wasm32 now supports the core arena tests too. Use
+`python3 -B checks/wasm.py` for the full history suite.

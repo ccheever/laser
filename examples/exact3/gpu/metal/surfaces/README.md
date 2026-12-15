@@ -10,4 +10,6 @@
 The unmodified window host, layer reconfiguration, presentation and
 snapshot code still needs the Apple runtime and frame queue. Run
 ./check.sh for differential replay and the parent check for integration.
-Scaffolding includes 234 Rust oracle lines and 23 host adapter lines. Overlay.py splices the surface and window calls into the disposable copy.
+
+Scaffolding includes 234 Rust oracle lines and 23 Rust adapter lines.
+The [parent inventory](../README.md#scaffolding) also counts overlay edits.

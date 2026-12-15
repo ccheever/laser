@@ -1,6 +1,7 @@
 // @publish_haptics
 let mut cues = Vec::new();
 self.loaded.engine.take_haptics(|cue| cues.push(cue));
+if crate::k::ai_queue_size(false,0,u32::try_from(cues.len()).unwrap()).unwrap()==0 {return false}
 let mut m = self.meta.0.lock().unwrap();
 let closed = m.closed;
 let count = u32::try_from(m.haptics.len()).unwrap();

@@ -1,0 +1,280 @@
+from "types.lsrk" import CpThemeLink
+from "types.lsrk" import CpClipUnit
+from "types.lsrk" import CpRouteLinks
+from "types.lsrk" import CpKeptLinks
+from "types.lsrk" import CpProduct
+from "types.lsrk" import CpSourceLinks
+
+const CP_LINKS_NONE: u32=0xffffffff
+
+// READS, CALL_SENDS, HTTP_SENDS, SOURCES, SCHEDULED_HTTP_SENDS.
+// The lower operation is keyed by sends, calls, members and pagination.
+fn cp_links_source(preset: u32) -> CpSourceLinks:
+	var v=CpSourceLinks(viewport: CP_LINKS_NONE, terminal_surface: CP_LINKS_NONE, host_facts: CP_LINKS_NONE, page: 0, accounts: 0, members: 0, paginated: 0, lower: 0, sends: 0, calls: 0, schedule: 0)
+	if preset!=0: v.sends=1
+	if preset==1 or preset==3: v.calls=1
+	if preset>=3: v.schedule=1
+	v.lower=v.sends|(v.calls<<1)
+	return v
+
+fn cp_links_source_with(old: CpSourceLinks, op: u8) -> CpSourceLinks:
+	var v=old
+	if op==0: v.viewport=0
+	if op==1: v.terminal_surface=0
+	if op==2:
+		v.host_facts=0
+		if old.page==1: v.host_facts=2
+	if op==3 and old.page==0:
+		v.page=1
+		v.host_facts=1
+		if old.host_facts!=CP_LINKS_NONE: v.host_facts=2
+	if op==4: v.accounts=1
+	if op==5:
+		v.members=1
+		v.lower=v.lower|4
+	if op==6:
+		v.paginated=1
+		v.lower=v.lower|8
+	return v
+
+@export_abi
+pub fn cp_links_sources(preset: u32, operations: Slice[u8], edit dst: Slice[u32]) -> u32:
+	if preset>4 or dst.len<11: return 1
+	var v=cp_links_source(preset)
+	for i in 0..<operations.len:
+		if operations[i]>6: return 1
+		v=cp_links_source_with(old: v, op: operations[i])
+	dst[0]=v.viewport
+	dst[1]=v.terminal_surface
+	dst[2]=v.host_facts
+	dst[3]=v.page
+	dst[4]=as_u32(v.accounts)
+	dst[5]=as_u32(v.members)
+	dst[6]=as_u32(v.paginated)
+	dst[7]=v.lower
+	dst[8]=v.sends
+	dst[9]=v.calls
+	dst[10]=v.schedule
+	return 0
+
+// Executable and property masks each have their own low bits.
+const CP_LINKS_CARRIED: u32=1
+const CP_LINKS_SCHEDULED: u32=2
+const CP_LINKS_STATEFUL: u32=4
+const CP_LINKS_STYLED: u32=8
+const CP_LINKS_BOUND_STYLE: u32=16
+const CP_LINKS_MOUNTED_STYLE: u32=32
+const CP_LINKS_BORDERS: u32=64
+const CP_LINKS_PROPERTY_WORDS: u32=128
+const CP_LINKS_LISTS: u32=256
+const CP_LINKS_WINDOWS: u32=1<<16
+const CP_LINKS_IMAGES: u32=1<<17
+const CP_LINKS_TIMERS: u32=1<<18
+const CP_LINKS_PAGINATED: u32=1<<19
+const CP_LINKS_DECODE_COMPONENTS: u32=2
+const CP_LINKS_CLIPBOARD_WRITER: u32=4
+const CP_LINKS_COMPONENTS: u32=1<<20
+const CP_LINKS_CONTROLS: u32=1<<21
+const CP_LINKS_HOST_COMMANDS: u32=1<<22
+const CP_LINKS_ROOT_FONT: u32=1<<30
+const CP_LINKS_SCROLL_ACTIONS: u32=1<<31
+const CP_LINKS_LITERAL_COLOURS: u32=1
+const CP_LINKS_CENTERED_CAPTION: u32=1<<28
+const CP_LINKS_HIDDEN_TEXT: u32=1<<23
+const CP_LINKS_UNREAD_ROWS: u32=201328128
+const CP_LINKS_GUARD_CALLS: u32=1<<15
+const CP_LINKS_DISPLAY_TOGGLE: u32=1<<24
+const CP_LINKS_OPTIONAL_DISPLAY: u32=1<<25
+const CP_LINKS_NATIVE_BAR: u32=1<<14
+const CP_LINKS_TABS: u32=1<<13
+const CP_LINKS_PAINT_ORDER: u32=1<<12
+const CP_LINKS_VIEWPORT_MINIMA: u32=1<<29
+const CP_LINKS_REGION_ROWS: u32=CP_LINKS_UNREAD_ROWS|CP_LINKS_GUARD_CALLS|CP_LINKS_COMPONENTS
+// All bits above BORDERS, including DELIVERED (bit 11).
+const CP_LINKS_PROPERTY_SELECTION: u32=0xffffff80
+
+// Plan, PlanRef and foreign Rc respectively. For no_std, Rc is PlanRef.
+// Results transfer a value, move a handle, retain a handle or copy a value.
+@export_abi
+pub fn cp_links_into_plan(source: u32, borrowed: bool) -> u32:
+	if source==1:
+		if borrowed: return 2
+		return 1
+	if source>2: return CP_LINKS_NONE
+	if source==2 or borrowed: return 3
+	return 0
+
+@export_abi
+pub fn cp_links_needs_layout(nodes, regions: u32) -> bool:
+	return nodes!=0 or regions!=0
+
+fn cp_links_theme() -> CpThemeLink:
+	return CpThemeLink(colour: 0, rows: 0, themed: 0, contextual: 0)
+
+fn cp_links_routes(rooted: bool, location: u32) -> CpRouteLinks:
+	var launch: u32=0
+	if rooted: launch=1
+	return CpRouteLinks(launch:, router: 0, location:)
+
+// 0 refuses, 1 admits, 2 requests a location check. A refused router
+// result never requests the optional second call.
+@export_abi
+pub fn cp_links_admits(router: bool, location: u32) -> u32:
+	if not router: return 0
+	if location==CP_LINKS_NONE: return 1
+	return 2
+
+fn cp_links_clips(bound, lists: bool) -> CpClipUnit:
+	var index=CP_LINKS_NONE
+	if bound:
+		index=0
+		if lists: index=1
+	return CpClipUnit(horizontal_ports: index, axes: 0)
+
+fn cp_links_kept() -> CpKeptLinks:
+	return CpKeptLinks(fns: 0, rows: 0, occurrences: 0, occurrence: 0)
+
+@export_abi
+pub fn cp_links_product(flex, grid, buttons, edges, tables: u32, edit dst: Slice[u32]) -> u32:
+	if flex>1 or grid>1 or buttons>1 or edges>=tables or dst.len<4: return 1
+	let p=CpProduct(flex: as_u8(flex), grid: as_u8(grid), buttons: as_u8(buttons), bound_edges: edges)
+	dst[0]=as_u32(p.flex)
+	dst[1]=as_u32(p.grid)
+	dst[2]=as_u32(p.buttons)
+	dst[3]=p.bound_edges
+	return 0
+
+// Dispatch rows are local to each operation. 0 means its standard entry.
+@export_abi
+pub fn cp_links_presets(bound, lists, rooted: bool, edit dst: Slice[u32]) -> u32:
+	if dst.len<13: return 1
+	let theme=cp_links_theme()
+	let clip=cp_links_clips(bound:, lists:)
+	let route=cp_links_routes(rooted:, location: CP_LINKS_NONE)
+	let kept=cp_links_kept()
+	dst[0]=theme.colour
+	dst[1]=theme.rows
+	dst[2]=theme.themed
+	dst[3]=theme.contextual
+	dst[4]=clip.horizontal_ports
+	dst[5]=clip.axes
+	dst[6]=route.launch
+	dst[7]=route.router
+	dst[8]=route.location
+	dst[9]=kept.fns
+	dst[10]=kept.rows
+	dst[11]=kept.occurrences
+	dst[12]=kept.occurrence
+	return 0
+
+// Render, rows, occurrences and occurrence. A failed rows downcast
+// yields None (1). The other three report Malformed at pc 0 (2).
+@export_abi
+pub fn cp_links_forest(op: u32, is_forest: bool) -> u32:
+	if op>3: return 3
+	if is_forest: return 0
+	if op==1: return 1
+	return 2
+
+// Compare the entire preorder twice in parallel. A signed-zero pair
+// can disprove bit equality while a NaN pair disproves value equality.
+// Shape includes UTF-8 byte lengths, tags, arities and boolean values.
+// Numeric leaves travel separately, in the same order, with raw bits.
+@export_abi
+pub fn cp_links_held(shape_a, shape_b: Slice[u8], a, b: Slice[u64]) -> bool:
+	if shape_a.len!=shape_b.len or a.len!=b.len: return false
+	if not shape_a.eq_at(0,shape_b): return false
+	var equal=true
+	var identical=true
+	for i in 0..<a.len:
+		if a[i]!=b[i]: identical=false
+		if f64_from_bits(a[i])!=f64_from_bits(b[i]): equal=false
+		if not equal and not identical: return false
+	return true
+
+// Compare two borrowed values without copying their trees. The provider
+// lends a pair of nodes at a time. Number payloads are raw bits, list
+// and record payloads are arities. Tags 1..4 are false, true, unit and
+// none. Tag 5 is some, 6 list, 7 record, 8 text. Cursor header holds
+// depth and the two disproved relations. Each frame is [arity,index].
+// 0 unequal, 1 held, 2 request child, 3 grow and retry, 4 invalid.
+@export_abi
+pub fn cp_links_compare(left, right: u32, a, b: u64, x, y: Slice[u8], edit cursor: Slice[u32]) -> u32:
+	if cursor.len<2: return 3
+	var depth=cursor[0]
+	var disproved=cursor[1]
+	if depth>(cursor.len-2)/2 or disproved>2 or left>8 or right>8: return 4
+	if left!=right: return 0
+	var count: u32=0
+	if left==0:
+		if a!=b: disproved=disproved|1
+		if f64_from_bits(a)!=f64_from_bits(b): disproved=disproved|2
+		if disproved==3: return 0
+	if left==8:
+		if x.len!=y.len or not x.eq_at(0,y): return 0
+	if left==5: count=1
+	if left==6 or left==7:
+		if a>4294967295 or b>4294967295: return 4
+		if a!=b: return 0
+		count=as_u32(a)
+	if count!=0:
+		if depth==(cursor.len-2)/2: return 3
+		depth+=1
+		cursor[depth*2]=count
+		cursor[depth*2+1]=0
+		cursor[0]=depth
+		return 2
+	while depth>0:
+		let len=cursor[depth*2]
+		let index=cursor[depth*2+1]
+		if index>=len: return 4
+		if index+1<len:
+			cursor[depth*2+1]=index+1
+			cursor[0]=depth
+			cursor[1]=disproved
+			return 2
+		depth-=1
+	return 1
+
+// Admission requests router first. A false result prevents location
+// dispatch. Reply is the previous callback's boolean result.
+@export_abi
+pub fn cp_links_route(last, location: u32, reply: bool) -> u32:
+	if last==0: return 2
+	if last==2:
+		let action=cp_links_admits(router: reply, location:)
+		if action==2: return 3
+		return action
+	if last==3 and location!=CP_LINKS_NONE:
+		if reply: return 1
+		return 0
+	return 4
+
+// A session supplies one exclusively lent row per plan slot. The
+// editor holds the owner lock for this call. Words are generation,
+// reference count and index in the owner's decoded plan store.
+// op 0 installs a transferred/copied value, 1 retains, 2 releases.
+// 0 success, 1 final retirement, 2 stale or occupied, 3 exhausted,
+// 4 malformed. Only retirement authorizes releasing the stored plan.
+@export_abi
+pub fn cp_links_lease(op, generation, plan: u32, edit row: Slice[u32]) -> u32:
+	if row.len<3 or op>2 or plan==CP_LINKS_NONE: return 4
+	if generation!=row[0]: return 2
+	let refs=row[1]
+	if op==0:
+		if refs!=0: return 2
+		if generation==CP_LINKS_NONE: return 3
+		row[2]=plan
+		row[1]=1
+		return 0
+	if refs==0 or row[2]!=plan: return 2
+	if generation==CP_LINKS_NONE: return 4
+	if op==1:
+		if refs==0xffffffff: return 3
+		row[1]=refs+1
+		return 0
+	row[1]=refs-1
+	if refs!=1: return 0
+	row[0]=generation+1
+	row[2]=CP_LINKS_NONE
+	return 1

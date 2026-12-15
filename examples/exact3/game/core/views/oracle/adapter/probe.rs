@@ -6,7 +6,12 @@ struct Scene;
 #[derive(Clone)]
 struct Counter(u32);
 impl Rig for Counter {
-    fn step(&mut self, _: &Read, _: &RigTick) -> Shot {
+    fn step(&mut self, _: &Read, at: &RigTick) -> Shot {
+        if at.size.width.to_bits() == (-0.0f32).to_bits() {
+            assert_eq!([at.safe.width.to_bits(), at.safe.height.to_bits()], [0, 0]);
+        } else {
+            assert_eq!([at.safe.width, at.safe.height], [3., 5.]);
+        }
         self.0 += 1;
         Shot::new(
             Camera::new(math::Pose::IDENTITY, Lens::orthographic(self.0 as f32)),
@@ -42,9 +47,11 @@ impl Game for Scene {
         });
     }
     fn view(_: &Read, v: &mut ViewTick) {
+        assert!(v.anchor("absent").is_none());
         assert_eq!(v.anchor("edge").unwrap().x, 3.);
         v.rig(|| Counter(0));
         v.ordered_instance("post").look(Token(1));
+        v.ordered_instance("post").look(Token(2));
     }
 }
 
@@ -59,6 +66,7 @@ fn probe() {
         2.,
     )
     .lit()
+    .with_anchor("other", Rect::default())
     .with_anchor(
         "edge",
         Rect {
@@ -81,32 +89,120 @@ fn probe() {
     );
     assert_eq!(sim.tick(), Tick(2));
     assert!(v.camera().unwrap().1.is_some());
+    let mut tokens = v
+        .looks()
+        .instances::<Token>()
+        .map(|(_, x)| x.0)
+        .collect::<Vec<_>>();
+    tokens.sort_unstable();
+    assert_eq!(tokens, [1, 2]);
     let saved = v.keep();
+    let mut other = View::new(
+        ViewId(1),
+        Size {
+            width: -0.,
+            height: -0.,
+        },
+        1.,
+    )
+    .with_anchor(
+        "edge",
+        Rect {
+            x: 3.,
+            ..Rect::default()
+        },
+    );
+    assert_eq!(
+        other.put_back(&sim, saved.clone()).unwrap_err(),
+        "view mismatch: use this view's keep"
+    );
+    sim.view(&mut other, &settings);
+    assert!(other.camera().is_some());
+    let refused = std::panic::catch_unwind(|| Lens::orthographic(0.).validate()).unwrap_err();
+    assert_eq!(
+        refused.downcast_ref::<String>().unwrap(),
+        "lens height=0: use a finite height > 0"
+    );
     v.put_back(&sim, saved.clone()).unwrap();
     let peer = Sim::load::<Scene>(&sim.save()).unwrap();
+    assert_eq!(
+        saved.clone().transfer(&peer, &sim).err(),
+        Some("history mismatch: transfer a keep from the source simulation")
+    );
     saved.transfer(&sim, &peer).unwrap();
-    let _ = sim.copy_audit();
-    assert!(sim
+    assert!(!sim.copy_audit().columns.is_empty());
+    let error = sim
         .present_all(&Settings {
             dark: true,
             ..settings
         })
-        .is_err());
+        .err()
+        .unwrap();
+    assert_eq!(error.look, "Token");
+    retry::run();
 }
+
+#[allow(dead_code)]
+mod retry {
+    include!(concat!(
+        env!("RUST_TREE"),
+        "/game/core/tests/view_machine.rs"
+    ));
+    pub fn run() {
+        overlay_retry(|_| {});
+    }
+}
+
+// The same behavioral assertions run against the unmodified crate first.
+#[cfg(reference)]
 fn main() {
-    let names: Vec<_> = include_str!(concat!(env!("TMPDIR"), "/entry-names"))
+    probe();
+}
+
+#[cfg(not(reference))]
+fn decisions() {
+    // Exercise nonempty advisories even on hosts where the small Scene
+    // above has no sparse or copy-amplified column.
+    let mut rows = [0u64; 8];
+    let count = kv::gc_views_findings(&[512, 1, 4, 16, 1, 2048, 16, 1], &mut rows).unwrap();
+    assert_eq!(count, 2);
+    assert_eq!(
+        rows,
+        [
+            0,
+            1,
+            1024,
+            8f32.to_bits() as u64,
+            0,
+            2,
+            0,
+            (1f32 / 2048.).to_bits() as u64
+        ]
+    );
+    assert!(kv::gc_views_recover(true, false).unwrap());
+    assert_eq!(kv::gc_tree_tick(0, 0, 4, 0, 0, 0, 0, 0, 0).unwrap().op, 1);
+    assert_eq!(kv::gc_tree_report(0, 0, 0, 0, 0, 0, 0).unwrap().op, 1);
+}
+
+#[cfg(not(reference))]
+fn main() {
+    let count = include_str!(concat!(env!("TMPDIR"), "/entry-names"))
         .lines()
-        .collect();
+        .count();
     let mask: u64 = std::env::args().nth(1).unwrap().parse().unwrap();
     kv::start(mask);
-    let ok = std::panic::catch_unwind(probe).is_ok();
-    let seen = kv::observed_calls();
-    for (i, name) in names.iter().enumerate() {
-        if seen & (1 << i) == 0 {
-            println!("missing {name}");
+    let result = std::panic::catch_unwind(|| {
+        probe();
+        // This is a separate baseline gate. No coverage flag participates
+        // in the outcome of any seeded bypass or counts a direct call.
+        if mask == 0 && kv::observed_calls() != (1 << count) - 1 {
+            eprintln!("incomplete integrated call coverage");
+            std::process::exit(43);
         }
-    }
-    if !ok || seen != (1 << names.len()) - 1 {
+        decisions();
+    });
+    if result.is_err() {
+        println!("behavior failed");
         std::process::exit(42);
     }
 }

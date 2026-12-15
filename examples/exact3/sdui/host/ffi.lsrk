@@ -1,0 +1,19 @@
+pub fn sh_wire_error(code: u32) -> i32:
+	if code==1: return -2
+	if code==5 or code==12: return -3
+	return -4
+
+pub fn sh_viewport(height: f32) -> f32:
+	if vector_finite(height) and height>0.0: return height
+	return 800.0
+
+// Event probes never consume the pending value. A regular copy can
+// succeed with a null pointer only if there is nothing to copy.
+pub fn sh_copy(n,capacity: u64, null_dst,event: bool) -> i32:
+	if n>capacity or (null_dst and event): return -5
+	if null_dst and n!=0: return -1
+	return 0
+
+pub fn sh_profile(occupied: bool, actual,want: u32) -> i32:
+	if occupied or (actual!=0 and actual!=want): return -2
+	return 0

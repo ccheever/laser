@@ -16,6 +16,7 @@ def capture(c, adapted=False):
     if adapted:
         os.environ['CE_BINDINGS'] = str(c.abi / 'lifecycle.rs')
         fixture += '\nmod ce_bindings { include!(env!("CE_BINDINGS")); }\n'
+        fixture += Path('oracle/adapter/detail.rs').read_text()
         flags += ['-L', c.abi, '-lstatic=lifecycle']
         methods = ''.join(Path('oracle/adapter', name+'.rs').read_text()
                           for name in ('resources', 'launch', 'open_kept'))

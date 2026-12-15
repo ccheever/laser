@@ -1,0 +1,326 @@
+// Operand 0 is unknown, 1..24 are fact indexes plus one. Larger values
+// are offsets into the immutable code store for a literal or resource.
+fn pa_resource(s: Slice[u8], id: u32) -> u32:
+	if id>=pa_count(s:, t: 4): return 0
+	let row=pa_row(s:, t: 4, i: id)
+	let name=pa_str(s:, i: s.read_u32_le(row))
+	if not pa_eq(a: s.tail(name.offset).take(name.len), b: PA_VIEWPORT_SOURCE): return 0
+	let r=pa_row(s:, t: 2, i: s.read_u32_le(row+4))
+	if s.read_u32_le(r)!=6: return 0
+	return r
+
+fn pa_fact(s: Slice[u8], row, i: u32) -> u32:
+	if row==0 or i>=s.read_u32_le(row+12): return 0
+	let f=pa_row(s:, t: 3, i: s.read_u32_le(row+8)+i)
+	let name=pa_str(s:, i: s.read_u32_le(f))
+	let id=pa_find(s: PA_VIEWPORT_FIELDS, key: s.tail(name.offset).take(name.len))
+	if id==PA_FULL: return 0
+	return id+1
+
+fn pa_whole(s: Slice[u8], v: u32, edit d: Slice[u8]) -> bool:
+	if v==0: return true
+	if v<=24:
+		d[v-1]=2
+		return true
+	if s[v]!=8: return true
+	let r=pa_resource(s:, id: s.read_u32_le(v+1))
+	if r==0: return true
+	let n=s.read_u32_le(r+12)
+	for i in 0..<n:
+		let fact=pa_fact(s:, row: r, i:)
+		if fact!=0: d[fact-1]=2
+	return true
+
+fn pa_mirror(op: u32) -> u32:
+	if op==23 or op==24: return op+2
+	if op==25 or op==26: return op-2
+	return op
+
+fn pa_same(s: Slice[u8], v: u32, d: Slice[u8], p: u32) -> bool:
+	if s[v]!=d[p+2]: return false
+	if s[v]==0: return f64_from_bits(s.read_u64_le(v+1))==f64_from_bits(d.read_u64_le(p+7))
+	if s[v]==1: return (s[v+1]!=0)==(d[p+7]!=0)
+	let text=pa_str(s:, i: s.read_u32_le(v+1))
+	return pa_eq(a: s.tail(text.offset).take(text.len), b: d.tail(p+7).take(d.read_u32_le(p+3)))
+
+fn pa_compared(s: Slice[u8], fact, op, v, pos: u32, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if d[fact]==2: return pos
+	var i: u32=24
+	while i<pos:
+		if as_u32(d[i])==fact and as_u32(d[i+1])==op and pa_same(s:, v:, d:, p: i): return pos
+		i+=7+d.read_u32_le(i+3)
+	d[fact]=1
+	var p=pa_byte(edit d:, p: pos, v: fact)
+	p=pa_byte(edit d:, p:, v: op)
+	p=pa_byte(edit d:, p:, v: as_u32(s[v]))
+	if s[v]==0: return pa_text(edit d:, p:, s: s.tail(v+1).take(8))
+	if s[v]==1:
+		p=pa_word(edit d:, p:, v: 1)
+		return pa_byte(edit d:, p:, v: pa_flag(s[v+1]!=0))
+	let span=pa_str(s:, i: s.read_u32_le(v+1))
+	return pa_text(edit d:, p:, s: s.tail(span.offset).take(span.len))
+
+fn pa_pair(s: Slice[u8], left, right, op, pos: u32, edit d: Slice[u8]) -> u32:
+	if left!=0 and left<=24 and right>24 and s[right]<=2:
+		return pa_compared(s:, fact: left-1, op:, v: right, pos:, edit d:)
+	if right!=0 and right<=24 and left>24 and s[left]<=2:
+		return pa_compared(s:, fact: right-1, op: pa_mirror(op), v: left, pos:, edit d:)
+	let a=pa_whole(s:, v: left, edit d:)
+	let b=pa_whole(s:, v: right, edit d:)
+	return pos
+
+fn pa_flush(s: Slice[u8], w: Slice[u32], start, end: u32, edit d: Slice[u8]) -> bool:
+	for i in start..<end:
+		let saved=pa_whole(s:, v: w[i], edit d:)
+	return true
+
+// The operand stack grows up and locals grow down. Validate a whole
+// body before making any reads visible. Targets are relative to its start.
+fn pa_scan(s: Slice[u8], row, params, argc: u32, edit state: PaReads, edit w: Slice[u32], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let code=pa_code(s:, row:)
+	let end=code.offset+code.len
+	var i=code.offset
+	var base=params+argc
+	while i<end:
+		let next=pa_step(s:, at: i, end:)
+		if next==0: return 0
+		let op=s[i]
+		if (op>=29 and op<=31) or op==48 or op==49:
+			if base>=w.len: return PA_FULL
+			w[base]=s.read_u32_le(i+1)
+			base+=1
+		i=next
+	i=code.offset
+	var top=base
+	var local=w.len
+	var answer: u32=0
+	let targets=params+argc
+	while i<end:
+		for j in targets..<base:
+			if w[j]==i-code.offset:
+				let flushed=pa_flush(s:, w:, start: base, end: top, edit d:)
+				top=base
+				break
+		let at=i
+		i=pa_step(s:, at:, end:)
+		let op=as_u32(s[at])
+		let x=pa_arg(s:, at:, next: i)
+		var v: u32=0
+		if op<=2:
+			v=at
+		else if op==8:
+			if pa_resource(s:, id: x)!=0: v=at
+		else if op==7:
+			if x<state.derives: v=w[state.returns+x]
+		else if op==9:
+			if x<argc: v=w[params+x]
+		else if op==37:
+			if top>base:
+				top-=1
+				v=w[top]
+			if local==top: return PA_FULL
+			local-=1
+			w[local]=v
+			continue
+		else if op==38:
+			if x<w.len-local: v=w[w.len-1-x]
+		else if op==39:
+			if local<w.len: local+=1
+			continue
+		else if op==12:
+			if top>base:
+				top-=1
+				let value=w[top]
+				if value>24 and s[value]==8:
+					v=pa_fact(s:, row: pa_resource(s:, id: s.read_u32_le(value+1)), i: x)
+				else:
+					let used=pa_whole(s:, v: value, edit d:)
+		else if op>=21 and op<=26:
+			var right: u32=0
+			var left: u32=0
+			if top>base:
+				top-=1
+				right=w[top]
+			if top>base:
+				top-=1
+				left=w[top]
+			state.pos=pa_pair(s:, left:, right:, op:, pos: state.pos, edit d:)
+			if state.pos==PA_FULL: return PA_FULL
+		else if op==40 and targets==base:
+			if top>base:
+				top-=1
+				answer=w[top]
+			break
+		else:
+			let flushed=pa_flush(s:, w:, start: base, end: top, edit d:)
+			top=base
+		if top>=local: return PA_FULL
+		w[top]=v
+		top+=1
+	let done=pa_flush(s:, w:, start: base, end: top, edit d:)
+	return answer
+
+// Each entry refers to its original Code pair. Sorting by (offset,len)
+// preserves the BTreeMap order even for selected publications.
+fn pa_entry(s: Slice[u8], row: u32, edit w: Slice[u32], edit state: PaReads, add: bool) -> u32:
+	facets no_gc, fuel
+	let a=s.read_u32_le(row)
+	let b=s.read_u32_le(row+4)
+	var i: u32=0
+	while i<state.entries:
+		let other=w[i]
+		let x=s.read_u32_le(other)
+		let y=s.read_u32_le(other+4)
+		if a==x and b==y:
+			if add: w[i+1]=w[i+1]+1
+			return i+1
+		if x>a or (x==a and y>b): break
+		i+=2
+	if not add: return PA_FULL
+	var j=state.entries
+	while j>i:
+		j-=1
+		w[j+2]=w[j]
+	w[i]=row
+	w[i+1]=1
+	state.entries+=2
+	return i+1
+
+fn pa_reach(s: Slice[u8], row, n, seen: u32, edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let offset=s.read_u32_le(row)
+	let len=pa_count(s:, t: 17)
+	if offset>len or s.read_u32_le(row+4)>len-offset: return PA_RANGE
+	let c=pa_code(s:, row:)
+	var i=c.offset
+	let end=i+c.len
+	var changed=false
+	while i<end:
+		let next=pa_step(s:, at: i, end:)
+		if next==0: break
+		if s[i]==7:
+			let x=s.read_u32_le(i+1)
+			if x>=n: return PA_RANGE
+			if w[seen+x]==0:
+				w[seen+x]=1
+				changed=true
+		i=next
+	return pa_flag(changed)
+
+fn pa_handlers(s: Slice[u8], edit state: PaReads, edit w: Slice[u32], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let count=pa_count(s:, t: 20)
+	let params=state.base
+	for h in 0..<count:
+		let handler=s.read_u32_le(pa_row(s:, t: 20, i: h))
+		if handler>=pa_count(s:, t: 8): return PA_RANGE
+		let r=pa_row(s:, t: 8, i: handler)
+		let action=s.read_u32_le(r+4)
+		if action>=pa_count(s:, t: 7): return PA_RANGE
+		let body=pa_row(s:, t: 7, i: action)
+		let slot=pa_entry(s:, row: body, edit w:, edit state:, add: false)
+		if slot==PA_FULL or w[slot]==0: continue
+		let n=s.read_u32_le(r+12)
+		if n>w.len-params: return PA_FULL
+		for i in 0..<n:
+			let id=s.read_u32_le(r+8)+i
+			if id>=pa_count(s:, t: 5): return PA_RANGE
+			w[state.args+id]=1
+			let row=pa_row(s:, t: 5, i: id)
+			let v=pa_scan(s:, row:, params: params+n, argc: 0, edit state:, edit w:, edit d:)
+			if v==PA_FULL: return PA_FULL
+			w[params+i]=v
+		let value=pa_scan(s:, row: body, params:, argc: n, edit state:, edit w:, edit d:)
+		if value==PA_FULL: return PA_FULL
+		w[state.actions+action]=1
+	for group in 0..<2:
+		var t: u32=7
+		var mark=state.actions
+		if group==1:
+			t=5
+			mark=state.args
+		let n=pa_count(s:, t:)
+		for i in 0..<n:
+			if w[mark+i]==0: continue
+			let slot=pa_entry(s:, row: pa_row(s:, t:, i:), edit w:, edit state:, add: false)
+			if slot!=PA_FULL and w[slot]!=0: w[slot]=w[slot]-1
+	return 0
+
+fn pa_canonical(edit d: Slice[u8], pos: u32, edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if w.len<pos: return PA_FULL
+	var p: u32=24
+	for id in 0..<24:
+		if d[id]!=1: continue
+		var i: u32=24
+		while i<pos:
+			let next=i+7+d.read_u32_le(i+3)
+			if as_u32(d[i])==id:
+				for j in i..<next:
+					w[p]=as_u32(d[j])
+					p+=1
+			i=next
+	for i in 24..<p: d[i]=as_u8(w[i])
+	return p
+
+@export_abi
+pub fn pa_reads(op: u32, s: Slice[u8], edit d: Slice[u8], edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if op==2: return 0
+	if d.len<24: return PA_FULL
+	for i in 0..<24: d[i]=0
+	let resources=pa_count(s:, t: 4)
+	var present=false
+	for i in 0..<resources:
+		let row=pa_row(s:, t: 4, i:)
+		let id=s.read_u32_le(row)
+		if id>=pa_count(s:, t: 1): return PA_RANGE
+		let name=pa_str(s:, i: id)
+		if not pa_eq(a: s.tail(name.offset).take(name.len), b: PA_VIEWPORT_SOURCE): continue
+		present=true
+		if s.read_u32_le(row+4)>=pa_count(s:, t: 2): return PA_RANGE
+	if not present: return 24
+	let count=pa_count(s:, t: 19)
+	let n=pa_count(s:, t: 6)
+	let seen=count*2
+	let returns=seen+n
+	let actions=returns+n
+	let args=actions+pa_count(s:, t: 7)
+	let base=args+pa_count(s:, t: 5)
+	if w.len<base: return PA_FULL
+	for i in seen..<base: w[i]=0
+	var state=PaReads(entries: 0, derives: n, returns:, actions:, args:, base:, pos: 24)
+	for i in 0..<count:
+		let added=pa_entry(s:, row: pa_row(s:, t: 19, i:), edit w:, edit state:, add: true)
+	if op==0 and n!=0:
+		for i in 0..<n:
+			let slot=pa_entry(s:, row: pa_row(s:, t: 6, i:), edit w:, edit state:, add: false)
+			if slot!=PA_FULL and w[slot]!=0: w[slot]=w[slot]-1
+	let entries=state.entries/2
+	for i in 0..<entries:
+		if w[i*2+1]!=0:
+			if pa_reach(s:, row: w[i*2], n:, seen:, edit w:)==PA_RANGE: return PA_RANGE
+	var changed=true
+	while changed:
+		changed=false
+		for i in 0..<n:
+			if w[seen+i]!=1: continue
+			w[seen+i]=2
+			let status=pa_reach(s:, row: pa_row(s:, t: 6, i:), n:, seen:, edit w:)
+			if status==PA_RANGE: return status
+			if status!=0: changed=true
+	for i in 0..<n:
+		if w[seen+i]==0: continue
+		let v=pa_scan(s:, row: pa_row(s:, t: 6, i:), params: base, argc: 0, edit state:, edit w:, edit d:)
+		if v==PA_FULL: return PA_FULL
+		w[returns+i]=v
+	let refusal=pa_handlers(s:, edit state:, edit w:, edit d:)
+	if refusal!=0: return refusal
+	for i in 0..<entries:
+		if w[i*2+1]==0: continue
+		let v=pa_scan(s:, row: w[i*2], params: base, argc: 0, edit state:, edit w:, edit d:)
+		if v==PA_FULL: return PA_FULL
+		let used=pa_whole(s:, v:, edit d:)
+	return pa_canonical(edit d:, pos: state.pos, edit w:)

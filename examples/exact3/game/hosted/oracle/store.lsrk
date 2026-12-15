@@ -1,5 +1,5 @@
 fn hw_prefix(s, prefix: Slice[u8]) -> bool:
-	return s.eq_at(0, prefix)
+	return s.len>=prefix.len and gh_eq(a: s.take(prefix.len), b: prefix)
 
 pub fn test_hw_retry() -> bool:
 	var s: FixedArray[u64, 4]=fixed_new()
@@ -44,9 +44,13 @@ pub fn test_hw_retry() -> bool:
 	if not hw_retain(edit state: s.as_mut_slice(), edit rows: r.as_mut_slice(), i: 12, exists: true) or s[0]!=6 or r[17]!=1: return false
 	if hw_retain(edit state: s.as_mut_slice(), edit rows: r.as_mut_slice(), i: 12, exists: false) or s[0]!=0: return false
 	if hw_retained(rows: r.as_slice(), start: 0)!=HW_BAD or hw_live_bytes(r.as_slice())!=0: return false
-	if hw_declare(edit rows: r.as_mut_slice(), used: 24, keys: b"aba", start: 2, id: 10, formed: false)!=24 or r[3]!=3: return false
-	if hw_change(edit rows: r.as_mut_slice(), i: 0, event: 3, start: 0, length: 1)!=1: return false
-	if hw_declare(edit rows: r.as_mut_slice(), used: 24, keys: b"abb", start: 2, id: 11, formed: true)!=24 or r[14]!=11: return false
+	var d: FixedArray[u32, 48]=fixed_new()
+	if hw_declare(edit rows: d.as_mut_slice(), used: 0, keys: b"a", start: 0, id: 8, formed: true)!=12: return false
+	if hw_declare(edit rows: d.as_mut_slice(), used: 12, keys: b"ab", start: 1, id: 9, formed: true)!=24: return false
+	if hw_declare(edit rows: d.as_mut_slice(), used: 24, keys: b"aba", start: 2, id: 10, formed: false)!=36: return false
+	if hw_declare(edit rows: d.as_mut_slice(), used: 36, keys: b"abab", start: 3, id: 11, formed: true)!=48: return false
+	if hw_index(edit rows: d.as_mut_slice(), keys: b"abab")!=24 or d[3]!=3 or d[2]!=8 or d[14]!=11: return false
+	if hw_change(edit rows: d.as_mut_slice(), i: 0, event: 3, start: 0, length: 1)!=1: return false
 	s[1]=HW_MAX
 	if hw_publish(edit state: s.as_mut_slice(), whole: true)!=0: return false
 	return hw_publish(edit state: s.as_mut_slice(), whole: false)==2
