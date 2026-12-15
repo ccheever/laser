@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 engine/core-http/examples/http_decoder_size.rs,52,example,untouched,0,,pending
-engine/core-http/src/json.rs,396,src,untouched,0,,pending
+engine/core-http/src/json.rs,396,src,partial,2,json.lsrk,string chunks only
 engine/core-http/src/lib.rs,275,src,untouched,0,,pending
 engine/core-http/src/matching.rs,193,src,untouched,0,,pending
 engine/core-http/tests/cost_controls.rs,482,test,untouched,0,,pending

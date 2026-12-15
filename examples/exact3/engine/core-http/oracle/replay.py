@@ -1,0 +1,11 @@
+def lit(h):
+    return 'b"'+''.join('\\x%02x'%b for b in bytes.fromhex(h))+'"'
+def replay(lines):
+    yield open('oracle/test.lsrk').read()
+    for i,row in enumerate(lines):
+        op,*args=row.split(' ')
+        if op=='string':
+            limit,s,code,used,parts=args
+            yield f"""pub fn test_http_{i}() -> bool:
+	return http_trial(s: {lit(s)}, limit: {limit}, code: {code}, used: {used}, parts: {lit(parts)})
+"""

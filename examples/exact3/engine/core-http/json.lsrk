@@ -1,0 +1,83 @@
+// A pull is one peek. The response says separately whether to commit
+// that byte, what prefix to emit, and whether the operation has ended.
+const HTTP_MORE: u32=0
+const HTTP_END: u32=1
+const HTTP_BAD: u32=2
+const HTTP_LIMIT: u32=3
+const HTTP_DEPTH: u32=4
+const HTTP_EOF: u32=256
+
+fn http_space(c: u32) -> bool:
+	return c==32 or c==9 or c==10 or c==13
+
+@export_abi
+pub fn http_token(op, c, wanted: u32) -> u32:
+	if op==0: return c
+	if op==1:
+		if c==HTTP_EOF: return HTTP_BAD
+		return 9
+	if op==5:
+		if c==HTTP_EOF: return HTTP_BAD
+		if c!=wanted: return 10
+		return 9
+	if http_space(c): return 8
+	if op==2: return HTTP_END
+	if c==wanted: return 9
+	if op==3: return 5
+	return HTTP_BAD
+
+// Store the ASCII run and up to 12 bytes for one encoded scalar in
+// separate loans. A delimiter flushes the run even on refusal.
+@export_abi
+pub fn http_string(c: u32, limit: u64, edit state: Slice[u64], edit raw: Slice[u8], edit chunk: Slice[u8]) -> u32:
+	let held=as_u32(state[1])
+	state[3]=0
+	state[4]=0
+	if state[0]==0:
+		let step=http_token(op: 4, c:, wanted: 34)
+		if step==HTTP_BAD: return HTTP_BAD
+		state[3]=1
+		if step==9: state[0]=1
+		return HTTP_MORE
+	if state[0]>=limit or c==HTTP_EOF:
+		state[4]=as_u64(held)
+		if state[0]>=limit: return HTTP_LIMIT
+		return HTTP_BAD
+	state[3]=1
+	state[0]+=1
+	let n=as_u32(state[2])
+	if n==0 and c>=32 and c<=127 and c!=34 and c!=92:
+		chunk[held]=as_u8(c)
+		state[1]+=1
+		if held==63:
+			state[4]=64
+			state[1]=0
+		return HTTP_MORE
+	state[4]=as_u64(held)
+	state[1]=0
+	if n==0 and c==34: return HTTP_END
+	if n==0 and (c<32 or c>244 or (c>=128 and c<194)): return HTTP_BAD
+	raw[n]=as_u8(c)
+	state[2]+=1
+	let first=raw[0]
+	if first==92:
+		if n==0: return HTTP_MORE
+		if raw[1]==117:
+			if n>=2 and n!=6 and n!=7:
+				let lower=c|32
+				if (c<48 or c>57) and (lower<97 or lower>102): return HTTP_BAD
+			if n<5: return HTTP_MORE
+			if n==5:
+				let x=base_quad(s: raw, at: 2)
+				if x>=55296 and x<56320: return HTTP_MORE
+			if n==6 and c!=92: return HTTP_BAD
+			if n==7 and c!=117: return HTTP_BAD
+			if n>5 and n<11: return HTTP_MORE
+	else:
+		if n==0 or (first>=224 and n<2) or (first>=240 and n<3): return HTTP_MORE
+	let value=base_unit(s: raw.take(n+1), at: 0)
+	if value==0 or as_u32(value)==0: return HTTP_BAD
+	let end=base_emit(edit dst: chunk, at: 0, x: as_u32(value)-1)
+	state[4]=as_u64(end)
+	state[2]=0
+	return HTTP_MORE
