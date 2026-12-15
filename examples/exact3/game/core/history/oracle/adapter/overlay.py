@@ -155,3 +155,6 @@ fn render(f: &mut fmt::Formatter<'_>, tag: u32, a: u64, b: u64, text: &str) -> f
     f.write_str(std::str::from_utf8(bytes).map_err(|_| fmt::Error)?)
 }
 ''')
+
+from track import instrument
+instrument(work, src)

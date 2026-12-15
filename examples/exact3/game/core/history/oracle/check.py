@@ -1,4 +1,5 @@
 """Reharvest from the reference, then test only joined K and frozen data."""
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -55,9 +56,11 @@ def record():
         (work / 'generated-count').write_text(str(generated))
         print('Seeded Identity and diagnostic comparisons per entry', generated, flush=True)
     (work / 'poison.rs').write_text((game / 'core/tests/poison.rs').read_text() +
-                                    (here / 'interruptions.rs').read_text())
+                                    (here / 'interruptions.rs').read_text() +
+                                    (here / 'adapter/scenario.rs').read_text())
     run('rustc', *flags, 'record.rs', '-o', 'record',
         env=dict(os.environ, CARGO_PKG_NAME='exact-game-core'))
+    (work / 'scenario.txt').write_text(run('./record', 'scenario'))
     return run('./record')
 
 
@@ -113,6 +116,10 @@ run(laser, 'build', 'tests.lsrk', '--lean', '--release', '--target=wasm32', '-o'
 wasm_replay = int(run('node', here / 'wasm-replay.mjs'))
 assert wasm_replay == count
 print('Wasm replay', wasm_replay, 'production ABI', wasm)
+if mode == 'check':
+    print('Running unmodified core and Drift tests alongside the mutation suite', flush=True)
+    pool = ThreadPoolExecutor(max_workers=1)
+    adapter = pool.submit(run, 'bash', here / 'adapter/test.sh', work)
 mutations = [('word: 60,', 'word: 59,'), ('as_u64(ticks)', 'as_u64(ticks)+%1'),
              ('through>=now', 'through>now'), ('tick<confirmed', 'tick<=confirmed'),
              ('cost>GC_HISTORY_NONE-bytes', 'cost>=GC_HISTORY_NONE-bytes'),
@@ -130,7 +137,14 @@ mutations = [('word: 60,', 'word: 59,'), ('as_u64(ticks)', 'as_u64(ticks)+%1'),
              ('job.quarantined or h.generation==0', 'job.quarantined and h.generation==0'),
              ('s.quarantined or s.poison!=1', 's.quarantined and s.poison!=1'),
              ('if s.fork: return true', 'if true: return true'),
-             ('if i==2: return c.args', 'if i==2: return c.queued')]
+             ('if i==2: return c.args', 'if i==2: return c.queued'),
+             ('if phase==5 and not recording', 'if phase==5 and recording'),
+             ('if phase==8: return 9', 'if phase==8: return 10'),
+             ('prior: u64) -> u64:\n\tvar serial=prior', 'prior: u64) -> u64:\n\tvar serial: u64=0'),
+             ('if src.len>16: return GcHistoryIdentityRead', 'if src.len>=16: return GcHistoryIdentityRead'),
+             ('if code!=7: r.tag=', 'if code==7: r.tag='),
+             ('if backlog>GC_HISTORY_NONE-n', 'if backlog>=GC_HISTORY_NONE-n'),
+             ('if tick==GC_HISTORY_NONE: return GcHistoryClock', 'if tick!=GC_HISTORY_NONE: return GcHistoryClock')]
 for old, new in mutations:
     body = src
     checks = tests
@@ -149,11 +163,15 @@ evidence = dict(exact3=pin('exact3'), compiler=pin('compiler'), rustc=run('rustc
                            wasm_physics=wasm, mutants=len(mutations),
                            generated_per_entry=int((work / 'generated-count').read_text())))
 if mode == 'check':
-    print('Running unmodified core and Drift tests', flush=True)
-    integration_log = run('bash', here / 'adapter/test.sh', work)
+    integration_log = adapter.result()
+    pool.shutdown()
     print(integration_log)
     assert 'adapter physics ' + str(wasm) in integration_log
     integration = {'physics': wasm, 'command': 'cargo test --offline --locked -p <package> in adapter scratch copy'}
+    entries = (work / 'entries').read_text().splitlines() + ['gc_physics_baseline']
+    rejected = re.findall(r'^Rejected native bypass (\w+)$', integration_log, re.M)
+    assert sorted(entries) == sorted(rejected)
+    integration['bypasses_rejected'] = rejected
     for package in ('exact-game-core', 'exact-game-drift'):
         log = (work / (package + '.log')).read_text()
         totals = re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored;', log)

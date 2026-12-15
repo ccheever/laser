@@ -4,6 +4,9 @@ mod poison;
 mod physics;
 
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("scenario") {
+        return poison::adapter_scenario();
+    }
     harvest();
     let hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(|_| {}));
