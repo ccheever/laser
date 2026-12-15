@@ -65,7 +65,11 @@ fn jv_transfer(op: u32, s, spec: Slice[u8], edit dst: Slice[u8]) -> u32:
 		if not jv_transfer_tree(s:, spec:, reply: op==1, edit buf: b): return JV_END
 	else:
 		if op==2:
-			if not jv_encode(spec:, s:, edit buf: b): return JV_END
+			var nodes: Arena[JvNode]=arena_new(0)
+			var bytes: Arena[u8]=arena_new(0)
+			if not jv_encode_tree(spec:, s:, edit t: nodes, edit pool: bytes, edit buf: b): return JV_END
+			if b.len==0:
+				if not b.push(0) or not jv_send(t: nodes, pool: bytes, edit b:): return JV_END
 		else:
 			var t: Arena[JvNode]=arena_new(0)
 			var pool: Arena[u8]=arena_new(0)
