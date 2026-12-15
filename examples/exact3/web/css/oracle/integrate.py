@@ -22,7 +22,21 @@ def install(work, run):
         s=path.read_text()
         keep=s[s.index("#[cfg(test)]\nmod tests"):]
         if name=="motion":
-            keep=s[s.index("fn read_module("):s.index("/// Runtime helper")]+"\n"+keep
+            read=s[s.index("fn read_module("):s.index("/// Runtime helper")]
+            read=read[:read.index("    let mut required")]+"    let mut required = k::web_css_motion_need(photo).unwrap();\n"+read[read.index("    for section in Parser"):]
+            read=read[:read.index("                if required.get")]+"""                let kind = match export.kind {
+                    ExternalKind::Func => 0,
+                    ExternalKind::Memory => 2,
+                    _ => 1,
+                };
+                required = k::web_css_motion_seen(required, kind, export.name.as_bytes()).unwrap();
+            }
+        }
+    }
+    let name = output(32, |dst| k::web_css_motion_missing(required, dst).unwrap());
+    if !name.is_empty() {
+"""+read[read.index("        return Err(format!("):]
+            keep=read+"\n"+keep
         path.write_text(P("oracle/adapter",adapter+".rs").read_text()+"\n"+keep)
     return tree
 

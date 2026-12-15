@@ -1,3 +1,4 @@
+import exports
 import traces
 import motion
 import sheet
@@ -61,6 +62,7 @@ def harvest():
     css = (rust/"css_sheet.rs").read_text()
     if mode != "bench":
         stage["generated_sheet"]=traces.harvest(P(env["RUST_TREE"]),work,run,vectors,mode=="check")
+        exports.harvest(P(env["RUST_TREE"]),work,run,vectors)
         motion.harvest(P(env["RUST_TREE"]),work,run,vectors)
         sheet.normal(css, work, run, vectors, mode=="check")
         if mode=="check": stage["generated_normalizations"]=1000000
@@ -89,6 +91,7 @@ def replay():
     lines.append(P("oracle/motion.lsrk").read_text())
     lines.append(P("oracle/traces.lsrk").read_text())
     traces.tests(lines)
+    exports.tests(lines)
     motion.tests(lines)
     sheet.tests(lines)
     return "\n".join(lines)+"\n"
