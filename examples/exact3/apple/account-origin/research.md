@@ -173,3 +173,26 @@ the whole crate or extrapolating the wait slowdown to actual app launch.
 the remaining ownership question. Test generated bindings over existing
 pools before adding language support. This is a local draft under the
 port fence. No change to Laser is authorized by this experiment.
+
+## Final comparison
+
+[observed] The [final 21 pairs](oracle/final-benchmark.json) repeat the
+wait workload with the expanded library. The medians in ns per call are
+2.182 Rust, 7.186 K with adapter and 2.156 Rust control. Median paired
+K/Rust is 3.196 (95% bootstrap interval 2.767–3.378), repeat/Rust
+0.998 (0.982–1.027). Maximum combined process RSS is 6,586,368 bytes.
+The baseline and repeat both show a regression. No rollout. There is
+no integrated cost comparison or separate peak RSS per implementation.
+
+[observed] The final check regenerated 239 reference vectors and ran
+21 private tests. The 260 passed in each of optimized native,
+forced checks with sanitizers, Pilot and Wasm. Lean approved 643 of
+1,262 sites and retained 619 checks, including dependencies. The
+original and overlay runs passed the same 43 tests. Of those, 38
+directly reached a binding on their own test thread. Three additional
+Swift checks with doubles passed. The scratch bypass disabled all 42
+origin and sheet entry wrappers together. The unmodified header round
+trip rejected it. This joint check does not prove individual sensitivity
+to bypass for every entry. See [evidence](evidence.json), including
+the explicit negative run statuses. An initial link failure of the
+grammar example, syntax probes and adaptations are in the lane blockers.
