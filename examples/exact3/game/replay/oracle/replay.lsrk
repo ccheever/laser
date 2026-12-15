@@ -453,7 +453,8 @@ fn gr_check_noted(row: Slice[u8]) -> bool:
 	let now=was.tail(n+4)
 	let expected=now.tail(m)
 	let plain=gr_rule_new(policy: 1, pause: GD_NONE, every: 0, args: n)
-	if gr_rule_check(state: plain, kind: 4, note: true, seed: false, shape: shape.take(size), was: was.take(n), now: now.take(m), edit nodes: work.as_mut_slice()).code!=0: return false
+	let unclaimed=gr_rule_check(state: plain, kind: 4, note: true, seed: false, shape: shape.take(size), was: was.take(n), now: now.take(m), edit nodes: work.as_mut_slice())
+	if unclaimed.code!=0 or unclaimed.store!=0 or unclaimed.args!=n: return false
 	let forbidden=gr_rule_new(policy: 2, pause: GD_NONE, every: 0, args: n)
 	if gr_rule_check(state: forbidden, kind: 4, note: true, seed: false, shape: shape.take(size), was: was.take(n), now: was.take(n), edit nodes: work.as_mut_slice()).code!=513: return false
 	if gr_pause_only(shape: b"", was: b"", now: b"", pause: 0, edit nodes: work.as_mut_slice()): return false
