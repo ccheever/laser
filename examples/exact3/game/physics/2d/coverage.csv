@@ -7,12 +7,12 @@ game/physics/2d/src/broadphase.rs,934,src,partial,2,broadphase.lsrk types.lsrk,B
 game/physics/2d/src/ccd.rs,778,src,partial,2,ccd.lsrk types.lsrk,Carrier velocity and displacement. Rust still visits candidates and handles events.
 game/physics/2d/src/ccd/search.rs,601,src,partial,2,ccd/search.lsrk types.lsrk,"Turning bracket and gap, clearance and advance decisions. Rust samples poses and selects events."
 game/physics/2d/src/commit.rs,280,src,partial,2,commit.lsrk types.lsrk,Contact transitions and admission counts. Rust still publishes and tracks observations.
-game/physics/2d/src/geometry.rs,836,src,partial,2,geometry.lsrk hull.lsrk sweep.lsrk types.lsrk,"Validation, moments, placement, support, ordinary, swept and obstacle patches. Rust owns shape tables, hull creation and separate clearance axes."
+game/physics/2d/src/geometry.rs,836,src,partial,2,geometry.lsrk hull.lsrk sweep.lsrk types.lsrk,"Validation, moments, placement, support, ordinary, swept and obstacle patches. Rust owns shape tables, saved shape codecs, hull creation and separate clearance axes."
 game/physics/2d/src/lib.rs,247,src,partial,2,lib.lsrk types.lsrk,Vector rotation and cross product. Rust owns capability registration and reports.
 game/physics/2d/src/query_shapes.rs,70,src,partial,2,query_shapes.lsrk types.lsrk,Terrain refusal and binary64 vertex cursor with bounds checks. Rust owns spatial queries and Convex storage.
 game/physics/2d/src/solver.rs,1088,src,partial,2,solver.lsrk solver/plan/schedule.lsrk types.lsrk,"Roll, wide charge, islands, counting and fallback order, batch groups and lane assignment. Rust owns substep loops and scratch allocation."
 game/physics/2d/src/solver/lanes.rs,1032,src,partial,2,solver/lanes.lsrk types.lsrk,Active lane kernel. Rust fills and scatters packs and controls scheduling.
-game/physics/2d/src/solver/row.rs,465,src,partial,2,solver/row.lsrk types.lsrk solver/lanes.lsrk,"Scalar row transitions under audit for signed zero, nonfinite inputs and missed guards. Rust lends the live body and row arrays."
+game/physics/2d/src/solver/row.rs,465,src,partial,2,solver/row.lsrk types.lsrk solver/lanes.lsrk,"K computes axis arithmetic and five scalar transitions. Rust stores live rows and bodies, selects indexed endpoints, computes the standalone refresh mask from count and scatters velocities."
 game/physics/2d/src/source_geometry.rs,194,src,partial,2,source_geometry.lsrk types.lsrk,Feature ordinals and witness reduction. Rust owns producer windows and obstacle sampling.
 game/physics/2d/src/step.rs,961,src,partial,2,step.lsrk types.lsrk,"Pair activation, anchor placement, impulse transfer and scratch charging. Rust drives the step."
 game/physics/2d/tests/architecture/native.rs,16,test,untouched,0,,Architecture executable entry point. Full native and wasm digest comparison needs the engine.

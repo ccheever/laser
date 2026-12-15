@@ -5,7 +5,7 @@ from overlay import copy_source,game,s
 from results import counts
 
 def trace(run):
-    # Instrument only the scratch bindings. No changes to K or test files.
+    # Instrument only scratch output. No changes to K or test files.
     src=copy_source('calls')
     install(src,True,True)
     abi=(s/'abi/p2.rs').read_text()
@@ -16,10 +16,37 @@ def trace(run):
         return m[0]+'''
     std::thread_local! {static HIT: std::cell::Cell<bool> = const {std::cell::Cell::new(false)};}
     HIT.with(|hit| if !hit.replace(true) {
-        eprintln!("@p2-hit\\t{}\\t'''+name+'''",std::thread::current().name().unwrap_or(""));
+        eprintln!("@p2-abi\\t{}\\t'''+name+'''",std::thread::current().name().unwrap_or(""));
     });'''
     code=re.sub(r'(?m)^pub fn p2_(\w+)\(.*\{\n(?:    .*\n)*?    LaserError::from_status\(st\)\?;',mark,abi)
     assert len(names)==len(set(names))==len(re.findall(r'(?m)^pub fn p2_',abi))>0
+    # A Rust binding sees the outer call only. Observe LASER_OK in the
+    # generated functions as well, including calls from another K function.
+    instrumented=[]
+    def observe_return(m):
+        assert 'return LASER_OK;' in m[0],m[1]
+        instrumented.append(m[1])
+        hook='p2_trace_success(%d);'%names.index(m[1])
+        return m[0].replace('return LASER_OK;', '{ '+hook+' return LASER_OK; }')
+    c=re.sub(r'(?ms)^uint32_t laser_p2_(\w+)\([^\n]*\) \{.*?^}',observe_return,(s/'abi/p2.c').read_text())
+    assert sorted(instrumented)==sorted(names) and len(names)<=128
+    (s/'observed.c').write_text('extern void p2_trace_success(unsigned int);\n'+c)
+    run('clang','-O3','-ffp-contract=off','-Iabi','-c','observed.c','-o','p2.o')
+    run('ar','rcs','libp2.a','p2.o')
+    code+=r'''
+#[no_mangle]
+pub extern "C" fn p2_trace_success(index:u32) {
+    static NAMES:&[&str]=&'''+json.dumps(names)+r''';
+    std::thread_local! {static SEEN: std::cell::Cell<u128> = const {std::cell::Cell::new(0)};}
+    SEEN.with(|seen| {
+        let bit=1u128 << index;
+        if seen.get() & bit == 0 {
+            seen.set(seen.get()|bit);
+            eprintln!("@p2-hit\t{}\t{}",std::thread::current().name().unwrap_or(""),NAMES[index as usize]);
+        }
+    });
+}
+'''
     (s/'observe.rs').write_text(code)
     run('rustc','--edition=2021','--crate-type=rlib','--crate-name=p2_bridge','observe.rs',
         '-O','-L.','-lstatic=p2','-o','libp2_bridge.rlib')
@@ -27,11 +54,11 @@ def trace(run):
     # Use unoptimized Rust with overflow and debug checks.
     flags[4]='-Copt-level=0'
     env=dict(os.environ,CARGO_PKG_NAME='exact-game-physics-2d',CARGO_MANIFEST_DIR=str(src.parent))
-    result={'command':'./check.sh trace','source_sha256':hashlib.sha256((s/'p2.lsrk').read_bytes()).hexdigest(),'cases':{}}
+    result={'command':'./check.sh trace','source_sha256':hashlib.sha256((s/'p2.lsrk').read_bytes()).hexdigest(),'cases':{},'bindings':{}}
     def observe(name,filters):
         log=run(s/name,'--test-threads=2','--show-output',*filters,negative=True)
         (s/(name+'.log')).write_text(log)
-        result['cases'][name]=parse(name,log)
+        result['cases'][name],result['bindings'][name]=parse(name,log)
     run(*flags,src/'lib.rs','-o','unit',env=env)
     observe('unit',[])
     (s/'unit').rename(s/'extra_unit')
@@ -45,6 +72,8 @@ def trace(run):
         assert file.read_bytes()==(game/'physics/2d/tests'/file.name).read_bytes()
         run(*flags,file,'-o',file.stem,env=env)
         observe(file.stem,['--include-ignored'])
+    reached={op for suite in result['cases'].values() for _,ops in suite.values() for op in ops}
+    assert reached==set(names),sorted(set(names)-reached)
     (s/'calls.json').write_text(json.dumps(result,indent=2)+'\n')
     if any(status=='FAILED' for cases in result['cases'].values() for status,_ in cases.values()):
         raise SystemExit(1)
@@ -54,12 +83,16 @@ def parse(name,log):
     cases=dict(re.findall(r'^test (.+?) \.\.\. (ok|FAILED)$',log,re.M))
     assert c['binaries']==1 and len(cases)==sum(c['counts'][:2])>0,c
     hits={key:set() for key in cases}
+    direct={key:set() for key in cases}
     # Nested workers use the parent test's captured output even when unnamed.
     blocks=re.split(r'(?m)^---- (.+?) stdout ----$',log)
     for case,output in zip(blocks[1::2],blocks[2::2]):
         if case+' - should panic' in hits:case+=' - should panic'
         assert case in hits,case
+        direct[case].update(re.findall(r'@p2-abi\t[^\n\t]*\t(\w+)',output))
         hits[case].update(re.findall(r'@p2-hit\t[^\n\t]*\t(\w+)',output))
-    assert hits.keys()==cases.keys()
+    for case in cases:
+        assert direct[case]<=hits[case],(name,case,direct[case]-hits[case])
     print(name,c['counts'],'with calls',sum(map(bool,hits.values())),flush=True)
-    return {key:[cases[key],sorted(v)] for key,v in sorted(hits.items())}
+    return ({key:[cases[key],sorted(v)] for key,v in sorted(hits.items())},
+            {key:sorted(v) for key,v in sorted(direct.items())})

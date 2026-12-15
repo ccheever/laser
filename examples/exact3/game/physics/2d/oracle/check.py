@@ -151,11 +151,13 @@ def main():
         e['game_snapshot']=game_snapshot()
     if mode=='report':
         from results import report
+        from snapshot import inventory
         manifest=json.loads((s/'verified.json').read_text())
         for key in ['base_snapshots','game_snapshot']:
             assert manifest[key]==e[key], f'{key} changed after verification'
         assert manifest['laser']==e['laser'] and manifest['rust']==e['rust']
         assert manifest['rustc']==run('rustc','--version').strip()
+        manifest['coverage']=inventory()
         report(manifest,s/'stock.log',s/'latest',s/'contacts',s/'schedule-tests',s/'body-tests',
                s/'samples',s/'extras',s/'trace',s/'selected',s/'extra-release')
         return
@@ -262,5 +264,6 @@ def main():
         run_stages(['latest','contacts','schedule-tests','body-tests','trace'])
         extras()
         if mode=='all':
+            subprocess.run([root/'check.sh','bench'],check=True,env=dict(os.environ,P2_SCRATCH=str(s/'bench')))
             subprocess.run([root/'check.sh','report'],check=True)
 if __name__=='__main__':main()
