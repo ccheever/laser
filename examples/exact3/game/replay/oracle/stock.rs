@@ -45,6 +45,7 @@ fn main() {
     return bench(&old);
     faults();
     fingerprints();
+    public_limits();
     envelope(&data);
     envelope(&old);
     envelope(&cases::cases()[0].bytes);
@@ -207,5 +208,19 @@ fn fingerprints() {
             w.u64(rows.iter().find(|r| r.0 == tag).map_or(0, |r| r.1));
             vector("fingerprint", w.as_bytes());
         }
+    }
+}
+
+fn public_limits() {
+    use exact_game_replay::*;
+    for (i, n) in [
+        HASH_INTERVAL_CEILING, MAX_CAPSULE_BYTES as u64, HISTORY_CAP as u64,
+        SPILL_BYTES as u64, CHECKPOINT_BYTES, POLICY_HASH_EVERY,
+        CHECKPOINT_CAP as u64, CHECKPOINT_INTERVAL, MAX_CAPSULE_TEXT as u64,
+    ].into_iter().enumerate() {
+        let mut w = exact_game_data::Writer::new();
+        w.u32(i as u32);
+        w.u64(n);
+        vector("publiclimit", w.as_bytes());
     }
 }

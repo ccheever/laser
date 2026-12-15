@@ -48,7 +48,7 @@ A handle belongs to its publisher until commit or explicit retirement.
 | Probe::cadence, range, fold, chain, save, frames, ticks_stepped, ticks_folded and test hooks ignore_cadence, skip_start, all_frames | GrProbe, probe, search_at, search_answer, frames_begin, frames_next | K requests observations and accounts for work. The bridge invokes each supplied Probe and projects test switches. |
 | first_divergence, first_divergence_against, Divergence fields tick, difference, frames, chain_comparisons, ticks_stepped, ticks_folded | GrSearch, GrFrames, search, answer, frames_equal | K owns search bounds, changed-frame selection and work totals. Core computes the saved-world Difference. |
 | Example replay_cases, replay_case_expected, replay_case_text, replay_case, replay_legacy, replay_legacy_code, replay_names, replay_limit, replay_start_limit | GrExample, example, example_reply, example_field, wasm_case, wasm_number, wasm_limit, wasm_legacy | K drives each export. A separate comparison binary supplies fixtures and invokes the stock library for requested effects. |
-| Root test fault switch | fault | A closed tag comparison. Production disables the switch. |
+| Root test fault switch and nine public limits | fault, limit | The limit selector follows the order in lib.lsrk.  A closed tag comparison. Production disables the switch. |
 
 ## Running the checks
 
