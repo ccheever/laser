@@ -70,14 +70,16 @@ those same maps. The compact K stores are tested at rung 2.
 My initial overlay rebuilt empty destinations and changed row addresses.
 The original structural_rows_move_whole_tables_into_empty_destinations
 test failed with “rebuilt the text table”. Restoring the K transfer
-decision preserves the original map allocation. The K tests exercise
-skip, transfer and merge, including an empty incoming table.
+decision preserves the original map allocation. The original test
+passed after that change. The K tests exercise skip, transfer and
+merge, including an empty incoming table.
 
 ### D. Bypassing K
 
-The check requires all 17 worker, 25 default library and 37 native
-library returns observed in the audit. It removes each required name
-from a successful trace and verifies rejection. The live negative
+The audit observed 17 worker, 25 default library and 37 native
+library returns. The check requires those names plus the new map
+calls and native probe entries. It removes each required name from
+a successful trace and verifies rejection. The live negative
 runs still bypass every binding or supply stock answers to four
 comparisons. The extra native adapter test also checks its printed
 rows against the stock answers. See oracle/adapter/probes.py and
@@ -129,8 +131,8 @@ Run `./check.sh` with the variables in README.md. Use
 answers are in the checkout. Only the Rust differential and integration
 steps read RUST_TREE. The regular and missing-tree builds produced
 identical source, archive and Wasm SHA-256 values. Every vendored
-base file is checked against snapshot 006. The other unchanged upstream
-dependencies identified by the reviewer are documented in research.md.
+base file is checked against snapshot 006. The refreshed upstream dependencies
+identified by the reviewer are documented in research.md.
 
 The generator runs one million seeded rounds. Each round compares
 the keyboard record, window key, Debug float, Markdown text, XST
@@ -143,7 +145,7 @@ difference. The fixed cases are independently replayed in Wasm.
 
 ## Mutation replay
 
-The new nine-file sweep sampled 360 changes. The initial run rejected
+The first review’s nine-file sweep sampled 360 changes. The initial run rejected
 344. The remaining 16 changes gave 18 trials when replayed at every
 matching column. The added tests reject all six publication mutations,
 all three site mutations and all five projection mutations.
@@ -159,9 +161,10 @@ The two remaining changes are equivalent for the reasons in
 mutation-survivors.tsv. The first keyboard loop cannot start a step
 at the end of the chord. Rendering a node ID always emits at least one
 digit or reports failure. The archived TSV files and column replays
-are in oracle/mutations. The final projection assertions were rerun
-in isolation on all three arms and Wasm after the default suite had
-already run that group.
+are in oracle/mutations. Under compiler 9d7587d8 the updated Markdown
+file rejected all 40 new trials. The eight unchanged implementations
+retain their original samples. I reran each of the 18 candidate
+positions under the new compiler. Only the two equivalents remain.
 
 ## Ownership and scope
 
