@@ -113,15 +113,28 @@ read(key, null)
 meta.fill(0n)
 pool.fill(0n)
 let counterCalls = 0
-function count(op, id, prior) {
+function counterStatus(op, id, status) {
   args[12] = 0xffffffff
   assert.equal(instance.exports.laser_la_counter_change(base, base + 8,
     op, id, base + 40, base + 48), 0)
-  assert.equal(args[12], 0)
-  assert.equal(reply[0], prior === null ? 0n : 0x100000000n + BigInt(prior))
+  assert.equal(args[12], status)
   counterCalls++
 }
+function count(op, id, prior) {
+  counterStatus(op, id, 0)
+  assert.equal(reply[0], prior === null ? 0n : 0x100000000n + BigInt(prior))
+}
+args[11] = 2
+counterStatus(20, 0n, 4)
+args[11] = 3
+counterStatus(22, 0n, 4)
+args[1] = 81
+counterStatus(20, 0n, 1)
+assert.equal(reply[0], 89n)
+args[1] = meta.length
+reply.fill(0xdeadbeefn)
 count(23, key, null)
+assert.deepEqual([...reply], [0n, 0n, 0n])
 count(20, key, null)
 count(20, key, 1)
 count(20, 0n, null)
