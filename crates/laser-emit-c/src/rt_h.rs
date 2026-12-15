@@ -343,15 +343,30 @@ static inline bool laser_ranges_disjoint(
 #ifndef LASER_FREESTANDING
 #include <math.h>
 #endif
+/* @ref LLP 0044.007#four-copies — keep the fixed width visible even
+ * under -ffreestanding. No other memory calls use this spelling. */
+#if defined(__wasm__) && defined(LASER_FREESTANDING) && defined(__clang__) && !defined(__CPROVER__) && defined(__has_builtin)
+#  if __has_builtin(__builtin_memcpy)
+#    define LASER_BIT_COPY __builtin_memcpy
+#  endif
+#endif
+#ifndef LASER_BIT_COPY
+#  define LASER_BIT_COPY memcpy
+#endif
+#ifdef __cplusplus
+static_assert(sizeof(double) == sizeof(uint64_t), "f64 requires binary64 storage");
+#else
+_Static_assert(sizeof(double) == sizeof(uint64_t), "f64 requires binary64 storage");
+#endif
 static inline uint64_t laser_f64_to_bits(double v) {
     if (LASER_UNLIKELY(v != v)) return UINT64_C(0x7ff8000000000000);
     uint64_t bits = 0u;
-    memcpy(&bits, &v, sizeof(bits));
+    LASER_BIT_COPY(&bits, &v, sizeof(bits));
     return bits;
 }
 static inline double laser_f64_from_bits(uint64_t bits) {
     double v = 0.0;
-    memcpy(&v, &bits, sizeof(v));
+    LASER_BIT_COPY(&v, &bits, sizeof(v));
     return v;
 }
 /* Compile-time ARMv8.3-A FEAT_JSCVT (FJCVTZS) availability (`LLP 0024.000 Step 9.0`). */

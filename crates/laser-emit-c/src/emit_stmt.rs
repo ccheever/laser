@@ -1211,10 +1211,26 @@ impl<'a> CEmitter<'a> {
                                 d.0
                             );
                         }
+                    } else if matches!(
+                        name.as_str(),
+                        "f64_floor" | "f64_trunc" | "popcnt32" | "popcnt64"
+                    ) && args.len() == 1
+                    {
+                        let a = self.emit_checked_expr(&args[0].1, f, indent);
+                        if let Some(d) = dst {
+                            self.uses_portable_scalar = true;
+                            let call = match name.as_str() {
+                                "f64_floor" => format!("integral({a}, true)"),
+                                "f64_trunc" => format!("integral({a}, false)"),
+                                _ => format!("{name}({a})"),
+                            };
+                            let _ = writeln!(self.c, "{pad}l_{} = lk_scalar_{call};", d.0);
+                        }
                     } else if name == "f64_fmod" && args.len() == 2 {
                         let a = self.emit_checked_expr(&args[0].1, f, indent);
                         let b = self.emit_checked_expr(&args[1].1, f, indent);
                         if let Some(d) = dst {
+                            self.uses_remainder = true;
                             let _ = writeln!(self.c, "{pad}l_{} = laser_f64_fmod({a}, {b});", d.0);
                         }
                     } else if self.module.closed_calls || name == "$equal_bytes" {

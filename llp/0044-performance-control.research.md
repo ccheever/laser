@@ -221,3 +221,105 @@ Defer general stack certificates, allocator interfaces, packing,
 wider intrinsics, explicit registers and instruction encodings until
 each has a concrete workload, a way to falsify a guarantee and a
 measured advantage. Rust remains in production.
+
+## Keeping a small checked call cheap across files
+
+[observed] The [byte import experiment](0043.009-bundled-byte-function.rfc.md)
+found 22.0 ns for two ASCII folds per byte across an ordinary
+compiled module boundary on equal 17-byte names, compared with
+13.3 ns locally and 2.7 ns for safe Rust eq_ignore_ascii_case.
+Paired calls on a Key prefix hit also slowed. LLVM 22 ThinLTO on
+the same emitted C brought both K versions to 13.4 ns for equal
+names. This changed target flags and linker too. It left a large
+gap against the Rust library. The early test linked ordinary Rust
+objects so only K modules participated in link-time optimization.
+A separate [numeric record study](0040.001.000-native-record-imports.rfc.md)
+also found boundary costs. Laser already supports a
+[single-file experiment](0035.002-native-boundary.rfc.md)
+using --thin-lto and a fresh bundle. It rejects native graphs.
+
+[inferred] Is it worth extending the existing flag to native K
+graphs? Compare ordinary compilation with identical target settings,
+a separate Rust caller and cross-language optimization where available.
+Look for a design that preserves source visibility, ordinary
+certificate gates, cache correctness and dependency identities.
+Check retained calls and throughput on linked code. Code size and
+build time could lose enough to make this a poor default. A cheaper
+alternative might be keeping helpers local until the hot path uses
+a better algorithm.
+
+[observed] [Astra](reviews/0044-link211.astra.md) and
+[Neon](reviews/0044-link211.neon.md) identified the confounding
+linker and target changes. Both requested an integrated comparison
+and a second workload. Astra suggested a simpler comparison loop.
+Neon suggested compiling the emitted functions together. Fable's
+plan limit left that seat open.
+
+[inferred] Test [small module calls](0044.004-small-module-calls.rfc.md)
+before spending more compiler complexity or committing to a new
+output format for a large program.
+
+## Portable numeric operations in Exact3
+
+[observed] At port revision aa1a78cb3, request 24 reports missing
+numeric operations in five lanes. On the aebab20-based compiler
+with the byte import patch, the unchanged 24-fmod-wasm32 example
+failed release Lean Wasm compilation on an undeclared
+laser_f64_fmod. Pilot uses Rust remainder. The C emitter names
+a runtime function defined only outside LASER_FREESTANDING.
+
+[observed] canvas-painter/image.lsrk uses that operation twice
+per repeated texture tap. canvas/vendor/libm/remainder.lsrk has
+a separate bit-based remainder algorithm. It also chooses specific
+NaN payloads. canvas/pixels.lsrk truncates by clearing low bits.
+canvas-painter/types.lsrk rounds down using a saturating integer
+conversion and a correction. That implementation changes negative
+zero to positive zero. A helper with different zero behavior cannot
+silently replace it. The report also requests unsigned conversion
+to f32 and population count. The builtins table already provides
+u32_to_f64, f64_to_f32 and fixed-width bit scans.
+
+[inferred] Prioritize making the existing operation work on the
+advertised target. Avoid a host math dependency and any loss of
+precision from quotient rounding. Separate numerical equivalence,
+bit equality and NaN policy. Compare direct intrinsics against
+readable K helpers across Pilot, native and freestanding Wasm.
+Do not give the proof engine unproved facts about floating point.
+
+[observed] [Astra](reviews/0044-numeric214.astra.md) and
+[Neon](reviews/0044-numeric214.neon.md) both prioritized the
+freestanding failure and distinguished signed zero, NaN classification
+and payloads. Fable remained unavailable.
+
+[inferred] Separate [repairing the existing operation](0044.005-freestanding-remainder.rfc.md)
+from [four additional operations](0044.006-portable-scalar-operations.rfc.md).
+A direct conversion must earn its name against the existing exact
+two-step u32 path. Retain ordinary fallback code when measurement
+or semantics rule out a substitution.
+
+## Visible copies in Wasm bit conversions
+
+[observed] In the freestanding texture sample of LLP 0044.005
+Clang 22 -S shows a stack frame and calls to memcpy for copying
+between a local float and a local integer. The release build uses
+-ffreestanding and supplies memory functions for linking. In a
+scratch C copy, changing just four f32 and f64 conversion calls to
+__builtin_memcpy preserved all 8,192 RGBA samples and reduced the
+combined Wasm fixture from 9,697 bytes to 6,842. Width 16 repeat
+sampling went from about 188 to 80 ns. These were separate runs.
+A timing difference could include other process or toolchain effects.
+
+[inferred] Let the existing compiler see the constant size at this
+one boundary. Avoid blanket memory substitutions and preserve the
+canonical NaN observation, exact source bits for the other direction,
+ordinary host behavior, verification and fuel. Compare against the
+existing binary with paired calls and inspect intermediate code.
+
+[observed] [Astra](reviews/0044-bits216.astra.md) asked to test
+payloads before canonicalization. [Neon](reviews/0044-bits216.neon.md)
+asked for a guard with fallback and separate checks of verification
+behavior. Fable remained unavailable.
+
+[inferred] Limit [the trial](0044.007-wasm-float-copies.rfc.md)
+to copies between local objects. Treat language changes, raw public
+casts and saturation instruction selection as separate questions.

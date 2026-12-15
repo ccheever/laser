@@ -13,6 +13,8 @@ mod loans;
 mod loops;
 #[path = "outcomes/native.rs"]
 mod native;
+#[path = "outcomes/numbers.rs"]
+mod numbers;
 #[path = "outcomes/operators.rs"]
 mod operators;
 #[path = "outcomes/pilot.rs"]

@@ -183,6 +183,8 @@ impl<'a> ImportAbi<'a> {
 pub(crate) struct CEmitter<'a> {
     pub(crate) uses_sqrt: bool,
     pub(crate) uses_numeric: bool,
+    pub(crate) uses_portable_scalar: bool,
+    pub(crate) uses_remainder: bool,
     pub(crate) paged: bool,
     pub(crate) page_constructor: Option<FnId>,
     pub(crate) script_context: bool,
@@ -261,6 +263,8 @@ impl<'a> CEmitter<'a> {
             module,
             uses_sqrt: false,
             uses_numeric: false,
+            uses_portable_scalar: false,
+            uses_remainder: false,
             paged: false,
             page_constructor: None,
             script_context: false,
@@ -536,6 +540,14 @@ impl<'a> CEmitter<'a> {
         // and their shared freestanding runtime header byte-stable.
         if self.uses_numeric {
             self.c.insert_str(prelude_end, include_str!("numeric.c.in"));
+        }
+        if self.uses_portable_scalar {
+            self.c
+                .insert_str(prelude_end, include_str!("portable_scalar.c.in"));
+        }
+        if self.uses_remainder {
+            self.c
+                .insert_str(prelude_end, include_str!("remainder.c.in"));
         }
         if self.uses_sqrt {
             self.c.insert_str(prelude_end, r#"#if !defined(__has_builtin)

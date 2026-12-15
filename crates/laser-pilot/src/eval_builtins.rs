@@ -50,6 +50,8 @@ fn cross_record(
 pub(crate) fn eval_pure_builtin(name: &str, vals: &[Val]) -> Option<Val> {
     match (name, vals) {
         ("$equal_bytes", [a, b]) => Some(Val::Bool(a.bytes()? == b.bytes()?)),
+        ("popcnt32", [Val::Int(n)]) => Some(Val::Int((*n as u32).count_ones() as i128)),
+        ("popcnt64", [Val::Int(n)]) => Some(Val::Int((*n as u64).count_ones() as i128)),
         ("ctz32", [Val::Int(n)]) => Some(Val::Int((*n as u32).trailing_zeros() as i128)),
         ("ctz64", [Val::Int(n)]) => Some(Val::Int((*n as u64).trailing_zeros() as i128)),
         ("clz32", [Val::Int(n)]) => Some(Val::Int((*n as u32).leading_zeros() as i128)),
@@ -220,6 +222,8 @@ pub(crate) fn eval_pure_builtin(name: &str, vals: &[Val]) -> Option<Val> {
         ("i64_to_f64", [Val::Int(n)]) => Some(Val::Float((*n as i64) as f64)),
         ("f64_to_i32_sat", [Val::Float(x)]) => Some(Val::Int((*x as i32) as i128)),
         ("f64_to_i64_sat", [Val::Float(x)]) => Some(Val::Int((*x as i64) as i128)),
+        ("f64_floor", [Val::Float(x)]) => Some(Val::Float(x.floor())),
+        ("f64_trunc", [Val::Float(x)]) => Some(Val::Float(x.trunc())),
         ("f64_round", [Val::Float(x)]) => Some(Val::Float(x.round())),
         ("f64_sqrt", [Val::Float(x)]) => Some(Val::Float(x.sqrt())),
         ("f64_fmod", [Val::Float(a), Val::Float(b)]) => Some(Val::Float(*a % *b)),
