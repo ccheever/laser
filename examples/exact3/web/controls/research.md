@@ -54,3 +54,13 @@ K loan checker correctly required a helper ending the property read
 before expanding the marked suffix. No language change proposed. Reader
 timing does not measure the writer. In particular repeated adapter calls,
 allocation on retry and full ancestry copies remain unmeasured costs.
+
+## Needs and views
+
+[observed] K matched 119 per-document needs vectors including empty
+results and site masks. The caller lends two equal length arrays, eight
+bytes per site combined, with no K heap. The Rust facade still constructs
+the serde envelope. WebNeeds, WebControlSource, WebAdmission and WebDecision
+are imported directly. A joined module remains useful for private helpers.
+No new syntax needed. The existing 90 tests also passed the initial
+writer-only adapter. The next measurement needs to include report mapping.

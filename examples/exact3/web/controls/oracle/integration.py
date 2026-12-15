@@ -43,13 +43,17 @@ def capture():
         edit(group/(file+'.rs'),name,call,True)
     edit(group/'ordinary.rs','ordinary_rows','self.capture_rows(10,conditional,&answer);',True)
     edit(group/'text.rs','text_rows','self.capture_rows(20,false,hooks);',True)
+    append(group/'needs.rs',Path('oracle/inputs.rs').read_text()+Path('oracle/needs.rs').read_text())
+    edit(group/'needs.rs','needs','capture_needs(plan,&answer);',True)
     cases = ['--test='+s for s in suites]
     command = ['cargo','test','--offline','--locked','--no-fail-fast','-p','exact-static-web',*cases]
     with (work/'harvest.log').open('w') as f:
         subprocess.run(command,cwd=tree,stdout=f,stderr=subprocess.STDOUT,check=True,
             env=dict(os.environ,CONTROL_TRACE=str(trace)))
     data = {json.dumps(json.loads(row)[1],separators=(',',':')) for row in trace.read_text().splitlines()}
-    (work/'hooks.jsonl').write_text(''.join(row+'\n' for row in sorted(data)))
+    for key in ['hooks','needs','admit']:
+        subset=[r for r in sorted(data) if (json.loads(r)[0] if r.startswith('["') else 'hooks')==key]
+        (work/(key+'.jsonl')).write_text(''.join(r+'\n' for r in subset))
     print(len(data))
 
 if __name__=='__main__':
@@ -80,6 +84,9 @@ def install():
         append(root/'control.rs',Path('oracle/adapter',name+'.rs').read_text())
     for name in ['facts','text','ordinary']:
         shutil.copyfile(Path('oracle/adapter',name+'.rs'),group/(name+'.rs'))
+
+    needs=group/'needs.rs'
+    needs.write_text(needs.read_text().split('impl Needs {')[0]+Path('oracle/inputs.rs').read_text()+Path('oracle/adapter/needs.rs').read_text())
 
 def linked(partial=True):
     install()

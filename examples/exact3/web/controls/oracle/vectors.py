@@ -21,3 +21,26 @@ def hooks():
     for i, (op,bits,node,r,arg,want) in enumerate(rows):
         cases.append(f'pub fn test_web_controls_hook_{i}() -> bool:\n\treturn web_controls_expect(op: {op}, bits: {bits}, node: {node}, reader: {r}, arg: {arg}, want: {literal(want)})')
     return prelude+'\n'.join(cases)+'\n'
+
+def words(ns):
+    return 'b"'+''.join('\\x%02x'%b for n in ns for b in n.to_bytes(4,'little'))+'"'
+
+def needs():
+    cases=[]
+    for i,line in enumerate(Path('oracle/needs.jsonl').read_text().splitlines()):
+        _,doc,rows,masks,combined=json.loads(line)
+        n=max(1,len(rows))
+        cases.append(f'''pub fn test_web_controls_needs_{i}() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,{n}]=fixed_new()
+	var parts: FixedArray[u32,{n}]=fixed_new()
+	let data={words(rows)}
+	let want={words(masks)}
+	for j in 0..<{len(rows)}: rows[j]=data.read_u32_le(j*4)
+	let n=web_control_needs(doc: {doc}, rows: rows.as_slice().take({len(rows)}), edit parts: parts.as_mut_slice())
+	if n!={combined}: return false
+	for j in 0..<{len(rows)}:
+		if parts[j]!=want.read_u32_le(j*4): return false
+	return true
+''')
+    return '\n'.join(cases)

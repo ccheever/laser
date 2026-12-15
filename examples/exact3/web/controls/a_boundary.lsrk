@@ -1,3 +1,4 @@
+from "types.lsrk" import WebNeeds, WebControlSource, WebDecision, WebAdmission
 from "text.lsrk" import base_validate
 
 // Each test is a selection bit followed by its byte length. The text
