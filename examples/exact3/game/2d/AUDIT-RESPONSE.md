@@ -82,3 +82,11 @@ and publishes page memory. Browser execution and pointer handoff are
 untested. Custom text borrows the K-prepared glyph rows on subsequent
 layouts. The [coverage table](coverage.csv) and [blockers](BLOCKERS.md)
 identify the remaining Rust owners.
+
+The clean run at fcf2da58b verified the corrected paths in both
+native page configurations with a GPU available. The original
+2D and tiles suites had no device or Bun omissions. I restored the
+local complete ratings for atlas.rs and examples/particles_wasm.rs.
+Only the coordinator can assign rung 4. The text and picture
+owners remain partial. The build with RUST_TREE unset and the full
+check left the archive manifest unchanged.
