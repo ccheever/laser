@@ -1,0 +1,8 @@
+record cv_Wide:
+	hi: u64
+	lo: u64
+	bad: bool
+
+record cv_Writer:
+	n: u64
+	escape: bool

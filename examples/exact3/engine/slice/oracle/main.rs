@@ -7,17 +7,12 @@ fn bytes(data: &[u8]) -> String {
     literal + "\""
 }
 mod parse {
-    include!(concat!(
-        env!("LANE_ROOT"),
-        "/laser/examples/exact3/engine/slice/oracle/parse.rs"
-    ));
+    include!(concat!(env!("EXACT_ORACLE"), "/parse.rs"));
 }
 fn main() {
     parse::cases();
-    let tests = include_str!(concat!(
-        env!("LANE_ROOT"),
-        "/rust/engine/slice/tests/outcome.rs"
-    ));
+    parse::extensions();
+    let tests = include_str!(concat!(env!("RUST_TREE"), "/engine/slice/tests/outcome.rs"));
     let mut cases = Vec::new();
     for input in tests.split("outcome(").skip(2) {
         let (holds, rest) = input.split_once(", ").unwrap();
@@ -39,6 +34,7 @@ fn main() {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
         cases.push((seed & 1 != 0, "é", vec!["é"; (seed >> 30) as usize]));
     }
+    cases.push((true, "f", vec!["\u{80}\u{a0}\u{301}\u{10ffff}é"]));
     for (i, (holds, fails, seen)) in cases.into_iter().enumerate() {
         let o = Outcome {
             name: "step".into(),
@@ -65,6 +61,12 @@ fn main() {
             Some(_) => 3,
         };
         let failures = exact_engine_slice::Report(vec![o]).failures();
-        println!("pub fn test_slice_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn slice_check(holds: {holds}, fails: {}, pairs: {}, status: {code}, wrong: {}, report: {})", bytes(fails.as_bytes()), bytes(&pairs),bytes(wrong.unwrap_or_default().as_bytes()),bytes(failures.join("").as_bytes()));
+        println!(
+            "pub fn test_slice_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn slice_check(holds: {holds}, fails: {}, pairs: {}, status: {code}, wrong: {}, report: {})",
+            bytes(fails.as_bytes()),
+            bytes(&pairs),
+            bytes(wrong.unwrap_or_default().as_bytes()),
+            bytes(failures.join("").as_bytes())
+        );
     }
 }

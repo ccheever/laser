@@ -82,6 +82,10 @@ def apply(src):
         data=path.read_text()
         assert data.count(old)==1,old
         path.write_text(data.replace(old,new))
+    swap('search','self.ticks_folded += 1;', '''self.ticks_folded=grbindings::ffi::gr_probe(true,false,0,self.ticks_folded).unwrap().folds;''')
+    swap('search','if r.hash.is_none() {','''let reply=grbindings::ffi::gr_probe(false,r.hash.is_some(),r.chain,self.ticks_folded).unwrap();
+        if reply.code==987 {''')
+    swap('search','Ok(r.chain)','Ok(reply.value)')
     swap('recorder','if len > MAX_CAPSULE_BYTES {','if grbindings::ffi::gr_measure(len as u64,MAX_CAPSULE_BYTES as u64,true).unwrap()!=0 {')
     swap('recorder','match len > self.limit &&','match grbindings::ffi::gr_measure(len as u64,self.limit as u64,false).unwrap()!=0 &&')
     swap('recorder','if sim.tick() == start || !(sim.tick().0 - start.0).is_multiple_of(every) {','if !grbindings::ffi::gr_recorder_roll(start.0,sim.tick().0,every).unwrap() {')
@@ -253,6 +257,8 @@ def apply(src):
             };
 ''')
     swap('codec','capsule::{digest, FrameData}', 'capsule::FrameData')
+    with (src/'codec.rs').open('a') as f:
+        f.write('\n#[cfg(all(test,debug_assertions))] use crate::capsule::digest;\n')
     region('codec','    if source.len() > MAX_CAPSULE_BYTES', '    Ok(out)', '''    use data::DecodeError;
     let mut out=Vec::new();
     let mut at=0;
@@ -313,19 +319,10 @@ def apply(src):
                 _=>{}
             }
 ''')
-    # Transport payloads according to the frozen GcLoadError and GcRefused
-    # variant order. K selects the table row, including saved content class.
-    codes=[150,151,152,153,154,167,168,155,176,156,None,157,159,None,None,158]
-    literal=lambda code:f'"E{code:04d}"'
-    for kind,code in enumerate(codes,1):
-        if code: swap('cause',literal(code),f'cause_literal(grbindings::ffi::gr_load_cause({kind},false).unwrap())')
-    swap('cause','if *saved_content { "E0169" } else { "E0170" }',
-        'cause_literal(grbindings::ffi::gr_load_cause(11,*saved_content).unwrap())')
-    refused=[160,161,162,163,175,164,165,166]
-    for kind,code in enumerate(refused,1):
-        swap('cause',literal(code),f'cause_literal(grbindings::ffi::gr_refused_cause({kind}).unwrap())')
+    region('cause','/// The save format','fn nested(', '')
+    region('cause','/// What a nested fragment','/// The standard library',shim('cause'))
     with (src/'cause.rs').open('a') as f:
-        arms=''.join(f'{c}=>{literal(c)},' for c in codes+refused+[169,170] if c)
+        arms=''.join(f'{c}=>"E{c:04d}",' for c in range(120,177))
         f.write("fn cause_literal(id:u32)->&'static str{match id{"+arms+"_=>unreachable!()}}\n")
     region('events','                let n = words\n                    .next()?', '                words.fits(w, 4)?;', '''                let result=grbindings::ffi::gr_sequence(words.next()?.as_bytes(),words.left as u32,least==0).unwrap();
                 let n=result.written as usize;
@@ -335,3 +332,71 @@ def apply(src):
                     _=>{}
                 }
 ''')
+    swap('history','self.keeper.list.last().map(|c| c.0)','Some(self.keeper.last().0)')
+    swap('history','self.keeper.list[self.keeper.list.len() - 1]', 'self.keeper.last()')
+    swap('history','self.keeper.list[0].0','self.keeper.get(0).0')
+    swap('history','self.records(*from, tick)?','self.records(from, tick)?')
+    swap('history','self.keeper.list.last().expect("a start\'s checkpoint")','self.keeper.last()')
+    swap('history','(*from, checkpoint.open().save())','(from, checkpoint.open().save())')
+    swap('history','self.keeper.list.len()', 'self.keeper.len() as usize')
+    swap('history','self.keeper.spacing','self.keeper.spacing()')
+    swap('history','self.keeper.list.iter().map(|c| c.0)','self.keeper.ticks()')
+    swap('replay','self.keeper.list[at].1 = checkpoint','self.keeper.replace(at,checkpoint)')
+    swap('replay','self.keeper.list[0].1','self.keeper.get(0).1')
+    swap('replay','self.keeper.list.iter().map(|(t, _)| *t)','self.keeper.ticks()')
+    swap('rule','use exact_game_core::data::{Data, Reader, Shape};','use exact_game_core::data::{Data, Shape};')
+    region('rule','    let (Some(pause), Shape::Record(record))', '\n}', '''    let Some(index)=pause else{return false};
+    let mut w=exact_game_data::Writer::new();
+    shape.encode(&mut w);
+    let shape=w.as_bytes();
+    let mut nodes=vec![0;shape.len()*8];
+    grbindings::ffi::gr_pause_only(shape,was,now,index,&mut nodes).unwrap()''')
+    swap('rule','if sim.tick() != capsule.header().start_tick {',
+        'let fed=grbindings::ffi::gr_supply_new(sim.tick().0,capsule.header().start_tick.0).unwrap();\n        if fed.code!=0 {')
+    swap('rule','fed: grbindings::ffi::gr_supply_new(sim.tick().0,sim.tick().0).unwrap(),','fed,')
+    swap('rule','false => Err(refusal::supplied(event.at.0)),','false=>match grbindings::ffi::gr_supply_input().unwrap(){518=>Err(refusal::supplied(event.at.0)),_=>unreachable!()},')
+    region('rule','        if r.hash.is_some_and','            return Err(refusal::hash_differs', '''        if grbindings::ffi::gr_boundary(r.hash.is_some(),r.hash.unwrap_or_default(),
+            r.hash.map_or(0,|_|sim.hash()),r.emitted.is_some(),r.emitted.unwrap_or_default(),
+            r.emitted.map_or(0,|_|sim.emitted_digest()),false).unwrap()!=0 {
+''')
+    swap('recorder','pub(crate) struct Growth {','pub(crate) struct Growth {\n    decision:u32,')
+    swap('recorder','Ok(Growth {','Ok(Growth {\n            decision:charge.code,')
+    swap('recorder','fault!(self,DenseTicks),false).unwrap()','fault!(self,DenseTicks),self.rule.as_ref().is_some_and(|r|r.policy==Policy::History)).unwrap()')
+    region('recorder',"        // A history's archive is bounded", '            let tick = growth.end', '''        if growth.decision==957 {
+''')
+    swap('history','self.held.archive += added.iter()', 'let added=added.iter()')
+    region('history','        if self.held.over.is_none() && due {','                self.held.over = Some(self.keeper.last().0);','''        let h=grbindings::ffi::GrHeld{archive:self.held.archive as u64,spilled:self.held.spilled,
+            copied:self.held.copied,copied_at:self.copied_at,over:self.held.over.is_some() as u32,code:0};
+        let next=grbindings::ffi::gr_history_after(&h,added as u64,sim.counters().bytes_copied(),self.limit,due).unwrap();
+        self.held.archive=next.archive as usize;
+        self.held.copied=next.copied;
+        self.copied_at=next.copied_at;
+        if h.over==0 && due {
+            if next.over!=0 {
+''')
+    region('history','        match self.held.archive > SPILL_BYTES','        let records = &mut self.recorder.capsule.records;', '''        match grbindings::ffi::gr_history_spill(&next,false,false,0).unwrap().code {
+            515=>self.spill(next),
+            _=>Ok(())
+        }
+    }
+    fn spill(&mut self,held:grbindings::ffi::GrHeld)->Result<(),Error>{
+        let Some(sink)=self.sink.as_mut() else{
+            let e=refusal::spill_none(SPILL_BYTES);
+            self.failed=Some(e.clone());
+            return Err(e);
+        };
+''')
+    swap('history','if sink.write(w.as_bytes()).is_err() && !fault!(self, SpillCountsFailed) {','''let written=sink.write(w.as_bytes()).is_ok() || fault!(self,SpillCountsFailed);
+        let next=grbindings::ffi::gr_history_spill(&held,true,written,w.as_bytes().len() as u64).unwrap();
+        if next.code==516 {''')
+    swap('history','self.held.spilled += len;\n        self.held.archive = 0;', 'self.held.spilled=next.spilled;\n        self.held.archive=next.archive as usize;')
+    for step in ('resimulated_ticks: 0','resimulated_ticks'):
+        region('rollback','        Ok(RollbackReport {\n            '+step+',','\n    }','''        let report=grbindings::ffi::gr_report(self.sim.tick().0,self.frontier.0,
+            '''+('0' if ':' in step else step)+''',before.pages_copied(),after.pages_copied(),before.bytes_copied(),after.bytes_copied()).unwrap();
+        Ok(RollbackReport{
+            resimulated_ticks:report.resimulated,
+            paused_behind:(report.paused!=0).then_some(Tick(report.paused)),
+            pages_copied:report.pages,
+            bytes_copied:report.bytes,
+        })''')
+    region('rollback','    fn catch_up(', '    fn paused_behind(',shim('attempt'))

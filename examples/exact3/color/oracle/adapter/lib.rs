@@ -3,6 +3,15 @@
 mod k;
 include!("surface.rs");
 include!("tables.rs");
+use std::sync::OnceLock;
+
+// Keep storage for the borrowed static lifetime. K returns the bytes
+// and the live length on each call.
+fn borrowed<const N: usize>(cell: &'static OnceLock<[u8; N]>, b: [u8; N], n: u32) -> &'static str {
+    let storage = cell.get_or_init(|| b);
+    assert_eq!(storage, &b);
+    std::str::from_utf8(&storage[..n as usize]).unwrap()
+}
 
 fn pixel(p: k::ColorPixel) -> Rgba8 {
     let [_, r, g, b] = p.rgb.to_be_bytes();
@@ -72,7 +81,12 @@ pub fn parse(input: &str) -> Option<Parsed> {
 }
 pub fn refusal(input: &str) -> Option<&'static str> {
     let n = k::color_refusal(input.as_bytes(), &mut vec![0; input.len() + 8]).unwrap();
-    (n != 0).then(|| REASONS[n as usize])
+    static REASONS: [OnceLock<[u8; 256]>; 8] = [const { OnceLock::new() }; 8];
+    (n != 0).then(|| {
+        let mut b = [0; 256];
+        let len = k::color_reason(n, &mut b).unwrap();
+        borrowed(&REASONS[n as usize], b, len)
+    })
 }
 pub fn parse_profiled(input: &str) -> Option<(String, Vec<f64>, f64)> {
     let mut name = vec![0; input.len()];
@@ -87,19 +101,23 @@ pub fn parse_profiled(input: &str) -> Option<(String, Vec<f64>, f64)> {
 }
 impl Space {
     pub fn name(self) -> &'static str {
-        NAMES[self as usize]
+        static NAMES: [OnceLock<[u8; 32]>; 18] = [const { OnceLock::new() }; 18];
+        let mut b = [0; 32];
+        let n = k::color_name(self as u32, &mut b).unwrap();
+        borrowed(&NAMES[self as usize], b, n)
     }
     pub fn is_hdr(self) -> bool {
         k::color_is_hdr(self as u32).unwrap()
     }
 }
 impl Wide {
-    pub const fn new(space: Space, c: [f64; 3], alpha: f64) -> Self {
+    pub fn new(space: Space, c: [f64; 3], alpha: f64) -> Self {
+        let w = k::color_new(space as u32, &triple(c), alpha).unwrap();
         Self {
-            space,
-            c,
-            alpha,
-            missing: MASK,
+            space: SPACE[w.space as usize],
+            c: [w.x, w.y, w.z],
+            alpha: w.alpha,
+            missing: [1, 2, 4, 8].map(|b| w.missing & b != 0),
         }
     }
     pub fn css(&self) -> String {
@@ -139,28 +157,24 @@ pub fn rec2100_from_linear_srgb(space: Space, v: [f64; 3]) -> Option<[f64; 3]> {
     let p = k::color_rec2100_from_linear_srgb(space as u32, &triple(v)).unwrap();
     (p.valid != 0).then_some([p.x, p.y, p.z])
 }
-const fn decode(tag: u32) -> MixSpace {
-    let mut i = 0;
-    while TAGS[i] != tag {
-        i += 1;
-    }
-    MIXSPACE[i]
+fn decode(tag: u32) -> MixSpace {
+    MIXSPACE[k::color_mix_index(tag).unwrap() as usize]
 }
 impl MixSpace {
     pub fn own(self) -> Space {
-        SPACE[k::color_own(TAGS[self as usize]).unwrap() as usize]
+        SPACE[k::color_mix_tag(self as u32).unwrap() as usize]
     }
     pub fn from_linear_srgb(self, v: [f64; 3]) -> [f64; 3] {
-        unpack(k::color_from_linear_srgb(TAGS[self as usize], &triple(v)).unwrap())
+        unpack(k::color_from_linear_srgb(self.own() as u32, &triple(v)).unwrap())
     }
     pub fn to_linear_srgb(self, c: [f64; 3]) -> [f64; 3] {
-        unpack(k::color_to_linear_srgb(TAGS[self as usize], &triple(c)).unwrap())
+        unpack(k::color_to_linear_srgb(self.own() as u32, &triple(c)).unwrap())
     }
 }
 impl Interpolation {
     fn encoded(self) -> k::ColorInterpolation {
         k::ColorInterpolation {
-            space: TAGS[self.space as usize],
+            space: self.space.own() as u32,
             hue: self.hue as u32,
         }
     }

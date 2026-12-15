@@ -1,6 +1,6 @@
 // One state loan holds eight chaining words, the split byte count and
 // sixteen big-endian pending words. Copy 26 words to fork the stream.
-fn gr_sha_init(edit h: Slice[u32]) -> bool:
+pub fn gr_sha_init(edit h: Slice[u32]) -> bool:
 	facets no_gc, fuel
 	if h.len!=26: return false
 	h[0]=0x6a09e667
@@ -128,7 +128,7 @@ fn gr_compress(edit h: Slice[u32]) -> bool:
 	h[7]=h[7]+%last
 	return true
 
-fn gr_sha_update(edit h: Slice[u32],s: Slice[u8]) -> bool:
+pub fn gr_sha_update(edit h: Slice[u32],s: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if h.len!=26: return false
 	let total=((as_u64(h[9])<<32)|as_u64(h[8]))+%as_u64(s.len)
@@ -144,19 +144,19 @@ fn gr_sha_update(edit h: Slice[u32],s: Slice[u8]) -> bool:
 	h[9]=as_u32(total>>32)
 	return true
 
-fn gr_sha_u64(edit h: Slice[u32],v: u64) -> bool:
+pub fn gr_sha_u64(edit h: Slice[u32],v: u64) -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,8]=fixed_new()
 	for i in 0..<8:
 		buf[i]=as_u8(v>>(i*8))
 	return gr_sha_update(edit h:,s: buf.as_slice())
 
-fn gr_sha_str(edit h: Slice[u32],s: Slice[u8]) -> bool:
+pub fn gr_sha_str(edit h: Slice[u32],s: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	let size=gr_sha_u64(edit h:,v: as_u64(s.len))
 	return gr_sha_update(edit h:,s:)
 
-fn gr_sha_final(edit h: Slice[u32],edit dst: Slice[u8]) -> bool:
+pub fn gr_sha_final(edit h: Slice[u32],edit dst: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if dst.len<32 or h.len!=26: return false
 	let p=h[8]&63

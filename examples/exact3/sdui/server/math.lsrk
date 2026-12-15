@@ -45,7 +45,7 @@ fn ss_tex_lex(s: Slice[u8],edit tok: Slice[u32],edit spans: Slice[u64],edit pool
 				else:
 					glyph=sw_lookup(t: SS_TEX_SYMBOLS,name: word)
 					kind=17
-					if glyph!=255: kind=as_u32(SS_TEX_KINDS[glyph])
+					if glyph!=255: kind=30+as_u32(SS_TEX_KINDS[glyph])
 			else:
 				let next=base_scalar(s:,at: i)
 				if as_u32(next)==0xffffffff: return 30
@@ -198,8 +198,9 @@ fn ss_atom_step(edit f: Slice[u32],edit p: SsTex,edit t: Slice[u64],edit flat: S
 		f[i]=7
 		let _=ss_call(edit frames: f,edit p:,stage: 1,depth: d+1)
 		return 0
-	if tag==1 or tag==2 or tag==3 or tag==22 or tag==23:
+	if tag==1 or tag==2 or tag==3 or tag==22 or tag==23 or tag==31 or tag==33:
 		var kind=tag
+		if kind>=30: kind-=30
 		if kind>3: kind=3
 		let _=ss_tex_leaf(edit p:,edit t:,edit flat:,pool:,span:,kind:)
 		p.sp-=8
@@ -354,8 +355,8 @@ pub fn ss_parse_tex_to_math_ast(s: Slice[u8],edit t: Slice[u64],edit pool: Slice
 	facets no_gc, fuel
 	if s.len>SS_MAX_TEX_INPUT_BYTES: return 1
 	if t.len<2048 or pool.len<65536: return 31
-	var tokens: FixedArray[u32,2050]=fixed_new()
-	var spans: FixedArray[u64,2050]=fixed_new()
+	var tokens: FixedArray[u32,2562]=fixed_new()
+	var spans: FixedArray[u64,2562]=fixed_new()
 	var f: FixedArray[u32,512]=fixed_new()
 	var flat: FixedArray[u8,4102]=fixed_new()
 	let e=ss_tex_lex(s:,edit tok: tokens.as_mut_slice(),edit spans: spans.as_mut_slice(),edit pool:)

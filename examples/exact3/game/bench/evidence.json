@@ -7,16 +7,16 @@
     "macOS-27.2.1-arm64-arm-64bit",
     "rustc 1.100.1 (20ddd0171 2026-11-25)"
   ],
-  "source_sha256": "22d665013ed0c911b6b5c91521db0488c66fc9f39cdec82f958541a90cdfce97",
+  "source_sha256": "46109a9fb8e47c6f7df390fd5b2645809aa0cf5c261f2aa1a5121a7d6e3f92fa",
   "rungs": {
     "1": {
       "native64": {
-        "approved": 40,
-        "residual": 20
+        "approved": 56,
+        "residual": 57
       },
       "wasm32": {
-        "approved": 40,
-        "residual": 20
+        "approved": 56,
+        "residual": 57
       }
     },
     "2": {
@@ -26,11 +26,15 @@
         "copies": 270,
         "joins": 70,
         "hier": 20,
-        "packed": 33
+        "packed": 33,
+        "journal": 48,
+        "query": 32,
+        "timer": 5,
+        "verdict": 24
       },
-      "sha256": "4784a58564db7cd2e75971b3e039e898cdb80816bbfdd4c47f3495a418a0b436",
-      "three_arm": 6,
-      "wasm": 6,
+      "sha256": "5589d8618c69a4261f56e0d45bc8580a9c90b7cb20f6c7c589fba8a04eb2dd05",
+      "three_arm": 10,
+      "wasm": 10,
       "mutations_rejected": [
         "mix",
         "percent",
@@ -39,11 +43,20 @@
         "words",
         "hier",
         "sum",
-        "write"
+        "write",
+        "decision",
+        "saved",
+        "whole",
+        "bitmap",
+        "rows",
+        "write_rows",
+        "timer",
+        "verdict"
       ]
     },
     "3": {
-      "claimed": false
+      "claimed": false,
+      "reason": "The adapter still links unported bodies."
     }
   },
   "commands": [
@@ -96,7 +109,7 @@
       "code": 0
     },
     {
-      "command": "node ./oracle/wasm.mjs laser_test_gb_mix laser_test_gb_cells laser_test_gb_copies laser_test_gb_joins laser_test_gb_hier laser_test_gb_packed",
+      "command": "node ./oracle/wasm.mjs laser_test_gb_mix laser_test_gb_cells laser_test_gb_copies laser_test_gb_joins laser_test_gb_hier laser_test_gb_packed laser_test_gb_journal laser_test_gb_query laser_test_gb_timer laser_test_gb_verdict",
       "code": 0
     },
     {
@@ -129,6 +142,38 @@
     },
     {
       "command": "laser test $OUT/write.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/decision.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/saved.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/whole.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/bitmap.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/rows.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/write_rows.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/timer.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/verdict.lsrk --target=native64",
       "code": 1
     },
     {

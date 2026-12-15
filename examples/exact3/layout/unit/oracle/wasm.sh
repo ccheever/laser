@@ -1,8 +1,14 @@
-source /Users/ccheever/k-port/lanes/layout-unit/lane-env.sh
 set -eu
-export TMPDIR="$LANE_ROOT/scratch" OUT_DIR="$LANE_ROOT/scratch/u"
-export LASER_WASM_CC=/opt/homebrew/opt/llvm@22/bin/clang
 d="$OUT_DIR"
+if [[ -z ${LASER_WASM_CC:-} ]]; then
+    while read -r candidate; do
+        if "$candidate" --print-targets | grep -q wasm32; then
+            export LASER_WASM_CC="$candidate"
+            break
+        fi
+    done < <(type -ap clang)
+fi
+: "${LASER_WASM_CC:?Set LASER_WASM_CC to clang with wasm32 support}"
 python3 oracle/wasm.py
 cat wasm_runtime.lsrk >>"$d/wasm.lsrk"
 exports=()

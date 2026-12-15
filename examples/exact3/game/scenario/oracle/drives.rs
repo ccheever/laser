@@ -36,6 +36,7 @@ fn case(pins:&[(u64,u64)], inputs:&[u64], h:History) {
     vector("drive",&data);
 }
 pub fn vectors() {
+    failures();
     for h in History::ALL {
         for (pins,inputs) in [
             (&[(3,0),(7,0)][..],&[][..]), (&[(1,0),(2,2)],&[1,1]), (&[(1,2),(2,2)],&[1,1]),
@@ -64,5 +65,27 @@ pub fn vectors() {
             Err(e)=>{assert!(e.starts_with("usage:")); data.push(255);}
         }
         vector("command",&data);
+    }
+}
+
+fn failures(){
+    let file=std::path::PathBuf::from(std::env::var_os("S").unwrap());
+    // Use relative names so recorded diagnostics don't depend on the checkout.
+    std::env::set_current_dir(&file).unwrap();
+    for (code,mode,path) in [(8,"unknown","."),(9,"run","absent-cli"),(10,"write","."),(7,"write","ignored")] {
+        let reason=drive_command::<Empty>(&[mode.into(),path.into()],||{
+            if code==7 {Scenario::named("absent")} else {Scenario::new("empty", Start::new(&(),0,Identity::default()))}
+        }).unwrap_err();
+        let host=match code {
+            9=>std::fs::read(path).unwrap_err().to_string(),
+            10=>std::fs::write(path,[]).unwrap_err().to_string(),
+            7=>Scenario::named("absent").drive().unwrap_err(),
+            _=>String::new(),
+        };
+        let name=format!("{path:?}");
+        let mut row=vec![code,mode.len() as u8,name.len() as u8,host.len() as u8];
+        row.extend(mode.as_bytes()); row.extend(name.as_bytes()); row.extend(host.as_bytes());
+        row.extend(reason.as_bytes());
+        vector("cli",&row);
     }
 }

@@ -66,3 +66,18 @@ path="../tree/engine/origin/tests/served_forms.rs"
 [[test]]
 name="served_paging"
 path="../tree/engine/origin/tests/served_paging.rs"
+[[bin]]
+name="adapter_time"
+path="../ref/time.rs"
+test=false
+[[bin]]
+name="adapter_state"
+path="../ref/state.rs"
+test=false
+
+# Keep debug assertions and test instrumentation. Skip debug symbols in
+# the 13 statically linked integration executables on shared workers.
+[profile.dev]
+debug=0
+[profile.test]
+debug=0

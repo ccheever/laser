@@ -1,0 +1,176 @@
+// Lookup against a live preflight loan. The caller supplies one validated
+// handle or bound slot. Result fields 60..63 hold only word indices and sizes.
+// 0 texture, 1 attachment, 2 attachment size, 3 layout, 4 bindings,
+// 5 group, 6 compute group, 7 view mip, 8 drawing.
+pub fn gd_inspect(edit w: Slice[u32], op, key, generation: u32) -> u32:
+	facets no_gc, fuel
+	if w[45]!=1 or w[21]==0 or w[15]!=0: return 113
+	w[58]=key
+	w[59]=generation
+	let h: u32=58
+	if op==0:
+		let d=gd_texture(edit w: w, h: h)
+		w[60]=d
+	else if op==1 or op==2 or op==7:
+		let v=gd_view(edit w: w, h: h)
+		if v==0: return w[15]
+		let mip=gd_mip(w: w, v: v)
+		if op==7:
+			w[60]=w[v+2]
+			w[61]=mip
+			w[62]=gd_count(w: w, v: v)
+		else:
+			let d=gd_texture(edit w: w, h: w[v+2])
+			if d==0: return w[15]
+			w[60]=d
+			if op==2:
+				w[60]=gd_dim(size: w[w[d]], mip: mip)
+				w[61]=gd_dim(size: w[w[d]+1], mip: mip)
+	else if op==3 or op==4:
+		var kind: u32=7
+		if op==4: kind=5
+		let c=gd_get(edit w: w, kind: kind, h: h)
+		if c==0: return w[15]
+		w[60]=w[c+2]
+	else if op==5 or op==6:
+		let bound=gd_lookup(w: w, m: w[26], kind: 0, key: key)
+		if bound==0: return 113
+		let group=gd_get(edit w: w, kind: 6, h: bound)
+		if group==0: return w[15]
+		w[60]=w[group+3]
+	else if op==8:
+		if w[23]==0 or w[25]==0: return 113
+		w[60]=w[23]
+		w[61]=w[w[25]+2]
+	else:
+		return 113
+	return w[15]
+
+// Explicit native request/response boundary. A short error loan reports
+// its required size and consumes nothing. An extension refusal cancels
+// the delta and inherits the shared use-before-creation prefix rule.
+pub fn gd_preflight_error(edit w: Slice[u32], msg: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if w[45]!=1 or w[21]==0 or w[16]==0: return 0
+	if msg.len>w.len-w[0]: return 0
+	for j in 0..<msg.len:
+		w[w[0]+j]=as_u32(msg[j])
+	if not gd_utf8(w: w, p: w[0], n: msg.len): return 0
+	var prefix=false
+	let cmds=w[w[1]]
+	let n=w[cmds]
+	let start=w[16]
+	if msg.len>=8 and msg.eq_at(0,b"unknown "):
+		for i in start..<n:
+			let c=w[cmds+i+1]
+			let kind=gd_kind(tag: w[c])
+			if kind<10:
+				var tmp: FixedArray[u8, 96]=fixed_new()
+				var p=gd_append(edit dst: tmp.as_mut_slice(), pos: 0, text: b"unknown ")
+				p=gd_name(edit dst: tmp.as_mut_slice(), pos: p, at: gd_cases.read_u16_le(gd_meta.read_u16_le(gd_Kind*10+2)+kind*7+5))
+				p=gd_append(edit dst: tmp.as_mut_slice(), pos: p, text: b" handle ")
+				p=gd_dec(edit dst: tmp.as_mut_slice(), pos: p, x: w[w[c+1]])
+				p=gd_append(edit dst: tmp.as_mut_slice(), pos: p, text: b";")
+				if p<=msg.len:
+					var equal=true
+					for j in 0..<p:
+						if tmp[j]!=msg[j]: equal=false
+					if equal: prefix=true
+	var offset: u32=0
+	if prefix: offset=gd_append(edit dst: dst, pos: 0, text: b"use before creation: ")
+	if msg.len>4294967295-offset: return 0
+	let len=gd_append(edit dst: dst, pos: offset, text: msg)
+	if len<=dst.len:
+		w[16]=w[16]-1
+		let cancelled=gd_cancel(edit w: w)
+	return len
+
+pub fn gd_picture_index(w: Slice[u32], frame: u32) -> u32:
+	facets no_gc, fuel
+	let cmds=w[frame]
+	let n=w[cmds]
+	for i in 0..<n:
+		let c=w[cmds+n-i]
+		if w[c]==25: return n-i
+	return 0
+
+pub fn gd_stencil(edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let st=gd_alloc(edit w: w, n: 12)
+	if st==0: return 0
+	for i in 0..<12:
+		w[st+i]=0
+	w[st]=st+4
+	w[st+1]=st+8
+	w[st+4]=gd_Compare_Always
+	w[st+8]=gd_Compare_Always
+	return st
+
+pub fn gd_blend(w: Slice[u32], blend: u32) -> bool:
+	facets no_gc, fuel
+	return gd_reads_constant(w: w, blend: blend)
+
+pub fn gd_arena(length, offset, count: u32, web: bool) -> u32:
+	facets no_gc, fuel
+	if web and offset>4294967295-count: return 1
+	if not gd_inside(x: offset, n: count, limit: length): return 2
+	return 0
+
+pub fn gd_handle(edit w: Slice[u32], index, generation: u32) -> u32:
+	facets no_gc, fuel
+	let h=gd_alloc(edit w: w, n: 2)
+	if h==0: return 0
+	w[h]=index
+	w[h+1]=generation
+	return h
+
+pub fn gd_may_submit(bits: u32) -> bool:
+	facets no_gc, fuel
+	var life=gd_life(gen: 0)
+	life.bits=bits
+	return gd_active(life: life)
+
+// Encode just the retained descriptor for comparison, never arena addresses.
+// Shader and sampler carry no retained descriptor. Textures carry a
+// separate level count and views distinguish explicit mip ranges.
+fn gd_descriptor(edit w: Slice[u32], edit dst: Slice[u8], c, kind: u32) -> u32:
+	facets no_gc, fuel
+	var t=gd_Command
+	var cell: u32=63
+	w[63]=c
+	if kind==1:
+		t=gd_TextureDesc
+		cell=c+2
+	let code=gd_tree(edit w: w, src: b"", edit dst: dst, root: t, cell: cell, op: 1, ordinal: 0, start: 0, end: 0, web: false)
+	if code!=0: return 0
+	return w[2]
+
+// 0 different, 1 equal, 2 short scratch, 3 no pair of staged changes.
+pub fn gd_changes_equal(edit a: Slice[u32], edit b: Slice[u32], edit x: Slice[u8], edit y: Slice[u8], debug: bool) -> u32:
+	facets no_gc, fuel
+	if a[45]!=2 or b[45]!=2: return 3
+	if a[50]!=b[50]: return 0
+	if debug and gd_long(w: a, p: 17)!=gd_long(w: b, p: 17): return 0
+	var p=a[a[14]+1]
+	var q=b[b[14]+1]
+	while p!=0:
+		invariant p>=0
+		if q==0: return 0
+		let k=a[p]
+		let e=gd_find(w: b, m: b[14], kind: k, key: a[p+1])
+		if e==0: return 0
+		let left=a[p+2]
+		let right=b[e+2]
+		if (left==0)!=(right==0): return 0
+		if left!=0 and k!=3 and k!=4:
+			if (k==1 or k==2) and a[p+3]!=b[e+3]: return 0
+			let n=gd_descriptor(edit w: a, edit dst: x, c: left, kind: k)
+			let m=gd_descriptor(edit w: b, edit dst: y, c: right, kind: k)
+			if n==0 or m==0: return 2
+			if n!=m: return 0
+			for i in 0..<n:
+				if x[i]!=y[i]: return 0
+		p=a[p+5]
+		q=b[q+5]
+	if q!=0: return 0
+	return 1

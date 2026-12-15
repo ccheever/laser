@@ -1,10 +1,15 @@
 # Render core port study
 
-**Type:** Research  
-**Status:** Draft  
-**Systems:** Exact3, Language, Compiler, Interop  
-**Author:** Codex  
-**Date:** 2026-12-15  
+**Type:** Research
+
+**Status:** Draft
+
+**Systems:** Exact3, Language, Compiler, Interop
+
+**Author:** Codex
+
+**Date:** 2026-12-15
+
 **Related:** LLP 0042, LLP 0041, LLP 0040.001.000
 
 ## Experimental rule
@@ -142,3 +147,151 @@ The matched fixed-buffer comparison does not establish parity.
 The [builder](oracle/schedule/baseline/builder.csv) and
 [screen](oracle/schedule/baseline/screen.csv) repeats keep the same
 directions, with the screen interval now spanning zero. Retain Rust.
+
+## Separate integration pass
+
+[observed] The [repeat](oracle/schedule/repeat/frame.csv) followed test
+completion. Its median paired frame delta was +32.16% (95% bootstrap
+interval +25.53% to +47.36%). The duplicate control was −0.31%
+(−6.74% to +2.12%). All three median process peaks were 3,522,560 bytes.
+The [builder](oracle/schedule/repeat/builder.csv) cost +705.10% versus
+shipping and +210.77% versus compact Rust. The [projection](oracle/schedule/repeat/screen.csv)
+cost −24.16% and −26.69%. The [fit](oracle/schedule/repeat/fit.csv)
+cost +136.50% and +0.48%. The latter interval spanned −2.18% to +5.13%.
+
+[observed] The [profile](oracle/schedule/calls.csv) counts entries in
+the generated bindings, separately from timed binaries. For 1,011
+frames including warmup and encoding it found 65,716 calls. There
+was one registration call and 65 per frame. Four tile chains with
+six calls each and one camera chain with four account for 28. Target
+extent alone accounted for eleven more. The counter does
+not measure time spent in each function.
+
+[observed] I tried inline hints on the fourteen frequently used Rust
+conversions and builder wrappers. The [frame delta](oracle/schedule/inline/frame.csv)
+was +35.84% (+24.81% to +43.00%). Control +4.04% (−10.23% to
++10.36%). I removed the hints. The [screen result](oracle/schedule/inline/screen.csv)
+swung to +1.55% versus shipping, even though the conversion hints only
+affected the frame build. Single short runs on this host are weak
+evidence for a win.
+
+[observed] rc_fitted_pass now composes the original K builders locally.
+The scratch phases adapter forwards grouped arguments. The caller still
+chooses names, order, clear policy and fault injection. A plain camera
+or tiled pass takes one crossing. The [new profile](oracle/schedule/composed-calls.csv)
+found 42,463 calls, one at registration and 42 per frame. It includes
+5,055 entries to the new operation. All twelve extra Rust chains use
+the same private schedule source at the pin. They compare every field,
+including a non-clearing tile, a clearing tile and raw rectangle values
+whose validation belongs to a later operation. No additional allocation,
+shared declaration or validation shortcut is needed.
+
+[inferred] The compact builder comparison fuses writes into a single
+non-inlined Rust call. The shipping builder permits the optimizer to
+eliminate intermediate values. Each K edit in that microbenchmark
+still crosses the ABI. The fixed-buffer Rust fit intentionally uses
+non-inlined functions. The Vec comparison includes growth and drop.
+Both are useful costs. Neither isolates instruction throughput. For
+the integrated workload the stock implementation is also the equivalent
+Rust renderer. Both use the same public producer, fitting inputs and
+frame workload. An independently optimized renderer using the compact
+ABI for the entire scene does not exist. Capture it when the remaining
+owners join. Do not extrapolate this hostless case to GPU rendering.
+
+## Interfaces and proof cost
+
+[observed] At dc92ac9 the native units import the same RcTile and other
+plain integer declarations. Passing rc_validate_tile_rect across files
+uses scalar arguments. An imported function with an RcTile argument
+still gives LSR0203. Joins for the ABI, tests and Wasm use one schema
+and the ordered bodies with the local imports resolved. The trial uses
+no external helper implementation. RC_SCREEN_DEPTH is the one temporary
+in-crate copy of a scalar from view.rs. Replace it when the values
+group publishes. All 57 vendor files were compared byte for byte with
+the four providers after merging 4c2a6677. No provider K code enters
+the measured section.
+
+[inferred] The small [stride proof proposal](stride-bounds.rfc.md)
+would eliminate redundant upper-bound branches. A compiler change
+should first pass the stated negative cases. The existing record
+imports proposal covers the other limitation. Keep both documents
+local to this study under the lane's write fence. Neither change is a
+condition of the experiment.
+
+## Final correctness and ownership check
+
+[observed] The [recorded run](evidence.json) verified 28 functions
+with 81/81 sites approved and zero residuals. The nine tests agreed on
+native release, sanitizer with forced checks and Pilot. All nine ran in
+Node on Wasm. The oracle compared 27 default constructions, 76 pass
+chains, 136 tile checks, 84 projections, 189 declarations and 78 ordered
+fit operations. A separate comparison checks all 64 final tile rows.
+Each of 54 seeded changes caused an output test failure. Short loans,
+invalid tags, unchanged sentinels and retry behavior are checked in K.
+The replay checks the branch result and visible state. It does not
+prove that every unexpected caller representation is impossible.
+
+[observed] The original Cargo suites passed 500 render-core tests and
+236 game-2d tests through the two replaced files, with eight and two
+ignored respectively. The selected post suite case exercised effect
+steps. All four lit_scheduled cases ran unchanged through the runtime
+adapter. Rust still owns frame ordering, view lifetimes and scene
+execution. The source-file claim is limited to the schedule and
+depth_fit bodies. None of the other 51 sources or 74 test and fixture
+files receive credit from these runs. A missing compile-time binding
+for user-defined Rust const expressions limits adoption.
+
+[inferred] The bounded loan makes publication and retirement visible.
+It also increases per-frame reserved capacity when few tiles are fit.
+Keep ownership in K. For the full join, consider reusing frame storage
+and resetting presence bits and count only. Prove stale rows invisible
+on refusal, cancellation and producer changes before timing that option.
+
+## Decision after composition
+
+[observed] The final samples below use the composed adapter. Each cell
+gives the median of within-round time deltas in percent and the 95%
+percentile bootstrap range from 10,000 resamples. Negative is faster.
+The section rounds rotate four arms. Frames rotate three processes.
+They run on a shared arm64 Mac with the pins in evidence.json.
+
+| Raw samples | K vs shipping | K vs equivalent | Duplicate shipping vs shipping |
+|---|---:|---:|---:|
+| [250,000 builders](oracle/schedule/composed/builder.csv) | +705.68 [702.32, 709.09] | +211.01 [209.80, 211.86] | +0.02 [−0.12, 0.27] |
+| [250,000 projections](oracle/schedule/composed/screen.csv) | −10.51 [−24.01, 0.06] | −26.50 [−26.82, −11.01] | −0.16 [−3.67, −0.03] |
+| [20,000 fits](oracle/schedule/composed/fit.csv) | +194.43 [177.36, 207.41] | −0.31 [−1.40, 0.19] | −0.27 [−0.72, 0.00] |
+| [1,000 hostless frames](oracle/schedule/composed/frame.csv) | +25.15 [19.92, 32.51] | Same stock workload | −1.17 [−3.84, 0.90] |
+
+[observed] Median sample times for the frame were 1,364,458 ns stock
+and 1,702,292 ns integrated. Median process peaks were 3,522,560 bytes
+in all three arms. RSS includes the runtime and allocator and cannot
+distinguish small changes in scratch use. The eleven encodes produced
+41,247 bytes and digest 17904556783322249201. The timed loop checksum
+was 2,382,000 in every arm. A digest and command counts give weaker
+evidence than full byte equality across all 1,000 frames.
+
+[inferred] Keep the composition in the experimental adapter. Its
+measured call count fell by 23 per frame. The independent timing runs
+have overlapping intervals, so they cannot attribute a speedup to
+composition. Builders, fits and the integrated path regress versus
+shipping. The projection interval crosses zero. The close matched fit
+result also crosses zero. No adoption or parity claim follows. Retain
+shipping Rust and repeat the full measurement when the other eleven
+owners have joined.
+
+## Shared import experiment after dispatch
+
+[observed] At dc92ac9 the generated native consumer in oracle/imports.py
+imports the complete types.lsrk unchanged. It constructs each record
+with distinct field values, echoes it through a locally defined exported
+function and checks every result field. The native release Lean build and
+98/98 three-arm tests passed for all 484 fields. The test exercises a
+local function with an imported type. A cross-file function that itself
+takes or returns a record still triggers LSR0203. Explicit native64 and
+Wasm targets require standalone sources. See BLOCKERS.md for reproducers.
+
+[inferred] Use the frozen declaration directly for native record imports
+and scalar or slice calls. Keep the ordered join for record arguments,
+record results and both explicit targets. The root check compiles a
+single schema and production bodies in manifest order. Group checks run
+in disposable copies to leave each group's evidence under its writer.

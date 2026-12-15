@@ -100,3 +100,95 @@ the square root by the residual from a double-double sum of squares.
 The five tolerance cases now run in the differential check. These tests
 cannot establish all-input agreement with platform libm, especially for
 atan2 and values near cancellation. No Rust math shim is linked into K.
+
+The next replay adds host metrics and image data. An intermediate build
+failed 169/177 on Pilot with “slice load on Unit”. The native builds
+returned true. After extracting canvas_position the existing raw argument
+was already a slice. Removing as_slice fixed all eight cases. The three
+native builds and Wasm passed 177/177 and the integrated tests passed
+26 + 32. Array length and row validation, draw preflight and clipping,
+same-space pixel writes and the positioning after a host measurement
+now run through K. Rust retains host allocation and handle identity.
+
+Compiling a full replay per canvas mutant spent most of the time on
+unrelated tests. witness.py selects the relevant family, takes its
+verbatim calls and reachable declarations, checks that unmutated build
+first, and falls back to the full module for any survivor. The unmutated
+main check still runs every case together. The earlier composite
+mutation was a context state check. A separate extent mutant now
+targets the operator predicate itself.
+
+## Pixel conversion and paint
+
+The color lane's c6bfc3c3 snapshot supplies CSS parsing, conversion,
+gamut math, serialization and its num snapshot cb780bfc. The copied
+files under vendor/color retain the libm license. They supersede
+the older common.lsrk from the SVG subset. The motion checkout had
+no CSS module, so color.lsrk supplies the subset for the canvas
+interface. The wide-link state crosses explicitly. The adapter retains
+the host type identity and stores the flag for its module. It does not
+reproduce the process-wide interaction between all Rust motion users
+and the canvas link function. Public Rgba methods are still from motion.
+Contexts route legacy serialization and wide parsing through K.
+The initial build rejected compound multiplication with “invalid
+assignment target”. Explicit multiplication works. Named record
+initializers still need declaration order. The diagnostic was
+“[LSR0109] expected constructor field alpha”.
+
+The harvest covers every alpha byte and both directions of pixel
+conversion in addition to the 2,056 cases from the previous run.
+Host and context allocation, pattern IDs, per-handle identity, cross-list
+persistence, fonts supplied by an external engine and arbitrary chains
+of object calls are outside the standalone numeric recorder. The first list comparison
+checked error categories and the IDs published at each refusal. Independent library builds passed without the reference tree.
+
+One run of `./check.sh bench` scanned the same resident list of 64 lines
+followed by StrokeText. Both processes asserted 100,000 true answers.
+Peak RSS includes runtime costs. This shared-host sample is descriptive
+only.
+
+```
+Scan a 65-record drawing for text
+rust 100000 calls 20050840 ns
+rust peak RSS 2140 KiB
+k 100000 calls 15235077 ns
+k peak RSS 2240 KiB
+```
+
+## List publication and layout
+
+After the color integration, 2,588 vectors ran in 221 tests per arm,
+59 mutations failed, and the original 26 + 32 Rust tests passed.
+The next revision keeps the category oracle and adds exact message
+bytes for both semantic checks and structural decoding. The checks also
+compare object IDs and every record boundary. The Rust overlay borrows
+the accepted spans and uses K at runtime for scalar extraction, writer
+publication, validation, indexing, text conversion and description.
+The Rust enum declaration, iterator facade, backing Vec and the getters
+on it remain. The row stays partial. K flags invalid writer arity as a
+refusal where a Rust debug writer asserts its caller invariant.
+
+The layout implementation uses num's fixed and shortest formatting.
+The Unicode 18 table stores the toggle points of the scalar escape
+property. It was generated once using the installed Rust toolchain.
+For supplementary inputs the oracle includes 32 seeded strings with
+16 random scalar candidates each. It also tests control characters,
+quotes, a combining character, invalid Unicode values, positive and
+negative infinity, negative zero, sub-millidecimal numbers and the
+largest finite binary64. Truncation follows the original line budget,
+including the reserved last line. Empty output and the malformed-list
+marker have separate vectors.
+
+A scratch overlay edit marked the geometry module's test-only imports
+with cfg(test). The extractor then found that marker before the test
+module. Rust reported “error[E0428]: the name round_rect is defined
+multiple times” and duplicates for Matrix, Seg, Radius and two imports.
+Searching after the radius declaration preserves the original test
+section once. The corrected overlay passed 18 unit tests, 8 cases
+tests and 32 painter-dash tests.
+
+The integrated list revision passed 244 tests per arm on 2,849 vectors
+and refused 74 seeded mutations. Lean approved 5,275 sites and retained
+1,445 residual sites on each target. The 4,096 ABI scans, 26 canvas tests
+and 32 painter-dash tests all passed. The single timing pair above
+preceded the list description work. Its header scan did not change.

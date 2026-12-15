@@ -1,7 +1,7 @@
 const fs = require("node:fs");
 const assert = require("node:assert/strict");
 const name = process.argv[2];
-const lib = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(name+".wasm"))).exports;
+const lib = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync((process.argv[3]||name)+".wasm"))).exports;
 const base = lib.memory.grow(16)*65536;
 const buf = Buffer.from(lib.memory.buffer);
 const cases = fs.readFileSync(name+".bin");

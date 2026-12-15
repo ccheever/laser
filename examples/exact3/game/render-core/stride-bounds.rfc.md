@@ -1,10 +1,15 @@
 # Preserve a constant stride bound in a checked row offset
 
-**Type:** RFC  
-**Status:** Draft  
-**Systems:** Compiler, Language  
-**Author:** Codex  
-**Date:** 2026-12-15  
+**Type:** RFC
+
+**Status:** Draft
+
+**Systems:** Compiler, Language
+
+**Author:** Codex
+
+**Date:** 2026-12-15
+
 **Parent:** [Render core port study](research.md#depth-fitting)
 
 ## Case

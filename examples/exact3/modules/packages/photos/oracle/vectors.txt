@@ -1,0 +1,98 @@
+pub fn test_uri0() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/42")==1
+pub fn test_uri1() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/video/media/99")==2
+pub fn test_uri2() -> bool:
+	return ph_validate_android_media_uri(b"content://media/picker/0/com.android.providers.media.photopicker/media/100001")==1
+pub fn test_uri3() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/42")==1
+pub fn test_uri4() -> bool:
+	return ph_validate_android_media_uri(b"content://com.android.contacts/contacts/1")==0
+pub fn test_uri5() -> bool:
+	return ph_validate_android_media_uri(b"content://settings/secure/android_id")==0
+pub fn test_uri6() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/../secret")==0
+pub fn test_uri7() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/42?projection=*")==0
+pub fn test_uri8() -> bool:
+	return ph_validate_android_media_uri(b"content://media/picker/notdigits/com.android.providers.media.photopicker/media/42")==0
+pub fn test_uri9() -> bool:
+	return ph_validate_android_media_uri(b"content://media/picker/0/com.android.providers.media.photopicker/evil/42")==0
+pub fn test_uri10() -> bool:
+	return ph_validate_android_media_uri(b"content://media/picker/0/com.android.providers.media.photopicker/%2e%2e/42")==0
+pub fn test_uri11() -> bool:
+	return ph_validate_android_media_uri(b"content://media/picker/0/com.android.providers.media.photopicker/media/extra/42")==0
+pub fn test_uri12() -> bool:
+	return ph_validate_android_media_uri(b"file:///data/data/com.example/databases/app.db")==0
+pub fn test_uri13() -> bool:
+	return ph_validate_android_media_uri(b"content://media/picker/0/com.android.providers.media.photopicker/media/100")==1
+pub fn test_uri14() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/video/media/1182021248")==2
+pub fn test_uri15() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/0x")==0
+pub fn test_uri16() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/video/media/1888270303")==2
+pub fn test_uri17() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/1x")==0
+pub fn test_uri18() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/video/media/4187890610")==2
+pub fn test_uri19() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/2x")==0
+pub fn test_uri20() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/video/media/1745989481")==2
+pub fn test_uri21() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/3x")==0
+pub fn test_uri22() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/video/media/2994319796")==2
+pub fn test_uri23() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/4x")==0
+pub fn test_uri24() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/video/media/603894147")==2
+pub fn test_uri25() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/5x")==0
+pub fn test_uri26() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/video/media/3772983558")==2
+pub fn test_uri27() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/6x")==0
+pub fn test_uri28() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/video/media/736521389")==2
+pub fn test_uri29() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/7x")==0
+pub fn test_uri30() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/video/media/3813959208")==2
+pub fn test_uri31() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/8x")==0
+pub fn test_uri32() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/video/media/1649677159")==2
+pub fn test_uri33() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/9x")==0
+pub fn test_uri34() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/video/media/2675833242")==2
+pub fn test_uri35() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/10x")==0
+pub fn test_uri36() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/video/media/3880909873")==2
+pub fn test_uri37() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/11x")==0
+pub fn test_uri38() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/video/media/1188906972")==2
+pub fn test_uri39() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/12x")==0
+pub fn test_uri40() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/video/media/80298379")==2
+pub fn test_uri41() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/13x")==0
+pub fn test_uri42() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/video/media/290957678")==2
+pub fn test_uri43() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/14x")==0
+pub fn test_uri44() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/video/media/2535612917")==2
+pub fn test_uri45() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/15x")==0
+pub fn test_uri46() -> bool:
+	return ph_validate_android_media_uri(b"")==0
+pub fn test_uri47() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/")==0
+pub fn test_uri48() -> bool:
+	return ph_validate_android_media_uri(b"content://media/picker//com.android.providers.media.photopicker/media/42")==0

@@ -3,7 +3,7 @@ const {instance:{exports:w}}=await WebAssembly.instantiate(read('fx.wasm'));
 const base=w.memory.grow(4)*65536;
 const mem=new Uint8Array(w.memory.buffer,base);
 const slots=new Uint32Array(w.memory.buffer,base);
-for (const [i,name] of ['../vendor/math/mix','sampling','definition'].entries()) {
+for (const [i,name] of ['../vendor/math/mix','../vendor/core/sampling','definition'].entries()) {
     const s=read(new URL(name+'.def',import.meta.url));
     mem.set(s,256+16384*i);
     slots.set([base+256+16384*i,s.length],2*i);

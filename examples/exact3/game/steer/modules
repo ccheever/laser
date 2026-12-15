@@ -1,8 +1,12 @@
+vendor/base/002/order.lsrk
 vendor/game/math/types.lsrk vendor/game/math/turn.lsrk vendor/game/math/scalar.lsrk
-vendor/game/data/text.lsrk vendor/game/math/shader_fns.lsrk definitions.lsrk vendor/game/math/mix.lsrk vendor/game/math/vector.lsrk
+vendor/base/002/text.lsrk vendor/base/002/number.lsrk vendor/game/data/text.lsrk vendor/game/math/shader_fns.lsrk definitions.lsrk vendor/game/math/mix.lsrk vendor/game/math/vector.lsrk
 types.lsrk lib.lsrk
 motion.lsrk behaviours.lsrk
 dispatch.lsrk
 school.lsrk
 blend.lsrk
 refusal.lsrk
+vendor/game/data/types.lsrk
+vendor/game/data/codec.lsrk vendor/game/data/refusal.lsrk
+vendor/game/data/digest.lsrk digest.lsrk

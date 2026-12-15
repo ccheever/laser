@@ -88,3 +88,38 @@ pub fn slice_event(tag, node, offset: u32, shown, mounted: bool, generation: u32
 	result[1]=generation
 	if shown: result[1]=generation+offset
 	return 0
+
+// The returned tag describes either an error, a network failure, or
+// a response with its status in the low 16 bits. Failure wins even
+// when loading the optional body failed.
+pub fn slice_reply(failed, body_ok, has_status: bool, status: u32) -> u32:
+	if failed: return 65536
+	if not body_ok or status>65535: return 131072
+	if not has_status: return 200
+	return status
+
+// Batch outcomes belong to the current turn. A post never implies
+// acceptance, and the drain completes only after Idle.
+pub fn slice_posted(ok: bool, verdicts: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if not ok: return false
+	for i in 0..<verdicts.len:
+		if verdicts[i]!=EA_QUEUED: return false
+	return true
+
+pub fn slice_idle(verdict: u32) -> bool:
+	return verdict==EA_IDLE
+
+// Revision take, apply, optional ack, publish or refuse. The original
+// snapshot remains held until the host confirms a successful apply.
+pub fn slice_take(previous: u32, seen, ack, ok: bool) -> u32:
+	if previous==0: return 1
+	if not ok: return 5
+	if previous==1:
+		if seen: return 2
+		return 0
+	if previous==2:
+		if ack: return 3
+		return 4
+	if previous==3: return 4
+	return 5

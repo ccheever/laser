@@ -1,0 +1,87 @@
+// Tag zero is absent. Ordered tags 1..5 follow Rust Due declaration order.
+record CdDue:
+	at: u64
+	tag: u32
+	id: u32
+
+record CdRefresh:
+	count: u32
+	touched: bool
+
+record CdMember:
+	value: u64
+	failure: u32
+	active: bool
+	stale: bool
+	visited: bool
+
+record CdLand:
+	pending: u32
+	stale: u32
+	failed: u32
+	changed: bool
+	touched: u32
+	writes: u32
+
+record CdPage:
+	generation: u64
+	committed: u64
+	cursor: u64
+	more: bool
+	request: u64
+	index: u32
+	token: u64
+	pending: bool
+	head_error: u32
+	tail_error: u32
+	count: u32
+	maximum: u32
+	delta: u32
+	nodes: u64
+	bytes: u64
+	depth: u32
+
+record CdView:
+	live: u32
+	previous: u32
+	reads: u32
+	items: u32
+
+// Resource and derive inputs share a binding order. start and count are
+// offsets into the cell list. Joins always form a subset of all reads.
+record CdRoot:
+	kind: u32
+	index: u32
+	cell: u32
+	first: u32
+	count: u32
+	join_first: u32
+	join_count: u32
+	after_alias: bool
+	family: bool
+	appends: bool
+
+record CdSweep:
+	needed: bool
+	join: u32
+	settled: u32
+
+record CdField:
+	kind: u32
+	start: u32
+	size: u32
+	choices: u32
+	end: u32
+
+record CdTerminal:
+	mode: u32
+	images: u32
+	colors: u8
+	log: u64
+	printed: u32
+	seq: u64
+
+record CdSettled:
+	index: u32
+	source: u32
+	args: u32
