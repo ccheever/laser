@@ -378,3 +378,17 @@ at u32::MAX with one ending a unit beyond. These refusals need no
 giant allocation. The [same twelve changes](checks/oracle/payload-mutations.tsv)
 then failed the replay. The expanded private storage test passed in
 the standalone 287-case replay on all four arms.
+
+## Linux comparison on 335a4d45
+
+The first stock link failed on build_why. The linked session and
+verifier runs completed with the shared archive. After reclaiming
+finished executables in scratch I repeated the unfiltered stock
+commands through the same integrated function in a fresh tree with
+the same browser link. checks/evidence.json contains the interrupted
+stock attempt, the completed stock report and the original linked
+report. The two failure multiset differences were recomputed against
+the completed control. Both were empty in both packages. The stock
+and linked counts are 432, 11, 73 for session and 114, 6, 16 for
+verify in pass, failure and ignored order. All four fault tests
+passed with the stored responses in K.

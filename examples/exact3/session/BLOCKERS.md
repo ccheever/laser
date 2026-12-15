@@ -235,6 +235,16 @@ The comparison still failed on the stock cases above. The lead now runs
 the mutation cases before the Cargo comparisons to avoid overlapping
 their workers.
 
+## Update 6 stock retry
+
+The first unmodified session test build on 335a4d45 stopped during the
+build_why link. No test ran in that attempt. The linker reported
+`collect2: fatal error: ld terminated with signal 7 [Bus error], core dumped`.
+See interrupted_stock in checks/evidence.json. The shared build volume
+was near capacity. The cause is unconfirmed. The full stock comparison
+passed the link on retry and returned the same 11 session and six
+verifier failure names as the K overlay.
+
 ## Carrier comparison on Linux
 
 The carrier harness at 513a16a27 exports RUST_TEST_THREADS=1 to

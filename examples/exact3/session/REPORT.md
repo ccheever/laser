@@ -23,9 +23,9 @@ replay. checks/evidence.json retains unfiltered Cargo failure output.
 
 The 335a4d45 library linked with all six groups and the new stored
 responses. The combined suite, checks vectors, targeted mutations
-and timings below have been regenerated. The package comparisons
-and remaining group results are still the preceding controls on
-91ed8193 while the complete comparison runs again.
+and timings below have been regenerated. The lead package comparison
+is current. Archive, waits and carriers are running again. Their
+earlier results below belong to 91ed8193.
 
 ## Results
 
@@ -97,7 +97,10 @@ and remaining group results are still the preceding controls on
 
 ## Open integration gate
 
-The Cargo comparison exits 1. Stock Rust and the K overlay each
+The Cargo comparison exits 1. Stock linking initially failed with
+a bus error for build_why. checks/evidence.json retains that attempt
+under interrupted_stock. The same stock command succeeded in linking
+on retry. Stock Rust and the K overlay each
 reported 432 passes, 11 failures and 73 ignored for exact-session.
 The dependent exact-session-verify had 114 passes, six failures and
 16 ignored. The failure names match on both paths. The passing and
