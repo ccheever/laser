@@ -463,3 +463,9 @@ and nine skipped rolling checks. The first 405-row replay missed a
 reversal of admission order for two moved leaves. The expanded 420-row
 replay passed on Wasm and all three test arms. The full broadphase.rs
 row still depends on the retained Derived slots and change observations.
+
+The bounded geometry workspace sweep completed 46 trials with 34 immediate
+refusals. The contact-limit checks distinguished five further edits.
+Seven equivalent changes are listed in geometry/owned-survivors.tsv.
+All 61 targeted broad-phase edits were rejected. The additional sparse
+traces caught the reversed pair order on the 420-vector projection.

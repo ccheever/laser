@@ -505,3 +505,14 @@ The first geometry adapter fault run stopped when a substituted front
 normal broke the selection of a folded fixture. The observer now takes
 the cluster of the first saved input triangle from the topology.
 Unchanged vectors and the full fault list passed after that correction.
+
+## Contact capacity guard checks
+
+Run `./check.sh contact-limits` to reproduce the additional 48 Wasm
+calls. They seal a unit triangle in K and probe a rounded contact, a mesh
+contact and a source contact with zero budget and on both sides of the
+maximum. Three independent variants of each kernel narrow or widen the
+precondition. Eight changes have distinct observable outcomes. The wider
+ordinary limit is also checked inside p3_scratch_create. On an invalid
+call the output must retain its sentinel. The two mesh paths must accept
+the precise maximum without materializing a maximum-size buffer.
