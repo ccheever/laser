@@ -324,3 +324,17 @@ pub fn test_gc_pages_changed_slot() -> bool:
 	if gc_pages_changed_slot(state:, block: 8388607, width: 512, row: 510, now: b"a", was: b"b")!=4294967294: return false
 	if gc_pages_changed_slot(state:, block: 8388607, width: 512, row: 511, now: b"a", was: b"b")!=4294967295: return false
 	return gc_pages_changed_slot(state:, block: 8388608, width: 512, row: 0, now: b"a", was: b"b")==4294967295
+
+pub fn test_gc_pages_root_leaf() -> bool:
+	var p: FixedArray[u64, 724]=fixed_new()
+	let h=gc_pages_blocks_new(edit p: p.as_mut_slice(), size: 128)
+	let add=gc_pages_block_write(edit p: p.as_mut_slice(), h:, slot: 0, op: 1)
+	if add.action!=1 or add.width!=512: return false
+	let b=gc_paged_map_clone(edit p: p.as_mut_slice(), h:)
+	if b==0: return false
+	let copy=gc_pages_block_write(edit p: p.as_mut_slice(), h:, slot: 0, op: 0)
+	if copy.action!=3 or copy.block!=0 or copy.count!=1: return false
+	if gc_pages_block_write(edit p: p.as_mut_slice(), h:, slot: 0, op: 0).action!=1: return false
+	if gc_pages_block_write(edit p: p.as_mut_slice(), h: b, slot: 0, op: 0).action!=1: return false
+	if not gc_pages_release(edit p: p.as_mut_slice(), h: b): return false
+	return gc_pages_release(edit p: p.as_mut_slice(), h:) and p[0]==p[2]
