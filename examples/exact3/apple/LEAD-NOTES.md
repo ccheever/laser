@@ -114,3 +114,19 @@ hook_cancel, hook_wake or hook_release for the host operation. These
 replace stored C function pointers in K. The shim maps handles to the
 host operations. It must copy borrowed bytes during the call. Visit
 remains operation 310. A failed reply consumes a matching request.
+
+### Lead, session, snapshot, window and canvas
+
+Import AppleRevision and AppleHeld with revision_lend, revision_find,
+revision_live, revision_drop and held_install from revisions.lsrk.
+Use the arena for outstanding revision loans and the Held ready bits
+for both lazy orders. Drop only the exact issued tuple. Several loans
+can name the same revision. The scene owner still lends the typed data.
+
+### Window, session, canvas and calls
+
+Import AppleWake and wake_open, wake_hold, wake_signal and wake_drop
+from wakes.lsrk. Replace the retained wake and release decision in
+WakeBox and worker Wake. Serialize edits with the owning queue. Keep
+one hold per in-flight wake. Save the handle before dropping and call
+release only for operation 701. The K row does not synchronize threads.

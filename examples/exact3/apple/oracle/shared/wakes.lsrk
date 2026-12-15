@@ -1,0 +1,20 @@
+from "types.lsrk" import AppleWake
+from "wakes.lsrk" import wake_open, wake_hold, wake_signal, wake_drop
+
+@export_abi
+pub fn test_apple_wakes() -> bool:
+	var w=wake_open(handle: 13, notify: true, release: true)
+	if w.holds!=1 or w.flags!=3 or w.handle!=13 or wake_signal(wake: w)!=700: return false
+	if not wake_hold(edit wake: w) or w.holds!=2: return false
+	if wake_drop(edit wake: w)!=0 or w.holds!=1 or w.handle!=13: return false
+	if wake_signal(wake: w)!=700 or wake_drop(edit wake: w)!=701: return false
+	if w.holds!=0 or w.handle!=0 or w.flags!=0 or wake_hold(edit wake: w): return false
+	if wake_drop(edit wake: w)!=0 or wake_signal(wake: w)!=0: return false
+	w=wake_open(handle: 0, notify: false, release: true)
+	if wake_signal(wake: w)!=0 or wake_drop(edit wake: w)!=701: return false
+	w=wake_open(handle: 8, notify: true, release: false)
+	if wake_signal(wake: w)!=700 or wake_drop(edit wake: w)!=0: return false
+	w.holds=4294967295
+	if wake_hold(edit wake: w): return false
+	w.holds=4294967294
+	return wake_hold(edit wake: w) and w.holds==4294967295
