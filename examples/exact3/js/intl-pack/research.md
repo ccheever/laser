@@ -16,6 +16,10 @@ The first replay accepted en_US. The parser now rejects underscores. A duplicate
 
 Both Lean targets report 496 approved and 463 residual sites. All 54 generated tests and four private ABI cases passed on native O3, native ASan/UBSan, Pilot and Wasm. All 18 seeded three-arm mutations and four more full-asset changes were refused. The six kmutate runs produced 122 changes. The tests refused 118. The other four have individual equivalence arguments in mutation-survivors.tsv. The two constant data files offered no mutation sites. The adapter passed all three pack tests and 170 Ibex tests with one upstream ignore on Rust 1.100.1.
 
+## Generated comparisons and runtime checks
+
+The generated oracle compares a million grammar-composed locale tags and calendar masks. Each input reaches both public pack functions. Most individual calls add a failing suffix to exercise which locale error wins. The generator serializes every accepted tag in successful batches as well as a sample of single successful filters. For each success both catalogues must match byte for byte. The independent entry example calls both pack functions and requires a distinct missing K build for each bypass. The fixed temporary tables and output buffer are sized for this pinned provider. A filter can remove entries but cannot add provider values. Both full dictionaries and their largest unfiltered outputs fit the allocated space.
+
 ## Measurements
 
 Seven alternating release pairs measure an en-US Gregorian pack including the ABI. Both versions use immutable provider data. Each pair checks the full bytes. Peak RSS covers both implementations in a separate run.

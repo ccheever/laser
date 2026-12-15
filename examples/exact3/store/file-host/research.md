@@ -610,3 +610,251 @@ test name and outcome comparison matched all 1,187 entries, including
 ignored cases. Two hourly cases passed separately, bringing the total
 to 1,065. The error explorer reported 5,459 failed operations
 and no findings. This run began before the observer refusal fix. The separate lookup probe passed on the corrected adapter.
+
+## Exclusive creation, directory operations and barriers
+
+The control request sequences creation, resizing, file sync, mkdir,
+rmdir and directory sync in K. In a test build growth checks precede
+the resize event. File sync records the event before counting a sync
+in the instrumented medium. Directory sync opens its own descriptor
+even if that medium will satisfy the sync. Exclusive creation updates
+the work tally and made list before the event callback. A callback
+error here leaves a created name but obligates a close. The caller
+receives the descriptor only on success. K distinguishes borrowed
+and owned handles on cancellation and preserves an earlier failure
+when dropping a descriptor. Rust still holds handles, the event and
+error payloads, test storage and OS effects.
+
+The Rust observer collected 74 runs across the six operations. It
+varied the armed bit, callback error kind, existing or absent names,
+disk capacity and counted versus real sync. The first adapter cut
+out the lease claim along with the metadata body. Cargo gave
+`error[E0599]: no method named claim` at native/publication.rs:208
+and native/mod.rs:521. The revised splice keeps claim. The focused
+library run passed 18 tests with 1 ignored and 371 filtered out.
+The first control history test failed at lines 2183, 2186 and 2189
+with `[LSR1003] aliasing conflict on h: cannot acquire Exclusive
+access while Shared lock (from 88486..88501) is active (Law 1)`.
+Passing an inline prefix to each command lets K end the borrow
+before the next result is written. The three builds agreed on the
+new rows and rejected the first 15 targeted changes.
+
+The 17-source join imported all 36 records. Lean approved 269 sites
+and left 193 checks at runtime with zero counterexamples. The first
+full replay passed 39,178 rows in 650 tests. The eleven admission
+pairs had medians of 2,173,667 ns for Rust and 3,688,208 ns for K.
+The repeat Rust median was 2,481,917 ns. Peak process sizes were
+2,260,992 bytes each. This measures admission alone.
+
+The independent sample rejected 39 of 40 changes with no timeout.
+Forcing the callback after a successful growth check passed when
+the medium and observer were always enabled together. The private
+test now separates these flags for resize and file sync. The exact
+change on control.lsrk line 55 fails the added test. The revised
+replay passed 651 tests on all three arms. The isolated adapter
+also matched the 74 control and 45 metadata and read answers.
+The final admission medians for this build were 1,834,084 ns in
+Rust, 2,598,375 ns in K and 1,901,167 ns in the Rust repeat with
+respective first-run peaks of 2,260,992 and 2,293,760 bytes.
+
+## Record calls on 2f0700f0
+
+After the merge at 9a723f226, the native compiler checks types.lsrk
+by itself. The probe now makes a separate module construct every
+record and take a read-only copy of each record. The root also
+constructs each record and checks every returned field. The 72 public
+calls and all 273 fields passed on optimized native, ASan/UBSan and
+Pilot. A separate wasm32 build returned true from each of the 36
+read-only probes, checked through both the status and the result byte.
+An initial native run outside the normal driver failed to link with
+`ld64.lld: error: could not load TAPI file` for arm64e.x1-macos.
+Using the existing Darwin compiler driver resolved it.
+
+The same experiment with an edit parameter gave LSR0203 on every
+record. Public functions taking an arena also give LSR0203. The
+join retains the shared private helpers and these mutable calls.
+The earlier explicit-target workaround is obsolete. The extra
+wasm32 build of the full K sources failed on the disk provider with
+`<stdin>:1559:30: error: unknown type name 'LaserArena'`. The one-file
+reduction without any import failed at 1322:5 on the same type. See
+the lane BLOCKERS.md for reproductions. File-host itself is Unix only.
+
+The 17-source native join built without a Rust tree on the new
+compiler. The new admission medians were 1,828,834 ns Rust, 3,177,250 ns
+K and 1,880,125 ns Rust repeat. Both peaks were 2,260,992 bytes. The
+independent repeat on control rejected all 40 changes. The prior
+feature check with powercut-native and profile-reads compiled the
+adapter with seven dead-code warnings. The repository checks passed
+all 22 budget tests and checked 1,538 references before the merge.
+
+## Independent ledgers and read integration
+
+The lead coverage file holds only the nine owned paths. The 101
+unclaimed rows are in pending.csv under the same schema until another
+group publishes them. The gate rejects duplicate paths and checks the
+full 50,452-line inventory. The 15-source integration on 378c10b8
+passed all 645 K tests and 39,059 observations. All 199 targeted
+changes failed. Both Rust suites matched the original names and
+outcomes on 1,187 entries. The two additional cases brought the pass
+count to 1,065 with 122 remaining ignored. The hourly explorer injected
+5,459 failures and reported zero findings. Only the four expected
+production paths changed in that integration. The 514 other store
+files matched the pin.
+
+## Streaming beyond one byte loan
+
+The earlier whole-file read adapter kept the full completion history.
+The new fh_stream_step takes only its previous effect and one result.
+K advances the u64 cursor, sets the next window, retries interruption,
+preserves the first error and orders the close. The host issues one
+read into initialized storage. It retains the file and resulting Vec.
+The work tally still counts one logical read. The same 1,024 Rust
+schedules now check both the original small-loan interface and the
+constant-size frame. The private cases cross 4 GiB and wrap the u32
+effect index without allocating a file of that size. The real-file
+comparison adds a direct read and symlink read at 1,048,583 bytes.
+A synthetic cursor is weaker evidence than a real multi-gigabyte read.
+
+The 18-source build on 2f0700f0 approved 284 sites with 194 residual
+checks and zero counterexamples. The replay passed 652 tests on all
+three arms and 39,178 Rust observations. Thirteen targeted mutations
+failed. The first independent sample rejected 38 of 40. It missed an
+overflow test at exactly the last u64 position and an interrupted
+identity read with an inconsistent 16-byte cursor. Both new boundary
+cases reject the corresponding change. The paired admission medians
+were 1,831,000 ns Rust, 3,015,875 ns K and 1,833,458 ns Rust repeat.
+The peaks were 2,260,992 and 2,244,608 bytes respectively.
+
+## Independent path and adapter checks
+
+The path generator runs in a separate test workspace against the
+original tally, name classifier and Rust path operations. Seed
+0x903ba88726721f41 produced a million pairs with arbitrary bytes, all
+256 single bytes, long names, dot components, repeated separators,
+embedded controls and decimal and incarnation boundaries. The run
+compares staging paths, parent prefixes, equality, file classification,
+counts and the effect on the ordered creation list. It agreed on every
+case. These are lexical path comparisons. They do not claim that a
+filesystem will accept a given spelling.
+
+The first omission probe stopped with
+`AssertionError: ('native::names::fh_core_names_vectors', ...)`
+even though its Rust test passed. The expected rows omitted the
+70 class observations. With the complete rows it stopped with
+`AssertionError: {'fh_draw_valid'}`. The ordinary store tests use
+seeded identities, so they bypass validation of a live random draw.
+The isolated audit now checks an unseeded identity, a positioned write
+against FileExt and replay limits against stock observations. It
+instruments a disposable binding at the real call boundary. An early
+return leaves the K call marker absent. The unchanged Rust suites
+receive the normal generated binding, with no marker or bypass.
+
+The root coverage file now contains only the nine lead rows. Pending
+paths remain visible in pending.csv and in the combined inventory.
+This keeps other writers' paths outside the coordinator's graded ledger
+until they publish their own evidence.
+
+The strengthened audit rejected 28 omissions. Twenty-six changed
+a result or a test verdict. For fh_service_default an all-zero
+substitute is the correct initial projection. The live draw was valid,
+so always accepting it also left the outcome unchanged. In these
+two cases only the missing call marker rejected the bypass. The
+independent K cases separately check both invalid halves. The
+repeated sample on stream.lsrk rejected 40 of 40 changes without a
+timeout. The separate path run on the 18-source library matched
+87,381 exhaustive short paths, one million generated pairs, 37
+file reads and one live kernel draw.
+
+The 16-source integration began on 378c10b8 before the compiler
+rollout. It passed 39,104 observations, 647 K tests and all 210
+targeted changes. The runtime adapter preserved all 1,187 default
+Rust outcomes. Two more cases passed explicitly, including 5,459
+injected failures with zero findings. The isolated probe matched 45
+lookup and read observations. This is historical evidence because
+the compiler was replaced during that check.
+
+## Additional freestanding replay on 2f0700f0
+
+The full Unix implementation failed to build for wasm32 because
+LaserArena was undeclared. Excluding the numbered file model and
+the two arena-based provider modules still left a release linker
+failure. The exact error ended in `undefined symbol: __multi3`.
+The original plain `a*b` probe now links. A low product followed by
+the guard `b<=18446744073709551615/a` in the shape of fh_ratio still
+reproduces the error. The lane BLOCKERS.md contains both reductions.
+
+With optimization off, the other 15 production sources ran as a
+freestanding module in Node.js. The additional check passed 543
+tests with 39,071 observations. It asserts both an ABI success and a
+true output byte on every export. The 107 model rows remain mandatory
+in the native replay. No Rust or JavaScript substitute implements
+the missing disk-model behavior in wasm. The extra check ran without
+a Rust tree and is recorded separately in wasm.json.
+
+## Control integration on 2f0700f0
+
+The 17-source root run used digest
+`16730fc3bebed1aa1e6dded9fef80675a99b8579da035b4fcd592194cac8f1cd`.
+It passed all 651 tests on 39,178 observations, rejecting 226 of 226
+targeted changes. It compared 35 file reads and one kernel identity
+and matched the extra 45 lookup and 74 control observations. The
+integrated file-host and SQLite suites matched all 1,187 names and
+outcomes. The two hourly runs brought the total to 1,065 passing with
+122 still ignored. The explorer counted 5,459 injected failures with
+zero findings. The suite workspace preserved all 514 other store files
+and the 51 registry versions and checksums in the projected lockfile.
+The streaming adapter is a later change.
+
+## Provider refresh at aa1a78cb3
+
+The merge added four SQLite files including its compiler reproducer,
+six web D files and three web E files. All 80 sibling copies match
+byte for byte. The 18-source core root and shared schema after the
+merge also match the in-progress combined run byte for byte. None
+of the new provider files is an input to an implemented core method.
+The updated delivery guide retains one request per effect, with K
+choosing flags, interruption retries and directory cleanup order.
+Host handles remain bound to frames. The streaming reader uses the
+same outstanding operation rule with a fixed-size cursor.
+
+## Integrated read cursor on 2f0700f0
+
+The final 18-source check ran in an isolated copy while the previous
+control run finished. The native implementation, schema, fixture,
+adapter, tests and benchmark inputs were compared byte for byte with
+the worktree. The optional wasm command and 13 new unused provider
+files arrived separately. The native source digest is
+`2f0a186501f0d9c3a982541669ae5e0b018b7c62deea9a984b051f1907136bbb`.
+
+The native root passed 72 cross-module record calls and 652 K tests
+on all three arms with 39,178 observations. All 241 targeted changes
+were refused. The Rust suites passed 1,007 and 56 tests respectively.
+All 1,187 default outcomes matched stock by name. The two extra
+hourly cases raised the total to 1,065 passes with 122 ignored.
+The explorer injected 5,459 failures and found zero violations. The
+observer, million-pair path and 28-entry omission checks passed in
+the same run. The earlier ledger simulation rejected a duplicate
+with `expected 110 coverage rows, found 114` and rejected a probes
+path supplied by identity. Retiring exactly the four identity
+placeholders in that simulation preserved the complete inventory.
+
+No additional file-host group or request appeared through aa1a78cb3.
+The lead ledger retains two complete sources, two partial sources
+and five replayed test files. The 101 waiting paths stay at rung 0.
+
+## Direct checkout verification
+
+The full ./check.sh rerun in the committed checkout at 61e3b747f
+completed successfully after the provider refresh. It regenerated
+both native evidence files byte for byte, including the 1,065 Rust
+passes, all 241 mutation failures and 28 detected omissions. The
+standalone build and ./check.sh wasm also passed without a Rust
+checkout. The latter regenerated wasm.json byte for byte. Rustfmt
+passed on all Rust scaffolding. The repository checks passed 22
+budget tests, issue format and all 1,673 references.
+
+The last synchronization at 04:45 Pacific on December 15 still
+pointed at aa1a78cb3. There was no file-host group directory beyond
+core, no outstanding request under For the lead and no additional
+file-host branch visible in the fetched refs. These observations
+cover published work only.

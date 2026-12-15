@@ -476,15 +476,7 @@ pub fn theme_table_at(p: &Plan, tuple: u32) -> theme::Table {
     })
 }
 pub fn role_colour(s: &str) -> Option<exact_kernel_style::ColorValue> {
-    use exact_kernel_style::{Color, ColorValue};
-    let mut c = [0; 2];
-    match k::kh_role_colour(s.as_bytes(), &mut c).unwrap() {
-        0 => None,
-        1 => Some(ColorValue::Fixed(Color(c[0]))),
-        2 => Some(ColorValue::LightDark(Color(c[0]), Color(c[1]))),
-        3 => Some(ColorValue::Role(c[0] as u8)),
-        _ => unreachable!(),
-    }
+    crate::decorations::contextual(s, true)
 }
 pub fn role_overrides(p: &Plan) -> Vec<(u8, exact_kernel_style::ColorValue)> {
     revise(p, &[]);
@@ -591,25 +583,46 @@ pub fn atom_face_paint(
     let mut d = vec![0; 6 * text.len() + 64];
     let mut j = vec![0; 12 * (text.len() + 2)];
     let mut bad = vec![0; 2 * text.len() + 16];
+    let _profiles = exact_kernel_style::style::profiled::declarations(std::iter::empty());
+    let mut mode = u32::from(theme::bound());
+    let mut reply = String::new();
     let r = THEME_TABLE.with(|state| {
         let state = state.borrow();
-        let mut buf = vec![0; plan.len() + state.edits.len() + 32];
-        k::kh_atom_face_paint(
-            &plan,
-            &plan_key(p),
-            &state.edits,
-            text,
-            tuple(),
-            exact_kernel_style::style::roles::column() as u32,
-            &mut j,
-            &mut d,
-            &mut buf,
-            &mut bad,
-            &mut dst,
-        )
-        .unwrap()
+        let mut buf = vec![0; text.len() + plan.len() + state.edits.len() + 32];
+        loop {
+            let code = k::kh_atom_face_paint(
+                &plan,
+                &plan_key(p),
+                &state.edits,
+                text,
+                reply.as_bytes(),
+                tuple(),
+                exact_kernel_style::style::roles::column() as u32,
+                mode,
+                &mut j,
+                &mut d,
+                &mut buf,
+                &mut bad,
+                &mut dst,
+            )
+            .unwrap();
+            assert_ne!(code as u32, u32::MAX);
+            if code >> 63 == 0 {
+                break code;
+            }
+            mode |= 2;
+            reply.clear();
+            let input = std::str::from_utf8(&buf[..code as u32 as usize]).unwrap();
+            if let Some(color) =
+                crate::decorations::intern_color((code >> 32) as u32 & 0x7fff_ffff, input)
+            {
+                use exact_kernel_style::gradient::{ColorText, color_text};
+                color_text(&mut reply, color, ColorText::Wire);
+                d.resize(d.len() + reply.len(), 0);
+                dst.resize(dst.len() + 6 * reply.len(), 0);
+            }
+        }
     });
-    assert_ne!(r as u32, u32::MAX);
     let mut reader = crate::Read(&bad[..(r >> 32) as usize]);
     while !reader.0.is_empty() {
         refused.push(reader.string());

@@ -1,0 +1,80 @@
+// Registration owns the published paths. Direct sources are identity pairs.
+// Chain edges are two such pairs (from, to), in declaration order.
+fn gc_saves_same(a, b, x, y: u64) -> bool:
+	return a==x and b==y
+
+@export_abi
+pub fn gc_saves_target(paths: Slice[u64], logic, content: u64, invalid: bool) -> u32:
+	if invalid or paths.len%2!=0: return 0
+	let n=paths.len/2
+	for i in 0..<n:
+		if gc_saves_same(a: logic, b: content, x: paths[2*i], y: paths[2*i+1]): return i+1
+	return 0
+
+@export_abi
+pub fn gc_saves_accepts(paths: Slice[u64], invalid: bool, logic, content, current_logic, current_content, build_logic, build_content: u64) -> bool:
+	if gc_saves_same(a: logic, b: content, x: current_logic, y: current_content): return true
+	if not gc_saves_same(a: current_logic, b: current_content, x: build_logic, y: build_content): return false
+	return gc_saves_target(paths:, logic:, content:, invalid:)!=0
+
+@export_abi
+pub fn gc_saves_direct(paths: Slice[u64], logic, content, current_logic, current_content, build_logic, build_content: u64) -> u32:
+	if not gc_saves_same(a: current_logic, b: current_content, x: build_logic, y: build_content): return 138
+	if gc_saves_same(a: logic, b: content, x: current_logic, y: current_content): return 138
+	if gc_saves_target(paths:, logic:, content:, invalid: false)!=0: return 138
+	return 0
+
+record GcSavesRoute:
+	code: u32
+	count: u32
+	from_logic: u64
+	from_content: u64
+	to_logic: u64
+	to_content: u64
+
+fn gc_saves_chain_error(a, b, x, y: u64) -> GcSavesRoute:
+	return GcSavesRoute(code: 139, count: 0, from_logic: a, from_content: b, to_logic: x, to_content: y)
+
+@export_abi
+pub fn gc_saves_routes(paths, edges: Slice[u64], current_logic, current_content, build_logic, build_content: u64) -> GcSavesRoute:
+	if edges.len%4!=0 or paths.len%2!=0 or not gc_saves_same(a: current_logic, b: current_content, x: build_logic, y: build_content):
+		return gc_saves_chain_error(a: current_logic, b: current_content, x: build_logic, y: build_content)
+	let n=edges.len/4
+	for i in 0..<n:
+		let p=4*i
+		let a=edges[p]
+		let b=edges[p+1]
+		let x=edges[p+2]
+		let y=edges[p+3]
+		if gc_saves_same(a:, b:, x:, y:) or gc_saves_direct(paths:, logic: a, content: b, current_logic:, current_content:, build_logic:, build_content:)!=0:
+			return gc_saves_chain_error(a:, b:, x:, y:)
+		for j in 0..<i:
+			if gc_saves_same(a:, b:, x: edges[4*j], y: edges[4*j+1]): return gc_saves_chain_error(a:, b:, x:, y:)
+	return GcSavesRoute(code: 0, count: n, from_logic: 0, from_content: 0, to_logic: current_logic, to_content: current_content)
+
+// Each flattened route is a list of edge indices. Do not retain it until
+// the typed steps on that path also pass their shape evolution checks.
+@export_abi
+pub fn gc_saves_flatten(edges: Slice[u64], start: u32, logic, content: u64, edit route: Slice[u32]) -> GcSavesRoute:
+	let n=edges.len/4
+	if start>=n: return gc_saves_chain_error(a: 0, b: 0, x: logic, y: content)
+	let a=edges[start*4]
+	let b=edges[start*4+1]
+	var x=a
+	var y=b
+	let limit=n+1
+	for i in 0..<limit:
+		if gc_saves_same(a: x, b: y, x: logic, y: content): return GcSavesRoute(code: 0, count: i, from_logic: a, from_content: b, to_logic: x, to_content: y)
+		var next=n
+		for j in 0..<n:
+			if gc_saves_same(a: x, b: y, x: edges[4*j], y: edges[4*j+1]):
+				next=j
+				break
+		if next==n: return gc_saves_chain_error(a:, b:, x: logic, y: content)
+		for j in 0..<i:
+			if route[j]==next: return gc_saves_chain_error(a:, b:, x:, y:)
+		if i>=route.len: return GcSavesRoute(code: 12, count: i, from_logic: a, from_content: b, to_logic: x, to_content: y)
+		route[i]=next
+		x=edges[next*4+2]
+		y=edges[next*4+3]
+	return gc_saves_chain_error(a:, b:, x:, y:)

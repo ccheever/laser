@@ -39,7 +39,9 @@ the .forma dotfile, ignored .exact directories and a nested directory
 whose own name ends in .forma. The revision path uses host_design,
 host_revision_request, host_read_failure and host_revision at run time.
 The carrier performs the OS reads and holds open handles. The host
-stage file is copied from e1c90be60. Newer stage code in 57ddbe47c
+stage file and diagnostic SHA implementation are unchanged files from
+e1c90be60. The other 11 joined vendor files match 57ddbe47c. The
+newer stage code in 57ddbe47c
 calls base_json_number from base 003, absent in 004. The earlier file
 provides the same manifest helpers against this join. Its stage-file
 protocol is outside the engine interface.
@@ -49,13 +51,13 @@ That was also a possible f64 payload. The presence span is now separate
 from the bits. A private test replays the all-ones value and a missing
 clock event consecutively, checking both the scalar and span length.
 
-The 168 tests comprise 44 verdict checks, 16 seeded source hashes, 92
-observations and 16 private checks. The public cases are committed as
+The 174 tests comprise 44 verdict checks, 16 seeded source hashes, 92
+observations and 22 private checks. The public cases are committed as
 oracle/vectors.lsrk and checked against fresh answers before each run.
 Both integrated suites passed, with 14 and 36 cases. See evidence.json
 for verification, replay commands and mutation failures. Each of the
-35 directed mutations failed at least one test. Wasm ran all 168 tests.
-Lean approved 1,024 sites and retained 555 runtime checks.
+41 directed mutations failed at least one test. Wasm ran all 174 tests.
+Lean approved 1,027 sites and retained 559 runtime checks.
 
 The observer compares journal length, first secure index, applied and
 presented watermarks after successful actions. It supplies outcome facts,
@@ -73,6 +75,33 @@ selected object. A slice cannot keep a Client, Snapshot, FnOnce or OS
 path alive. The adapter still has some
 policy for those objects, including the conversion of host errors,
 typed response matching and path resolution. This keeps lib.rs partial.
+
+## Clean installation and generated comparisons
+
+The ABI observation covers 34 engine host entry points. se_journal,
+se_replay and se_collect are called from K inside other entries. The
+runner compares a separate probe against Rust for replay_copy, an
+invalid staged record, a stale source digest, a missing design file
+and relaunch with a missing compiler input. The invalid record yields
+a K refusal before the adapter reconstructs the original panic.
+The probe catches and compares its text. The standalone revision test
+uses the same host revision helper called during launch. The scratch
+adapter exposes that helper for this comparison. The other calls use
+the original traits. Negative runs suppress one binding at a time
+and require a failing program or test. The tests themselves are
+unchanged.
+
+The native generator starts at 0xcafe5eed. Each of one million cases
+compares manifest extraction with the pinned serde_json Value field
+lookup, directory action with the Rust Path rule and revision bytes
+with exact_session_host::revision_of. It combines nesting at and beyond
+the parser boundary, escaped and duplicate keys, invalid UTF-8, control
+bytes, every tag byte, short input, high exponents and arbitrary
+filename bytes. 489,393 cases supplied a design name and 142,858
+selected a file. This checks the decoding and classification decisions.
+The filesystem and session calls still run in Rust. Clock payloads
+are stored as opaque bits, including the all-ones case. No floating
+point operation synthesizes a NaN in this path.
 
 ## Timing and memory
 
@@ -113,3 +142,24 @@ The final rows in oracle/kmutate.tsv use seed 1 and one job. Each copy
 runs python3 -B oracle/replay.py against the committed vectors. Use
 --max 10 for journal.lsrk and --max 8 for every other local source.
 These are samples. They do not prove that every possible fault is caught.
+
+## Additional audit samples
+
+Seed 97 with one job and --max 3 supplied another 18 changes across
+the six modules. Four survived initially. An invalid state length
+must take precedence over a candidate cleanup request. An oversized
+byte sum must refuse journal growth. Diagnostic codes 10 and 76 must
+produce the exact stale digest and invalid scroll messages. The new
+private tests exercise all four. The byte-sum fault is now a directed
+mutation as well.
+
+Adding storage guards and a staged-record check changed which faults
+the same seed selected for storage and actions. Six further trials
+included a repeated storage comparison and exposed two more gaps.
+A match beyond the pending count must fail before transfer. A replay
+copy must skip restoration if there is no original and proceed to
+start after restoring a saved design. The two new faults failed on
+rerun and in the directed suite. The initial runs, follow-up trials
+and exact reruns are in oracle/audit97.tsv, oracle/additional97.tsv
+and oracle/replay97.tsv respectively. All six surviving fault cases
+have regression tests. No seed 97 trial timed out.

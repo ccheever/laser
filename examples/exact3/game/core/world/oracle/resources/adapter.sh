@@ -16,9 +16,10 @@ for path in sorted(dirs):
     print('-Ldependency=' + str(path))
 PY
 )
-for probe in resources lookup; do
+for probe in resources lookup difference; do
     source="$out/resources.rs"
     if [[ $probe == lookup ]]; then source="$out/capabilities/lookup.rs"; fi
+    if [[ $probe == difference ]]; then source="$out/difference/difference.rs"; fi
     rustc --edition 2021 --test --crate-name "$probe" \
         --extern exact_game_core="$CARGO_TARGET_DIR/debug/libexact_game_core.rlib" \
         "${libs[@]}" -Lnative="$out" "$source" -o "$out/access/$probe-test"
@@ -32,3 +33,4 @@ cd "$out/access"
 python3 "$here/vectors.py"
 cmp resources.bin ../resources.bin
 cmp capabilities.txt ../capabilities/capabilities.txt
+cmp differences.txt ../difference/differences.txt

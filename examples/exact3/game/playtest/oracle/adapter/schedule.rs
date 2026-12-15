@@ -9,6 +9,9 @@ fn scheduled(
     hold: u64,
     mut payload: Option<Vec<u8>>,
 ) -> Result<(), PlaytestError> {
+    let overflow = || PlaytestError::InputRefused("input batch exceeds K slice capacity".into());
+    let pointers = u32::try_from(points.len()).map_err(|_| overflow())?;
+    let actions = u32::try_from(names.len()).map_err(|_| overflow())?;
     let mut d = vec![0; 10];
     loop {
         match pt::pt_schedule(
@@ -19,8 +22,8 @@ fn scheduled(
             self.max_step_budget,
             value[0].to_bits(),
             value[1].to_bits(),
-            points.len() as u32,
-            names.len() as u32,
+            pointers,
+            actions,
             &mut d,
         )
         .unwrap()
@@ -33,12 +36,14 @@ fn scheduled(
                 })
             }
             2 => return Err(PlaytestError::NonFiniteInput("axis")),
-            8 => d.resize(2 + 4 * d[0] as usize, 0),
+            8 => d.resize(usize::try_from(2 + 4 * d[0]).map_err(|_| overflow())?, 0),
+            10 => return Err(overflow()),
             _ => unreachable!(),
         }
     }
-    let mut events = Vec::with_capacity(d[0] as usize);
-    for row in d[2..].chunks_exact(4).take(d[0] as usize) {
+    let count = usize::try_from(d[0]).map_err(|_| overflow())?;
+    let mut events = Vec::with_capacity(count);
+    for row in d[2..].chunks_exact(4).take(count) {
         let i = row[2] as usize;
         let kind = match row[0] {
             0 => InputKind::Pressed(names[i].clone()),
@@ -68,11 +73,12 @@ fn scheduled(
             kind,
         });
     }
-    self.admit_events(events)?;
-    match d[1] {
+    let result = self.admit_events(events);
+    match pt::pt_commit(d[1] as u32, result.is_ok()).unwrap() {
+        9 => return result,
         8 => (),
-        1 | 2 => self.commit_input(d[1] as u32, player, id, names[0].as_bytes()),
-        _ => self.commit_input(d[1] as u32, player, id, &[]),
+        op if op & 16 != 0 => self.commit_input(op & 15, player, id, names[0].as_bytes()),
+        op => self.commit_input(op, player, id, &[]),
     }
     Ok(())
 }

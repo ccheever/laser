@@ -335,8 +335,12 @@ fn la_receipt_diff_job_keep(edit j: LaReceiptDiffJob, count: u32) -> u32:
 	return retire
 
 fn la_receipt_diff_job_kept(edit j: LaReceiptDiffJob) -> LaLayoutReceipt:
+	var count=j.tail
+	if j.finished: count=0
+	j.count=0
+	j.tail=0
 	j.finished=true
-	return LaLayoutReceipt(base_root: LaOptionalId(present: j.base!=LA_SCENE_NONE, id: j.base), new_root: j.root, ops: LaSpan(start: 0, count: j.count))
+	return LaLayoutReceipt(base_root: LaOptionalId(present: j.base!=LA_SCENE_NONE, id: j.base), new_root: j.root, ops: LaSpan(start: 0, count:))
 
 // Return unfinished list and chunk runs separately from the directory.
 fn la_receipt_diff_job_drop(j: LaReceiptDiffJob, edit s: Slice[u64]) -> u32:

@@ -4,25 +4,41 @@ All three assigned sources reached rung 3 on branch
 `lane/layout-api-g-lists`. The highest-rung totals are three files and
 1,697 lines at rung 3, zero at each of 0, 1, 2 and 4. There are no
 assigned test rows. The counts follow the lead's oracle/scope.tsv.
-All 66 K names in the interface tables resolve. No changes to shared
+All 69 K names in the interface tables resolve. No changes to shared
 declarations or external dependency ports are needed.
+
+See [the audit response](AUDIT-RESPONSE.md) for F1 through F8 and the
+[coverage ledger](coverage.csv) for the allocation of responsibilities.
 
 ## Results
 
-Compiler 378c10b8, rustc 1.100.1 and Exact3 fa6a2bcc ran on macOS arm64.
+Compiler 2f0700f0, rustc 1.100.1 and Exact3 fa6a2bcc ran on macOS arm64.
 See [evidence.json](evidence.json) for the full pins and trace digests.
 
 | Check | Result |
 |---|---|
-| native64 and wasm32 release builds with Lean | 1,191 of 2,158 sites approved per target, 967 checks retained |
-| Optimized native, forced ASan/UBSan, Pilot and Wasm | 106 tests each, plus 307 direct Wasm normalization calls |
-| Focused executable mutations | 57 of 57 rejected |
-| Sampled kmutate edits | 154 of 160 rejected, six equivalent, no reported timeouts |
+| native64 and wasm32 release builds with Lean | 1,330 of 2,454 sites approved per target, 1,124 checks retained |
+| Optimized native, forced ASan/UBSan, Pilot and Wasm | 121 tests each, plus 307 direct Wasm normalization calls |
+| Focused executable mutations | 66 of 66 rejected |
+| Sampled kmutate edits | 215 of 220 rejected, five equivalent, no reported timeouts |
 | Unmodified exact-layout release tests with adapter | 112 passed |
 | Unmodified exact-layout-grid release tests with adapter | 65 passed |
 | Debug publication including writer misuse | 6 passed |
-| Adapted oracle | Seven streams matched byte for byte |
+| Adapted oracle | Eight streams matched byte for byte |
+| Skipped K calls | All 26 individual early returns rejected |
 | Repository checks | All four passed including 22 caps tests |
+
+For the clean run I exported the committed layout API sources into
+scratch, set fresh Cargo and compiler cache directories and unset
+the lane variables. The final shared-owner fixture from be385d534
+was exported before the gate read its replay inputs. I also ran
+`./check.sh build` and `./check.sh vectors` with both Rust tree
+variables unset.
+
+I separately linked the Rust adapter to the M8, M12 and zero-payload
+mutants, then tested a missing give flush. All four failed the adapter
+comparison. The [response](AUDIT-RESPONSE.md) records the exact differences.
+These probes are separate from the 26 automatic skipped-call checks.
 
 The reference run captured inputs across 112 tests. The streams contain
 307 normalization answers and their hashes, 42 interner operations,
@@ -37,13 +53,13 @@ calls. The other groups, including the graph event sink, stay Rust in
 the adapted suites. Rust warns about unused INLINE_LIST_CAP, Chunk.retain
 and FragmentArena.own after ownership moves to K.
 
-The seven [normalization pairs](oracle/macos_samples.csv) measured median
-K 19.76 ms and 2,416 KiB peak process RSS against Rust 6.06 ms and
-2,400 KiB. The repeated Rust control took 6.62 ms. K was slower in six
+The seven [normalization pairs](oracle/audit_samples.csv) measured median
+K 8.93 ms and 2,416 KiB peak process RSS against Rust 4.03 ms and
+2,400 KiB. The repeated Rust control took 4.32 ms. K was slower in six
 pairs. Timings include the call boundary. No shipping replacement or
 grid speed claim follows.
 
-## Integration issue
+## Integration history
 
 No lists blocker remains. The lead's `../check.sh build` at integration
 revision d45a2a5d3 failed before compilation with
@@ -56,10 +72,37 @@ Lengths lists 558 lines and the lead inventory specifies 559. The three
 lists rows match the inventory. See [NOTES.md](NOTES.md). A separate
 build used the same 94 production sources in manifest order, resolved
 2,233 symbols and built both targets with Lean. Each approved 6,116 of
-10,787 sites, with 4,671 residual. The combined ledger check remains
-open for the lead and lengths writer.
+10,787 sites, with 4,671 residual. The lead accepted both counting conventions in f192f3361.
+The new `../check.sh build` passed at integration revision aa1a78cb3
+with the lists fixes. It joined 107 sources and 2,496 symbols, built
+both targets with 6,927 of 12,061 sites approved per target and
+produced a standalone Wasm module with zero imports. I then called
+the lead's `oracle/peers.py` check on the combined source and committed
+lead vectors. All three native test arms passed 24 replay batches,
+20 private session tests and 13 projection batches. The cases included
+1,024 host calls, 480 forwarding calls and 205 projection pairs.
 
-## Rerun diagnostics
+## Audit diagnostics
+
+The new vector first exposed the one-child cursor trap with
+`entry failed: Native(1)`. E25 returned a flat list beginning with
+`[LaneItemRecord` where Rust began with `LaneItemList { chunks: [[`.
+The first snapshot reconstruction then failed
+`assertion failed: Rc::ptr_eq(&handle, &arena.lanes_record(node(50)).unwrap())`.
+The corrected adapter reads the entire K record on each lookup. K
+compares it before permitting reuse of the caller's Rc. The cursor
+leaves inline length untouched and returns no chunk. K renders both
+the compact and pretty lane list.
+
+Fixture development also exposed `duplicate function
+test_la_lists_intern_canonical`, `[bridge] invalid assignment target`,
+`test_la_lists_child_short_loans ... failed Lean cutpoint check`
+and `RuntimeError: test_la_lists_lane_debug`. I gave the new direction
+test its own name, assigned the whole point, separated the inline and
+prefix checks and counted the closing bracket in the expected output.
+See [research.md](research.md) for the initial mutation survivors.
+
+## Earlier rerun diagnostics
 
 The original vector command failed under Python 3.9 with
 `TypeError: zip() takes no keyword arguments`. It now checks stream
@@ -88,7 +131,7 @@ changing size checks (`Broken pipe (os error 32)`). The unbounded
 first allocator mutation loop also required interruption. Completed
 reruns supersede those runs. The original four mutation samples reported
 12, 6, 11 and 7 survivors for store, space, lanes and child_list. See
-[research.md](research.md), [the final samples](oracle/kmutate.tsv)
+[research.md](research.md), [the audit samples](oracle/kmutate.tsv)
 and [equivalence reasons](mutation-survivors.tsv).
 
 ## Earlier checkpoints

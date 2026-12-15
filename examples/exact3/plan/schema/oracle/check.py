@@ -109,7 +109,8 @@ def harvest(bench=False):
     return vectors
 
 def join(*parts):
-    return '\n'.join(re.sub(r'(?m)^from .*\n','',(src/(p+'.lsrk')).read_text()) for p in parts)
+    from mutate import read
+    return '\n'.join(read(src/p) for p in parts)
 
 def build(name, code, wasm=False):
     path = name+'.lsrk'
@@ -193,7 +194,7 @@ def main():
         report['compiler_pin']=env.get('K_PIN') or env.get('LASER_PIN')
         assert report['compiler_pin'], 'set K_PIN or LASER_PIN from the compiler environment'
         report['exact3_pin']=env.get('EXACT3_PIN') or run(1,'git','rev-parse','HEAD',cwd=rust).strip()
-    code = join('vendor/base/text','vendor/base/number','vendor/base/json','vendor/base/digest','cursor','hash','json','digest')
+    code = join('vendor/base/fields','vendor/base/text','vendor/base/number','vendor/base/radix','vendor/base/pull','vendor/base/ignore','vendor/base/json','vendor/base/digest','cursor','hash','json','digest')
     if sys.argv[1:]==['bench']:
         build('schema',code)
         return harvest(True)

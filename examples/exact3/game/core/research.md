@@ -594,3 +594,148 @@ three tests, 32 recorded observations, 177 Wasm prefix cases and
 four mutations. The initial ledger reader rejected that alternate
 key. The new reader checks all four counts and the replay command.
 Motion's six claims now use rung 1. The combined check is pending.
+
+[observed] The retained difference adapter supplies two opaque
+identities pinned by the live borrows, plus a 13-byte stack loan.
+K compares the identities and writes the two presence labels when
+exactly one resource is set. No backing pointer enters the trace.
+The original typed callback still produces the field path and the
+value-specific text for distinct present rows. The comparison
+replay approved 21/23 sites on Wasm. The full isolated World build
+approved 703/1,270 and emitted 87,413 bytes of Wasm. The integrated
+subset passed 19 tests with one upstream ignore and the added
+comparison test. The complete World and group suites are pending.
+
+[observed] The 144-source build on 2f0700f0 approved 4,881 of 8,979
+sites on both targets and emitted 575,127 Wasm bytes. At 11:58 UTC
+origin/port/exact3 still pointed to 9a723f226. The isolated base
+replay matched 209,624 distinct roll inputs in 17 batches, 9,815
+block inputs in 26 batches and 18,545 addresses in three batches.
+
+[observed] The setup for the first miri.rs test supplies one frame
+to the [Drift replay](world/oracle/drift). The single parent, its
+checkpoint and both forks fit in twelve pages. Their three-entry
+directories take 48 bytes and the body words take 12,288 bytes.
+The wide page holds the live prefix in a separate 2,400 bytes. A
+short pool leaves the page shared and refuses the write. The
+recorder adds eleven more frames of expected results. Each has
+150 bodies. Both the schedule and the exhaustion test passed the
+three native arms. Wasm approved 197 of 300 sites and matched the
+trace. The test uses [game/math turn](world/oracle/vendor/turn.lsrk)
+from 2ecdccd96 unchanged, with the three required records from its
+types file and [the upstream license](world/oracle/vendor/libm-LICENSE.txt).
+The recorder still uses Rust setup, hashes, save bytes and load.
+
+[observed] The [Transform replay](world/oracle/transform) compared 360
+public operations on a single 32-slot World. All six stale inserts
+unwound in Rust and returned zero in K. The probe checked the replacement
+entity's row after each stale read and take. The K cursor returned all
+83 expected handles and their 830 raw words, with six end markers.
+Two three-arm tests passed. Wasm approved 111 of 255 sites. All 14
+targeted edits failed a test. The complete generic Store, revision
+clock and dynamic guards remain outside this specialization.
+
+[observed] The 11:38 UTC combined run completed Delivery on 2f0700f0.
+Its group check passed 51 K tests, 129,318 Wasm folds and 55 mutations.
+The adapter passed 887 core cases with 19 ignored, 16 Drift tests,
+27 runtime comparisons and the extra 15 integrated fixture cases.
+The next group is Schema.
+
+[observed] The new [combined adapter](oracle/adapter/test.sh) first
+installs the base and World overlay. The Delivery overlay then replaces
+the outbox on the same core. Runtime and declaration paths use the
+group's own separate names helper. The 144-source joined archive
+passed its 27 comparisons and a direct rustc test of staging,
+lending, boundary hooks, scratch, proof and cue behavior. That run
+passed 24 cases with two upstream ignores. The focused run leaves the
+full crate receipt unchanged.
+
+[observed] Running the same combined probe as a Cargo example also
+passed all 27 comparisons. With the Schema overlay applied first,
+the direct rustc harness included the unmodified declarations tests
+from the core suite. The 144-source archive passed the 27 comparisons
+and 29 tests with three upstream ignores. Schema creates the scratch
+tree, registration and engine bridges. The lead changes the archive
+name and generated ABI path and attaches World's per-schema caches.
+Delivery follows. Only the root check has all three groups. The
+standalone group checks keep their separate build and attribution.
+
+[observed] On 2f0700f0 the independent base check using the 11:36
+World snapshot passed the unmodified core suite before and after the
+replacement, 887 tests with 19 ignored each time. Drift passed 16.
+The comparison ran 46 replay batches and 12 other three-arm tests.
+All 29 targeted edits failed. The native oracle also checked 131,072
+two-byte text admissions. Wasm matched all 237,984 inputs. This run
+precedes the combined Schema and Delivery adapters.
+
+[observed] After aa1a78cb3 the 17 group ledgers plus the 12 pending
+rows give exactly 166 distinct paths. Directly comparing status and
+rung on every row to the generated report found no differences.
+Six groups use historical 378c10b8 receipts. Eleven use 2f0700f0.
+The combined run has yet to confirm those receipts on one pin.
+
+[observed] Merge aa1a78cb3 supplied 172 sources for the combined
+production build at 0d92ac9e1. Lean approved 5,959 of 10,838 sites
+on each target with 4,879 residual. Wasm size was 713,396 bytes.
+The 11:38 run completed Schema including the 178 replay tests on
+native and Wasm, 134 mutations, the 887 core and 16 Drift tests
+and its separate Camp replay. The combined run advanced to Pages.
+
+[observed] The [fallback driver](world/oracle/fallback) reads 4,095
+handles from the first observed frame of dense.rs. Slot 1,101 was
+reused with generation one. The child at 589 references 588. K
+matches all 16,380 ten-word WorldPose results using the production
+Pose functions. The second driver joins World Copy with Tree's
+propagation decision. A checkpoint forced 8 and 64 copies on
+4,096 and 32,768 marks respectively. Only the seeded walk visited
+4,096 roots. The original Rust tests passed all three cases.
+Four pose batches and one cost test passed three arms and Wasm.
+The two Wasm builds approved 427/511 and 66/166 sites.
+
+[observed] The [guarded Transform operation](world/transform_guard.lsrk)
+uses the same hold stack and serial as the Anchor replay. A further
+16 bytes per row records the ticket that last touched it and the
+mark that ticket took. The differential reads the Rust revision after
+both guards drop. Its 293 events include two guard acquisitions,
+four conflict probes, three writes, two drops and one revision check
+per round, plus five creation events. Two native three-arm tests
+passed. Wasm approved 225 of 451 sites and all 14 targeted changes
+failed tests. This is a fixed Transform column with a local clock.
+The generic Store remains responsible for marks in the Rust game.
+
+[observed] The 11:33 World snapshot passed at 12:34 UTC. Reassembling
+the base and World manifests at b4e08f0b1 reproduced its library byte
+for byte. The new group receipt promotes four aggregate rows from
+rung 2 to 3, giving 46 at rung 2 and 103 at rung 3. Five groups
+retain 378c10b8 receipts. Twelve now use 2f0700f0. The independent
+Pages adapter failed on duplicate text exports in Core and Store.
+See [the exact symbols](LEAD-NOTES.md#pages-linker-failure-on-2f0700f0).
+
+[observed] The 173-source join at 2f09adfe2 built for native64 and
+wasm32 with 5,980 of 10,876 sites approved and 4,896 residual on
+each. The separate [watch and panic control](world/oracle/interrupt/replay.lsrk)
+compared the Count change stream and pre-panic and reopened hashes
+in two layouts. Native and Wasm matched both and detected the
+missing-event seed. The 12-row case passed both three-arm tests.
+Wasm rejected all 14 compiled mutations. K has a poison state and
+separate retained backing. Rust owns unwinding and formats the reason.
+
+[observed] [Dense readers](world/dense/readers.lsrk) tracked both
+loop writes and slot reuse. The Rust observer retained all original
+comparisons. It emitted 4,663,448 bytes of text covering 162 pairs
+of frames. The K check compares seven ordered lists, two work counts
+and six presentation fields per frame. Native and Wasm matched
+the four 40-tick runs and refused both last-row omissions. Pilot,
+native and sanitizer agreed in the 1 and 12-row games. All 16 edits
+were rejected. General hierarchy, presentation and rendering remain
+separate. [The observer](world/oracle/readers/observe.py) records
+the text under scratch and the repository retains its digest.
+
+[observed] [World checkpoint replay](world/oracle/checkpoints/replay.lsrk)
+holds private copies of the closed game's rows and allocator.
+Native and Wasm matched 1,959 hashes including 151 repeats and
+the first divergent tick in four fault streams. Pilot ran the
+eight-tick schedule and both seeds. The twelve targeted edits
+failed comparisons. The unmodified Rust simulations save and load
+halfway. The K replay keeps its state at that boundary, so this
+result covers retention and restoration only.

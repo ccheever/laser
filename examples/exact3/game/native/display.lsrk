@@ -1,0 +1,54 @@
+// Result is zero for equality, UINT_MAX for a length-only mismatch,
+// otherwise one plus the first differing complete pixel.
+@export_abi
+pub fn gn_display_same(target, window: Slice[u8], bgra: bool) -> u32:
+	facets fuel
+	var count=target.len/4
+	if window.len/4<count: count=window.len/4
+	var red: u32=0
+	if bgra: red=2
+	for i in 0..<count:
+		let p=i*4
+		if target[p]!=window[p+red] or target[p+1]!=window[p+1]: return i+1
+		if target[p+2]!=window[p+2-red] or target[p+3]!=window[p+3]: return i+1
+	if target.len!=window.len: return 4294967295
+	return 0
+
+// In-flight reads are independent of the presentation outcome. Query
+// presented() only after commit and the target read, and only if armed.
+@export_abi
+pub fn gn_display_poll(committed, reads, target, armed, window: bool) -> u32:
+	if not committed or (reads and not target): return 0
+	if armed and not window: return 2
+	return 1
+
+// Restore consumes the previous physical flag. A failed attempt forces
+// a physical retry. Reset the streak on success and terminal failure.
+@export_abi
+pub fn gn_recover(tries: u32, gives_up, restored: bool) -> u32:
+	if restored: return 0
+	if tries>=3 or gives_up: return 4
+	return tries+1
+
+@export_abi
+pub fn gn_vulkan_due(replacements: u32, since, gap: u64) -> u32:
+	if replacements>=3 and since>=2000000000: return 2
+	if replacements==0 or gap>=250000000: return 1
+	return 0
+
+@export_abi
+pub fn gn_choice(bundle, attempted, success: bool) -> u32:
+	if not bundle: return 0
+	if not attempted: return 1
+	if success: return 2
+	return 3
+
+@export_abi
+pub fn gn_displays(held, window, screenshot, report: bool) -> bool:
+	return not held or window or screenshot or report
+
+@export_abi
+pub fn gn_target(native, fallback: bool) -> u32:
+	if native: return 1
+	if fallback: return 2
+	return 0

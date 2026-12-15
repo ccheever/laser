@@ -2,3 +2,6 @@ file	line	change	reason
 projection.lsrk	14	pos>data.len to pos>=data.len	At equality the other disjunct rejects the zero remaining bytes because a header needs nine.
 formats.lsrk	45	n<=11 to true	All 1110 listed keys have at most 11 bytes. Looking up longer prefixes always returns absent. Only the number of unsuccessful lookups changes.
 formats.lsrk	106	count<0x80000000 to count<=0x80000000	Equality would require a patch with zero entries. The committed data has no such patch and caller data cannot set this count.
+direction.lsrk	29	region check to true	The 60 language-region keys contain neither the all-zero region nor zz. The extra lookup always misses before the same language fallback.
+direction.lsrk	104	ext>=97 to ext>97	Only lowercase a moves from bit 10 to bit 49. No other singleton uses either position and the u64 bitset is used only for equality and membership.
+intersect.lsrk	36	n>=2 to n>2	Only the two bytes px can change branches. The original rejects the empty number before px. The mutation rejects px because it does not end in a percent sign.

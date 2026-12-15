@@ -144,6 +144,13 @@ pub extern "C" fn exact_clipboard_status_code(status: i32) -> *const c_char {
 }
 
 #[cfg(any(target_os = "android", feature = "jni"))]
+fn exception_class() -> String {
+    let mut b = [0u8; 64];
+    let n = clip_exception(&mut b).unwrap() as usize;
+    String::from_utf8(b[..n].to_vec()).unwrap()
+}
+
+#[cfg(any(target_os = "android", feature = "jni"))]
 mod jni_entries {
     use super::*;
     use jni::{
@@ -167,9 +174,7 @@ mod jni_entries {
         match action >> 32 {
             5 => Ok(env.byte_array_from_slice(&data.unwrap())?.into_raw()),
             6 => {
-                let mut b = [0u8; 64];
-                let n = clip_exception(&mut b).unwrap() as usize;
-                let class = JNIString::from(std::str::from_utf8(&b[..n]).unwrap());
+                let class = JNIString::from(exception_class());
                 let msg = JNIString::from(code(action as i32).to_str().unwrap());
                 Err(env.throw((class.as_ref(), msg)).unwrap_err())
             }

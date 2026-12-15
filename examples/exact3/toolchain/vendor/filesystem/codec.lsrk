@@ -1,0 +1,142 @@
+const FS_ALPHABET: Slice[u8]=b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+const FS_HEX: Slice[u8]=b"0123456789abcdef"
+
+fn fs_b64(c: u8) -> u32:
+	if c>=65 and c<=90: return as_u32(c)-65
+	if c>=97 and c<=122: return as_u32(c)-71
+	if c>=48 and c<=57: return as_u32(c)+4
+	if c==43: return 62
+	if c==47: return 63
+	return 64
+
+fn fs_decode(edit io: FsIo, edit b: Slice[u8], p: u32) -> u32:
+	facets no_gc, fuel
+	let n=fs_len(b:, p:)
+	if n%4!=0: return fs_fail(edit io:, code: 10003)
+	let r=fs_space(edit io:, cap: b.len, n: n/4*3)
+	if r==0: return 0
+	var count: u32=0
+	let groups=n/4
+	for i in 0..<groups:
+		let at=p+4+i*4
+		let a=fs_b64(b[at])
+		let x=fs_b64(b[at+1])
+		let y=fs_b64(b[at+2])
+		let z=fs_b64(b[at+3])
+		if a>=64 or x>=64: return fs_fail(edit io:, code: 10003)
+		b[r+4+count]=as_u8((a<<2)|(x>>4))
+		count+=1
+		if y==64:
+			if b[at+2]!=61 or b[at+3]!=61 or i+1!=n/4 or (x&15)!=0: return fs_fail(edit io:, code: 10003)
+			break
+		b[r+4+count]=as_u8(((x&15)<<4)|(y>>2))
+		count+=1
+		if z==64:
+			if b[at+3]!=61 or i+1!=n/4 or (y&3)!=0: return fs_fail(edit io:, code: 10003)
+			break
+		b[r+4+count]=as_u8(((y&3)<<6)|z)
+		count+=1
+	return fs_finish(edit b:, p: r, n: count)
+
+fn fs_encode(edit io: FsIo, edit b: Slice[u8], p: u32) -> u32:
+	facets no_gc, fuel
+	let n=fs_len(b:, p:)
+	if n>3221225466: return fs_fail(edit io:, code: FS_FULL)
+	let groups=(n+2)/3
+	let r=fs_space(edit io:, cap: b.len, n: groups*4)
+	if r==0: return 0
+	for i in 0..<groups:
+		let j=i*3
+		var bits=as_u32(b[p+4+j])<<16
+		if j+1<n: bits=bits|(as_u32(b[p+5+j])<<8)
+		if j+2<n: bits=bits|as_u32(b[p+6+j])
+		let at=r+4+i*4
+		b[at]=FS_ALPHABET[bits>>18]
+		b[at+1]=FS_ALPHABET[(bits>>12)&63]
+		b[at+2]=61
+		b[at+3]=61
+		if j+1<n: b[at+2]=FS_ALPHABET[(bits>>6)&63]
+		if j+2<n: b[at+3]=FS_ALPHABET[bits&63]
+	return fs_finish(edit b:, p: r, n: groups*4)
+
+// Round constants copied from std/sha256.lsr, little endian.
+const FS_K: Slice[u8] = b"\x98\x2f\x8a\x42\x91\x44\x37\x71\xcf\xfb\xc0\xb5\xa5\xdb\xb5\xe9\x5b\xc2\x56\x39\xf1\x11\xf1\x59\xa4\x82\x3f\x92\xd5\x5e\x1c\xab\x98\xaa\x07\xd8\x01\x5b\x83\x12\xbe\x85\x31\x24\xc3\x7d\x0c\x55\x74\x5d\xbe\x72\xfe\xb1\xde\x80\xa7\x06\xdc\x9b\x74\xf1\x9b\xc1\xc1\x69\x9b\xe4\x86\x47\xbe\xef\xc6\x9d\xc1\x0f\xcc\xa1\x0c\x24\x6f\x2c\xe9\x2d\xaa\x84\x74\x4a\xdc\xa9\xb0\x5c\xda\x88\xf9\x76\x52\x51\x3e\x98\x6d\xc6\x31\xa8\xc8\x27\x03\xb0\xc7\x7f\x59\xbf\xf3\x0b\xe0\xc6\x47\x91\xa7\xd5\x51\x63\xca\x06\x67\x29\x29\x14\x85\x0a\xb7\x27\x38\x21\x1b\x2e\xfc\x6d\x2c\x4d\x13\x0d\x38\x53\x54\x73\x0a\x65\xbb\x0a\x6a\x76\x2e\xc9\xc2\x81\x85\x2c\x72\x92\xa1\xe8\xbf\xa2\x4b\x66\x1a\xa8\x70\x8b\x4b\xc2\xa3\x51\x6c\xc7\x19\xe8\x92\xd1\x24\x06\x99\xd6\x85\x35\x0e\xf4\x70\xa0\x6a\x10\x16\xc1\xa4\x19\x08\x6c\x37\x1e\x4c\x77\x48\x27\xb5\xbc\xb0\x34\xb3\x0c\x1c\x39\x4a\xaa\xd8\x4e\x4f\xca\x9c\x5b\xf3\x6f\x2e\x68\xee\x82\x8f\x74\x6f\x63\xa5\x78\x14\x78\xc8\x84\x08\x02\xc7\x8c\xfa\xff\xbe\x90\xeb\x6c\x50\xa4\xf7\xa3\xf9\xbe\xf2\x78\x71\xc6"
+
+fn fs_rot(x, n: u32) -> u32:
+	return (x>>n)|(x<<(32-n))
+
+fn fs_compress(edit h: FixedArray[u32, 8], block: FixedArray[u8, 64]) -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 64]=fixed_new()
+	for i in 0..<16:
+		let j=i*4
+		w[i]=(as_u32(block[j])<<24)|(as_u32(block[j+1])<<16)|(as_u32(block[j+2])<<8)|as_u32(block[j+3])
+	for i in 16..<64:
+		let x=w[i-15]
+		let y=w[i-2]
+		let s=fs_rot(x:, n: 7)^fs_rot(x:, n: 18)^(x>>3)
+		let t=fs_rot(x: y, n: 17)^fs_rot(x: y, n: 19)^(y>>10)
+		w[i]=w[i-16]+%s+%w[i-7]+%t
+	var a=h[0]
+	var b=h[1]
+	var c=h[2]
+	var d=h[3]
+	var e=h[4]
+	var f=h[5]
+	var g=h[6]
+	var z=h[7]
+	for i in 0..<64:
+		let s=fs_rot(x: e, n: 6)^fs_rot(x: e, n: 11)^fs_rot(x: e, n: 25)
+		let t=fs_rot(x: a, n: 2)^fs_rot(x: a, n: 13)^fs_rot(x: a, n: 22)
+		let ch=(e&f)^((~e)&g)
+		let maj=(a&b)^(a&c)^(b&c)
+		let k=FS_K.read_u32_le(i*4)
+		let v=z+%s+%ch+%k+%w[i]
+		z=g
+		g=f
+		f=e
+		e=d+%v
+		d=c
+		c=b
+		b=a
+		a=v+%t+%maj
+	h[0]=h[0]+%a
+	h[1]=h[1]+%b
+	h[2]=h[2]+%c
+	h[3]=h[3]+%d
+	h[4]=h[4]+%e
+	h[5]=h[5]+%f
+	h[6]=h[6]+%g
+	h[7]=h[7]+%z
+	return true
+
+fn fs_sha(edit io: FsIo, edit b: Slice[u8], p: u32) -> u32:
+	facets no_gc, fuel
+	let n=fs_len(b:, p:)
+	let r=fs_space(edit io:, cap: b.len, n: 64)
+	if r==0: return 0
+	var h: FixedArray[u32, 8]=fixed_new()
+	h[0]=0x6a09e667
+	h[1]=0xbb67ae85
+	h[2]=0x3c6ef372
+	h[3]=0xa54ff53a
+	h[4]=0x510e527f
+	h[5]=0x9b05688c
+	h[6]=0x1f83d9ab
+	h[7]=0x5be0cd19
+	let blocks=(as_u64(n)+72)/64
+	var block: FixedArray[u8, 64]=fixed_new()
+	let count=as_u32(blocks)
+	for i in 0..<count:
+		for j in 0..<64:
+			let at=as_u64(i)*64+as_u64(j)
+			var c: u8=0
+			if at<as_u64(n): c=b[p+4+as_u32(at)]
+			if at==as_u64(n): c=128
+			if at>=blocks*64-8: c=as_u8(((as_u64(n)*8)>>as_u64((63-j)*8))&as_u64(255))
+			block[j]=c
+		let compressed=fs_compress(edit h:, block:)
+	for i in 0..<64:
+		let v=(h[i/8]>>((7-(i%8))*4))&15
+		b[r+4+i]=FS_HEX[v]
+	return fs_finish(edit b:, p: r, n: 64)

@@ -125,7 +125,13 @@ def state_values(line):
     pairs=[(2,[(4294967295,2147483647)]),(3,[None]),(4,[(4294967295,2147483647)]*2+[None]),
            (5,[2**64-1]),(6,[0]),(10,[0,64,None]),(11,[None]),(11,[0]),(11,[0x1af002]),
            (13,[2**32-1]),(16,[None]),(16,[2**32-1,0,None]),(3,[0])]
-    s="""pub fn test_la_tree_state_values() -> u32:
+    s="""fn la_tree_fixture_compare_bytes(expected, actual: Slice[u8], edit pos: u32) -> bool:
+	for x in 0..<actual.len:
+		if pos>=expected.len or expected[pos]!=actual[x]: return false
+		pos=pos+1
+	return true
+
+pub fn test_la_tree_state_values() -> u32:
 	facets fuel
 	var buf: FixedArray[u8, 80]=fixed_new()
 	var pos: u32=0
@@ -137,9 +143,7 @@ def state_values(line):
         for j,arg in enumerate(args):
             a,b=arg if isinstance(arg,tuple) else (arg or 0,0)
             s+=f"""	let n{i}_{j}=la_tree_state_value(edit dst: buf.as_mut_slice(), tag: {tag}, first: {str(j==0).lower()}, present: {str(arg is not None).lower()}, value: {a}, generation: {b})
-	for x in 0..<n{i}_{j}:
-		if pos>=ref{i}.len or ref{i}[pos]!=buf[x]: return {i+3}
-		pos=pos+1
+	if not la_tree_fixture_compare_bytes(expected: ref{i}, actual: buf.as_slice().take(n{i}_{j}), edit pos:): return {i+3}
 """
         s+=f"\tif pos!=ref{i}.len: return {i+3}\n"
     return s+"\treturn 0\n"

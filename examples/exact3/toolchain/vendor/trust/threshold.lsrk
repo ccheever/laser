@@ -1,0 +1,119 @@
+// r[0..4] carries the exact TrustError. The caller owns the prior
+// snapshot. Scratch and publication slots are documented in README.
+fn trust_fail(edit r: FixedArray[u64,56],code,role: u32,a,b,c: u64) -> u32:
+  facets no_gc
+  r[0]=as_u64(code)
+  r[1]=as_u64(role)
+  r[2]=a
+  r[3]=b
+  r[4]=c
+  return code
+
+fn trust_parse_error(edit r: FixedArray[u64,56],code,role,limit: u32) -> u32:
+  facets no_gc
+  if code==1: return trust_fail(edit r:,code:,role:,a: as_u64(limit),b: 0,c: 0)
+  if code==20 or code==21 or code==31 or code==33 or code==35:
+    return trust_fail(edit r:,code:,role: 0,a: 0,b: 0,c: 0)
+  return trust_fail(edit r:,code:,role:,a: 0,b: 0,c: 0)
+
+// Empty transcript selects the K implementation. A nonempty transcript
+// represents the supplied Ed25519Verifier trait. Consume a previous
+// answer only for the same (key,signature,message), in order. A request
+// returns 98 and never publishes state. No signature is requested twice.
+fn trust_candidate(key,sig,msg,answers: Slice[u8],edit r: FixedArray[u64,56],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if answers.len==0:
+    if trust_ed25519(key:,msg:,sig:): return 1
+    return 0
+  let p=as_u32(r[19])
+  if p==answers.len:
+    let _=trust_copy(edit dst:,p: 0,src: key,at: 0,n: 32)
+    let _=trust_copy(edit dst:,p: 32,src: sig,at: 0,n: 64)
+    let _=trust_copy(edit dst:,p: 96,src: msg,at: 0,n: msg.len)
+    r[2]=as_u64(msg.len)
+    // The count was just incremented, so it is zero only if it wrapped.
+    r[3]=0
+    if r[14]==0: r[3]=1
+    return 98
+  if p>answers.len or answers.len-p<97+msg.len or answers[p]>1: return 99
+  if not trust_equal(a: key,x: 0,b: answers,y: p+1,n: 32): return 99
+  if not trust_equal(a: sig,x: 0,b: answers,y: p+33,n: 64): return 99
+  if not trust_equal(a: msg,x: 0,b: answers,y: p+97,n: msg.len): return 99
+  r[19]=as_u64(p+97+msg.len)
+  return as_u32(answers[p])
+
+fn trust_enqueue(env: Slice[u8],label: FixedArray[u8,32],count,active: u32,edit lengths: FixedArray[u32,16],edit queues: FixedArray[u32,256]) -> bool:
+  facets no_gc, fuel
+  var matched=false
+  for i in 0..<count:
+    let pos=1632+i*96
+    var seen=not trust_equal(a: label.as_slice(),x: 0,b: env,y: pos,n: 32)
+    for j in 0..<i:
+      if trust_equal(a: env,x: pos,b: env,y: 1632+j*96,n: 96): seen=true
+    for j in 0..<active:
+      if trust_equal(a: env,x: queues[j*16]-32,b: env,y: pos,n: 32): seen=true
+    if seen: continue
+    if active>=16: return false
+    matched=true
+    queues[active*16+lengths[active]]=pos+32
+    lengths[active]=lengths[active]+1
+  return matched
+
+fn trust_queues(group: u32,m: Slice[u64],keys,data,env: Slice[u8],count: u32,edit lengths: FixedArray[u32,16],edit queues: FixedArray[u32,256],edit positions: FixedArray[u32,16]) -> u32:
+  facets no_gc, fuel
+  let n=as_u32(m[14+group*2])
+  let base=96+group*512
+  // At most sixteen envelope entries can have queues, independent of
+  // the size of a caller-built role. Keep the first matching role index.
+  var active: u32=0
+  var p=as_u32(m[19+group])
+  for k in 0..<n:
+    var key=base+%k*%64
+    var label: FixedArray[u8,32]=fixed_new()
+    if m[30]!=0:
+      let size=data.read_u32_le(p)
+      let start=p+4
+      key=start+size
+      p=key+32
+      if size!=64 or not trust_decode(s: data,at: start,edit dst: label.as_mut_slice()): continue
+    else:
+      for i in 0..<32:
+        label[i]=keys[key+i]
+      key+=32
+    let matched=trust_enqueue(env:,label:,count:,active:,edit lengths:,edit queues:)
+    if matched:
+      positions[active]=key
+      active+=1
+  return active
+
+fn trust_threshold(role,group: u32,m: Slice[u64],keys,data,env,msg: Slice[u8],count: u32,answers: Slice[u8],edit r: FixedArray[u64,56],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let needed=m[13+group*2]
+  var lengths: FixedArray[u32,16]=fixed_new()
+  var queues: FixedArray[u32,256]=fixed_new()
+  var positions: FixedArray[u32,16]=fixed_new()
+  let active=trust_queues(group:,m:,keys:,data:,env:,count:,edit lengths:,edit queues:,edit positions:)
+  if active>16: return 99
+  var depth: u32=0
+  for i in 0..<active:
+    if lengths[i]>depth: depth=lengths[i]
+  var checks: u64=0
+  var valid: u64=0
+  for round in 0..<depth:
+    for j in 0..<active:
+      if round>=lengths[j]: continue
+      if checks>=r[18]: return trust_fail(edit r:,code: 61,role: 0,a: checks+1,b: r[18],c: 0)
+      checks+=1
+      r[14]=r[14]+%1
+      var key: FixedArray[u8,32]=fixed_new()
+      for i in 0..<32:
+        if m[30]!=0: key[i]=data[positions[j]+i]
+        else: key[i]=keys[positions[j]+i]
+      let sig=env.tail(queues[j*16+round])
+      let verdict=trust_candidate(key: key.as_slice(),sig: sig.take(64),msg:,answers:,edit r:,edit dst:)
+      if verdict>1: return verdict
+      if verdict==1:
+        lengths[j]=0
+        valid+=1
+        if valid>=needed: return 0
+  return trust_fail(edit r:,code: 52,role:,a: valid,b: needed,c: 0)

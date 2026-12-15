@@ -1,0 +1,51 @@
+// Current and supported transforms, usage, logical width/height, current
+// extent, min/max extent, requested format, advertised format, conversion
+// capability, alpha flags, min/max count. Output starts at 17.
+// Refusal order matches configuration, before a swapchain is created.
+@export_abi
+pub fn gv_windows_config(edit q: Slice[u64]) -> u32:
+	if q.len<24: return 6
+	let t=q[0]
+	var turn: u64=0
+	if t!=1 and t!=256:
+		if (q[1]&t)!=t or (q[2]&16)==0: return 1
+		if t==2: turn=1
+		else if t==4: turn=2
+		else if t==8: turn=3
+		else: return 1
+	var w=q[3]
+	var h=q[4]
+	if turn==1 or turn==3:
+		w=q[4]
+		h=q[3]
+	if q[5]!=4294967295 and (q[5]!=q[3] or q[6]!=q[4]): return 2
+	if w<q[7] or w>q[9] or h<q[8] or h>q[10]: return 2
+	var fmt=q[11]
+	if q[12]!=0 and q[12]!=fmt:
+		if q[13]==0 or q[12]!=44: return 3
+		fmt=44
+	if (q[2]&2)==0: return 4
+	var alpha: u64=0
+	if (q[14]&1)!=0: alpha=1
+	else if (q[14]&8)!=0: alpha=8
+	else if (q[14]&2)!=0: alpha=2
+	else if (q[14]&4)!=0: alpha=4
+	else: return 5
+	var count=q[15]
+	if count<3: count=3
+	if q[16]!=0 and count>q[16]: count=q[16]
+	q[17]=turn*3
+	q[18]=w
+	q[19]=h
+	q[20]=fmt
+	q[21]=alpha
+	q[22]=count
+	q[23]=q[2]&19
+	return 0
+
+// Suboptimal, turned present, previous sticky turn, this turn.
+@export_abi
+pub fn gv_windows_answer(edit q: Slice[u64]) -> u32:
+	if q.len<4: return 2
+	if q[0]!=0 and q[1]!=0: q[2]=q[3]
+	return as_u32(q[0])

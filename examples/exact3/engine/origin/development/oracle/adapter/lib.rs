@@ -98,6 +98,30 @@ fn finish<T>(tag: u32, answer: Result<T, String>) -> Result<T, String> {
     complete(tag, answer)
 }
 
+// Bind the origin ABI mask to its private typed decoder and window callbacks.
+fn bind_links(bits: u32) -> CollectionLinks {
+    if bits == 40 {
+        return CollectionLinks::NOTEBOOK;
+    }
+    let mut links = CollectionLinks::FLAT;
+    if bits & 1 != 0 {
+        links = links.with_mapped_fields();
+    }
+    if bits & 2 != 0 {
+        links = links.with_composite_window();
+    }
+    if bits & 4 != 0 {
+        links = links.with_served_order();
+    }
+    if bits & 8 != 0 {
+        links = links.with_projected_order();
+    }
+    if bits & 16 != 0 {
+        links = links.with_paging();
+    }
+    links
+}
+
 fn open(
     mut tag: u32,
     app: &App,
@@ -119,19 +143,22 @@ fn open(
             }
             EOD_LINKS => {
                 let plan = admitted.as_ref().unwrap();
-                links = Some(
-                    match k::eod_admitted_links(
-                        notebook_write_stamps(plan),
-                        plan.paging().is_some(),
-                    )
-                    .unwrap()
-                    {
-                        1 => CollectionLinks::NOTEBOOK,
-                        2 => CollectionLinks::for_plan(plan.declaration()).with_paging(),
-                        3 => CollectionLinks::for_plan(plan.declaration()),
-                        _ => unreachable!(),
-                    },
-                );
+                let d = plan.declaration();
+                let flags = [
+                    d.has_mapped_fields(),
+                    d.has_composite_key(),
+                    d.is_in_served_order(),
+                    d.has_projected_order(),
+                    plan.paging().is_some(),
+                    notebook_write_stamps(plan),
+                    d.served.is_some(),
+                ];
+                let facts = flags
+                    .iter()
+                    .enumerate()
+                    .map(|(i, &b)| u32::from(b) << i)
+                    .sum();
+                links = Some(bind_links(k::eo_for_admitted_plan(facts).unwrap()));
                 tag = next(true);
             }
             EOD_SELECT => {
@@ -197,6 +224,8 @@ fn text(tag: u32) -> String {
     std::str::from_utf8(&bytes[..len]).unwrap().to_owned()
 }
 
+include!("compare.rs");
+
 fn trace(
     start: u32,
     engine: &mut Collecting,
@@ -223,12 +252,7 @@ fn trace(
                     tag = step(tag, result.is_ok());
                     again = Some(complete(tag, result)?);
                 }
-                EOD_COMPARE => {
-                    tag = step(
-                        tag,
-                        k::eod_compare(&plan.encode(), &again.take().unwrap().encode()).unwrap(),
-                    )
-                }
+                EOD_COMPARE => tag = compare(&plan.encode(), &again.take().unwrap().encode()),
                 EOD_CHANGED => return Err(text(tag)),
                 EOD_TABLE => return app.unwrap().map.selection_table(&plan.encode(), dir),
                 _ => unreachable!(),

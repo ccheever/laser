@@ -8,7 +8,10 @@ impl Cursors {
     }
     fn insert(&mut self,s:String) {
         let n=self.0.len();
-        self.0.resize(n+4+s.len(),0);
-        assert!(k::eo_store_cursor(&mut self.0,n as u32,s.as_bytes()).unwrap());
+        let end=n.checked_add(4).and_then(|a|a.checked_add(s.len())).expect("cursor log length");
+        let offset=u32::try_from(n).expect("cursor offset");
+        u32::try_from(end).expect("cursor log exceeds the ABI");
+        self.0.resize(end,0);
+        assert!(k::eo_store_cursor(&mut self.0,offset,s.as_bytes()).unwrap());
     }
 }

@@ -256,14 +256,18 @@ fn main() {
     for c in ['\u{b}', '\u{85}'] {
         cases.push(transform(&format!("scale(2){c}")));
     }
-    let matrix = [398.875, 68.75, 387.875, -467.875, -290.625, 289.5];
-    let point = r::Path(vec![r::Seg::Move(1.2, 0.1)]);
-    cases.push(format!(
-        "mapped(segs: {},input: {},data: {})",
-        words(&segments(&point)),
-        words(&matrix.map(bits)),
-        words(&segments(&point.transformed(matrix)))
-    ));
+    let mapped_point = |matrix: [f32; 6]| {
+        let point = r::Path(vec![r::Seg::Move(1.2, 0.1)]);
+        format!(
+            "mapped(segs: {},input: {},data: {})",
+            words(&segments(&point)),
+            words(&matrix.map(bits)),
+            words(&segments(&point.transformed(matrix)))
+        )
+    };
+    cases.push(mapped_point([
+        398.875, 68.75, 387.875, -467.875, -290.625, 289.5,
+    ]));
     for (x, y, u, v) in [
         (f32::NAN, 0., 1., 1.),
         (0., f32::NAN, 1., 1.),
@@ -587,6 +591,13 @@ fn main() {
         cases.push(transform(&format!("translate({a}px {b}) scale({c})")));
         cases.push(view(&format!("{a} {b} {c} {d}"), "none"));
     }
+    // Round 3. The two mapped points isolate the addition order on each axis.
+    cases.push(path("M 0 0 A 1e18 1e18 0 0 0 1 0", true));
+    cases.push(path("M0 0 +10 +20", true));
+    cases.push(mapped_point([
+        68.75, 398.875, -467.875, 387.875, 289.5, -290.625,
+    ]));
+    cases.push(transform("skew(0)"));
     eprintln!(
         "{} vectors, {} harvested text inputs plus ID probes",
         cases.len(),

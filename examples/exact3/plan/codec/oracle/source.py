@@ -7,7 +7,7 @@ root=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(root/'oracle'))
 import groups
 
-def source(entry):
+def source(entry,exports=()):
     text=groups.combine(groups.sources())+'\n'+entry
     blocks=re.split(r'(?m)(?=^(?:@export_abi\n)?(?:pub )?(?:fn|owner|const|record|sum) \w+)',text)
     defs={}
@@ -16,6 +16,7 @@ def source(entry):
         if found:
             defs[found[1]]=block.replace('@export_abi\n','')
     names=set(re.findall(r'\b\w+\b',entry)).intersection(defs)
+    names.update(exports)
     queue=list(names)
     while queue:
         name=queue.pop()
@@ -23,6 +24,7 @@ def source(entry):
         queue.extend(used)
         names.update(used)
     exported=set(re.findall(r'@export_abi\npub fn (\w+)',entry))
+    exported.update(exports)
     return '\n'.join(('@export_abi\n' if k in exported else '')+v for k,v in defs.items() if k in names)
 
 if __name__=='__main__':

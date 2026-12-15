@@ -1,0 +1,68 @@
+// The table writes raw u64 words without a vector length.
+@export_abi
+pub fn gcx_digest(words: Slice[u8]) -> u64:
+	return gd_digest(words)
+
+@export_abi
+pub fn gcx_print_digest(n: u64, edit dst: Slice[u8]) -> u32:
+	if dst.len<19: return 0
+	var digits: FixedArray[u8, 16]=fixed_new()
+	let written=gd_hex16(edit dst: digits.as_mut_slice(), n:)
+	dst[0]=48
+	dst[1]=120
+	for i in 0..<16:
+		dst[2+i]=digits[i]
+	dst[18]=10
+	return written+3
+
+fn gcx_nibble(n: u8) -> u8:
+	if n<10: return n+48
+	return n+87
+
+// The host provides the fixture bytes and consumes each line.
+@export_abi
+pub fn gcx_fixture(bytes: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let needed=as_u64(bytes.len)*%2+(as_u64(bytes.len)+31)/32
+	if needed>as_u64(dst.len): return GCX_NONE
+	var at: u32=0
+	for i in 0..<bytes.len:
+		dst[at]=gcx_nibble(bytes[i]>>4)
+		dst[at+1]=gcx_nibble(bytes[i]&15)
+		at+=2
+		if i%32==31 or i+1==bytes.len:
+			dst[at]=10
+			at+=1
+	return at
+
+// A pending request asks for one 64-pose sample. The host transports
+// raw rotation.z bits from the indexed model's sampler.
+@export_abi
+pub fn gcx_indexed(frames, characters, blended: u32, available: bool) -> GcxLoop:
+	var f=frames
+	var c=characters
+	if f>65535: f=65535
+	if c>64: c=64
+	var entries: u32=1
+	if blended!=0: entries=3
+	var digest: u64=0
+	if not available: digest=18446744073709551615
+	return GcxLoop(frames: f, characters: c, frame: 0, character: 0, entries:, position: 0, digest:, done: not available or f==0 or c==0)
+
+@export_abi
+pub fn gcx_poses(state: GcxLoop, bits: Slice[u32], accepted: bool) -> GcxLoop:
+	var s=state
+	if s.done: return s
+	if not accepted or bits.len!=64:
+		s.digest=18446744073709551615
+		s.done=true
+		return s
+	for i in 0..<64:
+		s.digest=s.digest+%as_u64(bits[i])
+	s.character+=1
+	if s.character==s.characters:
+		s.character=0
+		s.frame+=1
+		s.position=as_u64(s.frame%120)<<10
+		if s.frame==s.frames: s.done=true
+	return s

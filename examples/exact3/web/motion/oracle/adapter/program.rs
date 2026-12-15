@@ -45,7 +45,7 @@ pub fn pack(p: &GestureProgram) -> [u64; 160] {
                 } => {
                     a[16] = 1;
                     a[17] = projection_tau_s.to_bits();
-                    a[24] = detents.len() as _;
+                    a[24] = u64::try_from(detents.len()).unwrap();
                     for (dst, x) in a[25..41].iter_mut().zip(detents) {
                         *dst = x.to_bits()
                     }
@@ -73,7 +73,7 @@ pub fn pack(p: &GestureProgram) -> [u64; 160] {
                 a[45] = 1;
                 a[46..50].copy_from_slice(&bits(v));
             }
-            a[50] = p.haptics.len() as _;
+            a[50] = u64::try_from(p.haptics.len()).unwrap();
             for (dst, cue) in a[51..115].chunks_exact_mut(4).zip(&p.haptics) {
                 dst.copy_from_slice(&[
                     cue.value.to_bits(),
@@ -82,7 +82,7 @@ pub fn pack(p: &GestureProgram) -> [u64; 160] {
                     cue.direction as _,
                 ]);
             }
-            a[115] = p.companions.len() as _;
+            a[115] = u64::try_from(p.companions.len()).unwrap();
             for (dst, c) in a[116..144].chunks_exact_mut(7).zip(&p.companions) {
                 let m = &c.map;
                 dst.copy_from_slice(&[

@@ -27,7 +27,10 @@ def claim_source(group, name):
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--groups', action='store_true',
                     help='report individual group receipts while a new combined run is pending')
+parser.add_argument('--pending', action='store_true',
+                    help='print just the untouched rows still awaiting a group ledger')
 args = parser.parse_args()
+pending = set()
 sys.dont_write_bytecode = True
 from paths import inventory
 
@@ -57,6 +60,7 @@ for plan in read(g / 'GROUPS.tsv', '\t'):
     ledger = g / group / 'coverage.csv'
     if not ledger.is_file():
         assert not (g / group / 'check.sh').exists(), group
+        pending.update(owned)
         continue
     claims = read(ledger)
     assert len(claims) == len(owned) and {r['rust_path'] for r in claims} == owned, group
@@ -89,7 +93,12 @@ for plan in read(g / 'GROUPS.tsv', '\t'):
         for level in (2, 3):
             claimed = {r['rust_path'] for r in claims if int(r['rung']) >= level}
             covered = proof['rungs'].get(str(level), {}).get('files', [])
-            assert claimed == set(covered), (group, level, claimed ^ set(covered))
+            supported = set(covered)
+            # The lead already proved the four roll methods at rung 3.
+            # World owns that one CSV row, even on a narrower group run.
+            if level == 3:
+                supported.update(owned & base)
+            assert claimed == supported, (group, level, claimed ^ supported)
     compiler = proof.get('compiler_pin', proof.get('compiler'))
     assert compiler in allowed, (group, compiler)
     assert proof.get('exact3_pin', proof.get('exact3', proof.get('rust'))) == checks['exact3_pin'], group
@@ -120,8 +129,9 @@ for plan in read(g / 'GROUPS.tsv', '\t'):
             assert path == 'game/core/src/world.rs' and group == 'world'
             assert claim['status'] == 'partial'
             sources = [claim_source(group, name) for name in claim['k_paths'].split()]
-            row.update(status='partial', rung=max(level, '3'), k_paths=' '.join(['base/world_chance.lsrk', *sources]),
-                       notes=f'Four roll methods at rung 3. World group at rung {level}. ' + claim['notes'])
+            assert level == '3'
+            row.update(status='partial', rung=level, k_paths=' '.join(dict.fromkeys(['base/world_chance.lsrk', *sources])),
+                       notes=claim['notes'])
             continue
         paths = [claim_source(group, name) for name in claim['k_paths'].split()]
         assert bool(paths) == (level != '0'), path
@@ -138,4 +148,4 @@ for status in sorted(counts):
 print('Highest rung', dict(sorted(collections.Counter(r['rung'] for r in rows).items())), file=sys.stderr)
 out = csv.DictWriter(sys.stdout, fieldnames=rows[0].keys(), lineterminator='\n')
 out.writeheader()
-out.writerows(rows)
+out.writerows(r for r in rows if not args.pending or r['rust_path'] in pending)

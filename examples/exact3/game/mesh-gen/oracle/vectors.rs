@@ -273,6 +273,14 @@ fn cases() {
     macro_rules! check{($name:expr,$k:expr,$($f:ident:$v:expr),*)=>{exercise($name,&mut MeshBuilder::new(),Case{kind:$k,col,$($f:$v,)*..Default::default()})}}
     let empty = MeshBuilder::new().finish().unwrap_err();
     println!("@export_abi\npub fn test_empty() -> bool:\n\tvar state: FixedArray[u32,5]=fixed_new()\n\tvar v: FixedArray[u32,1]=fixed_new()\n\treturn mg_finish(edit state: state.as_mut_slice(),v: v.as_slice(),t: v.as_slice())=={}",code(&empty));
+    check!("wire_shallow",5,q:V::new(10.,1.,3.),a:0.05,b:0.05,n:4,m:4);
+    for (name, scale) in [("area_finite",1e9),("area_infinite",1e20)] {
+        let shape = Shape {
+            vertices: [V::ZERO, V::X * scale, V::Z * scale].map(|p| Vertex::new(p, V::Y)).to_vec(),
+            indices: vec![0, 1, 2],
+        };
+        check!(name,7,d:1.,shape:Some(shape));
+    }
     check!("nan",1,p:bad,q:V::ONE);
     check!("same",4,a:0.2,b:0.1,n:6,m:1);
     check!("radius",4,q:V::Y,b:0.1,n:6,m:1);

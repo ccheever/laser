@@ -1,0 +1,71 @@
+const LS_GUID: Slice[u8]=b"258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+
+fn ls_rot(x, n: u32) -> u32:
+	return (x<<n)|(x>>(32-n))
+
+// Read a virtual key || GUID || padding stream, one block at a time.
+fn ls_sha1(key: Slice[u8], edit digest: Slice[u8]) -> bool:
+	facets fuel
+	let n=as_u64(key.len)+36
+	let size=((n+72)/64)*64
+	var h: FixedArray[u32, 5]=fixed_new()
+	h[0]=0x67452301
+	h[1]=0xefcdab89
+	h[2]=0x98badcfe
+	h[3]=0x10325476
+	h[4]=0xc3d2e1f0
+	var w: FixedArray[u32, 80]=fixed_new()
+	var block: u64=0
+	while block<size:
+		for i in 0..<16:
+			var word: u32=0
+			for j in 0..<4:
+				let p=block+as_u64(i*4+j)
+				var v: u32=0
+				if p<as_u64(key.len): v=as_u32(key[as_u32(p)])
+				else if p<n: v=as_u32(LS_GUID[as_u32(p-as_u64(key.len))])
+				else if p==n: v=128
+				else if p>=size-8: v=as_u32(((n*8)>>((size-1-p)*8))&255)
+				word=(word<<8)|v
+			w[i]=word
+		for i in 16..<80:
+			w[i]=ls_rot(x: w[i-3]^w[i-8]^w[i-14]^w[i-16], n: 1)
+		var a=h[0]
+		var b=h[1]
+		var c=h[2]
+		var d=h[3]
+		var e=h[4]
+		for i in 0..<80:
+			var f=b^c^d
+			var k: u32=0xca62c1d6
+			if i<20:
+				f=(b&c)|((~b)&d)
+				k=0x5a827999
+			else if i<40: k=0x6ed9eba1
+			else if i<60:
+				f=(b&c)|(b&d)|(c&d)
+				k=0x8f1bbcdc
+			let t=ls_rot(x: a, n: 5)+%f+%e+%k+%w[i]
+			e=d
+			d=c
+			c=ls_rot(x: b, n: 30)
+			b=a
+			a=t
+		h[0]=h[0]+%a
+		h[1]=h[1]+%b
+		h[2]=h[2]+%c
+		h[3]=h[3]+%d
+		h[4]=h[4]+%e
+		block+=64
+	for i in 0..<20:
+		digest[i]=as_u8((h[i/4]>>((3-i%4)*8))&255)
+	return true
+
+@export_abi
+pub fn ls_websocket(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let range=ls_trim(s)
+	let a=as_u32(range>>32)
+	var digest: FixedArray[u8, 20]=fixed_new()
+	let _=ls_sha1(key: s.tail(a).take(as_u32(range)-a), edit digest: digest.as_mut_slice())
+	return base_encode64(s: digest.as_slice(), edit dst:)

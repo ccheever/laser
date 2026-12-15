@@ -1,0 +1,108 @@
+fn core_style_program_sample(data: Slice[u8], edit pos: u32, edit rules: Arena[CoreStyleRule], edit ir: CoreStyleIr) -> bool:
+	facets no_gc, fuel
+	let n=data.read_u32_le(pos)
+	if n>1024: return false
+	var bytes: FixedArray[u8, 1024]=fixed_new()
+	pos+=4
+	for i in 0..<n:
+		bytes[i]=as_u8(data.read_u32_le(pos))
+		pos+=4
+	var index: Arena[CoreStyleSubscription]=arena_new(0)
+	return core_sir_decode(s: bytes.as_slice().take(n), max_bytes: 1024, max_rules: 100, edit rules:, edit subs: index, edit ir:)==0
+
+fn core_style_case(data: Slice[u8], edit pos: u32, parent: Slice[u32], inherited: Arena[CoreStyleEntry], edit fields: Slice[u32], edit tokens: Arena[CoreStyleEntry]) -> bool:
+	facets no_gc, fuel
+	var rules: Arena[CoreStyleRule]=arena_new(0)
+	var live: Arena[CoreStyleRule]=arena_new(0)
+	var attrs: Arena[u32]=arena_new(0)
+	var ir=CoreStyleIr(rules: CoreSpan(offset: 0, count: 0), subscriptions: CoreSpan(offset: 0, count: 0))
+	var other=ir
+	if not core_style_program_sample(data:, edit pos:, edit rules:, edit ir:): return false
+	if not core_style_program_sample(data:, edit pos:, edit rules: live, edit ir: other): return false
+	var env: FixedArray[u32, 18]=fixed_new()
+	for i in 0..<18:
+		env[i]=data.read_u32_le(pos)
+		pos+=4
+	var work: u64=0
+	let code=core_style_cascade(ir:, rules:, live:, flags: 0, attrs:, env: env.as_slice(), parent:, inherited:, edit fields:, edit tokens:, edit work:)
+	if code!=data.read_u32_le(pos): return false
+	pos+=4
+	if code!=0: return true
+	for i in 0..<232:
+		if i==22 or i==23: continue
+		if fields[i]!=data.read_u32_le(pos): return false
+		pos+=4
+	if tokens.len!=data.read_u32_le(pos): return false
+	pos+=4
+	for i in 0..<tokens.len:
+		let e=tokens.at(i)
+		if e.id!=data.read_u32_le(pos) or e.value.tag!=data.read_u32_le(pos+4): return false
+		if e.value.a!=data.read_u32_le(pos+8) or e.value.b!=data.read_u32_le(pos+12) or e.value.c!=data.read_u32_le(pos+16): return false
+		pos+=20
+	if not core_style_layout_equal(a: fields, b: fields, left: tokens, right: tokens, native_field: false): return false
+	if parent.len==0:
+		if data.read_u32_le(pos)!=0 or data.read_u32_le(pos+4)!=1: return false
+	else:
+		if data.read_u32_le(pos)!=core_style_inherited_changes(a: fields, b: parent, left: tokens, right: inherited, decorate: env[11]!=0): return false
+		if (data.read_u32_le(pos+4)!=0)!=core_style_layout_equal(a: fields, b: parent, left: tokens, right: inherited, native_field: false): return false
+	if data.read_u32_le(pos+8)!=core_style_text_flags(fields): return false
+	if data.read_u32_le(pos+12)!=core_style_alignment(presence: fields[3], alignment: fields[9], direction: fields[15]): return false
+	if data.read_u32_le(pos+16)!=core_style_scene_weight(weight: fields[4], fallback: fields[5], heading: false): return false
+	if data.read_u32_le(pos+20)!=core_style_scene_weight(weight: fields[4], fallback: fields[5], heading: true): return false
+	if data.read_u32_le(pos+24)!=core_style_snap(tokens) or data.read_u32_le(pos+28)!=core_style_grid_rem(tokens): return false
+	if data.read_u32_le(pos+32)!=core_style_interactive(tokens): return false
+	for i in 0..<4:
+		if data.read_u32_le(pos+36+4*i)!=core_style_window_padding(fields:, tokens:, edge: i): return false
+	pos+=52
+	return true
+
+fn core_style_child_case(data: Slice[u8], edit pos: u32, parent: Slice[u32], inherited: Arena[CoreStyleEntry]) -> bool:
+	facets no_gc, fuel
+	var fields: FixedArray[u32, 232]=fixed_new()
+	var tokens: Arena[CoreStyleEntry]=arena_new(0)
+	return core_style_case(data:, edit pos:, parent:, inherited:, edit fields: fields.as_mut_slice(), edit tokens:)
+
+fn core_style_cases(data: Slice[u8], count: u32) -> bool:
+	facets no_gc, fuel
+	var pos: u32=0
+	var empty: FixedArray[u32, 1]=fixed_new()
+	var no_tokens: Arena[CoreStyleEntry]=arena_new(0)
+	var parent: FixedArray[u32, 232]=fixed_new()
+	var inherited: Arena[CoreStyleEntry]=arena_new(0)
+	if not core_style_case(data:, edit pos:, parent: empty.as_slice().take(0), inherited: no_tokens, edit fields: parent.as_mut_slice(), edit tokens: inherited): return false
+	for i in 1..<count:
+		if not core_style_child_case(data:, edit pos:, parent: parent.as_slice(), inherited:): return false
+	return pos==data.len
+
+fn core_style_computed(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_style_cases(data:, count: 394)
+
+fn core_style_sample_styles(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_style_cases(data:, count: 29)
+
+pub fn test_core_style_draft() -> bool:
+	facets no_gc, fuel
+	var input: FixedArray[u32, 11]=fixed_new()
+	input[2]=4
+	input[7]=25
+	input[8]=251
+	var env: FixedArray[u32, 15]=fixed_new()
+	env[2]=1024
+	env[6]=2
+	var fields: FixedArray[u32, 232]=fixed_new()
+	var dst: FixedArray[u32, 5]=fixed_new()
+	var steps: FixedArray[u64, 1]=fixed_new()
+	var base: FixedArray[u32, 5]=fixed_new()
+	base[0]=13
+	base[1]=1
+	base[2]=9
+	let blank=base.as_slice().take(0)
+	let code=core_style_compute(input: input.as_slice(), declarations: blank, flags: 0, attributes: blank, env: env.as_slice().take(12), parent: blank, base: base.as_slice(), edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice(), edit steps: steps.as_mut_slice())
+	if code!=(as_u64(35)<<32) or fields[22]!=251 or fields[23]!=0x41800000: return false
+	env[12]=251
+	env[13]=0x41000000
+	env[14]=1
+	let done=core_style_compute(input: input.as_slice(), declarations: blank, flags: 0, attributes: blank, env: env.as_slice(), parent: blank, base: base.as_slice(), edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice(), edit steps: steps.as_mut_slice())
+	return done==5 and fields[0]==512 and (fields[2]&2)!=0 and dst[0]==13 and dst[1]==1 and dst[2]==9

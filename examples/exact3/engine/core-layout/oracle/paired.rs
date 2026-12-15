@@ -74,6 +74,37 @@ pub fn driver_bench(name: &str) {
                 }
             });
         }
+        "insert128" | "insert2048" | "insert8192" => {
+            // Mount outside timing. Every measured turn starts with
+            // an empty store, inserts N captions and rolls back to it.
+            let n = name[6..].parse::<u32>().unwrap();
+            let ids = (1..=n).map(SlotId::initial).collect::<Vec<_>>();
+            let mut d = inspectable_driver();
+            d.begin();
+            for &key in &ids {
+                assert!(d
+                    .mount(key, None, LayoutKind::Text, &style, "", None)
+                    .unwrap());
+                d.nodes.find_mut(&slot_key(key)).unwrap().is_caption = true;
+            }
+            while !d.commit() {}
+            run((81920 / n) as usize, |i| {
+                d.begin();
+                let mut total = 0;
+                for &key in &ids {
+                    let value = if (i + key.slot as usize) % 2 == 0 {
+                        "left"
+                    } else {
+                        "right"
+                    };
+                    d.set_leaf_reservation(key, Some(black_box(value))).unwrap();
+                    total += black_box(d.reservations.get(&key).unwrap()).len();
+                }
+                while d.rollback().is_none() {}
+                assert!(d.reservations.get(&id).is_none());
+                total
+            });
+        }
         "select" | "reserve" => {
             let mut d = inspectable_driver();
             d.begin();
@@ -98,8 +129,7 @@ pub fn driver_bench(name: &str) {
                 run(20000, |i| {
                     let v = if i % 2 == 0 { "left" } else { "right" };
                     d.set_leaf_reservation(id, Some(black_box(v))).unwrap();
-                    black_box(&d.reservations);
-                    v.len()
+                    black_box(d.reservations.get(&id).unwrap()).len()
                 });
                 d.nodes.find_mut(&slot_key(id)).unwrap().is_caption = false;
             }

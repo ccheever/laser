@@ -2,11 +2,20 @@ use super::LoadError;
 use crate::{data::DecodeError, gc};
 
 pub fn compact_save(src: &[u8]) -> Result<Vec<u8>, LoadError> {
+    encode(src, false)
+}
+
+pub(super) fn encode(src: &[u8], snapshot: bool) -> Result<Vec<u8>, LoadError> {
+    let run = if snapshot {
+        gc::gc_frozen_snapshot_to_save_bytes
+    } else {
+        gc::gc_compact_save
+    };
     let mut dst = vec![0; src.len() + 32];
     let mut size = 256;
     let mut work = src.len().max(512);
     loop {
-        let r = gc::gc_compact_save(
+        let r = run(
             src,
             &mut vec![0; size],
             &mut vec![0; size],
@@ -55,12 +64,14 @@ pub fn compact_save(src: &[u8]) -> Result<Vec<u8>, LoadError> {
             }
             10 => LoadError::UnknownStorage {
                 id,
-                storage: r.tag as u8,
+                storage: u8::try_from(r.tag).unwrap(),
             },
             11 => LoadError::DuplicateResource { id },
             12 => LoadError::ContentSection { id },
             20 => LoadError::NotASave,
-            21 => LoadError::Version { saved: id as u32 },
+            21 => LoadError::Version {
+                saved: u32::try_from(id).unwrap(),
+            },
             22 => LoadError::Chance {
                 saved: id,
                 current: crate::chance::CHANCE_ID,

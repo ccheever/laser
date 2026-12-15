@@ -184,3 +184,108 @@ pub fn cp_native_effect(node: u32, opacity_set: bool, opacity,interactive: u32, 
 	dst[3]=0
 	if styled: dst[3]=1
 	return 0
+
+// An ordered request for a carried property. Bit 16 marks a flag.
+// Zero terminates the exchange. Flag replies encode absent, false, true.
+@export_abi
+pub fn cp_native_property(token,i: u32) -> u32:
+	if token==1:
+		if i==0: return 111
+		if i==1: return 57
+		if i==2: return 39
+		if i==3: return 230
+		if i==4: return 252
+		if i==5: return 58
+		if i==6: return 62
+		if i==7: return 65536+210
+		if i<11: return 65536+314+i-8
+	if token==16:
+		if i==0: return 61
+		if i==1: return 72
+		if i==2: return 266
+	if token==32 and i==1: return 65536+68
+	if i==0:
+		if token==32: return 279
+		if token==2: return 40
+		if token==4: return 114
+	return 0
+
+// Low 32 bits are status. Bit 32 requests publication. Borrowed ranges
+// stay valid for the duration of the request and its response only.
+@export_abi
+pub fn cp_native_mounted(token,node: u32, ty,text: Slice[u8], spans: Slice[u32], flags: Slice[u8], edit dst: Slice[u32]) -> u64:
+	for i in 0..<flags.len:
+		if flags[i]>2: return 1
+	var status: u32=0
+	if token==1:
+		if flags.len!=4: return 1
+		var disabled: u32=0
+		for i in 0..<3:
+			if flags[i+1]==1: disabled=disabled|(1<<i)
+		status=cp_native_field(ty:,text:,spans:,multiple:flags[0]==2,disabled:,edit row:dst)
+	else if token==16:
+		status=cp_native_dialog(text:,spans:,edit dst:)
+	else:
+		if not cp_native_properties(spans:,text:,count:1): return 1
+		let present=spans[0]!=CP_NATIVE_NONE
+		var a: u32=0
+		var b: u32=0
+		if present:
+			a=spans[0]
+			b=spans[1]
+		let value=text.tail(a).take(b-a)
+		if token==32:
+			if flags.len!=1: return 1
+			status=cp_native_part(present:,s:value,destructive:flags[0]==2,edit dst:)
+		else if token==2 or token==4:
+			if not present: return 0
+			status=cp_native_reader(node:,title:token==4,present:,s:value,edit dst:)
+		else: return 1
+	if status!=0: return as_u64(status)
+	return 0x100000000
+
+// Public errors are UTF-8 bytes. Report required length before writing.
+fn cp_native_format(prefix,word,suffix: Slice[u8], fold: bool, edit dst: Slice[u8]) -> u64:
+	let n=as_u64(prefix.len)+as_u64(word.len)+as_u64(suffix.len)
+	if n>as_u64(dst.len): return n
+	for i in 0..<prefix.len: dst[i]=prefix[i]
+	for i in 0..<word.len:
+		var c=word[i]
+		if fold and c>=65 and c<=90: c+=32
+		dst[prefix.len+i]=c
+	let at=prefix.len+word.len
+	for i in 0..<suffix.len: dst[at+i]=suffix[i]
+	return n
+
+fn cp_native_content_start(s: Slice[u8], stop: u32) -> u32:
+	var start=stop
+	while start>0 and not cp_native_space(s[start-1]):
+		start-=1
+	return start
+
+fn cp_native_content_stop(s: Slice[u8], limit: u32) -> u32:
+	var stop=limit
+	while stop>0 and cp_native_space(s[stop-1]):
+		stop-=1
+	return stop
+
+@export_abi
+pub fn cp_native_error(status: u32, word: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if base_validate(word)!=as_u64(word.len): return 0
+	if status==61: return cp_native_format(prefix:b"closedby \x60",word:,suffix:b"\x60 has no UIKit meaning; use none, closerequest or any",fold:false,edit dst:)
+	if status==266: return cp_native_format(prefix:b"navigationGrabber needs visible, hidden or auto",word:b"",suffix:b"",fold:false,edit dst:)
+	if status==279: return cp_native_format(prefix:b"alertPart \x60",word:,suffix:b"\x60 is unknown; use the compiler's alert parts",fold:false,edit dst:)
+	if status==40: return cp_native_format(prefix:b"viewport-fit \x60",word:,suffix:b"\x60 is unknown; use auto, contain or cover",fold:false,edit dst:)
+	if status==513: return cp_native_format(prefix:b"autocomplete \x60",word:,suffix:b"\x60 has invalid HTML autofill tokens; use one field token after its section and address/contact qualifiers",fold:false,edit dst:)
+	let suffix=b"\x60 has no UIKit meaning; use a token in scene/tables/scene.json"
+	if status==57: return cp_native_format(prefix:b"capitalization \x60",word:,suffix:,fold:true,edit dst:)
+	if status==39: return cp_native_format(prefix:b"keyboard \x60",word:,suffix:,fold:true,edit dst:)
+	if status==230: return cp_native_format(prefix:b"returnkey \x60",word:,suffix:,fold:true,edit dst:)
+	if status==514:
+		var end=cp_native_content_stop(s:word,limit:word.len)
+		var start=cp_native_content_start(s:word,stop:end)
+		if cp_native_ci(s:word.tail(start).take(end-start),key:b"webauthn"):
+			end=cp_native_content_stop(s:word,limit:start)
+			start=cp_native_content_start(s:word,stop:end)
+		return cp_native_format(prefix:b"content \x60",word:word.tail(start).take(end-start),suffix:,fold:true,edit dst:)
+	return 0

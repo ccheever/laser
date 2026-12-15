@@ -1,0 +1,44 @@
+// A listed cursor stores the number of parts already requested.
+// The iterator advances even when the probe reaches the far edge.
+@export_abi
+pub fn sw_walk_part(count, taken: u32, reverse: bool) -> u32:
+	if taken>=count: return SW_NONE
+	if reverse: return count-1-taken
+	return taken
+
+@export_abi
+pub fn sw_walk_outside(edge, key: Slice[u8], bound: u32, reverse: bool) -> bool:
+	facets no_gc, fuel
+	if bound==0: return false
+	let cmp=sa_compare(a: edge, b: key)
+	if cmp==0: return bound==2
+	if reverse: return cmp<0
+	return cmp>0
+
+// 0 retries this part, 1 opens a window, 2 fills a resident image.
+@export_abi
+pub fn sw_walk_open(bounded, opened: bool, length, room, header: u64) -> u32:
+	if not bounded: return 1
+	if not opened and room<4152+header: return 0
+	if length>524288: return 2
+	return 1
+
+// 0 releases the part, 1 yields the row, 2 skips an entry.
+@export_abi
+pub fn sw_walk_entry(key, lo, hi: Slice[u8], lower, upper: u32, reverse: bool) -> u32:
+	facets no_gc, fuel
+	let below=sw_part_below(key:, lo:, lower:)
+	let above=sw_walk_outside(edge: key, key: hi, bound: upper, reverse: false)
+	if not below and not above: return 1
+	if reverse!=below: return 2
+	return 0
+
+@export_abi
+pub fn sw_walk_advance(left: u32) -> u32:
+	if left==0: return SW_NONE
+	return left-1
+
+@export_abi
+pub fn sw_walk_adjacent(stretch, deletes: u64) -> u64:
+	if stretch<deletes: return stretch
+	return deletes

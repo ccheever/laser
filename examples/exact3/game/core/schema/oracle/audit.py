@@ -33,7 +33,7 @@ def join(core, root):
 
 
 def fixtures(root):
-    vendor = root/'vendor/game/data'
+    vendor = Path(os.environ.get('SCHEMA_CORE',root.parent)).parent/'data'
     private = 'record GDSeq:'+ (vendor/'types.lsrk').read_text().split('record GDSeq:')[1].split('record GDHint:')[0]
     private += ''.join((vendor/(name+'.lsrk')).read_text()+'\n' for name in ['wire','fixed','slots','view'])
     # Use content's own encoder and digest in the private declaration replay.

@@ -23,10 +23,10 @@ the Plan, provider implementations and physical backing for ABI loans.
 The standalone build selects base_scalar and base_validate from the
 unaltered base/004 text file, CE_WIDTH from the core-eval wire table
 and sc_node and sc_computed with their prerequisites from kernel/schema.
-The lead join takes its existing UTF-8 functions, wire table and common
-schema helpers. Both use a single frozen CpSite. The native import works
-with the unchanged types file beside the consumer. The replay and
-wasm32 test use a single joined source. No build reads a Rust table to
+The lead join supplies its UTF-8 functions and wire table. Sites now
+supplies the shared schema helpers. Both use a single frozen CpSite. The native import works
+with the unchanged types file beside the consumer. Both replay suites import the shared record by name on native and
+wasm32. The mutation copies join its declarations once. No build reads a Rust table to
 generate K. No libm function is needed. Frame heights carry raw IEEE
 bits and use exact casts and multiplication by 64.
 
@@ -71,13 +71,24 @@ mutation may include a compiler refusal. For example changing the
 exclusive range in the message copy loop produced invalid syntax.
 Sampling does not establish that every possible edit is detected.
 
+## UTF-8 key boundaries
+
+Two keys with bytes C3 and A9 are both invalid. Their concatenation
+encodes é. The first implementation validated the concatenation and
+accepted a visibility key in the same list. A three-key regression
+returned 17 on all three engines. Validating each slice after checking
+its size fixes the refusal. A paired test leaves the same bytes in
+a single key and adds a trailing empty key. The quick check seeds a
+missing validation fault. The generated differential also varies key
+boundaries independently of content.
+
 ## Cost
 
 The rotating clock-mixed run on the shared machine has median times of
-12,024,370 ns for Rust, 13,834,717 ns for K including the generated ABI,
-and 1,938,951 ns for the repeated Rust control. Each arm ran 452,000
+2,037,470 ns for Rust, 7,288,176 ns for K including the generated ABI,
+and 3,331,122 ns for the repeated Rust control. Each arm ran 452,000
 calls per round. All 27 checksums agree. The joint process peak was
-2,260 KiB. See baseline.tsv. Even the two identical Rust paths differ
+2,268 KiB. See baseline.tsv. Even the two identical Rust paths differ
 substantially in these samples. This run cannot establish a speed ratio.
 
 The full corpus includes an 8,194-node plan. Projecting the whole plan
@@ -98,7 +109,11 @@ directory: 'oracle/clock.tsv'`. The reference run supplied that file.
 The early Lean failures, duplicate dependency and the core-link
 example build errors are in BLOCKERS.md. The first cold Cargo pass
 also observed plans in build scripts. The warm pass isolates the
-test inputs. The checked-in observer excludes build-script executables.
+test inputs. A filename guard missed a build script called build_script_build.
+A cold recheck returned 2,585 plans and 1,452,997 replies and failed
+`assert d==expected`. The current harness builds test binaries with
+`cargo test --no-run` and CP_HARVEST unset, then enables harvesting
+only for the test execution.
 
 ## Verification
 
@@ -114,6 +129,17 @@ boundary test. Its successful result is excluded from integration counts.
 The original observer and the adapter shared the projection. During
 the warm run I factored the serializer for isolated row views and moved
 the domain fold to a K call in the adapter. The observer keeps the
-corresponding reference fold. Both updated modules type-checked. The
-committed digest was harvested before that refactoring. The full check
-rebuilds the observer and checks the digest.
+corresponding reference fold. Both updated modules type-checked. The final observer reproduced the original 2,582-plan digest
+after the separate compilation step. All statuses, including the
+boundary test and the failing census, agreed with the earlier observer.
+
+## Integration result
+
+The stock, observer and adapter candidates have SHA-256
+7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
+The original corpus assertion fails at line 1 in every build.
+The stock and adapter passed the same 482 tests, failed the same
+one and ignored the same six. The failing census took 8.04 seconds
+in stock Rust and 243.72 seconds with the adapter. Both were debug
+Cargo runs on a shared machine. Repeated graph projection and eager
+provider calls are likely contributors. I did not isolate their costs.

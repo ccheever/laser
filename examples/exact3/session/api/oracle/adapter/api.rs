@@ -27,16 +27,22 @@ pub fn checkpoint(turns: u64, digest: u64) -> String {
 pub fn parse_checkpoint(id: &str) -> Option<(u64, u64)> {
     let mut pair = [0; 2];
     k::sa_parse(id.as_bytes(), &mut pair)
-        .unwrap()
+        .ok()?
         .then_some((pair[0], pair[1]))
 }
 pub fn send<T: Serialize>(to: &mut impl io::Write, record: &T) -> io::Result<()> {
     let payload = wire::<T>(&serde_json::to_vec(record)?)?;
-    let mut line = vec![0; payload.len() + 1];
+    let limit = || io::Error::other("session output exceeds storage limit");
+    let size = u32::try_from(payload.len())
+        .ok()
+        .and_then(|n| n.checked_add(1))
+        .ok_or_else(limit)?;
+    let mut line = vec![0; size as usize];
     let n = k::sa_send(&payload, &mut line).unwrap();
     if n < 0 {
         return Err(io::Error::other("invalid session record"));
     }
+    let total = u32::try_from(n).map_err(|_| limit())?;
     let mut request = 0u64;
     let mut error = None;
     loop {
@@ -50,11 +56,11 @@ pub fn send<T: Serialize>(to: &mut impl io::Write, record: &T) -> io::Result<()>
                 return Err(io::Error::new(
                     io::ErrorKind::WriteZero,
                     "failed to write whole buffer",
-                ))
+                ));
             }
         };
         let (status, count) = match result {
-            Ok(count) => (0, count as u32),
+            Ok(count) => (0, u32::try_from(count).map_err(|_| limit())?),
             Err(e) => {
                 let code = if e.kind() == io::ErrorKind::Interrupted {
                     1
@@ -65,7 +71,7 @@ pub fn send<T: Serialize>(to: &mut impl io::Write, record: &T) -> io::Result<()>
                 (code, 0)
             }
         };
-        request = k::sa_write(n as u32, request, status, count).unwrap();
+        request = k::sa_write(total, request, status, count).unwrap();
     }
 }
 pub fn receive<T: DeserializeOwned>(from: &mut impl BufRead) -> io::Result<Option<T>> {
@@ -85,6 +91,9 @@ pub fn receive<T: DeserializeOwned>(from: &mut impl BufRead) -> io::Result<Optio
                 (code, &[][..])
             }
         };
+        // The extra byte lets K distinguish an exact limit from an
+        // overlong chunk without narrowing an arbitrary BufRead loan.
+        let buf = &buf[..buf.len().min(16 * 1024 * 1024 + 1)];
         let mut action = k::sa_fill(held as u64, status, buf, &mut line[held..]).unwrap();
         if action >> 32 == 5 {
             line.resize(held + action as u32 as usize, 0);
@@ -114,11 +123,21 @@ pub fn receive<T: DeserializeOwned>(from: &mut impl BufRead) -> io::Result<Optio
     }
     match k::sa_receive(&line).unwrap() {
         0 => Ok(None),
-        -2 => Err(serde_json::from_slice::<T>(&line)
-            .err()
-            .map(io::Error::from)
-            .unwrap_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "invalid JSON"))),
-        _ => Ok(Some(serde_json::from_slice(&wire::<T>(&line)?)?)),
+        // Foreign visitors may skip arbitrary-depth unknown fields.
+        // Preserve their error kind, location and text on the original input.
+        -2 => Ok(Some(serde_json::from_slice(&line)?)),
+        1 => match wire::<T>(&line) {
+            Ok(bytes) => Ok(Some(serde_json::from_slice(&bytes)?)),
+            Err(e) if e.kind() == io::ErrorKind::InvalidData => {
+                let _ = serde_json::from_slice::<T>(&line)?;
+                Err(e)
+            }
+            Err(e) => Err(e),
+        },
+        _ => Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "Host reply exceeds 16 MiB.",
+        )),
     }
 }
 
@@ -166,7 +185,11 @@ fn wire<T>(src: &[u8]) -> io::Result<Vec<u8>> {
     } else {
         0
     };
-    let mut dst = vec![0; src.len() + 32];
+    let capacity = u32::try_from(src.len())
+        .ok()
+        .and_then(|n| n.checked_add(32))
+        .ok_or_else(|| io::Error::other("session wire capacity"))?;
+    let mut dst = vec![0; capacity as usize];
     let (mut tape, mut nodes, mut text) = (Vec::new(), Vec::new(), Vec::new());
     loop {
         let n = k::sa_encode(kind, src, &mut tape, &mut nodes, &mut text, &mut dst)
@@ -176,6 +199,7 @@ fn wire<T>(src: &[u8]) -> io::Result<Vec<u8>> {
                 .len()
                 .max(128usize)
                 .checked_mul(2)
+                .filter(|n| u32::try_from(*n).is_ok())
                 .ok_or_else(|| io::Error::other("session scratch capacity"))?;
             tape.resize(size, 0);
             nodes.resize(size, 0);
@@ -186,6 +210,7 @@ fn wire<T>(src: &[u8]) -> io::Result<Vec<u8>> {
             dst.resize(
                 dst.len()
                     .checked_mul(2)
+                    .filter(|n| u32::try_from(*n).is_ok())
                     .ok_or_else(|| io::Error::other("session wire capacity"))?,
                 0,
             );

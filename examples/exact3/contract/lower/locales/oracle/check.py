@@ -3,20 +3,29 @@ import collections, hashlib, json, os, platform, re, shutil, subprocess, sys, te
 from pathlib import Path
 from join import library, src
 from probe import replay
+from compare import compare
 from subset import subset
 
 oracle = src/'oracle'
 env = os.environ
-tree = Path(env['RUST_TREE']).resolve()
+tree = Path(env['RUST_TREE']).resolve() if 'RUST_TREE' in env else None
 target = Path(env['CARGO_TARGET_DIR']).resolve()
 target.mkdir(parents=True,exist_ok=True)
+env['CARGO_TARGET_DIR']=str(target)
+if tree is not None: env['RUST_TREE']=str(tree)
+for tool in ['LASER','LASER_LEAN_CHECK']:
+    env[tool]=str(Path(shutil.which(env[tool]) or env[tool]).resolve())
+env['LASER_CACHE_DIR']=str(Path(env['LASER_CACHE_DIR']).resolve())
+env.pop('CL_CALLS',None)
+env.pop('CL_SKIP',None)
+env.pop('CL_LOCALES_TRACE',None)
 work = Path(tempfile.mkdtemp(prefix='locales.',dir=target))
 print(work,flush=True)
 env['TMPDIR']=str(work)
 laser=env['LASER']
 compiler_hash=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
 mode=sys.argv[1:] or ['check']
-assert mode in (['check'],['bench'],['harvest'],['replay'],['differential'])
+assert mode in (['check'],['bench'],['harvest'],['replay'],['differential'],['k-only'])
 def run(*args, cwd=work, log='command', refuse=False, extra=None):
     p=subprocess.run(args,cwd=cwd,env=extra,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     (work/(log+'.log')).write_text(p.stdout)
@@ -28,16 +37,28 @@ def run(*args, cwd=work, log='command', refuse=False, extra=None):
 def sha(s):
     return hashlib.sha256(s.encode()).hexdigest()
 
-reference=tree/'contract/lower/src'
-cargo=['cargo','build','--offline','--locked','--release','-p','contract-lower','-p','contract-syntax','-p','exact-kernel-style','-p','exact-plan','-p','contract-types']
+reference=tree/'contract/lower/src' if tree else None
+cargo=['cargo','build','--offline','--locked','--release','--message-format=json','-p','contract-lower','-p','contract-syntax','-p','exact-kernel-style','-p','exact-plan','-p','contract-types']
+def rust_libraries():
+    messages=run(*cargo,cwd=tree,log='reference')
+    paths=set()
+    libs={}
+    for line in messages.splitlines():
+        if not line.startswith('{'): continue
+        row=json.loads(line)
+        if row.get('reason')!='compiler-artifact': continue
+        for filename in row['filenames']:
+            path=Path(filename)
+            paths.add(path.parent)
+            if path.suffix=='.rlib': libs[row['target']['name']]=path
+    flags=[]
+    for path in sorted(paths): flags+=['-L',f'dependency={path}']
+    for lib in ['contract_lower','contract_syntax','exact_kernel_style','contract_types','exact_plan','icu_locale']:
+        flags+=['--extern',f'{lib}={libs[lib]}']
+    return flags
+
 def driver(name,fixture=None):
-    deps=[]
-    for d in [target/'release/deps',*target.glob('release/build/*/*/out')]:
-        if d.is_dir(): deps+=['-L',f'dependency={d}']
-    for lib in ['contract_lower','contract_syntax','exact_kernel_style','contract_types','exact_plan']:
-        deps+=['--extern',f'{lib}={target}/release/lib{lib}.rlib']
-    icu=next(target.glob('release/build/icu_locale/*/out/libicu_locale-*.rlib'))
-    deps+=['--extern',f'icu_locale={icu}']
+    deps=rust_flags.copy()
     if (work/'libcl_ffi.rlib').exists():
         deps+=['-L',work,'--extern',f'cl_ffi={work}/libcl_ffi.rlib']
     if fixture:
@@ -49,11 +70,12 @@ def driver(name,fixture=None):
         output=name
     run('rustc','--edition=2024','-O','-C','panic=abort',*args,*deps,'-o',work/output,log=name+'_compile')
 vectors=oracle/'vectors.tsv'
-if mode!=['replay']:
-    run(*cargo,cwd=tree,log='reference')
+if mode not in (['replay'],['k-only']):
+    rust_flags=rust_libraries()
     for f in ['error','intersect','live_time','frames','media','formats','strings']:
         shutil.copy(reference/(f+'.rs'),work)
     if mode!=['bench']:
+        shutil.copy(oracle/'generated.rs',work)
         shutil.copy(oracle/'string_cases.rs',work)
         shutil.copy(oracle/'media_cases.rs',work)
         shutil.copy(oracle/'format_cases.rs',work)
@@ -64,7 +86,7 @@ if mode!=['replay']:
         driver('vectors')
         raw=run('./vectors',log='vectors')
         if mode==['harvest']:
-            vectors.write_text(raw)
+            (work/'vectors.tsv').write_text(raw)
             sys.exit(0)
         if raw!=vectors.read_text(): sys.exit('vector drift, inspect vectors.log')
 
@@ -98,13 +120,23 @@ verify=run(laser,'verify','locales.lsrk','--lean',log='verify')
 approved,total=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
 print('Lean',approved,total,flush=True)
 run(laser,'build','locales.lsrk','--release','--lean','--static-lib','liblocales.a','--emit-abi','abi',log='native')
+if mode==['k-only']:
+    print(parity(source+tests(cases)))
+    run(laser,'build','locales.lsrk','--target=wasm32','--release','--lean',log='wasm_native')
+    sys.exit(0)
 run('rustc','--edition=2024','--crate-type=rlib','--crate-name','cl_ffi','abi/locales.rs','-O','-L',work,'-l','static=locales','-o','libcl_ffi.rlib',log='bindings')
 if mode==['bench']:
     driver('bench')
-    print(run('/usr/bin/time','-f','peak_rss_kib=%M','./bench',log='bench'))
+    print(run(sys.executable,'-B',oracle/'measure.py','./bench',log='bench'))
     sys.exit(0)
 probe=replay(work,driver,run,vectors)
+run('rustc','--edition=2024','-O',oracle/'debug.rs','-o','debug',log='unicode_compile')
+rom,scalars=run('./debug',log='unicode').splitlines()
+assert rom+'\n'==(src/'unicode.lsrk').read_text(), 'pinned Unicode escape table drift'
+print('Unicode scalars',scalars,flush=True)
 driver('all')
+projection_cases=int(run('./all','--projection',log='projection'))
+print('Projection inputs',projection_cases,flush=True)
 rtl=int(run('./all','--rtl',log='directions'))
 print('Native ICU comparisons',rtl,flush=True)
 tags=sorted(json.loads((reference.parent/'cldr/formats.json').read_text())['locales'])
@@ -112,6 +144,8 @@ p=subprocess.run([work/'all'],cwd=work,input='\n'.join(tags)+'\n',text=True,stdo
 (work/'formats.tsv').write_text(p.stdout)
 assert len(p.stdout.splitlines())==len(tags)
 print('All CLDR records and short buffers',len(tags),flush=True)
+generated=compare(work)
+assert set(generated['entries'])==set(probe['omissions_refused'])
 suite=source+tests(cases)
 log=parity(suite)
 print(log[-300:],flush=True)
@@ -128,6 +162,7 @@ mutations=[
     ('bake','if not locale: flags+=1','if locale: flags+=1'),
     ('texts','indices[n]=index','indices[n]=index+1'),
     ('push','if n==0: return 3','if n==0: return 4'),
+    ('rtl','if n==1 or ext==0 or ext==116','if n!=1 or ext==0 or ext==116'),
     ('rtl','if lang==0x756e64:', 'if lang!=0x756e64:'),
     ('record','dst[p]=29','dst[p]=31'),
     ('record','if order==0: return CL_LOCALES_INDEX','if order==1: return CL_LOCALES_INDEX'),
@@ -151,10 +186,8 @@ for i,(group,old,new) in enumerate(mutations):
     small=subset(code).replace('@export_abi\n','')
     assert 'pub fn test_cl_' in small
     parity(small,'fault'+str(i),True)
-pins={}
-for key,f in [('exact3','exact3-pin'),('laser','compiler-pin')]:
-    pin=Path(env.get('KPORT',''))/f
-    pins[key]=pin.read_text().strip() if pin.exists() else run('git','rev-parse','HEAD',cwd=tree if key=='exact3' else Path(laser).resolve().parent).strip()
+pins=dict(exact3=env.get('EXACT3_PIN') or run('git','rev-parse','HEAD',cwd=tree).strip(),
+          laser=env.get('K_PIN') or env['LASER_PIN'])
 assert compiler_hash==hashlib.sha256(Path(laser).read_bytes()).hexdigest(), 'compiler changed during check'
 ev=dict(
     pins=pins, host=platform.platform(), rust=run('rustc','--version').strip(),
@@ -167,17 +200,29 @@ ev=dict(
     rung2=dict(
         commands=[' '.join(cargo), 'rustc -O vectors.rs (dependencies in check.py)', './vectors',
                   'rustc -O --cfg adapter probe/lib.rs (dependencies in check.py)', './probe-driver',
-                  'rustc -O all.rs (dependencies in check.py)', './all --rtl', './all < CLDR locale list',
+                  './probe-driver (CL_SKIP per entry)', 'rustc --edition=2024 -O oracle/debug.rs -o debug','./debug',
+                  './vectors GROUP COUNT SEED | ./probe-driver GROUP COUNT SEED (locale, policy, formats)',
+                  './all --projection','rustc -O all.rs (dependencies in check.py)', './all --rtl', './all < CLDR locale list',
                   'laser test parity.lsrk', 'laser test faultN.lsrk',
                   'laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_*',
                   'node oracle/wasm.js '+str(n)],
-        adapter_replay=probe, tests=n, wasm_tests=n, icu_native=rtl,
+        adapter_replay=probe, unicode_scalars=int(scalars), projection_cases=projection_cases,
+        generated=generated, tests=n, wasm_tests=n, icu_native=rtl,
         all_cldr_native=len(tags), cldr_short_buffers=len(tags),
         vectors={k:len(v) for k,v in cases.items()}, mutations_refused=len(mutations)))
 if mode==['check']:
     print('Running unmodified crate and dependent suites',flush=True)
     print(run(sys.executable,'-B',oracle/'adapter/run.py',log='adapter'),flush=True)
+    suites=json.loads((work/'integration.json').read_text())
+    reached=set(suites['lower']['modules']) | set(suites['dependent']['modules'])
+    assert reached==set(probe['modules']), 'missing default Rust suite calls'
     ev['rung3']=dict(commands=['python3 -B oracle/adapter/run.py'],ORIGIN_MODEL_SEED=1245,
-                     suites=json.loads((work/'integration.json').read_text()))
+                     suites=suites)
+assert compiler_hash==hashlib.sha256(Path(laser).read_bytes()).hexdigest(), 'compiler changed during integration'
 assert source==library() and raw==vectors.read_text(), 'inputs changed during check'
-(src/'evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
+report=work/'evidence.json'
+report.write_text(json.dumps(ev,indent=2)+'\n')
+# The aggregate checks a fresh copy without the group evidence file.
+if not (src/'evidence.json').exists():
+    shutil.copyfile(report,src/'evidence.json')
+print('Evidence',report)

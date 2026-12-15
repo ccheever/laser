@@ -15,14 +15,14 @@ def validation_cases():
                 dict(name='G',params=['"x"'],optional=['""'],returns='number')])
     lines=[]
     for label,s in cases(schema):
-        if label in ('table_count','opcode_count','stdlib_count','enum_length'):
+        if label in ('table_count','max_tables','opcode_count','stdlib_count','enum_length'):
             continue
         src=json.dumps(json.dumps(s,separators=(',',':')))
         group=5
         if label in ACCEPTED:group=1
         elif label in ('version','shape'):group=3
         elif label.startswith('header') or label=='bad_header_name':group=6
-        elif label in ('empty_enum','dup_enum'):group=7
+        elif label in ('empty_enum','dup_enum','private_type','private_empty'):group=7
         elif label.startswith(('op_','operand_','duplicate_op')):group=8
         elif label.startswith(('invalid_digits','nonfinal_range','dup_std','return_','locale_','optional_','too_many','default_','empty_default','param_','number_default')):group=9
         lines.append(f'pub fn test_plan_validation_{len(lines)}() -> bool:\n\tfacets no_gc, fuel\n\treturn plan_schema_status(input: b{src}, mode: 0)==-{group}\n')
@@ -49,6 +49,9 @@ pub fn test_plan_integer_types() -> bool:
 	if not plan_schema_index(s:, edit ends: tape.as_mut_slice()): return false
 	return plan_schema_validate(s:, ends: tape.as_slice())=={expected}
 ''')
+    for count in (128,129):
+        tables=schema['tables']+[dict(schema['tables'][-1],name='e'+str(i),fields=[]) for i in range(count-len(schema['tables']))]
+        limit(dict(schema,tables=tables),0 if count==128 else 5)
     limit(dict(schema,enums={'A':[str(i) for i in range(255)]}),0)
     limit(dict(schema,enums={'A':[str(i) for i in range(256)]}),7)
     limit(dict(schema,opcodes=[dict(name=str(i),operands=[]) for i in range(256)]),8)

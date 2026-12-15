@@ -33,3 +33,14 @@ pub fn cc_calibration_value(field: u32, base, envelope0, gross, envelope: f64, b
 	if field==3: return cc_floor(x: gross-envelope, first: false)/first
 	if field==4: return cc_floor(x: gross, first: true)
 	return cc_floor(x: gross, first: false)
+
+// Host events are mount, constrain, flush, poll, and decoder iteration.
+// 0 forwards without instrumentation, 1 stores root constraints,
+// 2 requests a widened constraint, 3 meters a poll, 4 decodes once.
+@export_abi
+pub fn cc_instrument(event: u32, dirty, active, root, counter: bool, iteration: u32) -> u32:
+	if event<2 and dirty and root: return 1
+	if event==2 and dirty and active and root: return 2
+	if event==3 and active and counter: return 3
+	if event==4 and counter and iteration<9: return 4
+	return 0
