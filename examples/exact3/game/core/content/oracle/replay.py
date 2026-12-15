@@ -85,6 +85,7 @@ for line in vectors.splitlines():
 	return gc_content_hash(data.as_slice())==r.digest
 ''')
 if os.environ.get("CONTENT_VECTOR_TEST")=="1":
+    tests.append((group/"oracle/sample-budget.lsrk").read_text())
     tests.extend("pub fn test_gc_content_private_"+case for case in (group/"oracle/guards.lsrk").read_text().split("pub fn test_gc_content_private_")[1:])
 code = src + helper + ''.join(tests)
 def run(name, code):

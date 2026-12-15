@@ -88,6 +88,8 @@ python3 "$GROUP/oracle/guards.py"
 python3 "$GROUP/oracle/history.py" replay
 . "$GROUP/oracle/adapter/check.sh"
 cd "$TMPDIR"
+. "$GROUP/oracle/native.sh"
+cd "$TMPDIR"
 cmp compiler-pair <(compiler_pair)
 cmp compiler-pin <(pin)
 if [[ -n ${KPORT:-} && -f $KPORT/compiler-pin ]]; then cmp compiler-pin "$KPORT/compiler-pin"; fi

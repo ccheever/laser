@@ -13,14 +13,17 @@ cp -r join *.lsrk oracle "$work/group"
  sed -n '/^const GC_WORLD_HEAD:/p; /^pub fn gc_world_new(/,/^$/p' world/world.lsrk
  cat world/access.lsrk world/resources.lsrk
 ) > "$work/group/providers.lsrk"
+GROUP="$PWD" python3 oracle/owner.py > "$work/group/providers"
 cd "$work/group"
 files=()
 while IFS= read -r path; do files+=("$path"); done < join
+files+=(native_owner.lsrk)
 if (( $# )); then files=("$@"); fi
 status=0
 for file in "${files[@]}"; do
     driver='bash oracle/mutation-check.sh'
     if [[ $file == session.lsrk ]]; then driver='bash oracle/session-sample.sh'; fi
+    if [[ $file == native_owner.lsrk ]]; then driver='bash oracle/owner-sample.sh'; fi
     kmutate "$file" --root . --run "$driver" --seed "${SAMPLE_SEED:-1}" --max "${SAMPLE_SIZE:-6}" --jobs "${SAMPLE_JOBS:-2}" --out "$work/$file.tsv" || status=$?
 done
 exit "$status"
