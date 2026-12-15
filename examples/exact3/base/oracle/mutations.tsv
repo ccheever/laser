@@ -54,3 +54,5 @@ cursor	<<(i*8)	<<(i*7)
 cursor	>>(i*8)	>>(i*7)
 cursor	+i]=s[i]	+i]=s[i]^1
 checksum	0x100000001b3	0x100000001b1
+checksum	if castagnoli:	if not castagnoli:
+checksum	var c=~prior	var c=prior

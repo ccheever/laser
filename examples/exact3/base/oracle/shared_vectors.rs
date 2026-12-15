@@ -146,6 +146,12 @@ fn checksum() {
         .enumerate()
     {
         start(i);
+        for (cast, answer) in [(false, crc32fast::hash(s)), (true, crc32c::crc32c(s))] {
+            println!(
+                "\tif base_crc32(prior: 0, s: {}, castagnoli: {cast})!={answer}: return false",
+                lit(s)
+            );
+        }
         let mut h = fnv::FnvHasher::default();
         let prior = h.finish();
         h.write(s);

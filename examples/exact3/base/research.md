@@ -185,3 +185,9 @@ No internal buffer allocation is required.
 serialization and length prefixes in each format. A whole-word xor is
 a distinct hash. The oracle splits streams at arbitrary byte boundaries
 and compares the final value against fnv with a non-default seed.
+
+[observed] The store/web lookup tables trade 2 KiB of constants for
+eight bit steps per byte in store/reader. Both polynomials accept a
+finalized prefix. CRC-32C and IEEE agree with their separate Rust crates
+under split updates. The test stream covering every byte also covers
+every table index via seeded native cases.
