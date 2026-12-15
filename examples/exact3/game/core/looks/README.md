@@ -122,8 +122,9 @@ K_PIN (or LASER_PIN), EXACT3_PIN and the pinned Rust toolchain from it.
 RUST_TREE defaults to EXACT3_BASE for Rust checks. The production build
 needs neither. Supply CARGO_TARGET_DIR and LASER_CACHE_DIR to reuse
 existing caches. The check otherwise creates temporary ones.
-The Rust tests require the game's pinned Bun. The check prefers the
-installed version in the user's .bun-1.4.5 directory when available.
+Set BUN to the Bun executable or provide it on PATH. With no override,
+the adapter also checks the game's documented per-user install location
+using the packageManager version from the Rust checkout.
 
 | Command | Scope |
 |---|---|
@@ -134,6 +135,10 @@ installed version in the user's .bun-1.4.5 directory when available.
 | `./check.sh bench` | Eight pairs of optimized observer traces with 50,000 restores per sample |
 
 Each invocation prints a fresh output directory under CARGO_TARGET_DIR.
+A full run writes evidence.json there. Review that file before copying
+it to the group for a commit. The harness leaves the checkout unchanged.
+The coverage ledger counts newlines as wc -l does. PLAN uses one extra
+line per path, which the lead's aggregate restores.
 For a focused audit after a test run, use
 `python3 -B oracle/scan.py "$output" restarts name_work`, substituting
 the directory printed by the run. The audit requires kmutate on PATH.
