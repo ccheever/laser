@@ -74,8 +74,19 @@ test std_site ... FAILED
 thread 'seeded_text_geometry' (thread) panicked at web/tests/browser_fixture.rs:790:9:
 assertion `left == right` failed: bun test v1.4.2 (744846f84)
 
-running 1 test
-test std_site ... FAILED
+web/tests/browser.test.mjs:
+    Blocking waiting for file lock on build directory
+killed 1 dangling process
+(fail) (unnamed) [60002.31ms]
+  ^ a beforeEach/afterEach hook timed out for this test.
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [60.07s]
+
+  left: false
+ right: true
+
 
 
 ---- cold_entries_match_full_publications_in_chromium stdout ----
@@ -274,14 +285,13 @@ thread 'changing_modes_refuse_incompatible_binding_shapes_by_name' (thread) pani
 4/true: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`"]
 
 
----- mode_delivery_is_selected_by_computed_pins_across_region_arms stdout ----
+---- repairs::total_pin_publications stdout ----
 
-thread 'mode_delivery_is_selected_by_computed_pins_across_region_arms' (thread) panicked at web/tests/mode_pins.rs:1000:5:
-selection-axes-false: 1182 bytes, digest c0a822c3c07feb0e397d335e85c90c2c17836401eba2e83760cad131bb47fcbf, expected ffbf6947eac93cee7969eee5f33a232f5068f36abcd691559b57f79a63ead46b
-selection-axes-true: 38032 bytes, digest 2f50e3ada40bad3a868c7e9a8ee82630e86ac1dc4290b733d0e629d42c0c5354, expected f2ebd2767858cbaa9d2351dbefce870a41891c6309e302b16717656abed101f4
-selection-literal-false: 1199 bytes, digest 6ae763d61cf36f681fc759009e0c0d854fccca03db0d3bf6b40bc2efa7b5ecea, expected 5fb76fa4426f50f76f39f7a5da3f1180bf193225ea07cf9ba8eaca7e3a330fa7
-selection-literal-true: 38174 bytes, digest 6578e3b54757b9b41b138a723c7fab1f6840e9277754d08f414e6f88701e69e7, expected 1b7ce88f6141336bdbe16112c6569fdbc991239f1aa6fcbb7ec4d43fbdcd71be
-selection-mixed-false: 6497 bytes, digest 45843d4c82cbfdc61dcaf842cb2a0d82e55a29b678ad359672a000729f8cc1e4, expected dcc77031865093a6a5667667ec1accc04593deee2fa918bc8d736d76e9c6e8b3
+thread 'repairs::total_pin_publications' (thread) panicked at web/tests/mode-pins/repairs.rs:108:5:
+total-equal-false: 6269 bytes, digest a83a65d39486cb3e97192b98fe5cf58929fe2a8b6b2b253001a604b6f9131695, expected bd5829b3dac129f8d3f6e1c12ca2f989542e94bffe47d0e64a888287513ca510
+total-equal-true: 46788 bytes, digest 847a43836663c19225ef9b409b2ad478fb80c6ccc9d802c3aa8de045f08e8f73, expected d119158814942ad2d021a5e0b06329c0ea932f79b6a17ba3b47303063b2f3b0f
+total-greater-false: 6267 bytes, digest c2b3d99054d6905f067f7971839f0b079dd7d1042ac16ce208f485794423e011, expected fbb8ced1574a6257e5eb069b3459e756a18c034358890919ca5e7a00b0cb602e
+total-greater-true: 46785 bytes, digest 8b16211084c62a2673c21d2a574f915b364971d17d1b8d0f2b27ad454b413fb1, expected 12c8361ecf2f9129f1034f60330535831b6a9d585d3a087608583f70039d3677
 
 
 ---- seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check stdout ----
@@ -290,13 +300,14 @@ thread 'seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check' (thre
 called `Result::unwrap()` on an `Err` value: "reader needs row-gap:4px; in  class=\"e0\""
 
 
----- repairs::total_pin_publications stdout ----
+---- mode_delivery_is_selected_by_computed_pins_across_region_arms stdout ----
 
-thread 'repairs::total_pin_publications' (thread) panicked at web/tests/mode-pins/repairs.rs:108:5:
-total-equal-false: 6269 bytes, digest a83a65d39486cb3e97192b98fe5cf58929fe2a8b6b2b253001a604b6f9131695, expected bd5829b3dac129f8d3f6e1c12ca2f989542e94bffe47d0e64a888287513ca510
-total-equal-true: 46788 bytes, digest 847a43836663c19225ef9b409b2ad478fb80c6ccc9d802c3aa8de045f08e8f73, expected d119158814942ad2d021a5e0b06329c0ea932f79b6a17ba3b47303063b2f3b0f
-total-greater-false: 6267 bytes, digest c2b3d99054d6905f067f7971839f0b079dd7d1042ac16ce208f485794423e011, expected fbb8ced1574a6257e5eb069b3459e756a18c034358890919ca5e7a00b0cb602e
-total-greater-true: 46785 bytes, digest 8b16211084c62a2673c21d2a574f915b364971d17d1b8d0f2b27ad454b413fb1, expected 12c8361ecf2f9129f1034f60330535831b6a9d585d3a087608583f70039d3677
+thread 'mode_delivery_is_selected_by_computed_pins_across_region_arms' (thread) panicked at web/tests/mode_pins.rs:1000:5:
+selection-axes-false: 1182 bytes, digest c0a822c3c07feb0e397d335e85c90c2c17836401eba2e83760cad131bb47fcbf, expected ffbf6947eac93cee7969eee5f33a232f5068f36abcd691559b57f79a63ead46b
+selection-axes-true: 38032 bytes, digest 2f50e3ada40bad3a868c7e9a8ee82630e86ac1dc4290b733d0e629d42c0c5354, expected f2ebd2767858cbaa9d2351dbefce870a41891c6309e302b16717656abed101f4
+selection-literal-false: 1199 bytes, digest 6ae763d61cf36f681fc759009e0c0d854fccca03db0d3bf6b40bc2efa7b5ecea, expected 5fb76fa4426f50f76f39f7a5da3f1180bf193225ea07cf9ba8eaca7e3a330fa7
+selection-literal-true: 38174 bytes, digest 6578e3b54757b9b41b138a723c7fab1f6840e9277754d08f414e6f88701e69e7, expected 1b7ce88f6141336bdbe16112c6569fdbc991239f1aa6fcbb7ec4d43fbdcd71be
+selection-mixed-false: 6497 bytes, digest 45843d4c82cbfdc61dcaf842cb2a0d82e55a29b678ad359672a000729f8cc1e4, expected dcc77031865093a6a5667667ec1accc04593deee2fa918bc8d736d76e9c6e8b3
 
 
 ---- static_mode_pins_fold_to_the_engines_css_without_release_script stdout ----
@@ -366,14 +377,14 @@ products.brotli = 300
 ---- refused_reply_and_failure_settle_their_work stdout ----
 
 thread 'refused_reply_and_failure_settle_their_work' (thread) panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpcrcZMK/resource-both-refused/app.contract"), related: [] }
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmp1C3BFH/resource-both-refused/app.contract"), related: [] }
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
 ---- refused_turns_hostless_product stdout ----
 
 thread 'refused_turns_hostless_product' (thread) panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmprKHU6m/resource-both-refused/app.contract"), related: [] }
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpZ96XZ2/resource-both-refused/app.contract"), related: [] }
 
 
 ---- release_refuses_navigation_with_a_windowed_row_without_a_site stdout ----
@@ -391,7 +402,7 @@ assertion failed: differences(&refusals::hostless(&payloads)).is_empty()
 ---- seeded_short_resource_recovery_leaves_the_reply_pending stdout ----
 
 thread 'seeded_short_resource_recovery_leaves_the_reply_pending' (thread) panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpcvC9CO/resource-both-refused/app.contract"), related: [] }
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpuKsw4B/resource-both-refused/app.contract"), related: [] }
 
 
 
@@ -406,16 +417,16 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 ---- publish_route_requests stdout ----
 
 thread 'publish_route_requests' (thread) panicked at web/tests/route_requests.rs:292:5:
-$TMPDIR/.tmpC4Cijy/site/control/development index.html raw: 52523 exceeds 51231
-$TMPDIR/.tmpC4Cijy/site/control/development index.html brotli: 15065 exceeds 14659
-$TMPDIR/.tmpC4Cijy/site/control/development protected/index.html raw: 52238 exceeds 50946
-$TMPDIR/.tmpC4Cijy/site/control/development protected/index.html brotli: 15003 exceeds 14627
-$TMPDIR/.tmpC4Cijy/site/control/development routes/1.html raw: 52456 exceeds 51164
-$TMPDIR/.tmpC4Cijy/site/control/development routes/1.html brotli: 15073 exceeds 14661
-$TMPDIR/.tmpC4Cijy/site/shared16/development index.html raw: 64060 exceeds 63509
-$TMPDIR/.tmpC4Cijy/site/shared16/development routes/1.html raw: 64641 exceeds 64090
-$TMPDIR/.tmpC4Cijy/site/controls/development routes/1.html raw: 70980 exceeds 70920
-$TMPDIR/.tmpC4Cijy/site/controls/development routes/1.html brotli: 19011 exceeds 18969
+$TMPDIR/.tmpDh3TZn/site/control/development index.html raw: 52523 exceeds 51231
+$TMPDIR/.tmpDh3TZn/site/control/development index.html brotli: 15065 exceeds 14659
+$TMPDIR/.tmpDh3TZn/site/control/development protected/index.html raw: 52238 exceeds 50946
+$TMPDIR/.tmpDh3TZn/site/control/development protected/index.html brotli: 15003 exceeds 14627
+$TMPDIR/.tmpDh3TZn/site/control/development routes/1.html raw: 52456 exceeds 51164
+$TMPDIR/.tmpDh3TZn/site/control/development routes/1.html brotli: 15073 exceeds 14661
+$TMPDIR/.tmpDh3TZn/site/shared16/development index.html raw: 64060 exceeds 63509
+$TMPDIR/.tmpDh3TZn/site/shared16/development routes/1.html raw: 64641 exceeds 64090
+$TMPDIR/.tmpDh3TZn/site/controls/development routes/1.html raw: 70980 exceeds 70920
+$TMPDIR/.tmpDh3TZn/site/controls/development routes/1.html brotli: 19011 exceeds 18969
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
@@ -518,8 +529,6 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 error: test failed, to rerun pass `-p exact-static-web --lib`
 error: test failed, to rerun pass `-p exact-static-web --test authored_data`
-error: browser_fixture exited before readiness: 101
-error: expect(received).toBe(expected)
 error: browser_fixture exited before readiness: 101
 error: expect(received).toBe(expected)
 error: test failed, to rerun pass `-p exact-static-web --test browser_fixture`

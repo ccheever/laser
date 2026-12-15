@@ -45,7 +45,7 @@ Rust transport and ownership work remains outside those intervals.
 All five assigned test files reach K. Four active pages.rs cases do so
 through the separate K location overlay. The ignored publication runs
 explicitly through pages. root-static.rs line 251 reports
-`index.html.brotli=3055/3054` in the stock run. The full stock web and
+`index.html.brotli=3055/3054` in the stock and linked runs. The full stock web and
 dependent suites fail on missing bin/esbuild, local server startup
 under network denial, differing recorded keys, size and script
 assertions and other fixtures. The offline rule includes loopback.
