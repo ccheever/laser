@@ -1,3 +1,4 @@
 seam	suite
 Complete	complete
 app_exchange::Stage	appstage
+app_exchange::committed	committed

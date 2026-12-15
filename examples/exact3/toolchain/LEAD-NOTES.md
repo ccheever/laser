@@ -830,3 +830,16 @@ In src/trust_bridge.rs and src/update.rs keep the stage attached to
 the app directory until the journal is installed. A transfer reply
 disarms automatic unlink. A pending journal remains responsible for
 recovery. The Rust drop guard and journal codec are still in use.
+
+## Exchange commit guard
+
+### client
+
+Import XtcCommitted and xtc_committed_new, xtc_committed_disarm
+and xtc_committed_drop from shared/committed/xtc_committed.lsrk.
+Select body 0 for recovery in src/app_exchange.rs, enrollment in
+src/trust_bridge.rs and the two no-op callbacks in src/update.rs.
+Select body 1 for the cache commit in src/update.rs. Operation 13
+of xtc_client_exchange disarms the guard. Drop it on every exit,
+including errors. An uncertain exchange can still require a commit.
+Keep the cache job alive through that decision.

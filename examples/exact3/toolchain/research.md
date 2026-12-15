@@ -2199,3 +2199,13 @@ contracts. The six sampled changes failed. Joined build and Wasm
 replay passed on 3214567e at 6,487 approved and 3,114 residual.
 The app journal still retains its Rust guard, so the interface is
 published without adoption credit.
+
+### A single-use app exchange commit callback
+
+Rank 30. Three client files, 1,309 overlapping lines. The no-op
+and cache actions use named callbacks selected by a stored tag.
+The host still owns the guard across early returns.
+The standalone native and Wasm checks passed, including invalid
+contracts. All six samples were refused. The unchanged joined graph
+passed build and Wasm replay on 3214567e, 6,487 approved and 3,114
+residual. This is a published interface without production credit.

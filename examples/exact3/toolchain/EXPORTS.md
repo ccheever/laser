@@ -439,3 +439,12 @@ private mode and the requested final mode.
 Pending runs from 1 to 9 for random, open, write, chmod, sync, transfer,
 unlink, released and failed. At transfer a false reply means discard.
 Unlink preserves the original failure. Run `./shared/appstage/check.sh`.
+
+## shared/committed/xtc_committed.lsrk
+
+XtcCommitted stores an armed bit, a callback tag and a positive
+cache slot. `xtc_committed_new(body, slot)` selects no action (0)
+or cache commit (1). `xtc_committed_disarm(edit row)` cancels it.
+`xtc_committed_drop(edit row)` returns the cache slot to commit or
+zero. A second drop returns zero. Both the tag and armed bit are
+bounded by one. Run `./shared/committed/check.sh`.
