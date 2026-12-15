@@ -71,3 +71,4 @@ protocol	state[1]>4294967295-as_u64(n)	state[1]>4294967296-as_u64(n)
 protocol	if phase==4 and diverged: return 11	if phase==4 and diverged: return 10
 protocol	if threads==0: return 1	if threads==0: return 0
 protocol	values[worst]>limit	values[worst]>=limit
+why	other>near	other>=near
