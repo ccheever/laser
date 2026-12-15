@@ -1,6 +1,7 @@
 #!/bin/bash
 # Keep each profile's dependency paths stable until its plan tests finish.
 set -euo pipefail
+bash "$src/oracle/faces.sh"
 for kind in reference-boot reference selected-stock dynamic-boot dynamic selected; do
     status=0
     case "$kind" in

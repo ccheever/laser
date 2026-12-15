@@ -105,6 +105,7 @@ if platform.system()=='Darwin':
                                measurements=measures,products=products,same_as_stock=same,calls=audit)
     failed=not audit['passed'] or not same or any(x['exit'] or not x['results'] for x in [stock,mixed,measures,products])
     if extra:
+        result["faces"]=dict(command="bash oracle/faces.sh",**counts("faces.log"))
         bypass=json.loads(read("bypass.json"))
         result["bypass"]=dict(command="python3 oracle/bypass.py",**bypass)
         failed=failed or not bypass['passed']
