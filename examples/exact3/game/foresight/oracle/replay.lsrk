@@ -180,3 +180,23 @@ pub fn test_fs_hitstop_loans() -> bool:
 	if fs_sample_frame(edit state: state.as_mut_slice(),edit live: short.as_mut_slice())!=0xffffffff: return false
 	if fs_sample_frame(edit state: short.as_mut_slice(),edit live: pose.as_mut_slice())!=0xffffffff: return false
 	return state[0]==2 and state[2]==0x80000000 and state[3]==0x80000000
+
+pub fn test_fs_size_and_retry() -> bool:
+	if fs_oversize(count: 4194304,header: 0) or not fs_oversize(count: 4194305,header: 0): return false
+	if fs_oversize(count: 4194270,header: 34) or not fs_oversize(count: 4194271,header: 34): return false
+	if fs_parse(data: b"",pos: 0,check: false,logic: 0,content: 0).code!=2: return false
+	var dst: FixedArray[u8,119]=fixed_new()
+	let invalid=fs_encode_playable_png(w: 1,h: 1,rgba: b"",save: b"",logic: 0,content: 0,tick: 0,edit dst: dst.as_mut_slice())
+	if invalid.code!=10: return false
+	let enc=fs_encode_playable_png(w: 1,h: 1,rgba: b"abcd",save: b"",logic: 0,content: 0,tick: 0,edit dst: dst.as_mut_slice())
+	return enc.code==0 and enc.size==119
+
+pub fn test_fs_injection_edges() -> bool:
+	var small: FixedArray[u8,1]=fixed_new()
+	let need=fs_scan(src: FS_SIG,save: b"",edit dst: small.as_mut_slice(),inject: true,check: false,logic: 0,content: 0,tick: 0)
+	if need.code!=9 or need.size!=54 or small[0]!=0: return false
+	var buf: FixedArray[u8,128]=fixed_new()
+	if fs_scan(src: FS_SIG,save: b"",edit dst: buf.as_mut_slice(),inject: true,check: false,logic: 0,content: 0,tick: 0).code!=2: return false
+	let two=b"\x89PNG\x0d\x0a\x1a\x0a\x00\x00\x00\x00IEND\xaeB\x60\x82\x00\x00\x00\x00IEND\xaeB\x60\x82"
+	let r=fs_scan(src: two,save: b"",edit dst: buf.as_mut_slice(),inject: true,check: false,logic: 0,content: 0,tick: 0)
+	return r.code==0 and r.size==78
