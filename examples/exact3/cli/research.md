@@ -588,3 +588,36 @@ diagnostics and migration services. K controls the walk, truncation
 and result. The typed Rust service boundary remains open. Recheck
 the Contract port before replacing it. The inventory and general
 checklist batch regressed and the walk timing is unresolved.
+
+## Shared admission context and source storage
+
+[observed] The [admission study](admission/research.md) uses the
+unmodified provider bytecode helpers and the CLI's public context and
+range rows. On 335a4d45, seven sibling tests pass under optimized native,
+sanitizers, Pilot and a release Wasm client. The consumer matched 264
+Rust cases with admission capture. Its eight skipped or replaced answers
+produced detectable changes. Both shared modules rejected 40 seeded
+mutations each. See [context evidence](admission/context-comparison.json).
+
+[ergonomics] A single context can now be returned across an import,
+edited with a stated precondition and passed directly to a lookup.
+The route and call selection remain explicit. Named predicates cover
+the three opcode families. The source index and range set have separate
+K arena lifetimes. No user of the context redeclares the provider's
+instruction or borrows the container after the call. The language
+accepted the required record and edit forms. Matching a private sum
+keeps the choice of opcode predicate exhaustive.
+
+[performance] The projection cost is part of the comparison. On the
+binding fixture the adapter used 11.605 µs and Rust 1.120 µs per
+query. On the drawing fixture it used 1.361 µs and Rust 0.401 µs.
+Three file-heavy comparisons are unresolved. Treat the timing and RSS
+intervals in the admission study as the baseline for integrated profiling.
+No shipping change follows.
+
+[proposal for experiment] In a separate performance pass borrow the
+plan once per report and expose a single indexed source loan to all keys
+in it. Attribute time separately to projection, lookup, canonicalization
+and rendering. Test duplicate paths and invalid spans before rerunning
+the five paired comparisons and the CLI process runs. This is an API
+experiment within the supported K subset. It needs no language change.

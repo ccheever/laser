@@ -31,6 +31,25 @@ fix_scenario.rs case passed through the K file and input controllers.
 
 ## Checks
 
+The December 15 shared admission consumer on 335a4d45 matched 264
+comparisons on five CLI fixtures, 308 earlier finding cases, 130 input
+cases, 336 report cases and 1,737 path cases. The generated path check
+covered one million inputs. The first report rerun lacked contract_types
+in a scratch flag list. Rebuilding that list from the locked artifacts
+resolved it. The first path capture retained its private build directory.
+The revised check compares live paths byte for byte before normalizing
+the checkout-dependent part of the stored fixture. The first context
+experiment omitted command and translation sites. The retained test uses
+admission capture and asserts three native versus four preview calls.
+
+The group check passed 3,282 tests per arm and 18,559 Wasm calls.
+The adapter rejected eight skip or replacement faults. The focused
+mutation check rejected 21 context faults and 22 path faults.
+The first range sweep missed four changes. The next missed one.
+A rerun timed out on the unchanged copy before seeding any faults.
+The final sweep rejected 40 of 40 on each shared file. See
+admission/context-comparison.json and shared/README.md.
+
 Update 6 is active. The 11:49 Pacific merge incorporated b6a8643bd.
 The compiler changed at 11:44 Pacific. Three ongoing runs with mixed
 pins were stopped and retained as scratch/combined12.log through
@@ -310,6 +329,12 @@ Both runs now use the same short scratch root. No original code, test,
 fixture or expectation was edited.
 
 ## Performance and next work
+
+On the new context workload the median paired increases were 777.8%
+for the binding and 282.7% for the root drawing. The remaining three
+workloads are unresolved. See admission/research.md for timings,
+uncertainty and memory. These costs include converting the entire
+provider input for a lookup. Keep shipping Rust.
 
 On 15 pairs of 5,200 verb renders, K used 74.66% less time with a
 prepared table and 63.34% less with projection than the source Rust
