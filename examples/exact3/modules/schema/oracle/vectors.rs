@@ -1,12 +1,34 @@
 use exact_module_schema::*;
 use serde_json::json;
 
+// The filesystem oracle uses real absolute paths. Substitute the same
+// logical root in borrowed strings and answers before framing their lengths.
+fn fixture_text(s: &str) -> std::borrow::Cow<'_,str> {
+    use std::{borrow::Cow, sync::OnceLock};
+    static ROOTS: OnceLock<[String;2]> = OnceLock::new();
+    let roots=ROOTS.get_or_init(|| {
+        let temp=std::env::temp_dir();
+        [temp.display().to_string(),temp.canonicalize().unwrap().display().to_string()]
+    });
+    let mut text=Cow::Borrowed(s);
+    for root in roots {
+        if !text.contains(root) { continue; }
+        for name in ["graph-cases","fs-cases","swift-cases"] {
+            let key=format!("{root}/{name}");
+            if text.contains(&key) {
+                text=Cow::Owned(text.replace(&key,&format!("/fixtures/{name}")));
+            }
+        }
+    }
+    text
+}
+
 fn vector(job: &str, src: impl AsRef<[u8]>, answer: Result<String, String>) {
     let (value, ok) = match answer {
         Ok(v) => (v, true),
         Err(e) => (e, false),
     };
-    println!("{}", json!([job, src.as_ref(), ok, value]));
+    println!("{}", json!([job, src.as_ref(), ok, fixture_text(&value)]));
 }
 
 include!("fixtures.inc");
@@ -230,7 +252,7 @@ fn projections() {
 }
 
 fn fields(values:impl IntoIterator<Item=String>)->String {
-    values.into_iter().map(|s|format!("{:08x}{s}",s.len())).collect()
+    values.into_iter().map(|s| { let s=fixture_text(&s); format!("{:08x}{s}",s.len()) }).collect()
 }
 
 fn relations() {
@@ -723,114 +745,21 @@ fn parser_cases() {
         check(&format!("module:\n  value item: {ty}\n"));
     }
     for fragment in [
-        "int",
-        "float",
-        "string",
-        "_",
-        "hello_2",
-        "_v",
-        "bool",
-        "string[]",
-        "string[]?",
-        "option<int>?",
-        "option<int[]>",
-        "int?[2]",
-        "int??",
-        "String",
-        "integer",
-        "int[-1]",
-        "bytes[0]",
-        "bytes[10]",
-        "string[ 1 ]",
-        "string[1_024]",
-        "string[+12]",
-        "int[2.0]",
-        "int[1e2]",
-        "int[0x10]",
-        "int[01]",
-        "int[4294967295]",
-        "int[4294967296]",
-        "option< >",
-        "option < int >",
-        "Option<int>",
-        "option<int",
-        "(int)",
-        "int | string",
-        "int: string",
-        "a.b",
-        "T<A>",
-        "string trailing",
-        "int[",
-        "int]",
-        "int{2}",
-        "list<string>",
-        "map<string, int>",
-        "{}",
-        "any",
-        "self",
-        "type",
-        "let",
-        "true",
-        "null",
-        "Number?",
-        "bool   ?",
-        "[int]",
-        "string(32)",
-        "int(0, 1)",
-        "one_of(1,2)",
-        "ref<X>",
-        "int // comment",
-        "é",
-        "δ",
-        "a-b",
-        "app.User",
-        "literal \"ok\"",
-        "none",
-        "false",
-        "match",
-        "view",
-        "module",
-        "use",
-        "as",
-        "from",
-        "async",
-        "or",
-        "and",
-        "not",
-        "option",
-        "option string",
-        "enum",
-        "enum<\"a\",\"b\">",
-        "action",
-        "action<int>",
-        "action(int)",
-        "Id<Thing>",
-        "Id<\"table\">",
-        "Id<1>",
-        "option<option<int>>",
-        "option<int?>",
-        "list<int?>",
-        "list<int[2]>",
-        "list<option<int>>",
-        "int[1",
-        "int[1 ?",
-        "int?[1]",
-        "int?[]",
-        "int[]??",
-        "int[1][1]?",
-        "int,",
-        "1",
-        "-a",
-        "a--b",
-        "a-",
-        "a-9",
-        "int[0]",
-        "int[9_9]",
-        "int[999999999999999999999999999999999999]",
-        "int /* hi */",
-        "x+y",
-        "int@",
-        "δelta",
+        "int", "float", "string", "_", "hello_2", "_v", "bool", "string[]", "string[]?",
+        "option<int>?", "option<int[]>", "int?[2]", "int??", "String", "integer", "int[-1]",
+        "bytes[0]", "bytes[10]", "string[ 1 ]", "string[1_024]", "string[+12]", "int[2.0]",
+        "int[1e2]", "int[0x10]", "int[01]", "int[4294967295]", "int[4294967296]", "option< >",
+        "option < int >", "Option<int>", "option<int", "(int)", "int | string", "int: string",
+        "a.b", "T<A>", "string trailing", "int[", "int]", "int{2}", "list<string>",
+        "map<string, int>", "{}", "any", "self", "type", "let", "true", "null", "Number?",
+        "bool   ?", "[int]", "string(32)", "int(0, 1)", "one_of(1,2)", "ref<X>", "int // comment",
+        "é", "δ", "a-b", "app.User", "literal \"ok\"", "none", "false", "match", "view", "module",
+        "use", "as", "from", "async", "or", "and", "not", "option", "option string", "enum",
+        "enum<\"a\",\"b\">", "action", "action<int>", "action(int)", "Id<Thing>", "Id<\"table\">",
+        "Id<1>", "option<option<int>>", "option<int?>", "list<int?>", "list<int[2]>",
+        "list<option<int>>", "int[1", "int[1 ?", "int?[1]", "int?[]", "int[]??", "int[1][1]?",
+        "int,", "1", "-a", "a--b", "a-", "a-9", "int[0]", "int[9_9]",
+        "int[999999999999999999999999999999999999]", "int /* hi */", "x+y", "int@", "δelta",
     ] { check(&format!("module:\n  value item: {fragment}\n")); }
     for fragment in [
         "async x( a : int , b : string ) -> unit",

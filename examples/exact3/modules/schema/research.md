@@ -394,7 +394,7 @@ or width for other inputs, including malformed escapes and nested tables.
 This is why lib.rs and predicates.rs retain conservative partial status.
 The local Contract grammar remains the other partial file.
 
-## Final evidence
+## Earlier 931-case checkpoint
 
 On 378c10b8 the combined check passed 931 Rust comparisons across 73
 entry points plus seven K boundary tests on optimized native, forced-check
@@ -432,3 +432,93 @@ from the supplied environment and rustc. No function here compares NaN bit
 patterns or calls the platform math library. Inputs to ordered response
 predicates must be finite. Snapshot 005's TOML reader and position files
 compare byte-for-byte with the copies used by this crate.
+
+## Follow-up on compiler 378c10b8
+
+The compiler update made unknown calls a build error. The sole item for
+this crate in SILENT-FINDINGS was cleared by the compiler team. The old
+comparison workaround already avoided dynamic needles. The joined K now
+contains 33 literal eq_at calls, no duplicate top-level names and no f32,
+Slice[i64] or arena allocations. The largest sum of explicit fixed array
+sizes in one implementation function is 8,256 bytes in ms_t_write. This
+is a source estimate. The Wasm test link reserves 1 MiB for the stack.
+Rust 1.100.1 independently regenerates the Debug range table for equality
+with the checked-in K. The K build works without that generator.
+
+### Ownership changes since the earlier checkpoint
+
+The first differential probe found 33 mismatches in 176 module inputs,
+24 in 133 protocol inputs and 38 in 109 local parser inputs. These cases
+and further probes now run through the Rust fixture writer. The three
+former partial files own all module decisions in K. No TOML reader,
+Contract parser or cached schema result is supplied by the adapter.
+
+* lib.rs uses base/toml 005 unchanged. The new error classifier scans
+  quote delimiters, escape lengths, table contexts, numeric syntax and
+  calendar components. A dotted-key collision can reparse the valid
+  prefix to identify the earlier value. The signed reader reports wide
+  integers as errors. K checks each candidate in decimal scratch storage,
+  reparses an equal-length placeholder, then restores the original
+  integer type and span on the published tape. Failed tapes are never
+  read. This also distinguishes ignored fields from signed and unsigned
+  128-bit errors. The uncommon wide-integer retry can cost another pass
+  over the input for each value.
+* predicates.rs consumes the non-flattened predicate list before the
+  flattened schema. Direct fields retain source positions. Payloads
+  buffered by the internally tagged visitor report their parent's span.
+  The visitor handles table and sequence encodings and unit variants.
+* local/parse.rs uses unchanged Contract lexer and cursor files from
+  95645d51d. The upstream declaration group has no type_expr body yet.
+  The module reader accumulates list bounds, explicit options and suffixes
+  in fixed arrays and writes loan rows outside-in. The published lexer
+  decodes use paths, including both forms of Unicode escape. Reserved
+  names use the shared table. Parameter names and operation names follow
+  their different rules. Both list and option nesting are exercised at
+  127, 128 and 129 layers.
+
+The latest merge also supplies plan_package_extensions. Its unchanged
+source is in vendor/plan/semantics/lookups.lsrk. It consumes several
+typed arenas and edits an Arena[u64]. Building repro/plan_arena.lsrk for
+wasm32 gives "unknown type name 'LaserArena'". The schema continues to
+use ms_next_extension over the three borrowed row groups in order.
+It selects the last occurrence for equal keys, then sorts and filters
+local packages. This bypasses a backend limitation without a host call.
+The comparison builds a real Plan and checks duplicate extensions.
+
+### Remaining evidence limits
+
+Coverage status tracks ownership. Successful comparisons do not prove
+every possible diagnostic. In particular the base reader reports an
+offset without the reason or error end, and the local Contract reader
+implements the module grammar independently of the full declaration
+parser. Multiple simultaneous errors, deep nested inline values and
+rare lexical forms are higher risk. The tests include success and refusal
+paths for the changed behavior. The mutation sample is finite.
+
+### Reproducibility and comparison results
+
+The first rerun changed 96 fixture rows solely because the workspace
+root moved. The fixture encoder now rebases the graph, source tree and
+Swift package directories to /fixtures when serializing borrowed text
+and answers. The rebase happens before string lengths are calculated.
+The actual filesystem calls and linked test binaries retain real paths.
+Two different working roots emitted byte-identical JSONL files. The
+unrebased run and rebased run use the same joined K library source.
+
+The unrebased run passed 1,566 Rust comparisons over 73 entry points
+and seven K boundary tests on optimized native, ASan/UBSan, Pilot and
+Wasm. It caught all 181 targeted faults and all 51 independent samples.
+The independent campaign requested one candidate per top-level
+implementation file with seed 1. Only unicode.lsrk lacked candidates.
+The native Debug entry agreed with Rust on all 1,112,064 valid Unicode
+scalars. The runtime overlay matched 16 surface outputs, passed all 34
+schema tests and all six exact-module-receipts tests. Both targets had
+5,844 Lean-approved sites and 2,775 residual sites. The recorded evidence
+and benchmark below use the relocated fixture writer.
+
+The relocated rerun passed the same comparisons, test suites, mutation
+counts and Lean checks. For seven paired samples after warmup, 500,000
+Pascal slugs took a median 34,214,708 ns in Rust and 16,546,292 ns in K.
+Both arms measured 2,179,072 bytes median peak process RSS. The raw pairs
+are in oracle/baseline.json. This microbenchmark measures one naming loop.
+It says little about end-to-end parsing, release planning or code generation.
