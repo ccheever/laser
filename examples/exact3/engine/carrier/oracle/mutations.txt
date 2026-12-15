@@ -137,3 +137,4 @@ if whole: return style_write(edit dst:, p: q, s: b".0") => if false: return styl
 if e[parent]<=4: sibling=ec_toml_next_struct(e:, from: sibling) => if false: sibling=ec_toml_next_struct(e:, from: sibling)
 if elem: return style_write(edit dst:, p:, s: b"]] => if false: return style_write(edit dst:, p:, s: b"]]
 if e[e[up+1]]<=4: depth+=1 => if e[e[up+1]]<4: depth+=1
+if run_double>doubles: doubles=run_double => if true: doubles=run_double

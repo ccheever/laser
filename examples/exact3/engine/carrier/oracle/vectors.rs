@@ -181,6 +181,9 @@ z9 = { path = "a\"\"b'" }"#,
         "[patch.crates-io]\nd=23:59:60",
         "[patch.crates-io]\nd=07:32:00.5+05:30",
         "[patch.crates-io]\na={}\nb=[{c=1},2]\nd=[[{e=1}]]\ne={f=[{g=1}]}",
+        r#"[patch.crates-io]
+q = "\"\"\"a\"'"
+r = "a\"'\"\"\"""#,
         "[patch.crates-io]\na=[[1,2],[],[[]],[{a=1},2],[{}],{},[{x=[{y=1}]}]]\nb={}\nc={a={}}",
         "[patch.crates-io]\nx=[{path='a'},{path='b',t={u=1}}]\n[patch.crates-io.y]\n[patch.crates-io.z.q]\n[patch.crates-io.w]\nv=1\n[patch.crates-io.w.e]",
         "[[patch.crates-io.x]]\n[[patch.crates-io.x]]\na.b.c=1\n[[patch.crates-io.x.n]]\nm=[{k=1}]\n[patch.crates-io.x.n.o]\np=2",
