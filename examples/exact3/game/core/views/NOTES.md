@@ -1,76 +1,52 @@
 # Views
 
-The join assumes base, World's unchanged Store column_stats and
-types, and the Looks decisions, rows, transaction and proof entries.
-Use one GcViewsIssuer for anchor revisions in each session. The
-history caller supplies a GcViewsBoundary and runs the closed game's
-rig step, reframe or cut when requested. A failed view callback must
-leave configuration incomplete on first attachment. Retry after an
-overlay comparison keeps the completed shot.
+The aggregate supplies the frozen types, Data text functions, World's
+Store statistics, Looks, History and Frames. The standalone prelude
+projects the same History frame and Frames revision decisions. For
+advance, lend five zero u64 words and dispatch each returned effect
+until Done. Preserve both the edit and index loans from declare to
+apply, with two index words per declared row. On an interrupted
+comparison, keep the already completed shot and step clock. On a
+failed first attachment, keep configuration incomplete.
 
 ## For the lead
 
-No changes to frozen types requested. In the aggregate keep the
-World copies of game/store types and column_stats before Views.
-History may share the gc_sim_advance_around scheduler. Lend five
-zero u64 words and dispatch the returned effect until Done.
+The frozen declarations need no edits. Keep GcSize, GcInsets, GcRect,
+GcSettings and GcTick in the common fields provider. The anchor import
+test uses GcRect from oracle/imports.py. Keep Lens, Camera and Shot in
+the ordered join for their sum types. Views owns GcViewsTimeline and
+the typed anchor pages. The portable specialization uses a single
+GcViewsIssuer per session. A session owner must supply distinct anchor
+revisions even for separately constructed views with the same ViewId.
+The live adapter still lends the Arc identity comparison.
 
-History's gc_history_frame now decides the final tick, present and rig
-flags in around.lsrk. Standalone builds select that declaration and
-function from history/control.lsrk. The aggregate needs no extra source.
-The earlier 186-source aggregate passed before the dense twin additions.
-The adapter borrows the unmodified Tree overlay and joins its dependencies
-once with Views in scratch. The separate render probe records native
-returns by case. Tree remains the only owner of propagation.
+These requests concern open entries in [SEAMS.tsv](../SEAMS.tsv).
 
-The Rust overlay_retry_keeps_the_completed_rig_step fixture observes
-the completed camera before the retry of an interrupted comparison.
-Keep that shot and the step clock. A combined publication rule that
-restores the camera too will fail that fixture. Immutable tokens can
-stage a complete replacement. Arbitrary Eq that unwinds during apply
-needs producer cooperation to reproduce partial visibility. Frames
-still needs to own the proof clone, pending breaks and scope resets
-together. The Views join issues requests for these effects. In particular it
-needs a Frames snapshot preserving Looks storage, clearing settings
-and proof faults and capturing pending breaks before incremental
-publication. The new Frames join supplies GcPresent and the immutable
-scope banks. Its GcFramesScopes has no typed look_rows or bake loan
-for the original read and proof paths (see repro/presentation.lsrk).
-The game specialization also needs the producer's clone, comparison
-and release operations. See repro/view.lsrk for the open callback limit.
-
-At 74a884c05 the group ledger accepts the receipts. The shared join
-stops on the following duplicate in World.
-
-```text
-ValueError: duplicate gc_twin_present in world/dense/ordinary.lsrk and world/dense/readers.lsrk
-```
-
-Please give the two private functions distinct names in World or
-separate the standalone programs from the production manifest.
-Views omits World dense twin programs from its Tree adapter only.
-It uses neither function and leaves the shared join unchanged.
-The integrated binding observes gc_tree_tick and gc_tree_report.
-The propagation planner is now an internal call by gc_tree_tick.
-
-The portable overlay needs two scratch index words per declaration
-through publication. Use the same index loan across declare and apply.
-The order loan remains the published order until commit. The admission
-and publication work does not change any shared record.
-
-
-The live reframe equality now takes the geometry, revision, five
-settings and a host Arc identity bit. The presented revision uses
-gc_frames_since from frames/scopes.lsrk. Only the standalone prelude
-projects this declaration. The group join already supplies it.
+* Looks needs typed Declaration and Resolved rows, an instance owner
+  key, and a LookRows loan with the producer's bake operation. The
+  owner must retain the producer's clone, comparison and release
+  semantics. A comparison can unwind after earlier rows become visible.
+  Keep the committed camera across retry as observed by
+  overlay_retry_keeps_the_completed_rig_step.
+* Frames needs a detached proof snapshot of the live Looks and
+  Scopes, retaining storage layout, clearing settings and proof
+  faults, capturing PendingBreaks before publication and returning
+  the first differing owner and look id through first_unlike. The
+  immutable GcPresent banks do not expose this loan. See
+  [the scope probe](repro/presentation.lsrk).
+* The game owner needs typed present and view operations for Calls
+  and a RigSlot specialization per game, including factory, mutable
+  access, clone, step, reframe, cut and release. A compile-time
+  operation parameter works for closed bodies. A live slot can come
+  from any consumer and must be retained for later calls. See
+  [the slot probe](repro/view.lsrk).
 
 ## Compiler 335a4d45
 
-World's two dense sources now have distinct declarations. The merged
-208-source baseline checked with zero diagnostics. The adapter now
-keeps both programs. Tree's current report probe takes false for
-the current-node flag. The clock, cached K key and anchor page rows
-are live in the Rust suites through generated bindings. The anchor
-import replay takes GcRect from oracle/imports.py as PLAN specifies.
-Please keep GcSize, GcInsets, GcRect, GcSettings and GcTick in that
-provider. The Camera and Lens sum layouts still need the group join.
+World's two dense declarations are distinct again. Both participate
+in the integrated library. The merged 208-source baseline and the
+211-source join with Views changes checked with zero diagnostics.
+The Tree report probe now supplies a boolean current-node flag.
+The adapter traces gc_tree_tick and gc_tree_report. Tree still owns
+propagation. Views owns the proof order, the audit cursor and both
+finding payloads, and decides whether each visit steps a rig.
