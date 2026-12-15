@@ -287,4 +287,50 @@ component Counter:
         text `${i}`
 "#,
     ),
+    // A component used once under a lone when arm of a named tab panel
+    // owns its slots in that arm, so a reload carries them.
+    (
+        "tabs_single_use",
+        r#"component App:
+  state selected = "a"
+  state on = true
+  view:
+    main navigationKey=selected navigationBack="back":
+      column role="tabpanel" id="panel-a":
+        if on:
+          Single()
+
+component Single:
+  state items: number[] = [1, 2]
+  action add:
+    items = items.concat([3])
+  view:
+    column:
+      button "add" press=add
+      for i in items key=i:
+        text `${i}`
+"#,
+    ),
+    (
+        "tabs_single_use_no_back",
+        r#"component App:
+  state selected = "a"
+  state on = true
+  view:
+    main navigationKey=selected:
+      column role="tabpanel" id="panel-a":
+        if on:
+          Single()
+
+component Single:
+  state items: number[] = [1, 2]
+  action add:
+    items = items.concat([3])
+  view:
+    column:
+      button "add" press=add
+      for i in items key=i:
+        text `${i}`
+"#,
+    ),
 ];
