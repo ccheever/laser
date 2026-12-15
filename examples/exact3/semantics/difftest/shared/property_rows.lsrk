@@ -119,3 +119,30 @@ pub fn dt_property_failure_set(edit rows: Arena[DtFailure], id: u32, value: DtFa
 	requires id<rows.len
 	rows[id]=value
 	return true
+
+// suggest::Suggestions. Retain independent value and writer maps with script and step counts.
+pub record DtSuggestions:
+	values: u32
+	frames: u32
+	scripts: u64
+	steps: u64
+
+pub fn dt_suggestions_find(rows: Arena[DtSuggestions], values: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.values==values: return i
+	return 0xffffffff
+
+pub fn dt_suggestions_add(edit rows: Arena[DtSuggestions], value: DtSuggestions, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_suggestions_set(edit rows: Arena[DtSuggestions], id: u32, value: DtSuggestions) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true

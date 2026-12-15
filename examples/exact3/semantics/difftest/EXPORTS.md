@@ -71,3 +71,4 @@ beside each source shows exact call labels and imports.
 | `suggest::Precision` | [property_rows](shared/property_rows.lsrk) | `DtPrecision` | `dt_suggest_precision_` | add, find, set | Retain drop counts and details together with counters and original time bits. |
 | `Report.judged` | [property_rows](shared/property_rows.lsrk) | `DtJudgment` | `dt_judged_` | put, find | Insert or replace a property, line and step result in tuple order. |
 | `property::Failure` | [property_rows](shared/property_rows.lsrk) | `DtFailure` | `dt_property_failure_` | add, find, set | Retain the failing step, observed text and optional prior text. |
+| `suggest::Suggestions` | [property_rows](shared/property_rows.lsrk) | `DtSuggestions` | `dt_suggestions_` | add, find, set | Retain independent value and writer maps with script and step counts. |
