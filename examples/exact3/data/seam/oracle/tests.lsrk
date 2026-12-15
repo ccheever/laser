@@ -356,3 +356,14 @@ fn seam_test_preload(index: u32,missing: bool,trace: Slice[u8],terminal: u32) ->
 			ok=not missing
 		i+=1
 	return false
+
+fn seam_test_upload(start: bool,loaded,total: u64,event,id,data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var sizes: FixedArray[u32,3]=fixed_new()
+	var dest: FixedArray[u8,96]=fixed_new()
+	if not seam_upload_message(start:,loaded:,total:,edit dst: dest.as_mut_slice(),edit sizes: sizes.as_mut_slice()): return false
+	if event.len!=sizes[0] or id.len!=sizes[1] or data.len!=sizes[2]: return false
+	let b=dest.as_slice()
+	if not gr_eq(a: b.take(event.len),b: event): return false
+	if not gr_eq(a: b.tail(event.len).take(id.len),b: id): return false
+	return gr_eq(a: b.tail(event.len+id.len).take(data.len),b: data)

@@ -218,8 +218,8 @@ pub fn harvest() {
         "https://good.example/api",
     );
     let fixtures: serde_json::Value = serde_json::from_str(include_str!(concat!(
-        env!("LANE_ROOT"),
-        "/rust/grants/tests/fixtures/grants.json"
+        env!("RUST_TREE"),
+        "/grants/tests/fixtures/grants.json"
     )))
     .unwrap();
     for case in fixtures.as_array().unwrap() {
@@ -334,8 +334,8 @@ pub fn codecs() {
     }
     use canvas_capture::*;
     let mut paths: Vec<(String, bool)> = serde_json::from_str(include_str!(concat!(
-        env!("LANE_ROOT"),
-        "/rust/data/seam/tests/fixtures/canvas-capture-paths.json"
+        env!("RUST_TREE"),
+        "/data/seam/tests/fixtures/canvas-capture-paths.json"
     )))
     .unwrap();
     for n in [4096, 4097] {

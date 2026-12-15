@@ -31,6 +31,7 @@ seam_request_class(f: 32,method: b"GET",url: b"https://example.test/data")==1
 seam_request_class(f: 64,method: b"GET",url: b"https://example.test/data")==1
 seam_request_long_poll(f: 64,method: b"GET",url: b"https://example.test/data",cursor: b"cursor",field: b"id")==2
 seam_request_class(f: 128,method: b"GET",url: b"https://example.test/data")==1
+seam_upload_enable(0)==128
 seam_upload_refusal(f: 128,method: b"GET",url: b"https://example.test/data",redirect: 0)==1
 seam_request_class(f: 2048,method: b"POST",url: b"exact-native:")==16
 seam_request_ceiling(f: 2048,limit: 1048576)==0
@@ -39,14 +40,18 @@ seam_request_ceiling(f: 2048,limit: 4096)==0
 seam_request_class(f: 0,method: b"GET",url: b"exact-process:")==65
 seam_request_class(f: 0,method: b"GET",url: b"exact-auth:")==33
 seam_request_class(f: 8192,method: b"GET",url: b"https://example.test")==3
+seam_request_http_set_prefetch(0)==8192
 seam_request_http_prefetch(f: 8192,method: b"GET",url: b"https://example.test")==false
 seam_request_class(f: 8704,method: b"GET",url: b"https://example.test")==1
+seam_request_http_set_prefetch(512)==8704
 seam_request_http_prefetch(f: 8704,method: b"GET",url: b"https://example.test")==true
 seam_request_body(f: 8704,method: b"GET",url: b"https://example.test",path: b"app:/data/a",writing: true)==0
 seam_request_class(f: 73984,method: b"POST",url: b"https://example.test")==5
+seam_request_http_set_prefetch(65792)==73984
 seam_request_http_prefetch(f: 73984,method: b"POST",url: b"https://example.test")==true
 seam_request_body(f: 73984,method: b"POST",url: b"https://example.test",path: b"app:/data/a",writing: false)==0
 seam_request_class(f: 10240,method: b"GET",url: b"https://example.test")==0
+seam_request_http_set_prefetch(2048)==10240
 seam_request_http_prefetch(f: 10240,method: b"GET",url: b"https://example.test")==true
 seam_request_ceiling(f: 10240,limit: 1024)==0
 seam_request_class(f: 69632,method: b"POST",url: b"https://example.test/x")==7
@@ -152,37 +157,48 @@ seam_request_stream(f: 2048,limit: 4096)==4096
 seam_request_stream(f: 2048,limit: 0)==0
 seam_request_class(f: 2184,method: b"POST",url: b"https://example.test/up")==0
 seam_request_ceiling(f: 2184,limit: 1048576)==0
+seam_upload_enable(2056)==2184
 seam_upload_refusal(f: 2184,method: b"POST",url: b"https://example.test/up",redirect: 0)==0
 seam_request_class(f: 2184,method: b"POST",url: b"exact-native:")==16
 seam_request_ceiling(f: 2184,limit: 1048576)==0
+seam_upload_enable(2056)==2184
 seam_upload_refusal(f: 2184,method: b"POST",url: b"exact-native:",redirect: 0)==3
 seam_request_class(f: 2184,method: b"POST",url: b"ftp://example.test/up")==0
 seam_request_ceiling(f: 2184,limit: 1048576)==0
+seam_upload_enable(2056)==2184
 seam_upload_refusal(f: 2184,method: b"POST",url: b"ftp://example.test/up",redirect: 0)==3
 seam_request_class(f: 2184,method: b"POST",url: b"app:/data/up")==0
 seam_request_ceiling(f: 2184,limit: 1048576)==0
+seam_upload_enable(2056)==2184
 seam_upload_refusal(f: 2184,method: b"POST",url: b"app:/data/up",redirect: 0)==3
 seam_request_class(f: 2184,method: b"POST",url: b"/up")==0
 seam_request_ceiling(f: 2184,limit: 1048576)==0
+seam_upload_enable(2056)==2184
 seam_upload_refusal(f: 2184,method: b"POST",url: b"/up",redirect: 0)==0
 seam_request_class(f: 2184,method: b"POST",url: b"wss://example.test/up")==0
 seam_request_ceiling(f: 2184,limit: 1048576)==0
+seam_upload_enable(2056)==2184
 seam_upload_refusal(f: 2184,method: b"POST",url: b"wss://example.test/up",redirect: 0)==2
 seam_request_class(f: 128,method: b"GET",url: b"https://example.test/")==1
+seam_upload_enable(0)==128
 seam_upload_refusal(f: 128,method: b"GET",url: b"https://example.test/",redirect: 0)==1
 seam_request_class(f: 2184,method: b"get",url: b"https://example.test/up")==0
 seam_request_ceiling(f: 2184,limit: 1048576)==0
+seam_upload_enable(2056)==2184
 seam_upload_refusal(f: 2184,method: b"get",url: b"https://example.test/up",redirect: 0)==5
 seam_request_class(f: 2248,method: b"POST",url: b"https://example.test/up")==0
 seam_request_ceiling(f: 2248,limit: 1048576)==0
+seam_upload_enable(2120)==2248
 seam_upload_refusal(f: 2248,method: b"POST",url: b"https://example.test/up",redirect: 0)==4
 seam_request_long_poll(f: 2248,method: b"POST",url: b"https://example.test/up",cursor: b"since",field: b"seq")==4
 seam_request_class(f: 2184,method: b"POST",url: b"https://example.test/up")==0
 seam_request_ceiling(f: 2184,limit: 1048576)==0
+seam_upload_enable(2056)==2184
 seam_upload_refusal(f: 2184,method: b"POST",url: b"https://example.test/up",redirect: 1)==6
 seam_request_class(f: 18568,method: b"POST",url: b"https://example.test/up")==0
 seam_request_timeout(f: 18568,url: b"https://example.test/up",idle: 0,ms: 300000)==0
 seam_request_ceiling(f: 18568,limit: 1048576)==0
+seam_upload_enable(18440)==18568
 seam_upload_refusal(f: 18568,method: b"POST",url: b"https://example.test/up",redirect: 0)==0
 seam_request_class(f: 18440,method: b"POST",url: b"https://example.test/up")==0
 seam_request_timeout(f: 18440,url: b"https://example.test/up",idle: 0,ms: 300000)==4
@@ -192,6 +208,7 @@ seam_request_timeout(f: 32768,url: b"wss://example.test/feed",idle: 60000,ms: 0)
 seam_request_class(f: 34952,method: b"POST",url: b"https://example.test/up")==0
 seam_request_timeout(f: 34952,url: b"https://example.test/up",idle: 60000,ms: 0)==2
 seam_request_ceiling(f: 34952,limit: 1048576)==0
+seam_upload_enable(34824)==34952
 seam_upload_refusal(f: 34952,method: b"POST",url: b"https://example.test/up",redirect: 0)==0
 seam_request_class(f: 34824,method: b"GET",url: b"wss://example.test/feed")==0
 seam_request_timeout(f: 34824,url: b"wss://example.test/feed",idle: 60000,ms: 0)==0
@@ -220,37 +237,74 @@ seam_request_ceiling(f: 34824,limit: 1048576)==0
 seam_request_class(f: 34824,method: b"GET",url: b"https://example.test/events")==0
 seam_request_timeout(f: 34824,url: b"https://example.test/events",idle: 3600001,ms: 0)==1
 seam_request_ceiling(f: 34824,limit: 1048576)==0
+seam_test_upload(start: true,loaded: 65536,total: 4194304,event: b"exact:sending",id: b"\x00",data: b"")
+seam_upload_started(event: b"exact:sending",id: b"\x00")==true
+seam_test_upload(start: false,loaded: 65536,total: 4194304,event: b"exact:progress",id: b"\x00",data: b"{\x22loaded\x22:65536,\x22total\x22:4194304}")
+seam_upload_started(event: b"exact:progress",id: b"\x00")==false
 seam_upload_progress(loaded: 65536,total: 4194304,edit dst: buf.as_mut_slice())==32 and gr_eq(a: buf.as_slice().take(32),b: b"{\x22loaded\x22:65536,\x22total\x22:4194304}")
 seam_test_sent(event: b"exact:progress",id: b"\x00",data: b"{\x22loaded\x22:65536,\x22total\x22:4194304}",present: true,a: 65536,b: 4194304)
 seam_test_sent(event: b"progress",id: b"\x00",data: b"{\x22loaded\x22:65536,\x22total\x22:4194304}",present: false,a: 0,b: 0)
 seam_test_sent(event: b"exact:progress",id: b"7",data: b"{\x22loaded\x22:65536,\x22total\x22:4194304}",present: false,a: 0,b: 0)
+seam_test_upload(start: true,loaded: 0,total: 0,event: b"exact:sending",id: b"\x00",data: b"")
+seam_upload_started(event: b"exact:sending",id: b"\x00")==true
+seam_test_upload(start: false,loaded: 0,total: 0,event: b"exact:progress",id: b"\x00",data: b"{\x22loaded\x22:0,\x22total\x22:0}")
+seam_upload_started(event: b"exact:progress",id: b"\x00")==false
 seam_upload_progress(loaded: 0,total: 0,edit dst: buf.as_mut_slice())==22 and gr_eq(a: buf.as_slice().take(22),b: b"{\x22loaded\x22:0,\x22total\x22:0}")
 seam_test_sent(event: b"exact:progress",id: b"\x00",data: b"{\x22loaded\x22:0,\x22total\x22:0}",present: true,a: 0,b: 0)
 seam_test_sent(event: b"progress",id: b"\x00",data: b"{\x22loaded\x22:0,\x22total\x22:0}",present: false,a: 0,b: 0)
 seam_test_sent(event: b"exact:progress",id: b"7",data: b"{\x22loaded\x22:0,\x22total\x22:0}",present: false,a: 0,b: 0)
+seam_test_upload(start: true,loaded: 18446744073709551615,total: 18446744073709551615,event: b"exact:sending",id: b"\x00",data: b"")
+seam_upload_started(event: b"exact:sending",id: b"\x00")==true
+seam_test_upload(start: false,loaded: 18446744073709551615,total: 18446744073709551615,event: b"exact:progress",id: b"\x00",data: b"{\x22loaded\x22:18446744073709551615,\x22total\x22:18446744073709551615}")
+seam_upload_started(event: b"exact:progress",id: b"\x00")==false
 seam_upload_progress(loaded: 18446744073709551615,total: 18446744073709551615,edit dst: buf.as_mut_slice())==60 and gr_eq(a: buf.as_slice().take(60),b: b"{\x22loaded\x22:18446744073709551615,\x22total\x22:18446744073709551615}")
 seam_test_sent(event: b"exact:progress",id: b"\x00",data: b"{\x22loaded\x22:18446744073709551615,\x22total\x22:18446744073709551615}",present: true,a: 18446744073709551615,b: 18446744073709551615)
 seam_test_sent(event: b"progress",id: b"\x00",data: b"{\x22loaded\x22:18446744073709551615,\x22total\x22:18446744073709551615}",present: false,a: 0,b: 0)
 seam_test_sent(event: b"exact:progress",id: b"7",data: b"{\x22loaded\x22:18446744073709551615,\x22total\x22:18446744073709551615}",present: false,a: 0,b: 0)
+seam_request_socket_error(status: 1,name: b"chat",edit dst: buf.as_mut_slice())==55 and gr_eq(a: buf.as_slice().take(55),b: b"exactProtocols: only a WebSocket stream takes protocols")
 seam_test_protocol(url: b"https://example.test",s: b"chat",a: 4,b: 0,c: 0,count: 1)==1
 seam_test_protocol(url: b"wss://example.test",s: b"chat",a: 4,b: 0,c: 0,count: 1)==0
+seam_request_socket_error(status: 1,name: b"",edit dst: buf.as_mut_slice())==55 and gr_eq(a: buf.as_slice().take(55),b: b"exactProtocols: only a WebSocket stream takes protocols")
 seam_test_protocol(url: b"https://example.test",s: b"",a: 0,b: 0,c: 0,count: 1)==1
+seam_request_socket_error(status: 2,name: b"",edit dst: buf.as_mut_slice())==66 and gr_eq(a: buf.as_slice().take(66),b: b"invalid WebSocket protocol \x22\x22: expected a non-empty RFC 7230 token")
 seam_test_protocol(url: b"wss://example.test",s: b"",a: 0,b: 0,c: 0,count: 1)==2
+seam_request_socket_error(status: 1,name: b"chat v2",edit dst: buf.as_mut_slice())==55 and gr_eq(a: buf.as_slice().take(55),b: b"exactProtocols: only a WebSocket stream takes protocols")
 seam_test_protocol(url: b"https://example.test",s: b"chat v2",a: 7,b: 0,c: 0,count: 1)==1
+seam_request_socket_error(status: 2,name: b"chat v2",edit dst: buf.as_mut_slice())==73 and gr_eq(a: buf.as_slice().take(73),b: b"invalid WebSocket protocol \x22chat v2\x22: expected a non-empty RFC 7230 token")
 seam_test_protocol(url: b"wss://example.test",s: b"chat v2",a: 7,b: 0,c: 0,count: 1)==2
+seam_request_socket_error(status: 1,name: b"a\x00b\x09\xcc\x81\x1f",edit dst: buf.as_mut_slice())==55 and gr_eq(a: buf.as_slice().take(55),b: b"exactProtocols: only a WebSocket stream takes protocols")
+seam_test_protocol(url: b"https://example.test",s: b"a\x00b\x09\xcc\x81\x1f",a: 7,b: 0,c: 0,count: 1)==1
+seam_request_socket_error(status: 2,name: b"a\x00b\x09\xcc\x81\x1f",edit dst: buf.as_mut_slice())==85 and gr_eq(a: buf.as_slice().take(85),b: b"invalid WebSocket protocol \x22a\x5c0b\x5ct\x5cu{301}\x5cu{1f}\x22: expected a non-empty RFC 7230 token")
+seam_test_protocol(url: b"wss://example.test",s: b"a\x00b\x09\xcc\x81\x1f",a: 7,b: 0,c: 0,count: 1)==2
+seam_request_socket_error(status: 1,name: b"\xf0\x9f\xa4\x90\x5c\x22",edit dst: buf.as_mut_slice())==55 and gr_eq(a: buf.as_slice().take(55),b: b"exactProtocols: only a WebSocket stream takes protocols")
+seam_test_protocol(url: b"https://example.test",s: b"\xf0\x9f\xa4\x90\x5c\x22",a: 6,b: 0,c: 0,count: 1)==1
+seam_request_socket_error(status: 2,name: b"\xf0\x9f\xa4\x90\x5c\x22",edit dst: buf.as_mut_slice())==74 and gr_eq(a: buf.as_slice().take(74),b: b"invalid WebSocket protocol \x22\xf0\x9f\xa4\x90\x5c\x5c\x5c\x22\x22: expected a non-empty RFC 7230 token")
+seam_test_protocol(url: b"wss://example.test",s: b"\xf0\x9f\xa4\x90\x5c\x22",a: 6,b: 0,c: 0,count: 1)==2
+seam_request_socket_error(status: 1,name: b"chat/v2",edit dst: buf.as_mut_slice())==55 and gr_eq(a: buf.as_slice().take(55),b: b"exactProtocols: only a WebSocket stream takes protocols")
 seam_test_protocol(url: b"https://example.test",s: b"chat/v2",a: 7,b: 0,c: 0,count: 1)==1
+seam_request_socket_error(status: 2,name: b"chat/v2",edit dst: buf.as_mut_slice())==73 and gr_eq(a: buf.as_slice().take(73),b: b"invalid WebSocket protocol \x22chat/v2\x22: expected a non-empty RFC 7230 token")
 seam_test_protocol(url: b"wss://example.test",s: b"chat/v2",a: 7,b: 0,c: 0,count: 1)==2
+seam_request_socket_error(status: 1,name: b"\xc3\xa9",edit dst: buf.as_mut_slice())==55 and gr_eq(a: buf.as_slice().take(55),b: b"exactProtocols: only a WebSocket stream takes protocols")
 seam_test_protocol(url: b"https://example.test",s: b"\xc3\xa9",a: 2,b: 0,c: 0,count: 1)==1
+seam_request_socket_error(status: 2,name: b"\xc3\xa9",edit dst: buf.as_mut_slice())==68 and gr_eq(a: buf.as_slice().take(68),b: b"invalid WebSocket protocol \x22\xc3\xa9\x22: expected a non-empty RFC 7230 token")
 seam_test_protocol(url: b"wss://example.test",s: b"\xc3\xa9",a: 2,b: 0,c: 0,count: 1)==2
+seam_request_socket_error(status: 1,name: b"a=b",edit dst: buf.as_mut_slice())==55 and gr_eq(a: buf.as_slice().take(55),b: b"exactProtocols: only a WebSocket stream takes protocols")
 seam_test_protocol(url: b"https://example.test",s: b"a=b",a: 3,b: 0,c: 0,count: 1)==1
+seam_request_socket_error(status: 2,name: b"a=b",edit dst: buf.as_mut_slice())==69 and gr_eq(a: buf.as_slice().take(69),b: b"invalid WebSocket protocol \x22a=b\x22: expected a non-empty RFC 7230 token")
 seam_test_protocol(url: b"wss://example.test",s: b"a=b",a: 3,b: 0,c: 0,count: 1)==2
+seam_request_socket_error(status: 1,name: b"a,b",edit dst: buf.as_mut_slice())==55 and gr_eq(a: buf.as_slice().take(55),b: b"exactProtocols: only a WebSocket stream takes protocols")
 seam_test_protocol(url: b"https://example.test",s: b"a,b",a: 3,b: 0,c: 0,count: 1)==1
+seam_request_socket_error(status: 2,name: b"a,b",edit dst: buf.as_mut_slice())==69 and gr_eq(a: buf.as_slice().take(69),b: b"invalid WebSocket protocol \x22a,b\x22: expected a non-empty RFC 7230 token")
 seam_test_protocol(url: b"wss://example.test",s: b"a,b",a: 3,b: 0,c: 0,count: 1)==2
+seam_request_socket_error(status: 1,name: b"a\x0d\x0ab",edit dst: buf.as_mut_slice())==55 and gr_eq(a: buf.as_slice().take(55),b: b"exactProtocols: only a WebSocket stream takes protocols")
 seam_test_protocol(url: b"https://example.test",s: b"a\x0d\x0ab",a: 4,b: 0,c: 0,count: 1)==1
+seam_request_socket_error(status: 2,name: b"a\x0d\x0ab",edit dst: buf.as_mut_slice())==72 and gr_eq(a: buf.as_slice().take(72),b: b"invalid WebSocket protocol \x22a\x5cr\x5cnb\x22: expected a non-empty RFC 7230 token")
 seam_test_protocol(url: b"wss://example.test",s: b"a\x0d\x0ab",a: 4,b: 0,c: 0,count: 1)==2
+seam_request_socket_error(status: 1,name: b"!#$%&'*+-.^_`|~",edit dst: buf.as_mut_slice())==55 and gr_eq(a: buf.as_slice().take(55),b: b"exactProtocols: only a WebSocket stream takes protocols")
 seam_test_protocol(url: b"https://example.test",s: b"!#$%&'*+-.^_`|~",a: 15,b: 0,c: 0,count: 1)==1
 seam_test_protocol(url: b"wss://example.test",s: b"!#$%&'*+-.^_`|~",a: 15,b: 0,c: 0,count: 1)==0
 seam_test_protocol(url: b"wss://example.test",s: b"",a: 0,b: 0,c: 0,count: 0)==0
+seam_request_socket_error(status: 3,name: b"chat",edit dst: buf.as_mut_slice())==35 and gr_eq(a: buf.as_slice().take(35),b: b"duplicate WebSocket protocol \x22chat\x22")
 seam_test_protocol(url: b"wss://example.test",s: b"chatchat",a: 4,b: 8,c: 0,count: 2)==4294967299
 seam_test_protocol(url: b"wss://example.test",s: b"chat.v2Chat.v2!#$%&'*+-.^_`|~",a: 7,b: 14,c: 29,count: 3)==0
 seam_request_socket_refusal(f: 0,url: b"https://example.test",count: 0)==false
@@ -1148,46 +1202,89 @@ seam_test_written(s: b" 3",ok: false,value: 0)
 seam_test_written(s: b"18446744073709551615",ok: true,value: 18446744073709551615)
 seam_test_written(s: b"18446744073709551616",ok: false,value: 0)
 seam_test_written(s: b"",ok: false,value: 0)
+seam_request_http_set_preload(name: b"feed",edit dst: buf.as_mut_slice())==4 and gr_eq(a: buf.as_slice().take(4),b: b"feed")
 seam_request_http_preload(b"feed")==true
+seam_request_http_set_preload(name: b"a",edit dst: buf.as_mut_slice())==1 and gr_eq(a: buf.as_slice().take(1),b: b"a")
 seam_request_http_preload(b"a")==true
+seam_request_http_set_preload(name: b"feed-2",edit dst: buf.as_mut_slice())==6 and gr_eq(a: buf.as_slice().take(6),b: b"feed-2")
 seam_request_http_preload(b"feed-2")==true
+seam_request_http_set_preload(name: b"a-",edit dst: buf.as_mut_slice())==2 and gr_eq(a: buf.as_slice().take(2),b: b"a-")
 seam_request_http_preload(b"a-")==true
+seam_request_http_set_preload(name: b"",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_request_http_preload(b"")==false
+seam_request_http_set_preload(name: b"Feed",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_request_http_preload(b"Feed")==false
+seam_request_http_set_preload(name: b"2feed",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_request_http_preload(b"2feed")==false
+seam_request_http_set_preload(name: b"feed_name",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_request_http_preload(b"feed_name")==false
+seam_request_http_set_preload(name: b"feed.name",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_request_http_preload(b"feed.name")==false
+seam_request_http_set_preload(name: b"feed\x0a",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_request_http_preload(b"feed\x0a")==false
+seam_request_http_set_preload(name: b"f\xc3\xa9e",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_request_http_preload(b"f\xc3\xa9e")==false
+seam_request_http_set_preload(name: b"k",edit dst: buf.as_mut_slice())==1 and gr_eq(a: buf.as_slice().take(1),b: b"k")
 seam_request_http_preload(b"k")==true
+seam_request_http_set_preload(name: b"k<",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_request_http_preload(b"k<")==false
+seam_request_http_set_preload(name: b"kA'",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_request_http_preload(b"kA'")==false
+seam_request_http_set_preload(name: b"ktvm",edit dst: buf.as_mut_slice())==4 and gr_eq(a: buf.as_slice().take(4),b: b"ktvm")
 seam_request_http_preload(b"ktvm")==true
+seam_request_http_set_preload(name: b"kC@e`",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_request_http_preload(b"kC@e`")==false
+seam_request_http_set_preload(name: b"kMq`'2",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_request_http_preload(b"kMq`'2")==false
+seam_request_http_set_preload(name: b"k)O{#K\x5c",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_request_http_preload(b"k)O{#K\x5c")==false
+seam_request_http_set_preload(name: b"k2G\x22'tts",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_request_http_preload(b"k2G\x22'tts")==false
+seam_request_http_set_preload(name: b"kfV<5_~h<",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_request_http_preload(b"kfV<5_~h<")==false
+seam_request_http_set_preload(name: b"kY2}(l4i;a",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_request_http_preload(b"kY2}(l4i;a")==false
+seam_request_http_set_preload(name: b"kW'\x5cIKZ }&@",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_request_http_preload(b"kW'\x5cIKZ }&@")==false
+seam_request_http_set_preload(name: b"kkvf1D\x22);@xU",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_request_http_preload(b"kkvf1D\x22);@xU")==false
+seam_request_http_set_preload(name: b"k!,'*1|I\x5c6h|y",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_request_http_preload(b"k!,'*1|I\x5c6h|y")==false
+seam_request_http_set_preload(name: b"kR51BV2<6tz&$l",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_request_http_preload(b"kR51BV2<6tz&$l")==false
+seam_request_http_set_preload(name: b"kPg^+/){jL!&{;#",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_request_http_preload(b"kPg^+/){jL!&{;#")==false
+seam_request_http_set_preload(name: b"kl]x%Aj[7/@)]\x5c5\x5c",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_request_http_preload(b"kl]x%Aj[7/@)]\x5c5\x5c")==false
+seam_request_http_set_preload(name: b"k#hjYFWjl-S9^'F\x5cq",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_request_http_preload(b"k#hjYFWjl-S9^'F\x5cq")==false
+seam_request_http_set_preload(name: b"k2% rA,N@R#Y1 #)\x5cY",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_request_http_preload(b"k2% rA,N@R#Y1 #)\x5cY")==false
+seam_request_http_set_preload(name: b"kP175!a8f.S+RG;Fr-L",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_request_http_preload(b"kP175!a8f.S+RG;Fr-L")==false
+seam_request_http_set_preload(name: b"kg(?v[.M$$3AiK~>#7F3",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_request_http_preload(b"kg(?v[.M$$3AiK~>#7F3")==false
+seam_request_http_set_preload(name: b"k}s_\x22~_`MQ=>F/~>=$;gT",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_request_http_preload(b"k}s_\x22~_`MQ=>F/~>=$;gT")==false
+seam_request_http_set_preload(name: b"kYZx?:8Yb^]!3B\x22.ut=`r\x5c",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_request_http_preload(b"kYZx?:8Yb^]!3B\x22.ut=`r\x5c")==false
+seam_request_http_set_preload(name: b"kY=S=0$)D!%b(td`##9a?dn",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_request_http_preload(b"kY=S=0$)D!%b(td`##9a?dn")==false
+seam_request_http_set_preload(name: b"k=2fb'f&AgK)idA;{jz0DrO,",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_request_http_preload(b"k=2fb'f&AgK)idA;{jz0DrO,")==false
+seam_request_http_set_preload(name: b"ko76D1`IpTN9a:1,MUJ>8-ch8",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_request_http_preload(b"ko76D1`IpTN9a:1,MUJ>8-ch8")==false
+seam_request_http_set_preload(name: b"k]UQm>J\x22xQ^WkwRPn_t0@ @b.o",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_request_http_preload(b"k]UQm>J\x22xQ^WkwRPn_t0@ @b.o")==false
+seam_request_http_set_preload(name: b"k)9J\x22a}MaC:f_KqzrZ<5;c+O^Kw",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_request_http_preload(b"k)9J\x22a}MaC:f_KqzrZ<5;c+O^Kw")==false
+seam_request_http_set_preload(name: b"keW7.ofmqOL+fK7?4Og*7+bdIYR\x22",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_request_http_preload(b"keW7.ofmqOL+fK7?4Og*7+bdIYR\x22")==false
+seam_request_http_set_preload(name: b"k% b>2tr|>_PdG.y2krT;f2*=VagR",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_request_http_preload(b"k% b>2tr|>_PdG.y2krT;f2*=VagR")==false
+seam_request_http_set_preload(name: b"kCJ2nzcq@5:*#5qA{Xe#JxfXFsx`@@",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_request_http_preload(b"kCJ2nzcq@5:*#5qA{Xe#JxfXFsx`@@")==false
+seam_request_http_set_preload(name: b"kw`g8w,rj(!O}6{Qns3WmF{z#.1DD7q",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_request_http_preload(b"kw`g8w,rj(!O}6{Qns3WmF{z#.1DD7q")==false
+seam_request_http_set_preload(name: b"k~+Reqa)[JU| bkjAz?RwW-%$,4Xz<CT",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_request_http_preload(b"k~+Reqa)[JU| bkjAz?RwW-%$,4Xz<CT")==false

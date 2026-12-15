@@ -28,6 +28,7 @@ fn check(q: Request) {
         .fold(0usize, |a, (i, b)| a | ((*b as usize) << i));
     println!("seam_request_class({args})=={expected}");
     if q.prefetch {
+        println!("seam_request_http_set_prefetch({})=={f}", f & !8192);
         println!(
             "seam_request_http_prefetch({args})=={}",
             q.prefetch_refusal().is_some()
@@ -59,6 +60,7 @@ fn check(q: Request) {
         );
     }
     if q.upload_progress {
+        println!("seam_upload_enable({})=={f}", f & !128);
         println!(
             "seam_upload_refusal({args},redirect: {})=={}",
             q.redirect as u32,
@@ -327,6 +329,11 @@ pub fn harvest() {
     }
     for (a, b) in [(65536, 4194304), (0, 0), (u64::MAX, u64::MAX)] {
         let m = Message::upload_progress(a, b);
+        for (start, msg) in [(true, Message::upload_start()), (false, m.clone())] {
+            println!("seam_test_upload(start: {start},loaded: {a},total: {b},event: {},id: {},data: {})",
+                lit(&msg.event),lit(&msg.id),lit(&msg.data));
+            println!("seam_upload_started(event: {},id: {})=={}",lit(&msg.event),lit(&msg.id),msg.upload_started());
+        }
         bytes(
             format!("seam_upload_progress(loaded: {a},total: {b},edit dst: buf.as_mut_slice())"),
             m.data.as_bytes(),
@@ -356,6 +363,8 @@ pub fn harvest() {
         "chat",
         "",
         "chat v2",
+        "a\0b\t\u{301}\u{1f}",
+        "🤐\\\"",
         "chat/v2",
         "é",
         "a=b",
@@ -367,11 +376,14 @@ pub fn harvest() {
             let q = Request::get(url).protocols([name]);
             let status = if q.is_ok() {
                 0
-            } else if q.unwrap_err().starts_with("invalid") {
+            } else if q.as_ref().unwrap_err().starts_with("invalid") {
                 2
             } else {
                 1
             };
+            if let Err(e) = q {
+                bytes(format!("seam_request_socket_error(status: {status},name: {},edit dst: buf.as_mut_slice())",lit(name)),e.as_bytes());
+            }
             println!(
                 "seam_test_protocol(url: {},s: {},a: {},b: 0,c: 0,count: 1)=={status}",
                 lit(url),
@@ -395,6 +407,8 @@ pub fn harvest() {
         let status = if Request::get(url).protocols(names.clone()).is_ok() {
             0
         } else {
+            let e = Request::get(url).protocols(names.clone()).unwrap_err();
+            bytes(format!("seam_request_socket_error(status: 3,name: {},edit dst: buf.as_mut_slice())",lit(names[1])),e.as_bytes());
             (1u64 << 32) | 3
         };
         println!(
