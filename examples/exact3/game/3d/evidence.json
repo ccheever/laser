@@ -36,6 +36,11 @@
     {
       "command": "env G3_JOIN_CHECK=1 bash ./check.sh",
       "exit": 0,
+      "cwd": "atlas"
+    },
+    {
+      "command": "env G3_JOIN_CHECK=1 bash ./check.sh",
+      "exit": 0,
       "cwd": "models"
     },
     {
@@ -648,6 +653,10 @@
       "exit": 0
     },
     {
+      "command": "cargo test --offline --locked -p exact-game-3d --test suite -- local_shadows:: --test-threads=2",
+      "exit": 0
+    },
+    {
       "command": "cargo test --offline --locked -p exact-game-3d --lib -- bounce::tests:: presets::tests:: --test-threads=2",
       "exit": 0
     },
@@ -885,6 +894,58 @@
     },
     {
       "command": "env G3_BYPASS=g3_at_joint_offset ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_atlas_config ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_atlas_frame ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_atlas_limit ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_atlas_name ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_atlas_pose ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_atlas_register ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_atlas_seed ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_atlas_set ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_atlas_sync ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_atlas_text ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_atlas_validate ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_atlas_visit ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_atlas_work ./bypass",
       "exit": 101
     },
     {
@@ -1381,6 +1442,14 @@
     },
     {
       "command": "env G3_BYPASS=g3_list_name ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_local_shadow_list ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_local_shadows_fit ./bypass",
       "exit": 101
     },
     {
@@ -2215,12 +2284,12 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 4325,
-        "residual": 3342
+        "approved": 4476,
+        "residual": 3564
       },
       "wasm32": {
-        "approved": 4325,
-        "residual": 3342
+        "approved": 4476,
+        "residual": 3564
       }
     },
     "2": {
@@ -9762,6 +9831,49 @@
           ]
         }
       },
+      "atlas_entries": {
+        "passed": 3,
+        "entries": {
+          "local_shadows::invalid_tile_rect_and_config_bounds_are_refused": [
+            "g3_atlas_config",
+            "g3_atlas_register",
+            "g3_atlas_set",
+            "g3_atlas_sync",
+            "g3_atlas_text",
+            "g3_atlas_validate",
+            "g3_local_shadow_list"
+          ],
+          "local_shadows::lamp_all_six_cube_faces_occlude_without_cross_tile_bleed": [
+            "g3_atlas_config",
+            "g3_atlas_frame",
+            "g3_atlas_pose",
+            "g3_atlas_register",
+            "g3_atlas_seed",
+            "g3_atlas_set",
+            "g3_atlas_sync",
+            "g3_atlas_text",
+            "g3_atlas_validate",
+            "g3_atlas_visit",
+            "g3_atlas_work",
+            "g3_local_shadow_list",
+            "g3_local_shadows_fit"
+          ],
+          "local_shadows::spot_shadow_occludes_wall_behind_pillar": [
+            "g3_atlas_config",
+            "g3_atlas_frame",
+            "g3_atlas_pose",
+            "g3_atlas_register",
+            "g3_atlas_seed",
+            "g3_atlas_set",
+            "g3_atlas_sync",
+            "g3_atlas_text",
+            "g3_atlas_validate",
+            "g3_atlas_visit",
+            "g3_local_shadow_list",
+            "g3_local_shadows_fit"
+          ]
+        }
+      },
       "sun_tests": 17,
       "sun_entries": {
         "cascades::a_still_shadowed_view_writes_and_fits_nothing": [
@@ -11094,9 +11206,9 @@
       "passed": 237,
       "ignored": 31,
       "programs": 8,
-      "archive_sha256": "4dba8f45e04d5842d5c9c3a722f617670ca6a87d92188decad28392c0032b99d",
+      "archive_sha256": "6713a3946df76413c9904d2b2142baa54b50fcfb5ac7b73cc2f36f9e050fa8fe",
       "live_fits": 161,
-      "early_returns_refused": 371
+      "early_returns_refused": 386
     }
   },
   "base_snapshots": {
@@ -11318,8 +11430,41 @@
         }
       }
     },
-    "models": {
+    "atlas": {
       "command": 6,
+      "sha256": "9f2cd4792333429da8dd66ab83678d4979c0b70f3207d0b74649b969646ee14c",
+      "rungs": {
+        "1": {
+          "native64": {
+            "approved": 386,
+            "residual": 309
+          },
+          "wasm32": {
+            "approved": 386,
+            "residual": 309
+          }
+        },
+        "2": {
+          "test": {
+            "ok": true,
+            "passed": 9,
+            "failed": 0,
+            "pilot_fuel": 5000000,
+            "fuel_exhausted": 0,
+            "arms": [
+              "native-o3",
+              "native-asan-ubsan",
+              "pilot"
+            ],
+            "failures": [],
+            "wasm": 9
+          },
+          "mutations_refused": 105
+        }
+      }
+    },
+    "models": {
+      "command": 7,
       "sha256": "b120642e9808e686d4b9a00ba02b699d1382984e10e9d4f5128445a374e2c4f4",
       "rungs": {
         "1": {
@@ -11352,7 +11497,7 @@
       }
     },
     "maps": {
-      "command": 7,
+      "command": 8,
       "sha256": "7758da19fe1dbe4a59c21c60ad8576738bc03bc6f395c3f137eb6cf4d1250d78",
       "rungs": {
         "1": {
@@ -11385,7 +11530,7 @@
       }
     },
     "animation": {
-      "command": 8,
+      "command": 9,
       "sha256": "2ea6da3f6af3b1ff93e7df4d3c3d0bcaf855f91c1bb6e2f215b97a933567f087",
       "rungs": {
         "1": {
@@ -11418,7 +11563,7 @@
       }
     },
     "sockets": {
-      "command": 9,
+      "command": 10,
       "sha256": "da38cce83336f9ad7f1f5ec12c7c36cb380c36b0b075fedaaa99ac035301567b",
       "rungs": {
         "1": {
@@ -11505,6 +11650,10 @@
       "sockets": {
         "files": 12,
         "lines": 2974
+      },
+      "producer": {
+        "files": 20,
+        "lines": 5120
       }
     },
     "vendor_files": 336,
@@ -11512,6 +11661,7 @@
     "fields": 502,
     "records_tested": 91,
     "cross_file_roundtrips": 91,
+    "cross_file_edits": 91,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -11528,6 +11678,7 @@
       "effects",
       "sun",
       "visibility",
+      "atlas",
       "models",
       "maps",
       "animation",
@@ -11570,6 +11721,9 @@
       "sun/plan.lsrk",
       "visibility/culling.lsrk",
       "visibility/panes.lsrk",
+      "atlas/config.lsrk",
+      "atlas/sync.lsrk",
+      "atlas/fit.lsrk",
       "models/look.lsrk",
       "models/assets.lsrk",
       "models/setup.lsrk",
@@ -11620,6 +11774,10 @@
       "pilot"
     ],
     "failures": [],
-    "wasm": 1
+    "wasm": 1,
+    "imported_encoders": [
+      "g3_encode",
+      "g3_override_encode"
+    ]
   }
 }

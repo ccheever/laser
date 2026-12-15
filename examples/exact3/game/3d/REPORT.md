@@ -10,8 +10,8 @@ Animation was reserved at 09:01, sockets at 09:59, maps at 10:31 and sky at 11:0
 |---|---:|---:|---|
 | Awaiting evidence | 15 | 3,367 | 15 test files (3,367) |
 | 1 only | 0 | 0 | No rows only at this rung |
-| 2 only | 9 | 3,805 | 5 sources (2,386), 2 test files (1,376), 2 examples (43) |
-| 3, integrated | 118 | 30,201 | 36 sources (11,014), 76 test files (19,045), 6 examples (142). Includes the partial animation_states test file. |
+| 2 only | 7 | 1,979 | 4 sources (1,718), 1 test files (218), 2 examples (43) |
+| 3, integrated | 120 | 32,027 | 37 sources (11,682), 77 test files (20,203), 6 examples (142). Includes the partial animation_states test file. |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
 ## Carried-light frames and socket shader
@@ -1379,3 +1379,13 @@ All 179 directed edits were rejected. Both targets recorded 593 Lean
 approvals and 287 residual checks. The joined gate will additionally
 compare the native setup example and cluster loss law for the two
 earlier rows that still have only direct evidence.
+
+## Joined shadow atlas
+
+The 12:39 receipt on 335a4d45 covers the root and eleven child
+groups, with all pins and hashes checked. The check passed 329 batches,
+rejected 1,281 directed changes and rejected 386 native early returns.
+Lean recorded 4,476 approvals and 3,564 residual checks per target.
+All three original local-shadow cases included K traces. The unchanged
+release suites passed 232 3D tests and five sky tests, with 31 ignored.
+The later standalone atlas receipt includes two more boundary batches.
