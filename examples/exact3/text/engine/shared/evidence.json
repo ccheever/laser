@@ -3,6 +3,8 @@
   "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "commands": [
+    "$LASER check siblings/ends.lsrk --target=native64",
+    "$LASER check siblings/ends.lsrk --target=wasm32",
     "$LASER test siblings/suite.lsrk --target=native64 --json",
     "$LASER verify siblings/suite.lsrk --lean --target=native64 --json",
     "$LASER verify siblings/suite.lsrk --lean --target=wasm32 --json",
@@ -16,19 +18,21 @@
   ],
   "siblings": {
     "sha256": {
+      "columns.lsrk": "bbeed14fb80923d88e51cb971022064b517a517b2ebc9df03321700f957e9eeb",
       "flow.lsrk": "b530b599d97fda84b60b642b6bfa74f7f47d5a7c7cfb82d736b68680b33689db",
+      "columns_test.lsrk": "58f70f67358603b1b5def62b0ed0cd617d9987237f982be27dad6de7db6c8b6e",
       "flow_test.lsrk": "e1901437af33f27f4a2c884422d8e55d24e072c926318f4040f8806ba50f9c59"
     },
-    "passed_per_arm": 2,
+    "passed_per_arm": 3,
     "native64": {
-      "approved": 0,
+      "approved": 3,
       "residual": 0
     },
     "wasm32": {
-      "approved": 0,
+      "approved": 3,
       "residual": 0
     },
-    "wasm": 2
+    "wasm": 3
   },
   "joined": {
     "paths": [
@@ -60,13 +64,13 @@
       "edit/source.lsrk",
       "edit/edit.lsrk"
     ],
-    "symbols": 1275,
-    "sha256": "83aba3410627b10dfd35d8b7d19e5c7bd2832715709e235156a8287202d727f5",
-    "approved": 1244,
-    "residual": 818,
+    "symbols": 1279,
+    "sha256": "f5491cec7c7d655c7e4a6e903d66e5a139803150a137bef49bf27cf1640b3a50",
+    "approved": 1252,
+    "residual": 820,
     "wasm32": {
-      "approved": 1244,
-      "residual": 818
+      "approved": 1252,
+      "residual": 820
     }
   }
 }

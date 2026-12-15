@@ -7,3 +7,8 @@ shared/flow.lsrk	25	1	false	true	refused	5
 shared/flow.lsrk	28	1	byte!=0	false	refused	2
 shared/flow.lsrk	30	1	false	true	refused	1
 shared/flow.lsrk	30	1	byte<=rows.at(index-1).byte	true	refused	2
+shared/columns.lsrk	11	1	or	and	refused	2
+shared/columns.lsrk	11	1	or	and	refused	5
+shared/columns.lsrk	15	1	rows.at(rows.len-1).limit!=byte	true	refused	7
+shared/columns.lsrk	24	1	as_u64(rows.at(mid).byte)<byte	true	refused	2
+shared/columns.lsrk	30	1	false	true	refused	2

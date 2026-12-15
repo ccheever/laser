@@ -23,3 +23,13 @@ bits and the tag begins at bit 24.
 See [the sibling tests](shared/flow_test.lsrk) and [the combined
 result](shared/evidence.json). These are engine-local interface
 commitments. Adoption for production requires separate evidence.
+
+## Flow.sources / cell_styles / indices
+
+[shared/columns.lsrk](shared/columns.lsrk)
+
+`TeCellColumn` (byte: u32, limit: u32, source_start: u32, source_end: u32, style: u32)
+
+`te_column_push`, `te_column_find`, `te_column_change`
+
+Use te_column_push to store complete cell ranges and styles, te_column_find for the byte lower bound and te_column_change to replace the projected source and style. The arena owns a dense projection. The compact optional layout remains a caller decision.
