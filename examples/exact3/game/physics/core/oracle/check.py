@@ -28,6 +28,7 @@ def cargo_artifacts(release):
     libs={}
     paths=set()
     for line in out.splitlines():
+        if not line.startswith("{"):continue
         msg=json.loads(line)
         if msg['reason']!='compiler-artifact':continue
         for f in msg['filenames']:
@@ -81,7 +82,7 @@ assert e["stock_core_passed"] and "FAILED" not in baseline
 compile_rs("decoder",True)
 lines=run(s/"decoder").splitlines()
 counts={k:json.loads(v) for k,v in (line.split(' ',1) for line in lines[1:])}
-assert set(counts)=={"saved",*("row-"+str(i) for i in range(33))}
+assert set(counts)=={"saved","impacts",*("row-"+str(i) for i in range(33))}
 assert all(sum(v)>=1_000_000 for v in counts.values())
 e["decoder"]=dict(seed=int(lines[0].split()[1]),outcomes=counts,inputs=sum(map(sum,counts.values())))
 print(e["decoder"]["inputs"],"generated decoder results",flush=True)
@@ -143,6 +144,9 @@ print(len(vectors),"vectors,",len(e["mutations"]),"mutants rejected")
 Path("evidence.json").write_text(json.dumps(e,indent=2)+"\n")
 for tier,result in e['integration']['saved_comparison'].items():
     print('durable_save',tier,'passed/failed/ignored',result['stock']['totals'],'on each side')
+subprocess.run(["python3",here/"oracle/observed.py"],check=True)
+from combined import runtime
+runtime(e)
 subprocess.run(["python3",here/"oracle/audit.py"],check=True)
 from record import record
 record(e)
@@ -150,7 +154,7 @@ assert e["laser"]==compiler_pin()
 Path("evidence.json").write_text(json.dumps(e,indent=2)+"\n")
 if sys.argv[1:]==["extended"]:
     status=0
-    for script in ("extended","supplement","fixtures","observed","drawn"):
+    for script in ("extended","supplement","fixtures","drawn"):
         result=subprocess.run(["python3",here/("oracle/"+script+".py")])
         status|=result.returncode
     from combined import collect

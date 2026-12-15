@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/physics/core/src/admission.rs,287,src,complete,3,admission.lsrk schema.lsrk types.lsrk,"K tagged failures, capacity, defaults, settings and Limits wire codec. Host maps labels and game/data metadata."
-game/physics/core/src/authoring.rs,200,src,partial,3,authoring.lsrk types.lsrk,"K constructors, callbacks and shape conversion. Two const ShapeSource projections still execute in Rust."
+game/physics/core/src/authoring.rs,200,src,partial,3,authoring.lsrk types.lsrk,"K constructors, callbacks and shape conversion. Two const ShapeSource projections still execute in Rust. K shape source helper only has isolated coverage."
 game/physics/core/src/batches.rs,120,src,complete,3,batches.lsrk,"K owns storage sizes, colour, logical retained capacity, work and spans. Rust projects usize views."
 game/physics/core/src/boundary.rs,504,src,partial,3,boundary.lsrk cold.lsrk,"K heap comparator requests, pair sorting, counting and cold cursor. Rust typed change walks and joints"
 game/physics/core/src/lanes.rs,151,src,complete,3,lanes.lsrk,"K owns four-word lane packs, bit masks, operations and callback index requests."
@@ -12,12 +12,12 @@ game/physics/core/src/query/geometry.rs,493,src,complete,3,query/geometry.lsrk,"
 game/physics/core/src/query/mod.rs,72,src,complete,3,types.lsrk query/mod.lsrk query/request.lsrk,"K tagged query, slot request, filter, work and hit records. Host lends shape slot."
 game/physics/core/src/query/request.rs,259,src,complete,3,query/request.lsrk,"K requests shape, handles completion and selects hull size, witnesses and ordered hit indices."
 game/physics/core/src/registration.rs,90,src,complete,3,registration.lsrk,Static type lists projected from K. Runtime K installation program invokes typed Registration operations.
-game/physics/core/src/state.rs,307,src,partial,3,state.lsrk,Impact list semantics and contacts. Rust owns backing maps and reader
+game/physics/core/src/state.rs,307,src,partial,3,state.lsrk,K reads and validates impact lists and produces contacts. Rust owns backing maps and generic collection writes
 game/physics/core/src/tier_authoring.rs,450,src,partial,3,tier_authoring.lsrk,"K initial velocity, motion resets, rolling, coefficient and material admission, wake and replacement writes. Rust World transactions and dimension arithmetic."
 game/physics/core/src/tier_inputs.rs,98,src,complete,3,tier_inputs.lsrk schema.lsrk,K requests root and part rows and compares all nine Indexed implementations. Typed World calls project the requested data.
 game/physics/core/src/tier_kinematic.rs,109,src,partial,3,tier_kinematic.lsrk,"K root and dt checks, target, mover, capture/step/drain requests and push reporting. Velocity integration and private tier calls in Rust."
 game/physics/core/src/tier_query.rs,173,src,partial,3,tier_query.lsrk,"K index mode, scan sequence, work, filtering and part ranking. Rust supplies broadphase traversal, edited rows and part callbacks."
-game/physics/core/src/tier_sweep_paths.rs,791,src,partial,3,tier_sweep_paths.lsrk turning.lsrk held.lsrk,"K timing, support, incident planes, bounds, source precedence and refusal. Rust placement, support maps and flight state."
+game/physics/core/src/tier_sweep_paths.rs,791,src,partial,3,tier_sweep_paths.lsrk turning.lsrk held.lsrk,"K timing, support, incident planes, bounds, source precedence and refusal. Rust placement, support maps and flight state. Terminal band cursor tested separately at rung 2."
 game/physics/core/src/tier_sweep_paths_clamp.rs,476,src,partial,3,tier_sweep_paths_clamp.lsrk held.lsrk,"K eligibility, speed requests, pair and held component solves. Rust supplies carried state, builds plane rows and applies changes."
 game/physics/core/src/tier_sweep_paths_tests.rs,247,test,replayed,3,tier_sweep_paths.lsrk tier_sweep_paths_clamp.lsrk held.lsrk,All 12 cases in both tier libraries with K contact and clock implementations
 game/physics/core/src/types.rs,217,src,partial,3,schema.lsrk boundary.lsrk,"K codecs for all fixed rows, pair construction and rigid defaults. Rust provides Data reflection, layout and const projections."

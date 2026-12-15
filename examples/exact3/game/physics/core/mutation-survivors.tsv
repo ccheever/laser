@@ -17,3 +17,7 @@ admission.lsrk	120	>	>=	If relaxed equals n, assigning relaxed leaves the same m
 owed.lsrk	23	r.code==0	true	gd_length returns zero on error. The extra branch assigns the current run its initial zero length and advances by zero without modifying the error.
 owed.lsrk	18	r.code!=0	false	The nonempty, unmarked branch always has a byte. Invalid boolean bytes already have code 2 from gd_read.
 state.lsrk	31	<	<=	The enclosing condition already established x != y.
+boundary.lsrk	8	<	<=	The equality case returns false before the sort comparison.
+boundary.lsrk	27	>	>=	When bodies equals total the extra assignment leaves total unchanged.
+tier_query.lsrk	15	0	1	co_allows examines only bits 16 and 32 in seeds. Both 0 and 1 leave both clear.
+turning.lsrk	83	>	>=	When clock minus 65535 equals limit the extra assignment writes the same limit.
