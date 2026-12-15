@@ -1,91 +1,92 @@
 {
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "laser": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "samples": [
     {
       "rust": {
-        "ns": 2130138,
+        "ns": 1344459,
         "checksum": 249999,
-        "peak_kib": 2432
+        "peak_kib": 2300
       },
       "native": {
-        "ns": 3849873,
+        "ns": 5424003,
         "checksum": 249999,
-        "peak_kib": 2512
+        "peak_kib": 2320
       }
     },
     {
       "native": {
-        "ns": 3639206,
+        "ns": 2507406,
         "checksum": 249999,
-        "peak_kib": 2512
+        "peak_kib": 2320
       },
       "rust": {
-        "ns": 1528986,
+        "ns": 3076397,
         "checksum": 249999,
-        "peak_kib": 2432
+        "peak_kib": 2300
       }
     },
     {
       "rust": {
-        "ns": 2378073,
+        "ns": 2123805,
         "checksum": 249999,
-        "peak_kib": 2428
+        "peak_kib": 2300
       },
       "native": {
-        "ns": 3459207,
+        "ns": 3362856,
         "checksum": 249999,
-        "peak_kib": 2556
+        "peak_kib": 2368
       }
     },
     {
       "native": {
-        "ns": 2693977,
+        "ns": 3345183,
         "checksum": 249999,
-        "peak_kib": 2572
+        "peak_kib": 2324
       },
       "rust": {
-        "ns": 2128784,
+        "ns": 2066086,
         "checksum": 249999,
-        "peak_kib": 2428
+        "peak_kib": 2300
       }
     },
     {
       "rust": {
-        "ns": 2044436,
+        "ns": 2252517,
         "checksum": 249999,
-        "peak_kib": 2428
+        "peak_kib": 2352
       },
       "native": {
-        "ns": 3694170,
+        "ns": 3459097,
         "checksum": 249999,
-        "peak_kib": 2576
+        "peak_kib": 2320
       }
     },
     {
       "native": {
-        "ns": 3015913,
+        "ns": 11774931,
         "checksum": 249999,
-        "peak_kib": 2572
+        "peak_kib": 2284
       },
       "rust": {
-        "ns": 1226267,
+        "ns": 1920743,
         "checksum": 249999,
-        "peak_kib": 2428
+        "peak_kib": 2148
       }
     },
     {
       "rust": {
-        "ns": 1214685,
+        "ns": 2108657,
         "checksum": 249999,
-        "peak_kib": 2432
+        "peak_kib": 2300
       },
       "native": {
-        "ns": 2166396,
+        "ns": 3085454,
         "checksum": 249999,
-        "peak_kib": 2572
+        "peak_kib": 2260
       }
     }
-  ]
+  ],
+  "rss": "time -f %M"
 }
