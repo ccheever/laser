@@ -65,6 +65,10 @@ pub fn keyboard_metrics_json(m: &KeyboardMetrics) -> Json {
 }
 type Reply = Result<Json, DoorError>;
 type Wake = Vec<(u64, LeaseId)>;
+// The ID slice includes its length and the new slot.
+pub(super) fn slot_capacity(count: u64) -> Option<usize> {
+    usize::try_from(u32::try_from(count).ok()?.checked_add(2)?).ok()
+}
 struct Slots<T> {
     ids: Vec<u64>,
     data: Vec<T>,
@@ -77,7 +81,11 @@ impl<T> Slots<T> {
         }
     }
     fn put(&mut self, id: u64, v: T) {
-        self.ids.resize(self.data.len() + 2, 0);
+        self.ids.resize(
+            slot_capacity(self.data.len().try_into().unwrap())
+                .expect("keyboard replies exceed K capacity"),
+            0,
+        );
         let mut change = [0; 2];
         match k::kb_slots(&mut self.ids, id, true, &mut change).unwrap() {
             1 => self.data.push(v),
@@ -128,7 +136,7 @@ impl<E: KeyboardEdge> KeyboardNativeHost<E> {
         self.edge.is_destroyed()
     }
     pub fn emitted_metrics(&self) -> &[Json] {
-        &self.history[..self.host[1] as usize]
+        &self.history[..usize::try_from(self.host[1]).unwrap()]
     }
     pub fn observe_metrics(&mut self, t: u64, m: KeyboardMetrics) -> bool {
         self.edge
@@ -171,7 +179,10 @@ impl<E: KeyboardEdge> KeyboardNativeHost<E> {
         )?;
         let id = ctx.request_id;
         if k::kb_native(&mut self.host, 3, 0, matches!(ad, Admission::Queued(_))).unwrap() == 2 {
-            self.queued.resize(self.queued[0] as usize + 2, 0);
+            self.queued.resize(
+                slot_capacity(self.queued[0]).expect("keyboard queue exceeds K capacity"),
+                0,
+            );
             assert_ne!(
                 k::kb_slots(&mut self.queued, id, true, &mut [0; 2]).unwrap(),
                 0

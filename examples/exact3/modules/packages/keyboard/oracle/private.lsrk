@@ -186,3 +186,17 @@ pub fn test_kb_refuse_publication() -> bool:
 	if kb_transition(edit s: s.as_mut_slice(),op: 2,now: 11,visible: false,height: 0,duration: 0,curve: 0,focus: 0,budget: 80): return false
 	if s[2]!=1 or s[3]!=23 or s[5]!=312 or s[10]!=0: return false
 	return kb_op(edit s: s.as_mut_slice(),op: 2,now: 0,h: 0) and s[5]==312
+
+pub fn test_kb_exact_capacity() -> bool:
+	facets no_gc, fuel
+	var wire: FixedArray[u8,80]=fixed_new()
+	if kb_metrics(visible: false,height: 4294967295,duration: 4294967295,edit dst: wire.as_mut_slice().take_mut(79))!=0: return false
+	let n=kb_metrics(visible: false,height: 4294967295,duration: 4294967295,edit dst: wire.as_mut_slice())
+	let expected=b"{\"durationMs\":4294967295,\"heightPx\":4294967295,\"visible\":false}"
+	if n!=expected.len or not wire.as_slice().eq_at(0,expected): return false
+	var q: FixedArray[u64,2]=fixed_new()
+	q[0]=2
+	if kb_queue(edit ids: q.as_mut_slice(),id: 8,insert: true)!=0: return false
+	q[0]=4294967296
+	if kb_queue(edit ids: q.as_mut_slice(),id: 8,insert: true)!=0: return false
+	return q[0]==4294967296 and q[1]==0
