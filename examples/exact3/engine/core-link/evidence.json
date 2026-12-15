@@ -7,14 +7,14 @@
       {
         "command": "$LASER build cl.lsrk --release --lean --emit-abi abi --static-lib abi/libcl.a",
         "exit": 0,
-        "approved": 876,
-        "residual": 473
+        "approved": 1060,
+        "residual": 511
       },
       {
         "command": "$LASER build suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o suite.wasm",
         "exit": 0,
-        "approved": 3975,
-        "residual": 1027
+        "approved": 5587,
+        "residual": 1300
       }
     ],
     "2": [
@@ -39,26 +39,90 @@
         "exit": 0
       },
       {
-        "command": "$LASER test suite.lsrk",
-        "exit": 0,
-        "vectors": 715,
-        "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
-        "passed": 715,
-        "total": 715
+        "command": "rustc --edition=2021 @observer --crate-name=observed_contract --crate-type=rlib $PORT/oracle/capture.rs -o libobserved_contract.rlib",
+        "exit": 0
       },
       {
-        "command": "node $PORT/oracle/wasm.js suite.wasm 715",
+        "command": "rustc --edition=2021 @test_args --test $RUST_TREE/engine/core-link/tests/colour_roles_admission.rs -o observe",
+        "exit": 0
+      },
+      {
+        "command": "$WORK/observe --test-threads=1",
         "exit": 0,
-        "passed": 715,
-        "total": 715
+        "reference": "colour_roles_admission",
+        "passed": 2,
+        "ignored": 0,
+        "plans": 26
+      },
+      {
+        "command": "rustc --edition=2021 @test_args --test $RUST_TREE/engine/core-link/tests/column.rs -o observe",
+        "exit": 0
+      },
+      {
+        "command": "$WORK/observe --test-threads=1",
+        "exit": 0,
+        "reference": "column",
+        "passed": 1,
+        "ignored": 0,
+        "plans": 1
+      },
+      {
+        "command": "rustc --edition=2021 @test_args --test $RUST_TREE/engine/core-link/tests/components.rs -o observe",
+        "exit": 0
+      },
+      {
+        "command": "$WORK/observe --test-threads=1",
+        "exit": 0,
+        "reference": "components",
+        "passed": 2,
+        "ignored": 0,
+        "plans": 11
+      },
+      {
+        "command": "rustc --edition=2021 @test_args --test $RUST_TREE/engine/core-link/tests/product_native.rs -o observe",
+        "exit": 0
+      },
+      {
+        "command": "$WORK/observe --test-threads=1",
+        "exit": 0,
+        "reference": "product_native",
+        "passed": 25,
+        "ignored": 0,
+        "plans": 120
+      },
+      {
+        "command": "rustc --edition=2021 @test_args --test $RUST_TREE/engine/core-link/tests/tier2_selected.rs -o observe",
+        "exit": 0
+      },
+      {
+        "command": "$WORK/observe --test-threads=1",
+        "exit": 0,
+        "reference": "tier2_selected",
+        "passed": 18,
+        "ignored": 0,
+        "plans": 26
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 0,
+        "vectors": 967,
+        "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
+        "passed": 967,
+        "total": 967
+      },
+      {
+        "command": "node $PORT/oracle/wasm.js suite.wasm 967",
+        "exit": 0,
+        "passed": 967,
+        "total": 967
       },
       {
         "command": "$LASER test fault.lsrk",
         "exit": 1,
         "mutation": "image kind 2 to 3",
         "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
-        "passed": 697,
-        "total": 715,
+        "passed": 932,
+        "total": 967,
         "refused": true
       }
     ],

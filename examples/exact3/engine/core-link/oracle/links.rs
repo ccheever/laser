@@ -3,7 +3,25 @@ use exact_core_plan::{self as cp,StyleColumn};
 use exact_plan::Plan;
 use std::path::Path;
 
+fn product(p:&Plan,source:&str,images:bool){
+    use cp::AdmissionHost;
+    let host=AdmissionHost::CURRENT;
+    let cb=matches!(host,AdmissionHost::UIKit|AdmissionHost::AppKit|AdmissionHost::AndroidCanvas)&&cp::clipboard_writer_required(p);
+    let d=link::DYNAMIC.in_column(exact_kernel_style::style::metrics::column()).with_clipboard_writer(cb);
+    let a=d.admit_on(host,p,|_,_|{}).unwrap();
+    let facts=super::product::masks(p,&a.used,host,images,cb,link::plan_uses_host_commands(p),link::plan_uses_element_scroll(p));
+    let data=super::product::data(p,&a.used,false);
+    let field=|key:&str|source.lines().rev().find_map(|l|l.strip_prefix(key)).unwrap().strip_suffix(',').unwrap();
+    let mask=field("    property_mask: ").parse::<u32>().unwrap();
+    let answer=field("    data: ");
+    println!("{}",serde_json::json!(["product",facts,data,mask,answer]));
+}
+
 fn driver(p:&Plan){
+    match link::emit_images(p){
+        Ok(s)=>product(p,&s,true),
+        Err(reason)=>assert!(!reason.is_empty())
+    }
     let (flex,grid)=cp::solvers::<{cp::GUARD_CALLS|cp::DISPLAY_TOGGLE|cp::OPTIONAL_DISPLAY}>(p);
     let buttons=p.nodes.iter().any(|n|cp::button_box(p,&n));
     let cols=cp::flex_columns(p);
@@ -18,6 +36,15 @@ fn driver(p:&Plan){
     }
 }
 pub fn cases(root:&Path){
+    for name in ["requests","src3-items"] {
+        let file=root.join(format!("apps/web-fixture/{name}/app.contract"));
+        let p=contract::compile(&std::fs::read_to_string(file).unwrap()).unwrap();
+        product(&p,&link::emit(&p).unwrap(),cp::IMAGE_NODES);
+    }
+    let resources=std::fs::read_to_string(root.join("engine/core-link/tests/selected/resources.rs")).unwrap();
+    let text=resources.split_once("r#\"").unwrap().1.split_once("\"#").unwrap().0;
+    let page=contract::compile(text).unwrap();
+    product(&page,&link::emit(&page).unwrap(),cp::IMAGE_NODES);
     let fixtures=root.join("engine/core-link/tests/fixtures");
     let mut p=contract::compile(&std::fs::read_to_string(fixtures.join("products/panel.contract")).unwrap()).unwrap();
     for n in [3,2,1,0] {

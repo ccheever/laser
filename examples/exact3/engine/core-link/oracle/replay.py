@@ -51,8 +51,18 @@ def case(row):
                 lines.append(f'return dst.as_slice().eq_at(0,{literal(expected)})')
                 return lines
     elif op=='command':
-        name,argc,flags=args
+        name,argc,flags,sid,code=args
+        ends=array(lines,'ends',[0]*(sid+1)+[len(name)])
+        check(f'cl_scan_commands(ends: {ends}, text: {literal(name)}, code: {literal(code)})',sum(1<<i for i,x in enumerate(flags) if x))
         check(f'cl_command(name: {literal(name)}, argc: {argc})',sum(1<<i for i,x in enumerate(flags) if x))
+    elif op=='product':
+        facts,data,mask,answer=args
+        fields=array(lines,'facts',facts)
+        check(f'as_u32(cl_masks({fields}))',mask)
+        lines.append(f'var buf: FixedArray[u8, {len(answer)}]=fixed_new()')
+        check(f'cl_data(f: {literal(data)}, edit dst: buf.as_mut_slice())',len(answer))
+        lines.append(f'return buf.as_slice().eq_at(0,{literal(answer)})')
+        return lines
     elif op=='cli':
         from cli import cli_case
         return cli_case(*args,lines,array,literal,check)
@@ -100,12 +110,18 @@ def case(row):
         else: want={'copyText takes one text argument':2,'copyText(text) requires the clipboard.write grant in app.json':3}[result['Err']]
         check(f'cl_clipboard_writer(required: {flag(required)}, arities: {arities}, manifest: {literal(manifest)})',want)
     elif op=='layers':
-        rows,pool,flags,ids=args
+        rows,offsets,pool,flags,ids,press,needed=args
+        ends=array(lines,'ends',offsets)
+        lines.append(f'var scratch: FixedArray[u32, {max(4,4*(len(rows)//3))}]=fixed_new()')
         arr=array(lines,'rows',rows)
         mask=sum(1<<i for i,x in enumerate(flags) if x)
         lines.append('var dst: FixedArray[u32, 32]=fixed_new()')
-        check(f'cl_layers(rows: {arr}, text: {literal(pool)}, edit animations: dst.as_mut_slice())',mask+(len(ids)<<32))
+        check(f'cl_decode_layers(rows: {arr}, ends: {ends}, pool: {literal(pool)}, edit scratch: scratch.as_mut_slice(), edit ids: dst.as_mut_slice())',mask+(len(ids)<<32))
         for i,x in enumerate(ids): check(f'dst[{i}]',x)
+        lines.append(f'let n=cl_press(rows: {arr}, ends: {ends}, pool: {literal(pool)}, edit ids: dst.as_mut_slice())')
+        check('n',len(press))
+        check('(n!=0)',needed)
+        for i,x in enumerate(press): check(f'dst[{i}]',x)
     elif op=='layout':
         flags,word=args
         args=', '.join(k+': '+flag(v) for k,v in zip(['layout','flex','grid','columns','buttons','tier2'],flags,strict=True))
@@ -143,7 +159,7 @@ def case(row):
 def replay(root,only=None):
     tests=[]
     for line in (root/'oracle/vectors.jsonl').read_text().splitlines():
-        groups={'cli.lsrk':['cli'],'math.lsrk':['math','combine'],'style.lsrk':['placement'],'box_values.lsrk':['units'],'grid.lsrk':['tracks'],'predicates.lsrk':['images','features','tags'],'tier2.lsrk':['tier','dictionary'],
+        groups={'press.lsrk':['layers'],'scan.lsrk':['layers','command'],'product.lsrk':['product'],'cli.lsrk':['cli'],'math.lsrk':['math','combine'],'style.lsrk':['placement'],'box_values.lsrk':['units'],'grid.lsrk':['tracks'],'predicates.lsrk':['images','features','tags'],'tier2.lsrk':['tier','dictionary'],
                 'fonts.lsrk':['features','font','tags'],'development.lsrk':['dev'],'links.lsrk':['layout'],'native.lsrk':['grant','clipboard'],'commands.lsrk':['command'],'paint_values.lsrk':['layers']}
         if only in groups and json.loads(line)[0] not in groups[only]: continue
         body='\n\t'.join(case(json.loads(line)))

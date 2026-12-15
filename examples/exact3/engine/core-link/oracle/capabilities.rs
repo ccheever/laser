@@ -2,11 +2,12 @@ use super::{link,projection::*};
 use exact_plan::{asm::Asm,*};
 
 fn paint(p:&Plan){
-    let q=layers(p);
+    let (q,rows)=raw_layers(p);
     let flags=[link::plan_uses_box_shadow(p),link::plan_uses_gradient(p),
         link::plan_uses_translate(p),link::plan_uses_animations(p)];
     let ids=link::animation_bindings(p).map(|b|b.0).collect::<Vec<_>>();
-    println!("{}",serde_json::json!(["layers",q.a,q.text,flags,ids]));
+    let press=link::press_feedback_bindings(p).map(|b|b.0).collect::<Vec<_>>();
+    println!("{}",serde_json::json!(["layers",rows,q.a,q.text,flags,ids,press,link::plan_uses_press_feedback(p)]));
 }
 
 pub fn cases(){
@@ -38,7 +39,7 @@ pub fn cases(){
             let flags=[link::plan_uses_element_scroll(&p),link::plan_uses_field_commands(&p),
                 link::plan_uses_window_commands(&p),link::plan_uses_host_commands(&p),
                 link::plan_uses_set_scheme(&p),link::plan_uses_open_window(&p)];
-            println!("{}",serde_json::json!(["command",name,argc,flags]));
+            println!("{}",serde_json::json!(["command",name,argc,flags,id.0,bytes]));
             if (name=="copyText" || name=="focus") && argc<=2 {
                 for raw in [r#"null"#,r#"{"grants":"clipboard.write"}"#,r#"{"grants":[]}"#,
                     r#"{"grants":[["clipboard.write"],false]}"#,r#"{"grants":["clipboard.write"]}"#,
@@ -53,7 +54,7 @@ pub fn cases(){
         }
     }
     let mut p=Plan::default();
-    for word in ["none","initial"," UNSET\n","\u{2003}NoNe\u{a0}","","foo","nonex","none!","😀","open","number","null"] {
+    for word in ["none","initial"," UNSET\n","\u{2003}NoNe\u{a0}","","foo","nonex","none!","😀","open","number","null","-1","0","1","0.999999","0.9999999","1.0001","1.0e99","nan","INF"," 0.5 "] {
         let id=StrId(size(p.strings.len()));
         p.strings.push(word);
         let mut asm=Asm::new();
@@ -68,7 +69,7 @@ pub fn cases(){
         p.code.to_mut().extend_from_slice(&bytes);
         p.bindings.to_mut().clear();
         let mut all=Vec::new();
-        for id in [57,141,60,158,179,111,142,110,143] {
+        for id in [57,141,60,158,179,111,142,110,143,144,212,213,215] {
             for kind in [BindingKind::Style,BindingKind::Prop] {
                 let b=BindingsRow{kind,id,expr:Code{offset,len:size(bytes.len())},written:true};
                 p.bindings.to_mut().push(b);

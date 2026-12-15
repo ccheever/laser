@@ -66,6 +66,7 @@ fn main() {
     }
 }
 
+mod product;
 mod cli;
 mod math;
 mod math_words;

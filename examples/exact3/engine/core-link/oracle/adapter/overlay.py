@@ -18,6 +18,8 @@ def prepare(root,rust,work):
     start=lib.index('fn driver(')
     end=lib.index('\n}',start)+2
     lib=lib[:start]+(adapter/'driver.rs').read_text()+lib[end:]
+    from .product import product
+    lib=product(lib)
     (src/'lib.rs').write_text(lib+'\nmod bridge;\n')
     shutil.copyfile(adapter/'development.rs',src/'development.rs')
     (src/'bridge.rs').write_text('pub(crate) use cl_abi::ffi;\n'+(root/'oracle/projection.rs').read_text()+(adapter/'caps.rs').read_text())
@@ -37,6 +39,8 @@ def prepare(root,rust,work):
     paint=(base/'paint_values.rs').read_text()
     for bit,suffix in enumerate(['box_shadow','gradient','translate','animations']):
         paint=body(paint,'plan_uses_'+suffix,f'crate::bridge::paints(p).0 & {1<<bit} != 0')
+    paint=body(paint,'press_feedback_bindings','crate::bridge::presses(p).into_iter()')
+    paint=paint.replace('press_opacity_active, press_scale_active, ','')
     paint=body(paint,'animation_bindings','crate::bridge::paints(p).1.into_iter()')
     paint=paint[:paint.index('fn uses_layers')]+paint[paint.index('/// Whether `p` declares any `translate`'):]
     (src/'paint_values.rs').write_text(paint)
@@ -80,6 +84,7 @@ def prepare(root,rust,work):
     grid=grid[:grid.index('fn lower(')]+grid[grid.index('pub const LINK:'):]
     (src/'grid.rs').write_text(grid.replace('{LayoutDriver, GRID_TRACK_LIMIT}','LayoutDriver').replace('{install, Breadth, Track}','{install, Track}'))
     with (src/'bridge.rs').open('a') as f:
+        f.write('pub(crate) mod product {\n'+(root/'oracle/product.rs').read_text()+'}\n')
         f.write((root/'oracle/math_words.rs').read_text()+(adapter/'math.rs').read_text())
     math=(base/'math.rs').read_text()
     for name,arg in [('reads_env','ops'),('format_op','op')]:

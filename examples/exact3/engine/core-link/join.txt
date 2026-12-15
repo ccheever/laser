@@ -23,3 +23,10 @@ style.lsrk
 grid.lsrk
 math.lsrk
 cli.lsrk
+product.lsrk
+vendor/engine/core-eval/strings.lsrk
+vendor/engine/core-eval/wire.lsrk
+vendor/engine/core-plan/bytecode/scan.lsrk
+scan.lsrk
+vendor/engine/core-plan/paint/motion.lsrk
+press.lsrk

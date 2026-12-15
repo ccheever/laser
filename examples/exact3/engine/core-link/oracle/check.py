@@ -90,6 +90,8 @@ def rust_build():
         print(raw)
         (root/'bench.csv').write_text(raw)
         return
+    from capture import capture
+    data+=capture(root,rust,work,run,evidence)
     fixture=root/'oracle/vectors.jsonl'
     if mode=='record': fixture.write_text(data)
     if data!=fixture.read_text(): raise ValueError('reference differs from committed vectors')
@@ -97,7 +99,12 @@ def rust_build():
 from replay import replay
 
 def main():
-    src='\n'.join(line for name in (root/'join.txt').read_text().splitlines() for line in (root/name).read_text().splitlines() if not line.startswith('from '))+'\n'
+    from providers import provider
+    src=''
+    for name in (root/'join.txt').read_text().splitlines():
+        path=root/name
+        contents=provider(path) if name.startswith('vendor/engine/core-eval/') or name.endswith('/motion.lsrk') else path.read_text()
+        src+='\n'.join(line for line in contents.splitlines() if not line.startswith('from '))+'\n'
     if mode!='replay':
         (work/'cl.lsrk').write_text(src)
         run(1,laser,'build','cl.lsrk','--release','--lean','--emit-abi','abi','--static-lib','abi/libcl.a')

@@ -52,3 +52,10 @@ pub fn test_cl_grid_invalid_fit() -> bool:
 	if cl_tracks(s: b"fit-content(2fr)",edit dst: dst.as_mut_slice())!=CP_DISPLAY_NONE: return false
 	if cl_tracks(s: b"fit-content(auto)",edit dst: dst.as_mut_slice())!=CP_DISPLAY_NONE: return false
 	return cl_tracks(s: b"1px 1px",edit dst: dst.as_mut_slice())==CP_DISPLAY_NONE
+
+@export_abi
+pub fn test_cl_scan_truncated() -> bool:
+	facets fuel
+	var ends: FixedArray[u32, 2]=fixed_new()
+	if cl_scan_commands(ends: ends.as_slice(),text: b"",code: b"\x23")!=CP_DISPLAY_NONE: return false
+	return cl_scan_commands(ends: ends.as_slice(),text: b"",code: b"\xff") == CP_DISPLAY_NONE

@@ -94,15 +94,23 @@ pub fn font_rows(p:&Plan)->Query {
     q
 }
 
-pub fn layers(p:&Plan)->Query {
+pub fn strings(p:&Plan)->Query {
     let mut q=Query::default();
-    for b in p.bindings.iter(){
-        let at=size(q.text.len());
-        let tag=match exact_core_plan::literal_value(p,&b) {
-            Some(v)=>if let Some(s)=v.as_str(){q.push(s);2}else{3},
-            None=>{q.text.extend_from_slice(p.code(b.expr));0}
-        };
-        q.a.extend([((b.kind as u32)<<16)|u32::from(b.id),tag,at,size(q.text.len())]);
+    q.a.push(0);
+    for s in p.strings.iter() {
+        let end=q.push(s);
+        q.a.push(end);
     }
     q
+}
+pub fn raw_layers(p:&Plan)->(Query,Vec<u32>){
+    let mut pool=strings(p);
+    let base=size(pool.text.len());
+    pool.text.extend_from_slice(&p.code);
+    let mut rows=Vec::new();
+    for b in p.bindings.iter(){
+        let at=base+b.expr.offset;
+        rows.extend([((b.kind as u32)<<16)|u32::from(b.id),at,at+b.expr.len]);
+    }
+    (pool,rows)
 }

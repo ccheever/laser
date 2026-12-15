@@ -1,10 +1,19 @@
 pub(crate) fn command(p:&Plan,bit:u32)->bool {
-    exact_core_plan::any_command(p,|name,argc|ffi::cl_command(name.as_bytes(),argc).unwrap()&bit!=0)
+    let q=strings(p);
+    let mut mask=0;
+    p.each_code(&mut |row| {
+        let code=p.read_code(p.code(row)).0;
+        let flags=ffi::cl_scan_commands(&q.a,&q.text,code).unwrap();
+        assert_ne!(flags,u32::MAX);
+        mask|=flags;
+    });
+    mask&bit!=0
 }
 pub(crate) fn paints(p:&Plan)->(u32,Vec<exact_plan::BindingsId>) {
-    let q=layers(p);
+    let (q,rows)=raw_layers(p);
     let mut ids=vec![0;p.bindings.len()];
-    let result=ffi::cl_layers(&q.a,&q.text,&mut ids).unwrap();
+    let mut scratch=vec![0;4*p.bindings.len()];
+    let result=ffi::cl_decode_layers(&rows,&q.a,&q.text,&mut scratch,&mut ids).unwrap();
     let end=(result>>32) as usize;
     (result as u32,ids[..end].iter().copied().map(exact_plan::BindingsId).collect())
 }
@@ -39,4 +48,10 @@ pub(crate) fn clipboard_link(p:&Plan)->&'static str{
         2=>"Some(exact_core_plan::admit_clipboard::<true>)",
         _=>unreachable!(),
     }
+}
+pub(crate) fn presses(p:&Plan)->Vec<exact_plan::BindingsId>{
+    let (q,rows)=raw_layers(p);
+    let mut ids=vec![0;p.bindings.len()];
+    let n=ffi::cl_press(&rows,&q.a,&q.text,&mut ids).unwrap();
+    ids[..n as usize].iter().copied().map(exact_plan::BindingsId).collect()
 }
