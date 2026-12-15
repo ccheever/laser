@@ -1918,3 +1918,25 @@ and rejected all 18 substitutions. All 40 field mutants failed after
 the u32 boundary update. The entry sweeps first rejected 37 then 39
 before adding mismatched bucket and row loans. Rust retains generic
 hashbrown operations with arbitrary values and trait dispatch.
+
+## Joined replay at 141a3c19cf
+
+The final entry sweep rejected 40/40. Across the 18 published
+implementations the last sweeps rejected 700 of 709, no timeouts.
+All nine equivalent mutations are listed in mutation-survivors.tsv.
+The archived build passed 66 shared tests and 18 negative controls,
+822 page operations, 532 map and set operations, 23 tree edits and
+nine CLI visits. Lean approved 2,603/3,994 shared sites with 1,391
+residual on each target. The all-group build approved 7,745/13,698
+with 5,953 residual on each. All 78 replay cases passed across
+native O3, sanitizers and Pilot. The Wasm module had no imports,
+checked 66,112 wide products and replayed 1,914 typed storage rows.
+This joined run excludes the separate group and adapter gates.
+
+A scratch consumer paired just the five layout/api files in EXPORTS.md
+with the CLI measurement operation, its byte writers and layout units.
+Seven tests passed in all three arms and on freestanding Wasm. They
+include the text baseline, known width, min and max contributions,
+an invalid request after a good result and the fixed ratio. The input
+contains the text measurements already. Rendering and shaping are
+outside this comparison.
