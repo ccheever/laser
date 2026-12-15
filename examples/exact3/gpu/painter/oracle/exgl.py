@@ -1,3 +1,4 @@
+import artifacts
 from pathlib import Path
 import re
 
@@ -14,7 +15,7 @@ def cases(s,r,target,run):
     (s/"exgl_fixtures.rs").write_text(src.replace("#[test]",""))
     run("rustc","--edition=2024","-O","oracle/exgl.rs","--extern",
         "exact_gpu_painter="+str(target/"release/libexact_gpu_painter.rlib"),"-L",
-        "dependency="+str(next((target/"release").rglob("libexact_gpu_device*.rlib")).parent),"-o",s/"exgl_oracle")
+        "dependency="+str(artifacts.device().parent),"-o",s/"exgl_oracle")
     vectors=run(s/"exgl_oracle")
     Path("oracle/exgl.txt").write_text(vectors)
     tests=generate(vectors)

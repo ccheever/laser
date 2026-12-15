@@ -1,3 +1,4 @@
+import artifacts
 import driver
 import frames
 import copies
@@ -60,12 +61,15 @@ def test(body, name, reject=False):
 portable = "\n".join(Path(x+".lsrk").read_text() for x in ("lib","destination"))
 src = mutations.read(*mutations.GEOM)
 replay.fixture(s,r)
+reference=(r/"src/gpu_blur.rs").read_text()
+assert reference.count("(-kd * kd * inv_two_sigma_sq).exp()")==1
+(s/"tiles_reference.rs").write_text(reference.replace("(-kd * kd * inv_two_sigma_sq).exp()","painter_math_reference::exp(-kd * kd * inv_two_sigma_sq)"))
 (s/"private.rs").write_text(f'''#[path="{r}/src/glyph.rs"] mod private_glyph;
 #[path="{r}/src/path.rs"] mod private_path;
 #[path="{r}/src/raster.rs"] mod private_raster;
 use private_raster::{{SparseStripMask,rasterize}};
 #[path="{r}/src/blur.rs"] mod private_blur;
-#[path="{r}/src/gpu_blur.rs"] mod private_tiles;
+#[path="{s}/tiles_reference.rs"] mod private_tiles;
 ''')
 k = s/"painter.lsrk"
 k.write_text(src)
@@ -75,12 +79,15 @@ a,n = map(int,re.search(r"(\d+)/(\d+) sites Lean-certified",v).groups())
 e["rung1"] = dict(approved=a,residual=n-a)
 run(laser,"build",k,"--lean","--release","--emit-abi",s/"abi","--static-lib",s/"libgp.a")
 target=s/"stock-target"
-run("cargo","build","--target-dir",target,"--manifest-path",r/"Cargo.toml","--offline","--locked","--lib","--release")
+artifacts.build(run,target,r/"Cargo.toml")
+artifacts.build(run,target,"oracle/math/Cargo.toml")
+math_ref=artifacts.artifacts['painter_math_reference']
+math_deps=["--extern","painter_math_reference="+str(math_ref),"-L","dependency="+str(artifacts.artifacts["libm"].parent)]
 ops = (r/"src/lib.rs").read_text().split("pub enum CompositeOp {")[1].split("}")[0]
 (s/"ops.rs").write_text("const OPS: &[CompositeOp] = &["+ops+"];")
-run("rustc","--edition=2024","-O","oracle/main.rs","--extern","exact_gpu_device="+str(next((target/"release").rglob("libexact_gpu_device*.rlib"))),"--extern",
+run("rustc",*math_deps,"--edition=2024","-O","oracle/main.rs","--extern","exact_gpu_device="+str(artifacts.device()),"--extern",
     "exact_gpu_painter="+str(target/"release/libexact_gpu_painter.rlib"),"-L",
-    "dependency="+str(next((target/"release").rglob("libexact_gpu_device*.rlib")).parent),"-L",s,"-lstatic=gp","-o",s/"oracle")
+    "dependency="+str(artifacts.device().parent),"-L",s,"-lstatic=gp","-o",s/"oracle")
 if sys.argv[1:] == ["bench"]:
     raw = run(s/"oracle","bench")
     print(raw)
@@ -113,7 +120,7 @@ e["wasm"] = len(vectors.splitlines())
 data=run(s/"oracle","geometry").replace(" \n"," []\n")
 Path("oracle/geometry.txt").write_text(data)
 lines=data.splitlines()
-lines.sort(key=lambda x:3 if x.startswith("2 99 ") else 0 if int(x.split()[0])<3 else 1 if int(x.split()[0])<8 else 2)
+lines.sort(key=lambda x:4 if int(x.split()[0])>=19 else 3 if x.startswith("2 99 ") else 0 if int(x.split()[0])<3 else 1 if int(x.split()[0])<8 else 2)
 cases=list(replay.generate("\n".join(lines)))
 body=src+"\n"+Path("oracle/replay.lsrk").read_text()
 test(body+"\n".join(cases),"geometry")
@@ -150,6 +157,11 @@ for j,(old,new,idx) in enumerate([
     ("return total/(hi-lo)","return area/(hi-lo)",384),
     ("return sign*rest","return sign",385),
     ("k: square/denom","k: square",386),
+    ("sigma<=gp_limit","sigma<gp_limit",389),
+    ("width>0 and height>gp_unavailable/width","false and height>gp_unavailable/width",388),
+    ("gp_norm(m)<=limit*limit","gp_norm(m)<limit*limit",391),
+    ("v.tag>=2 and v.tag<=4","v.tag>=3 and v.tag<=4",393),
+    ("let w=f64_from_bits(base_exp(f64_to_bits(-kd*kd*inv)))","let w=gp_z",394),
 ]):
     assert body.count(old)==1,old
     mode=int(lines[idx].split()[0])
@@ -161,7 +173,10 @@ exgl.check(s,r,target,run,test,e,laser)
 engine.check(s,r,target,run,test,e,laser)
 copies.check(s,r,target,run,test,e,laser)
 driver.check(s,r,target,run,test,e,laser)
+import extended
+extended.check(s,r,target,run,test,e,laser,math_deps)
 adapter.integrate(s,r,run,e)
+extended.verify_adapter(s,r,target,run,e)
 frames.compare(s,r,target,run,e)
 e["totals"] = dict(
     vectors=e["rung2"]["vectors"]+e["rung2"]["geometry"]+sum(e[k]["vectors"] for k in ("engine","copies","exgl","driver")),
