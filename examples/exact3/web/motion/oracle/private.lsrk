@@ -75,3 +75,42 @@ pub fn test_wm_numeric_results() -> u32:
 	if wm_test_equal(x: 0x7ff0000000000000,y: 0xfff8000000000002,number: true): return 3
 	if wm_test_equal(x: 0,y: 0x8000000000000000,number: true): return 4
 	return 0
+
+// Probe the private typed header and recognizer allocation guard directly.
+// wm_clauses normally checks the whole batch before calling wm_recognizer.
+@export_abi
+pub fn test_wm_registration() -> u32:
+	facets no_gc, fuel
+	var s: FixedArray[u64,4096]=fixed_new()
+	var b: FixedArray[u64,257]=fixed_new()
+	var a: FixedArray[u64,160]=fixed_new()
+	var edges: FixedArray[f64,5]=fixed_new()
+	var r: FixedArray[f64,10]=fixed_new()
+	s[59]=256
+	let failed=wm_recognizer(edit s: s.as_mut_slice(),node: WM_HEADER,r: r.as_slice())
+	if failed!=0 or s[62]!=0 or s[58]!=0: return 1
+	s[59]=253
+	a[0]=31
+	a[1]=31
+	let n=wm_call(edit s: s.as_mut_slice(),a: a.as_slice(),text: b"photo-transform(min-scale=0.6, max-scale=3.0)",edit b: b.as_mut_slice(),edit edges: edges.as_mut_slice())
+	if n!=2 or b[0]!=1 or s[59]!=256: return 2
+	a[0]=0
+	let reset=wm_call(edit s: s.as_mut_slice(),a: a.as_slice(),text: b"",edit b: b.as_mut_slice(),edit edges: edges.as_mut_slice())
+	if reset!=1: return 3
+	a[0]=30
+	a[3]=10
+	a[4]=4
+	a[5]=1
+	a[6]=f64_to_bits(2.0)
+	a[7]=3
+	a[41]=1
+	a[42]=f64_to_bits(100.0)
+	a[43]=f64_to_bits(10.0)
+	a[44]=f64_to_bits(1.0)
+	a[45]=1
+	a[46]=f64_to_bits(20.0)
+	let typed=wm_call(edit s: s.as_mut_slice(),a: a.as_slice(),text: b"",edit b: b.as_mut_slice(),edit edges: edges.as_mut_slice())
+	if typed!=2 or b[0]!=1 or s[58]!=1: return 4
+	let g=wm_program(s: s.as_slice(),i: 0)
+	if s[g+165]!=f64_to_bits(1.0) or s[g+169]!=f64_to_bits(1.0): return 5
+	return 0

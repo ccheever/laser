@@ -2,12 +2,15 @@
 set -eu
 cd "$(dirname "$0")"
 : "${LASER:?set LASER to the pinned compiler}"
-: "${LASER_CACHE_DIR:?set LASER_CACHE_DIR to a writable cache}"
-: "${CARGO_TARGET_DIR:?set CARGO_TARGET_DIR to a writable build directory}"
 if [[ ${1:-} != k ]]; then
-    : "${RUST_TREE:?set RUST_TREE to the pinned Exact3 checkout}"
+    export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:?set RUST_TREE to the pinned Exact3 checkout}}"
     : "${RUSTUP_TOOLCHAIN:?select the toolchain pinned by the reference}"
 fi
+if [[ -z ${CARGO_TARGET_DIR:-} ]]; then
+    CARGO_TARGET_DIR=$(python3 -B -c 'import tempfile; print(tempfile.mkdtemp(prefix="web-motion-"))')
+    export CARGO_TARGET_DIR
+fi
+export LASER_CACHE_DIR="${LASER_CACHE_DIR:-$CARGO_TARGET_DIR/laser-cache}"
 export TMPDIR="$CARGO_TARGET_DIR/wm"
-mkdir -p "$TMPDIR"
+mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
 exec python3 -B oracle/check.py "$@"

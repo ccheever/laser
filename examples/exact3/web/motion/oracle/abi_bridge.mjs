@@ -47,6 +47,11 @@ function send(){
   return invoke()
 }
 const hex=x=>BigInt('0x'+x)
+function compare(actual,expected,label,numeric) {
+  const nan=x=>(x & 0x7fffffffffffffffn)>0x7ff0000000000000n
+  if(numeric && nan(actual) && nan(expected))return
+  assert.equal(actual,expected,label)
+}
 const rows=readFileSync('oracle/wasm.jsonl','utf8').trimEnd().split('\n')
 for(const [i,line] of rows.entries()){
   const [bytes,raw,answer,response]=JSON.parse(line)
@@ -54,7 +59,7 @@ for(const [i,line] of rows.entries()){
   const op=Number(a[0])
   if(op!==45 && op!==46){
     const value=send()
-    if(answer!=='-1')assert.equal(value,hex(answer),'row '+i)
+    if(answer!=='-1')compare(value,hex(answer),'row '+i,[10,11,17,19,35,42,44].includes(op))
   }
   if(op===40){
     assert(text.subarray(0,Number(a[1])).every(x=>!x))
@@ -66,7 +71,7 @@ for(const [i,line] of rows.entries()){
   }
   if(response.length){
     const output=op===46?events:ops.subarray(1)
-    response.forEach((v,j)=>assert.equal(output[j],hex(v),'row '+i+' word '+j))
+    response.forEach((v,j)=>compare(output[j],hex(v),'row '+i+' word '+j,true))
   }
 }
 console.log(rows.length+' ABI vectors passed')

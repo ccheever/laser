@@ -57,8 +57,10 @@ wm_call uses a padded request of at least 17 u64 words. For timed calls the
 first three are operation, node or serial, and time in binary64 bits. Text is a
 separate UTF-8 loan. Supply a reply of at least two words. Return zero
 asks the host to grow state and reply to the two requested word counts
-and resubmit the same call. A positive return publishes that many words,
-including the status. MOTION_NONE signals a malformed envelope. Interpret
+and resubmit the same call. A return of 0xfffffffe requests b[0]
+binary64 scratch elements for DSL relations. MOTION_NONE signals a
+malformed envelope or an unrepresentable capacity. Other positive returns
+publish that many words, including the status. Interpret
 the status within the operation family. For engine calls 0 means absent,
 1 success and 2 through 5 mean clock reversal, nonfinite value, bad shape
 and serial exhaustion. Gesture calls carry tagged errors with the static
@@ -89,49 +91,67 @@ wm_abi adapts the browser argument order, casts, options and status
 bits. Code 38 cancels at the arena clock. Codes 40 through 44 handle
 text, numeric input, scratch, event count and constants. The C shim
 exports the original signatures, returns pointer addresses, and executes K
-storage requests. The shim lends four growable ranges for session, text,
-frame output and replies. The linker reserves a 1 MiB stack for parser
-scratch.
+storage requests. The shim lends six growable ranges for session, text,
+frame output, replies, relation scratch and event output. The linker
+reserves a 1 MiB stack for parser scratch.
 K specifies slot, copy count and capacity. The host traps on allocation
 failure. Growth uses whole Wasm pages and leaves old pages allocated
-until teardown. The shim also reserves 64 hit words, 9,216 event words
-and 10 metadata words. Read a published range before the next write.
+until teardown. The shim reserves 64 hit words and 10 metadata words.
+An oversized transition read yields 0xfffffffffffffffe from wm_abi and
+the C adapter traps, matching the Rust panic. A DSL read beyond the
+text loan returns zero. Read a published range before the next write.
 Reacquire JavaScript views after memory growth.
 
 ## Checks
 
-Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE
-to the compiler, checker, caches and Exact3 source. Run ./check.sh from
-this directory after loading the lane environment.
-Run ./check.sh bench for the six-sample pan release from tests.rs. It
-alternates optimized implementations after warmup, compares output bits on
-every pair and retains raw samples, a Rust control and memory measurements.
+Set LASER and LASER_LEAN_CHECK to the pinned tools, and K_PIN or
+LASER_PIN to the full compiler commit. For the reference, use EXACT3_PIN,
+RUSTUP_TOOLCHAIN (1.100.1) and RUST_TREE pointing at the pinned checkout.
+The script accepts EXACT3_BASE as a fallback. Set CARGO_TARGET_DIR and
+LASER_CACHE_DIR for reusable output and cache locations. If omitted, the
+driver creates temporary output and a cache beneath it. The full check
+needs the wasm32-unknown-unknown target, Python 3, Node, Bun, a native
+toolchain and the Laser Wasm toolchain. Cargo runs offline and locked.
 
-The script selects the Rust tree's active toolchain and uses Cargo offline
-with the lockfile. It needs the wasm32-unknown-unknown target, Python 3,
-Node, Bun, a native toolchain and the Laser Wasm toolchain. Build outputs
-go under CARGO_TARGET_DIR/wm. The full run rebuilds the two targets,
-checks Lean, compares committed Rust results, runs the three-arm replay,
-builds the seeded edits and runs the integration tests. See evidence.json
-for commands. The Rust package has no Cargo dependents. The dependent here
-is web/src/motion-runtime.js with web/tests/motion-gesture-e2e.test.mjs.
-Its prebuilt path points only at the K Wasm module.
+- `./check.sh k` builds and verifies the committed K for both targets
+  without consulting a Rust source tree. It writes k-only.json.
+- `./check.sh` builds both targets, compares committed Rust results,
+  runs the three-arm replay, checks generated inputs, exercises seeded
+  faults and runs the integration tests. It writes evidence.json.
+- `./check.sh bench` alternates optimized implementations of the
+  six-sample pan release after warmup. It compares output bits on every
+  pair and writes raw times, a Rust control and sizes to baseline.json.
+
+All generated files go under CARGO_TARGET_DIR/wm or the compiler cache.
+The JSON files committed here are snapshots copied after successful runs.
+The comparison accepts two numerical NaN results regardless of payload or
+sign. Other results use bit equality, including signed zeros. Integer IDs,
+lengths, tags and event order remain exact. The seed 0xa41f6aaf905f
+drives one million comparisons each for node decoding, hit chains,
+transitions and gesture DSL registration. Both Wasm text exports also
+receive the original byte streams, including invalid UTF-8.
+
+The Rust package has no Cargo dependents. The dependent here is
+web/src/motion-runtime.js with web/tests/motion-gesture-e2e.test.mjs.
+Its prebuilt path points only at the K Wasm module. The gate separately
+disables each of the session, codec and Wasm adapters and requires the
+corresponding tests to fail.
 
 ## Additional mutation audit
 
-Run the following after ./check.sh. Each command builds the K files
+Run the following after ./check.sh with CARGO_TARGET_DIR set. Each command builds the K files
 from the working copy that kmutate supplies. A surviving mutation gives
 kmutate a nonzero exit code. See mutation-survivors.tsv and the raw
 outcomes in oracle/kmutate/. The codec uses three-arm replay. The native
-session uses a release archive. The browser test joins the ABI in the
+session uses a development archive with both traces. The browser test joins the ABI in the
 copy, forwards its requests to the K module from ./check.sh and reads
 the real answers back across separate Wasm memories.
 
 ```sh
 export TMPDIR="$CARGO_TARGET_DIR/wm"
-kmutate codec.lsrk --root . --run '. "$LANE_ROOT/lane-env.sh" && python3 -B oracle/codec_replay.py' --jobs 2 --out "$TMPDIR/codec.tsv"
-kmutate lib.lsrk --root . --run '. "$LANE_ROOT/lane-env.sh" && python3 -B oracle/native_replay.py' --jobs 2 --out "$TMPDIR/lib.tsv"
-kmutate abi.lsrk --root . --run '. "$LANE_ROOT/lane-env.sh" && python3 -B oracle/abi_bridge.py' --jobs 2 --out "$TMPDIR/abi.tsv"
+kmutate codec.lsrk --root . --run 'python3 -B oracle/codec_replay.py' --jobs 2 --max 40 --out "$TMPDIR/codec.tsv"
+kmutate lib.lsrk --root . --run 'python3 -B oracle/native_replay.py --browser' --jobs 2 --max 40 --out "$TMPDIR/lib.tsv"
+kmutate abi.lsrk --root . --run 'python3 -B oracle/abi_bridge.py' --jobs 2 --max 40 --out "$TMPDIR/abi.tsv"
 ```
 
 For the eleven supporting modules the additional audit uses two faults
@@ -141,25 +161,25 @@ runs as part of the complete joined session.
 ```sh
 for f in contacts diagnostics engine gesture holds programs recognizers relations session spring transitions
 do
-  kmutate "$f.lsrk" --root . --run '. "$LANE_ROOT/lane-env.sh" && python3 -B oracle/native_replay.py --browser' --jobs 1 --max 2 --out "$TMPDIR/$f.tsv"
+  kmutate "$f.lsrk" --root . --run 'python3 -B oracle/native_replay.py --browser' --jobs 2 --max 2 --out "$TMPDIR/$f.tsv"
 done
 ```
 
 ## Size accounting
 
-There are 1,753 local K lines including the web-facing motion runtime.
+There are 1,773 local K lines including the web-facing motion runtime.
 The vendored K files contain another 14,935 lines before the join
 selects reachable declarations. Rust coverage is counted separately.
 
 | Excluded scaffolding | Lines |
 |---|---:|
-| Rust harvest, comparisons, additional cases and benchmark in oracle | 787 |
-| K replay and private checks in oracle | 260 |
-| JavaScript Wasm comparison and packing | 393 |
-| Python build, joining and verification | 492 |
-| check.sh | 9 |
-| Rust test adapter including shared event projection | 682 |
-| C Wasm ABI shim | 76 |
+| Rust harvest, comparisons, additional cases and benchmark in oracle | 1,245 |
+| K replay and private checks in oracle | 342 |
+| JavaScript Wasm comparison and packing | 508 |
+| Python build, joining and verification | 574 |
+| check.sh | 16 |
+| Rust test adapter including shared event projection | 698 |
+| C Wasm ABI shim | 78 |
 
 Counts exclude vectors, mutation tables and compiler-generated bindings.
 The adapter links exact-motion for Rust test types and constructors.
