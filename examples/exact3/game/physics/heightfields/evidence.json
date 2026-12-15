@@ -1,8 +1,10 @@
 {
-  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "commands": [
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
     {
       "command": "$LASER verify port.lsrk --lean --json",
       "exit": 0
@@ -69,7 +71,8 @@
         "test_hf_validate19",
         "test_hf_validate20",
         "test_hf_validate21",
-        "test_hf_read_guards"
+        "test_hf_read_guards",
+        "test_hf_narrow_grid"
       ]
     },
     {
@@ -113,7 +116,8 @@
         "test_hf_mesh0",
         "test_hf_mesh1",
         "test_hf_big",
-        "test_hf_read_guards"
+        "test_hf_read_guards",
+        "test_hf_narrow_grid"
       ]
     },
     {
@@ -176,7 +180,8 @@
       "exit": 1,
       "detected_by": [
         "test_hf_mesh0",
-        "test_hf_mesh1"
+        "test_hf_mesh1",
+        "test_hf_narrow_grid"
       ]
     },
     {
@@ -386,13 +391,17 @@
       "failed": 0
     }
   ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_sha256": "f7255f63706ab6f36b2b89a572a665fe35470f26abfb0b158b1f0ac2d4438fe4",
   "k_sha256": "b95be4bcf348bf41cc58fe1cadde6ee6fc41d7b66ac9102f4bd0c405a21ef59f",
   "lean": {
     "approved": 57,
     "residual": 60
   },
-  "vectors_sha256": "dfe50042c500e6a2e91c20f83a98c66cdca65773a7063236dfad1ae9c61ae5bc",
-  "three_arm_tests": 37,
+  "vectors_sha256": "27eecaeac057b981e562fa9f82404ea497ce17df17e9084092d9d08f4fc69fe7",
+  "three_arm_tests": 38,
   "refused_mutations": 30,
   "integrated": {
     "dependent": "exact-game-lantern-isle",
