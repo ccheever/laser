@@ -333,3 +333,44 @@ Variation on the shared machine prevents a reliable throughput claim.
 500000 89923708 5589334 17700575094605021184
 500000 3348875 49778542 17700575094605021184
 ```
+
+## Latest integrated results
+
+The full ./check.sh ran on macOS-27.2.1-arm64-arm-64bit with compiler 91ed8193
+and rustc 1.100.1 (20ddd0171 2026-11-25). The main and companion suites passed 335 and
+48 cases on optimized native, ASan/UBSan and Pilot. Wasm32 ran all
+383. Lean approved 177/292 sites in the main library and 921/1597 in the
+companion, leaving 115 and 676 runtime checks. The site totals include
+shared code and changed with the added URL parser and controllers.
+
+The linked deadline comparison matched 50 vectors. There were
+291 other observations from private bodies with deterministic
+completions. The linked fixture run matched 1,000,017 documents
+(134,686 valid), 1,000,000 URLs, 1,000,000 field offsets, 1,000,000
+image ranges and 24 debug encodings. The mutation run rejected
+119 of 120 sampled faults. The remaining change at debug.lsrk line
+74 is equivalent because a successful cursor already follows a
+nonempty prefix. mutation-survivors.tsv records the argument.
+
+Stock and mixed binaries passed 34 input and 14 dependent tests,
+with two ignored in each. Of the passing cases, 32 input test threads
+and 13 exact-apple-vectors threads entered K. Two input cases call
+Loaded directly. The mixed worker run passed 34 unit tests with one
+ignored and recorded 23 operation codes. The optional clipboard
+and haptics build passed 34 unit tests with one ignored. Its Cargo
+baseline includes the ignored cost executable. All 512 original and
+mixed callback traces agreed, and every one of the six early returns
+changed a trace. The separate forced arm refusal failed the leeway
+assertion as required. Both archive configurations also matched all six
+independent deadline identity results with a recorded K call.
+
+The first update 5 integration attempt required ai_same_arm on the
+concurrent worker thread. A run with a coalesced tap and timer failed
+that assertion. In worker_tests.rs the second arm exists only if the
+intermediate revision contains the tap without the tick. A separate
+Rust executable now compares six arm pairs on each archive against
+the stock library, with its own K call log. The first version cleared
+the parent log and raised KeyError for INPUTS_CALL_LOG. The corrected
+driver restores the previous log after each comparison. Both the
+standalone integration run and the full run passed. The extra process
+does not contribute to the count of test threads.
