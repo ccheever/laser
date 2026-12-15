@@ -9,6 +9,10 @@
         "files": 6,
         "physical_lines": 1351
       },
+      "archive": {
+        "files": 6,
+        "physical_lines": 1884
+      },
       "native": {
         "files": 9,
         "physical_lines": 2297
@@ -18,6 +22,7 @@
   "joined": {
     "order": [
       "reports",
+      "archive",
       "native"
     ],
     "modules": [
@@ -28,6 +33,7 @@
       "sampling",
       "counter",
       "probe",
+      "gm_archive",
       "native_limits",
       "native_encoding",
       "native_errors",
@@ -35,9 +41,9 @@
       "native_host",
       "native_draw"
     ],
-    "exports": 74,
-    "approved": 93,
-    "residual": 156,
+    "exports": 83,
+    "approved": 266,
+    "residual": 180,
     "schema": {
       "records": 50,
       "fields": 261,
@@ -57,6 +63,40 @@
     ]
   },
   "group_checks": {
+    "archive": {
+      "exit": 0,
+      "rung1": {
+        "approved": 173,
+        "residual": 24
+      },
+      "rung2": {
+        "vectors": {
+          "archive": 161
+        },
+        "generated": {
+          "keys": 1000000,
+          "envelopes": 1000000,
+          "payloads": 1000000,
+          "misses": 874500
+        },
+        "refused": {
+          "record[73]=as_u8(families>>8) -> record[73]=as_u8(families>>7)": 1,
+          "output[40+i]=data[i] -> output[39+i]=data[i]": 3,
+          "if bytes.len<72 -> if bytes.len<=72": 1,
+          "if bytes[n+i]!=hash[i] -> if bytes[n+i]==hash[i]": 10,
+          "dev==nowdev and ino==nowino -> dev==nowdev or ino==nowino": 7,
+          "if previous==8: return 0 -> if previous==8: return 18": 3
+        },
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "passed": 81,
+        "failed": 0
+      },
+      "evidence_sha256": "17262cffb0e7155526bee2f43ff687a62129a5ba601543577d5637e37c76d7b3"
+    },
     "native": {
       "exit": 0,
       "rung1": {
@@ -142,7 +182,7 @@
       "evidence_sha256": "325674d050b21f198a8d68befcd465c8a8fe35266a7c61c84d106c4006013d3e"
     }
   },
-  "vendor_blobs": 44,
+  "vendor_blobs": 45,
   "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -169,6 +209,10 @@
     },
     {
       "command": "$LASER build $GM_WORK/probe.lsrk --release --lean --emit-abi $GM_WORK/abi --static-lib $GM_WORK/libgm_probe.a",
+      "exit": 0
+    },
+    {
+      "command": "cd $GM_WORK/groups/archive && bash ./check.sh",
       "exit": 0
     },
     {
@@ -328,6 +372,26 @@
       "exit": 101
     },
     {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib stale_archive_key_dimensions_and_payload_are_refused",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib stale_archive_key_dimensions_and_payload_are_refused",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib stale_archive_key_dimensions_and_payload_are_refused",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib a_discard_and_a_publication_at_one_path_never_interleave",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib a_discard_and_a_publication_at_one_path_never_interleave",
+      "exit": 101
+    },
+    {
       "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test parity parity_indexed_and_strip_draws",
       "exit": 101
     },
@@ -442,6 +506,11 @@
       "seeded_metal_timestamp_queries_emit_some_nanos_and_survive_recovery",
       "indexed_indirect_with_timestamps_keeps_pass_time_and_skips_clamp_encoder",
       "probe: indexed_indirect_with_timestamps_keeps_pass_time_and_skips_clamp_encoder",
+      "archive: stale_archive_key_dimensions_and_payload_are_refused",
+      "archive: stale_archive_key_dimensions_and_payload_are_refused",
+      "archive: stale_archive_key_dimensions_and_payload_are_refused",
+      "archive: a_discard_and_a_publication_at_one_path_never_interleave",
+      "archive: a_discard_and_a_publication_at_one_path_never_interleave",
       "parity_indexed_and_strip_draws",
       "parity_texture_arrays_mips_and_samplers",
       "parity_valid_indexed_indirect_u16_and_u32_with_offsets_and_base",
