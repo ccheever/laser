@@ -1,3 +1,14 @@
+fn render(op:u32,rc:u32,sk:u64,n:usize)->WidgetRenderState{
+    let mut words=[0;3];
+    let mut text=[0;96];
+    assert_eq!(crate::k::sh_render(op,rc,sk,n as _,&mut words,&mut text).unwrap(),0);
+    match words[0] {
+        0=>WidgetRenderState::Streaming,
+        1=>WidgetRenderState::Mounted{skeleton_id:words[1],slots:words[2] as _},
+        2=>WidgetRenderState::FallbackQuarantined{reason:String::from_utf8(text[..words[2] as usize].to_vec()).unwrap()},
+        _=>unreachable!()
+    }
+}
 impl WidgetRegion {
     fn install(&mut self,host:&mut WidgetHost,id:u64,hash:u64,bytes:&[u8],quota:SubArenaQuota,
                replacement:Option<&str>)->Result<Result<WidgetStepOutcome,&'static str>,WireError>{
@@ -14,7 +25,7 @@ impl WidgetRegion {
         let mut projection=None;
         let mut rev=0;
         let mut committed=None;
-        let quarantine="poison-pill quarantined";
+
         loop {
             done=crate::k::sh_mount(done,rc,replacement.is_some(),id==self.message_id,self.graph.is_some(),&mut job).unwrap();
             let step:Result<(),WireError>=(|| {
@@ -60,22 +71,21 @@ impl WidgetRegion {
                     self.graph=graph;
                     self.nodes=nodes;
                     self.style_presets=presets.unwrap();
-                    self.state=WidgetRenderState::Mounted{skeleton_id:skeleton,slots:slots.len()};
+                    self.state=render(done,rc,skeleton,slots.len());
                     self.mounted_slots=slots; self.quota=quota; self.projected=projected.clone();
                     return Ok(Ok(WidgetStepOutcome{rendered_texts:projected.visible_texts(),projected,emitted_event:None}));
                 }
                 13=>{
                     let e=crate::bridge::error(job[1]).unwrap_err();
-                    let why=match job[0] {
-                        4=>format!("decode refused: {e:?}"),
-                        7=>format!("graph refused: {e:?}"),
-                        _=>"sub-arena quota exceeded".to_owned()
-                    };
-                    let _=self.enter_fallback(host,&why);
+                    let _=self.enter_fallback(host,render(job[0],job[1],0,0));
                     return Err(e)
                 }
-                14=>return self.enter_fallback(host,quarantine).map(Ok),
-                15=>return Ok(Err(quarantine)),
+                14=>return self.enter_fallback(host,render(done,rc,0,0)).map(Ok),
+                15=>{
+                    let WidgetRenderState::FallbackQuarantined{reason}=render(done,rc,0,0) else{unreachable!()};
+                    assert_eq!(reason,QUARANTINE);
+                    return Ok(Err(QUARANTINE))
+                }
                 _=>()
             }
         }

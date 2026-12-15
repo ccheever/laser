@@ -207,3 +207,11 @@ def observe(m):
 text,count=re.subn(r'(?ms)^pub fn (sh_\w+)\(.*?LaserError::from_status\(st\)\?;',observe,binding.read_text())
 assert count>30,count
 binding.write_text(text+'\n'+(adapter/'trace.rs').read_text())
+
+runtime=src/'runtime.rs'
+s=runtime.read_text().replace("state: WidgetRenderState::Streaming,", "state: render(0,0,0,0),")
+s=s.replace("reason: &str,", "state: WidgetRenderState,")
+a=s.index("        self.state = WidgetRenderState::FallbackQuarantined")
+b=s.index("        self.release(host,false);",a)
+reason=re.search(r'SH_QUARANTINE: Slice\[u8\]=b("[^"]+")',Path("runtime.lsrk").read_text())[1]
+runtime.write_text(s[:a]+"        self.state=state;\n"+s[b:]+"\nconst QUARANTINE:&str="+reason+";\n")
