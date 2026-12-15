@@ -28,14 +28,42 @@ def sources(group):
 
 def assemble(groups, dest, log):
     local = [path for group in groups for path in sources(group)]
-    origin = {}
-    imports = defaultdict(dict)
-    chunks = []
+    # When a dependency must be joined for a private definition or an
+    # effects proof, also join its importers. Otherwise the module loader
+    # emits a second copy of the same native exports (e.g. JSON -> text).
     vendors = defaultdict(list)
     for folder in [Path('vendor'), *(Path(g)/'vendor' for g in groups)]:
         for path in sorted(folder.rglob('*.lsrk')):
             if path not in local:
                 vendors[path.name].append(path)
+    digests = set()
+    joined = []
+    for path in local:
+        if 'vendor' in path.parts:
+            digest = hashlib.sha256(path.read_bytes()).digest()
+            if digest in digests:
+                continue
+            digests.add(digest)
+        joined.append(path)
+    local = joined
+    staged = {path.name for path in local}
+    while True:
+        importers = []
+        for name, files in vendors.items():
+            if name in staged:
+                continue
+            deps = set(re.findall(r'(?m)^from "([^"]+)" import ', files[0].read_text()))
+            if deps.intersection(staged-{'types.lsrk'}):
+                if len({file.read_bytes() for file in files}) != 1:
+                    raise ValueError(f'conflicting {name} vendors: {files}')
+                importers.append(files[0])
+        if not importers:
+            break
+        staged.update(path.name for path in importers)
+        local = importers+local
+    origin = {}
+    imports = defaultdict(dict)
+    chunks = []
     # Detect even duplicate private constants before the compiler can silently
     # select the wrong one. Generated tests live outside the production unit.
     for path in local:

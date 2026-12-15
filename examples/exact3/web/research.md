@@ -281,3 +281,16 @@ failed link and zero observed calls. The rung 3 section in evidence.json
 is from the subsequent isolated integration stage. It records both
 nonzero Cargo exits, the 18 successful writer calls and the seven-case
 lead summary. The complete stock comparison was repeated on that run.
+
+## Joining the publication facts owner
+
+The web ABI now includes the baked marker functions described in
+[facts/README.md](facts/README.md). Their record/value and bytecode readers
+come unchanged from the plan lane and use base text in the same unit.
+Keeping JSON in an imported file while its text dependency was in the
+root produced LSR0203 duplicate native exports for base_compare through
+base_char_case. The assembler now brings importers of joined dependencies
+into the same module, and drops repeated identical vendor inputs. All
+shared Web records remain imported by name. Native and Wasm each had
+948 approved and 543 residual sites for the first two-group graph.
+The 189 embed calls passed on this joined Wasm module.
