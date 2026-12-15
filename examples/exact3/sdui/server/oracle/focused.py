@@ -6,8 +6,8 @@ suites={
     "template":"seedguard session stream init preset presetguard","push":"ring resume snapshot override publish tx",
     "demo":"demo artifact demoguard","expr_parser":"formula formula_guard","jsonl":"cell line lineguard syntax workspace","example":"query host policies",
     "manifest":"manifest","lower":"tree","contract_screen":"plan planguard","demo_screen":"showcase frames frameguard",
-    "capabilities":"caps typeguard","widget":"doc","node":"doc","stream":"doc workspace","patch":"doc patchguard",
-    "hints":"doc syntax patchguard fmtguard styleguard","builder":"builder builderguard","preview":"doc previewguard","demo_widgets":"payload widgetguard",
+    "capabilities":"caps typeguard","widget":"doc exprguard","node":"doc","stream":"doc workspace","patch":"doc patchguard",
+    "hints":"doc syntax patchguard fmtguard styleguard exprguard","builder":"builder builderguard","preview":"doc previewguard","demo_widgets":"payload widgetguard",
     "demo_payload":"payload payloadguard","lib":"batch",
 }
 def program(module):

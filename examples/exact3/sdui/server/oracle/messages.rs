@@ -1,5 +1,47 @@
 use exact_sdui_server::{dry_run_widget, JsonlCompiler, JsonlDiagnostic};
 fn messages() {
+    for (i, (raw, key, prefix)) in [
+        (
+            r#"{"op":"series","id":"s","from":"cat","to":1,"x":2,"y":3}"#,
+            "from",
+            "invalid formula in 'from': ",
+        ),
+        (
+            r#"{"op":"patch","calcs":{"dog":"bad"}}"#,
+            "dog",
+            "invalid formula for calc 'dog': ",
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut c = JsonlCompiler::new();
+        for line in [
+            r#"{"op":"init","id":"w"}"#,
+            r#"{"op":"cell","id":"car","value":2}"#,
+            r#"{"op":"calc","id":"dog","expr":"car+1"}"#,
+            r#"{"op":"done"}"#,
+        ] {
+            c.feed_line_checked(line).unwrap();
+        }
+        let mut fresh = JsonlCompiler::new();
+        fresh
+            .feed_line_checked(r#"{"op":"cell","id":"car","value":2}"#)
+            .unwrap();
+        let d = if i == 1 {
+            c.feed_line_checked(raw)
+        } else {
+            fresh.feed_line_checked(raw)
+        }
+        .unwrap_err();
+        let cause = d.message.strip_prefix(prefix).unwrap();
+        let mut hint = ((cause.len() + 4) as u32).to_le_bytes().to_vec();
+        hint.extend(cause.as_bytes());
+        let fix = d.fix.as_deref().unwrap_or("");
+        hint.extend(fix.as_bytes());
+        let b = |s: &str| bytes(s.as_bytes());
+        test("seriesmsg",i,format!("ss_check_message(status: {},op: {},key: {},hint: {},code: {},field: {},msg: {},repair: {})",80+i,b(&d.op),b(key),bytes(&hint),b(&d.code),b(&d.field),b(&d.message),b(fix)));
+    }
     for (i, (field, value, key)) in [
         ("surfac", "0", "surfac"),
         ("tone", "true", "tone"),

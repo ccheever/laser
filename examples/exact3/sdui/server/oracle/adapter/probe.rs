@@ -114,6 +114,8 @@ fn public_results() {
     );
     for raw in [
         r#"{"op":"patch","nodes":{"α":{"style":{"tone":"mutd"}}}}"#,
+        r#"{"op":"patch","calcs":{"dog":"2+"}}"#,
+        r#"{"op":"patch","cells":{"car":5},"calcs":{"dog":"bad"}}"#,
         r#"{"op":"patch","cells":[]}"#,
         r#"{"op":"patch","calcs":0}"#,
         r#"{"op":"patch","nodes":false}"#,
@@ -169,6 +171,15 @@ fn public_results() {
             "PROBE {:?}",
             JsonlCompiler::new().feed_line_checked(raw).unwrap_err()
         );
+    }
+    for raw in [
+        r#"{"op":"series","id":"s","from":"cat","to":1,"x":2,"y":3}"#,
+        r#"{"op":"series","id":"s","from":1,"to":2,"x":"bad","y":3}"#,
+    ] {
+        let mut c = JsonlCompiler::new();
+        c.feed_line_checked(r#"{"op":"cell","id":"car","value":2}"#)
+            .unwrap();
+        println!("PROBE {:?}", c.feed_line_checked(raw).unwrap_err());
     }
     for n in [512, 513, 600] {
         let doc = [

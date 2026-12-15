@@ -43,6 +43,7 @@ fn ss_patch_node(t: Slice[u64],pool: Slice[u8],ctx: Slice[u64],at,old,start: u32
 
 fn ss_patch(t: Slice[u64],pool: Slice[u8],ctx: Slice[u64],edit d: Slice[u64],edit a: Slice[u64],edit styles: Slice[u32],edit b: Slice[u8]) -> u64:
 	facets no_gc, fuel
+	let checkpoint=as_u32(d[8])
 	for j in 0..<3:
 		var at=ss_key(t:,pool:,at: 0,name: b"cells")
 		var op: u32=1
@@ -88,7 +89,7 @@ fn ss_patch(t: Slice[u64],pool: Slice[u8],ctx: Slice[u64],edit d: Slice[u64],edi
 				else:
 					if tag!=2: return 12|(as_u64(i)<<32)
 					let len=ss_expr_value_text(pool:,key: t[i+5],ctx:,interp: false,edit b:,edit data: a.tail_mut(n+1))
-					if len==0: return 11
+					if len==0: return ss_rejected_expr(key:,source: t[i+5],at: n+1-checkpoint,edit data: a.tail_mut(checkpoint))
 					size=len+1
 			d[entry]=sw_span(p: n,n: size)
 			d[8]+=as_u64(size)

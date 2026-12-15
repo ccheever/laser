@@ -86,3 +86,5 @@ request	row.body	row.key	siteindex_3
 messages	if status==71:	if status==72:	stylemsg_1
 messages	b"unknown style key '"	b"incorrect style key '"	stylemsg_0
 messages	if status==76: return ss_msg_put	if status==75: return ss_msg_put	stylemsg_6
+messages	b"invalid formula in '"	b"wrong formula in '"	seriesmsg_0
+messages	b"invalid formula for calc '"	b"bad formula for calc '"	seriesmsg_1

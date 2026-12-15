@@ -270,9 +270,31 @@ fn ss_style_report(status: u32,key,hint: Slice[u8],edit b: Slice[u8],edit ends: 
 	ends[3]=ss_msg_put(edit b:,at: p,s: hint)
 	return ends[3]!=4294967295
 
+fn ss_expression_report(status: u32,key,hint: Slice[u8],edit b: Slice[u8],edit ends: Slice[u32]) -> bool:
+	requires ends.len>=4
+	if hint.len<4: return false
+	let split=hint.read_u32_le(0)
+	if split<4 or split>hint.len: return false
+	var p=ss_msg_put(edit b:,at: 0,s: b"UNKNOWN_REF")
+	ends[0]=p
+	if status==81: p=ss_msg_put(edit b:,at: p,s: b"calcs.")
+	p=ss_msg_put(edit b:,at: p,s: key)
+	ends[1]=p
+	if status==81:
+		p=ss_msg_put(edit b:,at: p,s: b"invalid formula for calc '")
+	else:
+		p=ss_msg_put(edit b:,at: p,s: b"invalid formula in '")
+	p=ss_msg_put(edit b:,at: p,s: key)
+	p=ss_msg_put(edit b:,at: p,s: b"': ")
+	p=ss_msg_put(edit b:,at: p,s: hint.tail(4).take(split-4))
+	ends[2]=p
+	ends[3]=ss_msg_put(edit b:,at: p,s: hint.tail(split))
+	return ends[3]!=4294967295
+
 @export_abi
 pub fn ss_describe(status: u32,op,key,hint: Slice[u8],edit b: Slice[u8],edit ends: Slice[u32]) -> bool:
 	if ends.len<4: return false
+	if status==80 or status==81: return ss_expression_report(status:,key:,hint:,edit b:,edit ends:)
 	if status>=70 and status<=78: return ss_style_report(status:,key:,hint:,edit b:,edit ends:)
 	if status>=60 and status<=69: return ss_patch_report(status:,key:,hint:,edit b:,edit ends:)
 	let code=ss_code_name(status:,edit b:)

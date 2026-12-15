@@ -161,12 +161,13 @@ fn line(s: &str) {
     let mut dst = [0; 1024];
     let mut sizes = [0; 2];
     let mut rejected = [0; 1536];
+    let mut arena = [0; 3072];
     let mut pool = [0; 1024];
     let r = ffi::ss_jsonl_feed_line_checked(
         s.as_bytes(),
         &mut state,
         &mut pool,
-        &mut [0; 3072],
+        &mut arena,
         &mut [0; 512],
         &mut [0; 4096],
         &mut rejected,
@@ -190,7 +191,7 @@ fn line(s: &str) {
         let mut spans = [0, 0, r as u32 as u64];
         let mut hint = [0; 512];
         let n =
-            ffi::ss_diagnostic(r, &rejected, &state, &[], &pool, &mut hint, &mut spans).unwrap();
+            ffi::ss_diagnostic(r, &rejected, &state, &arena, &pool, &mut hint, &mut spans).unwrap();
         let bytes = |v: u64| &pool[v as u32 as usize..v as u32 as usize + (v >> 32) as usize];
         let mut ends = [0; 4];
         let mut out = [0; 1024];
@@ -604,6 +605,24 @@ fn main() {
         line(&format!(
             r#"{{"op":"node","kind":"text","style":{{"{field}":{val}}}}}"#
         ));
+        let bad = match z % 5 {
+            0 => format!("missing{i}"),
+            1 => format!("{} +", x),
+            2 => format!("nope{}(i)", i),
+            3 => format!("{} & i", x),
+            _ => format!("{} + unknown", x),
+        };
+        let mut vals = [
+            String::from("0"),
+            String::from("1"),
+            String::from("2"),
+            String::from("3"),
+        ];
+        vals[y % 4] = serde_json::to_string(&bad).unwrap();
+        line(&format!(
+            r#"{{"op":"series","id":"s","from":{},"to":{},"x":{},"y":{}}}"#,
+            vals[0], vals[1], vals[2], vals[3]
+        ));
         batch(i, x);
         policy(i, x);
         site_directory(i, x);
@@ -615,7 +634,7 @@ fn main() {
         serde_json::json!({"seed":seed,"cases_per_entry":count,"entries":[
             "validate_first_party_url","diagram_kind","parse_query","request_host_name",
             "read_request","negotiate","parse_formula","parse_interp","parse_tex_to_math_ast",
-            "compile_tex_to_wire","feed_line","patch_diagnostic","style_diagnostic","float_session","compile_document","dry_run_widget","site_policies","site_directory"
+            "compile_tex_to_wire","feed_line","patch_diagnostic","style_diagnostic","series_diagnostic","float_session","compile_document","dry_run_widget","site_policies","site_directory"
         ]})
     );
 }

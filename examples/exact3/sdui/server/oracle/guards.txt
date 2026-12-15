@@ -369,3 +369,38 @@ pub fn test_ss_styleguard_0() -> bool:
 	if as_u32(r)!=14: return false
 	let _=ss_diagnostic(r:,t: t.as_slice(),p: d.as_slice(),a: a.as_slice(),pool: pool.as_slice(),edit dst: dst.as_mut_slice(),edit spans: spans.as_mut_slice())
 	return spans[2]==73 and sw_len(spans[1])==3 and sw_eq(b: pool.as_slice(),p: as_u32(spans[1]),text: b"bad")
+
+pub fn test_ss_styleguard_1() -> bool:
+	var d: FixedArray[u64,1825]=fixed_new()
+	var pool: FixedArray[u8,1024]=fixed_new()
+	var a: FixedArray[u64,1024]=fixed_new()
+	var links: FixedArray[u32,128]=fixed_new()
+	var json: FixedArray[u8,1024]=fixed_new()
+	var t: FixedArray[u64,128]=fixed_new()
+	var tmp: FixedArray[u64,1024]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	var sizes: FixedArray[u32,2]=fixed_new()
+	var spans: FixedArray[u64,3]=fixed_new()
+	if not ss_jsonl_new(edit d: d.as_mut_slice()): return false
+	let r=ss_jsonl_feed_line_checked(line: b"{\"op\":\"node\",\"kind\":\"text\",\"style\":{\"align\":\"strt\"}}",edit state: d.as_mut_slice(),edit pool: pool.as_mut_slice(),edit a: a.as_mut_slice(),edit links: links.as_mut_slice(),edit json: json.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice(),edit sizes: sizes.as_mut_slice())
+	if as_u32(r)!=14: return false
+	let n=ss_diagnostic(r:,t: t.as_slice(),p: d.as_slice(),a: a.as_slice(),pool: pool.as_slice(),edit dst: dst.as_mut_slice(),edit spans: spans.as_mut_slice())
+	return spans[2]==77 and n==21 and dst.as_slice().eq_at(0,b"did you mean 'start'?")
+
+pub fn test_ss_exprguard_0() -> bool:
+	var d: FixedArray[u64,1825]=fixed_new()
+	var pool: FixedArray[u8,1024]=fixed_new()
+	var a: FixedArray[u64,1024]=fixed_new()
+	var links: FixedArray[u32,128]=fixed_new()
+	var json: FixedArray[u8,1024]=fixed_new()
+	var t: FixedArray[u64,128]=fixed_new()
+	var tmp: FixedArray[u64,1024]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	var sizes: FixedArray[u32,2]=fixed_new()
+	var spans: FixedArray[u64,3]=fixed_new()
+	if not ss_jsonl_new(edit d: d.as_mut_slice()): return false
+	let r=ss_jsonl_feed_line_checked(line: b"{\"op\":\"series\",\"id\":\"s\",\"from\":\"bad\",\"to\":5,\"x\":1,\"y\":1}",edit state: d.as_mut_slice(),edit pool: pool.as_mut_slice(),edit a: a.as_mut_slice(),edit links: links.as_mut_slice(),edit json: json.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice(),edit sizes: sizes.as_mut_slice())
+	if as_u32(r)!=11: return false
+	let n=ss_diagnostic(r:,t: t.as_slice(),p: d.as_slice(),a: a.as_slice(),pool: pool.as_slice(),edit dst: dst.as_mut_slice(),edit spans: spans.as_mut_slice())
+	if spans[2]!=80 or sw_len(spans[1])!=4 or not sw_eq(b: pool.as_slice(),p: as_u32(spans[1]),text: b"from"): return false
+	return n==dst.as_slice().read_u32_le(0) and dst.as_slice().eq_at(4,b"ParseError(\"unknown identifier `bad`\")")
