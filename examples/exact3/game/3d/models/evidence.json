@@ -996,16 +996,52 @@
         "native-asan-ubsan",
         "pilot"
       ]
+    },
+    {
+      "command": "$LASER test faults_70.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_70",
+          "target": "g3_model_over_budget",
+          "mutation": [
+            "return total>536870912",
+            "return total>=536870912"
+          ],
+          "cases": [
+            "test_g3_model_catalogues",
+            "test_g3_model_setup"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_71",
+          "target": "g3_model_assets_new",
+          "mutation": [
+            "if layer>=layers[k]: layers[k]=layer+1",
+            "if true: layers[k]=layer+1"
+          ],
+          "cases": [
+            "test_g3_model_catalogues",
+            "test_g3_model_setup"
+          ]
+        }
+      ],
+      "passed": 9,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
     }
   ],
   "rungs": {
     "1": {
       "native64": {
-        "approved": 351,
+        "approved": 353,
         "residual": 212
       },
       "wasm32": {
-        "approved": 351,
+        "approved": 353,
         "residual": 212
       }
     },
@@ -1024,7 +1060,7 @@
         "failures": [],
         "wasm": 7
       },
-      "mutations_refused": 70
+      "mutations_refused": 72
     }
   },
   "base_snapshots": {
@@ -1057,7 +1093,7 @@
   "vectors": {
     "look": 320,
     "pools": 72,
-    "catalogues": 86,
+    "catalogues": 90,
     "setup": 1
   }
 }

@@ -117,6 +117,20 @@ pub fn harvest() {
     let mut damaged = setup::input(0);
     damaged[0] ^= 1;
     case(damaged, 0);
+    // 512 MiB including one 256-square picture and five white blocks.
+    // Only the catalogue is allocated. No mesh payloads are built.
+    for vertices in [103_337, 103_338, 103_339] {
+        let mut rows: Vec<_> = (1..=4).map(|i| model(i, 2, 3_700_000)).collect();
+        let mut last = model(5, 2, vertices);
+        last.size[1] = 6;
+        rows.push(last);
+        rows.push(p(6, 12, 0));
+        case(catalogue::write(256, [0; 2], &rows, &[]), 0);
+    }
+    case(
+        catalogue::write(256, [0; 2], &[p(1, 10, 8), p(2, 11, 2)], &[]),
+        0,
+    );
     std::fs::write("pools.bin", shapes).unwrap();
     std::fs::write("catalogues.bin", cats).unwrap();
     std::fs::write("setup.bin", setup::verdicts().to_le_bytes()).unwrap();

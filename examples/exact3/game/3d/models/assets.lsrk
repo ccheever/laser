@@ -48,6 +48,9 @@ fn g3_model_supported(enc: u32, astc, bc: bool) -> bool:
 	if enc==3: return bc
 	return astc
 
+fn g3_model_over_budget(total: u64) -> bool:
+	return total>536870912
+
 // Plan: six layer counts, six encoding tags, unwritten mask, model count,
 // then (catalogue row, first part, number of parts) in handle order.
 // No byte of the plan is published until all capacity and policy checks pass.
@@ -70,7 +73,7 @@ pub fn g3_model_assets_new(cat: Slice[u8], astc,bc,omit_place,omit_caps: bool, e
 			let h=cat.read_u32_le(p+52)
 			total+=as_u64(w)*36+as_u64(h)*8
 			parts+=as_u64(cat.read_u32_le(p+56))
-			if total>536870912 or parts>=16777216: return g3_model_refuse(838)
+			if g3_model_over_budget(total) or parts>=16777216: return g3_model_refuse(838)
 			count+=1
 		if cat[p+28]==6:
 			let k=g3_model_pool(side: w, border: as_u32(cat[p+32]))
@@ -94,7 +97,7 @@ pub fn g3_model_assets_new(cat: Slice[u8], astc,bc,omit_place,omit_caps: bool, e
 		if not omit_caps and not g3_model_supported(enc: enc[i], astc:, bc:): return g3_model_refuse(839)
 		let q=g3_model_pool_shape(i:, layers: layers[i], enc: enc[i])
 		total+=as_u64(q.count)*q.offset
-	if total>536870912: return g3_model_refuse(838)
+	if g3_model_over_budget(total): return g3_model_refuse(838)
 	let required=14+3*count
 	if plan.len<required: return G3Progress(status: 1, detail: required, completed: 0, remaining: as_u64(required-plan.len))
 	for i in 0..<6:

@@ -601,3 +601,10 @@ to the pool classifier triggered a Pilot bounds trap at index 4294967295
 of six. Admission now rejects an invalid pool before indexing. The first
 independent sweep caught 37/40 catalogue changes. The three remaining
 edits concern equality at 512 MiB and decreasing layer numbers.
+
+Four more catalogue vectors now cover descending layers and the byte
+total immediately below, at and above the budget in steps of one
+vertex. Rust accepted equality and refused 36 bytes more. Both guards
+use the same limit check. The updated gate passed all seven batches,
+90 catalogue cases and 72 directed edits. Lean reported 353 approvals
+and 212 residuals per target.

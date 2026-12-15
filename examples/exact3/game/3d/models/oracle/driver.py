@@ -28,7 +28,7 @@ def harvest(run,work,src,flags,update):
 def cases(info,literal):
     code=''
     info['vectors']={}
-    for name,count,stride in [('look',320,256),('pools',72,48),('catalogues',86,0),('setup',1,8)]:
+    for name,count,stride in [('look',320,256),('pools',72,48),('catalogues',90,0),('setup',1,8)]:
         data=bytes.fromhex((base/(name+'.hex')).read_text())
         if stride: assert len(data)==count*stride
         code+=literal('G3_MODEL_'+name.upper(),data)
@@ -109,4 +109,9 @@ mutations += [
  ('if i==3: entry[10]=255','if i==3: entry[10]=256'),
  ('if r.status==826: hash=gd_fnv','if r.status==838: hash=gd_fnv'),
  ('hash, data: b"E0838"','hash, data: b"E0839"'),
+]
+
+mutations += [
+ ('return total>536870912','return total>=536870912'),
+ ('if layer>=layers[k]: layers[k]=layer+1','if true: layers[k]=layer+1'),
 ]
