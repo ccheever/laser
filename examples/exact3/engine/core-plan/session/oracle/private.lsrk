@@ -756,3 +756,28 @@ pub fn test_cp_scene_refusals() -> bool:
 	if msg[0]!=3 or msg[1]!=7 or msg[2]!=9 or msg[3]!=0xffffffff00000000: return false
 	if cp_session_scene(edit walk:, op: 61, text: b"", children: roots.as_slice().take(0), edit msg: msg.as_mut_slice())!=0: return false
 	return walk.len==0 and msg[0]==0 and msg[1]==0
+
+pub fn test_cp_canonical_cells() -> bool:
+	facets no_gc, fuel
+	var facts: FixedArray[u64,4]=fixed_new()
+	facts[1]=1
+	facts[2]=2
+	facts[3]=4
+	var msg: FixedArray[u64,10]=fixed_new()
+	msg[0]=17
+	if cp_session_canonical_data(bytes: b"\x01\x01\x05\x03", facts: facts.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if msg[0]!=19 or msg[1]!=1 or msg[3]!=257: return false
+	msg[0]=17
+	if cp_session_canonical_data(bytes: b"\x01\x00\x05\x03", facts: facts.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if msg[3]!=256: return false
+	facts[2]=0
+	if cp_session_canonical_data(bytes: b"\x01\x00\x05\x03", facts: facts.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	facts[2]=2
+	if cp_session_canonical_data(bytes: b"12345", facts: facts.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	facts[0]=0xffffffffffffffff
+	if cp_session_canonical_data(bytes: b"1234", facts: facts.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	facts[0]=0
+	facts[1]=0
+	msg[0]=0
+	if cp_session_canonical_data(bytes: b"", facts: facts.as_slice().take(2), edit msg: msg.as_mut_slice())!=0: return false
+	return msg[0]==17 and msg[1]==0 and msg[3]==1

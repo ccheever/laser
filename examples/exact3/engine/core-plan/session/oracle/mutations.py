@@ -284,7 +284,7 @@ EDITS.update({
     "route_selection": ("bits: as_u64(text[pos+i]), width: 1", "bits: as_u64(text[pos]), width: 1"),
     "route_width": ("bits: as_u64(width), width: 8", "bits: as_u64(width), width: 4"),
     "route_raw": ("if raw: cursor=", "if not raw: cursor="),
-    "route_epoch": ("bits: facts[0], width: 8", "bits: facts[1], width: 8"),
+    "route_epoch": ("if raw: cursor=cp_session_emit(edit dst: msg, skip:, cursor:, bits: facts[0], width: 8", "if raw: cursor=cp_session_emit(edit dst: msg, skip:, cursor:, bits: facts[1], width: 8"),
     "route_tabs": ("bits: facts[2], width: 8", "bits: facts[1], width: 8"),
     "route_depth": ("bits: count, width: 8)\n\t\tfor visit", "bits: count+1, width: 8)\n\t\tfor visit"),
     "route_mapped": ("bits: as_u64(mapped), width: 8", "bits: facts[at], width: 8"),
@@ -305,4 +305,17 @@ EDITS.update({
     "scene_work": ("if not peek: msg[0]=2", "if not peek: msg[0]=0"),
     "scene_reread": ("msg[1]=walk.at(walk.len-1)", "msg[1]=walk.at(walk.len-2)"),
     "scene_span": ("msg[1]>0x100000000 or msg[3]>1", "msg[1]>0x100000000 or msg[3]>2"),
+})
+
+EDITS.update({
+    "cells_present": ("msg[0]=1\n\t\treturn 0\n\tif facts.len<2", "msg[0]=0\n\t\treturn 0\n\tif facts.len<2"),
+    "cells_omit": ("if not omit and facts[at]==0", "if facts[at]==0"),
+    "cells_page": ("if not omit and facts[at]==0", "if not omit"),
+    "cells_span": ("if facts[i]<=end or facts[i]>as_u64(bytes.len)", "if facts[i]<end or facts[i]>as_u64(bytes.len)"),
+    "cells_flag": ("bytes[pos+1]==1: flag=1", "bytes[pos+1]==0: flag=1"),
+    "cells_part": ("bits: flag, width: 1", "bits: flag, width: 2"),
+    "cells_mutation": ("bits: facts[1], width: 8", "bits: facts[0], width: 8"),
+    "cells_pending": ("bytes[pos+1]==1: pending=1", "bytes[pos+1]==0: pending=1"),
+    "cells_failure": ("if bytes[stop]==5: failed=1", "if bytes[stop]==4: failed=1"),
+    "cells_work": ("msg[1]=facts[0]+facts[1]", "msg[1]=facts[0]"),
 })

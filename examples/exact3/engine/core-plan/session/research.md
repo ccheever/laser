@@ -661,3 +661,19 @@ adapter matched 2,395 operations, SHA-256
 a2509788c55cbf4cb82ffbd381f37a49b91790b27b4f171c82975671bb39a98d.
 All eleven targeted mutations failed. The complete session replay
 passed 193/193 on each target.
+
+## Data graph cells
+
+The adapter lends the existing plan Value encoding for resource
+and mutation cells. K reads the Bool and Option tags directly and
+charges one unit per declaration. Resource tests vary the cached
+flag at launch, after success or failure and through refresh.
+The cases include page failures, a pending write and an eight-reader
+batch spanning several byte pages. The private checks distinguish
+absent and empty books and cover a present failure value.
+The reference harness records only the graph prefix of a present
+book. It leaves the dependency's own storage and ticket encoding
+to exact-core-data. All 10 data mutations failed three-arm replay.
+The older raw-epoch seed now selects the router expression explicitly
+and was also detected again. The overlay matched 2,748 operations,
+SHA-256 f94f8a1fb5dd1bd8cdf0acd903a56d8594eb3a8b81547110116c02a74da4f347.

@@ -1,5 +1,8 @@
 fn cp_session_send(edit s: CpSessionMeta, edit anchors: Arena[CpSessionAnchor], edit rows: Arena[u64], edit drained: Arena[u64], edit roots: Arena[CpSessionNumber], edit walk: Arena[u64], op: u32, key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
 	facets no_gc, fuel
+	if op==63:
+		if not s.ready or not s.mounted: return 8
+		return cp_session_canonical_data(bytes: key, facts: args, edit msg:)
 	if op==61 or op==62:
 		if not s.ready: return 8
 		return cp_session_scene(edit walk:, op:, text: key, children: args, edit msg:)

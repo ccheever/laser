@@ -53,6 +53,18 @@ fn canonical_sample(
     timers: &[u64],
     options_count: u64,
 ) {
+    canonical_snapshot(trace, p, s, settled, timers, options_count, None)
+}
+
+fn canonical_snapshot(
+    trace: &str,
+    p: &Plan,
+    s: &Session,
+    settled: f64,
+    timers: &[u64],
+    options_count: u64,
+    cells: Option<&CanonCells>,
+) {
     use exact_core_plan::CanonicalPlanOptions;
     let size = 16
         + s.open_modals()
@@ -87,13 +99,14 @@ fn canonical_sample(
     } else {
         Vec::new()
     };
-    for flags in 0..options_count {
+    for index in 0..options_count {
+        let flags = if cells.is_some() { index << 4 } else { index };
         let options = CanonicalPlanOptions {
             include_raw_epoch_seed: flags & 8 != 0,
             force_opaque_seed: flags & 1 != 0,
             omit_first_slot_seed: flags & 2 != 0,
             quadratic_rescan_seed: flags & 4 != 0,
-            ..Default::default()
+            omit_cached_resources_seed: flags & 16 != 0,
         };
         let mut out = vec![0xaa, 0xfe];
         let mut opaque = Vec::new();
@@ -107,7 +120,7 @@ fn canonical_sample(
             &mut violations,
             &mut work,
         );
-        assert!(tickets.is_empty() && violations.is_empty());
+        assert!((cells.is_some() || tickets.is_empty()) && violations.is_empty());
         assert_eq!(out[..2], [0xaa, 0xfe]);
         if !opaque.is_empty() {
             assert_eq!(opaque, ["Core.seed_opaque"]);
@@ -128,16 +141,41 @@ fn canonical_sample(
             work -= visited;
             out.truncate(at);
         }
-        if router == 0 {
+        if router == 0 && cells.is_none() {
             assert_eq!(out.len(), 2 + prefix + if mounted { 2 + size } else { 0 });
         }
         if mounted {
+            let data_start = if let Some(input) = cells {
+                assert_eq!(router, 0);
+                let at = 2 + prefix + 1;
+                let width = if options.omit_cached_resources_seed {
+                    input.minimum
+                } else {
+                    input.minimum + input.cached
+                };
+                let cost = p.resources.len() + p.mutations.len();
+                assert_eq!(work, 19 + ends.len() + cost);
+                work -= cost;
+                canonical_data_pages(
+                    trace,
+                    &input.bytes,
+                    &input.facts,
+                    options.omit_cached_resources_seed,
+                    cost,
+                    &out[at..at + width],
+                );
+                at
+            } else {
+                let at = out.len() - size - 1;
+                canonical_data_pages(trace, &[], &[], false, 0, &out[at..at + 1]);
+                at
+            };
             canonical_router(
                 trace,
                 s,
                 options.include_raw_epoch_seed,
                 &visits,
-                &out[2 + prefix..out.len() - size - 1],
+                &out[2 + prefix..data_start],
             );
             canonical_tail_pages(trace, timers, &out[out.len() - size..]);
         }
@@ -338,4 +376,104 @@ fn scene_trace(trace: &str, s: &Session, roots: &[SlotId], mut encoded: &[u8]) -
     assert!(encoded.is_empty());
     assert!(visited >= roots.len());
     visited
+}
+
+struct CanonCells {
+    bytes: Vec<u8>,
+    facts: Vec<u64>,
+    minimum: usize,
+    cached: usize,
+}
+impl CanonCells {
+    fn new(p: &Plan) -> Self {
+        let n = p.resources.len();
+        let m = p.mutations.len();
+        Self {
+            bytes: vec![],
+            facts: vec![n as u64, m as u64],
+            minimum: 17 + 3 * n + 2 * m,
+            cached: 0,
+        }
+    }
+    fn add(&mut self, v: &Value) {
+        self.bytes.extend_from_slice(&v.to_bytes());
+        self.facts.push(self.bytes.len() as u64);
+    }
+    fn resource(&mut self, page: bool, v: &Value, pending: bool, failed: bool, current: bool) {
+        self.facts.push(page as u64);
+        let before = self.bytes.len();
+        self.add(v);
+        if !page {
+            self.cached += 8 + self.bytes.len() - before;
+        }
+        for b in [pending, failed, current] {
+            self.add(&Value::Bool(b));
+        }
+    }
+}
+
+fn canonical_many(trace: &str, s: &Session, p: &Plan) {
+    let mut cells = CanonCells::new(p);
+    for row in p.resources.iter() {
+        let name = p.str(row.name);
+        let (pending, failed, current, value, _) = s.resource_snapshot(name).unwrap();
+        cells.resource(false, &value, pending, failed, current);
+        let mut text = name.to_string();
+        let mut ends = Vec::new();
+        for r in p.resources.iter() {
+            text.push_str(p.str(r.name));
+            ends.push(text.len() as u64);
+        }
+        let index = p
+            .resources
+            .iter()
+            .position(|r| p.str(r.name) == name)
+            .unwrap();
+        record(
+            trace,
+            33,
+            &text,
+            &ends,
+            &[name.len() as u64],
+            0,
+            &[index as u64],
+        );
+        record(
+            trace,
+            52,
+            "",
+            &[],
+            &[failed as u64, 1, 0, 0, 1],
+            0,
+            &[failed as u64],
+        );
+    }
+    canonical_snapshot(trace, p, s, 0., &[], 2, Some(&cells));
+}
+
+fn canonical_data_pages(
+    trace: &str,
+    bytes: &[u8],
+    facts: &[u64],
+    omit: bool,
+    cost: usize,
+    out: &[u8],
+) {
+    for (page, chunk) in out.chunks(56).enumerate() {
+        let mut answer = vec![out.len() as u64, cost as u64, 0];
+        for b in chunk.chunks(8) {
+            let mut word = [0; 8];
+            word[..b.len()].copy_from_slice(b);
+            answer.push(u64::from_le_bytes(word));
+        }
+        record_bytes(
+            trace,
+            63,
+            bytes,
+            facts,
+            &[page as u64 * 56, omit as u64],
+            0,
+            &answer,
+        );
+    }
 }

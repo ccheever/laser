@@ -204,6 +204,12 @@ def adapted_session(work, dest, env, records):
                if row[1] == "60" and row[4] in ("0,0,0", "0,1,0")]
     if not routers or re.findall(r"^K routes (\d+) visits (\d+)$", log, re.M) != routers:
         raise RuntimeError("canonical route bytes or visit map sizes differ from Rust")
+    cells = [tuple(row[6].split(",")[:2]) for row in
+             (line.split("\t") for line in expected.splitlines())
+             if row[1] == "63" and row[4].startswith("0,")]
+    if not cells or re.findall(r"^K data (\d+) work (\d+)$", log, re.M) != cells:
+        raise RuntimeError("canonical data bytes or work counts differ from Rust")
+    item["canonical_cells"] = len(cells)
     item.update(canonical_prefixes=len(prefixes), canonical_tails=len(tails),
                 canonical_routes=len(routers))
     item.update(site_lookups=len(wanted), role_queries=len(roles), handler_queries=len(handlers))

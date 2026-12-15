@@ -6,6 +6,7 @@ names.lsrk
 sites.lsrk
 canonical.lsrk
 canonical_routes.lsrk
+canonical_data.lsrk
 canonical_scene.lsrk
 timer_views.lsrk
 journal.lsrk

@@ -420,7 +420,7 @@ Both operations return the full byte length, work increment and opaque
 marker in words 0–2. The remaining words hold the requested page packed
 little-endian, with zeros past the end. A native caller can request
 the entire output in one loan. The adapter supplies the slot value
-encoding from the plan and graph. The data section still runs in Rust. The
+encoding from the plan and graph. The upstream data book still runs in Rust. The
 scene traversal borrows rows from the core reader.
 
 Op 60 serializes a validated router. Supply consecutive bytes for
@@ -444,3 +444,14 @@ bit 1 charges the completed visit. Word 1 holds the selected slot
 and word 2 holds the record length. Bytes start at word 3. Slot
 generations survive the entire walk. Repeated roots are intentional.
 Calling op 61 again discards any unfinished walk.
+
+Op 63 serializes the data graph. Supply a byte offset and the
+omit-cached flag. Empty input denotes an absent book. Otherwise
+pass the resource and mutation counts, followed by five words per
+resource and two per mutation. Each resource has a page flag and
+four cumulative ends in the value byte loan for its value, pending,
+failed and current cells. Each mutation has ends for pending and
+failure. K suppresses the cached value for a page, checks boolean
+and optional value tags and returns the byte length and work count
+in the first two words. Byte output begins at word 3. Rust appends
+the data book's own encoding and forwards its returned ticket map.

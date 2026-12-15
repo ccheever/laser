@@ -970,3 +970,19 @@ used 50 additional site queries in the encoder and the test harness.
 The adapter matched 2,395/2,395 operations. Native and wasm32 passed
 193/193. All ten joined steps passed with 4,909/9,704 helper sites
 certified, including the previous routing change.
+
+Op 63 serializes resource and mutation cells. The mounted graph
+supplies Value bytes and page flags. K emits the data presence marker,
+counts, selected cache contents, resource state and mutation flags.
+The exact-core-data book still supplies its internal history and
+ticket map. The overlay matched 2,748 operations. All 194 session cases
+passed on both targets and all ten new seeds were detected. Lean
+approved 1,613/2,404 trace sites and 4,943/9,764 joined helper sites.
+All ten joined stages passed.
+
+The longer combined run from 5f310b60b used compiler 9d7587d8 and
+disabled debug symbols in Cargo dev and test profiles. Both plan
+runs passed 457 and failed the census with the same candidate hash.
+Both cost runs passed 25 and ignored six. The one-row measurements
+were 149,508 bytes stock and 153,660 bytes adapted. The 10,000-row
+measurements were 81,677,684 and 81,681,948 bytes respectively.

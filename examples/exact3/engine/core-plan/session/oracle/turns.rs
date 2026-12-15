@@ -782,6 +782,7 @@ fn resource_views() {
                 s.acknowledge(revision.epoch).unwrap();
             }
         }
+        canonical_many(trace,&s,&p);
         for query in [
             "answer0", "answer1", "answer2", "answer7", "answer", "answer00", "é", "",
         ] {
@@ -888,7 +889,10 @@ fn resource_refresh_views() {
             if let Some(revision) = s.take_revision() {
                 s.acknowledge(revision.epoch).unwrap();
             }
-            let (pending, failed, _, value, _) = s.resource_snapshot("answer").unwrap();
+            let (pending, failed, current, value, _) = s.resource_snapshot("answer").unwrap();
+            let mut cells=CanonCells::new(&p);
+            cells.resource(false, &value, pending, failed, current);
+            canonical_snapshot(trace,&p,&s,0.,&[],2,Some(&cells));
             let settled = s.resource_settled_value("answer");
             assert!(!failed);
             if let Some(shown) = settled {
@@ -1001,7 +1005,7 @@ fn resource_page_views() {
         if let Some(revision) = s.take_revision() {
             s.acknowledge(revision.epoch).unwrap();
         }
-        let (_, head, _, _, message) = s.resource_snapshot("feed").unwrap();
+        let (asked, head, current, feed_value, message) = s.resource_snapshot("feed").unwrap();
         let failures = s.failed_resources();
         let tail = !head && !failures.is_empty();
         assert_eq!(head, step == 5 || step == 6);
@@ -1045,8 +1049,13 @@ fn resource_page_views() {
             let mutation = s.mutation_snapshot(name);
             assert_eq!(page.is_some(), name == "feed");
             assert_eq!(mutation.is_some(), name == "saved");
-            if let Some((pending, _)) = &mutation {
+            if let Some((pending, failure)) = &mutation {
                 assert_eq!(*pending, step == 6);
+                let mut cells=CanonCells::new(&p);
+                cells.resource(true,&feed_value,asked,head,current);
+                cells.add(&Value::Bool(*pending));
+                cells.add(failure);
+                canonical_snapshot(trace,&p,&s,0.,&[],2,Some(&cells));
             }
             for (row, found) in [("feed", page.is_some()), ("saved", mutation.is_some())] {
                 let text = format!("{name}{row}");
