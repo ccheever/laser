@@ -80,3 +80,12 @@ for one capture. Supply their mapped nodes to ses_compiled_bind in
 strictly increasing zero-based node order. ses_compiled_next searches
 by file rank and starting coordinates. Pass zero initially and the
 returned one-based row to continue. Zero ends the iteration.
+
+## Authored targets
+
+Import SesAuthoredTarget(rank, head, at, component, argument, literal)
+from `shared/targets.lsrk`. ses_targets_add appends a row in source
+order. ses_targets_next walks either computed (0) or literal (1) rows
+with a one-based cursor and zero for end. ses_targets_only returns
+a positive ticket for a single literal, zero for no sites, -1 for
+multiple literals or -2 for an unresolved computed site.

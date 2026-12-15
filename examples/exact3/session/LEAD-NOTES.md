@@ -350,3 +350,12 @@ shared/compiled.lsrk. Replace the borrowed pair and nodes_at scan with
 a capture-local mapping in node order. The returned row identifies the
 node index. Drop the mapping with the capture. Plan instructions and
 the Contract source map must come from their existing owners.
+
+## editing
+
+In edit.rs and edit_component.rs use SesAuthoredTarget and
+ses_targets_add, ses_targets_next and ses_targets_only from
+shared/targets.lsrk for the two Targets buckets. Append a candidate
+after ID matching and exclusion, preserving traversal order. Report
+all literal locations for ambiguity. A single literal plus a possible
+computed match is unresolved. The two span handles are distinct.

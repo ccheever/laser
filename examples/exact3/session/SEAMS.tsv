@@ -3,7 +3,7 @@ SourcePath	storage	session/src/authored.rs,session/src/edit.rs,session/src/edit_
 Sources	object	session/src/authored.rs,session/src/edit.rs	2129	adopted
 SourceFiles	map	session/src/edit.rs,session/src/edit_component.rs	1959	published
 Compiled	object	session/src/edit.rs,session/src/edit_component.rs	1959	published
-Targets	storage	session/src/edit.rs,session/src/edit_component.rs	1959	open
+Targets	storage	session/src/edit.rs,session/src/edit_component.rs	1959	published
 IdSlots	map	session/src/edit.rs,session/src/edit_component.rs	1959	open
 Calls	map	session/src/edit.rs,session/src/edit_component.rs	1959	open
 Calls.visit	callback	session/src/edit.rs,session/src/edit_component.rs	1959	open
