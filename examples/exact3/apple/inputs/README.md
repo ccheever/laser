@@ -15,7 +15,10 @@ tests in each remain ignored. Of those passing, 32 input and 13 dependent
 test threads reached K directly. The worker thread is tracked separately.
 `oracle/required-calls` lists the observed input ABI family. The gate
 rejects a missing call family, a missing expected test thread, or a
-leeway test that passes with the K result forcibly refused.
+leeway test that passes with the K result forcibly refused. The worker
+may coalesce the tap and timer. Both builds therefore compare six
+deadline identities against stock Rust in a separate executable, and
+require the ai_same_arm trace there. That log adds no test-thread credit.
 
 ## Current boundary
 
@@ -158,6 +161,6 @@ on K. Anonymous worker calls are listed separately.
 Physical lines exclude generated bindings and original Rust sources.
 The local K modules contain 830 lines and vendored K contains 4,522.
 The scratch adapter has 1,150 lines and the unchanged worker driver and its tracer
-contain 747 lines. Other oracle files contain 853 Python, 520 Rust, 388 K and 14
+contain 747 lines. Other oracle files contain 882 Python, 541 Rust, 388 K and 14
 JavaScript lines. The shell entry has seven lines. The four vector
 files contain 382 rows. Scaffolding and shared code earn no port credit.
