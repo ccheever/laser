@@ -1,0 +1,25 @@
+// The plan reader consumes raw code, including Return. A malformed
+// instruction or invalid string index discards the complete projection.
+@export_abi
+pub fn web_lower_decode(data: Slice[u8], lengths: Slice[u32], edit code: Slice[u64]) -> i64:
+	facets fuel
+	var decoded: FixedArray[u64,6]=fixed_new()
+	var pc: u32=0
+	var count: u32=0
+	while pc<data.len:
+		if plan_code_decode(data:, pos: pc, edit dst: decoded.as_mut_slice())!=0: return -3
+		let op=decoded[1]
+		let arg=decoded[2]
+		var raw=decoded[5]
+		if op==2:
+			if arg>=as_u64(lengths.len): return -3
+			raw=as_u64(lengths[as_u32(arg)])
+		if count>=code.len/4: return -1
+		let at=count*4
+		code[at]=as_u64(pc)
+		code[at+1]=op
+		code[at+2]=arg
+		code[at+3]=raw
+		pc=as_u32(decoded[0])
+		count+=1
+	return as_i64(count)

@@ -103,7 +103,7 @@ def integrate(work, tree, lib):
             continue
         args = control_args(linked) if pkg == web else []
         label = 'stock-'+key
-        runs[label] = execute(work, original, label, pkg, args, target=work/'control-target')
+        runs[label] = execute(work, original, label, pkg, args, target=Path(os.environ.get('WEB_EDITS_CONTROL_TARGET',work/'control-target')))
         runs[label]['comparison'] = comparison(linked, runs[label])
     return runs
 

@@ -85,7 +85,7 @@ fn web_shapes_each(edit p: i64, edit d: Slice[u8], a, e: Slice[u32], t: Slice[u8
 				web_shapes_num(edit p:, edit d:, n: a[2])
 				web_shapes_put(edit p:, edit d:, s: b":'+key;")
 			else:
-				if a[8]!=0:
+				if a[8]!=0 or a[22]!=0:
 					web_shapes_put(edit p:, edit d:, s: b"const k=(parentKey?parentKey.slice(0,-1)+',':'[')+'[")
 					web_shapes_num(edit p:, edit d:, n: a[2])
 					web_shapes_put(edit p:, edit d:, s: b",'+JSON.stringify(key)+']]';")
@@ -134,7 +134,12 @@ fn web_shapes_each(edit p: i64, edit d: Slice[u8], a, e: Slice[u32], t: Slice[u8
 	web_shapes_put(edit p:, edit d:, s: b",[k")
 	// A push into the same tab replaces its stack. Elide it only when
 	// neither this visit nor an enclosing declaration reads that frame.
-	if a[3]!=0 and a[13]!=0 and a[19]!=0 and a[20]==0 and a[21]==0 and a[22]==0:
+	var unused=a[3]!=0 and a[13]!=0 and a[19]!=0 and a[20]==0
+	for i in 23..<a.len:
+		if a[i]!=0:
+			unused=false
+			break
+	if unused:
 		if a[4]!=0:
 			web_shapes_put(edit p:, edit d:, s: b",[[],indices]")
 		else:
@@ -153,11 +158,11 @@ fn web_shapes_each(edit p: i64, edit d: Slice[u8], a, e: Slice[u32], t: Slice[u8
 
 // Words: kind, arity, region, joined, index, present[2], qualified,
 // compact, lazy, root, item-only, gate, instances, next, env sizes[3],
-// route test, only-tab, tab read, inherited slot and inherited derive.
+// route test, only-tab, tab read, key failure, release-single, then scope membership by owner.
 // Fields: subject, item, index, arms[2], key, gate, then three scopes.
 fn web_shapes_arms(a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
 	facets fuel
-	if a.len!=23 or a[14]>4294967292: return -3
+	if a.len<23 or a[14]>4294967292: return -3
 	if as_u64(e.len)!=8+as_u64(a[15])+as_u64(a[16])+as_u64(a[17]): return -3
 	var p: i64=0
 	let conditional=a[0]==1 and (a[1]==1 or a[1]==2)
@@ -167,6 +172,10 @@ fn web_shapes_arms(a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
 		web_shapes_put(edit p:, edit d:, s: b"Eresource region beyond keyed each and option match")
 		return p
 	if keyed:
+		if a[21]!=0:
+			web_shapes_put(edit p:, edit d:, s: b"E")
+			web_shapes_field(edit p:, edit d:, e:, t:, i: 5)
+			return p
 		if a[9]!=0:
 			web_shapes_put(edit p:, edit d:, s: b"W2")
 		else:
@@ -184,6 +193,10 @@ fn web_shapes_arms(a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
 	var count=next-a[14]
 	if option: count+=1
 	web_shapes_num(edit p:, edit d:, n: count)
+	if conditional and a[18]!=0 and a[5]!=0:
+		web_shapes_put(edit p:, edit d:, s: b"j")
+		web_shapes_num(edit p:, edit d:, n: a[14])
+		web_shapes_put(edit p:, edit d:, s: b"\n")
 	var start=7+a[15]
 	var number=a[14]
 	for i in 0..<a[1]:
@@ -233,4 +246,21 @@ fn web_shapes_arms(a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
 		else:
 			web_shapes_put(edit p:, edit d:, s: b"[]")
 		web_shapes_put(edit p:, edit d:, s: b")")
+	return p
+
+// Request a key in the item scope, then the tab and gate facts, or
+// a conditional route. A failed callback stops the request stream.
+fn web_shapes_requests(a, e: Slice[u32], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if a.len!=6 or e.len!=1: return -3
+	var p: i64=0
+	web_shapes_put(edit p:, edit d:, s: b"N")
+	if a[0]==1 and (a[1]==1 or a[1]==2) and a[2]!=0:
+		web_shapes_put(edit p:, edit d:, s: b"R")
+	if a[0]==3 and a[1]==1:
+		web_shapes_put(edit p:, edit d:, s: b"K")
+		if a[3]!=0 and a[4]!=0:
+			web_shapes_put(edit p:, edit d:, s: b"T")
+		if a[2]!=0 and a[5]==0:
+			web_shapes_put(edit p:, edit d:, s: b"G")
 	return p

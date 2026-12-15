@@ -57,3 +57,21 @@ fn web_bindings_message(s: Slice[u8], edit dst: Slice[u8]) -> i64:
 	if s.len>dst.len: return -1
 	for i in 0..<s.len: dst[i]=s[i]
 	return as_i64(s.len)
+
+// Suspend before observing the initializer (-10) or the next writer (-11).
+// The caller appends exactly one completion. A refusal ends the transaction.
+@export_abi
+pub fn web_bindings_stop_next(flags, writers: u32, facts: Slice[u64], edit dst: Slice[u64]) -> i32:
+	facets fuel
+	if flags>15: return -8
+	if (flags&1)!=0: return -3
+	if (flags&2)!=0: return -5
+	if (flags&4)!=0: return -4
+	if (flags&8)!=0 or writers==0: return -1
+	if facts.len==0: return -10
+	if (facts.len-1)%3!=0 or (facts.len-1)/3>writers: return -8
+	if ((facts[0]>>52)&as_u64(2047))==2047: return -6
+	if facts.len==1: return -11
+	let result=web_binding_stops_read(flags:, facts:, edit dst:)
+	if result>0 and (facts.len-1)/3<writers: return -11
+	return result

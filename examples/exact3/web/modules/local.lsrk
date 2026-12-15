@@ -1,0 +1,73 @@
+// Provider metadata is admitted before examining the generated ESM.
+@export_abi
+pub fn web_modules_local_exports(outputs: u32, roster: u8, exports: Slice[u8], ends: Slice[u32], required: Slice[u8], req: Slice[u32], imports: u32) -> i64:
+	facets fuel
+	if outputs!=1: return -5
+	if not web_modules_table(data: exports, ends:) or not web_modules_table(data: required, ends: req): return -2
+	if not web_modules_has(data: exports, ends:, name: b"implementation"):
+		for i in 0..<req.len:
+			let field=web_modules_span(ends: req, index: i)
+			if not web_modules_has(data: exports, ends:, name: required.tail(field.start).take(field.count)): return -9-as_i64(i)
+	if roster!=0 and not web_modules_has(data: exports, ends:, name: b"roster"): return -6
+	if imports!=0: return -7
+	if web_modules_has(data: exports, ends:, name: b"__exact"): return -8
+	return 0
+
+// The asset is the exact esbuild output followed by the generated API.
+// dst returns its relative URL. asset bytes are published through written[0].
+@export_abi
+pub fn web_modules_local_bundle(slug, code, api: Slice[u8], edit asset: Slice[u8], edit written: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not web_modules_valid(slug) or not web_modules_valid(code) or not web_modules_valid(api): return -2
+	if written.len==0: return -1
+	var n: u32=0
+	if not web_modules_put(edit dst: asset, edit pos: n, s: code): return -1
+	if not web_modules_put(edit dst: asset, edit pos: n, s: b"\nexport const __exact = "): return -1
+	if not web_modules_put(edit dst: asset, edit pos: n, s: api): return -1
+	if not web_modules_put(edit dst: asset, edit pos: n, s: b";\n"): return -1
+	var pos: u32=0
+	if not web_modules_put(edit dst:, edit pos:, s: b"exact-pkg/local/"): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: slug): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b"/"): return -1
+	if not web_modules_digest(s: asset.take(n), edit dst: dst.tail_mut(pos)): return -1
+	pos+=64
+	if not web_modules_put(edit dst:, edit pos:, s: b".mjs"): return -1
+	written[0]=n
+	return as_i64(pos)
+
+@export_abi
+pub fn web_modules_local_resource_row(initial, gate, call, decode, name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not web_modules_valid(initial) or not web_modules_valid(gate) or not web_modules_valid(call) or not web_modules_valid(decode) or not web_modules_valid(name): return -2
+	if call.len==0: return -5
+	var pos: u32=0
+	if not web_modules_put(edit dst:, edit pos:, s: b"{value:"): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: initial): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b",pending:false,failed:false,failure:null,active:null,gate:"): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: gate): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b",request:()=>moduleRequest("): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: call): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b"),decode:v=>"): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: decode): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b",source:"): return -1
+	if not web_modules_quote(edit dst:, edit pos:, s: name): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b",origin:'module'}"): return -1
+	return as_i64(pos)
+
+@export_abi
+pub fn web_modules_local_handler(present: u8, press, name, schema: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not web_modules_valid(press) or not web_modules_valid(name) or not web_modules_valid(schema): return -2
+	var pos: u32=0
+	if present==0:
+		if not web_modules_put(edit dst:, edit pos:, s: press): return -1
+	else:
+		if not web_modules_put(edit dst:, edit pos:, s: b"Object.assign("): return -1
+		if not web_modules_put(edit dst:, edit pos:, s: press): return -1
+		if not web_modules_put(edit dst:, edit pos:, s: b",{moduleEvent:"): return -1
+		if not web_modules_quote(edit dst:, edit pos:, s: name): return -1
+		if not web_modules_put(edit dst:, edit pos:, s: b",moduleArgs:"): return -1
+		if not web_modules_script(edit dst:, edit pos:, s: schema): return -1
+		if not web_modules_put(edit dst:, edit pos:, s: b"})"): return -1
+	return as_i64(pos)
+

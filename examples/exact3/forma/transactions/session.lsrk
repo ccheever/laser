@@ -1,0 +1,84 @@
+@export_abi
+pub fn forma_session_class(rebuild: bool,edit dst: Slice[u8]) -> u32:
+	if rebuild: return forma_add(edit dst:,pos: 0,s: b"rebuild")
+	return forma_add(edit dst:,pos: 0,s: b"live")
+
+@export_abi
+pub fn forma_session_structure(prior,motion,profile_a,profile_b: bool,kept_a,kept_b,shape_a,shape_b: Slice[u8],both: bool) -> bool:
+	if prior or profile_a or profile_b or motion or not both: return true
+	return not forma_equal(a: kept_a,b: kept_b) or not forma_equal(a: shape_a,b: shape_b)
+
+@export_abi
+pub fn forma_session_changed(a,b: Slice[u8]) -> bool:
+	return not forma_equal(a:,b:)
+
+// 0 skip, 1 ordinary, 2 with app params, 3 undo. Bit 2 marks the
+// design file even for an inverse. Operation indices stay in input order.
+@export_abi
+pub fn forma_session_file(s: Slice[u8],i: u32,undo: bool,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let field=s.read_u32_le(4)+4+4*i
+	let path=s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field))
+	let zero: u32=0
+	let app=forma_equal(a: path,b: s.tail(s.read_u32_le(zero)+4).take(forma_count(s:,field: zero)))
+	var tag: u32=1
+	if app: tag=6
+	if undo:
+		tag=3
+		if app: tag=7
+	var p=forma_write(edit dst:,pos: 0,v: tag)
+	let n=forma_count(s:,field: 8)
+	var any=false
+	for j in 0..<n:
+		let key=s.read_u32_le(8)+4+4*j
+		if not forma_equal(a: path,b: s.tail(s.read_u32_le(key)+4).take(forma_count(s:,field: key))): continue
+		any=true
+		p=forma_write(edit dst:,pos: p,v: j)
+	if not any: return forma_write(edit dst:,pos: 0,v: 0)
+	return p
+
+@export_abi
+pub fn forma_session_unknown(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 8)
+	let m=forma_count(s:,field: 4)
+	for i in 0..<n:
+		let key=s.read_u32_le(8)+4+4*i
+		let path=s.tail(s.read_u32_le(key)+4).take(forma_count(s:,field: key))
+		var found=false
+		for j in 0..<m:
+			let field=s.read_u32_le(4)+4+4*j
+			if forma_equal(a: path,b: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field))):
+				found=true
+				break
+		if not found:
+			var p=forma_string(edit dst:,pos: 0,s: path)
+			p=forma_add(edit dst:,pos: p,s: b"`")
+			p=forma_add(edit dst:,pos: p,s: path)
+			return forma_add(edit dst:,pos: p,s: b"` is no file of this design")
+	return 0
+
+@export_abi
+pub fn forma_session_unique(s: Slice[u8],spans: Slice[u32],edit order: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=spans.len/3
+	if not forma_tx_order(s:,spans:,n:,edit order:): return FORMA_SHORT
+	var used: u32=0
+	for i in 0..<n:
+		let index=order[i]
+		if used==0 or forma_compare_pair(s:,spans:,a: order[used-1],b: index)!=1:
+			order[used]=index
+			used+=1
+	return used
+
+// Handle zero denotes the caller's static empty text, empty expression
+// array, absent retention and the shared empty parameter environment.
+@export_abi
+pub fn forma_synthetic_default(edit dst: Slice[u32]) -> bool:
+	if dst.len<4: return false
+	let value=FormaSynthetic(file: 0,exprs: 0,retention: 0,params: 0)
+	dst[0]=value.file
+	dst[1]=value.exprs
+	dst[2]=value.retention
+	dst[3]=value.params
+	return true

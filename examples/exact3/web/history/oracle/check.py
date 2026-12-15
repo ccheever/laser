@@ -8,6 +8,7 @@ mode = sys.argv[1] if len(sys.argv)>1 else 'check'
 evidence = dict(host=platform.platform(),compiler_pin=env['K_PIN'],rust_pin=env['EXACT3_PIN'])
 phase = evidence['rung1'] = dict(commands=[])
 def clean(s):
+    s=s.replace(str(Path.cwd()),'.')
     for k in ['TMPDIR','LASER','RUST_TREE','CARGO_TARGET_DIR','HOME']:
         if env.get(k):
             s = s.replace(env[k], '$'+k)
@@ -50,6 +51,14 @@ def rust():
     ref=work/'reference.rs'
     ref.write_text(src[src.index('pub(crate) fn wrap_init'):src.index('/// Compact')])
     env.update(REFERENCE=str(ref),BINDINGS=str(work/'history.rs'))
+    if mode in ('check','generated'):
+        from control import generated,control,shapes
+        phase['generated']=generated(work,run)
+        run('rustc','--edition=2021','-O','oracle/unicode.rs','-o',work/'unicode')
+        table=run(work/'unicode')
+        assert table in Path('settings_shape.lsrk').read_text()
+        phase['debug_table']=hashlib.sha256(table.encode()).hexdigest()
+        phase['bypass']=control(work,run,(work/'history.lsrk').read_text())
     if mode=='bench':
         run('rustc','--edition=2021','-O','oracle/bench.rs','-L',work,'-lstatic=history','-o',work/'bench')
         rows=[]
@@ -69,6 +78,7 @@ def rust():
     path=Path('oracle/vectors.tsv')
     if mode in ('harvest','capture'): path.write_text(result)
     assert result==path.read_text(),'Rust drift'
+    if mode in ('check','generated'): phase['settings_shape']=shapes(work,run)
 
 def literal(s):
     return 'b"'+''.join(chr(x) if 32<=x<127 and x not in (34,92) else f'\\x{x:02x}' for x in bytes.fromhex(s))+'"'
@@ -103,24 +113,76 @@ def replay(body):
     phase['wasm']=int(run('node','oracle/wasm.mjs',work/'history.wasm'))
     assert phase['wasm']==phase['vectors']
     if mode in ('replay','capture'): return
+    mutations(body,code)
+
+def join():
+    sys.path.insert(0,str(Path('../oracle').resolve()))
+    import join as combined
+    cwd=Path.cwd()
+    log={}
+    try:
+        os.chdir('..')
+        combined.build(['embed','sanitize','history'],work,log)
+    finally:
+        os.chdir(cwd)
+    Path('join.json').write_text(json.dumps(log,indent=2)+'\n')
+    return log
+
+def mutations(body,code):
+    if './check.sh seeds' not in phase['commands']: phase['commands'].append('./check.sh seeds')
     phase['refused']=[]
     from faults import mutate
     for fault in mutate(body,code,work):
         phase['refused'].append(fault)
 
 
+if __name__=='__main__' and mode=='join':
+    join()
+    sys.exit(0)
+
+if __name__=='__main__' and mode=='seeds':
+    # This continuation may reuse only a matching completed replay.
+    path=Path('evidence.json')
+    saved=json.loads(path.read_text())
+    assert saved['compiler_pin']==env['K_PIN'] and saved['rust_pin']==env['EXACT3_PIN']
+    source='\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk')))
+    assert saved['rung1']['source']==hashlib.sha256(source.encode()).hexdigest()
+    code=tests()
+    assert phase['digest']==saved['rung2']['digest']
+    phase=saved['rung2']
+    assert phase['passed']==code.count('pub fn test_') and phase['wasm']==phase['vectors']
+    mutations(source,code)
+    path.write_text(json.dumps(saved,indent=2)+'\n')
+    sys.exit(0)
+
 if __name__=='__main__':
     try:
         source=stage()
         phase=evidence['rung2']=dict(commands=[])
         if mode not in ('replay','linked','focused'): rust()
-        if mode not in ('bench','linked','focused'): replay(source)
-        if mode in ('linked','focused'):
+        if mode not in ('bench','linked','focused','generated'): replay(source)
+        if mode=='check':
+            from audit import audit,report
+            audit([])
+            phase['kmutate']=report()
+            evidence['joined']=join()
+            from stock import stock
+            stock()
+            evidence['control']='stock.json'
+        if mode in ('linked','focused','check'):
             from adapter.link import integrate
             phase=evidence['rung3']=dict(commands=[])
-            integrate(work,Path(env['RUST_TREE']),run,phase,clean,mode=='focused')
+            try:
+                integrate(work,Path(env['RUST_TREE']),run,phase,clean,mode=='focused')
+            finally:
+                if mode=='check' and 'exact-web-routes-check' in phase:
+                    from compare import difference
+                    evidence['comparison']=difference(json.loads(Path('stock.json').read_text()),phase)
     except Exception as e:
         evidence['failure']=clean(str(e))
         raise
     finally:
-        if mode in ('check','harvest','linked','focused','capture'): Path('integration.json' if mode in ('linked','focused') else 'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+        if mode in ('check','harvest','capture'):
+            Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+        if mode in ('linked','focused','check') and 'rung3' in evidence:
+            Path('focused.json' if mode=='focused' else 'integration.json').write_text(json.dumps(evidence,indent=2)+'\n')

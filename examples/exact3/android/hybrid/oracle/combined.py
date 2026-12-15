@@ -87,7 +87,10 @@ def joined(work, landed):
         code.insert(0, shared_types.decode())
     for module in imports:
         candidates = [ROOT / module, ROOT / "vendor/base" / module]
-        candidates.extend(p.parent / module for p in paths if p.parent != ROOT / "vendor/scene")
+        # Only the frozen hybrid declarations are imported by that name.
+        # Vendored schema/types.lsrk is already joined as a private input.
+        if module!="types.lsrk":
+            candidates.extend(p.parent / module for p in paths if p.parent != ROOT / "vendor/scene")
         sources = {p.read_bytes() for p in candidates if p.is_file()}
         if len(sources) != 1 or Path(module).name != module:
             raise ValueError(f"unresolved or conflicting module {module} in {landed}")
@@ -180,6 +183,9 @@ def main():
                 failures.append(f"{group} did not regenerate evidence.json")
                 continue
             evidence = json.loads(path.read_text())
+            for name, pin in (("compiler", "K_PIN"), ("exact3", "EXACT3_PIN")):
+                if evidence.get(name) != os.environ[pin]:
+                    failures.append(f"{group} has stale {name} evidence")
             report["evidence"] = f"{group}/evidence.json"
             if "oracle/group.py" in (cwd/"check.sh").read_text():
                 with (ROOT / "GROUPS.tsv").open() as manifest:

@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+kernel/style/src/style/metrics.rs,476,src,untouched,0,,Group lengths
+kernel/style/src/style/relative.rs,995,src,untouched,0,,Group lengths
+kernel/style/src/style/relative/wire.rs,206,src,untouched,0,,Group lengths
+kernel/style/src/style/scale.rs,796,src,untouched,0,,Group lengths
+kernel/style/src/style/theme.rs,495,src,untouched,0,,Group lengths
+kernel/style/src/style/theme/typeface.rs,262,src,untouched,0,,Group lengths

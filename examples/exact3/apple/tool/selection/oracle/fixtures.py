@@ -51,6 +51,12 @@ def scene_inputs(app, examples):
     first = selection.index("#[derive(Clone, Copy)]\nenum Registry")
     last = selection.index("\n}",first)+2
     kinds = selection[a:b]+"\nimpl OriginCollection {\n"+selection[start:end]+"\n}\n"+selection[first:last]
+    if "at_origin_recipe(self)" in kinds:
+        # The linked constructor needs the same helper in this separate
+        # registry fixture as it does in the collection fixture.
+        start=selection.index("fn at_origin_recipe(")
+        end=selection.index("\n}",start)+2
+        kinds+="\n"+selection[start:end]
     (examples / "at_registry_types.in").write_text(kinds+"\n")
     import re
     registry = (app / "src/registry_selection_tests.rs").read_text()

@@ -35,13 +35,13 @@
   ],
   "rung3": "See ../evidence.json for the combined overlay",
   "rung1": {
-    "approved": 1200,
-    "residual": 533,
-    "source_sha256": "bef158c76bfb28ef1965f9dd096bc3368ca257ec284e3667456259c47b1d5486",
+    "approved": 1290,
+    "residual": 539,
+    "source_sha256": "5e090a8aeeb63ae550d0a3c8dbdf987cdde428bf602e4067e9a299c8d01ecdfe",
     "waterfall": {
-      "approved": 1203,
-      "residual": 535,
-      "source_sha256": "8a12756e25b87d0db84f3eed91c5897400d31e12e64d465a67d8bf1536457a0c"
+      "approved": 1293,
+      "residual": 541,
+      "source_sha256": "adc571880cb2ce9b6690d4f0344a123df13b975bc1c85c947bcfd0a4627f9aec"
     }
   },
   "owner_cycles": 6,

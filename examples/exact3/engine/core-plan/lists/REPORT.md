@@ -14,34 +14,34 @@ zero files at that highest rung. No Rust test files belong to this lane.
 
 ## Validation
 
-The pinned check stages ran separately in the lane scratch tree.
-The collector used the resulting Cargo logs, census bytes, replay
-results and mutation tables. The reproducible entry is `./check.sh`
-with RUST_TREE pointing to the pinned reference. It preserves the
-Cargo failure and writes evidence.json. See README.md for the two
-partial invocations and the adapter boundary.
+The full `./check.sh` run uses compiler 9d7587d8 and Rust 1.100.1
+from the pinned environment. The check writes evidence.json and
+returns a failure if the stock, observed or adapted Cargo suite
+fails. See README.md for the adapter boundary and research.md for
+the Update 4 audit.
 
 * Lean approved 632 sites in the release library and retained 575
   checks. The final replay suite and its wasm32 build each had
-  1,870 approvals and 639 residuals. The parent source joined in
+  1,892 approvals and 639 residuals. The parent source joined in
   scratch verified with 5,600 approvals and 5,453 residuals.
-* The optimized, sanitizer and Pilot builds passed 823/823 tests.
-  Node passed 823/823 wasm32 tests. Native replay matched 16,190
+* The optimized, sanitizer and Pilot builds passed 824/824 tests.
+  Node passed 824/824 wasm32 tests. Native replay matched 16,190
   ordered replies from 815 distinct snapshots, with zero mismatches.
-  The saved string suites contain 96 margin cases and 41 advice
+  The saved string suites contain 100 margin cases and 41 advice
   and lookup rows.
-* One million generated margin comparisons matched, including
+* All 1,000,004 generated margin comparisons matched, including
   851,257 refusals. Both key readers matched on one million inputs
-  each. All 12 generated entry probes passed and all 12 detected
-  the skipped-call control.
+  each, including 899,996 repair misses and 900,126 lookup misses.
+  All 12 generated entry probes passed and all 12 detected the
+  skipped-call control.
 * Of 176 sampled mutations, 173 were refused and three were
   equivalent on validated inputs. Two change an unreachable check
   after exact basis point conversion. One adds a redundant scan
   whose result is overwritten before publication. See
   mutation-survivors.tsv for the individual changes.
 * Seven margin benchmark pairs each processed 370,000 calls per
-  implementation. Median elapsed time was 93.5 ms in Rust and
-  379.6 ms in K. Both median peak RSS values were 11,648 KiB.
+  implementation. Median elapsed time was 97.2 ms in Rust and
+  243.4 ms in K. Both median peak RSS values were 11,648 KiB.
   This shared-machine comparison covers only parsing and resolution.
 
 ## Integration blocker
@@ -63,6 +63,10 @@ error: 1 target failed:
 
 All three candidate files begin with 83 apps and have SHA-256
 `7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904`.
+The default ledger expects 81 apps and 101 plans. The reference
+produces 83 apps and 103 plans. It includes `frame` and
+`web-fixture/routes/appearance` and reports three scroll style
+gaps for `apple-appearance` where the ledger shows zero.
 Rung 3 requires a passing pinned reference and adapter suite.
 Reconcile the census in the reference before rerunning integration.
 The lane did not alter the ledger or suppress the test.
