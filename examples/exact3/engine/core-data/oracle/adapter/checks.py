@@ -8,6 +8,7 @@ def append(src, file, probe):
 
 def edge_cases(run,work,src):
     append(src,'lib.rs','audit')
+    append(src,'lib.rs','second')
     append(src,'members/sweeps.rs','local')
     log=run('cargo','test','--offline','--locked','-p','exact-core-data','--lib',
             'cd_audit_','--','--nocapture','--test-threads=1',cwd=work)
