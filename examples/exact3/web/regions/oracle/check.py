@@ -23,7 +23,7 @@ def run(*cmd,**kw):
 def original(file, start):
     s=(web/file).read_text()
     i=s.index(start)
-    return s[i:s.index("\n}",i)+2].replace("pub(super) ","")+"\n"
+    return s[i:s.index("\n}",i)+2].replace("pub(super) ","").replace("pub(crate) ","")+"\n"
 
 def reference():
     return original("regions/loader.rs","pub(super) fn loader_from(")
@@ -72,7 +72,14 @@ def stage(d):
              'from "digest.lsrk" import base_sha256\n'
              'from "codec.lsrk" import base_decode64, base_encode64\n')
     (d/"chunk_policy.lsrk").write_text(imports+policy)
-    return "\n".join(p.read_text() for p in sorted(Path(".").glob("*.lsrk")))
+    src="\n".join(p.read_text() for p in sorted(Path(".").glob("*.lsrk")))
+    # Duplicate declarations used to silently shadow earlier definitions.
+    names=re.findall(r"^(?:pub )?(?:fn|record|sum|const) (\w+)",src,re.M)
+    assert len(set(names))==len(names),[x for x in names if names.count(x)>1]
+    for line in src.splitlines():
+        if line.startswith("const "): continue
+        assert not re.search(r"\.eq_at\([^,]+,\s*(?!b\")|Slice\[i64\]|\bf32\b|FixedArray\[",line),line
+    return src
 
 def replay(d,src,wasm=False):
     f=d/"replay.lsrk"
@@ -123,6 +130,8 @@ def main(d):
         Path("baseline.csv").write_text(output)
         return
     program=reference()
+    program+='mod routes {\npub '+original("routes.rs","pub(crate) fn select_template(")+"}\n"
+    program+=original("regions/loader.rs","pub(super) fn loader_template(")
     for filename,name in [("region_cold.rs","digest"),("region_cold.rs","sri"),("literal_regions.rs","overlaps")]:
         program+=original(filename,"pub(super) fn "+name+"(")
     (d/"generate.rs").write_text(program+Path("oracle/generate.rs").read_text())
@@ -131,7 +140,7 @@ def main(d):
     assert generated>=1000000
     result=replay(d,src,True)
     result["generated_per_entry"]=generated
-    result["generated_entries"]=["sri","overlap","template","loader_from"]
+    result["generated_entries"]=["sri","overlap","template","loader_from","loader_template"]
     import mutations
     result["refused"]=mutations.check(src,d,list(tests()))
     result["rust_oracle_rows"]=len(json.loads(Path("oracle/regions.json").read_text()))
@@ -147,8 +156,8 @@ def main(d):
     print(json.dumps(ev,indent=2))
     Path("evidence.json").write_text(json.dumps(ev,indent=2)+"\n")
 
-    if "unchanged" in ev.get("skip_probe",{}).get("early_return",{}).values():
-        raise SystemExit("A skipped K call gave the same observations")
+    if set(ev.get("skip_probe",{}).get("early_return",{}).values()) & {"unchanged","not_reached"}:
+        raise SystemExit("Skipped K entry undetected or unexercised. See evidence.json")
     if any(r["code"] or not r["passed"] for r in ev.get("rung3",{}).values()):
         raise SystemExit(1)
 

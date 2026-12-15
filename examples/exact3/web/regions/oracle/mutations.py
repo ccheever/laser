@@ -5,6 +5,17 @@ from pathlib import Path
 # Use small witnesses for turnaround. The normal replay checks every
 # witness before any mutant runs, including on wasm32.
 faults=[
+    ("if c!=32 and c!=9 and c!=13: last=pos","if c!=32 or c!=9 and c!=13: last=pos","trim_compact"),
+    ("if values.len%3!=0: return -3","if false: return -3","incomplete_cell"),
+    ("if i==available or not buf.push(0): return false","if i==available or not buf.push(0): return true","quote_short"),
+    ("if as_u64(available)>bound:","if false:","quote_short"),
+    ("if n<0: return false\n\tlet k=web_escape_inline_script","if false: return false\n\tlet k=web_escape_inline_script","quote_short"),
+    ("if direct<0: return 5","if direct<0: return 6","guard_vm"),
+    ("if inactive: return as_i64(top)","if inactive: return as_i64(count)","pending_views"),
+    ("if authored<2: return false","if authored<=2: return false","publication_facts"),
+    ("if end-p>=6 and ops[p+3]==12","if end-p<6 and ops[p+3]==12","name_projection"),
+    ("if needs<0: return 8","if needs<=0: return 8","draft_stages"),
+    ("if spans[i*3]!=4: continue","if spans[i*3]==4: continue","router_derive"),
     ("selected: as_u8((flags>>0)&1)","selected: as_u8((flags>>1)&1)","custom"),
     ("if detail==5 and", "if detail==6 and", "diagnostic"),
     ("if cells%3==0 and", "if cells%3!=0 and", "values"),
@@ -12,7 +23,7 @@ faults=[
     ("if not dynamic:\n\t\tif visits.len","if dynamic:\n\t\tif visits.len","stack_bounds"),
     ("if digest.len<44:", "if digest.len<=44:", "map"),
     ("pos+=43","pos+=42","chunk"),
-    ("ops[p+3]!=33 or ops[p+4]!=16 or ops[p+6]!=12","ops[p+3]!=33 and ops[p+4]!=16 or ops[p+6]!=12","near_direct"),
+    ("if ops[p+3]!=33 or ops[p+4]!=16 or ops[p+6]!=12","if ops[p+3]!=33 and ops[p+4]!=16 or ops[p+6]!=12","near_direct"),
     ("if not web_regions_put(edit dst:, edit pos:, s: href):","if true:","scalar_href"),
     ("i<as_i64(at)","i<=as_i64(at)","loader_0"),
     ("needle.len)>=0","needle.len)>99999","loader_"),

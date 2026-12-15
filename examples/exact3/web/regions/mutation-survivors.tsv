@@ -1,0 +1,3 @@
+file	line	was	became	equivalence
+bytes.lsrk	52	k<0	k<=0	The escape input is a successful JSON string, always at least the two quotes. Escaping never erases those bytes. Zero cannot occur.
+loader_values.lsrk	123	n<0	n<=0	Early return on an empty pass yields zero. Every remaining selection on empty input emits zero, including for empty output storage.

@@ -14,4 +14,4 @@
         let Some(needs_entry)=needs_entry else {continue;};
         let index=route_indices[name.as_str()];
         let routes=links.get(file).into_iter().flatten().map(|h|targets[h.as_str()].map_or(u32::MAX,|id|id as u32)).collect::<Vec<_>>();
-        let press=regions_k::web_regions_press(index as u32,&routes).unwrap();
+        let press=regions_k::web_regions_press_targets(index as u32,&routes).unwrap();

@@ -1,5 +1,5 @@
 """Return zero before a real K call, one generated binding at a time."""
-import json, re, shutil, tempfile
+import json, os, re, shutil, subprocess, tempfile
 from pathlib import Path
 import integrate as api
 
@@ -13,7 +13,9 @@ def run(d):
         def instrument(m):
             names.append(m.group(1))
             return m.group(0)+"""
-    if super::SKIP.load(std::sync::atomic::Ordering::Relaxed)==%d {
+    let seed=super::SKIP.load(std::sync::atomic::Ordering::Relaxed);
+    if (if seed==0 {*super::EXTERNAL.get_or_init(||std::env::var("REGION_SKIP").ok().and_then(|s|s.parse().ok()).unwrap_or(0))} else {seed})==%d {
+        if seed==0 {eprintln!("skipped region binding");}
         super::HIT.store(true,std::sync::atomic::Ordering::Relaxed);
         return Ok(Default::default());
     }
@@ -21,6 +23,7 @@ def run(d):
         abi=re.sub(r"^pub fn (web_\w+)\([^\n]+\) -> Result<[^\n]+> \{",instrument,original,flags=re.M)
         assert names and len(names)==original.count('pub fn web_')
         abi+="""
+pub static EXTERNAL:std::sync::OnceLock<usize>=std::sync::OnceLock::new();
 pub static SKIP:std::sync::atomic::AtomicUsize=std::sync::atomic::AtomicUsize::new(0);
 pub static HIT:std::sync::atomic::AtomicBool=std::sync::atomic::AtomicBool::new(false);
 """
@@ -36,6 +39,7 @@ pub static HIT:std::sync::atomic::AtomicBool=std::sync::atomic::AtomicBool::new(
 fn region_bypass_probe(){
     use std::sync::atomic::Ordering::Relaxed;
     let path=std::env::var_os("REGION_OUTPUT").unwrap();
+    std::fs::write(std::env::var_os("REGION_EXE").unwrap(),std::env::current_exe().unwrap().to_str().unwrap()).unwrap();
     web_regions_harvest();
     let expected=std::fs::read(&path).unwrap();
     let mut results=vec![];
@@ -58,11 +62,28 @@ fn region_bypass_probe(){
             f.write("\n"+probe)
         try:
             test=api.suite("bypass",["-p","exact-static-web","--lib","region_bypass_probe"],
-                           REGION_OUTPUT=str(output),**args)
+                           REGION_OUTPUT=str(output),REGION_EXE=str(tmp/"binary"),**args)
             assert test["passed"]==1 and not test["code"]
             observations=dict(zip(names,json.loads(output.read_text())))
             assert len(observations)==len(names)
             result={name:observations[name] for name in sorted(used)}
-            return {"command":test["command"],"early_return":result}
+            # Run the exact binary cargo built. Some decisions need a full
+            # publication and do not occur during the private observations.
+            binary=(tmp/"binary").read_text()
+            cmd=[binary,"regions::","--skip","region_bypass_probe","--test-threads=2","--nocapture"]
+            def scoped(seed):
+                return subprocess.run(cmd,cwd=api.tree/"web",env=dict(os.environ,REGION_SKIP=str(seed)),
+                                      text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+            baseline=scoped(0)
+            assert not baseline.returncode and "test result: ok." in baseline.stdout,baseline.stdout[-1500:]
+            witnesses={}
+            for name in result:
+                if result[name] not in ("not_reached","unchanged"): continue
+                r=scoped(names.index(name)+1)
+                if "skipped region binding" in r.stdout:
+                    failures=re.findall(r"^    (regions::\S+)$",r.stdout,re.M)
+                    result[name]="failed_test" if r.returncode and failures else "unchanged"
+                    witnesses[name]=failures
+            return {"command":test["command"],"scope":cmd[1:],"witnesses":witnesses,"early_return":result}
         finally:
             api.install(d)

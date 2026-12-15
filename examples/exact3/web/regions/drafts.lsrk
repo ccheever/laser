@@ -84,7 +84,7 @@ pub fn web_regions_preflight(stack, dynamic, query, literal, own: bool, needs: i
 	return 9
 
 @export_abi
-pub fn web_regions_press(route: u32, targets: Slice[u32]) -> bool:
+pub fn web_regions_press_targets(route: u32, targets: Slice[u32]) -> bool:
 	facets no_gc, fuel
 	for i in 0..<targets.len:
 		if targets[i]!=WEB_REGIONS_SPARSE and targets[i]!=route: return true
