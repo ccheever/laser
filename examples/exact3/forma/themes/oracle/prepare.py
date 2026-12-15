@@ -22,7 +22,7 @@ def instrument(c,dst,example):
             s=s.replace("kinds::unfolded(tokens, &[], design, vocab);","kinds::unfolded(tokens, &[], design, vocab);crate::samples::reasons(&why);")
             s=s.replace("let why = kinds::unfolded(tokens,", "crate::samples::before(tokens,unmapped);let why = kinds::unfolded(tokens,")
         if name=='tailwind':
-            s+=cascade(s)
+            s+=cascade(s);s+=written(s);s=s.replace("struct Other {","pub(crate) struct Other {")
             side=s[s.index("let side = if !rules.is_empty()"):s.index("let variant = ats.iter()")]
             s+='\npub(crate) fn probe_rules(selectors:&[String],has:bool)->Result<bool,String>{let rules=vec![0u8;has as usize];'+side+'side}\n'
             s+='\npub(crate) fn probe(selectors:&[String])->Result<bool,String>{let rules:[u8;0]=[];'+side+'side}\n'
@@ -37,7 +37,7 @@ def instrument(c,dst,example):
     f=dst/'import/mod.rs'
     c.write(f,f.read_text().replace('mod kinds;','pub(crate) mod kinds;').replace('mod engine;','pub(crate) mod engine;'))
     f=dst/'import/kinds.rs'
-    c.write(f,f.read_text().replace('pub(super) const SIDED','pub(crate) const SIDED').replace('pub(super) fn bare(', 'pub(crate) fn bare('))
+    c.write(f,f.read_text().replace('pub(super) fn vars_in(', 'pub(crate) fn vars_in(').replace('pub(super) const SIDED','pub(crate) const SIDED').replace('pub(super) fn bare(', 'pub(crate) fn bare('))
     c.write(dst/'twire.rs',packet())
     c.write(dst/'xwire.rs',Path('check/oracle/design.rs').read_text().replace("Tape(vec![0;48])","Tape(vec![0;96])")+Path('exchange/oracle/packet.rs').read_text())
     return example.replace("mod samples {","mod xwire;mod twire;mod samples {")
@@ -78,7 +78,8 @@ def bypass(c,src,group):
     c.write(path/'astryx.rs',(a/'astryx.rs').read_text())
     c.write(path/'theme_css.rs',(a/'css.rs').read_text())
     c.write(path/'shadcn.rs',(a/'shadcn.rs').read_text())
-    return ['import/astryx.rs','import/shadcn.rs']
+    c.write(path/'tailwind.rs',(a/'tailwind.rs').read_text())
+    return ['import/astryx.rs','import/shadcn.rs','import/tailwind.rs']
 
 def context(s,tail):
     label='let label = block.context.join(" ");'
@@ -191,3 +192,68 @@ pub(crate) fn order(entries:&[crate::twire::Entry],first_theme:Option<usize>){
     crate::samples::ordered(entries,first_theme.unwrap_or(0),&kept,&removed,&shadowed,&typed,&redefined,&unmapped,&decls,&keyset);
 }
 '''
+
+def written(s):
+    a=s.index("fn other_kinds(")
+    t=s[a:s.index('\n}',a)+2]
+    t=t.replace('fn other_kinds(','''pub(crate) fn exercise(data:Vec<u8>,items:&[crate::twire::Other],tests:&[String],''')
+    t=t.replace("    let report = |",'''    let index=|o:&Other|others.iter().position(|x|std::ptr::eq(x,o)).unwrap();
+    let actions=std::cell::RefCell::new(Vec::<crate::twire::Action>::new());
+    let capture=std::cell::Cell::new(true);
+    let report = |''')
+    t=t.replace('        unmapped.push(Unmapped {','''        if capture.get(){actions.borrow_mut().push((vec![(index(o),0,Ok(String::new()))],Some(why.clone())))}
+        unmapped.push(Unmapped {''')
+    t=t.replace('    for (token, base) in owners {','''    crate::samples::substitute(&data,tests,token_of);
+    for (token, base) in owners {''')
+    t=t.replace('        if head.kind == "type" {','''        let mut request=vec![(index(head),if head.kind=="type"{2}else{1},value.clone())];
+        if head.kind == "type" {''')
+    old='                        carried.push(o);'
+    for op,reply in [(4,'leading'),(3,'weight')]:
+        t=t.replace(old,'''                        request.push((index(o),'''+str(op)+','+reply+'''.clone().unwrap()));
+                        carried.push( o );''',1)
+    t=t.replace("        match value {\n            Ok(value) => {",'''        actions.borrow_mut().push((request,None));
+        capture.set(false);
+        match value {
+            Ok(value) => {''')
+    t=t.replace('    }\n    let why = kinds::unfolded','''        capture.set(true);
+    }
+    capture.set(false);
+    let actions=actions.take();
+    let check=Memo::default();
+    let mut expanded=vec![];
+    for (keys,_) in &actions{
+        for &(i,op,_) in keys{
+            if op>=2{expanded.push(written_out(&others[i].value,&value_of,0,&check))}
+        }
+    }
+    let (data,indices)=crate::samples::composed(data,items,&actions,&expanded,&tokens[start..],unmapped);
+    let why = kinds::unfolded''')
+    return '\n'+t.replace('    let mut mapped = 0;', '''    let review=crate::twire::review(data,tokens,start,&indices,&[],&why);
+    let old=tokens.clone();
+    let cut=unmapped.len();
+    let mut mapped = 0;''').replace('    mapped\n}', '''    crate::samples::review_rows(&review,mapped,&old,tokens,sources,&unmapped[cut..]);
+    mapped
+}
+''')+'''
+pub(crate) fn test_other(name:&str,value:&str,token:&str,kind:&'static str)->Other{
+    Other{name:name.into(),value:value.into(),token:token.into(),kind,block:"@theme".into()}
+}
+'''
+
+def generated(c,stock,n):
+    import shutil
+    src=stock/'forma/src'
+    target=c.work/'integrated'
+    dst=target/'forma/examples/theme_inputs'
+    if dst.exists():shutil.rmtree(dst)
+    shutil.copytree(src,dst)
+    c.write(dst/'main.rs',(src/'lib.rs').read_text()+'\n'+(local/'stress.rs').read_text())
+    count=int(c.cargo(target,'run','-p','exact-forma','--example','theme_inputs','--',str(n),env={'FORMA_ABI':str(c.abi)}).strip())
+    assert count==n
+    c.stage['generated_themes']={'seed':7391,'cases':{k:count for k in ['astryx','shadcn','tailwind','tailwind_with']}}
+
+def stress(c,stock):
+    import runpy
+    generated(c,stock,1_000_000)
+    for test in ('cases','guards'):
+        runpy.run_path(str(local/(test+'.py')))['compare'](c,stock)

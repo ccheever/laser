@@ -87,3 +87,34 @@ pub(crate) fn sheet(entries:&[Entry],first:usize)->Vec<u8>{
     });
     s.0
 }
+
+pub(crate) type Other=(String,String,String,String,String,Vec<String>);
+pub(crate) fn others(items:&[Other],redefined:&[(String,String)],shadowed:&[String],colours:&[(String,String)],made:&[String])->Vec<u8>{
+    let mut s=Tape(vec![0;20]);
+    s.list(0,items,|s,p,(name,value,token,kind,block,vars)|{
+        let a=s.obj(p,6);s.text(a,name);s.text(a+4,value);s.text(a+8,token);
+        s.text(a+12,kind);s.text(a+16,block);s.strings(a+20,vars)
+    });
+    s.list(4,redefined,Tape::pair);
+    for (field,names) in [(8,shadowed),(16,made)]{
+        s.list(field,names,|s,p,name|{let a=s.obj(p,1);s.text(a,name)})
+    }
+    s.list(12,colours,Tape::pair);
+    s.0
+}
+pub(crate) type Action=(Vec<(usize,u32,Result<String,String>)>,Option<String>);
+pub(crate) fn completed(data:Vec<u8>,items:&[Other],rows:&[Action])->Vec<u8>{
+    let mut s=Tape(data);
+    s.list(12,items,|s,p,(_,_,_,_,block,_)|{let m=s.obj(p,1);s.text(m,block)});
+    s.list(4,rows,|s,p,(keys,why)|{
+        let g=s.obj(p,4);
+        s.list(g,keys,|s,p,(id,_,_)|s.word(p,*id as u32));
+        s.text(g+4,&items[keys[0].0].3);
+        s.list(g+8,keys,|s,p,(_,op,reply)|{
+            let a=s.obj(p,3);s.word(a,*op);s.word(a+4,reply.is_err() as u32);
+            s.text(a+8,match reply{Ok(v)|Err(v)=>v})
+        });
+        if let Some(msg)=why{s.text(g+12,msg)}
+    });
+    s.0
+}

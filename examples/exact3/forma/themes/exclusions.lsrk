@@ -1,0 +1,67 @@
+// A rejected key carries an index and a length-prefixed reason.
+fn forma_twcollision(s: Slice[u8],i,prev,pos: u32,edit dst: Slice[u8]) -> u32:
+	let row=forma_entry(s:,field: 0,i:)
+	let h=forma_write(edit dst:,pos:,v: i+1)
+	var p=forma_write(edit dst:,pos: h,v: 0)
+	if prev==FORMA_SHORT: p=forma_add(edit dst:,pos: p,s: b"its name is a colour's (")
+	else:
+		let first=forma_entry(s:,field: 0,i: prev-1)
+		let name=s.tail(s.read_u32_le(first)+4).take(forma_count(s:,field: first))
+		p=forma_add(edit dst:,pos: p,s: b"its token is `")
+		p=forma_add(edit dst:,pos: p,s: name.take(forma_twstem(name:)))
+		p=forma_add(edit dst:,pos: p,s: b"`'s (")
+	p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(row+8)+4).take(forma_count(s:,field: row+8)))
+	p=forma_add(edit dst:,pos: p,s: b")")
+	return forma_diag_close(edit dst:,size: h,pos: p)
+
+fn forma_twproblem(s: Slice[u8],tab: Slice[u32],base,first: u32) -> u64:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 0)
+	if tab[base+4*(first-1)+2]==0: return as_u64(first)
+	for pass in 0..<2:
+		var id=first
+		for step in 0..<n:
+			if id==0: break
+			let row=forma_entry(s:,field: 0,i: id-1)
+			if pass==0:
+				let at=forma_twfind(s:,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),tab:,field: 4)
+				if at!=0: return as_u64(id)|(as_u64(at)<<32)
+			else:
+				let count=forma_count(s:,field: row+20)
+				for i in 0..<count:
+					let field=forma_xfield(s:,field: row+20,i:)
+					if forma_twfind(s:,key: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),tab:,field: 8)!=0: return as_u64(id)|(as_u64(field)<<32)|(as_u64(1)<<31)
+			id=tab[base+4*(id-1)+1]
+	return 0
+
+fn forma_twcause(s: Slice[u8],issue: u64,pos: u32,edit dst: Slice[u8]) -> u32:
+	let row=forma_entry(s:,field: 0,i: (as_u32(issue)&2147483647)-1)
+	let name=s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row))
+	let other=as_u32(issue>>32)
+	if other==0:
+		let a=forma_add(edit dst:,pos:,s: b"beside `")
+		let b=forma_add(edit dst:,pos: a,s: name.take(forma_twstem(name:)))
+		return forma_add(edit dst:,pos: b,s: b"`, which the theme does not declare")
+	let a=forma_add(edit dst:,pos:,s: b"`")
+	let b=forma_add(edit dst:,pos: a,s: name)
+	if (as_u32(issue)&2147483648)!=0:
+		let c=forma_add(edit dst:,pos: b,s: b"` reads `")
+		let d=forma_add(edit dst:,pos: c,s: s.tail(s.read_u32_le(other)+4).take(forma_count(s:,field: other)))
+		return forma_add(edit dst:,pos: d,s: b"`, which follows an `inline` key the stylesheet redefines, which its token cannot follow")
+	let c=forma_add(edit dst:,pos: b,s: b"` is redefined in `")
+	let d=forma_add(edit dst:,pos: c,s: s.tail(s.read_u32_le(other+4)+4).take(forma_count(s:,field: other+4)))
+	return forma_add(edit dst:,pos: d,s: b"`, which its utilities follow and one token value cannot")
+
+fn forma_twrefuse(s: Slice[u8],tab: Slice[u32],base,first,pos: u32,issue: u64,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 0)
+	var id=first
+	var p=pos
+	for step in 0..<n:
+		if id==0: break
+		let h=forma_write(edit dst:,pos: p,v: id)
+		let a=forma_write(edit dst:,pos: h,v: 0)
+		let b=forma_twcause(s:,issue:,pos: a,edit dst:)
+		p=forma_diag_close(edit dst:,size: h,pos: b)
+		id=tab[base+4*(id-1)+1]
+	return p

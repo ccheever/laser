@@ -58,8 +58,7 @@ fn forma_tduplicate(dst: Slice[u8],side: u32,name: Slice[u8]) -> bool:
 
 // A shadcn rule accepts every distinct target, falling back to
 // its first error. A Tailwind rule needs one consistent side.
-@export_abi
-pub fn forma_theme_targets(s: Slice[u8],tail,dark: bool,edit tmp: Slice[u8],edit buf: Slice[u8],edit err: Slice[u8],edit dst: Slice[u8]) -> u32:
+fn forma_theme_targets(s: Slice[u8],tail,dark: bool,edit tmp: Slice[u8],edit buf: Slice[u8],edit err: Slice[u8],edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var p: u32=0
 	var m: u32=0

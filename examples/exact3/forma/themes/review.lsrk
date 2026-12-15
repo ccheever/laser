@@ -58,5 +58,5 @@ pub fn forma_theme_review(s: Slice[u8],edit dst: Slice[u8]) -> u32:
 		if id!=0:
 			let g=forma_entry(s:,field: 4,i: id-1)
 			p=forma_tdraft_group_error(s:,why: s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4)),g:,pos: p,fold: true,edit dst:)
-		else if s.read_u32_le(row+12)!=0: p=forma_tderived(s:,row:,pos: p,edit dst:)
+		else: p=forma_tderived(s:,row:,pos: p,edit dst:)
 	return p

@@ -17,3 +17,7 @@ themes/offers.lsrk	80	p==FORMA_SHORT	false	The next binding receives the same fa
 themes/offers.lsrk	82	p==FORMA_SHORT	false	The next binding receives the same failed cursor. Skipping a binding preserves it and every write propagates it until the return.
 themes/offers.lsrk	88	p==FORMA_SHORT	false	The next binding receives the same failed cursor. Skipping a binding preserves it and every write propagates it until the return.
 themes/offers.lsrk	92	p==FORMA_SHORT	false	The next binding receives the same failed cursor. Skipping a binding preserves it and every write propagates it until the return.
+themes/drafts.lsrk	10	0	1	This word reserves space for a count. The final count replaces it unconditionally on success. A short write discards the whole output.
+themes/radius.lsrk	3	0	1	The word is replaced by the actual byte length in diag_close. No failed write publishes any bytes.
+themes/radius.lsrk	15	0	1	The preceding radius segment is always six bytes or longer. Neither zero nor one equals the cursor and both paths emit the dot.
+themes/radius.lsrk	24	0	1	The temporary length word is overwritten by the final byte count. A failed write discards this record.
