@@ -170,3 +170,32 @@ connect but permitting its bind left that worker waiting for a wake.
 The final lane guard denies both operations, so the fixture reports
 the restriction during setup. The suites keep the upstream assertions.
 The separate host-engine run exercises another actual session dependent.
+
+## Shared carrier requests
+
+The lead marked Carried.sent adopted at 549c1a092f. The store uses
+SesCapability directly and preserves independent transport and journal
+keys. A second generated comparison now round-trips the saved row,
+tests short output before consumption and rejects a second transfer
+for each valid source. Invalid UTF-8 must leave no saved row.
+
+The launch actor issues a command while holding the mailbox lock,
+drops the lock for the host call and accepts the matching completion
+before updating the channel. A failed spawn consumes the epoch. A build
+failure retains the diagnostic slot and cannot issue a command. The
+factory trace compares the original Rust methods and adapter against
+the same synchronous process effects. The eight observations include a
+second ask after a build failure and a fresh start after retirement.
+
+The first factory sweep found that the adapter observed only the
+request opcode. Three changed identity fields went unnoticed. The
+native interface now returns SesRequest and the tests inspect the
+whole descriptor. Rust still converts a boxed Starts into the channel's
+registered slot. The existing Rust signature carries no tag identifying
+the closure that created it. A K-to-K handoff retains that tag.
+See NOTES.md for the remaining callbacks and shared observer.
+
+In oracle/pipe-factory.txt the unchanged five-second repeated-answer
+guard failed on both isolated runs. Each passed seven other tests.
+The direct comparison includes a process input test together with the
+seven tests in carried_tests.rs. These executions use projected payloads.

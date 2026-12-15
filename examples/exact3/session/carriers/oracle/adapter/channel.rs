@@ -66,7 +66,9 @@ impl Wake {
 }
 
 pub(crate) struct Carried<C> {
-    starts: Result<Starts, String>,
+    launch: SesLaunch,
+    binding: SesCarrying,
+    payload: Result<Starts, String>,
     running: Option<Running>,
     #[cfg(debug_assertions)]
     starts_seen: CarrierStarts,
@@ -123,8 +125,11 @@ impl<C: CarrierValue> Carried<C> {
     pub fn new(starts: Result<Starts, String>, starts_seen: CarrierStarts) -> Self {
         #[cfg(not(debug_assertions))]
         let _ = starts_seen;
+        let binding = ses_carrier_supplied(starts.is_ok()).unwrap();
         Self {
-            starts,
+            launch: ses_carrier_factory(&binding).unwrap(),
+            binding,
+            payload: starts,
             running: None,
             #[cfg(debug_assertions)]
             starts_seen,
@@ -149,18 +154,25 @@ impl<C: CarrierValue> Carried<C> {
         self.work.lookup(&self.probe);
         loop {
             let mut w = self.inbox.lock();
-            match ses_carrier_ask(&mut w.h, key, self.starts.is_ok()).unwrap() {
+            match ses_carrier_dispatch(&mut w.h, &self.launch, key).unwrap() {
                 0 => return vec![],
                 1 => {
-                    let epoch = w.h[9];
+                    let action = ses_carrier_command(&mut self.launch, &w.h).unwrap();
+                    let epoch = self.launch.epoch;
                     drop(w);
                     let inbox = self.inbox.clone();
-                    let start = self.starts.as_ref().unwrap();
+                    let start = match (action, self.launch.factory, &self.payload) {
+                        (2, 1, Ok(factory)) => factory,
+                        _ => unreachable!(),
+                    };
                     let result = Carrier::start(start(), move |heard| inbox.put(epoch, heard));
-                    assert!(
-                        ses_carrier_started(&mut self.inbox.lock().h, epoch, result.is_ok())
-                            .unwrap()
-                    );
+                    assert!(ses_carrier_spawned(
+                        &mut self.inbox.lock().h,
+                        &mut self.launch,
+                        epoch,
+                        result.is_ok()
+                    )
+                    .unwrap());
                     match result {
                         Ok(process) => self.running = Some(Running::Process(process)),
                         Err(why) => return vec![(capability, failed(&source, &why))],
@@ -175,7 +187,10 @@ impl<C: CarrierValue> Carried<C> {
                 2 => {
                     return vec![(
                         capability,
-                        failed(&source, self.starts.as_ref().err().unwrap()),
+                        match (self.binding.result, &self.payload) {
+                            (1, Err(why)) => failed(&source, why),
+                            _ => unreachable!(),
+                        },
                     )]
                 }
                 3 => w.grow(),

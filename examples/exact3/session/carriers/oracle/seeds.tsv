@@ -14,3 +14,7 @@ stale launch serial	request.serial==answer.serial	request.serial!=answer.serial
 readiness before arm	if op==17: return 18	if op==17: return 16
 wrong saved owner	h[root+3]=c.owner	h[root+3]=c.session
 truncated source	h[q+3]=as_u64(source.len)	h[q+3]=as_u64(source.len)-1
+lost build refusal	result:, ok:): return 0	result:, ok: true): return 0
+launch without a factory	available: launch.factory!=0	available: true
+wrong command epoch	epoch: h[SES_C_EPOCH])	epoch: 2)
+unconsumed completion	if not ses_launch_finish(edit launch:, epoch:): return false	if epoch==0: return false
